@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/storebinding"
@@ -1122,10 +1123,43 @@ func startSQLiteFenceChild(t *testing.T, cmd *exec.Cmd, mode, path string, waitR
 	t.Cleanup(func() { child.kill(t) })
 	if waitReady {
 		if line := child.line(t); line != "ready" {
-			t.Fatalf("SQLite child %q readiness = %q, want ready", mode, line)
+			t.Fatalf("SQLite child %q readiness = %q, want ready\n%s", mode, line, child.drainFailure(t))
 		}
 	}
 	return child
+}
+
+// drainFailure collects what a helper process said after an unexpected
+// protocol line. A helper that fails prints "--- FAIL: TestSQLiteFenceHelperProcess"
+// first and its t.Fatalf reason on the following lines, so reporting only the
+// first line hides why the child failed. The child is killed first (so one that
+// is still parked on stdin cannot hold stdout open); its already-written output
+// stays readable in the pipe until EOF, and Wait runs only after the read.
+func (c *sqliteFenceChild) drainFailure(t *testing.T) string {
+	t.Helper()
+	if c.finished {
+		return fmt.Sprintf("child stderr:\n%s", c.stderr.String())
+	}
+	if c.cmd.Process != nil {
+		_ = c.cmd.Process.Kill()
+	}
+	rest := make(chan string, 1)
+	go func() {
+		var lines []string
+		for c.stdout.Scan() {
+			lines = append(lines, c.stdout.Text())
+		}
+		rest <- strings.Join(lines, "\n")
+	}()
+	var stdout string
+	select {
+	case stdout = <-rest:
+	case <-time.After(sqliteFenceHangBudget):
+		stdout = "(child stdout still open after " + sqliteFenceHangBudget.String() + ")"
+	}
+	waitErr := c.wait(t)
+	_ = c.stdin.Close()
+	return fmt.Sprintf("child exit: %v\nchild stdout:\n%s\nchild stderr:\n%s", waitErr, stdout, c.stderr.String())
 }
 
 func runSQLiteFenceChild(t *testing.T, cmd *exec.Cmd, mode, path string) string {
@@ -1159,7 +1193,7 @@ func (c *sqliteFenceChild) line(t *testing.T) string {
 	select {
 	case result := <-lines:
 		if !result.ok {
-			t.Fatalf("SQLite child exited without a protocol line: %v", c.stdout.Err())
+			t.Fatalf("SQLite child exited without a protocol line: %v\n%s", c.stdout.Err(), c.drainFailure(t))
 		}
 		return result.line
 	case <-ctx.Done():
@@ -1187,16 +1221,24 @@ func (c *sqliteFenceChild) close(t *testing.T) {
 	}
 }
 
+// kill SIGKILLs the child before closing its stdin. Every helper parks on a
+// stdin read once it is "ready", and EOF on that read is its signal to shut
+// down cleanly: a source closes its store (checkpointing the WAL and deleting
+// -wal/-shm), a rollback-crash child rolls its hot journal back, and a
+// boundary holder runs past its boundary. Closing stdin first therefore races
+// the clean shutdown against the SIGKILL; under CPU load the child wins often
+// enough that the "crash-retained" source these tests rely on is gone and the
+// next boundary holder never reaches its boundary. Kill first, then close.
 func (c *sqliteFenceChild) kill(t *testing.T) {
 	t.Helper()
 	if c.finished {
 		return
 	}
-	_ = c.stdin.Close()
 	if c.cmd.Process != nil {
 		_ = c.cmd.Process.Kill()
 	}
 	_ = c.wait(t)
+	_ = c.stdin.Close()
 }
 
 func (c *sqliteFenceChild) wait(t *testing.T) error {
