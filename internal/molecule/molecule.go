@@ -1410,6 +1410,15 @@ func stepToBead(step formula.RecipeStep, vars map[string]string, priorityOverrid
 		Assignee:    formula.Substitute(step.Assignee, vars),
 	}
 
+	// A synthesized `[steps.gate]` bead carries its condition in bd's gate
+	// columns, exactly like `bd gate create --type=...`, so consumers that key
+	// on await_type (human-gate notify/re-nudge, the dashboard) see it.
+	if step.Gate != nil {
+		b.AwaitType = formula.Substitute(step.Gate.Type, vars)
+		b.AwaitID = formula.Substitute(step.Gate.ID, vars)
+		b.Timeout = formula.Substitute(step.Gate.Timeout, vars)
+	}
+
 	// Merge step metadata + notes into bead metadata.
 	if len(step.Metadata) > 0 || step.Notes != "" {
 		b.Metadata = make(map[string]string, len(step.Metadata))

@@ -167,6 +167,16 @@ type Bead struct {
 	// means the store did not provide it and cached ready falls back to
 	// dependency-derived readiness for backward compatibility.
 	IsBlocked *bool `json:"is_blocked,omitempty"`
+	// AwaitType, AwaitID and Timeout are the async-gate condition columns bd
+	// keeps on gate beads (bd's await_type/await_id/timeout). A formula
+	// `[steps.gate]` stamps them from its {type, id, timeout} so a gate step is
+	// indistinguishable from an ad-hoc `bd gate create` gate: consumers such as
+	// the core pack's human-gate notify/re-nudge orders and the dashboard key on
+	// await_type. Timeout is a Go duration string ("2h"); empty means unset.
+	// The values are opaque here — the SDK interprets no gate type.
+	AwaitType string `json:"await_type,omitempty"`
+	AwaitID   string `json:"await_id,omitempty"`
+	Timeout   string `json:"timeout,omitempty"`
 	// IndefinitelyDeferred preserves bd's status-based indefinite deferral
 	// after richer statuses normalize to Plasma City's three-state model. Cache
 	// notifications restore status="deferred" on the event wire so another

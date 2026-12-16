@@ -211,6 +211,9 @@ func (w *beadWire) toBead() beads.Bead {
 		Ephemeral:   w.Ephemeral,
 		NoHistory:   w.NoHistory,
 		DeferUntil:  cloneTimePtr(w.DeferUntil),
+		AwaitType:   w.AwaitType,
+		AwaitID:     w.AwaitID,
+		Timeout:     w.Timeout,
 	}
 }
 

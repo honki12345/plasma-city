@@ -69,6 +69,11 @@ func (s *BdStore) ApplyGraphPlanWithStorage(_ context.Context, plan *GraphApplyP
 	if err := ValidateGraphApplyResult(plan, &result); err != nil {
 		return nil, fmt.Errorf("bd create --graph: %w", err)
 	}
+	// bd's graph plan has no gate-condition fields; stamp them now so a
+	// formula gate reads like `bd gate create` (await_type et al.).
+	if err := s.stampGraphAwaitFields(plan, &result); err != nil {
+		return nil, fmt.Errorf("bd create --graph: %w", err)
+	}
 	return &result, nil
 }
 

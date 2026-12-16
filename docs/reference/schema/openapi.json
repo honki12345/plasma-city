@@ -900,6 +900,12 @@
           "assignee": {
             "type": "string"
           },
+          "await_id": {
+            "type": "string"
+          },
+          "await_type": {
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -973,6 +979,9 @@
             "type": "string"
           },
           "status": {
+            "type": "string"
+          },
+          "timeout": {
             "type": "string"
           },
           "title": {

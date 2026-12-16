@@ -965,6 +965,9 @@ func (s *NativeDoltStore) ApplyGraphPlanWithStorage(parent context.Context, plan
 				Ephemeral:   ephemeral,
 				NoHistory:   noHistory,
 			}
+			if err := applyNativeGateAwait(issue, node.AwaitType, node.AwaitID, node.Timeout); err != nil {
+				return fmt.Errorf("node %q: %w", node.Key, err)
+			}
 			if node.Assignee != "" {
 				if node.AssignAfterCreate {
 					pendingAssignees[i] = node.Assignee
@@ -2627,6 +2630,9 @@ func nativeIssueFromBead(b Bead) (*beadslib.Issue, error) {
 		DeferUntil:  cloneTimePtr(b.DeferUntil),
 		RowVersion:  b.Revision,
 	}
+	if err := applyNativeGateAwait(issue, b.AwaitType, b.AwaitID, b.Timeout); err != nil {
+		return nil, err
+	}
 	if b.Priority != nil {
 		issue.Priority = *b.Priority
 	} else {
@@ -2691,6 +2697,9 @@ func beadFromNativeIssue(issue *beadslib.Issue) (Bead, error) {
 		Ephemeral:            issue.Ephemeral,
 		NoHistory:            issue.NoHistory,
 		DeferUntil:           cloneTimePtr(issue.DeferUntil),
+		AwaitType:            issue.AwaitType,
+		AwaitID:              issue.AwaitID,
+		Timeout:              bdGateTimeout(issue.Timeout).String(),
 		IndefinitelyDeferred: indefinitelyDeferred,
 		Revision:             issue.RowVersion,
 	}
@@ -2939,4 +2948,17 @@ func metadataMapFromNative(raw json.RawMessage) (map[string]string, error) {
 		metadata[k] = string(raw)
 	}
 	return metadata, nil
+}
+
+// applyNativeGateAwait copies a gate condition onto a beads-library issue so
+// the native store writes bd's await_type/await_id/timeout_ns columns directly.
+func applyNativeGateAwait(issue *beadslib.Issue, awaitType, awaitID, timeout string) error {
+	f, ok, err := newGateAwaitFields(awaitType, awaitID, timeout)
+	if err != nil || !ok {
+		return err
+	}
+	issue.AwaitType = f.awaitType
+	issue.AwaitID = f.awaitID
+	issue.Timeout = time.Duration(f.timeoutNS)
+	return nil
 }

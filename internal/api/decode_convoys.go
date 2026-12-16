@@ -50,6 +50,15 @@ func beadFromGen(g genclient.Bead) beads.Bead {
 	if g.Ephemeral != nil {
 		out.Ephemeral = *g.Ephemeral
 	}
+	if g.AwaitType != nil {
+		out.AwaitType = *g.AwaitType
+	}
+	if g.AwaitId != nil {
+		out.AwaitID = *g.AwaitId
+	}
+	if g.Timeout != nil {
+		out.Timeout = *g.Timeout
+	}
 	if g.Priority != nil {
 		p := int(*g.Priority)
 		out.Priority = &p

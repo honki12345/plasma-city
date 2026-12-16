@@ -65,6 +65,13 @@ type GraphApplyNode struct {
 	MetadataRefs      map[string]string `json:"metadata_refs,omitempty"`
 	ParentKey         string            `json:"parent_key,omitempty"`
 	ParentID          string            `json:"parent_id,omitempty"`
+	// AwaitType/AwaitID/Timeout carry a gate step's condition (see
+	// Bead.AwaitType). They stay off the `bd create --graph` plan wire
+	// (json:"-"): bd 1.3.x warns on and drops unknown node fields, so the bd-CLI
+	// applier stamps them after the graph lands (stampGraphAwaitFields).
+	AwaitType string `json:"-"`
+	AwaitID   string `json:"-"`
+	Timeout   string `json:"-"`
 }
 
 // GraphApplyEdge describes a dependency edge. At least one of FromKey/FromID

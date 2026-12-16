@@ -905,6 +905,12 @@ type bdIssue struct {
 	NoHistory       bool         `json:"no_history,omitempty"`
 	DeferUntil      *time.Time   `json:"defer_until,omitempty"`
 	IsBlocked       optionalBool `json:"is_blocked,omitempty"`
+	// AwaitType/AwaitID/Timeout are bd's gate condition columns. bd emits the
+	// timeout as integer nanoseconds (time.Duration); toBead renders it as a
+	// Go duration string to match Bead.Timeout.
+	AwaitType string        `json:"await_type,omitempty"`
+	AwaitID   string        `json:"await_id,omitempty"`
+	Timeout   bdGateTimeout `json:"timeout,omitempty"`
 	// Revision carries bd's optimistic-concurrency token for ConditionalWriter.
 	// Older bd versions omit it, so it decodes to 0; toBead stamps it onto the
 	// otherwise json:"-" Bead.Revision field.
@@ -1115,6 +1121,9 @@ func (b *bdIssue) toBead() Bead {
 		NoHistory:            b.NoHistory,
 		DeferUntil:           cloneTimePtr(b.DeferUntil),
 		IsBlocked:            b.IsBlocked.ptr(),
+		AwaitType:            b.AwaitType,
+		AwaitID:              b.AwaitID,
+		Timeout:              b.Timeout.String(),
 		IndefinitelyDeferred: indefinitelyDeferred,
 		Revision:             int64(b.Revision),
 	}
@@ -1310,6 +1319,10 @@ func (s *BdStore) CreateWithStorage(b Bead, storage StorageClass) (Bead, error) 
 	if effectiveEphemeral && effectiveNoHistory {
 		return Bead{}, fmt.Errorf("bd create: ephemeral and no-history storage are mutually exclusive")
 	}
+	await, hasAwait, err := newGateAwaitFields(b.AwaitType, b.AwaitID, b.Timeout)
+	if err != nil {
+		return Bead{}, fmt.Errorf("bd create: %w", err)
+	}
 	typ := b.Type
 	if typ == "" {
 		typ = "task"
@@ -1391,6 +1404,14 @@ func (s *BdStore) CreateWithStorage(b Bead, storage StorageClass) (Bead, error) 
 	}
 	if effectiveNoHistory {
 		created.NoHistory = true
+	}
+	if hasAwait {
+		if err := s.stampGateAwait(created.ID, await); err != nil {
+			return Bead{}, fmt.Errorf("bd create: %w", err)
+		}
+		created.AwaitType = await.awaitType
+		created.AwaitID = await.awaitID
+		created.Timeout = bdGateTimeout(await.timeoutNS).String()
 	}
 	return created, nil
 }
