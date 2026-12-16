@@ -362,12 +362,6 @@ like this:
 name = "gastown"
 schema = 2
 
-[global]
-session_live = [
-    "{{.ConfigDir}}/assets/scripts/tmux-theme.sh {{.Session}} {{.Agent}} {{.ConfigDir}}",
-    "{{.ConfigDir}}/assets/scripts/tmux-keybindings.sh {{.ConfigDir}}",
-]
-
 [[named_session]]
 template = "mayor"
 scope = "city"

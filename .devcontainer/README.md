@@ -7,7 +7,7 @@ This devcontainer reproduces a development environment for [honki12345/plasma-ci
 | Tool | Source | Version |
 |---|---|---|
 | Go 1.26 | `mcr.microsoft.com/devcontainers/go` base image | 1.26 (matches `go.mod`) |
-| `tmux` | apt | system |
+| `tmux` | apt | system (legacy: Plasma City no longer uses tmux since 2026-12; `devcontainer.json` still installs it until that file is updated) |
 | `jq` | apt | system |
 | `libicu-dev` | apt | system |
 | `flock` | apt | system (via `util-linux`) |

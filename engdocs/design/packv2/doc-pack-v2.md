@@ -1,5 +1,7 @@
 # Pack/City Model v.next
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 > **Historical PackV2 design note.** This page preserves design history and
 > rollout rationale. For current pack authoring guidance, use
 > `docs/reference/specs/pack-spec.md`, `docs/guides/understanding-packs.md`,

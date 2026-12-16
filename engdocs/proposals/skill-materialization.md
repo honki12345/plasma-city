@@ -2,6 +2,8 @@
 title: "Skill Materialization (v0.15.1 hotfix)"
 ---
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 ## Context
 
 PackV2's first skills slice (shipped in v0.15.0) added the directory convention

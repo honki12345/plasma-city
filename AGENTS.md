@@ -81,7 +81,7 @@ instead of inventing a parallel mechanism.
 
 **TDD.** Write the test first, watch it fail, make it pass. Every package
 has `*_test.go` files next to the code. Integration tests that need real
-infrastructure (tmux, filesystem) go in `test/` with build tags.
+infrastructure (a running Rex server, filesystem) go in `test/` with build tags.
 
 **The architecture docs are a reference, not a blueprint.** When the DX
 conflicts with the docs, DX wins. We update the docs to match.
@@ -136,8 +136,8 @@ How the code substrate maps onto the six user-facing primitives:
    provider. Identity (via `agent.SessionNameFor`), pools, sandboxes,
    resume, crash adoption. Lifecycle is a bead-backed projection
    (`internal/session/lifecycle_projection.go`). Runtime providers
-   (tmux, subprocess, exec, k8s, fake) plus routing layers (acp,
-   auto, hybrid) live under `internal/runtime/` and plug in behind
+   (rex — the default — herdr, subprocess, t3bridge, fake) plus routing
+   layers (acp, auto) live under `internal/runtime/` and plug in behind
    the Session surface. (Under the **Agent** primitive.)
 2. **Task Store (Beads)** — CRUD + Hook + Dependencies + Labels + Query
    over work units. Everything is a bead: tasks, mail, convoy members.
@@ -371,10 +371,10 @@ becoming more useful as models improve — it becomes LESS useful instead.
 - Error messages include context: `fmt.Errorf("adding rig %q: %w", name, err)`
 - Role names never appear in Go code. If you're writing `if role == "mayor"`,
   it's a design error.
-- **Tmux safety:** Never run bare `tmux kill-server` as cleanup. Never kill the
-  default tmux server. If tmux cleanup is required, target only the known
-  city/test socket explicitly with `tmux -L <socket> ...`, or prefer `pc stop`
-  for city shutdown. Treat personal tmux servers as out of bounds.
+- **Rex safety:** Plasma City never starts or stops the user's Rex server, and
+  neither should you. Never run `rex server stop`, `rex kill` on sessions you
+  did not create, or anything that ends the user's own Rex sessions. Use
+  `pc stop` for city shutdown; tests use the in-memory fake Rex.
 - **Git safety:** Never run `git checkout <ref> -- .` (or any pathspec
   checkout) in a worktree you do not own — above all the shared rig root
   (`$PC_RIG_ROOT`). Unlike `git checkout <ref>`, the pathspec form overwrites

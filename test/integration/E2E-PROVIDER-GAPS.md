@@ -1,5 +1,7 @@
 # E2E Test Suite: Docker & K8s Provider Gap Analysis
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 **Date:** 2026-02-28
 **Baseline:** 52 E2E tests, all passing on subprocess provider
 **Commit:** 5a2b7807 (Add E2E test suite)

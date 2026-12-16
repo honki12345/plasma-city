@@ -56,9 +56,11 @@ markdown prompt templates define what each role does. A "reviewer" or
 
 ## Do I need tmux? What else does it depend on?
 
-Yes — agent sessions run in tmux. The full runtime set is tmux, jq, git,
-dolt, bd (the beads CLI), and flock; `brew install plasmacity` installs all of
-them for you. For the lightest possible start, `PC_BEADS=file` skips the
+No. tmux was removed in 2026-12; agent sessions run in
+[Rex](/reference/rex-provider) by default. Install the Rex app (macOS) or Rex
+Server (Linux) and keep it running. The rest of the runtime set is jq, git,
+dolt, bd (the beads CLI), and flock; `brew install plasmacity` installs those
+for you. For the lightest possible start, `PC_BEADS=file` skips the
 dolt + bd pair. [Installation](/getting-started/installation) has the exact
 versions and the non-Homebrew paths.
 

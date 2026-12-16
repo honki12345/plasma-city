@@ -1,5 +1,7 @@
 # Testing Pyramid Audit and Hardening Plan
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 - **Status:** Proposed
 - **Audit date:** 2026-07-13
 - **Audit base:** `origin/main` at `31a8d0b7e` (after PRs #4193 and #4151)

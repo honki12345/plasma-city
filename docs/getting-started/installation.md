@@ -19,12 +19,17 @@ managers). Choose source when you need unreleased changes or plan to contribute.
 ## Prerequisites
 
 Plasma City requires a small set of runtime tools. Homebrew installs all of them
-for you except the tested `bd` prerelease, which comes from the release assets
-in the table below; the other methods require manual installation.
+for you except Rex and the tested `bd` prerelease, which comes from the release
+assets in the table below; the other methods require manual installation.
+
+Rex is the default session runtime. Install it yourself (the macOS Rex app, or
+Rex Server on Linux) and leave it running — Plasma City never starts or stops
+the Rex server. You do not need a `[session] provider` line in `city.toml`;
+`rex` is the default.
 
 | Tool | Required | Min version | macOS | Linux | Notes |
 |------|----------|-------------|-------|-------|-------|
-| tmux | Yes | — | `brew install tmux` | `apt install tmux` | Session management |
+| Rex | Yes | — | Rex app at `/Applications/Rex.app` | [Rex Server](https://www.superlogical.com/rex/docs/linux/installation) | Default session runtime; keep it running yourself ([details](/reference/rex-provider)) |
 | jq | Yes | — | `brew install jq` | `apt install jq` | JSON processing |
 | git | Yes | — | (built-in) | (built-in) | Version control |
 | dolt | Yes | 2.1.0 or newer; 2.6.0 or newer with bd 1.4 | `brew install dolt` | [releases](https://github.com/dolthub/dolt/releases) | Beads data plane |
@@ -139,8 +144,8 @@ brew install plasmacity
 ```
 
 This taps the `honki12345/plasma-city` formula, downloads the matching `pc`
-release asset, and installs all six runtime dependencies (tmux, jq, git, dolt,
-flock, beads).
+release asset, and installs the runtime dependencies it can (jq, git, dolt,
+flock, beads). Install Rex separately (see Prerequisites).
 
 Once Plasma City is accepted into homebrew-core, the normal install path will be
 `brew install plasmacity`; the `honki12345/plasma-city` tap remains available for

@@ -1,5 +1,7 @@
 # W-test-fixture — HANDOFF (resume here to complete the final wave)
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 **As of:** migration branch `refactor/store-domain-objects`, tip **`d8e65dc35`** (+ this doc).
 Local branch, **UNPUSHED**. Gascity Dolt is local-only — **`git push` only**, never `bd dolt push`.
 

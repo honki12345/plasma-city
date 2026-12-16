@@ -85,7 +85,7 @@ A pack may contain the following abstract content:
 | Named sessions | `[[named_session]]` in `pack.toml` | current |
 | Services | `[[service]]` in `pack.toml` | current |
 | Providers | `[providers.<name>]` in `pack.toml` | current |
-| Runtimes | `[runtimes.<name>]` in `pack.toml` | current |
+| Runtimes | `[runtimes.<name>]` in `pack.toml` | removed (2026-12) |
 | Formulas | `formulas/` | preferred |
 | Orders | `orders/<name>.toml` | preferred |
 | Skills | `skills/` | preferred |
@@ -182,7 +182,7 @@ Conceptually, the file may contain these tables:
 | `[[named_session]]` | Pack-provided named sessions. | current |
 | `[[service]]` | Pack-provided services. | current |
 | `[providers.<name>]` | Pack-provided provider presets. | current |
-| `[runtimes.<name>]` | Pack-shipped runtime provider executables. | current |
+| `[runtimes.<name>]` | Removed in 2026-12; declaring it is an error. | removed |
 | `[[patches.agent]]` | Pack-level agent patches. | current |
 | `[global]` | Pack-wide live session commands. | current |
 | `[[pricing]]` | Pack-provided pricing estimates. | current |
@@ -457,67 +457,13 @@ the effective city wins.
 
 Provider fields are the same provider fields accepted in `city.toml`.
 
-### 1.2.8. `[runtimes.<name>]`
+### 1.2.8. `[runtimes.<name>]` (removed)
 
-The `[runtimes]` table declares pack-shipped runtime provider executables. Each
-`[runtimes.<name>]` entry binds a selection name to a Runtime Provider Protocol
-(RPP) executable:
-
-```toml
-[runtimes.cloudflare]
-command = "pc-runtime-cloudflare"   # bare name, resolved on PATH
-protocol = 0
-```
-
-| Field | Meaning | Status |
-|---|---|---|
-| `command` | Required. The runtime executable. A bare name (no path separator) is resolved on PATH at session start. A relative path (any other value containing a separator) is anchored at the declaring pack directory during load. An absolute path is used as written. | required |
-| `protocol` | The RPP version the executable speaks. `0` is the only version today; any other value fails composition. | current |
-| `prompt_delivery` | Opts this runtime into a non-default oversized-prompt delivery strategy. Unset (default) or `"nudge-fallback"`; any other value fails composition. | current |
-
-`<name>` must not contain `:`, `/`, or whitespace, since `:` is reserved for
-prefix-form selection names (`exec:...`) and `/` and whitespace keep selection
-names shell- and TOML-friendly.
-
-`prompt_delivery` controls what happens when a rendered startup prompt is too
-large for an OS `exec()` argv (see the argv-safety guard in
-`cmd/pc/prompt_delivery.go`). A runtime `pc` does not already classify as
-argv-safe or nudge-capable hard-fails on an oversized prompt by default —
-unset is that default. Declaring `prompt_delivery = "nudge-fallback"`
-asserts the executable has a working post-start Nudge path (the same RPP
-Nudge operation builtin nudge-fallback runtimes like `tmux` use) that an
-oversized prompt can reroute through instead of argv. Like `command`, this
-is a pack-composition-time assertion: `pc` accepts the declaration as
-written and does not verify it against the runtime executable, at compose
-time or via the `pack-runtimes` doctor check below. Pack authors can
-self-verify ahead of production: `pc runtime check <name>` resolves the
-declaration and smoke-tests it by invoking the runtime's `nudge` operation
-against a throwaway conformance session, failing the run (`required: nudge`)
-when nudge is absent or broken. That smoke-tests the operation, not that an
-oversized prompt reroutes end to end — a pack that never runs it and
-declares `nudge-fallback` falsely still will not fail until an oversized
-prompt actually reaches that runtime at session start.
-
-City composition registers declared runtimes into a city-wide selection
-registry (`City.Runtimes`), including runtimes declared by rig-imported packs.
-Selection is city-wide: set `city.toml` `[session].provider` to the declared
-name (`provider = "cloudflare"` for the entry above), or override it for one
-invocation with `PC_SESSION`. An agent's `session` field does not select a
-runtime; it names a session transport (`acp`, `tmux`, or omitted). Name
-collisions with builtin runtimes or other packs are composition errors. The
-only re-declaration that dedupes is the same pack *directory* reached twice
-through a diamond import graph with the same command and protocol; two
-distinct pack directories collide even when their pack name, command, and
-protocol all coincide, so a runtime's provenance is never silently
-re-attributed.
-
-`pc runtime check <name>` and `pc runtime conformance <name>` both accept a
-declared name and run against that pack's executable: `check` is the smoke
-test (handshake, lifecycle round-trip, declared capabilities, optional
-probes), and `conformance` is the full requirement-coded RPP suite. A
-`pack-runtimes` doctor check verifies each declared executable is installed
-and that its RPP handshake works. An executable with no `protocol` op is the
-documented version-0 floor and passes; a present-but-broken handshake fails.
+Removed in 2026-12 together with tmux and the exec session proxy. Pack-declared
+runtimes are no longer supported: a pack that declares `[runtimes.<name>]`
+fails with an error telling you to remove the declaration and use
+`[session] provider = "rex"` (or omit it — Rex is the default). See
+[Rex Session Provider](/reference/rex-provider).
 
 ### 1.2.9. Formula Directory
 
@@ -538,7 +484,7 @@ Agent patches modify an existing agent by identity.
 [[patches.agent]]
 name = "reviewer"
 provider = "codex"
-session_setup_append = ["tmux set status-left '[review]'"]
+session_setup_append = ["echo 'review session ready'"]
 ```
 
 | Field | Type | Required | Rule |
@@ -693,7 +639,7 @@ New packs should use these authoring constructs:
 | `[[named_session]]` | Pack named sessions. |
 | `[[service]]` | Pack services. |
 | `[providers.<name>]` | Pack provider presets. |
-| `[runtimes.<name>]` | Pack-shipped runtime provider executables. |
+| `[runtimes.<name>]` | Removed (2026-12). |
 | `[[patches.agent]]` | Pack-level agent patches. |
 | `[global]` | Pack-wide live session commands. |
 | `[[pricing]]` | Pack pricing estimates. |

@@ -103,7 +103,8 @@ Deterministic tests against a fake transport: the machinery around the CLI.
 
 Additionally, startup command/config materialization (`WC-START-001/002`),
 initial-message delivery semantics (`WC-INPUT-001…005`), instance-local
-interaction dedup (`WC-INT-004`), and the real tmux transport proof
+interaction dedup (`WC-INT-004`), and the real terminal transport proof (recorded
+under tmux before its 2026-12 removal; Rex is now the terminal runtime)
 (`WC-TRANSPORT-001`) are enforced for **every profile** by
 `make test-worker-core-phase2` and `make test-worker-core-phase2-real-transport`;
 those legs don't emit per-profile report artifacts, so they appear here as a
@@ -112,7 +113,8 @@ blanket guarantee instead of grid columns.
 ### Phase 3 — live inference proofs
 
 The real provider CLI, real credentials, real models, driven through the
-production worker stack (tmux transport, hook plugins, transcript mirrors).
+production worker stack (terminal transport, hook plugins, transcript mirrors).
+Profile IDs such as `claude/tmux-cli` keep their historical names.
 
 - **Spawn + task** (`WI-START-001`, `WI-TASK-001`, `WI-TX-001`) — a fresh
   worker session boots, completes a concrete file-writing task, and its

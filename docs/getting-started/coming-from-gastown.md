@@ -146,7 +146,7 @@ edit local city.toml  →  include a pack that already solves most of it
 pc session attach mayor
 ```
 
-The Mayor session is the familiar Gas Town entry point — an interactive session with full city context that you coordinate from. It is one window onto the city; the orchestrator is still running the fleet and driving formula graphs to completion behind it. The CLI is plumbing for reaching that session. City-scoped Gastown agents (`mayor`, `deacon`, `boot`) attach the same way; `pc session list` shows what is running. This replaces `gt session at mayor/` or `tmux attach -t gt-mayor`.
+The Mayor session is the familiar Gas Town entry point — an interactive session with full city context that you coordinate from. It is one window onto the city; the orchestrator is still running the fleet and driving formula graphs to completion behind it. The CLI is plumbing for reaching that session. City-scoped Gastown agents (`mayor`, `deacon`, `boot`) attach the same way; `pc session list` shows what is running. This replaces `gt session at mayor/` or `tmux attach -t gt-mayor`; under Plasma City's default Rex runtime, `pc session attach` brings the agent's block forward in the Rex app.
 
 ## What not to port literally
 

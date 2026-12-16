@@ -1,5 +1,7 @@
 # Design: fix the MCP-trust-modal crash-loop in managed Claude sessions
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 - **Date:** 2026-06-14
 - **Bead:** ga-nan (P1 bug) — blocks ga-psn.2.6
 - **Upstream:** [honki12345/plasma-city#3466](https://github.com/honki12345/plasma-city/issues/3466) (sibling of #3109; relates to #534)

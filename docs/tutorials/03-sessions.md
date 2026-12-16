@@ -187,16 +187,17 @@ $ pc session attach mayor
 Attaching to session mc-5o1 (mayor)...
 ```
 
-And as soon as you do, you'll be dropped into [a tmux
-session](https://github.com/tmux/tmux/wiki/Getting-Started):
+With the default [Rex](/reference/rex-provider) runtime, this brings the
+mayor's terminal forward in the Rex app (Plasma City does not take over your
+current terminal):
 
 ![mayor session screenshot](mayor-session.png)
 
 You're in a live conversation. The agent responds just like any chat-based
 coding assistant, but with the full context of its prompt template.
 
-To detach without killing the session, press `Ctrl-b d` (the standard tmux
-detach). The session keeps running in the background. You can reattach anytime.
+Closing or switching away from the Rex window does not stop the session; it
+keeps running in the background. You can attach again anytime.
 
 You can also reach a running session without attaching. Besides peeking, you
 can **nudge** it — type a new message into its terminal:

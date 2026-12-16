@@ -9,7 +9,8 @@ prerequisites. If you haven't, start with the
 [Installation](/getting-started/installation) page.
 </Note>
 
-You will need `pc`, `tmux`, `git`, `jq`, and a beads provider (`bd` + `dolt`
+You will need `pc`, a running [Rex](/reference/rex-provider) (the macOS Rex app
+or Rex Server), `git`, `jq`, and a beads provider (`bd` + `dolt`
 by default, or set `PC_BEADS=file` to skip them).
 
 <Tip>

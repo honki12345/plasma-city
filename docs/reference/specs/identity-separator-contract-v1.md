@@ -15,7 +15,7 @@ description: Authoritative specification for the qualified-identity encoding sha
 ## What this is
 
 plasmacity mints **qualified agent identities** — `rig/agent` and `city.agent`
-combinations — and renders them into tmux-safe session name strings. beads
+combinations — and renders them into terminal-safe session name strings (historically called "tmux-safe"). beads
 stores and compares those same strings in its own records (session-name
 metadata, routing fields) without minting them itself. Two independent
 codebases have to agree, byte for byte, on how the structural separators `/`
@@ -80,7 +80,7 @@ qualified identity alongside it wherever you need to recover it exactly.
 **plasmacity** is the only side that **mints** qualified identities. It
 composes `rig/agent` and `city.agent` strings when constructing an agent's
 qualified name, and it is the only codebase that calls the encode direction
-(§4) to produce a tmux-safe session name from one.
+(§4) to produce a terminal-safe session name from one.
 
 **beads** never mints and has no equivalent of the encode direction, and it
 does not implement the *decode* direction described in §4 at all. What it

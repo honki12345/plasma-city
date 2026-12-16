@@ -163,6 +163,11 @@ are not in the desired set:
 
 ### Detached Work Probe Contract
 
+> **2026-12:** tmux was removed. Every `tmux:<socket>:<session>` value now
+> probes **dead** (`cmd/pc/detached_probe.go`), so stale `pc.detached` guards
+> are cleared and normal orphan/stranded handling proceeds. The contract below
+> is kept as a record of the original design.
+
 Work beads may carry `pc.detached` when a controller/operator path has
 deliberately detached tmux-backed work from its owning session and still needs
 the controller to distinguish "live elsewhere" from "orphaned or stranded."

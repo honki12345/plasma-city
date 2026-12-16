@@ -35,7 +35,7 @@ trying to port the entire Town architecture literally.
 ## What You Get
 
 - Declarative city configuration in `city.toml`
-- Multiple runtime providers: tmux, subprocess, exec, ACP, Kubernetes, and herdr
+- Multiple runtime providers: Rex (default), herdr, subprocess, and ACP
 - Beads-backed work tracking, formulas, molecules, waits, and mail
 - A controller/supervisor loop that reconciles desired state to running state
 - Packs, overrides, and rig-scoped orchestration for multi-project setups
@@ -51,7 +51,7 @@ Plasma City requires the following tools on your system. `pc init` and
 
 | Dependency | Required | Min Version | Install (macOS) | Install (Linux) |
 |------------|----------|-------------|-----------------|-----------------|
-| tmux | Always | — | `brew install tmux` | `apt install tmux` |
+| Rex | Always (default terminal runtime) | — | Rex app (`/Applications/Rex.app`) | Rex Server ([install](https://www.superlogical.com/rex/docs/linux/installation)) |
 | git | Always | — | `brew install git` | `apt install git` |
 | jq | Always | — | `brew install jq` | `apt install jq` |
 | pgrep | Always | — | (included in macOS) | `apt install procps` |
@@ -62,9 +62,12 @@ Plasma City requires the following tools on your system. `pc init` and
 | gh | Optional GitHub gates | — | `brew install gh` | [cli.github.com](https://cli.github.com/) |
 | claude / codex / gemini | Per provider | — | See provider docs | See provider docs |
 
-tmux is the default session backend **and** the fallback, so it stays required
-even if you run agents on another backend. [herdr](https://herdr.dev) is an
-optional alternative backend — see
+[Rex](https://www.superlogical.com/rex) is the default session backend **and**
+the fallback, so it stays required even if you run agents on another backend.
+You do not need a `[session] provider` line for it. Keep the Rex app (or Rex
+Server) running yourself — Plasma City never starts or stops it. See
+[Rex Session Provider](docs/reference/rex-provider.md).
+[herdr](https://herdr.dev) is an optional alternative backend — see
 [herdr Session Provider](docs/reference/herdr-provider.md) to enable it
 per-agent, per-rig, or city-wide.
 
@@ -164,7 +167,7 @@ make docs-dev
 | Path | What it contains |
 |---|---|
 | `cmd/pc/` | CLI entrypoints, controller wiring, runtime assembly, and command handlers |
-| `internal/runtime/` | Runtime provider abstraction plus tmux, subprocess, exec, ACP, K8s, hybrid, and herdr implementations |
+| `internal/runtime/` | Runtime provider abstraction plus Rex (default), herdr, subprocess, ACP, and t3bridge implementations |
 | `internal/config/` | `city.toml` schema, validation, composition, packs, patches, and override resolution |
 | `internal/beads/` | Store abstraction and provider implementations for beads (work, mail, convoys) and waits |
 | `internal/session/` | Session bead metadata, wait lifecycle helpers, and session identity utilities |

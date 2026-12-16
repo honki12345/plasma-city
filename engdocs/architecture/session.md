@@ -11,8 +11,9 @@ Session is Plasma City's Layer 0-1 primitive for starting, stopping,
 prompting, and observing sessions regardless of provider. It covers
 identity, pools, sandboxes, resume, and crash adoption. The runtime
 boundary lives in `internal/runtime/`; `runtime.Provider` is the
-low-level contract that pluggable providers (tmux, subprocess, exec,
-k8s, acp/auto/hybrid routing) implement. The surrounding pieces that
+low-level contract that pluggable providers (rex — the default — herdr,
+subprocess, t3bridge, acp/auto routing) implement. tmux, exec, ssh, k8s, and
+hybrid were removed in 2026-12. The surrounding pieces that
 make the primitive usable at the product level are:
 
 - `internal/agent/` for session naming and startup hints
@@ -74,11 +75,11 @@ agent.StartupHints + runtime.Config
 runtime.Provider
 internal/runtime/runtime.go
    |
-   +--> tmux
+   +--> rex (default)
+   +--> herdr
    +--> subprocess
-   +--> exec
-   +--> k8s
-   +--> acp / auto / hybrid routing layers
+   +--> t3bridge
+   +--> acp / auto routing layers
    |
    v
 session bookkeeping
@@ -92,10 +93,10 @@ internal/session/
    files, and startup hints.
 3. `runtime.Provider.Start()` receives a `runtime.Config`.
 4. Provider-specific startup runs:
-   - tmux creates or attaches to a tmux session
+   - rex opens a terminal block for the agent in the city's Rex session
+     (on the user's already-running Rex server)
+   - herdr opens a tab in the city's herdr workspace
    - subprocess launches a child process
-   - exec delegates to a script
-   - k8s creates or resumes a pod-backed session
 5. Shared helpers handle session fingerprinting, beacons, and startup-dialog
    dismissal where the provider supports it.
 
@@ -119,15 +120,17 @@ Optional provider extensions also live in `runtime/runtime.go`:
 
 ### Providers
 
-- **tmux**: Primary interactive runtime in
-  [`internal/runtime/tmux/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/tmux/)
+- **rex**: Default interactive runtime in
+  [`internal/runtime/rex/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/rex/).
+  Talks to the user's running Rex server through the `rex` CLI; never
+  starts or stops it.
+- **herdr**: Opt-in interactive runtime in
+  [`internal/runtime/herdr/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/herdr/)
 - **subprocess**: Local non-interactive runtime in
   [`internal/runtime/subprocess/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/subprocess/)
-- **exec**: Script-backed runtime in
-  [`internal/runtime/exec/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/exec/)
-- **k8s**: Kubernetes runtime in
-  [`internal/runtime/k8s/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/k8s/)
-- **acp**, **auto**, **hybrid**: Routing/adaptation layers in
+- **t3bridge**: T3Code bridge runtime in
+  [`internal/runtime/t3bridge/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/t3bridge/)
+- **acp**, **auto**: Routing/adaptation layers in
   [`internal/runtime/`](https://github.com/honki12345/plasma-city/tree/main/internal/runtime/)
 
 ## Invariants
@@ -167,13 +170,12 @@ Optional provider extensions also live in `runtime/runtime.go`:
 | `internal/runtime/beacon.go` | Startup beacon formatting |
 | `internal/runtime/dialog.go` | Shared startup-dialog handling |
 | `internal/runtime/fake.go` | In-memory fake runtime for tests |
-| `internal/runtime/tmux/` | Interactive tmux-backed runtime |
+| `internal/runtime/rex/` | Default interactive Rex-backed runtime |
+| `internal/runtime/herdr/` | Opt-in herdr-backed runtime |
 | `internal/runtime/subprocess/` | Non-interactive subprocess runtime |
-| `internal/runtime/exec/` | Script-backed runtime provider |
-| `internal/runtime/k8s/` | Kubernetes-backed runtime provider |
+| `internal/runtime/t3bridge/` | T3Code bridge runtime |
 | `internal/runtime/acp/` | ACP-backed runtime provider |
 | `internal/runtime/auto/` | Automatic routing between runtime backends |
-| `internal/runtime/hybrid/` | Hybrid routing between local and remote backends |
 | `internal/agent/hints.go` | `StartupHints` |
 | `internal/agent/session_name.go` | Session naming |
 | `cmd/pc/template_resolve.go` | Builds runtime configs from resolved agent config |
@@ -186,8 +188,8 @@ Optional provider extensions also live in `runtime/runtime.go`:
   coverage
 - `internal/runtime/fake_test.go` and
   `internal/runtime/fake_conformance_test.go` validate the fake runtime
-- `internal/runtime/tmux/` contains tmux unit and startup tests
-- `internal/runtime/k8s/provider_test.go` covers the Kubernetes provider
+- `internal/runtime/rex/` covers the Rex provider against an in-memory
+  fake Rex server, plus an opt-in live tier (`PC_REX_LIVE_TESTS=1`)
 - `internal/session/manager_test.go` and `internal/session/manager_states_test.go`
   cover higher-level session bookkeeping layered on top of the runtime
 

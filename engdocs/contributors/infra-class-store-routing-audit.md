@@ -1,5 +1,7 @@
 # Reconciled Audit: Infra-Class Data Reached Through the Wrong Store
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 Findings are tracked as beads (`ga-*` ids below); the fixes land incrementally,
 so treat a finding as open unless its bead is closed. `/tmp/recon-audit` was the
 scratch export the sweep ran against and no longer exists — read the paths below

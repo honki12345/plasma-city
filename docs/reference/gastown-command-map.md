@@ -47,7 +47,7 @@ See the [`pc` CLI reference](/reference/cli) and the [`bd` CLI reference](https:
 | `gt issue` | no direct equivalent | Usually replaced by bead metadata or session context, depending intent. |
 | `gt account` | no direct equivalent | Provider account management is outside Plasma City's core CLI. |
 | `gt shell` | no direct equivalent | Plasma City does not ship a Town-style shell integration namespace. |
-| `gt theme` | no direct equivalent | Pack scripts or tmux config are the normal path. |
+| `gt theme` | no direct equivalent | Rex app settings or pack scripts are the normal path (tmux themes no longer apply). |
 
 ## Work Routing And Workflow
 
@@ -86,7 +86,7 @@ See the [`pc` CLI reference](/reference/cli) and the [`bd` CLI reference](https:
 | `gt dog` | usually `pc order`, sometimes a pack-owned `dog` pool | Dog-like helpers are exec orders shipped by the builtin core pack, or a pack-owned dog pool (e.g. the Gastown pack's `dog`). |
 | `gt role` | `pc config explain`, `pc session list`, prompt/config inspection | Role is not a first-class platform concept. |
 | `gt callbacks` | no direct equivalent | Callback behavior is folded into runtime, hooks, waits, and orders. |
-| `gt cycle` | no direct generic command | Closest equivalents are tmux bindings or pack-specific session UX. |
+| `gt cycle` | no direct generic command | Closest equivalents are Rex app navigation or pack-specific session UX. |
 | `gt namepool` | config-only today | Plasma City supports namepool files in config, but does not expose a top-level `pc namepool` command. |
 | `gt worktree` | `work_dir`, `pre_start`, `git worktree`, pack scripts | Worktree behavior is explicit config and script wiring, not a generic `pc worktree` namespace. |
 

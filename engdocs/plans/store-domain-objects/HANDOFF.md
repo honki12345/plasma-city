@@ -1,5 +1,7 @@
 # Store-domain-objects migration — HANDOFF (resume here)
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 **As of:** migration branch `refactor/store-domain-objects`, tip **`13c0ff6f9`**
 (W-tick `1d0260f90`; W-pool `507f7bf4a`; W-delete `e0c186205`; **W-flip+unexport merged
 `13c0ff6f9`**). Local branch, **UNPUSHED**. `git push` only (Dolt local-only).

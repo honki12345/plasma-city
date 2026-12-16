@@ -4,10 +4,11 @@ title: "herdr Session Provider"
 
 [herdr](https://herdr.dev) is a terminal workspace manager built for AI coding
 agents. Plasma City ships a native **herdr** session-provider backend as an
-**opt-in** alternative to tmux: one shared herdr session-server per city, one
-workspace per rig (and one for the town), and one tab per agent. tmux stays the
-default backend and the fallback — herdr is additive, selected through the same
-runtime-selection setting that picks tmux, k8s, ssh, or exec.
+**opt-in** alternative to [Rex](/reference/rex-provider): one shared herdr
+session-server per city, one workspace per rig (and one for the town), and one
+tab per agent. Rex stays the default backend and the fallback — herdr is
+additive, selected through the same runtime-selection setting
+(`[session] provider` / `PC_SESSION`).
 
 ## Prerequisites
 
@@ -79,12 +80,12 @@ city-wide by `[session] provider` (above) or process-wide by `PC_SESSION`
 else.
 
 The per-agent patch field is `session`, but it selects a **transport**, not a
-backend. It accepts only `acp`, `tmux`, or omission (`IsValidSessionTransport`
+backend. It accepts only `acp` or omission (`IsValidSessionTransport`
 in `internal/config/provider.go`), so `session = "herdr"` never selects the
 herdr runtime. Config validation flags it as a warning:
 
 ```text
-agent "dog-1": session "herdr" is not a valid session transport (use "acp", "tmux", or omit)
+agent "dog-1": session "herdr" is not a valid session transport (use "acp" or omit)
 ```
 
 Under a herdr city, the transport router (`internal/runtime/auto`) sends only
@@ -94,10 +95,10 @@ to the city's base provider, which is herdr. Two consequences follow:
 - `session = "acp"` (or a provider that defaults to ACP) moves that agent off
   herdr, onto the ACP backend. It is the one per-agent lever that changes which
   backend an agent runs on.
-- `session = "tmux"` does not keep an agent on tmux. The herdr provider does not
-  implement the transport-capability check, so the pin is neither honored nor
-  rejected; the agent falls back to the base provider and runs on herdr. To put
-  an agent on tmux, the whole city (or process) must default to tmux.
+- `session = "tmux"` is rejected: tmux was removed in 2026-12, and config
+  validation reports `session transport "tmux" is not supported`. Omit `session`
+  instead. There is no per-agent way to move an agent from herdr to Rex; the
+  whole city (or process) must default to Rex.
 
 ### Environment (one-off)
 
@@ -109,7 +110,7 @@ pc start <city>
 ```
 
 `PC_SESSION` overrides the effective provider name for that process, the same
-way it selects `exec:<script>` or any other backend.
+way it selects `rex` or any other backend.
 
 ## Piloting safely
 
@@ -141,7 +142,7 @@ path:
 3. **Widen** to your real city by flipping its `[session] provider` to
    `"herdr"`, once the scratch city has been stable across several work cycles.
    The switch is city-wide with no way to move agents over one at a time, so
-   keep any city you are not ready to migrate on the tmux default.
+   keep any city you are not ready to migrate on the Rex default.
 
 ## Applying and verifying
 

@@ -134,8 +134,8 @@ other source should be updated.
 - **Provider** (Session): Manages agent sessions. The `Provider`
   interface defines lifecycle (Start, Stop, Interrupt), querying
   (IsRunning, ProcessAlive), communication (Attach, Nudge, SendKeys),
-  and metadata (SetMeta, GetMeta). Implementations: tmux, subprocess,
-  exec, k8s, acp, auto, hybrid, and Fake (test). See
+  and metadata (SetMeta, GetMeta). Implementations: rex (default),
+  herdr, subprocess, acp, auto, t3bridge, and Fake (test). See
   [`internal/runtime/runtime.go`](https://github.com/honki12345/plasma-city/blob/main/internal/runtime/runtime.go).
 
 - **Rig**: An external project directory registered in the city. Each

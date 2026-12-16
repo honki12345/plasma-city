@@ -216,7 +216,7 @@ Imported agents are targeted by their binding-qualified name:
 [[patches.agent]]
 name = "review_tools.reviewer"
 provider = "codex"
-session_setup_append = ["tmux set status-left '[review]'"]
+session_setup_append = ["echo 'review session ready'"]
 ```
 
 For a rig-scoped agent, use `dir` to select the rig identity prefix:

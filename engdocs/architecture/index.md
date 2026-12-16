@@ -36,7 +36,7 @@ multi-agent orchestration system.
 5. **[Config System](./config.md)** — TOML loading, progressive activation,
    multi-layer override resolution
 6. **[Session](./session.md)** — session lifecycle backed by runtime
-   providers (tmux, subprocess, exec, k8s)
+   providers (rex — the default — herdr, subprocess, acp)
 7. **[Prompt Templates](./prompt-templates.md)** — Go `text/template` in
    Markdown defining role behavior
 

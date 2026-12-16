@@ -1,5 +1,7 @@
 # herdr as a plasmacity runtime provider — feasibility & interface mapping
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 **Status:** IMPLEMENTED & conformance-passing. **Rewritten 2026-07-26 for herdr ≥0.7.5
 — read the section below first; everything under "Implemented (2026-06-29)" describes
 the 0.7.1–0.7.3 CLI, which no longer exists.**

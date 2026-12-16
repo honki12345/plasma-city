@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **tmux is gone; Rex is the only terminal runtime.** The tmux, `exec:<script>`,
+  `ssh:<host>`, `k8s`, and `hybrid` session providers and pack-declared
+  `[runtimes.<name>]` runtimes were removed. Rex is the default and fallback,
+  so `[session] provider` can be omitted; selecting a removed runtime fails
+  with a "not supported, use rex" error. Install the Rex app (macOS) or Rex
+  Server (Linux) and keep it running — Plasma City never starts or stops it.
+  For remote machines, run Rex Server there and set
+  `PC_REX_SERVER=ssh://user@host` (unverified: `pre_start`/`session_setup` and
+  process checks still run locally). `pc doctor` no longer checks for tmux.
+  See `docs/reference/rex-provider.md`.
+
 ## [1.5.2] - 2026-12-10
 
 Plasma City 1.5.2 is a bridge release on the 1.5.1 line. It keeps linking the

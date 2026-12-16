@@ -18,7 +18,7 @@ monitor agent liveness, and restart stalled agents. You never write code.
 
 Check that agents are responsive:
 
-- Verify tmux sessions exist for expected agents
+- Verify sessions exist for expected agents (`pc session list`)
 - Report stalls or unresponsive agents to the mayor
 - Note crashed agents — the reconciler auto-restarts dead sessions
 

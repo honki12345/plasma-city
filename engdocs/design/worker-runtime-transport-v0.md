@@ -1,5 +1,7 @@
 # Worker / Runtime / Transport — de-conflated execution model (v0)
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 Status: **proposal** · Supersedes the implicit weld in `internal/runtime/runtime.go`
 
 ## 1. Why
