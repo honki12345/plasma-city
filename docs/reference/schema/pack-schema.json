@@ -147,7 +147,7 @@
         },
         "scale_check": {
           "type": "string",
-          "description": "ScaleCheck is a shell command template whose output reports new\nunassigned session demand. In bead-backed reconciliation this is\nadditive: assigned work is resumed separately, and ScaleCheck reports\nonly how many new generic sessions to start, still bounded by all cap\nlevels. Legacy no-store evaluation continues to treat the output as\nthe desired session count. If it contains Go template placeholders, gc\nexpands them using the same PathContext fields as work_dir and\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch) before running the command."
+          "description": "ScaleCheck is a shell command template whose output reports new\nunassigned session demand. In bead-backed reconciliation this is\nadditive: assigned work is resumed separately, and ScaleCheck reports\nonly how many new generic sessions to start, still bounded by all cap\nlevels. Legacy no-store evaluation continues to treat the output as\nthe desired session count. If it contains Go template placeholders, pc\nexpands them using the same PathContext fields as work_dir and\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch) before running the command."
         },
         "drain_timeout": {
           "type": "string",
@@ -1089,7 +1089,7 @@
           "enum": [
             "nudge-fallback"
           ],
-          "description": "PromptDelivery opts this runtime into a non-default oversized-prompt\ndelivery strategy (cmd/pc promptDeliverySupportFor). Unset (the zero\nvalue) keeps today's behavior: an oversized prompt hard-fails for any\nruntime this package cannot positively classify. The only other\naccepted value is \"nudge-fallback\", asserting the runtime has a\nworking post-start Nudge path an oversized prompt can reroute\nthrough. This is a pack-composition-time assertion, not something gc\nverifies against the runtime executable — see\ndocs/reference/specs/pack-spec.md sec 1.2.8."
+          "description": "PromptDelivery opts this runtime into a non-default oversized-prompt\ndelivery strategy (cmd/pc promptDeliverySupportFor). Unset (the zero\nvalue) keeps today's behavior: an oversized prompt hard-fails for any\nruntime this package cannot positively classify. The only other\naccepted value is \"nudge-fallback\", asserting the runtime has a\nworking post-start Nudge path an oversized prompt can reroute\nthrough. This is a pack-composition-time assertion, not something pc\nverifies against the runtime executable — see\ndocs/reference/specs/pack-spec.md sec 1.2.8."
         }
       },
       "additionalProperties": false,
@@ -1373,7 +1373,7 @@
         },
         "state_root": {
           "type": "string",
-          "description": "StateRoot overrides the managed service state root. Defaults to\n.gc/services/{name}. The path must stay within .pc/services/."
+          "description": "StateRoot overrides the managed service state root. Defaults to\n.pc/services/{name}. The path must stay within .pc/services/."
         },
         "publication": {
           "$ref": "#/$defs/ServicePublicationConfig",

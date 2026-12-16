@@ -345,9 +345,9 @@ func (sm *SupervisorMux) registerCityRoutes() {
 	// Maintenance (Dolt store pc + snapshot).
 	cityGet(sm, "/maintenance/status", (*Server).humaHandleMaintenanceStatus, errorStatuses(http.StatusNotFound, http.StatusServiceUnavailable))
 	cityRegister(sm, huma.Operation{
-		OperationID:   "trigger-maintenance-dolt-pc",
+		OperationID:   "trigger-maintenance-dolt-gc",
 		Method:        http.MethodPost,
-		Path:          "/maintenance/dolt-pc",
+		Path:          "/maintenance/dolt-gc",
 		Summary:       "Trigger a Dolt store maintenance run",
 		Description:   "Trigger a one-off maintenance cycle (dolt backup + CALL DOLT_GC + smoke test). Default async (202); ?wait=true blocks until completion (200). Returns 409 when a run is already in flight.",
 		DefaultStatus: http.StatusAccepted,

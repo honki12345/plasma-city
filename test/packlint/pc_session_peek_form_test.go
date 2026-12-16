@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-var positionalSessionPeekLineCountRE = regexp.MustCompile(`(?:\bgc|\{\{[^}]+\}\})\s+session\s+peek\s+(?:\{\{[^}]+\}\}\S*|\S+)\s+[0-9]+(?:\D|$)`)
+var positionalSessionPeekLineCountRE = regexp.MustCompile(`(?:\bpc|\{\{[^}]+\}\})\s+session\s+peek\s+(?:\{\{[^}]+\}\}\S*|\S+)\s+[0-9]+(?:\D|$)`)
 
 var sessionPeekScanDirs = []string{
 	"examples",

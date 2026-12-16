@@ -263,7 +263,7 @@ func TestKimiSessionIDAndWorkDirHash(t *testing.T) {
 	if got := kimiWorkDirHash(""); got != "" {
 		t.Fatalf("kimiWorkDirHash(empty) = %q, want empty", got)
 	}
-	if got := kimiWorkDirHash("/tmp/plasmacity/phase1/kimi"); got != "5decc6790b1207964f31266c8258989e" {
+	if got := kimiWorkDirHash("/tmp/gascity/phase1/kimi"); got != "5decc6790b1207964f31266c8258989e" {
 		t.Fatalf("kimiWorkDirHash() = %q, want Kimi CLI 1.42.0 lexical-path MD5", got)
 	}
 }

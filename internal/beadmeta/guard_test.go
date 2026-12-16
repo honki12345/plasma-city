@@ -24,7 +24,7 @@ import (
 // ("pc.endpoint_status:") — so the guard checks keys, not every pc.-prefixed
 // string. Those embedded-key surfaces are a deliberate, separately-tracked
 // follow-up (the jq/SQL path slice).
-var keyShape = regexp.MustCompile(`^gc\.[A-Za-z0-9_.]+$`)
+var keyShape = regexp.MustCompile(`^pc\.[A-Za-z0-9_.]+$`)
 
 // allowedNonMetadata lists pc.*-prefixed string literals that appear in
 // non-test Go but are NOT bead-metadata keys, so the drift guard must not

@@ -274,7 +274,7 @@ func TestFindZCodeSessionFileByScopeSeparatesSameWorkDirSessions(t *testing.T) {
 		t.Fatalf("first-turn placeholder not surfaced as fallback: got %q, want %q", got, pending)
 	}
 	// A name needing sanitization resolves the same way the adapter wrote it.
-	slashed := write("gascity_gc.worker-9#1", "sess_slashed")
+	slashed := write("plasmacity_pc.worker-9#1", "sess_slashed")
 	if got := FindZCodeSessionFileByScope([]string{root}, workDir, "plasmacity/pc.worker-9", "", "1"); got != slashed {
 		t.Fatalf("sanitized scope resolved %q, want %q", got, slashed)
 	}
@@ -377,7 +377,7 @@ func TestZCodeSeatMirrorScope(t *testing.T) {
 	}{
 		{"beads--pc__reviewer-1-pool", "gcg-session-575a839d", "1", "beads--pc__reviewer-1-pool@gcg-session-575a839d#1"},
 		{"beads--pc__reviewer-1-pool", "gcg-session-575a839d", "", "beads--pc__reviewer-1-pool@gcg-session-575a839d#1"},
-		{"plasmacity/pc.worker-9", "pc:session/1", "3", "gascity_gc.worker-9@pc_session_1#3"},
+		{"plasmacity/pc.worker-9", "pc:session/1", "3", "plasmacity_pc.worker-9@pc_session_1#3"},
 		// Without a bead id there is no seat scope; the caller falls back to
 		// the name-only scope instead.
 		{"beads--pc__reviewer-1-pool", "", "1", ""},
@@ -487,7 +487,7 @@ func TestZCodeScopeSanitizesByteWiseLikeTheAdapter(t *testing.T) {
 	cases := []struct{ in, want string }{
 		{"wörker", "w__rker"}, // U+00F6 is two UTF-8 bytes
 		{"作業-1", "______-1"},  // two three-byte runes
-		{"plasmacity/pc.worker-9", "gascity_gc.worker-9"},
+		{"plasmacity/pc.worker-9", "plasmacity_pc.worker-9"},
 		{"plain_ok.name-1", "plain_ok.name-1"},
 	}
 	for _, tc := range cases {

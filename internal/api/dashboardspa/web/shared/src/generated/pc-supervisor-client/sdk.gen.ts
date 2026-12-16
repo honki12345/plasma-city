@@ -650,7 +650,7 @@ export const replyMail = <ThrowOnError extends boolean = false>(options: Options
  *
  * Trigger a one-off maintenance cycle (dolt backup + CALL DOLT_GC + smoke test). Default async (202); ?wait=true blocks until completion (200). Returns 409 when a run is already in flight.
  */
-export const triggerMaintenanceDoltGc = <ThrowOnError extends boolean = false>(options: Options<TriggerMaintenanceDoltGcData, ThrowOnError>) => (options.client ?? client).post<TriggerMaintenanceDoltGcResponses, TriggerMaintenanceDoltGcErrors, ThrowOnError>({ url: '/v0/city/{cityName}/maintenance/dolt-pc', ...options });
+export const triggerMaintenanceDoltGc = <ThrowOnError extends boolean = false>(options: Options<TriggerMaintenanceDoltGcData, ThrowOnError>) => (options.client ?? client).post<TriggerMaintenanceDoltGcResponses, TriggerMaintenanceDoltGcErrors, ThrowOnError>({ url: '/v0/city/{cityName}/maintenance/dolt-gc', ...options });
 
 /**
  * Get v0 city by city name maintenance status

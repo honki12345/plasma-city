@@ -111,7 +111,7 @@ func TestCompactScriptSharedHistoryGuardSkipsFlattenAndPush(t *testing.T) {
 // the deferred push is dropped, not replayed and not re-recorded.
 func TestCompactScriptSharedHistoryGuardRetriesPendingGCLocally(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	marker := writeCompactStateMarker(t, fixture, "compact-pending-pc",
+	marker := writeCompactStateMarker(t, fixture, "compact-pending-gc",
 		"reason=writer race during flatten deferred full GC\nremote=origin\nexpected_remote_head=headcommit\nexpected_remote_head_verified=1\ncompacted_from_head=headcommit\n")
 
 	out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")

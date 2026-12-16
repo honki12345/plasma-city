@@ -2430,7 +2430,7 @@
       "id": 1
     },
     {
-      "path": "pc maintenance dolt-pc",
+      "path": "pc maintenance dolt-gc",
       "aliases": [],
       "conditional_modes": [],
       "hidden": false,
@@ -2440,7 +2440,7 @@
       "recording_policy": "recordable",
       "mode": "standard",
       "notice_policy": "eligible",
-      "classification": "maintenance-dolt-pc",
+      "classification": "maintenance-dolt-gc",
       "owner": "immediate",
       "id": 88
     },

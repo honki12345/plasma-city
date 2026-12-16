@@ -44,7 +44,7 @@ func writeMalformedHistoryTranscript(t *testing.T, profile Profile) string {
 		}
 		return path
 	case ProfileKimiTmuxCLI:
-		return writeLinesFile(t, filepath.Join("sessions", "5decc6790b1207964f31266c8258989e", "kimi-malformed", "context.jsonl"), []string{
+		return writeLinesFile(t, filepath.Join("sessions", "cee2652c83d93854969d7bf984bd5ea6", "kimi-malformed", "context.jsonl"), []string{
 			`{"role":"user","content":"hello"}`,
 			`{"role":"assistant","content":"done"}`,
 			`{"role":"assistant","content":`,
@@ -121,7 +121,7 @@ func writeInteractionHistoryTranscript(t *testing.T, profile Profile) string {
 		}
 		return path
 	case ProfileKimiTmuxCLI:
-		return writeLinesFile(t, filepath.Join("sessions", "5decc6790b1207964f31266c8258989e", "kimi-interaction-phase2", "context.jsonl"), []string{
+		return writeLinesFile(t, filepath.Join("sessions", "cee2652c83d93854969d7bf984bd5ea6", "kimi-interaction-phase2", "context.jsonl"), []string{
 			`{"role":"user","content":"run a tool"}`,
 			`{"role":"assistant","content":[{"type":"interaction","request_id":"approval-1","kind":"approval","state":"pending","prompt":"Allow Read?","options":["approve","deny"],"metadata":{"tool_name":"Read"}}]}`,
 		})
@@ -198,7 +198,7 @@ func writeInteractionLifecycleTranscript(t *testing.T, profile Profile, finalSta
 		}
 		return path
 	case ProfileKimiTmuxCLI:
-		return writeLinesFile(t, filepath.Join("sessions", "5decc6790b1207964f31266c8258989e", "kimi-interaction-lifecycle-phase2", "context.jsonl"), []string{
+		return writeLinesFile(t, filepath.Join("sessions", "cee2652c83d93854969d7bf984bd5ea6", "kimi-interaction-lifecycle-phase2", "context.jsonl"), []string{
 			`{"role":"assistant","content":[{"type":"interaction","request_id":"approval-1","kind":"approval","state":"pending","prompt":"Allow Read?","options":["approve","deny"]}]}`,
 			fmt.Sprintf(`{"role":"user","content":[{"type":"interaction","request_id":"approval-1","kind":"approval","state":%q,"action":%q}]}`, finalStateText, finalAction),
 		})
@@ -303,7 +303,7 @@ func writeToolTranscript(t *testing.T, profile Profile, openTail bool) string {
 				`{"role":"assistant","content":"done"}`,
 			)
 		}
-		return writeLinesFile(t, filepath.Join("sessions", "5decc6790b1207964f31266c8258989e", "kimi-tool-phase2", "context.jsonl"), lines)
+		return writeLinesFile(t, filepath.Join("sessions", "cee2652c83d93854969d7bf984bd5ea6", "kimi-tool-phase2", "context.jsonl"), lines)
 	case ProfileOpenCodeTmuxCLI:
 		state := `{"status":"running","input":{"path":"README.md"}}`
 		tail := ""

@@ -14,7 +14,7 @@ import (
 
 // TestTriggerNow_Success runs one synchronous maintenance cycle and verifies
 // the run is appended to history and lastRunAt is updated. Covers the happy
-// path the CLI `pc maintenance dolt-pc --wait` takes through the API
+// path the CLI `pc maintenance dolt-gc --wait` takes through the API
 // handler.
 func TestTriggerNow_Success(t *testing.T) {
 	t.Parallel()
@@ -82,7 +82,7 @@ func TestTriggerNow_RunsSnapshotThenGC(t *testing.T) {
 // TestTriggerNow_LeaseContention verifies that a second caller receives
 // ErrMaintenanceInProgress with the started_at of the in-flight run rather
 // than blocking or double-running. This is what POST
-// /v0/city/{city}/maintenance/dolt-pc returns as a 409 Conflict when the
+// /v0/city/{city}/maintenance/dolt-gc returns as a 409 Conflict when the
 // supervisor scheduler or an earlier manual trigger is active.
 func TestTriggerNow_LeaseContention(t *testing.T) {
 	t.Parallel()

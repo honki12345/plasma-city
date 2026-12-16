@@ -12,7 +12,7 @@ import (
 )
 
 // newMaintenanceCmd constructs the `pc maintenance` parent command. Two
-// subcommands land with bead ga-zn8: `status` (read-path) and `dolt-pc`
+// subcommands land with bead ga-zn8: `status` (read-path) and `dolt-gc`
 // (mutation). Both route through the supervisor API exclusively — there
 // is no local fallback because the scheduler and its in-memory ring
 // buffer live inside the supervisor process (no status files, per
@@ -24,7 +24,7 @@ func newMaintenanceCmd(stdout, stderr io.Writer) *cobra.Command {
 		Long: `Manage periodic Dolt store maintenance (see docs/adr/0002-dolt-store-maintenance-runbook.md).
 
 The weekly loop runs inside the supervisor process when [maintenance.dolt] enabled=true
-in city.toml. 'status' shows loop state and recent runs; 'dolt-pc' triggers a manual run.`,
+in city.toml. 'status' shows loop state and recent runs; 'dolt-gc' triggers a manual run.`,
 	}
 	cmd.AddCommand(newMaintenanceStatusCmd(stdout, stderr))
 	cmd.AddCommand(newMaintenanceDoltGCCmd(stdout, stderr))
@@ -51,7 +51,7 @@ func newMaintenanceDoltGCCmd(stdout, stderr io.Writer) *cobra.Command {
 		jsonOut bool
 	)
 	cmd := &cobra.Command{
-		Use:          "dolt-pc",
+		Use:          "dolt-gc",
 		Short:        "Trigger a Dolt store maintenance run",
 		SilenceUsage: true,
 		RunE: func(_ *cobra.Command, _ []string) error {
@@ -76,7 +76,7 @@ func cmdMaintenanceStatus(jsonOut bool, stdout, stderr io.Writer) int {
 func cmdMaintenanceDoltGC(wait, jsonOut bool, stdout, stderr io.Writer) int {
 	cityPath, err := resolveCity()
 	if err != nil {
-		fmt.Fprintf(stderr, "pc maintenance dolt-pc: %v\n", err) //nolint:errcheck // best-effort stderr
+		fmt.Fprintf(stderr, "pc maintenance dolt-gc: %v\n", err) //nolint:errcheck // best-effort stderr
 		return 2
 	}
 	c, reason := maintenanceAPIClient(cityPath)
@@ -128,15 +128,15 @@ func routeMaintenanceStatus(c *api.Client, nilReason string, jsonOut bool, stdou
 	return 2
 }
 
-// routeMaintenanceDoltGC dispatches `pc maintenance dolt-pc` to the
+// routeMaintenanceDoltGC dispatches `pc maintenance dolt-gc` to the
 // supervisor API. Exit codes match the bead spec: 0 on success/accepted,
 // 1 on --wait failure, 2 when the supervisor is unreachable, 3 on 409
 // (run already in progress).
 func routeMaintenanceDoltGC(c *api.Client, nilReason string, wait, jsonOut bool, stdout, stderr io.Writer) int {
-	const cmdName = "maintenance dolt-pc"
+	const cmdName = "maintenance dolt-gc"
 	if c == nil {
 		logRoute(stderr, cmdName, "fallback", nilReason)
-		fmt.Fprintf(stderr, "pc maintenance dolt-pc: supervisor not running (%s)\n", nilReason) //nolint:errcheck // best-effort stderr
+		fmt.Fprintf(stderr, "pc maintenance dolt-gc: supervisor not running (%s)\n", nilReason) //nolint:errcheck // best-effort stderr
 		return 2
 	}
 	view, err := c.TriggerMaintenanceDoltGC(wait)
@@ -146,21 +146,21 @@ func routeMaintenanceDoltGC(c *api.Client, nilReason string, wait, jsonOut bool,
 	}
 	if api.IsMaintenanceInProgress(err) {
 		logRoute(stderr, cmdName, "api", "in-progress")
-		fmt.Fprintf(stderr, "pc maintenance dolt-pc: %v\n", err) //nolint:errcheck // best-effort stderr
+		fmt.Fprintf(stderr, "pc maintenance dolt-gc: %v\n", err) //nolint:errcheck // best-effort stderr
 		return 3
 	}
 	if api.IsMaintenanceDisabled(err) {
 		logRoute(stderr, cmdName, "api", "error")
-		fmt.Fprintln(stderr, "pc maintenance dolt-pc: "+err.Error()) //nolint:errcheck // best-effort stderr
+		fmt.Fprintln(stderr, "pc maintenance dolt-gc: "+err.Error()) //nolint:errcheck // best-effort stderr
 		return 2
 	}
 	if !api.ShouldFallback(c, err) {
 		logRoute(stderr, cmdName, "api", "error")
-		fmt.Fprintf(stderr, "pc maintenance dolt-pc: %v\n", err) //nolint:errcheck // best-effort stderr
+		fmt.Fprintf(stderr, "pc maintenance dolt-gc: %v\n", err) //nolint:errcheck // best-effort stderr
 		return 1
 	}
 	logRoute(stderr, cmdName, "fallback", api.FallbackReason(c, err))
-	fmt.Fprintf(stderr, "pc maintenance dolt-pc: supervisor unavailable (%s)\n", api.FallbackReason(c, err)) //nolint:errcheck // best-effort stderr
+	fmt.Fprintf(stderr, "pc maintenance dolt-gc: supervisor unavailable (%s)\n", api.FallbackReason(c, err)) //nolint:errcheck // best-effort stderr
 	return 2
 }
 

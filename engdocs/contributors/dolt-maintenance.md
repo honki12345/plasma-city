@@ -172,13 +172,13 @@ verify a config change before waiting a week.
 
 ```sh
 # Fire and forget — returns as soon as the supervisor accepts the request.
-pc maintenance dolt-pc
+pc maintenance dolt-gc
 
 # Synchronous — block until the run completes; exits 1 on failure.
-pc maintenance dolt-pc --wait
+pc maintenance dolt-gc --wait
 
 # Machine-readable.
-pc maintenance dolt-pc --wait --json
+pc maintenance dolt-gc --wait --json
 ```
 
 Exit codes:

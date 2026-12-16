@@ -770,11 +770,11 @@ To load completions for every new session, execute once:
 
 #### Linux:
 
-	pc completion zsh &gt; "$&#123;fpath[1]&#125;/_gc"
+	pc completion zsh &gt; "$&#123;fpath[1]&#125;/_pc"
 
 #### macOS:
 
-	pc completion zsh &gt; $(brew --prefix)/share/zsh/site-functions/_gc
+	pc completion zsh &gt; $(brew --prefix)/share/zsh/site-functions/_pc
 
 You will need to start a new shell for this setup to take effect.
 
@@ -1299,9 +1299,9 @@ pc convoy land <convoy-id> [flags]
 **Example:**
 
 ```
-pc convoy land pc-42
-pc convoy land pc-42 --force
-pc convoy land pc-42 --dry-run
+pc convoy land gc-42
+pc convoy land gc-42 --force
+pc convoy land gc-42 --dry-run
 ```
 
 | Flag | Type | Default | Description |
@@ -1975,10 +1975,10 @@ pc graph <bead-ids|convoy-id...> [flags]
 **Example:**
 
 ```
-pc graph pc-42               # expand convoy children
-pc graph pc-1 pc-2 pc-3     # arbitrary beads
-pc graph pc-42 --tree        # dependency tree
-pc graph pc-42 --mermaid     # Mermaid.js diagram
+pc graph gc-42               # expand convoy children
+pc graph gc-1 gc-2 gc-3     # arbitrary beads
+pc graph gc-42 --tree        # dependency tree
+pc graph gc-42 --mermaid     # Mermaid.js diagram
 ```
 
 | Flag | Type | Default | Description |
@@ -2719,7 +2719,7 @@ pc mail thread <id> [flags]
 Manage periodic Dolt store maintenance (see docs/adr/0002-dolt-store-maintenance-runbook.md).
 
 The weekly loop runs inside the supervisor process when [maintenance.dolt] enabled=true
-in city.toml. 'status' shows loop state and recent runs; 'dolt-pc' triggers a manual run.
+in city.toml. 'status' shows loop state and recent runs; 'dolt-gc' triggers a manual run.
 
 ```
 pc maintenance
@@ -2727,15 +2727,15 @@ pc maintenance
 
 | Subcommand | Description |
 |------------|-------------|
-| [pc maintenance dolt-pc](#pc-maintenance-dolt-pc) | Trigger a Dolt store maintenance run |
+| [pc maintenance dolt-gc](#pc-maintenance-dolt-gc) | Trigger a Dolt store maintenance run |
 | [pc maintenance status](#pc-maintenance-status) | Show Dolt store maintenance status |
 
-## pc maintenance dolt-pc
+## pc maintenance dolt-gc
 
 Trigger a Dolt store maintenance run
 
 ```
-pc maintenance dolt-pc [flags]
+pc maintenance dolt-gc [flags]
 ```
 
 | Flag | Type | Default | Description |
@@ -4161,7 +4161,7 @@ If the session is active with a live tmux session, reattaches.
 If the session is suspended or the tmux session died, resumes
 using the provider's resume mechanism (if supported) or restarts.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
 pc session attach <session-id-or-alias>
@@ -4171,7 +4171,7 @@ pc session attach <session-id-or-alias>
 
 End a conversation. Stops the runtime if active and closes the bead.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
 pc session close <session-id-or-alias> [flags]
@@ -4193,7 +4193,7 @@ resume metadata, Plasma City may attempt provider resume, but
 provider conversation continuity is not guaranteed; confirm it with the agent or
 provider after restart.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
 pc session kill <session-id-or-alias> [flags]
@@ -4247,8 +4247,8 @@ pc session logs <session> [flags]
 ```
 pc session logs mayor
 pc session logs mayor --tail 2
-pc session logs pc-123 --tail 20
-pc session logs pc-123 --tail 0
+pc session logs gc-123 --tail 20
+pc session logs gc-123 --tail 0
 pc session logs s-gc-123 -f
 ```
 
@@ -4396,7 +4396,7 @@ session back instead: it closes the bead as a failed create and releases the
 alias so the controller can create a replacement. A create that is still
 starting, or whose runtime is running, is never rolled back.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
 pc session reset <session-id-or-alias> [flags]
@@ -4435,7 +4435,7 @@ pc session submit mayor "stop and do this instead" --intent interrupt_now
 Suspend an active session by stopping its runtime process.
 The session bead persists and can be resumed later.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
 pc session suspend <session-id-or-alias> [flags]
@@ -4483,7 +4483,7 @@ After waking, the reconciler will start the session on its next tick
 if it has wake reasons (e.g., a matching config agent). If the session
 has no wake reasons, it remains asleep.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).
 
 ```
 pc session wake <session-id-or-alias> [flags]
@@ -4492,7 +4492,7 @@ pc session wake <session-id-or-alias> [flags]
 **Example:**
 
 ```
-pc session wake pc-42
+pc session wake gc-42
 pc session wake mayor
 ```
 

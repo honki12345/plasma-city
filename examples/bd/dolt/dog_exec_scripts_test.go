@@ -2471,7 +2471,7 @@ func TestCompactScriptFailsBeforeFlattenWhenPendingPushMarkerCannotBeWritten(t *
 
 func TestCompactScriptFailsBeforeFlattenWhenPendingGCMarkerCannotBeWritten(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	pendingGCDir := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc")
+	pendingGCDir := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc")
 	if err := os.MkdirAll(filepath.Dir(pendingGCDir), 0o755); err != nil {
 		t.Fatalf("mkdir compact state dir: %v", err)
 	}
@@ -2664,7 +2664,7 @@ func TestCompactScriptQuarantinesMixedSignalsDespiteWriterRace(t *testing.T) {
 	if _, err := os.Stat(quarantine); err != nil {
 		t.Fatalf("mixed hard integrity signals should write quarantine marker: %v", err)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(pendingGC); !os.IsNotExist(err) {
 		t.Fatalf("mixed hard integrity signals must not write pending-GC marker; stat=%v", err)
 	}
@@ -2687,7 +2687,7 @@ func assertCompactWriterRaceDeferred(t *testing.T, fixture compactScriptFixture,
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("writer-race defer must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("writer-race defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -2843,7 +2843,7 @@ func TestCompactScriptQuarantinesSameCountDriftWhenDiffProofFails(t *testing.T) 
 		"flatten_post_verify_head=writercommit",
 		"decision=preserve_marker_manual_review_required",
 	)
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, statErr := os.Stat(pendingGC); !os.IsNotExist(statErr) {
 		t.Fatalf("failed diff proof must not write a pending-GC retry marker; stat=%v", statErr)
 	}
@@ -2861,7 +2861,7 @@ func TestCompactScriptRetriesPendingGCAfterWriterRaceDefer(t *testing.T) {
 
 	firstOut, err := fixture.run(t, "writer_race_during_verify", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	assertCompactWriterRaceDeferred(t, fixture, firstOut, err, "deferring, will retry next run")
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if compactedFrom := compactMarkerValue(t, pendingGC, "compacted_from_head"); compactedFrom != "headcommit" {
 		t.Fatalf("pending-GC marker should preserve compaction source HEAD, got %q", compactedFrom)
 	}
@@ -2897,7 +2897,7 @@ func TestCompactScriptRetriesRemotePendingGCAfterBeforeFlattenWriterRace(t *test
 
 	firstOut, err := fixture.run(t, "remote_writer_race_before_flatten", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	assertCompactWriterRaceDeferred(t, fixture, firstOut, err, "deferring, will retry next run")
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	marker, err := os.ReadFile(pendingGC)
 	if err != nil {
 		t.Fatalf("writer-race defer should write pending-GC marker: %v", err)
@@ -3104,7 +3104,7 @@ func TestCompactScriptDefersAbsorbedWorkingSetDbHashDrift(t *testing.T) {
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("absorbed working-set drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("absorbed working-set defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3173,7 +3173,7 @@ func TestCompactScriptDefersDroppedDoltIgnoredTableDbHashDrift(t *testing.T) {
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("dropped dolt_ignore'd table drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("dropped dolt_ignore'd table defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3210,7 +3210,7 @@ func TestCompactScriptDefersFirstCommittedProbeTableDbHashDrift(t *testing.T) {
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("first-committed probe table drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("first-committed table defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3297,7 +3297,7 @@ func TestCompactScriptDefersMixedVerifiedAndFirstCommittedDrift(t *testing.T) {
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("mixed proven drift must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("mixed proven drift should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -3899,7 +3899,7 @@ func TestCompactScriptSurfacesGCFailureStderr(t *testing.T) {
 	if !strings.Contains(out, "pc exploded") {
 		t.Fatalf("output missing Dolt GC stderr:\n%s", out)
 	}
-	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
 	}
@@ -3912,7 +3912,7 @@ func TestCompactScriptRetriesFullGCForBelowThresholdPendingMarker(t *testing.T) 
 	if err == nil {
 		t.Fatalf("first compact succeeded despite DOLT_GC failure:\n%s", firstOut)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	marker, err := os.ReadFile(pendingGC)
 	if err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
@@ -3952,7 +3952,7 @@ func TestCompactScriptRetriesPendingGCThenPushesRemote(t *testing.T) {
 	if err == nil {
 		t.Fatalf("first compact succeeded despite one-shot DOLT_GC failure:\n%s", firstOut)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	marker, err := os.ReadFile(pendingGC)
 	if err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
@@ -4002,7 +4002,7 @@ func TestCompactScriptKeepsPendingGCWhenPendingPushHandoffCannotBeWritten(t *tes
 	if err == nil {
 		t.Fatalf("first compact should fail after writing pending-GC marker:\n%s", firstOut)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(pendingGC); err != nil {
 		t.Fatalf("GC failure should write pending-GC marker: %v", err)
 	}
@@ -5037,7 +5037,7 @@ func TestCompactScriptBareGCSurfacesDoltGCFailureStderr(t *testing.T) {
 	}
 	// Bare GC must NOT write flatten-bookkeeping markers — those describe
 	// flatten remediation state that bare GC never enters.
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if _, err := os.Stat(pendingGC); !os.IsNotExist(err) {
 		t.Fatalf("bare-pc failure must not write pending-GC marker, stat err=%v", err)
 	}
@@ -5248,7 +5248,7 @@ func TestCompactScriptGCOnlyFlagSurfacesDoltGCFailure(t *testing.T) {
 	}
 	// pc-only reclaim must NOT write flatten-bookkeeping markers — those
 	// describe flatten remediation state that the reclaim path never enters.
-	for _, dir := range []string{"compact-pending-pc", "compact-pending-push", "compact-quarantine"} {
+	for _, dir := range []string{"compact-pending-gc", "compact-pending-push", "compact-quarantine"} {
 		marker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", dir, "beads")
 		if _, err := os.Stat(marker); !os.IsNotExist(err) {
 			t.Fatalf("pc-only failure must not write %s marker, stat err=%v", dir, err)
@@ -6042,7 +6042,7 @@ func TestCompactScriptDefersWhenWriterDeletesRows(t *testing.T) {
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("concurrent-DELETE defer must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("concurrent-DELETE defer should record pending-GC retry marker, got reason %q", reason)
 	}
@@ -6078,7 +6078,7 @@ func TestCompactScriptDefersWhenWriterCommitsCausingSameCountHashDrift(t *testin
 	if _, statErr := os.Stat(quarantine); !os.IsNotExist(statErr) {
 		t.Fatalf("concurrent-UPDATE same-count defer must NOT write a quarantine marker; stat=%v", statErr)
 	}
-	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-pc", "beads")
+	pendingGC := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-gc", "beads")
 	if reason := compactMarkerValue(t, pendingGC, "reason"); reason != "writer race during flatten deferred full GC" {
 		t.Fatalf("concurrent-UPDATE same-count defer should record pending-GC retry marker, got reason %q", reason)
 	}

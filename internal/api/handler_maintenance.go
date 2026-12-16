@@ -81,7 +81,7 @@ func (s *Server) humaHandleMaintenanceStatus(_ context.Context, _ *MaintenanceSt
 }
 
 // humaHandleMaintenanceTriggerDoltGC is the POST
-// /v0/city/{city}/maintenance/dolt-pc handler. With ?wait=true the handler
+// /v0/city/{city}/maintenance/dolt-gc handler. With ?wait=true the handler
 // blocks until the run completes and returns 200 with the full Run body;
 // otherwise it dispatches a background goroutine and returns 202 with the
 // started_at token. Lease contention (scheduler or prior trigger holds

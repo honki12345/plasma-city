@@ -207,7 +207,7 @@ func TestRouteMaintenanceStatus_SixRowMatrix(t *testing.T) {
 }
 
 // TestRouteMaintenanceDoltGC_SixRowMatrix exercises the six mandatory
-// rows for `pc maintenance dolt-pc`. Like the status subcommand there is
+// rows for `pc maintenance dolt-gc`. Like the status subcommand there is
 // no local fallback; unlike status, this command is a mutator and uses
 // ShouldFallback (not ShouldFallbackForRead) so generic 5xx is a hard
 // error (exit 1), not a fallback.

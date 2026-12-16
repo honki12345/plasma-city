@@ -123,7 +123,7 @@
 #     (default: 172800) — maximum age for automatic pending remote-push retry.
 #                       Older markers require manual review before push.
 #   PC_DOLT_COMPACT_RENOTIFY_BACKSTOP_SECS
-#     (default: 86400) — once a quarantine, pending-push, or pending-pc
+#     (default: 86400) — once a quarantine, pending-push, or pending-gc
 #                       marker has mailed an alert for an unchanged reason,
 #                       suppress repeat mail until this many seconds have
 #                       elapsed since the last notification, then send
@@ -496,7 +496,7 @@ lock_path="$lock_root/${lock_key}.lock"
 lock_dir="$lock_root/${lock_key}.dir"
 lock_pid_path="$lock_dir/pid"
 lock_cmd_path="$lock_dir/cmd"
-pending_gc_dir="$PACK_STATE_DIR/compact-pending-pc"
+pending_gc_dir="$PACK_STATE_DIR/compact-pending-gc"
 pending_push_dir="$PACK_STATE_DIR/compact-pending-push"
 pending_push_backup_dir="$PACK_STATE_DIR/compact-pending-push-backup"
 quarantine_dir="$PACK_STATE_DIR/compact-quarantine"
@@ -1954,7 +1954,7 @@ mail_compact_quarantine_alert() {
 #   disables the backstop re-notify
 #   (dedup holds forever once a reason has been notified, matching the
 #   original notify-once-per-distinct-state contract). Shared by quarantine,
-#   pending-push, and pending-pc markers — their sidecars carry the same
+#   pending-push, and pending-gc markers — their sidecars carry the same
 #   seen_count/notify_count/last_notified_ts/last_notified_reason shape.
 #   Mirrors the notify-once-per-distinct-state marker shape in
 #   pc-management's packs/maintainer-pr-review/scripts/hold-notice-lib.sh,

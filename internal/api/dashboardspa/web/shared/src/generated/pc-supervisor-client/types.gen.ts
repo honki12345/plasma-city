@@ -14854,7 +14854,7 @@ export type TriggerMaintenanceDoltGcData = {
          */
         wait?: boolean;
     };
-    url: '/v0/city/{cityName}/maintenance/dolt-pc';
+    url: '/v0/city/{cityName}/maintenance/dolt-gc';
 };
 
 export type TriggerMaintenanceDoltGcErrors = {

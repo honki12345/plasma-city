@@ -704,8 +704,8 @@ func TestWriteAuthAudienceConstants(t *testing.T) {
 // end to end on the HTTP surface.
 func TestWriteAuthMiddleware_AcceptsCrucibleGoldenMint(t *testing.T) {
 	const (
-		goldenToken     = "eyJraWQiOiJrMSIsImF1ZCI6ImdjLWNpdHktd3JpdGUudjIiLCJjaXR5IjoiYWNtZSIsImNpZCI6ImNpdHlfYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.yFUNyRHlJ_lkPFy98GkiqFb1yO-CdOSi6KHSnCTa0VGCHiR7RNIMvb8DnsM4XDDbyh8XrHgjsqLAxfL2_c8QAw"
-		goldenPubStdB64 = "1hcioE4eYD4PsM66wVJ8oBErEfCTyNPt9Q/+ZT0drmk="
+		goldenToken     = "eyJraWQiOiJrMSIsImF1ZCI6InBjLWNpdHktd3JpdGUudjIiLCJjaXR5IjoiYWNtZSIsImNpZCI6ImNpdHlfYWNtZSIsImVwb2NoIjo3LCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDAzMCwianRpIjoianRpLWZpeGVkIiwicmVxIjoiYWRlZTY5YzgyOTI4ZGI2N2I3OGI5NTM5ZDNhYjllOTY2Yzk2OGExNDllZWQ0NjJlZDg1NzM5YzBhOGE4ZTZlOCJ9.BfotCxLBuyb7SnpCvhBjxdVSgHQB_95_uBdImFfiDeojhqNGydNRxTt3JdHGv1wgKQrHERs1s5SQJh3d6jXHAQ"
+		goldenPubStdB64 = "ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ="
 		goldenCID       = "city_acme"
 	)
 	pubRaw, err := base64.StdEncoding.DecodeString(goldenPubStdB64)

@@ -1294,7 +1294,7 @@ func TestSessionKeyComesFromGCSession(t *testing.T) {
 	h.run("key me\n")
 
 	// Path-unsafe characters are folded to underscores.
-	if _, err := os.Stat(h.sidPath("gascity_gc.worker-9")); err != nil {
+	if _, err := os.Stat(h.sidPath("plasmacity_pc.worker-9")); err != nil {
 		t.Fatalf("sid file not written under the folded session key: %v", err)
 	}
 }

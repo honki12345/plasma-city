@@ -1264,7 +1264,7 @@ func DeriveBeadsPrefix(name string) string {
 }
 
 // splitCompoundWord splits a camelCase or PascalCase word into parts.
-// e.g. "myFrontend" → ["my", "Frontend"], "PlasmaCity" → ["Gas", "City"]
+// e.g. "myFrontend" → ["my", "Frontend"], "PlasmaCity" → ["Plasma", "City"]
 func splitCompoundWord(word string) []string {
 	if word == "" {
 		return []string{word}

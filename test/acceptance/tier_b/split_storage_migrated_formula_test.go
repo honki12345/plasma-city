@@ -682,7 +682,7 @@ const splitLegacyDoltPort = 3307
 
 var (
 	splitDoltSectionRE  = regexp.MustCompile(`(?ms)^\[dolt\]\n.*?(?:\n\n|\z)`)
-	splitImportGCRE     = regexp.MustCompile(`(?ms)^\[imports\.gc\]\n(?:[^\[\n][^\n]*\n)*`)
+	splitImportGCRE     = regexp.MustCompile(`(?ms)^\[imports\.pc\]\n(?:[^\[\n][^\n]*\n)*`)
 	splitNamedSessionRE = regexp.MustCompile(`(?ms)^\[\[named_session\]\]\n(?:[^\[\n][^\n]*\n?)*`)
 )
 

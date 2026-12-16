@@ -38,13 +38,13 @@ const (
 	// originator of maintenance events.
 	maintenanceActor = "supervisor"
 
-	// maintenanceSmokeTable names the bd-managed table the post-pc smoke
+	// maintenanceSmokeTable names the bd-managed table the post-gc smoke
 	// test reads from. bd's Dolt schema names it "issues"; see
 	// internal/api/convoy_sql.go for the same literal on the read path.
 	maintenanceSmokeTable = "issues"
 )
 
-// maintenanceSmokeTimeout caps the post-pc SELECT COUNT(*) probe: the 5 s
+// maintenanceSmokeTimeout caps the post-gc SELECT COUNT(*) probe: the 5 s
 // value mandated by design D5. It is the default for the per-loop
 // smokeTimeout field rather than the value read at the probe, so a test
 // that shortens it does so on its own loop; a package-level var was read
@@ -68,7 +68,7 @@ type MaintenanceRun struct {
 }
 
 // DoltOps is the minimal SQL surface the maintenance loop needs to run
-// CALL DOLT_GC() and the post-pc smoke test. Production wraps *sql.DB
+// CALL DOLT_GC() and the post-gc smoke test. Production wraps *sql.DB
 // via NewSQLDoltOps; tests supply fakes. Close must release the
 // underlying connection exactly once per cycle.
 type DoltOps interface {
@@ -194,7 +194,7 @@ type StoreMaintenanceLoop struct {
 	// in the cycle's defer; nil means "no run in flight."
 	runStartedAt atomic.Pointer[time.Time]
 
-	// smokeTimeout caps the post-pc count probe. Per loop, not package
+	// smokeTimeout caps the post-gc count probe. Per loop, not package
 	// level, so a test can shorten its own loop's without racing the
 	// parallel tests that read it (see maintenanceSmokeTimeout).
 	smokeTimeout time.Duration
@@ -387,7 +387,7 @@ func (m *StoreMaintenanceLoop) runOnce(ctx context.Context) {
 // goroutine (the scheduler or a prior manual trigger), TriggerNow returns
 // a *MaintenanceInProgressError whose StartedAt is the in-flight run's
 // start time — this is what the POST
-// /v0/city/{city}/maintenance/dolt-pc handler turns into a 409 Conflict.
+// /v0/city/{city}/maintenance/dolt-gc handler turns into a 409 Conflict.
 //
 // The returned run is a copy of the entry appended to history; callers may
 // mutate it freely.
@@ -802,7 +802,7 @@ func (m *StoreMaintenanceLoop) appendHistoryLocked(r MaintenanceRun) {
 //   - "smoke-test": SQL error on SELECT COUNT(*), the 5 s smoke
 //     deadline elapsed, or the query returned 0 rows (which indicates
 //     either a corrupted schema or a wiped table and is never a
-//     healthy post-pc state for a running city).
+//     healthy post-gc state for a running city).
 //
 // When openDoltOps is nil, runDoltGC returns nil.
 func (m *StoreMaintenanceLoop) runDoltGC(ctx context.Context) error {

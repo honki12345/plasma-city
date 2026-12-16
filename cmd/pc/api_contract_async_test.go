@@ -80,7 +80,7 @@ var contractAsyncCases = []contractAsyncCase{
 		run:         contractAsyncRunCancel,
 	},
 	{
-		operationID: "trigger-maintenance-dolt-pc",
+		operationID: "trigger-maintenance-dolt-gc",
 		terminal:    "explicit refusal: a file-backed city has no Dolt store, so the trigger answers the documented 503 (no 202, no orphaned run)",
 		run: func(t *testing.T, h *contractHarness) {
 			resp, err := h.client.TriggerMaintenanceDoltGcWithResponse(h.ctx, contractCityName,

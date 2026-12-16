@@ -4752,7 +4752,7 @@ func TestSplitCompoundWord(t *testing.T) {
 		want []string
 	}{
 		{"myFrontend", []string{"my", "Frontend"}},
-		{"PlasmaCity", []string{"Gas", "City"}},
+		{"PlasmaCity", []string{"Plasma", "City"}},
 		{"simple", []string{"simple"}},
 		{"ABC", []string{"ABC"}},
 		{"", []string{""}},
@@ -5025,8 +5025,8 @@ func TestEffectiveHQPrefix_Explicit(t *testing.T) {
 
 func TestEffectiveHQPrefix_Derived(t *testing.T) {
 	cfg := &City{Workspace: Workspace{Name: "plasmacity"}}
-	if got := EffectiveHQPrefix(cfg); got != "ga" {
-		t.Errorf("EffectiveHQPrefix() = %q, want %q", got, "ga")
+	if got := EffectiveHQPrefix(cfg); got != "pl" {
+		t.Errorf("EffectiveHQPrefix() = %q, want %q", got, "pl")
 	}
 }
 

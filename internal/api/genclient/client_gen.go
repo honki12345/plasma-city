@@ -4052,9 +4052,9 @@ type SessionStructuredHistory struct {
 	Continuity            SessionStructuredContinuity    `json:"continuity"`
 	Cursor                SessionStructuredCursor        `json:"cursor"`
 	Diagnostics           *[]SessionStructuredDiagnostic `json:"diagnostics,omitempty"`
-	GcSessionId           *string                        `json:"pc_session_id,omitempty"`
 	Generation            SessionStructuredGeneration    `json:"generation"`
 	LogicalConversationId *string                        `json:"logical_conversation_id,omitempty"`
+	PcSessionId           *string                        `json:"pc_session_id,omitempty"`
 	ProviderSessionId     *string                        `json:"provider_session_id,omitempty"`
 	TailState             SessionStructuredTailState     `json:"tail_state"`
 	TranscriptStreamId    string                         `json:"transcript_stream_id"`
@@ -6145,70 +6145,6 @@ type TypedEventStreamEnvelopeExtmsgUnbound struct {
 	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
 }
 
-// TypedEventStreamEnvelopeGcStoreDiskCritical defines model for TypedEventStreamEnvelopeGcStoreDiskCritical.
-type TypedEventStreamEnvelopeGcStoreDiskCritical struct {
-	Actor            string                   `json:"actor"`
-	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
-	Message          *string                  `json:"message,omitempty"`
-	Payload          StoreDiskCriticalPayload `json:"payload"`
-	RunId            *string                  `json:"run_id,omitempty"`
-	Seq              int64                    `json:"seq"`
-	SessionId        *string                  `json:"session_id,omitempty"`
-	StepId           *string                  `json:"step_id,omitempty"`
-	Subject          *string                  `json:"subject,omitempty"`
-	Ts               time.Time                `json:"ts"`
-	Type             string                   `json:"type"`
-	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
-}
-
-// TypedEventStreamEnvelopeGcStoreDiskWarn defines model for TypedEventStreamEnvelopeGcStoreDiskWarn.
-type TypedEventStreamEnvelopeGcStoreDiskWarn struct {
-	Actor            string                   `json:"actor"`
-	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
-	Message          *string                  `json:"message,omitempty"`
-	Payload          StoreDiskWarnPayload     `json:"payload"`
-	RunId            *string                  `json:"run_id,omitempty"`
-	Seq              int64                    `json:"seq"`
-	SessionId        *string                  `json:"session_id,omitempty"`
-	StepId           *string                  `json:"step_id,omitempty"`
-	Subject          *string                  `json:"subject,omitempty"`
-	Ts               time.Time                `json:"ts"`
-	Type             string                   `json:"type"`
-	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
-}
-
-// TypedEventStreamEnvelopeGcStoreMaintenanceDone defines model for TypedEventStreamEnvelopeGcStoreMaintenanceDone.
-type TypedEventStreamEnvelopeGcStoreMaintenanceDone struct {
-	Actor            string                      `json:"actor"`
-	DependsOnStepIds *[]string                   `json:"depends_on_step_ids,omitempty"`
-	Message          *string                     `json:"message,omitempty"`
-	Payload          StoreMaintenanceDonePayload `json:"payload"`
-	RunId            *string                     `json:"run_id,omitempty"`
-	Seq              int64                       `json:"seq"`
-	SessionId        *string                     `json:"session_id,omitempty"`
-	StepId           *string                     `json:"step_id,omitempty"`
-	Subject          *string                     `json:"subject,omitempty"`
-	Ts               time.Time                   `json:"ts"`
-	Type             string                      `json:"type"`
-	Workflow         *WorkflowEventProjection    `json:"workflow,omitempty"`
-}
-
-// TypedEventStreamEnvelopeGcStoreMaintenanceFailed defines model for TypedEventStreamEnvelopeGcStoreMaintenanceFailed.
-type TypedEventStreamEnvelopeGcStoreMaintenanceFailed struct {
-	Actor            string                        `json:"actor"`
-	DependsOnStepIds *[]string                     `json:"depends_on_step_ids,omitempty"`
-	Message          *string                       `json:"message,omitempty"`
-	Payload          StoreMaintenanceFailedPayload `json:"payload"`
-	RunId            *string                       `json:"run_id,omitempty"`
-	Seq              int64                         `json:"seq"`
-	SessionId        *string                       `json:"session_id,omitempty"`
-	StepId           *string                       `json:"step_id,omitempty"`
-	Subject          *string                       `json:"subject,omitempty"`
-	Ts               time.Time                     `json:"ts"`
-	Type             string                        `json:"type"`
-	Workflow         *WorkflowEventProjection      `json:"workflow,omitempty"`
-}
-
 // TypedEventStreamEnvelopeHookClaimReclaimedStale defines model for TypedEventStreamEnvelopeHookClaimReclaimedStale.
 type TypedEventStreamEnvelopeHookClaimReclaimedStale struct {
 	Actor            string                         `json:"actor"`
@@ -6431,6 +6367,70 @@ type TypedEventStreamEnvelopeOrderSuppressed struct {
 	Ts               time.Time                `json:"ts"`
 	Type             string                   `json:"type"`
 	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
+}
+
+// TypedEventStreamEnvelopePcStoreDiskCritical defines model for TypedEventStreamEnvelopePcStoreDiskCritical.
+type TypedEventStreamEnvelopePcStoreDiskCritical struct {
+	Actor            string                   `json:"actor"`
+	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
+	Message          *string                  `json:"message,omitempty"`
+	Payload          StoreDiskCriticalPayload `json:"payload"`
+	RunId            *string                  `json:"run_id,omitempty"`
+	Seq              int64                    `json:"seq"`
+	SessionId        *string                  `json:"session_id,omitempty"`
+	StepId           *string                  `json:"step_id,omitempty"`
+	Subject          *string                  `json:"subject,omitempty"`
+	Ts               time.Time                `json:"ts"`
+	Type             string                   `json:"type"`
+	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
+}
+
+// TypedEventStreamEnvelopePcStoreDiskWarn defines model for TypedEventStreamEnvelopePcStoreDiskWarn.
+type TypedEventStreamEnvelopePcStoreDiskWarn struct {
+	Actor            string                   `json:"actor"`
+	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
+	Message          *string                  `json:"message,omitempty"`
+	Payload          StoreDiskWarnPayload     `json:"payload"`
+	RunId            *string                  `json:"run_id,omitempty"`
+	Seq              int64                    `json:"seq"`
+	SessionId        *string                  `json:"session_id,omitempty"`
+	StepId           *string                  `json:"step_id,omitempty"`
+	Subject          *string                  `json:"subject,omitempty"`
+	Ts               time.Time                `json:"ts"`
+	Type             string                   `json:"type"`
+	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
+}
+
+// TypedEventStreamEnvelopePcStoreMaintenanceDone defines model for TypedEventStreamEnvelopePcStoreMaintenanceDone.
+type TypedEventStreamEnvelopePcStoreMaintenanceDone struct {
+	Actor            string                      `json:"actor"`
+	DependsOnStepIds *[]string                   `json:"depends_on_step_ids,omitempty"`
+	Message          *string                     `json:"message,omitempty"`
+	Payload          StoreMaintenanceDonePayload `json:"payload"`
+	RunId            *string                     `json:"run_id,omitempty"`
+	Seq              int64                       `json:"seq"`
+	SessionId        *string                     `json:"session_id,omitempty"`
+	StepId           *string                     `json:"step_id,omitempty"`
+	Subject          *string                     `json:"subject,omitempty"`
+	Ts               time.Time                   `json:"ts"`
+	Type             string                      `json:"type"`
+	Workflow         *WorkflowEventProjection    `json:"workflow,omitempty"`
+}
+
+// TypedEventStreamEnvelopePcStoreMaintenanceFailed defines model for TypedEventStreamEnvelopePcStoreMaintenanceFailed.
+type TypedEventStreamEnvelopePcStoreMaintenanceFailed struct {
+	Actor            string                        `json:"actor"`
+	DependsOnStepIds *[]string                     `json:"depends_on_step_ids,omitempty"`
+	Message          *string                       `json:"message,omitempty"`
+	Payload          StoreMaintenanceFailedPayload `json:"payload"`
+	RunId            *string                       `json:"run_id,omitempty"`
+	Seq              int64                         `json:"seq"`
+	SessionId        *string                       `json:"session_id,omitempty"`
+	StepId           *string                       `json:"step_id,omitempty"`
+	Subject          *string                       `json:"subject,omitempty"`
+	Ts               time.Time                     `json:"ts"`
+	Type             string                        `json:"type"`
+	Workflow         *WorkflowEventProjection      `json:"workflow,omitempty"`
 }
 
 // TypedEventStreamEnvelopeProjectIdentityStamped defines model for TypedEventStreamEnvelopeProjectIdentityStamped.
@@ -7857,74 +7857,6 @@ type TypedTaggedEventStreamEnvelopeExtmsgUnbound struct {
 	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
 }
 
-// TypedTaggedEventStreamEnvelopeGcStoreDiskCritical defines model for TypedTaggedEventStreamEnvelopeGcStoreDiskCritical.
-type TypedTaggedEventStreamEnvelopeGcStoreDiskCritical struct {
-	Actor            string                   `json:"actor"`
-	City             string                   `json:"city"`
-	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
-	Message          *string                  `json:"message,omitempty"`
-	Payload          StoreDiskCriticalPayload `json:"payload"`
-	RunId            *string                  `json:"run_id,omitempty"`
-	Seq              int64                    `json:"seq"`
-	SessionId        *string                  `json:"session_id,omitempty"`
-	StepId           *string                  `json:"step_id,omitempty"`
-	Subject          *string                  `json:"subject,omitempty"`
-	Ts               time.Time                `json:"ts"`
-	Type             string                   `json:"type"`
-	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
-}
-
-// TypedTaggedEventStreamEnvelopeGcStoreDiskWarn defines model for TypedTaggedEventStreamEnvelopeGcStoreDiskWarn.
-type TypedTaggedEventStreamEnvelopeGcStoreDiskWarn struct {
-	Actor            string                   `json:"actor"`
-	City             string                   `json:"city"`
-	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
-	Message          *string                  `json:"message,omitempty"`
-	Payload          StoreDiskWarnPayload     `json:"payload"`
-	RunId            *string                  `json:"run_id,omitempty"`
-	Seq              int64                    `json:"seq"`
-	SessionId        *string                  `json:"session_id,omitempty"`
-	StepId           *string                  `json:"step_id,omitempty"`
-	Subject          *string                  `json:"subject,omitempty"`
-	Ts               time.Time                `json:"ts"`
-	Type             string                   `json:"type"`
-	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
-}
-
-// TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone defines model for TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone.
-type TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone struct {
-	Actor            string                      `json:"actor"`
-	City             string                      `json:"city"`
-	DependsOnStepIds *[]string                   `json:"depends_on_step_ids,omitempty"`
-	Message          *string                     `json:"message,omitempty"`
-	Payload          StoreMaintenanceDonePayload `json:"payload"`
-	RunId            *string                     `json:"run_id,omitempty"`
-	Seq              int64                       `json:"seq"`
-	SessionId        *string                     `json:"session_id,omitempty"`
-	StepId           *string                     `json:"step_id,omitempty"`
-	Subject          *string                     `json:"subject,omitempty"`
-	Ts               time.Time                   `json:"ts"`
-	Type             string                      `json:"type"`
-	Workflow         *WorkflowEventProjection    `json:"workflow,omitempty"`
-}
-
-// TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed defines model for TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed.
-type TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed struct {
-	Actor            string                        `json:"actor"`
-	City             string                        `json:"city"`
-	DependsOnStepIds *[]string                     `json:"depends_on_step_ids,omitempty"`
-	Message          *string                       `json:"message,omitempty"`
-	Payload          StoreMaintenanceFailedPayload `json:"payload"`
-	RunId            *string                       `json:"run_id,omitempty"`
-	Seq              int64                         `json:"seq"`
-	SessionId        *string                       `json:"session_id,omitempty"`
-	StepId           *string                       `json:"step_id,omitempty"`
-	Subject          *string                       `json:"subject,omitempty"`
-	Ts               time.Time                     `json:"ts"`
-	Type             string                        `json:"type"`
-	Workflow         *WorkflowEventProjection      `json:"workflow,omitempty"`
-}
-
 // TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale defines model for TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale.
 type TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale struct {
 	Actor            string                         `json:"actor"`
@@ -8161,6 +8093,74 @@ type TypedTaggedEventStreamEnvelopeOrderSuppressed struct {
 	Ts               time.Time                `json:"ts"`
 	Type             string                   `json:"type"`
 	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
+}
+
+// TypedTaggedEventStreamEnvelopePcStoreDiskCritical defines model for TypedTaggedEventStreamEnvelopePcStoreDiskCritical.
+type TypedTaggedEventStreamEnvelopePcStoreDiskCritical struct {
+	Actor            string                   `json:"actor"`
+	City             string                   `json:"city"`
+	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
+	Message          *string                  `json:"message,omitempty"`
+	Payload          StoreDiskCriticalPayload `json:"payload"`
+	RunId            *string                  `json:"run_id,omitempty"`
+	Seq              int64                    `json:"seq"`
+	SessionId        *string                  `json:"session_id,omitempty"`
+	StepId           *string                  `json:"step_id,omitempty"`
+	Subject          *string                  `json:"subject,omitempty"`
+	Ts               time.Time                `json:"ts"`
+	Type             string                   `json:"type"`
+	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
+}
+
+// TypedTaggedEventStreamEnvelopePcStoreDiskWarn defines model for TypedTaggedEventStreamEnvelopePcStoreDiskWarn.
+type TypedTaggedEventStreamEnvelopePcStoreDiskWarn struct {
+	Actor            string                   `json:"actor"`
+	City             string                   `json:"city"`
+	DependsOnStepIds *[]string                `json:"depends_on_step_ids,omitempty"`
+	Message          *string                  `json:"message,omitempty"`
+	Payload          StoreDiskWarnPayload     `json:"payload"`
+	RunId            *string                  `json:"run_id,omitempty"`
+	Seq              int64                    `json:"seq"`
+	SessionId        *string                  `json:"session_id,omitempty"`
+	StepId           *string                  `json:"step_id,omitempty"`
+	Subject          *string                  `json:"subject,omitempty"`
+	Ts               time.Time                `json:"ts"`
+	Type             string                   `json:"type"`
+	Workflow         *WorkflowEventProjection `json:"workflow,omitempty"`
+}
+
+// TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone defines model for TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone.
+type TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone struct {
+	Actor            string                      `json:"actor"`
+	City             string                      `json:"city"`
+	DependsOnStepIds *[]string                   `json:"depends_on_step_ids,omitempty"`
+	Message          *string                     `json:"message,omitempty"`
+	Payload          StoreMaintenanceDonePayload `json:"payload"`
+	RunId            *string                     `json:"run_id,omitempty"`
+	Seq              int64                       `json:"seq"`
+	SessionId        *string                     `json:"session_id,omitempty"`
+	StepId           *string                     `json:"step_id,omitempty"`
+	Subject          *string                     `json:"subject,omitempty"`
+	Ts               time.Time                   `json:"ts"`
+	Type             string                      `json:"type"`
+	Workflow         *WorkflowEventProjection    `json:"workflow,omitempty"`
+}
+
+// TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed defines model for TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed.
+type TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed struct {
+	Actor            string                        `json:"actor"`
+	City             string                        `json:"city"`
+	DependsOnStepIds *[]string                     `json:"depends_on_step_ids,omitempty"`
+	Message          *string                       `json:"message,omitempty"`
+	Payload          StoreMaintenanceFailedPayload `json:"payload"`
+	RunId            *string                       `json:"run_id,omitempty"`
+	Seq              int64                         `json:"seq"`
+	SessionId        *string                       `json:"session_id,omitempty"`
+	StepId           *string                       `json:"step_id,omitempty"`
+	Subject          *string                       `json:"subject,omitempty"`
+	Ts               time.Time                     `json:"ts"`
+	Type             string                        `json:"type"`
+	Workflow         *WorkflowEventProjection      `json:"workflow,omitempty"`
 }
 
 // TypedTaggedEventStreamEnvelopeProjectIdentityStamped defines model for TypedTaggedEventStreamEnvelopeProjectIdentityStamped.
@@ -14886,118 +14886,6 @@ func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeExtmsgUnbound(v 
 	return err
 }
 
-// AsTypedEventStreamEnvelopeGcStoreDiskCritical returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopeGcStoreDiskCritical
-func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreDiskCritical() (TypedEventStreamEnvelopeGcStoreDiskCritical, error) {
-	var body TypedEventStreamEnvelopeGcStoreDiskCritical
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedEventStreamEnvelopeGcStoreDiskCritical overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreDiskCritical
-func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreDiskCritical(v TypedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "pc.store.disk_critical"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedEventStreamEnvelopeGcStoreDiskCritical performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreDiskCritical
-func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreDiskCritical(v TypedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "pc.store.disk_critical"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTypedEventStreamEnvelopeGcStoreDiskWarn returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopeGcStoreDiskWarn
-func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreDiskWarn() (TypedEventStreamEnvelopeGcStoreDiskWarn, error) {
-	var body TypedEventStreamEnvelopeGcStoreDiskWarn
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedEventStreamEnvelopeGcStoreDiskWarn overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreDiskWarn
-func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreDiskWarn(v TypedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "pc.store.disk_warn"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedEventStreamEnvelopeGcStoreDiskWarn performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreDiskWarn
-func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreDiskWarn(v TypedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "pc.store.disk_warn"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTypedEventStreamEnvelopeGcStoreMaintenanceDone returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopeGcStoreMaintenanceDone
-func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreMaintenanceDone() (TypedEventStreamEnvelopeGcStoreMaintenanceDone, error) {
-	var body TypedEventStreamEnvelopeGcStoreMaintenanceDone
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedEventStreamEnvelopeGcStoreMaintenanceDone overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreMaintenanceDone
-func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "pc.store.maintenance.done"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedEventStreamEnvelopeGcStoreMaintenanceDone performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreMaintenanceDone
-func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "pc.store.maintenance.done"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTypedEventStreamEnvelopeGcStoreMaintenanceFailed returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopeGcStoreMaintenanceFailed
-func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreMaintenanceFailed() (TypedEventStreamEnvelopeGcStoreMaintenanceFailed, error) {
-	var body TypedEventStreamEnvelopeGcStoreMaintenanceFailed
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedEventStreamEnvelopeGcStoreMaintenanceFailed overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreMaintenanceFailed
-func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "pc.store.maintenance.failed"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedEventStreamEnvelopeGcStoreMaintenanceFailed performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreMaintenanceFailed
-func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "pc.store.maintenance.failed"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
 // AsTypedEventStreamEnvelopeHookClaimReclaimedStale returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopeHookClaimReclaimedStale
 func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeHookClaimReclaimedStale() (TypedEventStreamEnvelopeHookClaimReclaimedStale, error) {
 	var body TypedEventStreamEnvelopeHookClaimReclaimedStale
@@ -15380,6 +15268,118 @@ func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeOrderSuppressed(v
 // MergeTypedEventStreamEnvelopeOrderSuppressed performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeOrderSuppressed
 func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeOrderSuppressed(v TypedEventStreamEnvelopeOrderSuppressed) error {
 	v.Type = "order.suppressed"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedEventStreamEnvelopePcStoreDiskCritical returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopePcStoreDiskCritical
+func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopePcStoreDiskCritical() (TypedEventStreamEnvelopePcStoreDiskCritical, error) {
+	var body TypedEventStreamEnvelopePcStoreDiskCritical
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedEventStreamEnvelopePcStoreDiskCritical overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopePcStoreDiskCritical
+func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopePcStoreDiskCritical(v TypedEventStreamEnvelopePcStoreDiskCritical) error {
+	v.Type = "pc.store.disk_critical"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedEventStreamEnvelopePcStoreDiskCritical performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopePcStoreDiskCritical
+func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopePcStoreDiskCritical(v TypedEventStreamEnvelopePcStoreDiskCritical) error {
+	v.Type = "pc.store.disk_critical"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedEventStreamEnvelopePcStoreDiskWarn returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopePcStoreDiskWarn
+func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopePcStoreDiskWarn() (TypedEventStreamEnvelopePcStoreDiskWarn, error) {
+	var body TypedEventStreamEnvelopePcStoreDiskWarn
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedEventStreamEnvelopePcStoreDiskWarn overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopePcStoreDiskWarn
+func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopePcStoreDiskWarn(v TypedEventStreamEnvelopePcStoreDiskWarn) error {
+	v.Type = "pc.store.disk_warn"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedEventStreamEnvelopePcStoreDiskWarn performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopePcStoreDiskWarn
+func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopePcStoreDiskWarn(v TypedEventStreamEnvelopePcStoreDiskWarn) error {
+	v.Type = "pc.store.disk_warn"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedEventStreamEnvelopePcStoreMaintenanceDone returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopePcStoreMaintenanceDone
+func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopePcStoreMaintenanceDone() (TypedEventStreamEnvelopePcStoreMaintenanceDone, error) {
+	var body TypedEventStreamEnvelopePcStoreMaintenanceDone
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedEventStreamEnvelopePcStoreMaintenanceDone overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopePcStoreMaintenanceDone
+func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopePcStoreMaintenanceDone(v TypedEventStreamEnvelopePcStoreMaintenanceDone) error {
+	v.Type = "pc.store.maintenance.done"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedEventStreamEnvelopePcStoreMaintenanceDone performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopePcStoreMaintenanceDone
+func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopePcStoreMaintenanceDone(v TypedEventStreamEnvelopePcStoreMaintenanceDone) error {
+	v.Type = "pc.store.maintenance.done"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedEventStreamEnvelopePcStoreMaintenanceFailed returns the union data inside the TypedEventStreamEnvelope as a TypedEventStreamEnvelopePcStoreMaintenanceFailed
+func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopePcStoreMaintenanceFailed() (TypedEventStreamEnvelopePcStoreMaintenanceFailed, error) {
+	var body TypedEventStreamEnvelopePcStoreMaintenanceFailed
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedEventStreamEnvelopePcStoreMaintenanceFailed overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopePcStoreMaintenanceFailed
+func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopePcStoreMaintenanceFailed(v TypedEventStreamEnvelopePcStoreMaintenanceFailed) error {
+	v.Type = "pc.store.maintenance.failed"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedEventStreamEnvelopePcStoreMaintenanceFailed performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopePcStoreMaintenanceFailed
+func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopePcStoreMaintenanceFailed(v TypedEventStreamEnvelopePcStoreMaintenanceFailed) error {
+	v.Type = "pc.store.maintenance.failed"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -16722,14 +16722,6 @@ func (t TypedEventStreamEnvelope) ValueByDiscriminator() (interface{}, error) {
 		return t.AsTypedEventStreamEnvelopeExtmsgOutboundChannelMismatch()
 	case "extmsg.unbound":
 		return t.AsTypedEventStreamEnvelopeExtmsgUnbound()
-	case "pc.store.disk_critical":
-		return t.AsTypedEventStreamEnvelopeGcStoreDiskCritical()
-	case "pc.store.disk_warn":
-		return t.AsTypedEventStreamEnvelopeGcStoreDiskWarn()
-	case "pc.store.maintenance.done":
-		return t.AsTypedEventStreamEnvelopeGcStoreMaintenanceDone()
-	case "pc.store.maintenance.failed":
-		return t.AsTypedEventStreamEnvelopeGcStoreMaintenanceFailed()
 	case "hook.claim.reclaimed_stale":
 		return t.AsTypedEventStreamEnvelopeHookClaimReclaimedStale()
 	case "mail.archived":
@@ -16758,6 +16750,14 @@ func (t TypedEventStreamEnvelope) ValueByDiscriminator() (interface{}, error) {
 		return t.AsTypedEventStreamEnvelopeOrderSkipped()
 	case "order.suppressed":
 		return t.AsTypedEventStreamEnvelopeOrderSuppressed()
+	case "pc.store.disk_critical":
+		return t.AsTypedEventStreamEnvelopePcStoreDiskCritical()
+	case "pc.store.disk_warn":
+		return t.AsTypedEventStreamEnvelopePcStoreDiskWarn()
+	case "pc.store.maintenance.done":
+		return t.AsTypedEventStreamEnvelopePcStoreMaintenanceDone()
+	case "pc.store.maintenance.failed":
+		return t.AsTypedEventStreamEnvelopePcStoreMaintenanceFailed()
 	case "project.identity.stamped":
 		return t.AsTypedEventStreamEnvelopeProjectIdentityStamped()
 	case "provider.swapped":
@@ -18035,118 +18035,6 @@ func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeExtm
 	return err
 }
 
-// AsTypedTaggedEventStreamEnvelopeGcStoreDiskCritical returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopeGcStoreDiskCritical
-func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreDiskCritical() (TypedTaggedEventStreamEnvelopeGcStoreDiskCritical, error) {
-	var body TypedTaggedEventStreamEnvelopeGcStoreDiskCritical
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedTaggedEventStreamEnvelopeGcStoreDiskCritical overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreDiskCritical
-func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreDiskCritical(v TypedTaggedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "pc.store.disk_critical"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedTaggedEventStreamEnvelopeGcStoreDiskCritical performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreDiskCritical
-func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreDiskCritical(v TypedTaggedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "pc.store.disk_critical"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTypedTaggedEventStreamEnvelopeGcStoreDiskWarn returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopeGcStoreDiskWarn
-func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreDiskWarn() (TypedTaggedEventStreamEnvelopeGcStoreDiskWarn, error) {
-	var body TypedTaggedEventStreamEnvelopeGcStoreDiskWarn
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedTaggedEventStreamEnvelopeGcStoreDiskWarn overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreDiskWarn
-func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreDiskWarn(v TypedTaggedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "pc.store.disk_warn"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedTaggedEventStreamEnvelopeGcStoreDiskWarn performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreDiskWarn
-func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreDiskWarn(v TypedTaggedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "pc.store.disk_warn"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone
-func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone() (TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone, error) {
-	var body TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone
-func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "pc.store.maintenance.done"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone
-func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "pc.store.maintenance.done"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed
-func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed() (TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed, error) {
-	var body TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed
-func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "pc.store.maintenance.failed"
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed
-func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "pc.store.maintenance.failed"
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
 // AsTypedTaggedEventStreamEnvelopeHookClaimReclaimedStale returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale
 func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeHookClaimReclaimedStale() (TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale, error) {
 	var body TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale
@@ -18529,6 +18417,118 @@ func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeOrder
 // MergeTypedTaggedEventStreamEnvelopeOrderSuppressed performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeOrderSuppressed
 func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeOrderSuppressed(v TypedTaggedEventStreamEnvelopeOrderSuppressed) error {
 	v.Type = "order.suppressed"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedTaggedEventStreamEnvelopePcStoreDiskCritical returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopePcStoreDiskCritical
+func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopePcStoreDiskCritical() (TypedTaggedEventStreamEnvelopePcStoreDiskCritical, error) {
+	var body TypedTaggedEventStreamEnvelopePcStoreDiskCritical
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedTaggedEventStreamEnvelopePcStoreDiskCritical overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopePcStoreDiskCritical
+func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopePcStoreDiskCritical(v TypedTaggedEventStreamEnvelopePcStoreDiskCritical) error {
+	v.Type = "pc.store.disk_critical"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedTaggedEventStreamEnvelopePcStoreDiskCritical performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopePcStoreDiskCritical
+func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopePcStoreDiskCritical(v TypedTaggedEventStreamEnvelopePcStoreDiskCritical) error {
+	v.Type = "pc.store.disk_critical"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedTaggedEventStreamEnvelopePcStoreDiskWarn returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopePcStoreDiskWarn
+func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopePcStoreDiskWarn() (TypedTaggedEventStreamEnvelopePcStoreDiskWarn, error) {
+	var body TypedTaggedEventStreamEnvelopePcStoreDiskWarn
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedTaggedEventStreamEnvelopePcStoreDiskWarn overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopePcStoreDiskWarn
+func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopePcStoreDiskWarn(v TypedTaggedEventStreamEnvelopePcStoreDiskWarn) error {
+	v.Type = "pc.store.disk_warn"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedTaggedEventStreamEnvelopePcStoreDiskWarn performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopePcStoreDiskWarn
+func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopePcStoreDiskWarn(v TypedTaggedEventStreamEnvelopePcStoreDiskWarn) error {
+	v.Type = "pc.store.disk_warn"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone
+func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone() (TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone, error) {
+	var body TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone
+func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone(v TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone) error {
+	v.Type = "pc.store.maintenance.done"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone
+func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone(v TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone) error {
+	v.Type = "pc.store.maintenance.done"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed returns the union data inside the TypedTaggedEventStreamEnvelope as a TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed
+func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed() (TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed, error) {
+	var body TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed
+func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed(v TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed) error {
+	v.Type = "pc.store.maintenance.failed"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed
+func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed(v TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed) error {
+	v.Type = "pc.store.maintenance.failed"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -19871,14 +19871,6 @@ func (t TypedTaggedEventStreamEnvelope) ValueByDiscriminator() (interface{}, err
 		return t.AsTypedTaggedEventStreamEnvelopeExtmsgOutboundChannelMismatch()
 	case "extmsg.unbound":
 		return t.AsTypedTaggedEventStreamEnvelopeExtmsgUnbound()
-	case "pc.store.disk_critical":
-		return t.AsTypedTaggedEventStreamEnvelopeGcStoreDiskCritical()
-	case "pc.store.disk_warn":
-		return t.AsTypedTaggedEventStreamEnvelopeGcStoreDiskWarn()
-	case "pc.store.maintenance.done":
-		return t.AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone()
-	case "pc.store.maintenance.failed":
-		return t.AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed()
 	case "hook.claim.reclaimed_stale":
 		return t.AsTypedTaggedEventStreamEnvelopeHookClaimReclaimedStale()
 	case "mail.archived":
@@ -19907,6 +19899,14 @@ func (t TypedTaggedEventStreamEnvelope) ValueByDiscriminator() (interface{}, err
 		return t.AsTypedTaggedEventStreamEnvelopeOrderSkipped()
 	case "order.suppressed":
 		return t.AsTypedTaggedEventStreamEnvelopeOrderSuppressed()
+	case "pc.store.disk_critical":
+		return t.AsTypedTaggedEventStreamEnvelopePcStoreDiskCritical()
+	case "pc.store.disk_warn":
+		return t.AsTypedTaggedEventStreamEnvelopePcStoreDiskWarn()
+	case "pc.store.maintenance.done":
+		return t.AsTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone()
+	case "pc.store.maintenance.failed":
+		return t.AsTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed()
 	case "project.identity.stamped":
 		return t.AsTypedTaggedEventStreamEnvelopeProjectIdentityStamped()
 	case "provider.swapped":
@@ -28709,7 +28709,7 @@ func NewTriggerMaintenanceDoltGcRequest(server string, cityName string, params *
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v0/city/%s/maintenance/dolt-pc", pathParam0)
+	operationPath := fmt.Sprintf("/v0/city/%s/maintenance/dolt-gc", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
