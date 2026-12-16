@@ -51,6 +51,11 @@ type Config struct {
 	// Server is passed to the CLI as REX_SERVER; empty uses $PC_REX_SERVER,
 	// then the CLI's own discovery of the user's local server.
 	Server string
+	// LabelPrefix starts the city's Rex session label ("<prefix> <city>").
+	// Empty uses $PC_REX_SESSION_PREFIX, then "PC". Test harnesses set
+	// "PC test" so their sessions are told apart from real cities at a
+	// glance. Cosmetic only: sessions are still addressed by recorded ID.
+	LabelPrefix string
 
 	// caller replaces the rex CLI (tests use an in-memory fake Rex).
 	caller apiCaller
@@ -60,6 +65,7 @@ type Config struct {
 type Provider struct {
 	api             rexAPI
 	cityName        string
+	labelPrefix     string
 	stateDir        string
 	cityRoot        string
 	setupTimeout    time.Duration
@@ -112,9 +118,17 @@ func New(cfg Config) *Provider {
 	if setup <= 0 {
 		setup = defaultSetupTimeout
 	}
+	prefix := strings.TrimSpace(cfg.LabelPrefix)
+	if prefix == "" {
+		prefix = strings.TrimSpace(os.Getenv(LabelPrefixEnvVar))
+	}
+	if prefix == "" {
+		prefix = defaultLabelPrefix
+	}
 	return &Provider{
 		api:             rexAPI{c: caller},
 		cityName:        city,
+		labelPrefix:     prefix,
 		stateDir:        stateDir,
 		cityRoot:        cfg.CityRoot,
 		setupTimeout:    setup,
@@ -123,8 +137,13 @@ func New(cfg Config) *Provider {
 	}
 }
 
+// LabelPrefixEnvVar overrides the session label prefix (default "PC").
+const LabelPrefixEnvVar = "PC_REX_SESSION_PREFIX"
+
+const defaultLabelPrefix = "PC"
+
 // SessionLabel is the Rex session label this provider gives its city.
-func (p *Provider) SessionLabel() string { return "PC " + p.cityName }
+func (p *Provider) SessionLabel() string { return p.labelPrefix + " " + p.cityName }
 
 func (p *Provider) nameLock(name string) *sync.Mutex {
 	p.namesMu.Lock()
@@ -179,6 +198,67 @@ func (p *Provider) ensureSession(ctx context.Context) (string, error) {
 func (p *Provider) ConfigureServer() error {
 	_, err := p.api.listSessions(context.Background())
 	return err
+}
+
+// OwnedSessionID returns the Rex session ID this provider recorded, if any.
+func (p *Provider) OwnedSessionID() (string, bool, error) {
+	rec, ok, err := p.loadSessionRecord()
+	return rec.SessionID, ok, err
+}
+
+// CloseOwnedSession closes the city's recorded Rex session outright, blocks
+// and all, and forgets it. Unlike TeardownServer it does not wait for the
+// session to be empty: it is for harnesses that own a throwaway city and
+// must leave nothing behind, even after a failed run. It addresses only the
+// recorded session ID and never touches the server or any other session.
+// It reports whether a live session was closed.
+func (p *Provider) CloseOwnedSession(ctx context.Context) (bool, error) {
+	p.sessMu.Lock()
+	defer p.sessMu.Unlock()
+	rec, ok, err := p.loadSessionRecord()
+	if err != nil || !ok {
+		return false, err
+	}
+	sessions, err := p.api.listSessions(ctx)
+	if err != nil {
+		return false, err
+	}
+	open := false
+	for _, s := range sessions {
+		if s.SessionID == rec.SessionID {
+			open = true
+			break
+		}
+	}
+	if open {
+		if err := p.api.killSession(ctx, rec.SessionID); err != nil && !isNotFound(err) {
+			return false, err
+		}
+	}
+	if bs, err := p.allBindings(); err == nil {
+		for _, b := range bs {
+			_ = p.removeBinding(b.Name)
+			_ = p.clearMeta(b.Name)
+		}
+	}
+	return open, p.clearSessionRecord()
+}
+
+// SessionLabels lists the labels of the open Rex sessions whose label starts
+// with prefix. Only labels are returned — never IDs or contents — so a harness
+// can prove its own sessions are gone without addressing anyone else's.
+func (p *Provider) SessionLabels(ctx context.Context, prefix string) ([]string, error) {
+	sessions, err := p.api.listSessions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, s := range sessions {
+		if strings.HasPrefix(s.Label, prefix) {
+			out = append(out, s.Label)
+		}
+	}
+	return out, nil
 }
 
 // TeardownServer runs after every session of the city has been stopped. It

@@ -26,6 +26,7 @@ go_test(
     srcs = [
         "conformance_test.go",
         "fakerex_test.go",
+        "live_claude_test.go",
         "live_test.go",
         "provider_test.go",
         "testenv_import_test.go",

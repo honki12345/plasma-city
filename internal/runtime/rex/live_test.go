@@ -15,7 +15,7 @@ import (
 )
 
 // LiveEnvVar opts into the live tier: journeys that drive the real Rex server
-// on this machine. They create one test session of their own ("PC
+// on this machine. They create one test session of their own ("PC test
 // rex-live-…"), never touch any other session, and close the test session at
 // the end even when the journey fails. Like herdr's live tier this is opt-in,
 // because a real Rex server is a desktop app that CI does not have.
@@ -57,7 +57,7 @@ func newLiveProvider(t *testing.T) *Provider {
 		t.Skip(reason)
 	}
 	city := fmt.Sprintf("rex-live-%d", time.Now().UnixNano())
-	p := New(Config{CityName: city, StateDir: t.TempDir(), CityRoot: t.TempDir(), Bin: bin})
+	p := New(Config{CityName: city, StateDir: t.TempDir(), CityRoot: t.TempDir(), Bin: bin, LabelPrefix: testLabelPrefix})
 	if err := p.ConfigureServer(); err != nil {
 		t.Fatalf("opted into live Rex tests but the Rex server is not reachable: %v", err)
 	}
