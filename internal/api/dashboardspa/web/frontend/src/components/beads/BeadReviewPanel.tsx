@@ -67,6 +67,8 @@ export function BeadReviewPanel({ bead, onDecided }: BeadReviewPanelProps) {
   const prUrl = safeHttpUrl(bead.external_ref);
   const reviewState = decided ?? bead.metadata?.['pc.review.state'] ?? null;
   const reviewReason = bead.metadata?.['pc.review.reason'];
+  // After 「승인」 the prop still says open until the caller refetches.
+  const gateOpen = bead.status !== 'closed' && decided !== 'approved';
 
   const load = useCallback(async () => {
     try {
@@ -237,7 +239,7 @@ export function BeadReviewPanel({ bead, onDecided }: BeadReviewPanelProps) {
               {message.text}
             </p>
           )}
-          {bead.status !== 'closed' && mode === 'idle' && (
+          {gateOpen && mode === 'idle' && (
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -258,7 +260,7 @@ export function BeadReviewPanel({ bead, onDecided }: BeadReviewPanelProps) {
               </Button>
             </div>
           )}
-          {bead.status !== 'closed' && mode === 'reject' && (
+          {gateOpen && mode === 'reject' && (
             <form
               className="space-y-2"
               onSubmit={(event) => {

@@ -33,20 +33,27 @@ type Commenter interface {
 var ErrCommentsUnsupported = errors.New("bead store does not support comments")
 
 // CommenterFor returns store's comment capability, looking through the
-// CachingStore wrapper (comments are not cached, so the backing answers).
+// class wrappers (WorkStore et al., via ConditionalWritesResolveTarget) and
+// the CachingStore (comments are not cached, so the backing answers).
 func CommenterFor(store Store) (Commenter, bool) {
-	for range 4 {
+	for range 8 {
 		if store == nil {
 			return nil, false
 		}
 		if c, ok := store.(Commenter); ok {
 			return c, true
 		}
-		cs, ok := store.(*CachingStore)
-		if !ok {
+		var next Store
+		switch w := store.(type) {
+		case *CachingStore:
+			next = w.Backing()
+		case ConditionalWritesResolveTargeter:
+			next = w.ConditionalWritesResolveTarget()
+		}
+		if next == nil || next == store {
 			return nil, false
 		}
-		store = cs.Backing()
+		store = next
 	}
 	return nil, false
 }
