@@ -279,8 +279,12 @@ func evaluateRetryAttempt(store beads.Store, bead, attempt beads.Bead, _ int, op
 
 // evaluateRalphIteration propagates the iteration's non-pc metadata onto the
 // ralph control, reloads the control so the check sees the updated values, and
-// runs the check script. A GatePass closes the control; anything else spawns
-// the next iteration or exhausts.
+// runs the check script. A GatePass closes the control; an infrastructure
+// outcome (exit 75, a typed infra string on stderr, GateError, GateTimeout)
+// re-runs the check attempt-free via ErrControlPending, bounded by
+// maxCheckInfraRetries — the same contract processRalphCheck applies to the
+// kind=check lane (formula-spec-v2 §3.1); anything else spawns the next
+// iteration or exhausts.
 func evaluateRalphIteration(store beads.Store, bead, iteration beads.Bead, iterationNum int, opts ProcessOptions) (attemptEvaluation, error) {
 	// Propagate non-pc metadata from the iteration to the ralph control BEFORE
 	// running the check. This makes the iteration's output (e.g.,
@@ -299,6 +303,40 @@ func evaluateRalphIteration(store beads.Store, bead, iteration beads.Bead, itera
 	checkResult, err := runRalphCheck(store, reloaded, iteration, iterationNum, opts)
 	if err != nil {
 		return attemptEvaluation{}, fmt.Errorf("%s: running check: %w", bead.ID, err)
+	}
+	if reason, blind := convergence.ClassifyInfraBlind(checkResult); blind {
+		opts.tracef("ralph check-infra-blind bead=%s iteration=%d reason=%s exit=%s (reclassified %s -> %s)",
+			bead.ID, iterationNum, reason, formatGateExitCode(checkResult.ExitCode), checkResult.Outcome, convergence.GateError)
+		checkResult.Outcome = convergence.GateError
+	}
+	if checkResult.Outcome == convergence.GateError || checkResult.Outcome == convergence.GateTimeout {
+		infraRetries, _ := strconv.Atoi(reloaded.Metadata[beadmeta.CheckInfraRetryMetadataKey])
+		if infraRetries < maxCheckInfraRetries {
+			if err := store.SetMetadata(bead.ID, beadmeta.CheckInfraRetryMetadataKey, strconv.Itoa(infraRetries+1)); err != nil {
+				if controllerSpawnBoundaryPending(store, bead.ID, err, opts) {
+					return attemptEvaluation{}, ErrControlPending
+				}
+				return attemptEvaluation{}, fmt.Errorf("%s: recording check infra-retry: %w", bead.ID, err)
+			}
+			opts.tracef("ralph check-infra-retry bead=%s outcome=%s infra_retry=%d/%d iteration=%d (iteration not burned)",
+				bead.ID, checkResult.Outcome, infraRetries+1, maxCheckInfraRetries, iterationNum)
+			return attemptEvaluation{}, ErrControlPending
+		}
+		// Budget spent: fall through so a check that never becomes runnable
+		// still terminates the workflow instead of pending forever.
+		opts.tracef("ralph check-infra-exhausted bead=%s outcome=%s infra_retry=%d iteration=%d (falling through)",
+			bead.ID, checkResult.Outcome, infraRetries, iterationNum)
+	}
+	// The ralph control outlives its iterations (unlike a kind=check bead,
+	// which is minted per attempt), so the infra budget is reset once a
+	// verdict lands: each iteration gets its own attempt-free re-run budget.
+	if reloaded.Metadata[beadmeta.CheckInfraRetryMetadataKey] != "" {
+		if err := store.SetMetadata(bead.ID, beadmeta.CheckInfraRetryMetadataKey, ""); err != nil {
+			if controllerSpawnBoundaryPending(store, bead.ID, err, opts) {
+				return attemptEvaluation{}, ErrControlPending
+			}
+			return attemptEvaluation{}, fmt.Errorf("%s: resetting check infra-retry: %w", bead.ID, err)
+		}
 	}
 	eval := attemptEvaluation{logOutcome: checkResult.Outcome, logDetail: checkResult.Stderr}
 	if checkResult.Outcome == convergence.GatePass {
