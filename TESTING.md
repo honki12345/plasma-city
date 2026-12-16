@@ -1360,9 +1360,26 @@ go test ./test/docsync
 **Low-level** (`internal/runtime/rex/`): unit tests drive the Rex provider
 against an in-memory fake Rex server (`fakerex_test.go`). The opt-in live
 tier (`PC_REX_LIVE_TESTS=1`, `live_test.go`) drives the real local Rex
-server; it creates one `PC rex-live-…` session of its own, never touches any
+server; it creates one `PC test rex-live-…` session of its own, never touches any
 other session, and closes it at the end. CI has no Rex server, so the live
 tier is skipped there.
+
+The live Claude journey (`PC_LIVE_CLAUDE=1`, `live_claude_test.go`) starts the
+real `claude` CLI in a `PC test claude-live-…` Rex session with an untrusted
+work dir and a throwaway `CLAUDE_CONFIG_DIR`, checks that the provider clears
+Claude's startup dialogs (workspace trust, bypass-permissions warning) by
+itself and reaches the input prompt, then sends one short request and reads
+the reply off the screen. It costs one model call (`PC_LIVE_CLAUDE_MODEL`,
+default `haiku`), skips with "Rex not available" on machines without Rex, and
+closes its session in `t.Cleanup` even when it fails:
+
+```bash
+REX_AUTOSTART=0 PC_LIVE_CLAUDE=1 go test -count=1 -v \
+  -run TestLiveClaudeStartupDialogsAndReply ./internal/runtime/rex/
+```
+
+Test harnesses label their Rex sessions `PC test <city>` (`rex.Config.LabelPrefix`
+or `PC_REX_SESSION_PREFIX`) so a human can tell them from real cities.
 
 **End-to-end** (`test/integration/`): build the real `pc` binary and
 run it against a real session runtime. Validates the tutorial experience: `pc init`,
