@@ -387,7 +387,7 @@ func TestReadyWireFieldSetIsPinnedToTheHTTPBeadShape(t *testing.T) {
 
 	want := []string{
 		"assignee", "await_id", "await_type", "blocked_by", "created_at", "defer_until", "dependencies",
-		"description", "ephemeral", "from", "id", "is_blocked", "issue_type",
+		"description", "ephemeral", "external_ref", "from", "id", "is_blocked", "issue_type",
 		"labels", "metadata", "needs", "no_history", "parent", "priority",
 		"ref", "status", "timeout", "title", "updated_at",
 	}

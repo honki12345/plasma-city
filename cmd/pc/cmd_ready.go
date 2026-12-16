@@ -76,6 +76,7 @@ type readyBead struct {
 	AwaitType    string            `json:"await_type,omitempty"`
 	AwaitID      string            `json:"await_id,omitempty"`
 	Timeout      string            `json:"timeout,omitempty"`
+	ExternalRef  string            `json:"external_ref,omitempty"`
 	// BlockedBy carries the row's OPEN-or-not blocking dependencies, in bd's
 	// `bd ready --json` shape. It is populated only on the --status in_progress
 	// arm, which is the crash-recovery read: a resumed holder must be told
@@ -147,6 +148,7 @@ func toReadyBead(b beads.Bead) readyBead {
 		AwaitType:    b.AwaitType,
 		AwaitID:      b.AwaitID,
 		Timeout:      b.Timeout,
+		ExternalRef:  b.ExternalRef,
 	}
 }
 

@@ -281,11 +281,14 @@ export type BackendCredentialResolvedPayload = {
 
 export type Bead = {
     assignee?: string;
+    await_id?: string;
+    await_type?: string;
     created_at: string;
     defer_until?: string;
     dependencies?: Array<Dep> | null;
     description?: string;
     ephemeral?: boolean;
+    external_ref?: string;
     from?: string;
     id: string;
     is_blocked?: boolean;
@@ -300,6 +303,7 @@ export type Bead = {
     priority?: number;
     ref?: string;
     status: string;
+    timeout?: string;
     title: string;
     updated_at?: string;
 };
@@ -336,6 +340,10 @@ export type BeadCreateInputBody = {
      * Bead description.
      */
     description?: string;
+    /**
+     * External reference (PR URL, tracker key).
+     */
+    external_ref?: string;
     /**
      * Bead labels.
      */
@@ -3631,9 +3639,9 @@ export type SessionStructuredHistory = {
     continuity: SessionStructuredContinuity;
     cursor: SessionStructuredCursor;
     diagnostics?: Array<SessionStructuredDiagnostic> | null;
-    pc_session_id?: string;
     generation: SessionStructuredGeneration;
     logical_conversation_id?: string;
+    pc_session_id?: string;
     provider_session_id?: string;
     tail_state: SessionStructuredTailState;
     transcript_stream_id: string;
@@ -5434,14 +5442,6 @@ export type TypedEventStreamEnvelope = ({
 } & TypedEventStreamEnvelopeExtmsgOutboundChannelMismatch) | ({
     type: 'extmsg.unbound';
 } & TypedEventStreamEnvelopeExtmsgUnbound) | ({
-    type: 'pc.store.disk_critical';
-} & TypedEventStreamEnvelopeGcStoreDiskCritical) | ({
-    type: 'pc.store.disk_warn';
-} & TypedEventStreamEnvelopeGcStoreDiskWarn) | ({
-    type: 'pc.store.maintenance.done';
-} & TypedEventStreamEnvelopeGcStoreMaintenanceDone) | ({
-    type: 'pc.store.maintenance.failed';
-} & TypedEventStreamEnvelopeGcStoreMaintenanceFailed) | ({
     type: 'hook.claim.reclaimed_stale';
 } & TypedEventStreamEnvelopeHookClaimReclaimedStale) | ({
     type: 'mail.archived';
@@ -5470,6 +5470,14 @@ export type TypedEventStreamEnvelope = ({
 } & TypedEventStreamEnvelopeOrderSkipped) | ({
     type: 'order.suppressed';
 } & TypedEventStreamEnvelopeOrderSuppressed) | ({
+    type: 'pc.store.disk_critical';
+} & TypedEventStreamEnvelopePcStoreDiskCritical) | ({
+    type: 'pc.store.disk_warn';
+} & TypedEventStreamEnvelopePcStoreDiskWarn) | ({
+    type: 'pc.store.maintenance.done';
+} & TypedEventStreamEnvelopePcStoreMaintenanceDone) | ({
+    type: 'pc.store.maintenance.failed';
+} & TypedEventStreamEnvelopePcStoreMaintenanceFailed) | ({
     type: 'project.identity.stamped';
 } & TypedEventStreamEnvelopeProjectIdentityStamped) | ({
     type: 'provider.swapped';
@@ -6334,78 +6342,6 @@ export type TypedEventStreamEnvelopeExtmsgUnbound = {
 };
 
 /**
- * TypedEventStreamEnvelope pc.store.disk_critical
- */
-export type TypedEventStreamEnvelopeGcStoreDiskCritical = {
-    actor: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreDiskCriticalPayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.disk_critical';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
- * TypedEventStreamEnvelope pc.store.disk_warn
- */
-export type TypedEventStreamEnvelopeGcStoreDiskWarn = {
-    actor: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreDiskWarnPayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.disk_warn';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
- * TypedEventStreamEnvelope pc.store.maintenance.done
- */
-export type TypedEventStreamEnvelopeGcStoreMaintenanceDone = {
-    actor: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreMaintenanceDonePayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.maintenance.done';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
- * TypedEventStreamEnvelope pc.store.maintenance.failed
- */
-export type TypedEventStreamEnvelopeGcStoreMaintenanceFailed = {
-    actor: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreMaintenanceFailedPayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.maintenance.failed';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
  * TypedEventStreamEnvelope hook.claim.reclaimed_stale
  */
 export type TypedEventStreamEnvelopeHookClaimReclaimedStale = {
@@ -6654,6 +6590,78 @@ export type TypedEventStreamEnvelopeOrderSuppressed = {
     subject?: string;
     ts: string;
     type: 'order.suppressed';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedEventStreamEnvelope pc.store.disk_critical
+ */
+export type TypedEventStreamEnvelopePcStoreDiskCritical = {
+    actor: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreDiskCriticalPayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.disk_critical';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedEventStreamEnvelope pc.store.disk_warn
+ */
+export type TypedEventStreamEnvelopePcStoreDiskWarn = {
+    actor: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreDiskWarnPayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.disk_warn';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedEventStreamEnvelope pc.store.maintenance.done
+ */
+export type TypedEventStreamEnvelopePcStoreMaintenanceDone = {
+    actor: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreMaintenanceDonePayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.maintenance.done';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedEventStreamEnvelope pc.store.maintenance.failed
+ */
+export type TypedEventStreamEnvelopePcStoreMaintenanceFailed = {
+    actor: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreMaintenanceFailedPayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.maintenance.failed';
     workflow?: WorkflowEventProjection;
 };
 
@@ -7521,14 +7529,6 @@ export type TypedTaggedEventStreamEnvelope = ({
 } & TypedTaggedEventStreamEnvelopeExtmsgOutboundChannelMismatch) | ({
     type: 'extmsg.unbound';
 } & TypedTaggedEventStreamEnvelopeExtmsgUnbound) | ({
-    type: 'pc.store.disk_critical';
-} & TypedTaggedEventStreamEnvelopeGcStoreDiskCritical) | ({
-    type: 'pc.store.disk_warn';
-} & TypedTaggedEventStreamEnvelopeGcStoreDiskWarn) | ({
-    type: 'pc.store.maintenance.done';
-} & TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone) | ({
-    type: 'pc.store.maintenance.failed';
-} & TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed) | ({
     type: 'hook.claim.reclaimed_stale';
 } & TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale) | ({
     type: 'mail.archived';
@@ -7557,6 +7557,14 @@ export type TypedTaggedEventStreamEnvelope = ({
 } & TypedTaggedEventStreamEnvelopeOrderSkipped) | ({
     type: 'order.suppressed';
 } & TypedTaggedEventStreamEnvelopeOrderSuppressed) | ({
+    type: 'pc.store.disk_critical';
+} & TypedTaggedEventStreamEnvelopePcStoreDiskCritical) | ({
+    type: 'pc.store.disk_warn';
+} & TypedTaggedEventStreamEnvelopePcStoreDiskWarn) | ({
+    type: 'pc.store.maintenance.done';
+} & TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone) | ({
+    type: 'pc.store.maintenance.failed';
+} & TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed) | ({
     type: 'project.identity.stamped';
 } & TypedTaggedEventStreamEnvelopeProjectIdentityStamped) | ({
     type: 'provider.swapped';
@@ -8464,82 +8472,6 @@ export type TypedTaggedEventStreamEnvelopeExtmsgUnbound = {
 };
 
 /**
- * TypedTaggedEventStreamEnvelope pc.store.disk_critical
- */
-export type TypedTaggedEventStreamEnvelopeGcStoreDiskCritical = {
-    actor: string;
-    city: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreDiskCriticalPayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.disk_critical';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
- * TypedTaggedEventStreamEnvelope pc.store.disk_warn
- */
-export type TypedTaggedEventStreamEnvelopeGcStoreDiskWarn = {
-    actor: string;
-    city: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreDiskWarnPayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.disk_warn';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
- * TypedTaggedEventStreamEnvelope pc.store.maintenance.done
- */
-export type TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone = {
-    actor: string;
-    city: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreMaintenanceDonePayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.maintenance.done';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
- * TypedTaggedEventStreamEnvelope pc.store.maintenance.failed
- */
-export type TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed = {
-    actor: string;
-    city: string;
-    depends_on_step_ids?: Array<string>;
-    message?: string;
-    payload: StoreMaintenanceFailedPayload;
-    run_id?: string;
-    seq: number;
-    session_id?: string;
-    step_id?: string;
-    subject?: string;
-    ts: string;
-    type: 'pc.store.maintenance.failed';
-    workflow?: WorkflowEventProjection;
-};
-
-/**
  * TypedTaggedEventStreamEnvelope hook.claim.reclaimed_stale
  */
 export type TypedTaggedEventStreamEnvelopeHookClaimReclaimedStale = {
@@ -8802,6 +8734,82 @@ export type TypedTaggedEventStreamEnvelopeOrderSuppressed = {
     subject?: string;
     ts: string;
     type: 'order.suppressed';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.disk_critical
+ */
+export type TypedTaggedEventStreamEnvelopePcStoreDiskCritical = {
+    actor: string;
+    city: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreDiskCriticalPayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.disk_critical';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.disk_warn
+ */
+export type TypedTaggedEventStreamEnvelopePcStoreDiskWarn = {
+    actor: string;
+    city: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreDiskWarnPayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.disk_warn';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.maintenance.done
+ */
+export type TypedTaggedEventStreamEnvelopePcStoreMaintenanceDone = {
+    actor: string;
+    city: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreMaintenanceDonePayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.maintenance.done';
+    workflow?: WorkflowEventProjection;
+};
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.maintenance.failed
+ */
+export type TypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed = {
+    actor: string;
+    city: string;
+    depends_on_step_ids?: Array<string>;
+    message?: string;
+    payload: StoreMaintenanceFailedPayload;
+    run_id?: string;
+    seq: number;
+    session_id?: string;
+    step_id?: string;
+    subject?: string;
+    ts: string;
+    type: 'pc.store.maintenance.failed';
     workflow?: WorkflowEventProjection;
 };
 
@@ -11483,7 +11491,12 @@ export type GetV0CityByCityNameBeadByIdDepsData = {
          */
         id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Include closed children. Default false lists only open children, so a finished parent reads as having none; pass all=true to see the whole subtree.
+         */
+        all?: boolean;
+    };
     url: '/v0/city/{cityName}/bead/{id}/deps';
 };
 

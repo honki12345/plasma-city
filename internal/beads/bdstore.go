@@ -911,6 +911,8 @@ type bdIssue struct {
 	AwaitType string        `json:"await_type,omitempty"`
 	AwaitID   string        `json:"await_id,omitempty"`
 	Timeout   bdGateTimeout `json:"timeout,omitempty"`
+	// ExternalRef is bd's external_ref column (PR URL, tracker key).
+	ExternalRef string `json:"external_ref,omitempty"`
 	// Revision carries bd's optimistic-concurrency token for ConditionalWriter.
 	// Older bd versions omit it, so it decodes to 0; toBead stamps it onto the
 	// otherwise json:"-" Bead.Revision field.
@@ -1124,6 +1126,7 @@ func (b *bdIssue) toBead() Bead {
 		AwaitType:            b.AwaitType,
 		AwaitID:              b.AwaitID,
 		Timeout:              b.Timeout.String(),
+		ExternalRef:          b.ExternalRef,
 		IndefinitelyDeferred: indefinitelyDeferred,
 		Revision:             int64(b.Revision),
 	}
@@ -1359,6 +1362,9 @@ func (s *BdStore) CreateWithStorage(b Bead, storage StorageClass) (Bead, error) 
 	}
 	if b.DeferUntil != nil {
 		args = append(args, "--defer", b.DeferUntil.Format(time.RFC3339))
+	}
+	if ref := strings.TrimSpace(b.ExternalRef); ref != "" {
+		args = append(args, "--external-ref", ref)
 	}
 	metadata := maps.Clone(b.Metadata)
 	if b.From != "" {

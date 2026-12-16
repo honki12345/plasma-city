@@ -2633,6 +2633,9 @@ func nativeIssueFromBead(b Bead) (*beadslib.Issue, error) {
 	if err := applyNativeGateAwait(issue, b.AwaitType, b.AwaitID, b.Timeout); err != nil {
 		return nil, err
 	}
+	if ref := strings.TrimSpace(b.ExternalRef); ref != "" {
+		issue.ExternalRef = &ref
+	}
 	if b.Priority != nil {
 		issue.Priority = *b.Priority
 	} else {
@@ -2700,6 +2703,7 @@ func beadFromNativeIssue(issue *beadslib.Issue) (Bead, error) {
 		AwaitType:            issue.AwaitType,
 		AwaitID:              issue.AwaitID,
 		Timeout:              bdGateTimeout(issue.Timeout).String(),
+		ExternalRef:          nativeExternalRef(issue.ExternalRef),
 		IndefinitelyDeferred: indefinitelyDeferred,
 		Revision:             issue.RowVersion,
 	}
@@ -2961,4 +2965,11 @@ func applyNativeGateAwait(issue *beadslib.Issue, awaitType, awaitID, timeout str
 	issue.AwaitID = f.awaitID
 	issue.Timeout = time.Duration(f.timeoutNS)
 	return nil
+}
+
+func nativeExternalRef(ref *string) string {
+	if ref == nil {
+		return ""
+	}
+	return *ref
 }

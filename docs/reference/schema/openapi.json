@@ -929,6 +929,9 @@
           "ephemeral": {
             "type": "boolean"
           },
+          "external_ref": {
+            "type": "string"
+          },
           "from": {
             "type": "string"
           },
@@ -1065,6 +1068,10 @@
           },
           "description": {
             "description": "Bead description.",
+            "type": "string"
+          },
+          "external_ref": {
+            "description": "External reference (PR URL, tracker key).",
             "type": "string"
           },
           "labels": {
@@ -30267,6 +30274,16 @@
             "schema": {
               "description": "Bead ID.",
               "type": "string"
+            }
+          },
+          {
+            "description": "Include closed children. Default false lists only open children, so a finished parent reads as having none; pass all=true to see the whole subtree.",
+            "explode": false,
+            "in": "query",
+            "name": "all",
+            "schema": {
+              "description": "Include closed children. Default false lists only open children, so a finished parent reads as having none; pass all=true to see the whole subtree.",
+              "type": "boolean"
             }
           }
         ],

@@ -82,6 +82,7 @@ func infraEqualityFixture() beads.Bead {
 		AwaitType:    "human",
 		AwaitID:      "approve",
 		Timeout:      "1h0m0s",
+		ExternalRef:  "https://github.com/example/repo/pull/7",
 		Revision:     7,
 		ClaimFence:   3,
 		// Set so the exempt mutation below models the loss that actually
@@ -119,6 +120,10 @@ func beadCopyFieldMutations() map[string]func(beads.Bead) beads.Bead {
 		"AwaitType": func(b beads.Bead) beads.Bead { b.AwaitType = ""; return b },
 		"AwaitID":   func(b beads.Bead) beads.Bead { b.AwaitID = ""; return b },
 		"Timeout":   func(b beads.Bead) beads.Bead { b.Timeout = ""; return b },
+		"ExternalRef": func(b beads.Bead) beads.Bead {
+			b.ExternalRef = ""
+			return b
+		},
 		"DeferUntil": func(b beads.Bead) beads.Bead {
 			b.DeferUntil = nil
 			return b

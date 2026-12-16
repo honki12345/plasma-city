@@ -118,6 +118,7 @@ export const zBeadCreateInputBody = z.object({
     assignee: z.string().optional(),
     defer_until: z.iso.datetime().optional(),
     description: z.string().optional(),
+    external_ref: z.string().optional(),
     labels: z.array(z.string()).nullish(),
     metadata: z.record(z.string(), z.string()).optional(),
     parent: z.string().optional(),
@@ -416,11 +417,14 @@ export const zDep = z.object({
 
 export const zBead = z.object({
     assignee: z.string().optional(),
+    await_id: z.string().optional(),
+    await_type: z.string().optional(),
     created_at: z.iso.datetime(),
     defer_until: z.iso.datetime().optional(),
     dependencies: z.array(zDep).nullish(),
     description: z.string().optional(),
     ephemeral: z.boolean().optional(),
+    external_ref: z.string().optional(),
     from: z.string().optional(),
     id: z.string(),
     is_blocked: z.boolean().optional(),
@@ -433,6 +437,7 @@ export const zBead = z.object({
     priority: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
     ref: z.string().optional(),
     status: z.string(),
+    timeout: z.string().optional(),
     title: z.string(),
     updated_at: z.iso.datetime().optional()
 });
@@ -1948,9 +1953,9 @@ export const zSessionStructuredHistory = z.object({
     continuity: zSessionStructuredContinuity,
     cursor: zSessionStructuredCursor,
     diagnostics: z.array(zSessionStructuredDiagnostic).nullish(),
-    pc_session_id: z.string().optional(),
     generation: zSessionStructuredGeneration,
     logical_conversation_id: z.string().optional(),
+    pc_session_id: z.string().optional(),
     provider_session_id: z.string().optional(),
     tail_state: zSessionStructuredTailState,
     transcript_stream_id: z.string()
@@ -4287,78 +4292,6 @@ export const zTypedEventStreamEnvelopeExtmsgUnbound = z.object({
 });
 
 /**
- * TypedEventStreamEnvelope pc.store.disk_critical
- */
-export const zTypedEventStreamEnvelopeGcStoreDiskCritical = z.object({
-    actor: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreDiskCriticalPayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.disk_critical'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
- * TypedEventStreamEnvelope pc.store.disk_warn
- */
-export const zTypedEventStreamEnvelopeGcStoreDiskWarn = z.object({
-    actor: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreDiskWarnPayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.disk_warn'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
- * TypedEventStreamEnvelope pc.store.maintenance.done
- */
-export const zTypedEventStreamEnvelopeGcStoreMaintenanceDone = z.object({
-    actor: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreMaintenanceDonePayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.maintenance.done'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
- * TypedEventStreamEnvelope pc.store.maintenance.failed
- */
-export const zTypedEventStreamEnvelopeGcStoreMaintenanceFailed = z.object({
-    actor: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreMaintenanceFailedPayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.maintenance.failed'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
  * TypedEventStreamEnvelope hook.claim.reclaimed_stale
  */
 export const zTypedEventStreamEnvelopeHookClaimReclaimedStale = z.object({
@@ -4607,6 +4540,78 @@ export const zTypedEventStreamEnvelopeOrderSuppressed = z.object({
     subject: z.string().optional(),
     ts: z.iso.datetime(),
     type: z.literal('order.suppressed'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedEventStreamEnvelope pc.store.disk_critical
+ */
+export const zTypedEventStreamEnvelopePcStoreDiskCritical = z.object({
+    actor: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreDiskCriticalPayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.disk_critical'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedEventStreamEnvelope pc.store.disk_warn
+ */
+export const zTypedEventStreamEnvelopePcStoreDiskWarn = z.object({
+    actor: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreDiskWarnPayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.disk_warn'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedEventStreamEnvelope pc.store.maintenance.done
+ */
+export const zTypedEventStreamEnvelopePcStoreMaintenanceDone = z.object({
+    actor: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreMaintenanceDonePayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.maintenance.done'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedEventStreamEnvelope pc.store.maintenance.failed
+ */
+export const zTypedEventStreamEnvelopePcStoreMaintenanceFailed = z.object({
+    actor: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreMaintenanceFailedPayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.maintenance.failed'),
     workflow: zWorkflowEventProjection.optional()
 });
 
@@ -5432,10 +5437,6 @@ export const zTypedEventStreamEnvelope = z.discriminatedUnion('type', [
     zTypedEventStreamEnvelopeExtmsgOutbound.extend({ type: z.literal('extmsg.outbound') }),
     zTypedEventStreamEnvelopeExtmsgOutboundChannelMismatch.extend({ type: z.literal('extmsg.outbound_channel_mismatch') }),
     zTypedEventStreamEnvelopeExtmsgUnbound.extend({ type: z.literal('extmsg.unbound') }),
-    zTypedEventStreamEnvelopeGcStoreDiskCritical.extend({ type: z.literal('pc.store.disk_critical') }),
-    zTypedEventStreamEnvelopeGcStoreDiskWarn.extend({ type: z.literal('pc.store.disk_warn') }),
-    zTypedEventStreamEnvelopeGcStoreMaintenanceDone.extend({ type: z.literal('pc.store.maintenance.done') }),
-    zTypedEventStreamEnvelopeGcStoreMaintenanceFailed.extend({ type: z.literal('pc.store.maintenance.failed') }),
     zTypedEventStreamEnvelopeHookClaimReclaimedStale.extend({ type: z.literal('hook.claim.reclaimed_stale') }),
     zTypedEventStreamEnvelopeMailArchived.extend({ type: z.literal('mail.archived') }),
     zTypedEventStreamEnvelopeMailDeleted.extend({ type: z.literal('mail.deleted') }),
@@ -5450,6 +5451,10 @@ export const zTypedEventStreamEnvelope = z.discriminatedUnion('type', [
     zTypedEventStreamEnvelopeOrderFired.extend({ type: z.literal('order.fired') }),
     zTypedEventStreamEnvelopeOrderSkipped.extend({ type: z.literal('order.skipped') }),
     zTypedEventStreamEnvelopeOrderSuppressed.extend({ type: z.literal('order.suppressed') }),
+    zTypedEventStreamEnvelopePcStoreDiskCritical.extend({ type: z.literal('pc.store.disk_critical') }),
+    zTypedEventStreamEnvelopePcStoreDiskWarn.extend({ type: z.literal('pc.store.disk_warn') }),
+    zTypedEventStreamEnvelopePcStoreMaintenanceDone.extend({ type: z.literal('pc.store.maintenance.done') }),
+    zTypedEventStreamEnvelopePcStoreMaintenanceFailed.extend({ type: z.literal('pc.store.maintenance.failed') }),
     zTypedEventStreamEnvelopeProjectIdentityStamped.extend({ type: z.literal('project.identity.stamped') }),
     zTypedEventStreamEnvelopeProviderSwapped.extend({ type: z.literal('provider.swapped') }),
     zTypedEventStreamEnvelopeRequestFailed.extend({ type: z.literal('request.failed') }),
@@ -6322,82 +6327,6 @@ export const zTypedTaggedEventStreamEnvelopeExtmsgUnbound = z.object({
 });
 
 /**
- * TypedTaggedEventStreamEnvelope pc.store.disk_critical
- */
-export const zTypedTaggedEventStreamEnvelopeGcStoreDiskCritical = z.object({
-    actor: z.string(),
-    city: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreDiskCriticalPayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.disk_critical'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
- * TypedTaggedEventStreamEnvelope pc.store.disk_warn
- */
-export const zTypedTaggedEventStreamEnvelopeGcStoreDiskWarn = z.object({
-    actor: z.string(),
-    city: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreDiskWarnPayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.disk_warn'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
- * TypedTaggedEventStreamEnvelope pc.store.maintenance.done
- */
-export const zTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone = z.object({
-    actor: z.string(),
-    city: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreMaintenanceDonePayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.maintenance.done'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
- * TypedTaggedEventStreamEnvelope pc.store.maintenance.failed
- */
-export const zTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed = z.object({
-    actor: z.string(),
-    city: z.string(),
-    depends_on_step_ids: z.array(z.string()).optional(),
-    message: z.string().optional(),
-    payload: zStoreMaintenanceFailedPayload,
-    run_id: z.string().optional(),
-    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    session_id: z.string().optional(),
-    step_id: z.string().optional(),
-    subject: z.string().optional(),
-    ts: z.iso.datetime(),
-    type: z.literal('pc.store.maintenance.failed'),
-    workflow: zWorkflowEventProjection.optional()
-});
-
-/**
  * TypedTaggedEventStreamEnvelope hook.claim.reclaimed_stale
  */
 export const zTypedTaggedEventStreamEnvelopeHookClaimReclaimedStale = z.object({
@@ -6660,6 +6589,82 @@ export const zTypedTaggedEventStreamEnvelopeOrderSuppressed = z.object({
     subject: z.string().optional(),
     ts: z.iso.datetime(),
     type: z.literal('order.suppressed'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.disk_critical
+ */
+export const zTypedTaggedEventStreamEnvelopePcStoreDiskCritical = z.object({
+    actor: z.string(),
+    city: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreDiskCriticalPayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.disk_critical'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.disk_warn
+ */
+export const zTypedTaggedEventStreamEnvelopePcStoreDiskWarn = z.object({
+    actor: z.string(),
+    city: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreDiskWarnPayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.disk_warn'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.maintenance.done
+ */
+export const zTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone = z.object({
+    actor: z.string(),
+    city: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreMaintenanceDonePayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.maintenance.done'),
+    workflow: zWorkflowEventProjection.optional()
+});
+
+/**
+ * TypedTaggedEventStreamEnvelope pc.store.maintenance.failed
+ */
+export const zTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed = z.object({
+    actor: z.string(),
+    city: z.string(),
+    depends_on_step_ids: z.array(z.string()).optional(),
+    message: z.string().optional(),
+    payload: zStoreMaintenanceFailedPayload,
+    run_id: z.string().optional(),
+    seq: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    session_id: z.string().optional(),
+    step_id: z.string().optional(),
+    subject: z.string().optional(),
+    ts: z.iso.datetime(),
+    type: z.literal('pc.store.maintenance.failed'),
     workflow: zWorkflowEventProjection.optional()
 });
 
@@ -7528,10 +7533,6 @@ export const zTypedTaggedEventStreamEnvelope = z.discriminatedUnion('type', [
     zTypedTaggedEventStreamEnvelopeExtmsgOutbound.extend({ type: z.literal('extmsg.outbound') }),
     zTypedTaggedEventStreamEnvelopeExtmsgOutboundChannelMismatch.extend({ type: z.literal('extmsg.outbound_channel_mismatch') }),
     zTypedTaggedEventStreamEnvelopeExtmsgUnbound.extend({ type: z.literal('extmsg.unbound') }),
-    zTypedTaggedEventStreamEnvelopeGcStoreDiskCritical.extend({ type: z.literal('pc.store.disk_critical') }),
-    zTypedTaggedEventStreamEnvelopeGcStoreDiskWarn.extend({ type: z.literal('pc.store.disk_warn') }),
-    zTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone.extend({ type: z.literal('pc.store.maintenance.done') }),
-    zTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed.extend({ type: z.literal('pc.store.maintenance.failed') }),
     zTypedTaggedEventStreamEnvelopeHookClaimReclaimedStale.extend({ type: z.literal('hook.claim.reclaimed_stale') }),
     zTypedTaggedEventStreamEnvelopeMailArchived.extend({ type: z.literal('mail.archived') }),
     zTypedTaggedEventStreamEnvelopeMailDeleted.extend({ type: z.literal('mail.deleted') }),
@@ -7546,6 +7547,10 @@ export const zTypedTaggedEventStreamEnvelope = z.discriminatedUnion('type', [
     zTypedTaggedEventStreamEnvelopeOrderFired.extend({ type: z.literal('order.fired') }),
     zTypedTaggedEventStreamEnvelopeOrderSkipped.extend({ type: z.literal('order.skipped') }),
     zTypedTaggedEventStreamEnvelopeOrderSuppressed.extend({ type: z.literal('order.suppressed') }),
+    zTypedTaggedEventStreamEnvelopePcStoreDiskCritical.extend({ type: z.literal('pc.store.disk_critical') }),
+    zTypedTaggedEventStreamEnvelopePcStoreDiskWarn.extend({ type: z.literal('pc.store.disk_warn') }),
+    zTypedTaggedEventStreamEnvelopePcStoreMaintenanceDone.extend({ type: z.literal('pc.store.maintenance.done') }),
+    zTypedTaggedEventStreamEnvelopePcStoreMaintenanceFailed.extend({ type: z.literal('pc.store.maintenance.failed') }),
     zTypedTaggedEventStreamEnvelopeProjectIdentityStamped.extend({ type: z.literal('project.identity.stamped') }),
     zTypedTaggedEventStreamEnvelopeProviderSwapped.extend({ type: z.literal('provider.swapped') }),
     zTypedTaggedEventStreamEnvelopeRequestFailed.extend({ type: z.literal('request.failed') }),
@@ -7979,6 +7984,10 @@ export const zPostV0CityByCityNameBeadByIdCloseResponse = zOkResponseBody;
 export const zGetV0CityByCityNameBeadByIdDepsPath = z.object({
     cityName: z.string().min(1).regex(/\S/),
     id: z.string()
+});
+
+export const zGetV0CityByCityNameBeadByIdDepsQuery = z.object({
+    all: z.boolean().optional()
 });
 
 /**

@@ -501,8 +501,8 @@ describe('HealthPage', () => {
     expect(beads?.textContent).toContain('1.0.4');
 
     const pc = toolRow(container, 'pc');
-    expect(gc?.textContent).toContain('dev');
-    expect(gc?.textContent).not.toMatch(/recommended|not pinned|below floor/i);
+    expect(pc?.textContent).toContain('dev');
+    expect(pc?.textContent).not.toMatch(/recommended|not pinned|below floor/i);
   });
 
   it('surfaces a probe failure reason in the tool versions table', async () => {
@@ -516,8 +516,8 @@ describe('HealthPage', () => {
     await screen.findByRole('heading', { name: /tool versions/i });
 
     const pc = toolRow(container, 'pc');
-    expect(gc?.textContent).toContain('unavailable');
-    expect(gc?.textContent).toContain('pc version probe failed: ENOENT');
+    expect(pc?.textContent).toContain('unavailable');
+    expect(pc?.textContent).toContain('pc version probe failed: ENOENT');
   });
 
   it('highlights Health sections that match composed attention facts', async () => {
