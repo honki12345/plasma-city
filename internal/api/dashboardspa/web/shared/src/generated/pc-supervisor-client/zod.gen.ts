@@ -3475,6 +3475,31 @@ export const zWorkflowBeadResponse = z.object({
     title: z.string()
 });
 
+export const zWorkflowCardStep = z.object({
+    attempt: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    bead: z.string(),
+    outcome: z.string().optional(),
+    status: z.string(),
+    step: z.string(),
+    updated_at: z.string().optional(),
+    verdict: z.string().optional()
+});
+
+export const zWorkflowCard = z.object({
+    attempt: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    card: z.string().optional(),
+    current: z.array(z.string()).nullable(),
+    outcome: z.string().optional(),
+    root: z.string(),
+    started_at: z.string().optional(),
+    status: z.string(),
+    steps: z.array(zWorkflowCardStep).nullable(),
+    title: z.string(),
+    updated_at: z.string().optional(),
+    vars: z.record(z.string(), z.string()).optional(),
+    waiting: z.string().optional()
+});
+
 export const zWorkflowDeleteResponse = z.object({
     closed: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     deleted: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
@@ -7632,6 +7657,51 @@ export const zSupervisorEventListOutputBody = z.object({
     total: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
 });
 
+export const zWorkflowRuleGate = z.object({
+    id: z.string().optional(),
+    timeout: z.string().optional(),
+    type: z.string()
+});
+
+export const zWorkflowRuleStep = z.object({
+    check_path: z.string().optional(),
+    condition: z.string().optional(),
+    gate: zWorkflowRuleGate.optional(),
+    id: z.string(),
+    kind: z.string(),
+    max_attempts: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    metadata: z.record(z.string(), z.string()).optional(),
+    needs: z.array(z.string()).nullish(),
+    parent: z.string().optional(),
+    target: z.string().optional(),
+    teardown: z.boolean().optional(),
+    title: z.string()
+});
+
+export const zWorkflowRuleVar = z.object({
+    default: z.string().optional(),
+    description: z.string().optional(),
+    name: z.string()
+});
+
+export const zWorkflowRulesFormula = z.object({
+    cards: z.array(zWorkflowCard).nullable(),
+    description: z.string(),
+    name: z.string(),
+    rules: z.record(z.string(), z.unknown()).optional(),
+    rules_error: z.string().optional(),
+    rules_script: z.string().optional(),
+    source: z.string().optional(),
+    steps: z.array(zWorkflowRuleStep).nullable(),
+    vars: z.array(zWorkflowRuleVar).nullable()
+});
+
+export const zWorkflowRulesResponse = z.object({
+    errors: z.array(z.string()).nullish(),
+    formulas: z.array(zWorkflowRulesFormula).nullable(),
+    partial: z.boolean()
+});
+
 export const zWorkflowSnapshotResponse = z.object({
     beads: z.array(zWorkflowBeadResponse).nullable(),
     deps: z.array(zWorkflowDepResponse).nullable(),
@@ -9994,6 +10064,19 @@ export const zGetV0CityByCityNameWaitsQuery = z.object({
  * OK
  */
 export const zGetV0CityByCityNameWaitsResponse = zWaitListBody;
+
+export const zGetV0CityByCityNameWorkflowRulesPath = z.object({
+    cityName: z.string().min(1).regex(/\S/)
+});
+
+export const zGetV0CityByCityNameWorkflowRulesQuery = z.object({
+    formula: z.string().optional()
+});
+
+/**
+ * OK
+ */
+export const zGetV0CityByCityNameWorkflowRulesResponse = zWorkflowRulesResponse;
 
 export const zDeleteV0CityByCityNameWorkflowByWorkflowIdHeaders = z.object({
     'X-GC-Request': z.string().min(1)
