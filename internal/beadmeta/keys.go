@@ -208,27 +208,35 @@ const (
 	RequiredArtifactMetadataKey         = "pc.required_artifact"
 	RequiredArtifactsMetadataKey        = "pc.required_artifacts"
 	ReviewGateMetadataKey               = "pc.review_gate"
-	RetryAttemptMetadataKey             = "pc.retry_attempt" // see attempt.go
-	RetryCountMetadataKey               = "pc.retry_count"
-	RetryFromMetadataKey                = "pc.retry_from"
-	RetrySessionRecycledMetadataKey     = "pc.retry_session_recycled"
-	RetryStateMetadataKey               = "pc.retry_state"
-	RigRootMetadataKey                  = "pc.rig_root"
-	RootBeadIDMetadataKey               = "pc.root_bead_id"
-	RootSettleFailedAtMetadataKey       = "pc.root_settle_failed_at"
-	RootSettleFailedMetadataKey         = "pc.root_settle_failed"
-	RootStoreRefMetadataKey             = "pc.root_store_ref"
-	RouteQuarantineMetadataKey          = "pc.route_recovery_quarantined"
-	RouteQuarantineReasonMetadataKey    = "pc.route_recovery_quarantine_reason"
-	RoutedToMetadataKey                 = "pc.routed_to"
-	RunTargetMetadataKey                = "pc.run_target"
-	RuntimeVarsMetadataKey              = "pc.graphv2_vars.v1"
-	ScopeKindMetadataKey                = "pc.scope_kind"
-	ScopeNameMetadataKey                = "pc.scope_name"
-	ScopeRefMetadataKey                 = "pc.scope_ref"
-	ScopeRoleMetadataKey                = "pc.scope_role"
-	SessionAffinityMetadataKey          = "pc.session_affinity"
-	SessionIDMetadataKey                = "pc.session_id"
+	// Human-gate review (POST /bead/{id}/review, dashboard 「승인」/「수정 요청」):
+	// the decision, its reason, who/when, and the gate <-> fix bead link.
+	HumanReviewStateMetadataKey      = "pc.review.state"
+	HumanReviewReasonMetadataKey     = "pc.review.reason"
+	HumanReviewByMetadataKey         = "pc.review.by"
+	HumanReviewAtMetadataKey         = "pc.review.at"
+	HumanReviewFixBeadMetadataKey    = "pc.review.fix_bead"
+	HumanReviewGateMetadataKey       = "pc.review.gate"
+	RetryAttemptMetadataKey          = "pc.retry_attempt" // see attempt.go
+	RetryCountMetadataKey            = "pc.retry_count"
+	RetryFromMetadataKey             = "pc.retry_from"
+	RetrySessionRecycledMetadataKey  = "pc.retry_session_recycled"
+	RetryStateMetadataKey            = "pc.retry_state"
+	RigRootMetadataKey               = "pc.rig_root"
+	RootBeadIDMetadataKey            = "pc.root_bead_id"
+	RootSettleFailedAtMetadataKey    = "pc.root_settle_failed_at"
+	RootSettleFailedMetadataKey      = "pc.root_settle_failed"
+	RootStoreRefMetadataKey          = "pc.root_store_ref"
+	RouteQuarantineMetadataKey       = "pc.route_recovery_quarantined"
+	RouteQuarantineReasonMetadataKey = "pc.route_recovery_quarantine_reason"
+	RoutedToMetadataKey              = "pc.routed_to"
+	RunTargetMetadataKey             = "pc.run_target"
+	RuntimeVarsMetadataKey           = "pc.graphv2_vars.v1"
+	ScopeKindMetadataKey             = "pc.scope_kind"
+	ScopeNameMetadataKey             = "pc.scope_name"
+	ScopeRefMetadataKey              = "pc.scope_ref"
+	ScopeRoleMetadataKey             = "pc.scope_role"
+	SessionAffinityMetadataKey       = "pc.session_affinity"
+	SessionIDMetadataKey             = "pc.session_id"
 	// SessionIDCamelMetadataKey is the camelCase variant some bead writers stamp
 	// alongside the snake_case SessionIDMetadataKey; both are read when resolving a
 	// bead's session link.
@@ -547,6 +555,12 @@ var KnownMetadataKeys = []string{
 	RequiredArtifactMetadataKey,
 	RequiredArtifactsMetadataKey,
 	ReviewGateMetadataKey,
+	HumanReviewStateMetadataKey,
+	HumanReviewReasonMetadataKey,
+	HumanReviewByMetadataKey,
+	HumanReviewAtMetadataKey,
+	HumanReviewFixBeadMetadataKey,
+	HumanReviewGateMetadataKey,
 	RetryAttemptMetadataKey,
 	RetryCountMetadataKey,
 	RetryFromMetadataKey,

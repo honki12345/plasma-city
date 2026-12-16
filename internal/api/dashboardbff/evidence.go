@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // Card evidence: the verifier's report, before/after screenshots and the
@@ -148,7 +150,7 @@ func (p *Plane) resolveEvidence(ctx context.Context, city, id string) ([]resolve
 		return nil, http.StatusBadGateway, "bead read failed: " + err.Error()
 	}
 	beadsToScan := []evidenceBead{bead}
-	if rootID := strings.TrimSpace(bead.Metadata["pc.root_bead_id"]); rootID != "" && rootID != id && validEvidenceBeadID(rootID) {
+	if rootID := strings.TrimSpace(bead.Metadata[beadmeta.RootBeadIDMetadataKey]); rootID != "" && rootID != id && validEvidenceBeadID(rootID) {
 		if rb, err := p.evidenceBeadReader()(ctx, city, rootID); err == nil {
 			beadsToScan = append(beadsToScan, rb)
 		}

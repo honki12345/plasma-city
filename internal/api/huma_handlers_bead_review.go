@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 	"github.com/honki12345/plasma-city/internal/beads"
 )
 
@@ -20,11 +21,11 @@ import (
 //
 // The metadata keys below are the wire contract the dashboard reads back.
 const (
-	reviewStateKey  = "pc.review.state"
-	reviewReasonKey = "pc.review.reason"
-	reviewByKey     = "pc.review.by"
-	reviewAtKey     = "pc.review.at"
-	reviewFixKey    = "pc.review.fix_bead"
+	reviewStateKey  = beadmeta.HumanReviewStateMetadataKey
+	reviewReasonKey = beadmeta.HumanReviewReasonMetadataKey
+	reviewByKey     = beadmeta.HumanReviewByMetadataKey
+	reviewAtKey     = beadmeta.HumanReviewAtMetadataKey
+	reviewFixKey    = beadmeta.HumanReviewFixBeadMetadataKey
 
 	reviewApproved         = "approved"
 	reviewChangesRequested = "changes_requested"
@@ -208,7 +209,7 @@ func (s *Server) humaHandleBeadReview(_ context.Context, input *BeadReviewInput)
 		}
 		if err := fixStore.SetMetadataBatch(fixID, map[string]string{
 			reviewStateKey: reviewChangesRequested, reviewReasonKey: reason,
-			reviewByKey: author, reviewAtKey: now, "pc.review.gate": gateID,
+			reviewByKey: author, reviewAtKey: now, beadmeta.HumanReviewGateMetadataKey: gateID,
 		}); err != nil {
 			return nil, apierr.Internal.Msg(err.Error())
 		}
@@ -223,12 +224,12 @@ func (s *Server) humaHandleBeadReview(_ context.Context, input *BeadReviewInput)
 // newest "fix" step on the gate's card (pc.root_bead_id), else the newest
 // "implement" step. Empty when the gate is not part of a formula card.
 func findFixBead(store beads.Store, gate beads.Bead) string {
-	rootID := strings.TrimSpace(gate.Metadata["pc.root_bead_id"])
+	rootID := strings.TrimSpace(gate.Metadata[beadmeta.RootBeadIDMetadataKey])
 	if rootID == "" {
 		return ""
 	}
 	members, err := store.List(beads.ListQuery{
-		Metadata:      map[string]string{"pc.root_bead_id": rootID},
+		Metadata:      map[string]string{beadmeta.RootBeadIDMetadataKey: rootID},
 		IncludeClosed: true,
 		TierMode:      beads.TierBoth,
 	})
@@ -241,7 +242,7 @@ func findFixBead(store beads.Store, gate beads.Bead) string {
 			if b.ID == gate.ID || b.Type == "gate" {
 				continue
 			}
-			id := b.Metadata["pc.step_id"]
+			id := b.Metadata[beadmeta.StepIDMetadataKey]
 			if id != step && !strings.HasSuffix(id, "."+step) {
 				continue
 			}
