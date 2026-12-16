@@ -3,11 +3,11 @@
 package workerinference_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -17,6 +17,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	runtimerex "github.com/honki12345/plasma-city/internal/runtime/rex"
 	workerpkg "github.com/honki12345/plasma-city/internal/worker"
 	"github.com/honki12345/plasma-city/internal/worker/workertest"
 	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
@@ -265,9 +267,9 @@ func TestSelectInferenceSpawnedSessionFallsBackToNamedProbeSession(t *testing.T)
 	require.Equal(t, "active", got.State)
 }
 
-func TestWaitForTmuxSessionStoppedRetriesUntilSessionExits(t *testing.T) {
+func TestWaitForRexSessionStoppedRetriesUntilSessionExits(t *testing.T) {
 	calls := 0
-	err := waitForTmuxSessionStopped("probe", 50*time.Millisecond, time.Millisecond, func(name string) (bool, error) {
+	err := waitForRexSessionStopped("probe", 50*time.Millisecond, time.Millisecond, func(name string) (bool, error) {
 		require.Equal(t, "probe", name)
 		calls++
 		return calls < 3, nil
@@ -276,11 +278,11 @@ func TestWaitForTmuxSessionStoppedRetriesUntilSessionExits(t *testing.T) {
 	require.GreaterOrEqual(t, calls, 3)
 }
 
-func TestWaitForTmuxSessionStoppedFailsWhenSessionStaysLive(t *testing.T) {
-	err := waitForTmuxSessionStopped("probe", 5*time.Millisecond, time.Millisecond, func(string) (bool, error) {
+func TestWaitForRexSessionStoppedFailsWhenSessionStaysLive(t *testing.T) {
+	err := waitForRexSessionStopped("probe", 5*time.Millisecond, time.Millisecond, func(string) (bool, error) {
 		return true, nil
 	})
-	require.ErrorContains(t, err, `tmux session "probe" still running after pc stop`)
+	require.ErrorContains(t, err, `rex session "probe" still running after pc stop`)
 }
 
 func TestWaitForTranscriptSucceedsWithoutExpectedNeedles(t *testing.T) {
@@ -876,158 +878,85 @@ func TestCopySanitizedGeminiSettingsIfExistsStripsHooks(t *testing.T) {
 	require.Equal(t, false, general["enableAutoUpdateNotification"])
 }
 
-func TestTmuxSessionLiveUsesCitySocket(t *testing.T) {
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skip("tmux not found")
+// startRexProbeCity starts one /bin/sh agent named sessionName in a real
+// Rex session owned by a throwaway city (labeled "PC test …"), the way pc
+// would record it in the city's provider state dir, and closes it at the end.
+func startRexProbeCity(t *testing.T, sessionName, command string) string {
+	t.Helper()
+	if reason := helpers.RexUnavailableReason(); reason != "" {
+		t.Skip(reason)
 	}
-
-	cityDir := filepath.Join(t.TempDir(), "at-test-socket")
+	cityDir := filepath.Join(t.TempDir(), "at-rex-probe")
 	require.NoError(t, os.MkdirAll(cityDir, 0o755))
-
-	sessionName := "worker-live"
-	cmd := exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "new-session", "-d", "-s", sessionName, "sleep", "30")
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, string(out))
-	t.Cleanup(func() {
-		exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "kill-server").Run() //nolint:errcheck
+	p := runtimerex.New(runtimerex.Config{
+		CityName:    filepath.Base(cityDir),
+		StateDir:    liveHandleRexStateDir(cityDir),
+		CityRoot:    cityDir,
+		LabelPrefix: helpers.RexTestLabelPrefix,
 	})
-
-	live, err := tmuxSessionLive(cityDir, sessionName)
-	require.NoError(t, err)
-	require.True(t, live)
+	t.Cleanup(func() {
+		_ = p.Stop(sessionName)
+		_, err := p.CloseOwnedSession(context.Background())
+		require.NoError(t, err)
+	})
+	require.NoError(t, p.Start(context.Background(), sessionName, runtime.Config{WorkDir: cityDir, Command: command}))
+	return cityDir
 }
 
-func TestTmuxSessionExistsOnCitySocketUsesCitySocket(t *testing.T) {
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skip("tmux not found")
-	}
+func TestRexHelpersReadTheCitysOwnSession(t *testing.T) {
+	cityDir := startRexProbeCity(t, "worker-live", "printf 'ready\\n'; sleep 30")
 
-	cityDir := filepath.Join(t.TempDir(), "at-test-socket")
-	require.NoError(t, os.MkdirAll(cityDir, 0o755))
-
-	sessionName := "worker-live"
-	cmd := exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "new-session", "-d", "-s", sessionName, "sleep", "30")
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, string(out))
-	t.Cleanup(func() {
-		exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "kill-server").Run() //nolint:errcheck
-	})
-
-	live, err := tmuxSessionExistsOnCitySocket(cityDir, sessionName)
+	live, err := rexSessionLive(cityDir, "worker-live")
 	require.NoError(t, err)
 	require.True(t, live)
-}
 
-func TestTmuxHelpersUseConfiguredSocketName(t *testing.T) {
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skip("tmux not found")
-	}
-
-	socketName := "worker-inference-sock"
-	cityDir := filepath.Join(t.TempDir(), "at-test-socket")
-	require.NoError(t, os.MkdirAll(cityDir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(cityDir, "city.toml"), []byte(`
-[workspace]
-name = "worker-inference-name"
-
-[session]
-socket = "worker-inference-sock"
-`), 0o644))
-
-	sessionName := "worker-live"
-	cmd := exec.Command(tmuxPath, "-L", socketName, "new-session", "-d", "-s", sessionName, "printf 'ready\\n'; sleep 30")
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, string(out))
-	t.Cleanup(func() {
-		exec.Command(tmuxPath, "-L", socketName, "kill-server").Run() //nolint:errcheck
-	})
-
-	exists, err := tmuxSessionExistsOnCitySocket(cityDir, sessionName)
+	exists, err := rexSessionExists(cityDir, "worker-live")
 	require.NoError(t, err)
 	require.True(t, exists)
 
-	live, err := tmuxSessionLive(cityDir, sessionName)
+	names, err := listRexCitySessions(cityDir)
 	require.NoError(t, err)
-	require.True(t, live)
+	require.Equal(t, []string{"worker-live"}, names)
 
-	pane, err := captureTmuxPane(cityDir, sessionName, 20)
-	require.NoError(t, err)
-	require.Contains(t, pane, "ready")
+	require.Eventually(t, func() bool {
+		pane, err := captureRexScreen(cityDir, "worker-live", 20)
+		return err == nil && strings.Contains(pane, "ready")
+	}, 15*time.Second, 200*time.Millisecond)
 }
 
-func TestCaptureTmuxPaneReturnsErrorForMissingSessionOnCitySocket(t *testing.T) {
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skip("tmux not found")
-	}
+func TestCaptureRexScreenReturnsErrorForMissingSession(t *testing.T) {
+	cityDir := startRexProbeCity(t, "worker-live", "sleep 30")
 
-	cityDir := filepath.Join(t.TempDir(), "at-test-socket")
-	require.NoError(t, os.MkdirAll(cityDir, 0o755))
-
-	sessionName := "worker-live"
-	cmd := exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "new-session", "-d", "-s", sessionName, "sleep", "30")
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, string(out))
-	t.Cleanup(func() {
-		exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "kill-server").Run() //nolint:errcheck
-	})
-
-	_, err = captureTmuxPane(cityDir, "missing-session", 20)
+	_, err := captureRexScreen(cityDir, "missing-session", 20)
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "capture-pane")
-}
+	require.True(t, isIgnorableRexProbeError(err), "unexpected rex error: %v", err)
 
-func TestCaptureTmuxPaneReturnsErrorWhenSocketServerMissing(t *testing.T) {
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skip("tmux not found")
-	}
-
-	cityDir := filepath.Join(t.TempDir(), "at-test-socket")
-	require.NoError(t, os.MkdirAll(cityDir, 0o755))
-
-	_, err = captureTmuxPane(cityDir, "worker-live", 20)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "capture-pane")
-	require.True(t, isIgnorableTmuxProbeError(err), "unexpected tmux error: %v", err)
-	_ = tmuxPath
-}
-
-func TestDetectLiveBlockedInteractionIgnoresMissingSocketServer(t *testing.T) {
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skip("tmux not found")
-	}
-
-	cityDir := filepath.Join(t.TempDir(), "at-test-socket")
-	require.NoError(t, os.MkdirAll(cityDir, 0o755))
-
-	blocked, err := detectLiveBlockedInteraction(cityDir, "worker-live")
+	live, err := rexSessionLive(cityDir, "missing-session")
 	require.NoError(t, err)
-	require.Nil(t, blocked)
-	_ = tmuxPath
-}
-
-func TestDetectLiveBlockedInteractionIgnoresMissingSessionOnLiveSocket(t *testing.T) {
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		t.Skip("tmux not found")
-	}
-
-	cityDir := filepath.Join(t.TempDir(), "at-test-socket")
-	require.NoError(t, os.MkdirAll(cityDir, 0o755))
-
-	cmd := exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "new-session", "-d", "-s", "worker-live", "sleep", "30")
-	out, err := cmd.CombinedOutput()
-	require.NoError(t, err, string(out))
-	t.Cleanup(func() {
-		exec.Command(tmuxPath, "-L", filepath.Base(cityDir), "kill-server").Run() //nolint:errcheck
-	})
+	require.False(t, live)
 
 	blocked, err := detectLiveBlockedInteraction(cityDir, "missing-session")
+	require.NoError(t, err)
+	require.Nil(t, blocked)
+}
+
+func TestRexHelpersIgnoreCityWithoutRexState(t *testing.T) {
+	cityDir := filepath.Join(t.TempDir(), "at-no-rex")
+	require.NoError(t, os.MkdirAll(cityDir, 0o755))
+
+	_, err := captureRexScreen(cityDir, "worker-live", 20)
+	require.Error(t, err)
+	require.True(t, isIgnorableRexProbeError(err), "unexpected rex error: %v", err)
+
+	live, err := rexSessionLive(cityDir, "worker-live")
+	require.NoError(t, err)
+	require.False(t, live)
+
+	names, err := listRexCitySessions(cityDir)
+	require.NoError(t, err)
+	require.Empty(t, names)
+
+	blocked, err := detectLiveBlockedInteraction(cityDir, "worker-live")
 	require.NoError(t, err)
 	require.Nil(t, blocked)
 }
@@ -1124,7 +1053,7 @@ install_agent_hooks = ["cursor"]`)
 
 	agentData, err := os.ReadFile(filepath.Join(cityDir, "agents", "probe", "agent.toml"))
 	require.NoError(t, err)
-	require.Contains(t, string(agentData), `session = "tmux"`)
+	require.Contains(t, string(agentData), `session = "terminal"`)
 }
 
 func TestInstallInferenceProbeAgentEnablesOpenCodeHooks(t *testing.T) {
@@ -1154,7 +1083,7 @@ install_agent_hooks = ["opencode"]`)
 
 	agentData, err := os.ReadFile(filepath.Join(cityDir, "agents", "probe", "agent.toml"))
 	require.NoError(t, err)
-	require.Contains(t, string(agentData), `session = "tmux"`)
+	require.Contains(t, string(agentData), `session = "terminal"`)
 }
 
 func TestInstallInferenceProbeAgentEnablesMimoCodeHooks(t *testing.T) {
@@ -1184,7 +1113,7 @@ install_agent_hooks = ["mimocode"]`)
 
 	agentData, err := os.ReadFile(filepath.Join(cityDir, "agents", "probe", "agent.toml"))
 	require.NoError(t, err)
-	require.Contains(t, string(agentData), `session = "tmux"`)
+	require.Contains(t, string(agentData), `session = "terminal"`)
 }
 
 func TestInstallInferenceProbeAgentEnablesPiHooks(t *testing.T) {
@@ -1214,7 +1143,7 @@ install_agent_hooks = ["pi"]`)
 
 	agentData, err := os.ReadFile(filepath.Join(cityDir, "agents", "probe", "agent.toml"))
 	require.NoError(t, err)
-	require.Contains(t, string(agentData), `session = "tmux"`)
+	require.Contains(t, string(agentData), `session = "terminal"`)
 }
 
 func TestInstallInferenceProbeAgentEnablesAntigravityHooks(t *testing.T) {
@@ -1244,7 +1173,7 @@ install_agent_hooks = ["antigravity"]`)
 
 	agentData, err := os.ReadFile(filepath.Join(cityDir, "agents", "probe", "agent.toml"))
 	require.NoError(t, err)
-	require.Contains(t, string(agentData), `session = "tmux"`)
+	require.Contains(t, string(agentData), `session = "terminal"`)
 }
 
 func TestInstallLiveHandleProviderHooksAntigravity(t *testing.T) {
@@ -1756,4 +1685,16 @@ func TestInstallLiveProviderCommandOverrideRejectsCustomizedSection(t *testing.T
 	err := installLiveProviderCommandOverrideWithArgs(cityDir, "mimocode", "/stage/bin/mimo", nil, nil)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "already defines")
+}
+
+func TestSettingsCarryClaudeAuth(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "settings.json")
+	require.False(t, settingsCarryClaudeAuth(path))
+	require.Error(t, validateStagedClaudeAuth(dir, time.Now()))
+	require.NoError(t, os.WriteFile(path, []byte(`{"env":{"ANTHROPIC_BASE_URL":"http://x"}}`), 0o600))
+	require.False(t, settingsCarryClaudeAuth(path))
+	require.NoError(t, os.WriteFile(path, []byte(`{"env":{"ANTHROPIC_AUTH_TOKEN":"t"}}`), 0o600))
+	require.True(t, settingsCarryClaudeAuth(path))
+	require.NoError(t, validateStagedClaudeAuth(dir, time.Now()))
 }

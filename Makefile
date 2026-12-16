@@ -444,6 +444,8 @@ TEST_ENV = env -i \
 	XIAOMI_API_KEY="$${XIAOMI_API_KEY-}" \
 	CGO_CPPFLAGS="$${CGO_CPPFLAGS-}" \
 	CGO_LDFLAGS="$${CGO_LDFLAGS-}" \
+	PC_REX_BIN="$${PC_REX_BIN-}" \
+	PC_REX_SERVER="$${PC_REX_SERVER-}" \
 	$(EXTRA_TEST_ENV)
 
 ## test-ci-policy: run the fast workflow-policy suite

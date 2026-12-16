@@ -47,15 +47,22 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic("tutorial-goldens: creating temp dir: " + err.Error())
 	}
-	if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
-		defer os.RemoveAll(tmpDir)
+	// os.Exit skips deferred calls, so every exit below goes through
+	// exitRemovingTmp to remove the temp dir (and its built pc binary).
+	exitRemovingTmp := func(code int) {
+		if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
+			_ = os.RemoveAll(tmpDir)
+		}
+		os.Exit(code)
 	}
 
 	goldenGCBinary = helpers.BuildGC(tmpDir)
-	// tmux was removed from Plasma City; the tutorial goldens have not been
-	// re-recorded on Rex yet, so the suite skips instead of running.
-	fmt.Fprintln(os.Stderr, "tutorial-goldens: skipped: not yet re-recorded on Rex (tmux was removed)")
-	os.Exit(0)
+	// The tutorial cities run their agents on Rex, the user's own app/server,
+	// which the suite never starts: without one it skips.
+	if reason := helpers.RexUnavailableReason(); reason != "" {
+		fmt.Fprintln(os.Stderr, "tutorial-goldens: skipped: "+reason)
+		exitRemovingTmp(0)
+	}
 	if path, err := exec.LookPath("bd"); err == nil {
 		goldenBDPath = path
 	} else {
@@ -69,7 +76,10 @@ func TestMain(m *testing.M) {
 
 	code := m.Run()
 	stopGuard()
-	os.Exit(code)
+	if left, err := helpers.RexTestSessionLabels(); err == nil && len(left) > 0 {
+		fmt.Fprintf(os.Stderr, "tutorial-goldens: test Rex sessions still open after the run: %v\n", left)
+	}
+	exitRemovingTmp(code)
 }
 
 type tutorialEnv struct {
@@ -83,22 +93,16 @@ type tutorialEnv struct {
 	supervisorLog  *os.File
 }
 
-func tutorialTmuxTmpDir(runtimeDir string) string {
-	return filepath.Join(runtimeDir, "tmux")
-}
-
 func newTutorialBaseEnv(gcBinary, home, runtimeDir string) *helpers.Env {
-	env := helpers.NewEnv(gcBinary, home, runtimeDir).
-		Without("PC_SESSION").
+	// Agents run on the real Rex runtime in "PC test <city>" sessions. Every
+	// tutorial city is called `my-city`, so labels repeat across runs; that
+	// is harmless because each city's provider addresses only the Rex session
+	// ID recorded in its own (per-run) state dir, never a session by label.
+	env := helpers.WithRexTestRuntime(helpers.NewEnv(gcBinary, home, runtimeDir)).
 		Without("PC_BEADS").
 		Without("PC_DOLT").
 		With("DOLT_ROOT_PATH", home)
 	env.With("PATH", filepath.Join(home, ".local", "bin")+":"+env.Get("PATH"))
-	// Tutorial cities all use the same workspace name (`my-city`), so without an
-	// isolated tmux socket root they can adopt stale sessions from earlier runs.
-	// That lets `peek` hit an old pane while `session logs` resolves the current
-	// run's bead/work_dir and finds no transcript at all.
-	env.With("TMUX_TMPDIR", tutorialTmuxTmpDir(runtimeDir))
 	return env
 }
 
@@ -160,8 +164,7 @@ func newTutorialEnv(t *testing.T) *tutorialEnv {
 	t.Cleanup(func() { _ = os.RemoveAll(root) })
 	home := filepath.Join(root, "home")
 	runtimeDir := filepath.Join(root, "runtime")
-	tmuxTmpDir := tutorialTmuxTmpDir(runtimeDir)
-	for _, dir := range []string{home, runtimeDir, tmuxTmpDir} {
+	for _, dir := range []string{home, runtimeDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatalf("creating %s: %v", dir, err)
 		}
@@ -391,20 +394,24 @@ esac
 	}()
 }
 
-func TestNewTutorialBaseEnvSetsIsolatedTmuxTmpDir(t *testing.T) {
+func TestNewTutorialBaseEnvRunsOnRexWithTestLabels(t *testing.T) {
 	home := t.TempDir()
 	runtimeDir := filepath.Join(home, "runtime")
 	got := newTutorialBaseEnv("/tmp/fake-pc", home, runtimeDir)
-
-	wantTmux := filepath.Join(runtimeDir, "tmux")
-	if got.Get("TMUX_TMPDIR") != wantTmux {
-		t.Fatalf("TMUX_TMPDIR = %q, want %q", got.Get("TMUX_TMPDIR"), wantTmux)
-	}
 	if got.Get("DOLT_ROOT_PATH") != home {
 		t.Fatalf("DOLT_ROOT_PATH = %q, want %q", got.Get("DOLT_ROOT_PATH"), home)
 	}
 	if !strings.HasPrefix(got.Get("PATH"), filepath.Join(home, ".local", "bin")+":") {
 		t.Fatalf("PATH = %q, want tutorial bin dir prefix", got.Get("PATH"))
+	}
+	if got.Get("PC_SESSION") != "" {
+		t.Fatalf("PC_SESSION = %q, want empty (default Rex runtime)", got.Get("PC_SESSION"))
+	}
+	if got.Get(helpers.RexSessionPrefixEnv) != helpers.RexTestLabelPrefix {
+		t.Fatalf("%s = %q, want %q", helpers.RexSessionPrefixEnv, got.Get(helpers.RexSessionPrefixEnv), helpers.RexTestLabelPrefix)
+	}
+	if got.Get("PC_SUPERVISOR_SERVICE") != "none" {
+		t.Fatalf("PC_SUPERVISOR_SERVICE = %q, want none", got.Get("PC_SUPERVISOR_SERVICE"))
 	}
 }
 

@@ -1840,3 +1840,86 @@ func TestContainsFeedbackSurveyModal(t *testing.T) {
 		})
 	}
 }
+
+// Codex 0.16x draws its update notice and hook review like this (captured
+// from a real Rex block on macOS).
+const codex016UpdateScreen = `
+  Update available · 0.167.0 → 0.178.0
+  Release notes: https://github.com/openai/codex/releases/latest
+
+› 1. Update now (runs ` + "`npm install -g @openai/codex`" + `)
+  2. Skip
+  3. Skip until next version
+
+  enter continue · esc skip`
+
+const codex016HookReviewScreen = `
+  Hooks need review
+  12 hooks are new or changed.
+  Hooks can run outside the sandbox after you trust them.
+
+
+› 1. Review hooks
+  2. Trust all and continue
+  3. Continue without trusting (hooks won't run)
+
+  enter confirm · esc skip`
+
+func TestCodex016StartupDialogsAreRecognized(t *testing.T) {
+	if !containsCodexUpdateDialog(codex016UpdateScreen) {
+		t.Fatal("codex 0.16x update notice not recognized")
+	}
+	if !ContainsKnownStartupDialog(codex016UpdateScreen) || !ContainsKnownStartupDialog(codex016HookReviewScreen) {
+		t.Fatal("ContainsKnownStartupDialog missed a codex dialog")
+	}
+	if ContainsKnownStartupDialog("› Ask Codex to do anything\n\n  ? for shortcuts") {
+		t.Fatal("a plain codex prompt is not a dialog")
+	}
+}
+
+func TestAcceptStartupDialogsSkipsCodex016UpdateNotice(t *testing.T) {
+	screen := codex016UpdateScreen
+	var sent []string
+	err := AcceptStartupDialogsWithTimeout(context.Background(), 200*time.Millisecond,
+		func(int) (string, error) { return screen, nil },
+		func(keys ...string) error {
+			sent = append(sent, keys...)
+			screen = "› Ask Codex to do anything"
+			return nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sent) < 2 || sent[0] != "Down" || sent[1] != "Enter" {
+		t.Fatalf("keys = %v, want Down Enter (Skip)", sent)
+	}
+}
+
+const codex016FolderAccessScreen = `
+  Folder access
+  /private/tmp/pc-test-codex-probe
+
+  Trust this folder? Codex can read, edit, and run files here, subject to your
+  permission settings. Folder settings can run code automatically, even
+  without a model request. Continue only if you trust these files. Your trust
+  decision will be saved.
+
+› 1. Trust and continue
+  2. Back to Agent Command Center
+
+  enter continue · esc back`
+
+func TestCodex016FolderAccessDialogIsTrusted(t *testing.T) {
+	if !containsWorkspaceTrustDialog(codex016FolderAccessScreen) {
+		t.Fatal("codex 0.16x folder access dialog not recognized")
+	}
+	keys, ok := workspaceTrustConfirmKeys(codex016FolderAccessScreen)
+	if !ok || len(keys) != 1 || keys[0] != "Enter" {
+		t.Fatalf("keys = %v, %v; want Enter on the pre-selected Trust and continue", keys, ok)
+	}
+	moved := strings.Replace(strings.Replace(codex016FolderAccessScreen, "› 1. Trust", "  1. Trust", 1), "  2. Back", "› 2. Back", 1)
+	keys, ok = workspaceTrustConfirmKeys(moved)
+	if !ok || strings.Join(keys, ",") != "Up,Enter" {
+		t.Fatalf("keys = %v, %v; want Up Enter", keys, ok)
+	}
+}

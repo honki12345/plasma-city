@@ -381,3 +381,42 @@ func TestReplyLineContains(t *testing.T) {
 		t.Fatal("must match a whole word")
 	}
 }
+
+// A dialog an agent draws after its input prompt (Codex: update notice, then
+// hook review) is noticed in the settle window and answered.
+func TestDismissKnownDialogsAnswersLateDialogs(t *testing.T) {
+	p, srv := newTestProvider(t)
+	b := mustStart(t, p, "late", runtime.Config{})
+	screens := []string{
+		"› Ask Codex to do anything",
+		"  Hooks need review\n› 1. Review hooks\n  2. Trust all and continue\n  3. Continue without trusting (hooks won't run)\n  enter confirm · esc skip",
+	}
+	setScreen := func(text string) {
+		srv.withBlock(b.SessionID, b.BlockID, func(fb *fakeBlock) {
+			fb.screen = strings.Split(text, "\n")
+			fb.input = ""
+		})
+	}
+	setScreen(screens[0])
+	// The hook review shows up only after the dialog sequence has seen the
+	// prompt once: swap the screen on the first key-less poll of the settle
+	// window, as Codex does when it draws "›" first.
+	srv.mu.Lock()
+	srv.onFormat = func(fb *fakeBlock, n int) {
+		if n == 3 {
+			fb.screen = strings.Split(screens[1], "\n")
+		}
+	}
+	srv.mu.Unlock()
+	prev := lateDialogSettle
+	lateDialogSettle = 300 * time.Millisecond
+	t.Cleanup(func() { lateDialogSettle = prev })
+	if err := p.DismissKnownDialogs(context.Background(), "late", 200*time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	var events []string
+	srv.withBlock(b.SessionID, b.BlockID, func(fb *fakeBlock) { events = append(events, fb.events...) })
+	if !strings.Contains(strings.Join(events, ","), "key:arrow_down") {
+		t.Fatalf("late hook review not answered; events: %v", events)
+	}
+}

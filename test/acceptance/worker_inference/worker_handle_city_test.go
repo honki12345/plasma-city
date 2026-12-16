@@ -42,7 +42,7 @@ func TestProfileUsesHookSessionKeyPersistence(t *testing.T) {
 // on minimal machines.
 func requireLiveHandleCityDeps(t *testing.T) {
 	t.Helper()
-	for _, dep := range []string{"tmux", "jq", "git", "pgrep", "lsof"} {
+	for _, dep := range []string{"jq", "git", "pgrep", "lsof"} {
 		if _, err := exec.LookPath(dep); err != nil {
 			t.Skipf("worker-handle city harness: %s not found in PATH", dep)
 		}

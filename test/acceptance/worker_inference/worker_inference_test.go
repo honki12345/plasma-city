@@ -28,6 +28,7 @@ import (
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/configedit"
 	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/runtime"
 	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/supervisor"
 	workerpkg "github.com/honki12345/plasma-city/internal/worker"
@@ -2476,10 +2477,10 @@ func startManagedInferenceSession(
 			return false
 		}
 		detected, ok, detectErr := selectInferenceSpawnedSession(sessions, "", func(name string) (bool, error) {
-			return tmuxSessionLive(c.Dir, name)
+			return rexSessionLive(c.Dir, name)
 		})
 		if detectErr != nil {
-			statusOut = strings.TrimSpace(statusOut + "\nTMUX_ERR: " + detectErr.Error())
+			statusOut = strings.TrimSpace(statusOut + "\nREX_ERR: " + detectErr.Error())
 			return false
 		}
 		if ok {
@@ -2863,10 +2864,10 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 		}
 
 		detected, ok, detectErr := selectSpawnedSessionForTemplate(sessions, slingTarget, slingTarget, func(name string) (bool, error) {
-			return tmuxSessionLive(c.Dir, name)
+			return rexSessionLive(c.Dir, name)
 		})
 		if detectErr != nil {
-			lastSessionJSON = strings.TrimSpace(lastSessionJSON + "\nTMUX_ERR: " + detectErr.Error())
+			lastSessionJSON = strings.TrimSpace(lastSessionJSON + "\nREX_ERR: " + detectErr.Error())
 			return false
 		}
 		if ok {
@@ -2929,7 +2930,7 @@ func runFreshInitSlingWorkForTarget(t *testing.T, provider, slingTarget, prompt,
 			}
 			detected, err := detectLiveBlockedInteraction(c.Dir, spawnedSession.SessionName)
 			if err != nil {
-				lastStatus = strings.TrimSpace(lastStatus + "\nTMUX_ERR: " + err.Error())
+				lastStatus = strings.TrimSpace(lastStatus + "\nREX_ERR: " + err.Error())
 				return false
 			}
 			if detected != nil {
@@ -3356,7 +3357,7 @@ func runFreshManualSessionTurn(t *testing.T, provider, templateName, alias, prom
 		}
 		detected, err := detectLiveBlockedInteraction(c.Dir, sessionInfo.SessionName)
 		if err != nil {
-			lastStatus = strings.TrimSpace(lastStatus + "\nTMUX_ERR: " + err.Error())
+			lastStatus = strings.TrimSpace(lastStatus + "\nREX_ERR: " + err.Error())
 			return false
 		}
 		if detected != nil {
@@ -3670,7 +3671,7 @@ func runFreshNamedSessionTurn(t *testing.T, provider, identity, prompt, outputRe
 		}
 		detected, err := detectLiveBlockedInteraction(c.Dir, sessionInfo.SessionName)
 		if err != nil {
-			lastStatus = strings.TrimSpace(lastStatus + "\nTMUX_ERR: " + err.Error())
+			lastStatus = strings.TrimSpace(lastStatus + "\nREX_ERR: " + err.Error())
 			return false
 		}
 		if detected != nil {
@@ -3862,7 +3863,9 @@ func inferenceProbeSessionLine(data []byte) (string, error) {
 	}
 	switch strings.TrimSpace(cfg.Workspace.Provider) {
 	case "cursor", "kimi", "opencode", "mimocode", "pi", "antigravity":
-		return `session = "tmux"` + "\n", nil
+		// Force the terminal (CLI) transport: these providers would
+		// otherwise default to ACP. ("tmux" was its old name.)
+		return `session = "terminal"` + "\n", nil
 	}
 	return "", nil
 }
@@ -3951,8 +3954,8 @@ func stopLiveCityForRestart(cityDir, expectedSessionName string) (string, error)
 	if stopBarrierErr != nil {
 		return stopOut, stopBarrierErr
 	}
-	if err := waitForTmuxSessionStopped(expectedSessionName, liveStopBarrierTimeout, 2*time.Second, func(name string) (bool, error) {
-		return tmuxSessionLive(cityDir, name)
+	if err := waitForRexSessionStopped(expectedSessionName, liveStopBarrierTimeout, 2*time.Second, func(name string) (bool, error) {
+		return rexSessionLive(cityDir, name)
 	}); err != nil {
 		return stopOut, err
 	}
@@ -4177,9 +4180,9 @@ func sessionStateSnapshot(cityDir, identity, expectedSessionName string, require
 	}
 	if !sessionStateCountsAsRunning(liveSession.State) {
 		if strings.EqualFold(strings.TrimSpace(liveSession.State), "asleep") {
-			if live, liveErr := tmuxSessionLive(cityDir, liveSession.SessionName); liveErr == nil && live {
+			if live, liveErr := rexSessionLive(cityDir, liveSession.SessionName); liveErr == nil && live {
 				// Wake/start transitions can briefly report the persisted session as
-				// asleep after tmux is already live; runtime liveness is authoritative
+				// asleep after its Rex block is already live; runtime liveness is authoritative
 				// for this acceptance helper's "running yet" check.
 				return liveSession, diag, nil
 			}
@@ -4429,7 +4432,7 @@ func selectSpawnedSessionForTemplate(sessions []sessionJSON, template, fallbackS
 	}, true, nil
 }
 
-func waitForTmuxSessionStopped(sessionName string, timeout, interval time.Duration, isSessionLive func(string) (bool, error)) error {
+func waitForRexSessionStopped(sessionName string, timeout, interval time.Duration, isSessionLive func(string) (bool, error)) error {
 	sessionName = strings.TrimSpace(sessionName)
 	if sessionName == "" {
 		return nil
@@ -4458,7 +4461,7 @@ func waitForTmuxSessionStopped(sessionName string, timeout, interval time.Durati
 		return lastErr
 	}
 	if lastLive {
-		return fmt.Errorf("tmux session %q still running after pc stop", sessionName)
+		return fmt.Errorf("rex session %q still running after pc stop", sessionName)
 	}
 	return nil
 }
@@ -5107,7 +5110,7 @@ func waitForLiveFileText(cityDir, sessionName, path string, timeout time.Duratio
 		}
 		detected, err := detectLiveBlockedInteraction(cityDir, sessionName)
 		if err != nil {
-			last = strings.TrimSpace(last + "\nTMUX_ERR: " + err.Error())
+			last = strings.TrimSpace(last + "\nREX_ERR: " + err.Error())
 			return false
 		}
 		if detected != nil {
@@ -5151,7 +5154,7 @@ func enrichLiveFailureEvidence(profileID workertest.ProfileID, evidence map[stri
 		enriched["blocked_session_name"],
 		enriched["session_name"],
 	)
-	if paneTail, paneErr := captureTmuxPane(workDir, sessionName, 60); paneErr == nil {
+	if paneTail, paneErr := captureRexScreen(workDir, sessionName, 60); paneErr == nil {
 		if strings.TrimSpace(paneTail) != "" {
 			enriched["pane_tail"] = paneTail
 			if blocked := classifyLivePaneBlocked(paneTail); blocked != nil {
@@ -5858,80 +5861,44 @@ func seedGeminiFolderTrust(configPath, projectDir string) error {
 	return os.WriteFile(configPath, append(encoded, '\n'), 0o600)
 }
 
-func tmuxSessionExists(name string) (bool, error) {
+// The live lane runs its agents on Rex (tmux was removed). These helpers
+// read a city's agents through the city's own Rex provider state — the
+// session and block IDs pc recorded — so they never look at, type into or
+// close any Rex session the test did not create.
+
+// rexSessionLive reports whether the named agent's Rex block is open and its
+// program still running.
+func rexSessionLive(cityDir, name string) (bool, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return false, nil
 	}
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		return false, fmt.Errorf("tmux not found: %w", err)
-	}
-	cmd := exec.Command(tmuxPath, "has-session", "-t", name)
-	out, err := cmd.CombinedOutput()
-	if err == nil {
-		return true, nil
-	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
+	p, ok := rexProviderForCity(cityDir)
+	if !ok {
 		return false, nil
 	}
-	return false, fmt.Errorf("tmux has-session %q: %w\n%s", name, err, strings.TrimSpace(string(out)))
+	return p.IsRunning(name), nil
 }
 
-func tmuxSessionExistsOnCitySocket(cityDir, name string) (bool, error) {
+// rexSessionExists reports whether the named agent still has a Rex block
+// (running or exited and kept for its last screen).
+func rexSessionExists(cityDir, name string) (bool, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return false, nil
 	}
-	socketName, err := tmuxSocketNameForCity(cityDir)
+	p, ok := rexProviderForCity(cityDir)
+	if !ok {
+		return false, nil
+	}
+	if p.IsRunning(name) {
+		return true, nil
+	}
+	dead, err := p.IsDeadRuntimeSession(name)
 	if err != nil {
 		return false, err
 	}
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		return false, fmt.Errorf("tmux not found: %w", err)
-	}
-	cmd := exec.Command(tmuxPath, "-L", socketName, "has-session", "-t", name)
-	out, err := cmd.CombinedOutput()
-	if err == nil {
-		return true, nil
-	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
-		return false, nil
-	}
-	return false, fmt.Errorf("tmux -L %q has-session %q: %w\n%s", socketName, name, err, strings.TrimSpace(string(out)))
-}
-
-func tmuxSessionLive(cityDir, name string) (bool, error) {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return false, nil
-	}
-	socketName, err := tmuxSocketNameForCity(cityDir)
-	if err != nil {
-		return false, err
-	}
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		return false, fmt.Errorf("tmux not found: %w", err)
-	}
-	cmd := exec.Command(tmuxPath, "-L", socketName, "list-panes", "-t", name, "-F", "#{pane_dead}")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
-			return false, nil
-		}
-		return false, fmt.Errorf("tmux -L %q list-panes -t %q: %w\n%s", socketName, name, err, strings.TrimSpace(string(out)))
-	}
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if strings.TrimSpace(line) == "0" {
-			return true, nil
-		}
-	}
-	return false, nil
+	return dead, nil
 }
 
 func waitForGeminiProbeStartupReady(cityDir, sessionName string, timeout time.Duration) (string, error) {
@@ -5941,7 +5908,7 @@ func waitForGeminiProbeStartupReady(cityDir, sessionName string, timeout time.Du
 		lastErr  error
 	)
 	for time.Now().Before(deadline) {
-		pane, err := captureTmuxPane(cityDir, sessionName, 80)
+		pane, err := captureRexScreen(cityDir, sessionName, 80)
 		if err != nil {
 			lastErr = err
 		} else {
@@ -5972,32 +5939,28 @@ func geminiProbePaneReadyForTask(pane string) bool {
 		strings.Contains(lower, "ready")
 }
 
-func captureTmuxPane(cityDir, name string, lines int) (string, error) {
+// captureRexScreen returns the last lines of the named agent's Rex block.
+func captureRexScreen(cityDir, name string, lines int) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", nil
 	}
-	socketName, err := tmuxSocketNameForCity(cityDir)
-	if err != nil {
-		return "", err
-	}
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		return "", fmt.Errorf("tmux not found: %w", err)
-	}
 	if lines <= 0 {
 		lines = 40
 	}
-	cmd := exec.Command(tmuxPath, "-L", socketName, "capture-pane", "-p", "-t", name, "-S", fmt.Sprintf("-%d", lines))
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return "", fmt.Errorf("tmux -L %q capture-pane -t %q: %w\n%s", socketName, name, err, strings.TrimSpace(string(out)))
+	p, ok := rexProviderForCity(cityDir)
+	if !ok {
+		return "", fmt.Errorf("rex screen %q: %w", name, errNoRexCityState)
 	}
-	return strings.TrimSpace(string(out)), nil
+	out, err := p.Peek(name, lines)
+	if err != nil {
+		return "", fmt.Errorf("rex screen %q: %w", name, err)
+	}
+	return strings.TrimSpace(out), nil
 }
 
 func detectLiveBlockedInteraction(cityDir, sessionName string) (*liveBlockedInteraction, error) {
-	sessionNames, err := listTmuxSessionsOnCitySocket(cityDir)
+	sessionNames, err := listRexCitySessions(cityDir)
 	if err != nil {
 		return nil, err
 	}
@@ -6009,17 +5972,13 @@ func detectLiveBlockedInteraction(cityDir, sessionName string) (*liveBlockedInte
 	return detectLiveBlockedInteractionForSessions(cityDir, candidates)
 }
 
-func isIgnorableTmuxProbeError(err error) bool {
+// isIgnorableRexProbeError reports probe errors that only mean "nothing to
+// look at yet": no recorded Rex state for the city, or the agent has no block.
+func isIgnorableRexProbeError(err error) bool {
 	if err == nil {
 		return false
 	}
-	text := strings.ToLower(err.Error())
-	return strings.Contains(text, "no server") ||
-		strings.Contains(text, "failed to connect") ||
-		strings.Contains(text, "error connecting") ||
-		strings.Contains(text, "server exited unexpectedly") ||
-		strings.Contains(text, "can't find pane") ||
-		strings.Contains(text, "can't find session")
+	return errors.Is(err, errNoRexCityState) || errors.Is(err, runtime.ErrSessionNotFound)
 }
 
 func detectLiveBlockedInteractionForSessions(cityDir string, candidates []string) (*liveBlockedInteraction, error) {
@@ -6033,9 +5992,9 @@ func detectLiveBlockedInteractionForSessions(cityDir string, candidates []string
 			continue
 		}
 		seen[trimmed] = struct{}{}
-		paneTail, err := captureTmuxPane(cityDir, trimmed, 60)
+		paneTail, err := captureRexScreen(cityDir, trimmed, 60)
 		if err != nil {
-			if isIgnorableTmuxProbeError(err) {
+			if isIgnorableRexProbeError(err) {
 				continue
 			}
 			return nil, err
@@ -6123,54 +6082,14 @@ func classifyLivePaneBlocked(paneTail string) *liveBlockedInteraction {
 	}
 }
 
-func listTmuxSessionsOnCitySocket(cityDir string) ([]string, error) {
-	socketName, err := tmuxSocketNameForCity(cityDir)
-	if err != nil {
-		return nil, err
+// listRexCitySessions lists the agents the city launched on Rex whose
+// program is still running.
+func listRexCitySessions(cityDir string) ([]string, error) {
+	p, ok := rexProviderForCity(cityDir)
+	if !ok {
+		return nil, nil
 	}
-	tmuxPath, err := exec.LookPath("tmux")
-	if err != nil {
-		return nil, fmt.Errorf("tmux not found: %w", err)
-	}
-	cmd := exec.Command(tmuxPath, "-L", socketName, "list-sessions", "-F", "#{session_name}")
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
-			text := strings.ToLower(strings.TrimSpace(string(out)))
-			if strings.Contains(text, "no server") || strings.Contains(text, "failed to connect") {
-				return nil, nil
-			}
-		}
-		return nil, fmt.Errorf("tmux -L %q list-sessions: %w\n%s", socketName, err, strings.TrimSpace(string(out)))
-	}
-	var sessions []string
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		if trimmed := strings.TrimSpace(line); trimmed != "" {
-			sessions = append(sessions, trimmed)
-		}
-	}
-	return sessions, nil
-}
-
-func tmuxSocketNameForCity(cityDir string) (string, error) {
-	cityDir = strings.TrimSpace(cityDir)
-	if cityDir == "" {
-		return "", fmt.Errorf("derive tmux socket from city dir %q", cityDir)
-	}
-	socketName := strings.TrimSpace(filepath.Base(cityDir))
-	if cfg, err := config.Load(fsys.OSFS{}, filepath.Join(cityDir, "city.toml")); err == nil {
-		switch {
-		case strings.TrimSpace(cfg.Session.Socket) != "":
-			socketName = strings.TrimSpace(cfg.Session.Socket)
-		case strings.TrimSpace(cfg.Workspace.Name) != "":
-			socketName = strings.TrimSpace(cfg.Workspace.Name)
-		}
-	}
-	if socketName == "" || socketName == "." || socketName == string(filepath.Separator) {
-		return "", fmt.Errorf("derive tmux socket from city dir %q", cityDir)
-	}
-	return socketName, nil
+	return p.ListRunning("")
 }
 
 func pollForCondition(timeout, interval time.Duration, check func() bool) bool {

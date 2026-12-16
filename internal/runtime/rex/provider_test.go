@@ -16,6 +16,8 @@ func TestMain(m *testing.M) {
 	// The fake Rex applies a paste at once; the real gap only matters to a TUI.
 	nudgeSubmitDelay = 0
 	idlePollInterval = 5 * time.Millisecond
+	lateDialogSettle = 20 * time.Millisecond
+	lateDialogWait = 200 * time.Millisecond
 	os.Exit(m.Run())
 }
 

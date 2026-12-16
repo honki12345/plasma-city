@@ -138,7 +138,8 @@ func TestTutorial01Cities(t *testing.T) {
 				`schema = 2`,
 				`[imports.core]`,
 				`[imports.bd]`,
-				`[imports.gc]`,
+				// No [imports.gc]: the gascity packs are no longer bundled
+				// (9cbde8577), so a fresh city imports only core and bd.
 				`[[named_session]]`,
 				`template = "mayor"`,
 				`mode = "always"`,

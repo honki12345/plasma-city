@@ -251,11 +251,84 @@ func (p *Provider) DismissKnownDialogs(ctx context.Context, name string, timeout
 		return runtime.ErrSessionNotFound
 	}
 	trustRoot := runtime.WorkspaceImportTrustRoot(ctx, b.WorkDir)
-	return runtime.AcceptStartupDialogsWithTimeout(ctx, timeout,
-		func(lines int) (string, error) { return p.Peek(name, lines) },
-		func(keys ...string) error { return p.SendKeys(name, keys...) },
-		runtime.WithTrustedImportRoot(trustRoot),
-	)
+	peek := func(lines int) (string, error) { return p.Peek(name, lines) }
+	accept := func() error {
+		return runtime.AcceptStartupDialogsWithTimeout(ctx, timeout, peek,
+			func(keys ...string) error { return p.SendKeys(name, keys...) },
+			runtime.WithTrustedImportRoot(trustRoot),
+		)
+	}
+	if err := accept(); err != nil {
+		return err
+	}
+	// Some agents draw their input prompt before a dialog: Codex shows "›"
+	// and only then its update notice or hook review. Watch the screen for a
+	// short settle window; a dialog that turns up re-runs the sequence (each
+	// pass answers at least one dialog, so the rounds are bounded).
+	for round := 0; round < lateDialogRounds; round++ {
+		if !waitForLateDialog(ctx, peek, lateDialogSettle) {
+			return nil
+		}
+		if err := accept(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// lateDialogSettle is how long the agent's input prompt must stay on screen
+// with no known startup dialog before the agent counts as started;
+// lateDialogWait caps the whole wait (an agent that never draws a prompt
+// is left to the readiness checks); lateDialogRounds bounds the re-runs.
+var (
+	lateDialogSettle = 6 * time.Second
+	lateDialogWait   = 30 * time.Second
+	lateDialogRounds = 4
+)
+
+// waitForLateDialog watches the screen until the input prompt has been
+// showing for settle with no known startup dialog (false), a known dialog
+// appears (true), or lateDialogWait runs out (false).
+func waitForLateDialog(ctx context.Context, peek func(int) (string, error), settle time.Duration) bool {
+	deadline := time.Now().Add(lateDialogWait)
+	var promptSince time.Time
+	for time.Now().Before(deadline) {
+		if content, err := peek(120); err == nil {
+			if runtime.ContainsKnownStartupDialog(content) {
+				return true
+			}
+			if screenShowsPrompt(content) {
+				if promptSince.IsZero() {
+					promptSince = time.Now()
+				}
+				if time.Since(promptSince) >= settle {
+					return false
+				}
+			} else {
+				promptSince = time.Time{}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
+	return false
+}
+
+// screenShowsPrompt reports an agent input line: Claude's "❯", Codex's "›",
+// or a plain ">" at the start of a line.
+func screenShowsPrompt(content string) bool {
+	for _, l := range strings.Split(content, "\n") {
+		t := stripBoxBorder(strings.ReplaceAll(l, "\u00a0", " "))
+		for _, g := range []string{"\u276f", "\u203a", ">"} {
+			if rest, ok := strings.CutPrefix(t, g); ok && (rest == "" || strings.HasPrefix(rest, " ") && !numberedOptionRe.MatchString(strings.TrimSpace(rest))) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // ── activity sampling ────────────────────────────────────────────────────────

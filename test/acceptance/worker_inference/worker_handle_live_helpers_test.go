@@ -69,8 +69,7 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 	if err != nil {
 		return nil, err
 	}
-	env := helpers.NewEnv(gcPath, gcHome, runtimeDir).
-		Without("PC_SESSION").
+	env := helpers.WithRexTestRuntime(helpers.NewEnv(gcPath, gcHome, runtimeDir)).
 		Without("PC_BEADS").
 		Without("PC_DOLT").
 		With("DOLT_ROOT_PATH", gcHome)
@@ -127,7 +126,7 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 
 	// The live handle runs on Rex (tmux was removed); it needs the user's
 	// running Rex server, like the rest of this live lane needs credentials.
-	provider := runtimerex.New(runtimerex.Config{CityName: filepath.Base(root), StateDir: filepath.Join(root, ".pc", "runtime", "rex"), CityRoot: root})
+	provider := runtimerex.New(runtimerex.Config{CityName: filepath.Base(root), StateDir: liveHandleRexStateDir(root), CityRoot: root, LabelPrefix: helpers.RexTestLabelPrefix})
 	manager := sessionpkg.NewManagerWithOptions(store, provider)
 	sessionEnv := mergeStringMaps(envMapFromAcceptanceEnv(env), resolved.Env)
 	handle, err := workerpkg.NewSessionHandle(workerpkg.SessionHandleConfig{
@@ -174,6 +173,11 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 	}
 	t.Cleanup(func() {
 		_ = harness.handle.Stop(context.Background())
+		// Close the harness's own Rex session (by recorded ID) even when the
+		// handle could not stop cleanly.
+		if _, err := provider.CloseOwnedSession(context.Background()); err != nil {
+			t.Errorf("closing the live handle's Rex session: %v", err)
+		}
 		if harness.cityDir != "" {
 			// Reap any runtime started against the city (e.g. nudge-poller
 			// sidecars spawned by pc prime --hook) before removing it.
@@ -452,7 +456,7 @@ func (h *liveWorkerHandleHarness) waitForBusyTurnStart(sessionName, outputNeedle
 			transcriptPath, lastErr = findPiAssistantOutputTranscript(h.gcHome, outputNeedle)
 			return transcriptPath != ""
 		})
-		if pane, err := captureTmuxPane(h.workDir, sessionName, 120); err == nil && strings.TrimSpace(pane) != "" {
+		if pane, err := captureRexScreen(h.workDir, sessionName, 120); err == nil && strings.TrimSpace(pane) != "" {
 			evidence["pane_tail"] = pane
 		}
 		if found {
@@ -472,7 +476,7 @@ func (h *liveWorkerHandleHarness) waitForBusyTurnStart(sessionName, outputNeedle
 		lastErr  error
 	)
 	found := pollForCondition(30*time.Second, 500*time.Millisecond, func() bool {
-		pane, err := captureTmuxPane(h.workDir, sessionName, 120)
+		pane, err := captureRexScreen(h.workDir, sessionName, 120)
 		if err != nil {
 			lastErr = err
 			return false
