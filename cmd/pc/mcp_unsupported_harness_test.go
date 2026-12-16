@@ -14,7 +14,8 @@ import (
 // One agent on a harness that cannot receive MCP must not take the whole city
 // down: stage-1 projection skips it with a warning and projects every other
 // agent. Regression for platform/substrate/trust sitting in init_failed because
-// a zcode-family helper agent inherited the city MCP catalog.
+// a helper agent on a harness without MCP support inherited the city MCP
+// catalog.
 func TestRunStage1MCPProjectionSkipsUnsupportedHarnessAgent(t *testing.T) {
 	cityPath := t.TempDir()
 	writeMCPSource(t, filepath.Join(cityPath, "mcp", "notes.toml"), `

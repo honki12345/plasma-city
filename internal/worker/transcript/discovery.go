@@ -12,7 +12,7 @@ import (
 // transcript identifier that should be preferred over workdir-only discovery.
 func SupportsIDLookup(provider string) bool {
 	switch sessionlog.ProviderFamily(provider) {
-	case "codex", "gemini", "opencode", "mimocode", "zcode":
+	case "codex", "gemini", "opencode", "mimocode":
 		return false
 	default:
 		return true
@@ -62,13 +62,6 @@ func DiscoverKeyedPath(searchPaths []string, provider, workDir, gcSessionID stri
 		return sessionlog.FindPiSessionFileByID(searchPaths, workDir, gcSessionID)
 	case "antigravity":
 		return sessionlog.FindAntigravitySessionFileByID(searchPaths, workDir, gcSessionID)
-	case "zcode":
-		// The zcode mirror filename IS the provider session id, so an identity
-		// lookup is exact. It is not keyed by pc's session id, which is why
-		// SupportsIDLookup stays false: without an identity the family still
-		// discovers by cwd. Preferring the keyed hit removes the newest-wins
-		// ambiguity when several sessions share a work dir.
-		return sessionlog.FindZCodeSessionFileByID(searchPaths, workDir, gcSessionID)
 	}
 	if !SupportsIDLookup(provider) {
 		return ""
@@ -171,22 +164,4 @@ func providerHasKeyedTranscript(provider string) bool {
 	// claude and claude-eco fall through ProviderFamily unchanged; match them
 	// by name since both store keyed JSONL under ~/.claude/projects.
 	return strings.Contains(strings.ToLower(strings.TrimSpace(provider)), "claude")
-}
-
-// DiscoverScopedPath resolves a transcript for families whose on-disk layout is
-// keyed by the session's own identity — name, bead id and conversation epoch —
-// rather than by any provider session id pc holds.
-//
-// Only zcode qualifies today: pc never learns its provider session id, so
-// DiscoverKeyedPath cannot hit, but the adapter names its mirror directory
-// from PC_SESSION_NAME, PC_SESSION_ID and PC_CONTINUATION_EPOCH — all
-// persisted on the session bead. The bead id is what tells two seats sharing
-// a session name apart; a mirror written by an adapter that had no bead id is
-// still found under the name-only scope. Returns "" for every other family,
-// so callers can try it unconditionally.
-func DiscoverScopedPath(searchPaths []string, provider, workDir, sessionName, sessionBeadID, continuationEpoch string) string {
-	if sessionlog.ProviderFamily(provider) != "zcode" {
-		return ""
-	}
-	return sessionlog.FindZCodeSessionFileByScope(searchPaths, workDir, sessionName, sessionBeadID, continuationEpoch)
 }

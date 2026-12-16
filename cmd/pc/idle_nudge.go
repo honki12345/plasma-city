@@ -43,9 +43,7 @@ const (
 //
 // idleClaimNudgeGrace is also a cross-package floor: a pane-owning adapter that
 // is silent for the whole grace reads as a stalled seat and gets drained, so
-// such adapters redraw their busy line on an interval strictly below it (the
-// zcode adapter beats every 30 s by default, operator-overridable via
-// ZCODE_REPL_HEARTBEAT_SECS; see internal/worker/adapters/zcode/zcode-repl).
+// such adapters must redraw their busy line on an interval strictly below it.
 // Keep this grace above every adapter's heartbeat interval — lowering it below
 // one re-introduces the drain regression that heartbeat exists to fix.
 const (

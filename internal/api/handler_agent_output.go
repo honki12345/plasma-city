@@ -255,7 +255,7 @@ func workerHandleRunning(ctx context.Context, handle interface {
 // agentTranscriptProvider resolves the provider string transcript discovery
 // and reads dispatch on. The session bead's family metadata wins
 // (builtin_ancestor, then provider_kind) because a custom provider's name
-// carries no family signal ("glm53" is a zcode seat) or a misleading one
+// carries no family signal ("flash-seat" is a gemini seat) or a misleading one
 // ("kimi-k3-manifold" is a claude seat). Without a bead, or on a bead stamped
 // before family metadata existed, the config chain's builtin ancestor
 // (config.BuiltinFamily) takes over. Only a name with no resolvable family

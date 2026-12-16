@@ -150,7 +150,7 @@ func TestOpenEffortPinIsHonoredForEveryProvider(t *testing.T) {
 // TestProviderWithoutOptionWarnsOnPin pins the other half of the invariant: a
 // provider that genuinely has no such concept must report the pin, not no-op.
 // Most providers expose no effort option, and a handful (amp, auggie, copilot,
-// kiro, omp, zcode) expose neither — their CLIs are not installable here to
+// kiro, omp) expose neither — their CLIs are not installable here to
 // confirm a flag shape, and inventing one would emit a flag the CLI rejects.
 // Unsupported is therefore explicit and loud rather than silent: every such
 // pin lands here as an unknown_option warning naming the agent and value.

@@ -14,7 +14,6 @@ func TestArgvSecretEnvValue(t *testing.T) {
 	}{
 		{"ANTHROPIC_AUTH_TOKEN", "sk-test", true, "the credential this whole path exists for"},
 		{"OPENAI_API_KEY", "sk-test", true, ""},
-		{"ZCODE_API_KEY", "zk-test", true, ""},
 		{"PC_INSTANCE_TOKEN", "deadbeef", true, "fences drain/stop; a capability, not an identifier"},
 		{"PC_CONTROLLER_TOKEN", "deadbeef", true, "controller scope; drives the convergence loop"},
 		{"PC_DOLT_PASSWORD", "hunter2", true, ""},
