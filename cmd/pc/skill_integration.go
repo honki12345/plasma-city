@@ -49,7 +49,7 @@ func canStage1Materialize(citySessionProvider string, agent *config.Agent) bool 
 		return false
 	}
 	switch strings.TrimSpace(citySessionProvider) {
-	case "", "tmux", "subprocess", "herdr":
+	case "", "tmux", "subprocess", "herdr", "rex":
 		return true
 	default:
 		return false
@@ -100,7 +100,9 @@ func isStage2EligibleSession(citySessionProvider string, agent *config.Agent) bo
 		return false
 	}
 	switch strings.TrimSpace(citySessionProvider) {
-	case "", "tmux", "herdr":
+	// rex runs PreStart host-side before the agent's block is created
+	// (rex/provider.go Start), and its agents share the host filesystem.
+	case "", "tmux", "herdr", "rex":
 		return true
 	default:
 		// subprocess, k8s, acp, fake, fail, hybrid, exec:<script>, ...

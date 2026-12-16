@@ -96,6 +96,10 @@ func promptDeliverySupportFor(runtimeName string, packRuntimes map[string]config
 	// the prime through its post-idle delivery path (herdr/provider.go:246).
 	case "herdr":
 		return promptDeliverySupportNudgeFallback
+	// rex types cfg.Nudge after launch (rex/provider.go afterLaunch), so an
+	// oversized prompt can ride the nudge instead of argv.
+	case "rex":
+		return promptDeliverySupportNudgeFallback
 	// k8s never reads cfg.PromptSuffix and delivers cfg.Nudge post-start
 	// (k8s/provider.go:310,409).
 	case "k8s":

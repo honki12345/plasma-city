@@ -1,0 +1,51 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "rex",
+    srcs = [
+        "client.go",
+        "idle.go",
+        "keys.go",
+        "launch.go",
+        "process.go",
+        "provider.go",
+        "state.go",
+    ],
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/rex",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/execgrace",
+        "//internal/runtime",
+        "//internal/runtime/proctable",
+        "//internal/shellquote",
+    ],
+)
+
+go_test(
+    name = "rex_test",
+    srcs = [
+        "conformance_test.go",
+        "fakerex_test.go",
+        "live_test.go",
+        "provider_test.go",
+        "testenv_import_test.go",
+    ],
+    embed = [":rex"],
+    deps = [
+        "//internal/runtime",
+        "//internal/runtime/runtimetest",
+        "//internal/testenv",
+    ],
+)
+
+# --- bazel_repo_srcs (managed by tools/bazel/repo_tree.py) ---
+
+filegroup(
+    name = "bazel_repo_srcs",
+    srcs = glob(
+        ["**"],
+        allow_empty = True,
+        exclude = ["BUILD.bazel"],
+    ),
+    visibility = ["//visibility:public"],
+)

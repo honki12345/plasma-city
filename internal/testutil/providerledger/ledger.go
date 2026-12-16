@@ -235,6 +235,18 @@ func Catalog() []Entry {
 			),
 		),
 		builtin(
+			"rex", "exact:rex", nil,
+			provedRuntimeScoped(
+				repoSymbol("internal/runtime/rex", "New"),
+				"internal/runtime/rex/conformance_test.go",
+				"TestRexConformance",
+				"in-memory fake Rex API boundary; the real rex CLI and server are covered by the opt-in live journey (PC_REX_LIVE_TESTS=1)",
+				repoSymbol("internal/runtime/rex", "conformanceConfig"),
+				SymbolRef{ImportPath: "fmt", Name: "Sprintf"},
+				SymbolRef{ImportPath: "sync/atomic", Name: "AddInt64"},
+			),
+		),
+		builtin(
 			"hybrid", "exact:hybrid", nil,
 			waivedRuntime(
 				repoSymbol("cmd/pc", "newHybridProvider"),
