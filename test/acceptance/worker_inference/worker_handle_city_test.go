@@ -11,9 +11,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	workerpkg "github.com/gastownhall/gascity/internal/worker"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/beads"
+	workerpkg "github.com/honki12345/plasma-city/internal/worker"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestProfileUsesHookSessionKeyPersistence(t *testing.T) {
@@ -37,7 +37,7 @@ func TestProfileUsesHookSessionKeyPersistence(t *testing.T) {
 	}
 }
 
-// requireLiveHandleCityDeps skips when a `gc init` hard dependency is missing
+// requireLiveHandleCityDeps skips when a `pc init` hard dependency is missing
 // so the city-backed harness construction tests stay runnable in -short mode
 // on minimal machines.
 func requireLiveHandleCityDeps(t *testing.T) {
@@ -76,8 +76,8 @@ func stageShortModeKimiSetup(t *testing.T) {
 		Provider:   "kimi",
 		BinaryPath: "/bin/sh", // construction-only; never started
 	}
-	t.Setenv("GC_WORKER_INFERENCE_KIMI_CONFIG_TOML", "")
-	t.Setenv("GC_WORKER_INFERENCE_KIMI_CONFIG_FILE", "")
+	t.Setenv("PC_WORKER_INFERENCE_KIMI_CONFIG_TOML", "")
+	t.Setenv("PC_WORKER_INFERENCE_KIMI_CONFIG_FILE", "")
 	t.Setenv("OLLAMA_API_KEY", "")
 	t.Setenv("KIMI_API_KEY", "short-mode-staging-key")
 }
@@ -99,11 +99,11 @@ func TestNewLiveWorkerHandleHarnessKimiIsCityBacked(t *testing.T) {
 	require.FileExists(t, filepath.Join(harness.cityDir, "city.toml"))
 	require.IsType(t, &beads.FileStore{}, harness.store, "hook-managed profiles must use the shared city store, not MemStore")
 
-	require.FileExists(t, filepath.Join(harness.workDir, ".kimi", "hooks", "gascity-session-start.py"))
+	require.FileExists(t, filepath.Join(harness.workDir, ".kimi", "hooks", "plasmacity-session-start.py"))
 
 	shareConfig, err := os.ReadFile(filepath.Join(harness.gcHome, ".kimi", "config.toml"))
 	require.NoError(t, err)
-	require.Contains(t, string(shareConfig), "gascity-session-start.py", "overlay SessionStart hook must be merged into the share-dir config kimi loads")
+	require.Contains(t, string(shareConfig), "plasmacity-session-start.py", "overlay SessionStart hook must be merged into the share-dir config kimi loads")
 	require.Contains(t, string(shareConfig), `api_key = "short-mode-staging-key"`, "staged auth must survive the hook merge")
 	require.Equal(t, filepath.Join(harness.gcHome, ".kimi"), harness.sessionEnv["KIMI_SHARE_DIR"])
 }
@@ -120,15 +120,15 @@ func TestNewLiveWorkerHandleHarnessMimoCodeIsCityBacked(t *testing.T) {
 
 	gcPath, err := helpers.ResolveGCPath(liveEnv)
 	require.NoError(t, err)
-	require.Equal(t, harness.cityDir, harness.sessionEnv["GC_CITY"])
-	require.Equal(t, gcPath, harness.sessionEnv["GC_BIN"])
+	require.Equal(t, harness.cityDir, harness.sessionEnv["PC_CITY"])
+	require.Equal(t, gcPath, harness.sessionEnv["PC_BIN"])
 
 	require.IsType(t, &beads.FileStore{}, harness.store, "hook-managed profiles must use the shared city store, not MemStore")
 }
 
 // TestLiveHandleCityStoreSharedWithGCPrimeHook proves the production
 // persistence chain minus the provider binary: a session bead created by the
-// in-process session manager is visible to a real `gc prime --hook` child
+// in-process session manager is visible to a real `pc prime --hook` child
 // (the same invocation the provider hook plugin makes), and the session key
 // that child persists is visible back through the harness manager's store.
 func TestLiveHandleCityStoreSharedWithGCPrimeHook(t *testing.T) {
@@ -145,8 +145,8 @@ func TestLiveHandleCityStoreSharedWithGCPrimeHook(t *testing.T) {
 	gcPath, err := helpers.ResolveGCPath(liveEnv)
 	require.NoError(t, err)
 
-	// Run from a neutral directory: GC_CITY in the session env must be
-	// enough for the gc child to resolve the city (belt and braces with the
+	// Run from a neutral directory: PC_CITY in the session env must be
+	// enough for the pc child to resolve the city (belt and braces with the
 	// cwd walk-up used when the plugin runs inside the session work dir).
 	cmd := exec.Command(gcPath, "prime", "--hook")
 	cmd.Dir = t.TempDir()
@@ -155,9 +155,9 @@ func TestLiveHandleCityStoreSharedWithGCPrimeHook(t *testing.T) {
 		childEnv = append(childEnv, key+"="+value)
 	}
 	childEnv = append(childEnv,
-		"GC_SESSION_ID="+info.ID,
-		"GC_PROVIDER_SESSION_ID=short-provider-session-key",
-		"GC_PROVIDER_SESSION_ID_REQUIRED="+liveSetup.Provider,
+		"PC_SESSION_ID="+info.ID,
+		"PC_PROVIDER_SESSION_ID=short-provider-session-key",
+		"PC_PROVIDER_SESSION_ID_REQUIRED="+liveSetup.Provider,
 	)
 	cmd.Env = childEnv
 	out, err := cmd.CombinedOutput()

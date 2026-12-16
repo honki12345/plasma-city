@@ -125,7 +125,7 @@ install_binary_with_sudo_fallback() {
 
 if $use_cache; then
   cache_root="${RUNNER_TOOL_CACHE:-$HOME/.local}"
-  bin_dir="${cache_root}/gascity-trivy/${tag}/${asset_platform}/bin"
+  bin_dir="${cache_root}/plasmacity-trivy/${tag}/${asset_platform}/bin"
 else
   bin_dir="${TRIVY_INSTALL_BIN_DIR:-/usr/local/bin}"
 fi

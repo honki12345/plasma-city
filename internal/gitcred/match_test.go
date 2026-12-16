@@ -53,9 +53,9 @@ func TestMatchRequestFileRuleStillServesHTTP(t *testing.T) {
 func TestMatchSourceLongestPrefixWithinLayer(t *testing.T) {
 	rules := ruleset(
 		Rule{Match: "github.com", Helper: "broad"},
-		Rule{Match: "github.com/gascity", Helper: "narrow"},
+		Rule{Match: "github.com/plasmacity", Helper: "narrow"},
 	)
-	got, ok := rules.MatchSource("https://github.com/gascity/gas-city-inc")
+	got, ok := rules.MatchSource("https://github.com/plasmacity/gas-city-inc")
 	if !ok || got.Helper != "narrow" {
 		t.Fatalf("want narrow rule, got %+v ok=%v", got, ok)
 	}
@@ -66,9 +66,9 @@ func TestMatchLayerOrderBeatsPrefixLength(t *testing.T) {
 	// longer prefix. Layer order must win.
 	rules := layered(
 		[]Rule{{Match: "github.com", Helper: "city-broad"}},
-		[]Rule{{Match: "github.com/gascity", Helper: "home-narrow"}},
+		[]Rule{{Match: "github.com/plasmacity", Helper: "home-narrow"}},
 	)
-	got, ok := rules.MatchSource("https://github.com/gascity/repo")
+	got, ok := rules.MatchSource("https://github.com/plasmacity/repo")
 	if !ok || got.Helper != "city-broad" {
 		t.Fatalf("layer order must win, got %+v ok=%v", got, ok)
 	}
@@ -83,7 +83,7 @@ func TestMatchHostCaseInsensitive(t *testing.T) {
 
 func TestMatchSegmentBoundary(t *testing.T) {
 	rules := ruleset(Rule{Match: "github.com/gas", Helper: "x"})
-	if _, ok := rules.MatchSource("https://github.com/gascity/repo"); ok {
+	if _, ok := rules.MatchSource("https://github.com/plasmacity/repo"); ok {
 		t.Fatalf("prefix must match on segment boundaries, not substrings")
 	}
 }
@@ -148,8 +148,8 @@ func TestMatchFileAndLocalNeverMatch(t *testing.T) {
 }
 
 func TestMatchTrailingWildcardNormalization(t *testing.T) {
-	rules := ruleset(Rule{Match: "github.com/gascity/*", Helper: "x"})
-	if _, ok := rules.MatchSource("https://github.com/gascity/repo"); !ok {
+	rules := ruleset(Rule{Match: "github.com/plasmacity/*", Helper: "x"})
+	if _, ok := rules.MatchSource("https://github.com/plasmacity/repo"); !ok {
 		t.Fatalf("trailing /* must normalize to a host/prefix match")
 	}
 }

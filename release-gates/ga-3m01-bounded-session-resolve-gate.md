@@ -4,7 +4,7 @@
 
 Branch: `release/ga-3m01-bounded-session-resolve`
 Base: `origin/main` at adopted PR creation
-PR: `gastownhall/gascity#1241`
+PR: `honki12345/plasma-city#1241`
 
 Final adopted branch scope:
 
@@ -15,8 +15,8 @@ Final adopted branch scope:
 
 Current diff vs `refs/adopt-pr/ga-houfq0/upstream-base` spans these files:
 
-- `cmd/gc/session_resolve.go`
-- `cmd/gc/session_resolve_test.go`
+- `cmd/pc/session_resolve.go`
+- `cmd/pc/session_resolve_test.go`
 - `internal/api/handler_sessions_test.go`
 - `internal/api/session_resolution.go`
 - `internal/session/named_config.go`
@@ -37,7 +37,7 @@ This local fixup addresses those findings. A fresh synthesis and quality scoreca
 |---|-----------|---------|----------|
 | 1 | Resolver lookups remain bounded | PASS | `TestResolveSessionID_BoundedListCalls`, `TestResolveConfiguredNamedSessionID_BoundedListCalls`, API configured-session tests, and named-session lookup tests assert metadata-filtered queries instead of broad session scans. |
 | 2 | Existing identifier semantics preserved | PASS | `TestResolveSessionID_TrimsMetadataIdentifier` covers the old trim-before-metadata-lookup behavior; `TestResolveSessionID_WhitespaceOnlyIdentifierDoesNotList` covers empty trimmed inputs. |
-| 3 | Type-only session beads remain recoverable | PASS | `TestResolveSessionID_SessionNameExactMatchAcceptsTypeOnlySessionBead`, `TestResolveSessionID_AliasExactMatchAcceptsTypeOnlySessionBead`, and `TestLookupConfiguredNamedSession_AcceptsTypeOnlyCanonicalBead` cover metadata matches on `Type == "session"` beads without the `gc:session` label. |
+| 3 | Type-only session beads remain recoverable | PASS | `TestResolveSessionID_SessionNameExactMatchAcceptsTypeOnlySessionBead`, `TestResolveSessionID_AliasExactMatchAcceptsTypeOnlySessionBead`, and `TestLookupConfiguredNamedSession_AcceptsTypeOnlyCanonicalBead` cover metadata matches on `Type == "session"` beads without the `pc:session` label. |
 | 4 | Allow-closed open hits stay cache-served | PASS | `TestResolveSessionIDAllowClosed_OpenHitStaysCacheServed` primes a `CachingStore` and asserts an open allow-closed hit does not issue backing `List` calls. |
 | 5 | Dual alias/session-name precedence is documented | PASS | `ResolveSessionID` godoc now states that a session-name-only bead owns the identifier over a dual alias/session-name bead, while a single dual bead still resolves. |
 | 6 | Configured named-session conflicts are deterministic | PASS | `TestLookupConfiguredNamedSession_ReportsSessionNameConflictBeforeAliasConflict` pins session-name conflicts before alias conflicts. |
@@ -53,7 +53,7 @@ Commands run on the adopted worktree:
 - `go test ./internal/session -count=1` -> pass
 - `git diff --check` -> pass
 - `go test ./internal/api -run 'TestResolveConfiguredNamedSessionIDWithContext|TestHandleSessionSubmitMaterializesNamedSession|TestFindNamedSessionSpecForTarget' -count=1` -> pass
-- `go test ./cmd/gc -run 'TestResolveSessionID|TestResolveConfiguredNamedSessionID' -count=1` -> pass
+- `go test ./cmd/pc -run 'TestResolveSessionID|TestResolveConfiguredNamedSessionID' -count=1` -> pass
 - `make test` -> pass
 
 ## Performance Evidence

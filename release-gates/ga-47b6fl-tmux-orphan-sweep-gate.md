@@ -67,11 +67,11 @@ Test record:
 - `test_cmd_scope`: `full-suite`
 - `test_counts`: 36 jobs PASS / 4 jobs with raw failures / 0 omitted; 49,988 PASS / 5 raw FAIL / 210 SKIP
 - `diff_tests_executed`: `TestSweepOrphanPIDPrefixedDirsKillsLiveTmuxServerBeforeRemoval=PASS` and `TestBootstrapPolicyOwnsTmuxDebtAndExactMediumSetup=PASS`, each in two independent full-suite lanes; 0 diff-owned FAIL and 0 diff-owned SKIP
-- `skip_justification`: all 210 skips come from unchanged suite code and are explicit platform, optional-provider, live-infrastructure, integration-opt-in, shard-selection, or subprocess-helper guards. Neither diff-owned test skipped, and the required cmd/gc process lane ran.
+- `skip_justification`: all 210 skips come from unchanged suite code and are explicit platform, optional-provider, live-infrastructure, integration-opt-in, shard-selection, or subprocess-helper guards. Neither diff-owned test skipped, and the required cmd/pc process lane ran.
 - `waiver_ref`: none
 - `ci_lane_run`: n/a (no CI-config change)
-- `runner_log`: `/var/tmp/gc-deploy-ga-47b6fl-full.log`
-- `shard_logs`: `/var/tmp/gc-local-tests.8l5DUp`
+- `runner_log`: `/var/tmp/pc-deploy-ga-47b6fl-full.log`
+- `shard_logs`: `/var/tmp/pc-local-tests.8l5DUp`
 - `runner_log_sha256`: `5273a94435edfcd6c4f984132bc440871a63507d024ee04f8e67211b8c6adaf5`
 
 ### Raw failure attribution
@@ -82,11 +82,11 @@ Test record:
   - Clause 2: open `gate-tracker` bead `ga-vkhfnj` predates this run and already
     records this exact pending-migration signature on clean `origin/main`. All
     four new sightings were appended and verified.
-  - Clause 3: each failure stops during `bd init` or `gc init`, before its test
+  - Clause 3: each failure stops during `bd init` or `pc init`, before its test
     scenario, because the external bd client refuses to apply 4–25 pending
     migrations to a shared Dolt server. Tmux socket cleanup cannot mutate Dolt
     schema versions or bd migration policy.
-  - Clause 4: the failing files are `cmd/gc/cmd_bd_test.go` and three files
+  - Clause 4: the failing files are `cmd/pc/cmd_bd_test.go` and three files
     under `test/integration`; the candidate paths are under `test/tmuxtest` and
     `internal/testpolicy/resourcecensus`, with no path overlap.
   - Raw logs: `cmd-gc-process-4-of-6.log`

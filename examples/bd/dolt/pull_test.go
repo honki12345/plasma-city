@@ -30,25 +30,25 @@ func TestPullUsesLiveSQLWhenManagedServerReachable(t *testing.T) {
 
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(filteredEnv(
-		"PATH", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER",
-		"GC_DOLT_PASSWORD", "GC_DOLT_DATA_DIR", "GC_CITY_PATH", "GC_PACK_DIR",
+		"PATH", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER",
+		"PC_DOLT_PASSWORD", "PC_DOLT_DATA_DIR", "PC_CITY_PATH", "PC_PACK_DIR",
 	),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_PULL_ALLOW_REMOTE_APP=1",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_PULL_ALLOW_REMOTE_APP=1",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc dolt pull failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt pull failed: %v\n%s", err, out)
 	}
 
 	if data, err := os.ReadFile(bdLog); err == nil && strings.TrimSpace(string(data)) != "" {
-		t.Fatalf("pull called gc-beads-bd while server was reachable: %q", data)
+		t.Fatalf("pull called pc-beads-bd while server was reachable: %q", data)
 	}
 
 	data, err := os.ReadFile(doltLog)
@@ -85,20 +85,20 @@ func TestPullReportsLiveSQLRemoteLookupFailure(t *testing.T) {
 
 	cmd := exec.Command("sh", script, "--db", "app")
 	cmd.Env = append(filteredEnv(
-		"PATH", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER",
-		"GC_DOLT_PASSWORD", "GC_DOLT_DATA_DIR", "GC_CITY_PATH", "GC_PACK_DIR",
+		"PATH", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER",
+		"PC_DOLT_PASSWORD", "PC_DOLT_DATA_DIR", "PC_CITY_PATH", "PC_PACK_DIR",
 	),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	out, err := cmd.CombinedOutput()
 	if err == nil {
-		t.Fatalf("gc dolt pull succeeded despite remote lookup failure:\n%s", out)
+		t.Fatalf("pc dolt pull succeeded despite remote lookup failure:\n%s", out)
 	}
 	if !strings.Contains(string(out), "app: ERROR: failed to query remotes") {
 		t.Fatalf("output missing remote lookup failure:\n%s", out)

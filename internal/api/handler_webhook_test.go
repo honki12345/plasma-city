@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/orderdispatch"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/orderdispatch"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 // recordingDispatcher is a fake orderdispatch.Dispatcher that records every
@@ -80,7 +80,7 @@ func githubWebhook(visibility string) config.Webhook {
 		Publication: config.ServicePublicationConfig{Visibility: visibility},
 		Verify: config.WebhookVerify{
 			Scheme:      "github-hmac-sha256",
-			SecretEnv:   "GC_WEBHOOK_GITHUB_SECRET",
+			SecretEnv:   "PC_WEBHOOK_GITHUB_SECRET",
 			EventHeader: "X-GitHub-Event",
 			DedupHeader: "X-GitHub-Delivery",
 		},
@@ -129,7 +129,7 @@ func postHook(t *testing.T, h http.Handler, state State, name, body, remoteAddr 
 // 404 (never leaking that the hook exists); from loopback it proceeds through
 // verify and dispatches.
 func TestWebhookPrivateRejectsExternalAllowsLoopback(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-01")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-01")
 	secret := []byte("top-secret-webhook-key-01")
 
 	disp := firedDispatcher()
@@ -165,7 +165,7 @@ func TestWebhookPrivateRejectsExternalAllowsLoopback(t *testing.T) {
 // (b) A public webhook with a valid GitHub signature dispatches with the
 // E5-extracted, R4-namespaced vars; a tampered body verifies to 401.
 func TestWebhookPublicValidDispatchesTamperedRejected(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-02")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-02")
 	secret := []byte("top-secret-webhook-key-02")
 
 	disp := firedDispatcher()
@@ -194,9 +194,9 @@ func TestWebhookPublicValidDispatchesTamperedRejected(t *testing.T) {
 	if got := call.Vars["pr"]; got != "1347" {
 		t.Errorf("dispatched Vars[pr] = %q, want 1347", got)
 	}
-	// R4: exec-env overlay is namespaced under GC_WEBHOOK_ARG_.
-	if got := call.ExecEnv["GC_WEBHOOK_ARG_repo"]; got != "acme/widgets" {
-		t.Errorf("dispatched ExecEnv[GC_WEBHOOK_ARG_repo] = %q, want acme/widgets", got)
+	// R4: exec-env overlay is namespaced under PC_WEBHOOK_ARG_.
+	if got := call.ExecEnv["PC_WEBHOOK_ARG_repo"]; got != "acme/widgets" {
+		t.Errorf("dispatched ExecEnv[PC_WEBHOOK_ARG_repo] = %q, want acme/widgets", got)
 	}
 	if _, raw := call.ExecEnv["repo"]; raw {
 		t.Errorf("exec env must not carry the raw (un-namespaced) arg key repo")
@@ -219,7 +219,7 @@ func TestWebhookPublicValidDispatchesTamperedRejected(t *testing.T) {
 // (c) A read-only server refuses a public webhook dispatch (dispatch is a
 // mutation) even with a valid signature.
 func TestWebhookReadOnlyRefusesPublicDispatch(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-03")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-03")
 	secret := []byte("top-secret-webhook-key-03")
 
 	disp := firedDispatcher()
@@ -261,14 +261,14 @@ func TestWebhookDiscordPingPongNoDispatch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("keygen: %v", err)
 	}
-	t.Setenv("GC_WEBHOOK_DISCORD_PUBKEY", hex.EncodeToString(pub))
+	t.Setenv("PC_WEBHOOK_DISCORD_PUBKEY", hex.EncodeToString(pub))
 
 	hook := config.Webhook{
 		Name:        "discord",
 		Publication: config.ServicePublicationConfig{Visibility: "public"},
 		Verify: config.WebhookVerify{
 			Scheme:    "discord-ed25519",
-			SecretEnv: "GC_WEBHOOK_DISCORD_PUBKEY",
+			SecretEnv: "PC_WEBHOOK_DISCORD_PUBKEY",
 		},
 		Rules: []config.WebhookRule{{Event: "*", Order: prReviewOrderName}},
 	}
@@ -304,13 +304,13 @@ func TestWebhookDiscordPingPongNoDispatch(t *testing.T) {
 	}
 }
 
-// (f) R1: a webhook whose secret_env is outside the operator GC_WEBHOOK_*
+// (f) R1: a webhook whose secret_env is outside the operator PC_WEBHOOK_*
 // namespace (or unset) is an operator fault → 503, not a 401.
 func TestWebhookR1SecretFaultIs503(t *testing.T) {
 	t.Run("wrong namespace", func(t *testing.T) {
 		t.Setenv("MY_SECRET", "top-secret-webhook-key-04")
 		hook := githubWebhook("public")
-		hook.Verify.SecretEnv = "MY_SECRET" // not GC_WEBHOOK_*
+		hook.Verify.SecretEnv = "MY_SECRET" // not PC_WEBHOOK_*
 		disp := firedDispatcher()
 		state := newWebhookState(t, hook, prReviewOrder(), disp)
 		h := newTestCityHandler(t, state)
@@ -329,7 +329,7 @@ func TestWebhookR1SecretFaultIs503(t *testing.T) {
 
 	t.Run("unset", func(t *testing.T) {
 		hook := githubWebhook("public")
-		hook.Verify.SecretEnv = "GC_WEBHOOK_DEFINITELY_UNSET"
+		hook.Verify.SecretEnv = "PC_WEBHOOK_DEFINITELY_UNSET"
 		disp := firedDispatcher()
 		state := newWebhookState(t, hook, prReviewOrder(), disp)
 		h := newTestCityHandler(t, state)
@@ -347,7 +347,7 @@ func TestWebhookR1SecretFaultIs503(t *testing.T) {
 // (g) A verified delivery that matches no rule is a 2xx no-op — never a 4xx —
 // and never dispatches.
 func TestWebhookNoMatchIsNoOp(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-05")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-05")
 	secret := []byte("top-secret-webhook-key-05")
 
 	disp := firedDispatcher()
@@ -511,7 +511,7 @@ func lastWebhookRejected(t *testing.T, state State) WebhookRejectedPayload {
 // (E8-a) A duplicate delivery (same DedupID) is 2xx but dispatches the order
 // exactly once across both; the second delivery emits a deduped received event.
 func TestWebhookDedupSuppressesDuplicateDispatch(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-dedup")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-dedup")
 	secret := []byte("top-secret-webhook-key-dedup")
 
 	disp := firedDispatcher()
@@ -554,7 +554,7 @@ func slackWebhook() config.Webhook {
 	return config.Webhook{
 		Name:        "slack",
 		Publication: config.ServicePublicationConfig{Visibility: "public"},
-		Verify:      config.WebhookVerify{Scheme: "slack-v0", SecretEnv: "GC_WEBHOOK_SLACK_SECRET"},
+		Verify:      config.WebhookVerify{Scheme: "slack-v0", SecretEnv: "PC_WEBHOOK_SLACK_SECRET"},
 		Rules:       []config.WebhookRule{{Event: "*", Order: prReviewOrderName}},
 	}
 }
@@ -574,7 +574,7 @@ func slackHeaders(secret []byte, ts, body string) map[string]string {
 // dedup to ONE dispatch. The key is the body hash (signature-covered), so minting
 // a fresh delivery id cannot replay the order from the public endpoint.
 func TestWebhookDedupIgnoresDeliveryHeader(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-fix3")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-fix3")
 	secret := []byte("top-secret-webhook-key-fix3")
 
 	disp := firedDispatcher()
@@ -600,7 +600,7 @@ func TestWebhookDedupIgnoresDeliveryHeader(t *testing.T) {
 // ts) must BOTH dispatch: the key is the per-delivery body hash, so distinct
 // bodies never collide. The old ts-granular key silently dropped one with a 2xx.
 func TestWebhookSlackDistinctBodiesSameTsBothDispatch(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_SLACK_SECRET", "slack-webhook-secret-abcdefgh")
+	t.Setenv("PC_WEBHOOK_SLACK_SECRET", "slack-webhook-secret-abcdefgh")
 	secret := []byte("slack-webhook-secret-abcdefgh")
 
 	disp := firedDispatcher()
@@ -627,7 +627,7 @@ func TestWebhookSlackDistinctBodiesSameTsBothDispatch(t *testing.T) {
 // (#1) A rig-scoped webhook dispatches to its own rig and refuses a rule that
 // targets a foreign rig — end-to-end through the receiver + sink.
 func TestWebhookRigScopedOwnRigDispatchesForeignRejected(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "rig-scoped-webhook-secret-01")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "rig-scoped-webhook-secret-01")
 	secret := []byte("rig-scoped-webhook-secret-01")
 	sig := githubSignature(secret, []byte(prLabeledPayload))
 	hdrs := githubHeaders(sig, "rig-1")
@@ -672,7 +672,7 @@ func TestWebhookRigScopedOwnRigDispatchesForeignRejected(t *testing.T) {
 // (#3) A public webhook that targets an exec (sh -c) order is refused end-to-end:
 // public deliveries are limited to formula orders (the removed RCE sink).
 func TestWebhookPublicExecOrderRefused(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "public-exec-webhook-secret-1")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "public-exec-webhook-secret-1")
 	secret := []byte("public-exec-webhook-secret-1")
 
 	execOrder := orders.Order{Name: prReviewOrderName, Trigger: "webhook", Exec: "deploy.sh"}
@@ -693,12 +693,12 @@ func TestWebhookPublicExecOrderRefused(t *testing.T) {
 // (#2) An operator-declared bearer_env token is enforced alongside the signature:
 // a valid signature with a missing/wrong bearer is 401; the correct bearer passes.
 func TestWebhookBearerEnvEnforced(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "bearer-webhook-signing-secret")
-	t.Setenv("GC_WEBHOOK_GH_BEARER", "s3cr3t-bearer-token-value")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "bearer-webhook-signing-secret")
+	t.Setenv("PC_WEBHOOK_GH_BEARER", "s3cr3t-bearer-token-value")
 	secret := []byte("bearer-webhook-signing-secret")
 
 	hook := githubWebhook("public")
-	hook.Verify.BearerEnv = "GC_WEBHOOK_GH_BEARER"
+	hook.Verify.BearerEnv = "PC_WEBHOOK_GH_BEARER"
 	sig := githubSignature(secret, []byte(prLabeledPayload))
 
 	// Valid signature, NO bearer → 401.
@@ -733,7 +733,7 @@ func TestWebhookBearerEnvEnforced(t *testing.T) {
 // (#2) An operator-declared allowed_cidrs allowlist is enforced against the direct
 // connection address: an in-range source dispatches, an out-of-range source is 403.
 func TestWebhookAllowedCIDRsEnforced(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "cidr-webhook-signing-secret-1")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "cidr-webhook-signing-secret-1")
 	secret := []byte("cidr-webhook-signing-secret-1")
 
 	hook := githubWebhook("public")
@@ -765,7 +765,7 @@ func TestWebhookAllowedCIDRsEnforced(t *testing.T) {
 // only when the verified body carries that nested event.type — proving the event
 // type is derived from the body, not left empty.
 func TestWebhookSlackEventTypeRuleMatches(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_SLACK_SECRET", "slack-eventtype-secret-abcdef")
+	t.Setenv("PC_WEBHOOK_SLACK_SECRET", "slack-eventtype-secret-abcdef")
 	secret := []byte("slack-eventtype-secret-abcdef")
 
 	hook := slackWebhook()
@@ -844,7 +844,7 @@ func TestWebhookVerifierMemoizedPerHook(t *testing.T) {
 // FIX 7: the over-limit path is deliberately NOT evented (it would be an
 // un-throttled per-request write on a flood); the 429 + Retry-After is the signal.
 func TestWebhookRateLimitReturns429(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-rl")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-rl")
 	secret := []byte("top-secret-webhook-key-rl")
 
 	disp := firedDispatcher()
@@ -885,7 +885,7 @@ func TestWebhookRateLimitReturns429(t *testing.T) {
 // subsequent legitimate delivery.
 func TestWebhookAccessDenialsAreNonEventedAndSpareDeliveryBucket(t *testing.T) {
 	t.Run("off-CIDR flood spares the bucket", func(t *testing.T) {
-		t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "access-order-cidr-secret-01")
+		t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "access-order-cidr-secret-01")
 		secret := []byte("access-order-cidr-secret-01")
 
 		hook := githubWebhook("public")
@@ -925,12 +925,12 @@ func TestWebhookAccessDenialsAreNonEventedAndSpareDeliveryBucket(t *testing.T) {
 	})
 
 	t.Run("bad-bearer flood spares the bucket", func(t *testing.T) {
-		t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "access-order-bearer-secret-01")
-		t.Setenv("GC_WEBHOOK_GH_BEARER", "the-real-bearer-token")
+		t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "access-order-bearer-secret-01")
+		t.Setenv("PC_WEBHOOK_GH_BEARER", "the-real-bearer-token")
 		secret := []byte("access-order-bearer-secret-01")
 
 		hook := githubWebhook("public")
-		hook.Verify.BearerEnv = "GC_WEBHOOK_GH_BEARER"
+		hook.Verify.BearerEnv = "PC_WEBHOOK_GH_BEARER"
 		disp := firedDispatcher()
 		state := newWebhookState(t, hook, prReviewOrder(), disp)
 		state.cfg.WebhookPolicy.RateLimit = &config.WebhookRateLimitConfig{PerMinute: 1, Burst: 1}
@@ -975,10 +975,10 @@ func TestWebhookAccessDenialsAreNonEventedAndSpareDeliveryBucket(t *testing.T) {
 // writes. The fault must be non-evented and logged one-shot while still returning
 // a 503 per request.
 func TestWebhookAccessGateOperatorFaultFloodIsNonEventedAndLoggedOnce(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "op-fault-flood-signing-secret-1")
-	// Deliberately leave GC_WEBHOOK_GH_BEARER unset so the bearer gate faults.
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "op-fault-flood-signing-secret-1")
+	// Deliberately leave PC_WEBHOOK_GH_BEARER unset so the bearer gate faults.
 	hook := githubWebhook("public")
-	hook.Verify.BearerEnv = "GC_WEBHOOK_GH_BEARER"
+	hook.Verify.BearerEnv = "PC_WEBHOOK_GH_BEARER"
 	disp := firedDispatcher()
 	state := newWebhookState(t, hook, prReviewOrder(), disp)
 	h := newTestCityHandler(t, state)
@@ -1014,7 +1014,7 @@ func TestWebhookAccessGateOperatorFaultFloodIsNonEventedAndLoggedOnce(t *testing
 // pack-contributed webhook with a huge MaxPerMinute is still limited at the tiny
 // operator ceiling and 429s on the second back-to-back delivery.
 func TestWebhookPackCannotRaiseRateLimitCeiling(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-clamp")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-clamp")
 	secret := []byte("top-secret-webhook-key-clamp")
 
 	hook := githubWebhook("public")
@@ -1045,7 +1045,7 @@ func TestWebhookPackCannotRaiseRateLimitCeiling(t *testing.T) {
 // (E8-d) A successful delivery emits webhook.received with dispatched=true and
 // the right fields, carrying no arg values.
 func TestWebhookReceivedEventOnDispatch(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-recv")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-recv")
 	secret := []byte("top-secret-webhook-key-recv")
 
 	disp := firedDispatcher() // TrackingID "track-1"
@@ -1096,7 +1096,7 @@ func TestWebhookReceivedEventOnDispatch(t *testing.T) {
 // on a perimeter denial.
 func TestWebhookRejectedEventReasons(t *testing.T) {
 	t.Run("verify failure", func(t *testing.T) {
-		t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-vf")
+		t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-vf")
 		disp := firedDispatcher()
 		state := newWebhookState(t, githubWebhook("public"), prReviewOrder(), disp)
 		h := newTestCityHandler(t, state)
@@ -1118,7 +1118,7 @@ func TestWebhookRejectedEventReasons(t *testing.T) {
 	})
 
 	t.Run("perimeter denial is non-evented (no amplification)", func(t *testing.T) {
-		t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-pd")
+		t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-pd")
 		disp := firedDispatcher()
 		// A private webhook denies an external (non-loopback) delivery at the perimeter.
 		state := newWebhookState(t, githubWebhook("private"), prReviewOrder(), disp)
@@ -1143,7 +1143,7 @@ func TestWebhookRejectedEventReasons(t *testing.T) {
 // perimeter with a 404 (hiding existence) BEFORE the method check — never a 405
 // that would confirm the route — and the reject is non-evented.
 func TestWebhookMethodOrderingHidesPrivateExistence(t *testing.T) {
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-mo")
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", "top-secret-webhook-key-mo")
 	disp := firedDispatcher()
 	state := newWebhookState(t, githubWebhook("private"), prReviewOrder(), disp)
 	h := newTestCityHandler(t, state)
@@ -1174,7 +1174,7 @@ func TestWebhookMethodOrderingHidesPrivateExistence(t *testing.T) {
 // (E8-f) No secret, signature, or raw body ever appears in an emitted event.
 func TestWebhookEventsNeverLeakSecrets(t *testing.T) {
 	const secretStr = "top-secret-webhook-key-leak"
-	t.Setenv("GC_WEBHOOK_GITHUB_SECRET", secretStr)
+	t.Setenv("PC_WEBHOOK_GITHUB_SECRET", secretStr)
 	secret := []byte(secretStr)
 
 	disp := firedDispatcher()

@@ -10,7 +10,7 @@ go_library(
         "file_lock_windows.go",
         "source_lookup.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/packregistry",
+    importpath = "github.com/honki12345/plasma-city/internal/packregistry",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/fsys",

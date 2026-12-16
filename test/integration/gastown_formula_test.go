@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// TestGastown_FormulaList validates gc formula list shows formulas
+// TestGastown_FormulaList validates pc formula list shows formulas
 // from the configured formulas directory.
 func TestGastown_FormulaList(t *testing.T) {
 	agents := []gasTownAgent{
@@ -41,21 +41,21 @@ needs = ["check"]
 
 	out, err := gc(cityDir, "formula", "list")
 	if err != nil {
-		t.Fatalf("gc formula list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc formula list failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "test-patrol") {
 		t.Errorf("expected %q in formula list:\n%s", "test-patrol", out)
 	}
 }
 
-// TestGastown_FormulaShow validates gc formula show displays step info.
+// TestGastown_FormulaShow validates pc formula show displays step info.
 func TestGastown_FormulaShow(t *testing.T) {
 	agents := []gasTownAgent{
 		{Name: "mayor", StartCommand: "sleep 3600"},
 	}
 	cityDir := setupGasTownCityNoGuard(t, agents)
 
-	// formulas/ is the city-local compose layer; .gc/formulas/ is a
+	// formulas/ is the city-local compose layer; .pc/formulas/ is a
 	// runtime state dir not on the formula search path.
 	formulaDir := filepath.Join(cityDir, "formulas")
 	if err := os.MkdirAll(formulaDir, 0o755); err != nil {
@@ -89,7 +89,7 @@ needs = ["combine"]
 
 	out, err := gc(cityDir, "formula", "show", "pancakes")
 	if err != nil {
-		t.Fatalf("gc formula show failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc formula show failed: %v\noutput: %s", err, out)
 	}
 	for _, step := range []string{"dry", "wet", "combine", "cook"} {
 		if !strings.Contains(out, step) {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func TestCreateOptionsDefaultSessionOrigin(t *testing.T) {

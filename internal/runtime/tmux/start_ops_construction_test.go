@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestProductionStartOpsCarryRuntimeDir is the behavioral half of the
@@ -27,7 +27,7 @@ func TestProductionStartOpsCarryRuntimeDir(t *testing.T) {
 		t.Fatalf("startOps runtimeDir = %q, want %q; diagnostic capture is disabled on this path", ops.runtimeDir, dir)
 	}
 
-	// And the dir it composes has to be the one gc doctor scans. Asserting
+	// And the dir it composes has to be the one pc doctor scans. Asserting
 	// the field alone would still pass if the writers joined their own
 	// literal, which is exactly what HIGH 1 was.
 	got := citylayout.SessionDiagnosticsDirForRuntimeDir(ops.runtimeDir)

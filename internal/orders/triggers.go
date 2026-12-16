@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/execenv"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/execenv"
 )
 
 // TriggerResult holds the outcome of a trigger check.
@@ -87,7 +87,7 @@ func CheckTriggerWithOptions(a Order, now time.Time, lastRunFn LastRunFunc, ep e
 	case "event":
 		return checkEvent(a, ep, cursorFn)
 	case "manual":
-		return TriggerResult{Due: false, Reason: "manual trigger — use gc order run"}
+		return TriggerResult{Due: false, Reason: "manual trigger — use pc order run"}
 	case "webhook":
 		// Webhook-triggered orders are dispatched only by the supervisor webhook
 		// receiver; like manual, they are never tick-fired.

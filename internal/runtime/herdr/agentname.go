@@ -6,14 +6,14 @@ import (
 	"strings"
 )
 
-// herdrAgentName maps a gc session name to a valid herdr agent name. herdr
-// ≥0.7.5 enforces ^[a-z][a-z0-9_-]{0,31}$ on agent names, while gc session
+// herdrAgentName maps a pc session name to a valid herdr agent name. herdr
+// ≥0.7.5 enforces ^[a-z][a-z0-9_-]{0,31}$ on agent names, while pc session
 // names carry rig names verbatim ("Indigo--anthony") and can exceed 32
 // characters — every such `agent start` was rejected with
 // invalid_agent_name on every reconcile tick. The mapping is deterministic:
 // lowercase, map any other rune to '-', prefix names that don't start with a
 // letter, and compress over-long names to a 24-char head plus an fnv32 hash
-// of the full original so distinct sessions stay distinct. The exact gc name
+// of the full original so distinct sessions stay distinct. The exact pc name
 // is persisted at metaBoundName, which is the reverse map ListRunning uses.
 func herdrAgentName(name string) string {
 	var b strings.Builder

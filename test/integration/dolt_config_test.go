@@ -24,7 +24,7 @@ import (
 //     explicitly configured (not discovered from local state files) —
 //     proving the config → env wiring path works end-to-end.
 //
-// The unit tests in cmd/gc/ verify the internal wiring (city.toml [dolt] →
+// The unit tests in cmd/pc/ verify the internal wiring (city.toml [dolt] →
 // env vars → isExternalDolt → skip managed Dolt). This test verifies
 // the real network + bd stack that the wiring feeds into.
 //
@@ -74,8 +74,8 @@ func TestDoltConfigWiringExternalHost(t *testing.T) {
 	// Use the port we started the server on — NOT a port from a local
 	// state file. This proves the "config port → env → bd" path works.
 	bdEnv := append(append([]string(nil), env...),
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+port,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+port,
 	)
 
 	runBDInitCompat(t, env, wsDir, "dc", port, "")
@@ -121,8 +121,8 @@ func TestDoltConfigWiringExternalHost(t *testing.T) {
 	// Init with same prefix and server, naming the database workspace 1
 	// created — simulates a second machine's agent sharing the same bead
 	// store. --database is the documented way to join a database another
-	// tool already created, and the same invocation gascity's own rig init
-	// uses (initDefaultRigBdStore in cmd/gc/beads_provider_lifecycle.go).
+	// tool already created, and the same invocation plasmacity's own rig init
+	// uses (initDefaultRigBdStore in cmd/pc/beads_provider_lifecycle.go).
 	// Without it bd mints a fresh project ID for this workspace and then
 	// refuses to open the existing database (PROJECT IDENTITY MISMATCH) —
 	// its guard against silently adopting a foreign project's data, not a

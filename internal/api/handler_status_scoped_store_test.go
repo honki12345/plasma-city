@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/processgroup/processgrouptest"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/processgroup/processgrouptest"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 type contextBlindReadyStore struct {
@@ -134,7 +134,7 @@ func TestStatusSessionSnapshotSurfacesScopedStoreResolutionError(t *testing.T) {
 // bind whatever ScopedStoreLike hands back to a request-scoped ctx tightly
 // enough that a slow bd child is killed instead of surviving past the
 // caller's budget. ScopedStoreLike here builds a real ctx-bound BdStore
-// (mirroring what cmd/gc's scopedStoreLike does in production) pointed at
+// (mirroring what cmd/pc's scopedStoreLike does in production) pointed at
 // a fake `bd` that backgrounds a long sleep and records its PID, proving
 // the ctx statusSessionSnapshot constructs actually propagates end to end.
 func TestStatusSessionSnapshotKillsBdChildOnTimeout(t *testing.T) {
@@ -577,7 +577,7 @@ func TestStatusReadyStoreWithTimeoutKillsBdChildOnTimeout(t *testing.T) {
 // scoped-store *resolution* itself (not just the read through it) is bounded
 // by statusStoreReadTimeout. ScopedStoreLike resolves the bd env / managed-
 // dolt connection state synchronously, and that work can block on a mutex the
-// reconcile loop holds without honoring the request ctx (gc-08qgn: /status
+// reconcile loop holds without honoring the request ctx (pc-08qgn: /status
 // hung ~20s-2min dragging the supervisor loop). A resolution that ignores ctx
 // must still not hang the handler past its own read budget.
 func TestStatusSessionSnapshotBoundsSlowScopedStoreResolution(t *testing.T) {

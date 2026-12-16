@@ -188,7 +188,7 @@ func TestTriggerConditionEnv_MirrorsNextIteration(t *testing.T) {
 	if env.Iteration != 3 {
 		t.Errorf("Iteration = %d, want 3", env.Iteration)
 	}
-	// ArtifactDir must be populated so GC_ARTIFACT_DIR is exported to the
+	// ArtifactDir must be populated so PC_ARTIFACT_DIR is exported to the
 	// trigger condition exactly as it is in the live controller path.
 	if env.ArtifactDir != ArtifactDirFor(cityPath, "root-9", 3) {
 		t.Errorf("ArtifactDir = %q, want %q", env.ArtifactDir, ArtifactDirFor(cityPath, "root-9", 3))

@@ -57,7 +57,7 @@ version_no_v="${version#v}"
 platform_tuple="${os}_${arch}"
 expected_sha=""
 case "${version}:${platform_tuple}" in
-  # bd bridge gate (gc v1.5.2): the 1.3.x control and the 1.4.0 candidate.
+  # bd bridge gate (pc v1.5.2): the 1.3.x control and the 1.4.0 candidate.
   v1.4.0-rc.4:linux_amd64) expected_sha="d4b7634583c533d88f23a56b155bda53b9fe0d975973cd278c1d7ea9863478e6" ;;
   v1.4.0-rc.4:linux_arm64) expected_sha="78785a5b7a34f3f34631c2cd6b5b03296a0dbbe231864a51f58591ae45a5389f" ;;
   v1.4.0-rc.4:darwin_arm64) expected_sha="1948043516832458f8cb06203acde618a7966c0f61176b2d4352e5b3dd5c3365" ;;
@@ -185,7 +185,7 @@ install_binary_with_sudo_fallback() {
 
 if $use_cache; then
   cache_root="${RUNNER_TOOL_CACHE:-$HOME/.local}"
-  bin_dir="${cache_root}/gascity-bd/${version}/${platform_tuple}/bin"
+  bin_dir="${cache_root}/plasmacity-bd/${version}/${platform_tuple}/bin"
 else
   bin_dir="${BD_INSTALL_BIN_DIR:-/usr/local/bin}"
 fi

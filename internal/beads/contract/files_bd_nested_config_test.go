@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 	"gopkg.in/yaml.v3"
 )
 
@@ -14,7 +14,7 @@ import (
 // test-server port replaced by 3310. Each was produced in an isolated HOME
 // against a throwaway `dolt sql-server` (never ~/.beads or a live city):
 //
-//   - *-set-over-gc-canonical.yaml: the explicit-endpoint config.yaml gc's
+//   - *-set-over-gc-canonical.yaml: the explicit-endpoint config.yaml pc's
 //     EnsureCanonicalConfig writes (flat dolt.host/dolt.port plus the nested
 //     dolt.disable-event-flush block), then `bd config set dolt.port 3310`,
 //     `dolt.host 127.0.0.1`, `types.custom molecule,convoy` and
@@ -105,7 +105,7 @@ func TestFindConfigValuePrefersFlatSpelling(t *testing.T) {
 }
 
 // configKeySpellings counts how many times a dotted key appears in the file,
-// flat or nested, so a test can assert gc left exactly one answer.
+// flat or nested, so a test can assert pc left exactly one answer.
 func configKeySpellings(t *testing.T, path, key string) int {
 	t.Helper()
 	doc, err := readConfigDoc(fsys.OSFS{}, path)
@@ -180,7 +180,7 @@ func TestEnsureCanonicalConfigDropsBdNestedEndpointTheStateDoesNotOwn(t *testing
 	fs := fsys.OSFS{}
 	path := copyBdConfigFixture(t, "bd-1.3.1-set-over-gc-canonical.yaml", "")
 
-	// A managed-city scope must not track an endpoint. Before, gc deleted only
+	// A managed-city scope must not track an endpoint. Before, pc deleted only
 	// the flat spelling, so the nested one bd 1.3.1 wrote survived and bd kept
 	// dialing it.
 	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
@@ -198,7 +198,7 @@ func TestEnsureCanonicalConfigDropsBdNestedEndpointTheStateDoesNotOwn(t *testing
 	}
 	dolt, ok, err := ReadDoltConfig(fs, path)
 	if err != nil || !ok || dolt.DisableEventFlush == nil || !*dolt.DisableEventFlush {
-		t.Fatalf("ReadDoltConfig() = (%+v, %v, %v), want the dolt block's gc key kept", dolt, ok, err)
+		t.Fatalf("ReadDoltConfig() = (%+v, %v, %v), want the dolt block's pc key kept", dolt, ok, err)
 	}
 }
 
@@ -230,7 +230,7 @@ func TestEnsureCanonicalConfigFallbackDropsBdNestedEndpoint(t *testing.T) {
 		t.Fatalf("after fallback host/port/mode = %q/%q/%q", got.DoltHost, got.DoltPort, got.DoltMode)
 	}
 	if !strings.Contains(text, "dolt:\n  disable-event-flush: true\n") {
-		t.Fatalf("fallback should leave one dolt block holding gc's nested key:\n%s", text)
+		t.Fatalf("fallback should leave one dolt block holding pc's nested key:\n%s", text)
 	}
 }
 

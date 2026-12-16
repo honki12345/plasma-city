@@ -22,7 +22,7 @@ import (
 // That empty answer is indistinguishable from a true negative, and downstream
 // it reads as one: a live molecule root reported absent, a full frontier
 // reported empty, a held claim reported released. The read has to refuse
-// instead, and only gc can make it refuse — bd cannot detect that a class was
+// instead, and only pc can make it refuse — bd cannot detect that a class was
 // relocated out from under it.
 //
 // The refusal is deliberately narrow. It fires when a bd-ledger read puts the
@@ -34,7 +34,7 @@ import (
 // comparison, a comment) is a question about the rows THIS ledger holds, and
 // bd answers those correctly and often non-emptily: the
 // work ledger really does carry gcg- strings in its metadata, because
-// ensureDrainUnitConvoy stamps gc.drain_control_id = <graph control id> onto a
+// ensureDrainUnitConvoy stamps pc.drain_control_id = <graph control id> onto a
 // convoy coordclass deliberately keeps work-class. Refusing those would be a
 // false positive, so the anchoring rules below exist to let them through. A
 // city that relocates nothing carries no relocated classes, so nothing here can
@@ -161,7 +161,7 @@ func RelocatedClassesInQueryExpr(relocated []RelocatedClass, expr string) []Relo
 
 // RelocatedClassesInSelector is the same scan for one selector argument of the
 // flag dialect `bd list`, `bd ready` and `bd search` share —
-// `--metadata-field gc.root_bead_id=gcg-abc` and the rest of the key=value
+// `--metadata-field pc.root_bead_id=gcg-abc` and the rest of the key=value
 // predicates those verbs accept.
 //
 // It does NOT share atQueryValueStart with the query DSL, and that is the whole
@@ -171,7 +171,7 @@ func RelocatedClassesInQueryExpr(relocated []RelocatedClass, expr string) []Relo
 // one flag's VALUE — and `bd list` accepts no positionals at all, so there is
 // no argument that is not some flag's value. Anchoring at offset 0 would
 // therefore make EVERY selector value id-shaped: `--title-contains gcg-abc123`
-// would be indistinguishable from `--metadata-field gc.root_bead_id=gcg-abc123`
+// would be indistinguishable from `--metadata-field pc.root_bead_id=gcg-abc123`
 // even though the first is a LIKE-contains over this ledger's own title column,
 // which is the first false positive the header above promises to let through.
 //
@@ -183,7 +183,7 @@ func RelocatedClassesInQueryExpr(relocated []RelocatedClass, expr string) []Relo
 //
 // The two id-VALUED selectors that look like a hole — `--id`, `--parent`/`-p` —
 // are not one. Ownership of an ADDRESSED id is decided before servability, by
-// the by-id door in cmd/gc/cmd_bd_by_id.go, which already refuses them and
+// the by-id door in cmd/pc/cmd_bd_by_id.go, which already refuses them and
 // names the bead and its binding rather than only the namespace. Anchoring at
 // offset 0 to catch them here would shadow that more specific refusal with a
 // vaguer one and buy no coverage.
@@ -290,7 +290,7 @@ func atQueryValueStart(text string, at int) bool {
 // predicate inside one selector-flag token.
 //
 // Quotes are skipped on the way back because a shell can leave them inside the
-// token bd parses (`--metadata-field 'gc.root_bead_id="gcg-1"'`), and the value
+// token bd parses (`--metadata-field 'pc.root_bead_id="gcg-1"'`), and the value
 // is the same value either way. Whitespace is skipped for the same reason it is
 // in the query DSL. Everything else — prose, punctuation, the start of the
 // token — is not a predicate, so it does not anchor: `fix (gcg-1) regression`,
@@ -343,9 +343,9 @@ func isIDBodyByte(b byte) bool {
 // And it does not recommend a verb that answers from this same ledger: doing so
 // handed the operator the very bug this refusal exists to report.
 //
-// Which verbs those are is a fact about gc's by-ID routing and changed once.
+// Which verbs those are is a fact about pc's by-ID routing and changed once.
 // `gc bd show <id>` and `gc bd dep list <id>` are now answered in process from
-// the binding the class is served from (cmd/gc/cmd_bd_by_id.go), so they are
+// the binding the class is served from (cmd/pc/cmd_bd_by_id.go), so they are
 // the read this message names first — they need no controller, which the API
 // lane does. `gc bd dep tree <id>` is not served there, and on a relocated id
 // that surface refuses it rather than forwarding it, so it is named as
@@ -353,9 +353,9 @@ func isIDBodyByte(b byte) bool {
 //
 // The set-returning escape is named too, because a by-ID read is no answer at
 // all to a refused PROJECTION: an operator listing a molecule's members by
-// gc.root_bead_id has no single id to show. `gc ready` federates the city
+// pc.root_bead_id has no single id to show. `gc ready` federates the city
 // store, the rig stores and the relocated binding as ordered legs and fails
-// loud on any leg it cannot read (cmd/gc/ready_federation.go), so it answers a
+// loud on any leg it cannot read (cmd/pc/ready_federation.go), so it answers a
 // class-scoped question without a controller.
 //
 // # And it states what that escape does NOT cover
@@ -382,10 +382,10 @@ func isIDBodyByte(b byte) bool {
 //
 // # The override is named by the CLI, not here
 //
-// GC_BD_ALLOW_RELOCATED_CLASS_READ is a `gc bd` pre-flight knob and applies to
+// PC_BD_ALLOW_RELOCATED_CLASS_READ is a `gc bd` pre-flight knob and applies to
 // nothing else. This error is also returned by BdStore's own id-scoped guard,
 // where no override exists, so naming it in this shared string would advertise
-// an escape that does not work on half the paths that print it. cmd/gc appends
+// an escape that does not work on half the paths that print it. cmd/pc appends
 // it where it is true (bdSQLRelocatedClassRefusal).
 func RelocatedClassRefusal(op string, matched []RelocatedClass) error {
 	if len(matched) == 0 {
@@ -403,7 +403,7 @@ func RelocatedClassRefusal(op string, matched []RelocatedClass) error {
 		"exactly one of open, in_progress, blocked, closed (no --all, no comma list, and deferred is not selectable), "+
 		"so enumerating a molecule's full membership takes one invocation per status and cannot reach a deferred member "+
 		"at all. There is no federated equivalent of `bd list --all` yet. "+
-		"`gc bd dep tree <id>` is not served in process; on a relocated id it is refused rather than answered from this ledger",
+		"`pc bd dep tree <id>` is not served in process; on a relocated id it is refused rather than answered from this ledger",
 		ErrBdSQLClassRelocated, op, describeRelocatedClasses(matched))
 }
 
@@ -433,23 +433,23 @@ func RelocatedClassRefusal(op string, matched []RelocatedClass) error {
 //
 // # Why it does not offer a by-id escape
 //
-// RelocatedClassRefusal steers to `gc bd show <id>` because the read it refused
+// RelocatedClassRefusal steers to `pc bd show <id>` because the read it refused
 // named an id. A refused frontier has no id to show — the question was "what is
-// ready", and only a federated reader answers it. `gc ready` is that reader:
+// ready", and only a federated reader answers it. `pc ready` is that reader:
 // ordered over the city store, the rig stores and the relocated binding, and
 // loud on a leg it cannot open rather than short by that leg's rows.
 //
 // The steer states its LIMITS for the same reason RelocatedClassRefusal states
 // its own: overstating the escape is the same failure as the silent empty — a
-// confident answer to a question that was not asked. `gc ready` is flag
+// confident answer to a question that was not asked. `pc ready` is flag
 // compatible with the `bd ready` invocation the generated work query builds,
 // which is a subset of bd's ready surface, and an operator sent to a command
 // that rejects their invocation has been sent to a dead end. The authority for
-// what it takes is the flag set `gc ready` actually registers, so cmd/gc's
+// what it takes is the flag set `pc ready` actually registers, so cmd/pc's
 // TestGcReadySteerDescribesTheFlagsItActuallyAccepts derives both sides from
 // cobra and bdflags and fails if this sentence drifts from either.
 //
-// Like its sibling, this message leaves GC_BD_ALLOW_RELOCATED_CLASS_READ to the
+// Like its sibling, this message leaves PC_BD_ALLOW_RELOCATED_CLASS_READ to the
 // CLI seam that can honor it.
 func RelocatedClassFrontierRefusal(op string, matched []RelocatedClass) error {
 	if len(matched) == 0 {
@@ -460,7 +460,7 @@ func RelocatedClassFrontierRefusal(op string, matched []RelocatedClass) error {
 		"fail: it runs the read successfully against this ledger and returns that short list with exit 0, "+
 		"indistinguishable from the city's whole ready set. The refusal is decided by the TOPOLOGY and not by the "+
 		"arguments, because this read takes no selector that could reach another store: no argv makes its answer "+
-		"complete. Use `gc ready`, which federates the city store, the rig stores and the relocated binding as ordered "+
+		"complete. Use `pc ready`, which federates the city store, the rig stores and the relocated binding as ordered "+
 		"legs and fails loud on a leg it cannot read instead of returning a short array. It is flag-compatible with the "+
 		"`bd ready` invocation the generated work query builds — NOT with all of `bd ready`: it takes --assignee, "+
 		"--unassigned, --metadata-field, --exclude-type, --exclude-label, --sort, --limit, --include-ephemeral, --status "+

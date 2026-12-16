@@ -8,8 +8,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pidutil"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // KillByPID terminates pid with SIGTERM, then SIGKILL after

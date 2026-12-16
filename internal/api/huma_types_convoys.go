@@ -55,7 +55,7 @@ type workflowDepResponse struct {
 }
 
 // LogicalNode is a workflow-presentation node in a snapshot response.
-// Gas City's own convoy/workflow snapshot endpoints always emit an
+// Plasma City's own convoy/workflow snapshot endpoints always emit an
 // empty array for the logical_nodes field; the populated shape is
 // defined and owned by a downstream workflow-presentation server that
 // extends this response. Consumers of a populated snapshot should code

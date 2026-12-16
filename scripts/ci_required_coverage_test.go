@@ -33,8 +33,8 @@ var ciAggregateJobs = map[string]bool{
 // ci-required -- TestCIRequiredCoversEveryRealJob fails if one becomes
 // reachable, so the allowlist doesn't silently outlive its reason.
 var ciAdvisoryAllowlist = map[string]bool{
-	"contract-radar-bd-head": true, // ci.yml:422 -- a bd-main break must never block a gascity merge
-	"mcp-mail":               true, // ci.yml:1348 -- continue-on-error isolates gascity from upstream mcp_agent_mail API drift
+	"contract-radar-bd-head": true, // ci.yml:422 -- a bd-main break must never block a plasmacity merge
+	"mcp-mail":               true, // ci.yml:1348 -- continue-on-error isolates plasmacity from upstream mcp_agent_mail API drift
 }
 
 // ciNeedsClosure walks needs: edges from root and returns every job root

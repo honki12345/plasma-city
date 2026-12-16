@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Options tune a conformance run. The zero value is CI-ready.
@@ -35,7 +35,7 @@ type Options struct {
 
 func (o *Options) applyDefaults() {
 	if o.SessionPrefix == "" {
-		o.SessionPrefix = fmt.Sprintf("gc-rpp-conf-%d", time.Now().UnixNano())
+		o.SessionPrefix = fmt.Sprintf("pc-rpp-conf-%d", time.Now().UnixNano())
 	}
 	if o.Command == "" {
 		o.Command = "sleep 300"
@@ -44,7 +44,7 @@ func (o *Options) applyDefaults() {
 	// materializes the work_dir into the session must not be handed the whole
 	// system temp tree (full of unrelated files, sockets, etc.).
 	if o.WorkDir == "" {
-		if d, err := os.MkdirTemp("", "gc-rpp-workdir-"); err == nil {
+		if d, err := os.MkdirTemp("", "pc-rpp-workdir-"); err == nil {
 			o.WorkDir = d
 			o.ownWorkDir = d
 		} else {

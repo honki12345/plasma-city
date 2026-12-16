@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/git"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/git"
 )
 
 // ErrCloneFailed wraps a git-clone failure on the rig-add path so callers can
@@ -20,7 +20,7 @@ var ErrCloneFailed = errors.New("git clone failed")
 
 // Deps carries everything the provisioning core needs. It follows the
 // internal/sling.SlingDeps discipline: a small set of required infra fields plus
-// nil-optional injected funcs, so both the CLI (cmd/gc) and the API-side
+// nil-optional injected funcs, so both the CLI (cmd/pc) and the API-side
 // controllerState can drive the same core without internal/rig importing
 // package main.
 //
@@ -32,28 +32,28 @@ var ErrCloneFailed = errors.New("git clone failed")
 // convention; NormalizeScopes is checked at the config-write step because a
 // plain re-add skips writing.
 type Deps struct {
-	// FS is the filesystem seam. cmd/gc passes fsys.OSFS{}; tests pass a fake.
+	// FS is the filesystem seam. cmd/pc passes fsys.OSFS{}; tests pass a fake.
 	FS fsys.FS
 	// CityPath is the absolute path to the city directory.
 	CityPath string
 	// Cfg is the city config the caller loaded for edit.
 	Cfg *config.City
 
-	// InitStore initializes the rig's bead store (cmd/gc initDirIfReady). It
+	// InitStore initializes the rig's bead store (cmd/pc initDirIfReady). It
 	// returns deferred=true when live init is punted to the controller/startup.
 	// Required.
 	InitStore func(cityPath, dir, prefix string) (deferred bool, err error)
-	// InitAndHook is the deferred-fallback deeper store init (cmd/gc
+	// InitAndHook is the deferred-fallback deeper store init (cmd/pc
 	// initAndHookDir); its error is intentionally swallowed (reported as
 	// "deferred to controller"). Required — it is reached whenever InitStore
-	// defers and the store is not GC_DOLT=skip, a path a caller cannot predict.
+	// defers and the store is not PC_DOLT=skip, a path a caller cannot predict.
 	InitAndHook func(cityPath, dir, prefix string) error
 	// ComposePacks resolves the rig's bundled imports and returns a commit closure
-	// that writes packs.lock only AFTER the city.toml append (cmd/gc
+	// that writes packs.lock only AFTER the city.toml append (cmd/pc
 	// ensureBundledRigImportsInstalled), preserving the "city.toml written last"
 	// atomicity invariant. Required.
 	ComposePacks func(cityPath string, imports []config.BoundImport) (pinned []config.BoundImport, commit func() error, err error)
-	// WriteRoutes regenerates every rig's routes.jsonl (cmd/gc
+	// WriteRoutes regenerates every rig's routes.jsonl (cmd/pc
 	// collectRigRoutes + writeAllRoutes). Required — it runs after the config
 	// write, so a nil here would panic past the topology rollback.
 	WriteRoutes func(cityPath string, cfg *config.City) error
@@ -75,7 +75,7 @@ type Deps struct {
 	// CloneGitURL populates staging dir dstDir from gitURL with the hardened
 	// clone (C3/G15). nil = the caller does not support --git-url (the CLI local
 	// path, or config-append-only), so the clone step is skipped and the flow
-	// stays byte-identical to a local `gc rig add <path>`. When set and it fails,
+	// stays byte-identical to a local `pc rig add <path>`. When set and it fails,
 	// provisioning is fatal and the server orchestration (C4) removes the staging
 	// dir on rollback. The ctx is the caller's provisioning deadline (G21);
 	// Provision passes context.Background() until it threads a deadline of its
@@ -83,19 +83,19 @@ type Deps struct {
 	// (internal/ssrf) live in the caller, not here.
 	CloneGitURL func(ctx context.Context, gitURL, dstDir string, opts git.CloneOptions) error
 	// NormalizeScopes reconciles canonical bd metadata/config/port mirrors before
-	// the config write (cmd/gc normalizeCanonicalBdScopeFiles). Runs under
+	// the config write (cmd/pc normalizeCanonicalBdScopeFiles). Runs under
 	// rollback protection. nil = fatal at the config-write step for callers that
 	// write config.
 	NormalizeScopes func(cityPath string, cfg *config.City) error
-	// PrepareAdopt readies provider state for --adopt (cmd/gc
+	// PrepareAdopt readies provider state for --adopt (cmd/pc
 	// prepareRigAdoptProviderState). nil = skip; only consulted when req.Adopt.
 	PrepareAdopt func(cityPath, rigPath string) error
-	// StoreContract reports whether the city uses the bd store contract (cmd/gc
+	// StoreContract reports whether the city uses the bd store contract (cmd/pc
 	// cityUsesBdStoreContract). It is a func, not a bool, because InitStore can
 	// seed provider state mid-flow and the flow re-evaluates it after init. nil =
 	// false.
 	StoreContract func(cityPath string) bool
-	// DoltSkip reports GC_DOLT=skip (cmd/gc gcDoltSkip). nil = false.
+	// DoltSkip reports PC_DOLT=skip (cmd/pc gcDoltSkip). nil = false.
 	DoltSkip func() bool
 	// PostProvision runs caller-specific side effects after the core writes
 	// succeed (CLI: hooks/formulas/.env/reload; API: the mutateAndPoke config
@@ -124,7 +124,7 @@ type ProvisionRequest struct {
 	// via Deps.CloneGitURL (C3/G15). It is consumed by the clone and never
 	// persisted — no config.Rig field records it — so an embedded credential
 	// (https://user:token@host) cannot land in city.toml. Empty = no clone (the
-	// local `gc rig add <path>` path).
+	// local `pc rig add <path>` path).
 	GitURL string
 	// RecurseSubmodules opts the provisioning clone back into submodule fetch.
 	// Off by default: a submodule URL is a second untrusted-URL surface the

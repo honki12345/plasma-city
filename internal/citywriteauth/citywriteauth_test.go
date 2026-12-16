@@ -43,7 +43,7 @@ func fixture(t *testing.T, now time.Time) (*Verifier, ed25519.PrivateKey, Grant,
 	t.Helper()
 	pub, priv := newTestKeypair(t)
 	v, err := New(Options{
-		Aud:        "gc-city-write",
+		Aud:        "pc-city-write",
 		Keys:       map[string]ed25519.PublicKey{"k1": pub},
 		EpochFloor: 1,
 		MaxTTL:     60 * time.Second,
@@ -57,7 +57,7 @@ func fixture(t *testing.T, now time.Time) (*Verifier, ed25519.PrivateKey, Grant,
 	digest := ReqDigest("POST", "/v0/city/acme/agents", "", body)
 	g := Grant{
 		Kid:   "k1",
-		Aud:   "gc-city-write",
+		Aud:   "pc-city-write",
 		City:  "acme",
 		Epoch: 7,
 		IAT:   now.Unix(),
@@ -168,7 +168,7 @@ func TestVerify_Rejections(t *testing.T) {
 				// Replace the payload segment with a different city; the old sig
 				// no longer matches the new payload bytes.
 				parts := strings.SplitN(tok, ".", 2)
-				evil, _ := json.Marshal(Grant{Kid: "k1", Aud: "gc-city-write", City: "evil"})
+				evil, _ := json.Marshal(Grant{Kid: "k1", Aud: "pc-city-write", City: "evil"})
 				return base64.RawURLEncoding.EncodeToString(evil) + "." + parts[1]
 			},
 			wantErr: ErrBadSignature,
@@ -250,7 +250,7 @@ func TestVerify_ReplaySurvivesSweepInSkewWindow(t *testing.T) {
 
 	pub, priv := newTestKeypair(t)
 	v, err := New(Options{
-		Aud:        "gc-city-write",
+		Aud:        "pc-city-write",
 		Keys:       map[string]ed25519.PublicKey{"k1": pub},
 		EpochFloor: 1,
 		MaxTTL:     time.Minute,
@@ -268,7 +268,7 @@ func TestVerify_ReplaySurvivesSweepInSkewWindow(t *testing.T) {
 	iat := exp.Add(-20 * time.Second)
 	digest := ReqDigest("POST", "/v0/city/acme/agents", "", []byte(`{}`))
 	g := Grant{
-		Kid: "k1", Aud: "gc-city-write", City: "acme", Epoch: 7,
+		Kid: "k1", Aud: "pc-city-write", City: "acme", Epoch: 7,
 		IAT: iat.Unix(), Exp: exp.Unix(), JTI: "jti-replay", Req: digest,
 	}
 	expect := Expect{City: "acme", ReqDigest: digest}
@@ -305,7 +305,7 @@ func TestVerify_ReplayGuardErrorClassification(t *testing.T) {
 	digest := ReqDigest("POST", "/v0/city/acme/agents", "", body)
 	newGrant := func() Grant {
 		return Grant{
-			Kid: "k1", Aud: "gc-city-write", City: "acme", Epoch: 7,
+			Kid: "k1", Aud: "pc-city-write", City: "acme", Epoch: 7,
 			IAT: now.Unix(), Exp: now.Add(30 * time.Second).Unix(), JTI: "jti-1", Req: digest,
 		}
 	}
@@ -314,7 +314,7 @@ func TestVerify_ReplayGuardErrorClassification(t *testing.T) {
 		t.Helper()
 		pub, priv := newTestKeypair(t)
 		v, err := New(Options{
-			Aud:        "gc-city-write",
+			Aud:        "pc-city-write",
 			Keys:       map[string]ed25519.PublicKey{"k1": pub},
 			EpochFloor: 1,
 			MaxTTL:     60 * time.Second,
@@ -402,11 +402,11 @@ func TestNew_RejectsBadOptions(t *testing.T) {
 	pub, _ := newTestKeypair(t)
 	cases := map[string]Options{
 		"no aud":           {Keys: map[string]ed25519.PublicKey{"k1": pub}, MaxTTL: time.Minute},
-		"no keys":          {Aud: "gc-city-write", MaxTTL: time.Minute},
-		"no ttl":           {Aud: "gc-city-write", Keys: map[string]ed25519.PublicKey{"k1": pub}},
-		"non-positive ttl": {Aud: "gc-city-write", Keys: map[string]ed25519.PublicKey{"k1": pub}, MaxTTL: -time.Second},
-		"empty kid":        {Aud: "gc-city-write", Keys: map[string]ed25519.PublicKey{"": pub}, MaxTTL: time.Minute},
-		"wrong key size":   {Aud: "gc-city-write", Keys: map[string]ed25519.PublicKey{"k1": pub[:10]}, MaxTTL: time.Minute},
+		"no keys":          {Aud: "pc-city-write", MaxTTL: time.Minute},
+		"no ttl":           {Aud: "pc-city-write", Keys: map[string]ed25519.PublicKey{"k1": pub}},
+		"non-positive ttl": {Aud: "pc-city-write", Keys: map[string]ed25519.PublicKey{"k1": pub}, MaxTTL: -time.Second},
+		"empty kid":        {Aud: "pc-city-write", Keys: map[string]ed25519.PublicKey{"": pub}, MaxTTL: time.Minute},
+		"wrong key size":   {Aud: "pc-city-write", Keys: map[string]ed25519.PublicKey{"k1": pub[:10]}, MaxTTL: time.Minute},
 	}
 	for name, opts := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -521,7 +521,7 @@ func TestNew_DeepCopiesKeys(t *testing.T) {
 	callerKey := append(ed25519.PublicKey(nil), pub...) // caller-owned backing array
 
 	v, err := New(Options{
-		Aud:        "gc-city-write",
+		Aud:        "pc-city-write",
 		Keys:       map[string]ed25519.PublicKey{"k1": callerKey},
 		EpochFloor: 1,
 		MaxTTL:     60 * time.Second,
@@ -541,7 +541,7 @@ func TestNew_DeepCopiesKeys(t *testing.T) {
 	body := []byte(`{"name":"worker"}`)
 	digest := ReqDigest("POST", "/v0/city/acme/agents", "", body)
 	g := Grant{
-		Kid: "k1", Aud: "gc-city-write", City: "acme", Epoch: 7,
+		Kid: "k1", Aud: "pc-city-write", City: "acme", Epoch: 7,
 		IAT: now.Unix(), Exp: now.Add(30 * time.Second).Unix(), JTI: "jti-1", Req: digest,
 	}
 	expect := Expect{City: "acme", ReqDigest: digest}
@@ -571,7 +571,7 @@ func TestVerify_EmptyClaimsAndZeroExpectRejected(t *testing.T) {
 	v, priv, _, _ := fixture(t, now)
 	g := Grant{
 		Kid:   "k1",
-		Aud:   "gc-city-write",
+		Aud:   "pc-city-write",
 		Epoch: 7,
 		IAT:   now.Unix(),
 		Exp:   now.Add(30 * time.Second).Unix(),
@@ -588,7 +588,7 @@ func cidFixture(t *testing.T, now time.Time, cid, legacyAud string) (*Verifier, 
 	t.Helper()
 	pub, priv := newTestKeypair(t)
 	v, err := New(Options{
-		Aud:        "gc-city-write.v2",
+		Aud:        "pc-city-write.v2",
 		LegacyAud:  legacyAud,
 		CID:        cid,
 		Keys:       map[string]ed25519.PublicKey{"k1": pub},
@@ -604,7 +604,7 @@ func cidFixture(t *testing.T, now time.Time, cid, legacyAud string) (*Verifier, 
 	digest := ReqDigest("POST", "/v0/city/acme/agents", "", body)
 	g := Grant{
 		Kid:   "k1",
-		Aud:   "gc-city-write.v2",
+		Aud:   "pc-city-write.v2",
 		City:  "acme",
 		CID:   cid,
 		Epoch: 7,
@@ -677,7 +677,7 @@ func TestVerify_FailedCIDCheckDoesNotConsumeJTI(t *testing.T) {
 	}
 }
 
-// LegacyAud is an optional second accepted audience so pre-cid ("gc-city-write")
+// LegacyAud is an optional second accepted audience so pre-cid ("pc-city-write")
 // grants keep verifying through the v2 cutover on deployments that are not
 // tenancy-scoped. Anything other than the two configured audiences stays
 // rejected, and without LegacyAud the verifier is strictly single-audience.
@@ -685,28 +685,28 @@ func TestVerify_LegacyAudience(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
 
 	t.Run("legacy aud accepted when configured", func(t *testing.T) {
-		v, priv, g, expect := cidFixture(t, now, "", "gc-city-write")
-		g.Aud = "gc-city-write"
+		v, priv, g, expect := cidFixture(t, now, "", "pc-city-write")
+		g.Aud = "pc-city-write"
 		if _, err := v.Verify(mintFor(t, priv, g), expect); err != nil {
 			t.Fatalf("Verify legacy aud: %v", err)
 		}
 	})
 	t.Run("primary aud accepted alongside legacy", func(t *testing.T) {
-		v, priv, g, expect := cidFixture(t, now, "", "gc-city-write")
+		v, priv, g, expect := cidFixture(t, now, "", "pc-city-write")
 		if _, err := v.Verify(mintFor(t, priv, g), expect); err != nil {
 			t.Fatalf("Verify primary aud: %v", err)
 		}
 	})
 	t.Run("unknown aud rejected despite legacy", func(t *testing.T) {
-		v, priv, g, expect := cidFixture(t, now, "", "gc-city-write")
-		g.Aud = "gc-city-write.v3"
+		v, priv, g, expect := cidFixture(t, now, "", "pc-city-write")
+		g.Aud = "pc-city-write.v3"
 		if _, err := v.Verify(mintFor(t, priv, g), expect); !errors.Is(err, ErrAudience) {
 			t.Fatalf("got %v, want ErrAudience", err)
 		}
 	})
 	t.Run("legacy aud rejected when not configured", func(t *testing.T) {
 		v, priv, g, expect := cidFixture(t, now, "", "")
-		g.Aud = "gc-city-write"
+		g.Aud = "pc-city-write"
 		if _, err := v.Verify(mintFor(t, priv, g), expect); !errors.Is(err, ErrAudience) {
 			t.Fatalf("got %v, want ErrAudience", err)
 		}
@@ -724,8 +724,8 @@ func TestVerify_LegacyAudience(t *testing.T) {
 		// legacy audience AND a matching cid — a mis-minted or rollout-era
 		// artifact — is still rejected on the audience gate. The cid match must
 		// not carry it past the cutover.
-		v, priv, g, expect := cidFixture(t, now, "city_acme", "gc-city-write")
-		g.Aud = "gc-city-write" // legacy audience; g.CID already matches the verifier
+		v, priv, g, expect := cidFixture(t, now, "city_acme", "pc-city-write")
+		g.Aud = "pc-city-write" // legacy audience; g.CID already matches the verifier
 		if _, err := v.Verify(mintFor(t, priv, g), expect); !errors.Is(err, ErrAudience) {
 			t.Fatalf("got %v, want ErrAudience", err)
 		}
@@ -733,7 +733,7 @@ func TestVerify_LegacyAudience(t *testing.T) {
 	t.Run("primary aud still accepted on a tenancy-scoped verifier with legacy configured", func(t *testing.T) {
 		// Suppressing the legacy audience under cid must not touch the primary
 		// (v2) path: a v2-audience grant with a matching cid still verifies.
-		v, priv, g, expect := cidFixture(t, now, "city_acme", "gc-city-write")
+		v, priv, g, expect := cidFixture(t, now, "city_acme", "pc-city-write")
 		if _, err := v.Verify(mintFor(t, priv, g), expect); err != nil {
 			t.Fatalf("primary aud on tenancy-scoped verifier: %v", err)
 		}

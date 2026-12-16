@@ -75,7 +75,7 @@ max_attempts = 3
 
 [steps.ralph.check]
 mode = "exec"
-path = ".gascity/checks/widget.sh"
+path = ".plasmacity/checks/widget.sh"
 timeout = "2m"
 ```
 
@@ -96,7 +96,7 @@ For a Ralph step `implement`, the compiler creates:
 
 For a graph-style formula root, the compiler also creates:
 
-- a plain workflow head bead with `gc.kind=workflow`
+- a plain workflow head bead with `pc.kind=workflow`
 
 The workflow head is an ordinary bead, not a special molecule primitive.
 
@@ -112,17 +112,17 @@ V0 keeps the metadata surface intentionally small.
 ### Ralph container bead
 
 ```text
-gc.kind=ralph
-gc.step_id=<step-id>
-gc.max_attempts=<n>
+pc.kind=ralph
+pc.step_id=<step-id>
+pc.max_attempts=<n>
 ```
 
 ### Run attempt bead
 
 ```text
-gc.kind=run
-gc.step_id=<step-id>
-gc.attempt=<n>
+pc.kind=run
+pc.step_id=<step-id>
+pc.attempt=<n>
 ```
 
 The run attempt bead inherits the original step's:
@@ -134,12 +134,12 @@ The run attempt bead inherits the original step's:
 ### Check attempt bead
 
 ```text
-gc.kind=check
-gc.step_id=<step-id>
-gc.attempt=<n>
-gc.check_mode=exec
-gc.check_path=<repo-relative-or-absolute-script>
-gc.check_timeout=<duration>
+pc.kind=check
+pc.step_id=<step-id>
+pc.attempt=<n>
+pc.check_mode=exec
+pc.check_path=<repo-relative-or-absolute-script>
+pc.check_timeout=<duration>
 ```
 
 ### Placement metadata
@@ -149,7 +149,7 @@ Placement is not stored on the step definition.
 At sling/cook time, the workflow head or attached parent bead may receive:
 
 ```text
-gc.run_target=<qualified-agent-or-pool>
+pc.run_target=<qualified-agent-or-pool>
 ```
 
 This value may come from:
@@ -170,7 +170,7 @@ parent chain:
 2. parent metadata
 3. workflow root / attached work bead metadata
 
-The first `gc.run_target` found is used.
+The first `pc.run_target` found is used.
 
 If no run target is found, the attempt fails closed.
 
@@ -180,13 +180,13 @@ V0 uses bead kind, not step-local target fields, to choose the lane.
 
 ### Run beads
 
-When a ready bead has `gc.kind=run`:
+When a ready bead has `pc.kind=run`:
 
-1. resolve `gc.run_target`
+1. resolve `pc.run_target`
 2. route internally with:
 
 ```bash
-gc sling <target> <bead-id> --no-formula --no-convoy
+pc sling <target> <bead-id> --no-formula --no-convoy
 ```
 
 Important:
@@ -199,13 +199,13 @@ an additional default sling formula.
 
 ### Check beads
 
-When a ready bead has `gc.kind=check`:
+When a ready bead has `pc.kind=check`:
 
 1. route to the checker lane
 2. use the same internal shape:
 
 ```bash
-gc sling checker <bead-id> --no-formula --no-convoy
+pc sling checker <bead-id> --no-formula --no-convoy
 ```
 
 The checker lane may be:
@@ -217,13 +217,13 @@ Either way, `check` is routed by kind, not by per-step target config.
 
 ## Checker Lane
 
-The checker lane should be a normal Gas City work lane whose command is a
+The checker lane should be a normal Plasma City work lane whose command is a
 script, not an LLM.
 
 Its job is only:
 
 1. read the claimed `check` bead
-2. load `gc.check_path` and `gc.check_timeout`
+2. load `pc.check_path` and `pc.check_timeout`
 3. run the check in the bead's `work_dir` when present
 4. write outcome metadata
 5. close the `check` bead
@@ -247,8 +247,8 @@ the Ralph runtime owns graph mutation.
 1. `run.n` closes
 2. checker records fail outcome and closes `check.n`
 3. Ralph runtime reads:
-   - `gc.attempt=n`
-   - container `gc.max_attempts`
+   - `pc.attempt=n`
+   - container `pc.max_attempts`
 4. if `n < max_attempts`, append:
    - `run.(n+1)`
    - `check.(n+1)`
@@ -270,14 +270,14 @@ stores explicit outcome metadata.
 On `check` beads:
 
 ```text
-gc.outcome=pass|fail
-gc.exit_code=<n>
+pc.outcome=pass|fail
+pc.exit_code=<n>
 ```
 
 On Ralph container beads:
 
 ```text
-gc.outcome=pass|fail
+pc.outcome=pass|fail
 ```
 
 V0 rule:
@@ -294,21 +294,21 @@ V0 deliberately splits responsibilities:
 - Ralph runtime: append retries and close the logical container
 
 This keeps retry semantics under one owner while still reusing the normal
-Gas City work-routing model for both `run` and `check`.
+Plasma City work-routing model for both `run` and `check`.
 
 ## Implementation Notes
 
 Likely implementation seams:
 
-- `/data/projects/gascity/internal/formula/types.go`
-- `/data/projects/gascity/internal/molecule/molecule.go`
-- `/data/projects/gascity/cmd/gc/cmd_ralph.go`
-- `/data/projects/gascity/internal/convergence/condition.go`
+- `/data/projects/plasmacity/internal/formula/types.go`
+- `/data/projects/plasmacity/internal/molecule/molecule.go`
+- `/data/projects/plasmacity/cmd/pc/cmd_ralph.go`
+- `/data/projects/plasmacity/internal/convergence/condition.go`
 
 ## Open Questions
 
 1. Should the checker lane be a fixed agent or a pool in V0?
-2. Should `gc.run_target` be written only on the workflow root, or also copied
+2. Should `pc.run_target` be written only on the workflow root, or also copied
    onto the Ralph container for easier lookup?
 3. Do we want a dedicated internal route helper instead of shelling out to
-   `gc sling` for attempt dispatch?
+   `pc sling` for attempt dispatch?

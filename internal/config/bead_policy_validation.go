@@ -25,7 +25,7 @@ var bd105CompatiblePolicyStorage = map[string][]string{
 }
 
 // ValidateBeadPolicyStorageCompatibility rejects known policy/storage pairs
-// that can strand or incorrectly collect Gas City beads under the configured
+// that can strand or incorrectly collect Plasma City beads under the configured
 // bd compatibility mode.
 func ValidateBeadPolicyStorageCompatibility(cfg *City, source string) error {
 	if cfg == nil || len(cfg.Beads.Policies) == 0 {

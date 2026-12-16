@@ -9,7 +9,7 @@ import (
 )
 
 // embeddedPinsFixture is a throwaway git repository shaped like the parts of
-// gascity that scripts/check-embedded-pins reads.
+// plasmacity that scripts/check-embedded-pins reads.
 type embeddedPinsFixture struct {
 	t    *testing.T
 	root string
@@ -99,7 +99,7 @@ func (f *embeddedPinsFixture) run(args ...string) (string, error) {
 	return string(out), err
 }
 
-// TestCheckEmbeddedPins pins the release-time guard that keeps the versions gc
+// TestCheckEmbeddedPins pins the release-time guard that keeps the versions pc
 // embeds from silently drifting behind the latest release: the bundled
 // core/bd/dolt pin must name a commit with the embedded content, examples must
 // not carry a superseded bundled pin, bd must match the latest beads release,
@@ -190,7 +190,7 @@ func TestCheckEmbeddedPins(t *testing.T) {
 		}
 	})
 
-	// Gas City's own Dolt floor (TestDoltVersionPins) can sit above the Dolt
+	// Plasma City's own Dolt floor (TestDoltVersionPins) can sit above the Dolt
 	// beads qualifies: deps.env pins 2.6.0 while beads v1.3.4 qualifies 2.2.0.
 	t.Run("a Dolt newer than beads qualifies passes", func(t *testing.T) {
 		f := newEmbeddedPinsFixture(t)
@@ -214,7 +214,7 @@ func TestCheckEmbeddedPins(t *testing.T) {
 
 // TestRepoWritesNoSupersededPins runs the offline half of check-embedded-pins
 // against this checkout: no example or doc may teach a superseded bundled,
-// gastown or gascity pin.
+// gastown or plasmacity pin.
 func TestRepoWritesNoSupersededPins(t *testing.T) {
 	root := repoRoot(t)
 	for _, dir := range []string{"docs", "examples"} {

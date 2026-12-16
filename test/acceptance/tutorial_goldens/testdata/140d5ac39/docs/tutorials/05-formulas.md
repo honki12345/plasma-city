@@ -4,21 +4,21 @@ sidebarTitle: 05 - Formulas
 description: Write declarative workflow templates with steps, dependencies, variables, and control flow, then dispatch them to agents.
 ---
 
-So far you've been giving agents work one piece at a time — `gc sling helper "do this thing"`. That works, but real workflows have multiple steps with dependencies between them. This tutorial shows how to define multi-step workflows as *formulas* and dispatch them as a unit.
+So far you've been giving agents work one piece at a time — `pc sling helper "do this thing"`. That works, but real workflows have multiple steps with dependencies between them. This tutorial shows how to define multi-step workflows as *formulas* and dispatch them as a unit.
 
 We'll pick up where Tutorial 04 left off. You should have `my-city` running with `my-project` and `my-api` rigged, and agents for `mayor`, `helper`, `worker`, and `reviewer`.
 
-One of the main reasons agent orchestration engines like Gas City exist is to coordinate various pieces of work without a human or shell script trying to feed the right prompts at the right times. In Gas City, we use *formulas* to write down all of the things we want to happen, and then hand them off to the agent to do our bidding.
+One of the main reasons agent orchestration engines like Plasma City exist is to coordinate various pieces of work without a human or shell script trying to feed the right prompts at the right times. In Plasma City, we use *formulas* to write down all of the things we want to happen, and then hand them off to the agent to do our bidding.
 
 A formula describes the steps that need to take place, but it's not *quite* step by step instructions. As with many things in life, some things need to happen one after another, but a lot of things can happen in parallel. Parallelism is generally good, as it scales well to machines, and can shorten the path from beginning to end.
 
-A formula is a TOML file that describes a collection of steps with dependencies, variables, and optional control flow. To run a formula, you `gc sling` it to an agent just as you would any other work. 
+A formula is a TOML file that describes a collection of steps with dependencies, variables, and optional control flow. To run a formula, you `pc sling` it to an agent just as you would any other work. 
 
 ## A simple formula
 
 >***donna** Chris, to this point, the tutorials have been building upon anoter. Pancakes is a fun diversion, but if you like, we can go more linear.  Just LMK.*
 
-Formula files use the `.formula.toml` extension and live in your city's `formulas/` directory. `gc init` already dropped a few in there for you, including a pancakes recipe:
+Formula files use the `.formula.toml` extension and live in your city's `formulas/` directory. `pc init` already dropped a few in there for you, including a pancakes recipe:
 
 ```toml
 # formulas/pancakes.formula.toml
@@ -66,11 +66,11 @@ Without these `needs` declarations, everything could happen at any time, which w
 
 ## Inspecting formulas
 
-The `formulas` directory contains many formula files. While you can `ls` the directory, it's more interesting to ask `gc` to enumerate them for you.
+The `formulas` directory contains many formula files. While you can `ls` the directory, it's more interesting to ask `pc` to enumerate them for you.
 
 ```shell
 ~/my-city
-$ gc formula list
+$ pc formula list
 cooking
 mol-do-work
 mol-polecat-base
@@ -83,7 +83,7 @@ To see the compiled recipe for a specific formula:
 
 ```shell
 ~/my-city
-$ gc formula show pancakes
+$ pc formula show pancakes
 Formula: pancakes
 Description: Make pancakes from scratch
 
@@ -95,16 +95,16 @@ Steps (6):
   └── pancakes.serve: Serve [needs: pancakes.cook]
 ```
 
-`gc formula show` compiles the formula through the full pipeline and displays the step tree with dependency edges. The `(6)` count includes the implicit root step that wraps the five recipe steps.
+`pc formula show` compiles the formula through the full pipeline and displays the step tree with dependency edges. The `(6)` count includes the implicit root step that wraps the five recipe steps.
 
-> **Issue:** the step count in `gc formula show` includes the root, which is confusing — it says `(6)` but only five steps are listed. [details](/tutorials/issues#formula-show-step-count-off-by-one)
+> **Issue:** the step count in `pc formula show` includes the root, which is confusing — it says `(6)` but only five steps are listed. [details](/tutorials/issues#formula-show-step-count-off-by-one)
 
 ## Instantiating a formula
 
 The whole reason we write formulas is because we want to see them do things. The simplest way to see your formula do things is to sling it to an agent.
 ```shell
 ~/my-city
-$ gc sling mayor pancakes --formula
+$ pc sling mayor pancakes --formula
 Slung formula "pancakes" (wisp root mc-194) → mayor
 ```
 
@@ -112,11 +112,11 @@ This compiles the formula, creates work items in the store, routes them to the `
 
 When you sling a formula, the result is a **wisp** — a lightweight, ephemeral bead tree. Only the root bead is materialized in the store, and the steps are read inline from the compiled recipe. Wisps are garbage-collected after they close. This is the right choice most of the time.
 
-For long-lived workflows where multiple agents work on different steps independently, you want a **molecule** instead. A molecule materializes every step as its own bead, each independently trackable and routable. Use `gc formula cook` to create a molecule, then sling individual steps wherever they need to go:
+For long-lived workflows where multiple agents work on different steps independently, you want a **molecule** instead. A molecule materializes every step as its own bead, each independently trackable and routable. Use `pc formula cook` to create a molecule, then sling individual steps wherever they need to go:
 
 ```shell
 ~/my-city
-$ gc formula cook pancakes
+$ pc formula cook pancakes
 Root: mc-2wx
 Created: 6
 pancakes -> mc-2wx
@@ -127,12 +127,12 @@ pancakes.serve -> mc-2wx.5
 pancakes.wet -> mc-2wx.2
 
 ~/my-city
-$ gc sling worker mc-2wx
+$ pc sling worker mc-2wx
 Auto-convoy mc-w0n
 Slung mc-2wx → worker
 
 ~/my-city
-$ gc sling reviewer mc-2wx
+$ pc sling reviewer mc-2wx
 Auto-convoy mc-x1k
 Slung mc-2wx → reviewer
 ```
@@ -160,25 +160,25 @@ title = "Say hello to {{name}}"
 
 ```shell
 ~/my-city
-$ gc formula cook greeting --var name="Alice"
+$ pc formula cook greeting --var name="Alice"
 Root: mc-8he
 Created: 2
 greeting -> mc-8he
 greeting.say-hello -> mc-8he.1
 
 ~/my-city
-$ gc formula cook greeting
+$ pc formula cook greeting
 Root: mc-kza
 Created: 2
 greeting -> mc-kza
 greeting.say-hello -> mc-kza.1
 ```
 
-`cook` doesn't echo the substituted titles. To preview the expansion, use `gc formula show`:
+`cook` doesn't echo the substituted titles. To preview the expansion, use `pc formula show`:
 
 ```shell
 ~/my-city
-$ gc formula show greeting --var name="Alice"
+$ pc formula show greeting --var name="Alice"
 Formula: greeting
 
 Variables:
@@ -226,14 +226,14 @@ You pass variables with `--var`. Here's what the expansion looks like:
 
 ```shell
 ~/my-city
-$ gc formula cook feature-work --var title="Auth overhaul" --var branch="develop"
+$ pc formula cook feature-work --var title="Auth overhaul" --var branch="develop"
 Root: mc-iqy
 Created: 2
 feature-work -> mc-iqy
 feature-work.implement -> mc-iqy.1
 
 ~/my-city
-$ gc formula cook feature-work --var title="Auth overhaul" --var priority="critical"
+$ pc formula cook feature-work --var title="Auth overhaul" --var priority="critical"
 Root: mc-jrz
 Created: 2
 feature-work -> mc-jrz
@@ -244,7 +244,7 @@ You can preview the substituted recipe (and the declared variables) with `show`:
 
 ```shell
 ~/my-city
-$ gc formula show feature-work --var title="Auth system"
+$ pc formula show feature-work --var title="Auth system"
 Formula: feature-work
 
 Variables:
@@ -331,22 +331,22 @@ condition = "{{env}} == staging"
 
 Conditions use simple equality expressions: `{{var}} == value` or `{{var}} != value`. The variable is substituted first, then compared as a string. There's no complex expression language here — if you need more sophisticated branching, use multiple variables and conditions across different steps.
 
-You can see conditions take effect with `gc formula show`:
+You can see conditions take effect with `pc formula show`:
 
 ```shell
 ~/my-city
-$ gc formula show deploy-flow --var env=dev
+$ pc formula show deploy-flow --var env=dev
 Steps (2):
   └── deploy-flow.build: Build
 
 ~/my-city
-$ gc formula show deploy-flow --var env=staging
+$ pc formula show deploy-flow --var env=staging
 Steps (3):
   ├── deploy-flow.build: Build
   └── deploy-flow.deploy: Deploy to staging
 ```
 
-> **Issue:** `gc formula cook` does not appear to filter steps by condition — the deploy step is created in both cases. Only `show` honors the condition. [details](/tutorials/issues#cook-ignores-step-conditions)
+> **Issue:** `pc formula cook` does not appear to filter steps by condition — the deploy step is created in both cases. Only `show` honors the condition. [details](/tutorials/issues#cook-ignores-step-conditions)
 
 ### Loops
 
@@ -369,7 +369,7 @@ The body is expanded at cook time into three sequential iterations:
 
 ```shell
 ~/my-city
-$ gc formula show retry-deploy
+$ pc formula show retry-deploy
 Steps (4):
   ├── retry-deploy.retries.iter1.attempt: Try to deploy
   ├── retry-deploy.retries.iter2.attempt: Try to deploy [needs: retry-deploy.retries.iter1.attempt]
@@ -398,7 +398,7 @@ path = "scripts/verify.sh"
 timeout = "30s"
 ```
 
-Here's what happens: the agent works on "implement." When it finishes, Gas City runs `scripts/verify.sh` to check the result. If the script exits 0, the step is done. If it exits non-zero, the agent gets another shot — up to `max_attempts` times total. If all attempts fail, the step fails.
+Here's what happens: the agent works on "implement." When it finishes, Plasma City runs `scripts/verify.sh` to check the result. If the script exits 0, the step is done. If it exits non-zero, the agent gets another shot — up to `max_attempts` times total. If all attempts fail, the step fails.
 
 ---
 
@@ -445,7 +445,7 @@ The child inherits all steps from the parent and can add or override steps. Good
 One of the more interesting patterns: you can attach a formula to an existing bead at dispatch time with the `--on` flag:
 
 ```bash
-gc sling mayor BL-42 --on feature-work --var title="Auth system"
+pc sling mayor BL-42 --on feature-work --var title="Auth system"
 ```
 
 This creates a wisp from `feature-work` and attaches it as a child of `BL-42`. The original bead gains a blocking dependency on the wisp — it can't close until the formula work completes.
@@ -474,56 +474,56 @@ Gate types:
 - **cron** — run on a cron schedule
 - **condition** — run when a shell command exits 0
 - **event** — run when a specific event fires
-- **manual** — only run via `gc order run`
+- **manual** — only run via `pc order run`
 
-Orders are how Gas City drives ongoing operational work — sweeps, patrols, health checks, digest generation — without anyone having to dispatch each one by hand.
+Orders are how Plasma City drives ongoing operational work — sweeps, patrols, health checks, digest generation — without anyone having to dispatch each one by hand.
 
 ```
-$ gc order list
+$ pc order list
 NAME            GATE       INTERVAL  POOL     ENABLED
 health-check    cooldown   30m       mayor    yes
 gate-sweep      cron       —         dog      yes
 orphan-sweep    cooldown   1h        dog      yes
 
-$ gc order check
+$ pc order check
 NAME            DUE    LAST RUN
 health-check    yes    32m ago
 gate-sweep      no     5m ago
 orphan-sweep    yes    1h ago
 
-$ gc order run health-check
+$ pc order run health-check
 Dispatched order 'health-check' → mayor
 ```
 
 ## Convoys: grouping work
 
-When you dispatch a formula via `gc sling --formula`, a convoy is automatically created to group the resulting work. Convoys are coordination beads that track related beads and their dependencies.
+When you dispatch a formula via `pc sling --formula`, a convoy is automatically created to group the resulting work. Convoys are coordination beads that track related beads and their dependencies.
 
 ```
-$ gc convoy list
+$ pc convoy list
 ID      NAME        BEADS  OPEN  CLOSED
-gc-30   auth-work   5      3     2
+pc-30   auth-work   5      3     2
 
-$ gc convoy status gc-30
-Convoy: auth-work (gc-30)
-  gc-31  Implement auth    open
-  gc-32  Write tests       open
-  gc-33  Review PR         open
-  gc-34  Design auth       closed
-  gc-35  Load context      closed
+$ pc convoy status pc-30
+Convoy: auth-work (pc-30)
+  pc-31  Implement auth    open
+  pc-32  Write tests       open
+  pc-33  Review PR         open
+  pc-34  Design auth       closed
+  pc-35  Load context      closed
 ```
 
 You can also create convoys explicitly:
 
 ```bash
-gc convoy create sprint-42 BL-1 BL-2 BL-3
+pc convoy create sprint-42 BL-1 BL-2 BL-3
 ```
 
 The convoy doesn't close until all its member beads are done.
 
 ## The compilation pipeline
 
-When you run `gc formula show` or `gc formula cook`, the formula passes through a 12-stage compilation pipeline:
+When you run `pc formula show` or `pc formula cook`, the formula passes through a 12-stage compilation pipeline:
 
 1. Load the TOML
 2. Resolve inheritance (`extends` chains)
@@ -584,11 +584,11 @@ needs = ["review"]
 ```
 
 ```
-$ gc start
+$ pc start
 City 'my-city' started
 
-$ gc sling worker review --formula --var pr="#42"
-Dispatched wisp gc-10 (review) → worker
+$ pc sling worker review --formula --var pr="#42"
+Dispatched wisp pc-10 (review) → worker
 ```
 
 The worker gets a three-step workflow for reviewing PR #42. Each step has clear dependencies, the agent works through them in order, and the wisp closes when the last step is done.

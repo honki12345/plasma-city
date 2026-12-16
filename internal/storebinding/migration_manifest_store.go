@@ -30,14 +30,14 @@ const (
 // durable.
 //
 // The store holds no lock of its own. Startup takes the advisory lock on
-// the stable .gc directory inode before it loads anything (AcquireMigrationGuard);
+// the stable .pc directory inode before it loads anything (AcquireMigrationGuard);
 // the manifest files are atomically replaced and therefore change inode, which is
 // exactly why they must never be lock targets themselves.
 type ManifestStore struct {
 	directory string
 }
 
-// OpenManifestStore prepares the durable manifest directory under one city .gc
+// OpenManifestStore prepares the durable manifest directory under one city .pc
 // directory. It creates nothing else and opens no provider.
 func OpenManifestStore(gcDirectory string) (*ManifestStore, error) {
 	if strings.TrimSpace(gcDirectory) == "" {

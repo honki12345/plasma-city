@@ -3,7 +3,7 @@ import { BeadBoardRow } from './BeadBoardRow';
 import type { BadgeSeverity } from '../../attention/compose';
 
 // The Beads board: status columns (kanban) whose rows carry the dependency
-// graph (gascity-dashboard-6frc). Editorial register — columns are
+// graph (plasmacity-dashboard-6frc). Editorial register — columns are
 // separated by whitespace and a single hairline header rule, never by
 // cards. The only maroon mark on the board is the blocked count when it
 // crosses zero (an anomaly count, sanctioned by DESIGN.md §2); status is

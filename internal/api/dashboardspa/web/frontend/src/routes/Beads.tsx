@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { GC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
+import { PC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
 import { formatApiError } from '../api/client';
 import { getActiveCity } from '../api/cityBase';
 import { useAttentionModel } from '../attention/context';
@@ -178,7 +178,7 @@ export function BeadsPage() {
     [toggleChip],
   );
 
-  useGcEventRefresh([GC_EVENT_PREFIX.bead], () => void refresh(), {
+  useGcEventRefresh([PC_EVENT_PREFIX.bead], () => void refresh(), {
     coalesceMs: BOARD_REFRESH_COALESCE_MS,
   });
 
@@ -312,7 +312,7 @@ export function BeadsPage() {
     return (beadId: string) => notes.get(beadId) ?? null;
   }, [matched, sessionsForNotes, nowMs]);
 
-  // The "Needs you" section (gascity-dashboard-2j8e.3) renders the same
+  // The "Needs you" section (plasmacity-dashboard-2j8e.3) renders the same
   // beads-domain attention items the nav badge counts, so the page count and the
   // badge agree. Each item opens the bead to act on it — the operator does not
   // claim beads (a bead assignee must be a concrete session, never the human

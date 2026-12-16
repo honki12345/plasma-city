@@ -44,7 +44,7 @@ the deployer contract and the test commands documented in `TESTING.md`.
 ## Pre-flight
 
 The reviewed commit resolves to a commit object at the full SHA above.
-`gh api repos/gastownhall/gascity/commits/<reviewed-sha>/pulls` returned no
+`gh api repos/honki12345/plasma-city/commits/<reviewed-sha>/pulls` returned no
 associated pull requests, so the target has not already merged and is not a
 closed/superseded PR.
 
@@ -56,7 +56,7 @@ The test environment was prepared before execution:
 - `TESTCONTAINERS_RYUK_DISABLED=true`
 - cached `dolthub/dolt-sql-server:2.1.7` and related images present
 - CI-pinned Dolt `2.1.7` and official `bd 1.1.0` installed under
-  `/var/tmp/gc-gate-ga-f8it32-tools/bin`
+  `/var/tmp/pc-gate-ga-f8it32-tools/bin`
 - `TMPDIR=/var/tmp`; the shared Go build cache was not cleaned or relocated
 
 ### Diff-owned tests
@@ -92,15 +92,15 @@ Counts: **355 PASS, 0 FAIL, 0 SKIP**.
 ### Documented broad sweep
 
 Command: `LOCAL_TEST_JOBS=4 make test-local-full-parallel` with the environment
-above. Candidate log directory: `/var/tmp/gc-local-tests.PczzF8`.
+above. Candidate log directory: `/var/tmp/pc-local-tests.PczzF8`.
 
-Job counts: **35 PASS, 5 FAIL, 0 SKIP** out of 40 jobs. All six `cmd/gc`
-process shards, all integration-core shards, all integration `cmd/gc` shards,
+Job counts: **35 PASS, 5 FAIL, 0 SKIP** out of 40 jobs. All six `cmd/pc`
+process shards, all integration-core shards, all integration `cmd/pc` shards,
 both PR REST-smoke shards, and product-metrics passed.
 
 The identical command and environment were rerun at exact base
 `origin/main@a565081fb87c13de8366594ad40ddfd731469539`. Base log directory:
-`/var/tmp/gc-local-tests.0azm2T`.
+`/var/tmp/pc-local-tests.0azm2T`.
 
 ### Failure attribution
 
@@ -137,7 +137,7 @@ exact-test failure on the base), so criterion 3 must fail:
 
 - `policy_lane: make test-ci-policy` — PASS (runner policy, CI suite coverage,
   `scripts/cipolicy`, and named static-scope checks)
-- `GOLANGCI_LINT_CACHE=/var/tmp/gc-gate-ga-f8it32-lint-cache LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make lint-affected` — PASS, 0 issues
+- `GOLANGCI_LINT_CACHE=/var/tmp/pc-gate-ga-f8it32-lint-cache LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make lint-affected` — PASS, 0 issues
 - `make fmt-check-changed` — PASS (`no changed existing Go files`)
 - `go build ./...` — PASS
 - `go vet ./...` — PASS

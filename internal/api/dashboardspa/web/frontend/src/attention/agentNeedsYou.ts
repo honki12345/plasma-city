@@ -1,7 +1,7 @@
 import type { AgentNeedsYouAction, AgentNeedsYouReason } from 'gas-city-dashboard-shared';
 import type { StatusTone } from '../components/StatusBadge';
 
-// gascity-dashboard-2j8e.4: UI copy for the agents "needs you" set. The reason
+// plasmacity-dashboard-2j8e.4: UI copy for the agents "needs you" set. The reason
 // enum lives in shared (the SSOT selector); the words, action guidance, and
 // status tone are presentation, so they live at the frontend edge. The nav
 // badge title and the /agents "Needs you" section both read these, so the

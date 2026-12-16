@@ -3,7 +3,7 @@
 // Migration regression tests.
 //
 // Each test encodes a specific bug found by contributor quad341 while
-// migrating from steveyegge/gastown to the gascity gastown pack. The
+// migrating from steveyegge/gastown to the plasmacity gastown pack. The
 // tests are permanent regression guards: fast (no tmux, no dolt, no
 // inference), testing config invariants and pack materialization only.
 package acceptance_test
@@ -15,9 +15,9 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // hasAgent reports whether cfg contains an agent with the given name
@@ -55,7 +55,7 @@ func agentCount(cfg *config.City, name string) int {
 
 // TestRegression_GastownConfig groups regression tests that validate config
 // invariants on a plain gastown city (no rig additions). They share a
-// single gc init call.
+// single pc init call.
 func TestRegression_GastownConfig(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
 	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
@@ -124,7 +124,7 @@ func TestRegression_GastownConfig(t *testing.T) {
 		if len(dog.SessionLive) == 0 {
 			t.Error("gastown dog has no session_live; expected gastown's themed dog")
 		}
-		if !strings.Contains(dog.WorkDir, ".gc/agents/dogs/") {
+		if !strings.Contains(dog.WorkDir, ".pc/agents/dogs/") {
 			t.Errorf("gastown dog work_dir = %q, want gastown dog workdir", dog.WorkDir)
 		}
 		if !strings.Contains(dog.PromptTemplate, filepath.Join("gastown", "agents", "dog", "prompt.template.md")) {
@@ -145,7 +145,7 @@ func TestRegression_GastownConfig(t *testing.T) {
 		}
 	})
 
-	// Builtin packs compose via the explicit city.toml includes that gc init
+	// Builtin packs compose via the explicit city.toml includes that pc init
 	// writes (no config-load auto-inclusion).
 	t.Run("BuiltinPacksExplicitlyIncluded", func(t *testing.T) {
 		// V2: gastown arrives via [imports.gastown] rather than
@@ -193,7 +193,7 @@ func TestRegression_GastownConfig(t *testing.T) {
 // materialized pack artifacts (formulas, prompts, git excludes) on a plain
 // gastown city. The pack arrives via the pinned public import, so the
 // artifacts live in the user-global repo cache rather than a city-local
-// packs/ directory. They share a single gc init call.
+// packs/ directory. They share a single pc init call.
 func TestRegression_GastownPackArtifacts(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
 	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
@@ -335,7 +335,7 @@ func TestRegression_GastownPackArtifacts(t *testing.T) {
 
 // TestRegression_GastownWithRigs groups regression tests that add rigs to a
 // gastown city and validate rig-scoped config invariants. They share a
-// single gc init call and rig setup.
+// single pc init call and rig setup.
 func TestRegression_GastownWithRigs(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
 	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))

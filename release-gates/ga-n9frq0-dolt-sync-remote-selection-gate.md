@@ -4,7 +4,7 @@
 - Review bead: `ga-qapoc6` (`verdict: pass`)
 - Reviewed source: `abf9c263a78e00bf5a4dbe7e63dc82ac7eaf6d8d`
 - Base checked: `origin/main@5d486251b8a448d31e41c6e826af473a69f6d1ea`
-- Deploy mode: `remote` (`gastownhall/gascity`, push through the configured fork if origin is not writable)
+- Deploy mode: `remote` (`honki12345/plasma-city`, push through the configured fork if origin is not writable)
 - Evaluated: 2026-09-04
 
 ## Verdict
@@ -16,7 +16,7 @@
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | PASS | `ga-qapoc6` is closed with `verdict: pass` and pins the exact reviewed commit above. The commit resolves locally to a commit object and equals the evaluated HEAD. |
-| 2 | Acceptance criteria met | PASS | `select_remote` sorts candidates, honors `GC_DOLT_REMOTE_<DB>`, prefers a local `file://` remote, and returns `AMBIGUOUS` rather than selecting a non-local remote without an override. Both SQL and CLI paths use the shared selection policy. The new order-independence, ambiguous-remote, local-preference, override, and sole-non-local tests pass. |
+| 2 | Acceptance criteria met | PASS | `select_remote` sorts candidates, honors `PC_DOLT_REMOTE_<DB>`, prefers a local `file://` remote, and returns `AMBIGUOUS` rather than selecting a non-local remote without an override. Both SQL and CLI paths use the shared selection policy. The new order-independence, ambiguous-remote, local-preference, override, and sole-non-local tests pass. |
 | 3 | Tests pass | PASS with attributed failures | `make test-local-full-parallel` ran the documented full 40-job suite with the required rootless Podman environment: 34 jobs PASS, 6 jobs FAIL, 0 jobs SKIP. `examples/bd/dolt` passed in the full suite (`ok`, 80.820s). Every failure is non-diff-owned and attributed below. A verbose supplement, `go test -count=1 -v ./examples/bd/dolt/...`, recorded 305 PASS, 0 FAIL, 0 SKIP and maps all 47 top-level tests in the modified test files to PASS. |
 | 3a | Pre-existing failures attributed | PASS | Trackers predate this run, cover the observed root conditions, and were opened before use. The candidate touches only `examples/bd/dolt/**`; none of the failing test paths overlaps the diff. Per-condition evidence is below. |
 | 3b | Policy/lint lane | PASS | `make test-ci-policy`: PASS. `make lint-affected LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=734f18f45915399a900561c3f964e3af96cace0b`: PASS, 0 issues, including its standalone-vet closure. `make fmt-check-changed` with the same diff base: PASS. `make vet`: PASS. An earlier over-expanded invocation using the newer `origin/main` as a direct ref selected full scope because the candidate lacks a main-only gate file and found only tracked third-party `node_modules/flatted` diagnostics; that occurrence is attributed to `ga-bvixfw` and is not the candidate-diff lane. |
@@ -24,7 +24,7 @@
 | 4 | No high-severity review findings open | PASS | `ga-qapoc6` records no blocking style or security findings and closes with PASS; unresolved HIGH count is 0. |
 | 5 | Final branch clean | PASS | `git status --porcelain=v1` produced no output after all test and policy runs. |
 | 6 | Branch diverges cleanly from main | PASS | After a final `git fetch origin main`, `git merge-tree --write-tree origin/main abf9c263a78e00bf5a4dbe7e63dc82ac7eaf6d8d` exited 0 and produced tree `cd08aec0dc1401a6ce68cdf31632ed206abd0c68`. No PR currently carries the reviewed SHA. |
-| 7 | Single feature theme | PASS | The six-commit range changes only three files under `examples/bd/dolt` and implements/tests one behavior: safe deterministic remote selection for `gc dolt sync`. `assert_deploy_ancestry_scope` passed for `ga-n9frq0`, `ga-h9n6hq`, `ga-2w96wd`, and `ga-fqi7kq`. |
+| 7 | Single feature theme | PASS | The six-commit range changes only three files under `examples/bd/dolt` and implements/tests one behavior: safe deterministic remote selection for `pc dolt sync`. `assert_deploy_ancestry_scope` passed for `ga-n9frq0`, `ga-h9n6hq`, `ga-2w96wd`, and `ga-fqi7kq`. |
 
 ## Test evidence integrity
 
@@ -36,7 +36,7 @@
 - `waiver_ref: none`
 - `ci_lane_run: n/a (no CI-config change)`
 - Full-suite log: `/var/tmp/ga-n9frq0-full-suite.log`
-- Per-job logs: `/var/tmp/gc-local-tests.bdQ2DM/`
+- Per-job logs: `/var/tmp/pc-local-tests.bdQ2DM/`
 - Verbose Dolt log: `/var/tmp/ga-n9frq0-dolt-verbose.log`
 
 ### Failure attribution

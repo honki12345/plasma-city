@@ -3,8 +3,8 @@ package beads_test
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 func TestNativeDoltStoreConformance(t *testing.T) {
@@ -36,7 +36,7 @@ func TestNativeDoltStorePinnedIDFenceConformance(t *testing.T) {
 // TheNamespaceIsCheckedBeforeExistence both t.Skip on a store that is not a
 // ForeignIDCreator, which is right for a suite that cannot demand an optional
 // capability — and invisible here. Those two rows are the ones that prove the
-// fence leaves the `gc storage migrate` copy path open and that a refusal about
+// fence leaves the `pc storage migrate` copy path open and that a refusal about
 // a disclaimed namespace does not double as a probe for what the store holds.
 // Drop CreateWithForeignID and both go quiet while the package still reports ok.
 //

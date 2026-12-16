@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // updateNotification builds a session/update notification carrying one agent

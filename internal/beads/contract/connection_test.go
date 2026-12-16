@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestMain(m *testing.M) {
@@ -25,7 +25,7 @@ func TestResolveDoltConnectionTargetManagedCity(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -47,7 +47,7 @@ func TestResolveDoltConnectionTargetManagedCity(t *testing.T) {
 func TestResolveDoltConnectionTargetLegacyManagedCity(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc"})
 	writeCanonicalMetadata(t, fs, city, "hq")
 	port := writeReachableRuntimeState(t, fs, city)
 
@@ -66,7 +66,7 @@ func TestResolveDoltConnectionTargetLegacyManagedCity(t *testing.T) {
 func TestResolveDoltConnectionTargetLegacyExternalCity(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", DoltHost: "db.example.com", DoltPort: "4406"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", DoltHost: "db.example.com", DoltPort: "4406"})
 	writeCanonicalMetadata(t, fs, city, "hq")
 
 	target, err := ResolveDoltConnectionTarget(fs, city, city)
@@ -85,7 +85,7 @@ func TestResolveDoltConnectionTargetUnixSocketExternal(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	socket := filepath.Join(city, "dolt.sock")
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", EndpointOrigin: EndpointOriginCityCanonical, EndpointStatus: EndpointStatusVerified, DoltSocket: socket, DoltUser: "sock-user"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", EndpointOrigin: EndpointOriginCityCanonical, EndpointStatus: EndpointStatusVerified, DoltSocket: socket, DoltUser: "sock-user"})
 	writeCanonicalMetadata(t, fs, city, "sockdb")
 	target, err := ResolveDoltConnectionTarget(fs, city, city)
 	if err != nil {
@@ -99,7 +99,7 @@ func TestResolveDoltConnectionTargetUnixSocketExternal(t *testing.T) {
 func TestResolveDoltConnectionTargetUnixSocketRejectsTCPConflict(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", EndpointOrigin: EndpointOriginCityCanonical, DoltSocket: filepath.Join(city, "dolt.sock"), DoltPort: "3306"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", EndpointOrigin: EndpointOriginCityCanonical, DoltSocket: filepath.Join(city, "dolt.sock"), DoltPort: "3306"})
 	if _, err := ResolveDoltConnectionTarget(fs, city, city); err == nil || !strings.Contains(err.Error(), "mutually exclusive") {
 		t.Fatalf("error = %v, want socket/TCP conflict", err)
 	}
@@ -109,7 +109,7 @@ func TestResolveDoltConnectionTargetUnixSocketDoesNotOverrideCanonicalTCP(t *tes
 	t.Setenv("BEADS_DOLT_SERVER_SOCKET", "/tmp/ambient.sock")
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", EndpointOrigin: EndpointOriginCityCanonical, DoltHost: "db.example", DoltPort: "3306"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", EndpointOrigin: EndpointOriginCityCanonical, DoltHost: "db.example", DoltPort: "3306"})
 	target, err := ResolveDoltConnectionTarget(fs, city, city)
 	if err != nil {
 		t.Fatalf("ResolveDoltConnectionTarget() error = %v", err)
@@ -123,7 +123,7 @@ func TestResolveDoltConnectionTargetAmbientSocketDoesNotOverrideManaged(t *testi
 	t.Setenv("BEADS_DOLT_SERVER_SOCKET", "/tmp/ambient.sock")
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", EndpointOrigin: EndpointOriginManagedCity, EndpointStatus: EndpointStatusVerified})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", EndpointOrigin: EndpointOriginManagedCity, EndpointStatus: EndpointStatusVerified})
 	port := writeReachableRuntimeState(t, fs, city)
 	target, err := ResolveDoltConnectionTarget(fs, city, city)
 	if err != nil {
@@ -139,7 +139,7 @@ func TestResolveDoltConnectionTargetInheritedUnixSocket(t *testing.T) {
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "rig")
 	socket := filepath.Join(city, "dolt.sock")
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", EndpointOrigin: EndpointOriginCityCanonical, EndpointStatus: EndpointStatusVerified, DoltSocket: socket, DoltUser: "city-user"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", EndpointOrigin: EndpointOriginCityCanonical, EndpointStatus: EndpointStatusVerified, DoltSocket: socket, DoltUser: "city-user"})
 	writeCanonicalConfig(t, fs, rig, ConfigState{IssuePrefix: "rig", EndpointOrigin: EndpointOriginInheritedCity, EndpointStatus: EndpointStatusVerified, DoltSocket: socket, DoltUser: "city-user"})
 	target, err := ResolveDoltConnectionTarget(fs, city, rig)
 	if err != nil {
@@ -155,7 +155,7 @@ func TestResolveDoltConnectionTargetInheritedExternalRig(t *testing.T) {
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -195,7 +195,7 @@ func TestResolveDoltConnectionTargetRejectsInheritedExternalRigEndpointMismatch(
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -222,7 +222,7 @@ func TestResolveDoltConnectionTargetTreatsSymlinkedCityAsCityScope(t *testing.T)
 	city := t.TempDir()
 	cityLink := filepath.Join(t.TempDir(), "city-link")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -249,7 +249,7 @@ func TestResolveAuthoritativeConfigStateDerivesLegacyManagedRigFromCityRuntime(t
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -280,7 +280,7 @@ func TestResolveDoltConnectionTargetRejectsInheritedRigWhenCityConfigIsInvalid(t
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "stale.example.com",
@@ -303,7 +303,7 @@ func TestResolveDoltConnectionTargetLegacyInheritedExternalRig(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", DoltHost: "db.example.com", DoltPort: "4406"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", DoltHost: "db.example.com", DoltPort: "4406"})
 	writeCanonicalConfig(t, fs, rig, ConfigState{IssuePrefix: "fe", DoltHost: "db.example.com", DoltPort: "4406"})
 	writeCanonicalMetadata(t, fs, rig, "fe")
 
@@ -343,7 +343,7 @@ func TestResolveDoltConnectionTargetLegacyExplicitExternalRig(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", DoltHost: "db.example.com", DoltPort: "4406"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", DoltHost: "db.example.com", DoltPort: "4406"})
 	writeCanonicalConfig(t, fs, rig, ConfigState{IssuePrefix: "fe", DoltHost: "other.example.com", DoltPort: "5507"})
 	writeCanonicalMetadata(t, fs, rig, "fe")
 
@@ -390,7 +390,7 @@ func TestResolveDoltConnectionTargetInheritedManagedRig_EnvOverride(t *testing.T
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -438,7 +438,7 @@ func TestResolveDoltConnectionTargetRequiresRuntimeForManagedScopes(t *testing.T
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -455,7 +455,7 @@ func TestResolveDoltConnectionTargetRejectsManagedRuntimeStateWithUnreachablePor
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -477,7 +477,7 @@ func TestResolveDoltConnectionTargetRejectsManagedRuntimeStateWithWrongDataDir(t
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -496,7 +496,7 @@ func TestResolveDoltConnectionTargetRejectsManagedRuntimeStateWithDeadPID(t *tes
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -514,7 +514,7 @@ func TestResolveDoltConnectionTargetManagedCity_EnvOverrideSkipsLocalPID(t *test
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -535,7 +535,7 @@ func TestResolveDoltConnectionTargetManagedCity_LoopbackAliasRequiresLocalPID(t 
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -562,7 +562,7 @@ func TestResolveDoltConnectionTargetRejectsManagedRuntimeStateWithZombiePID(t *t
 		fs := fsys.OSFS{}
 		city := t.TempDir()
 		writeCanonicalConfig(t, fs, city, ConfigState{
-			IssuePrefix:    "gc",
+			IssuePrefix:    "pc",
 			EndpointOrigin: EndpointOriginManagedCity,
 			EndpointStatus: EndpointStatusVerified,
 		})
@@ -593,7 +593,7 @@ func TestResolveDoltConnectionTargetRejectsExplicitCityOrigin(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginExplicit,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -610,7 +610,7 @@ func TestResolveDoltConnectionTargetRejectsManagedCityTrackedEndpoint(t *testing
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "stale-db.example.com",
@@ -630,7 +630,7 @@ func TestResolveDoltConnectionTargetRejectsInheritedRigTrackedEndpointUnderManag
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -653,7 +653,7 @@ func TestResolveDoltConnectionTargetRejectsInheritedRigTrackedEndpointUnderManag
 func TestResolveDoltConnectionTargetLegacyPortOnlyCityUsesLoopback(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", DoltPort: "4406"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", DoltPort: "4406"})
 	writeCanonicalMetadata(t, fs, city, "hq")
 
 	target, err := ResolveDoltConnectionTarget(fs, city, city)
@@ -672,7 +672,7 @@ func TestResolveDoltConnectionTargetRejectsCityCanonicalMissingHost(t *testing.T
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltPort:       "4406",
@@ -706,7 +706,7 @@ func TestResolveDoltConnectionTargetRejectsInheritedExternalRigMissingHost(t *te
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -730,7 +730,7 @@ func TestValidateCanonicalConfigStateRejectsCityCanonicalWithoutHost(t *testing.
 	city := t.TempDir()
 
 	err := ValidateCanonicalConfigState(fs, city, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltPort:       "3307",
@@ -778,7 +778,7 @@ func TestValidateCanonicalConfigStateAllowsLegacyPortOnlyRigConfigUnderManagedCi
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -798,14 +798,14 @@ func TestResolveAuthoritativeConfigStateNormalizesLegacyExternalCity(t *testing.
 	if err := fs.MkdirAll(filepath.Join(city, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := fs.WriteFile(filepath.Join(city, ".beads", "config.yaml"), []byte(`issue_prefix: gc
+	if err := fs.WriteFile(filepath.Join(city, ".beads", "config.yaml"), []byte(`issue_prefix: pc
 dolt.host: db.example.com
 dolt.port: 4406
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	state, ok, err := ResolveAuthoritativeConfigState(fs, city, city, "gc")
+	state, ok, err := ResolveAuthoritativeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveAuthoritativeConfigState() error = %v", err)
 	}
@@ -825,7 +825,7 @@ func TestResolveAuthoritativeConfigStateDerivesInheritedRigFromCityCanonical(t *
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -885,7 +885,7 @@ func TestResolveAuthoritativeConfigStateDerivesLegacyPortOnlyRigUnderManagedCity
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -914,7 +914,7 @@ func TestScopeUsesExplicitEndpointLegacyExplicitRig(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	rig := filepath.Join(city, "frontend")
-	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "gc", DoltHost: "db.example.com", DoltPort: "4406"})
+	writeCanonicalConfig(t, fs, city, ConfigState{IssuePrefix: "pc", DoltHost: "db.example.com", DoltPort: "4406"})
 	writeCanonicalConfig(t, fs, rig, ConfigState{IssuePrefix: "fe", DoltHost: "other.example.com", DoltPort: "5507"})
 
 	explicit, err := ScopeUsesExplicitEndpoint(fs, city, rig)
@@ -931,7 +931,7 @@ func TestAllowsInvalidInheritedCityFallback(t *testing.T) {
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -959,7 +959,7 @@ func TestValidateInheritedCityEndpointMirrorRejectsInvalidInheritedMirror(t *tes
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -985,7 +985,7 @@ func TestResolveScopeConfigStateMissing(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 
-	resolved, err := ResolveScopeConfigState(fs, city, city, "gc")
+	resolved, err := ResolveScopeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveScopeConfigState() error = %v", err)
 	}
@@ -1000,13 +1000,13 @@ func TestResolveScopeConfigStateLegacyMinimal(t *testing.T) {
 	if err := fs.MkdirAll(filepath.Join(city, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := fs.WriteFile(filepath.Join(city, ".beads", "config.yaml"), []byte(`issue_prefix: gc
+	if err := fs.WriteFile(filepath.Join(city, ".beads", "config.yaml"), []byte(`issue_prefix: pc
 dolt.auto-start: false
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	resolved, err := ResolveScopeConfigState(fs, city, city, "gc")
+	resolved, err := ResolveScopeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveScopeConfigState() error = %v", err)
 	}
@@ -1021,14 +1021,14 @@ func TestResolveScopeConfigStateNormalizesLegacyExternalCity(t *testing.T) {
 	if err := fs.MkdirAll(filepath.Join(city, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := fs.WriteFile(filepath.Join(city, ".beads", "config.yaml"), []byte(`issue_prefix: gc
+	if err := fs.WriteFile(filepath.Join(city, ".beads", "config.yaml"), []byte(`issue_prefix: pc
 dolt.host: db.example.com
 dolt.port: 4406
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	resolved, err := ResolveScopeConfigState(fs, city, city, "gc")
+	resolved, err := ResolveScopeConfigState(fs, city, city, "pc")
 	if err != nil {
 		t.Fatalf("ResolveScopeConfigState() error = %v", err)
 	}
@@ -1045,7 +1045,7 @@ func TestResolveScopeConfigStateNormalizesLegacyManagedRigPortResidue(t *testing
 	city := t.TempDir()
 	rig := filepath.Join(t.TempDir(), "frontend")
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -1181,7 +1181,7 @@ func reachableNonLoopbackHost(t *testing.T) string {
 //nolint:unparam // helper keeps FS explicit in tests
 func writeRuntimeState(t *testing.T, fs fsys.FS, city, raw string) {
 	t.Helper()
-	path := filepath.Join(city, ".gc", "runtime", "packs", "dolt")
+	path := filepath.Join(city, ".pc", "runtime", "packs", "dolt")
 	if err := fs.MkdirAll(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1202,7 +1202,7 @@ func TestManagedCityHost_Default(t *testing.T) {
 	}
 }
 
-// TestManagedCityHost_EnvOverride asserts GC_DOLT_HOST overrides the
+// TestManagedCityHost_EnvOverride asserts PC_DOLT_HOST overrides the
 // default loopback — this is how containerised callers (MCP servers, proxies
 // on Docker Desktop) redirect away from the container's own 127.0.0.1.
 func TestManagedCityHost_EnvOverride(t *testing.T) {
@@ -1223,14 +1223,14 @@ func TestManagedCityHost_EnvTrimmed(t *testing.T) {
 }
 
 // TestResolveDoltConnectionTargetManagedCity_EnvOverride asserts that a
-// managed-city resolve honors GC_DOLT_HOST with a value distinguishable from
+// managed-city resolve honors PC_DOLT_HOST with a value distinguishable from
 // the unset default.
 func TestResolveDoltConnectionTargetManagedCity_EnvOverride(t *testing.T) {
 	t.Setenv(ManagedCityHostEnv, "127.0.0.2")
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -1257,7 +1257,7 @@ func TestResolveDoltConnectionTargetManagedCity_EnvOverrideAppliesToReachability
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})

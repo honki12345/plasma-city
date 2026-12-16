@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { CITY_NAME_RE } from 'gas-city-dashboard-shared';
-import type { CityInfo } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { CityInfo } from 'gas-city-dashboard-shared/pc-supervisor';
 import { App } from './App';
 import { setActiveCity } from './api/cityBase';
 import { Button } from './components/Button';
 import { supervisorApi } from './supervisor/client';
 
-// gascity-dashboard-ucc — city bootstrap.
+// plasmacity-dashboard-ucc — city bootstrap.
 //
 // The dashboard addresses one city at a time via the `/city/:cityName/*`
 // URL. This component sits ABOVE the router and resolves which city the
@@ -19,7 +19,7 @@ import { supervisorApi } from './supervisor/client';
 //    (`to="/agents"`) stays city-relative without per-link churn. A
 //    grammar-valid but unregistered/renamed city renders an explicit unknown
 //    -city screen rather than a fully-degraded app
-//    (gascity-dashboard-ux-stale-city-url-no-recovery). A listCities NETWORK
+//    (plasmacity-dashboard-ux-stale-city-url-no-recovery). A listCities NETWORK
 //    error does NOT block mounting — a transient blip must not lock the
 //    operator out of a city that is in fact registered; the city-scoped reads
 //    then surface their own errors.
@@ -72,7 +72,7 @@ export function CityBootstrap() {
   const parsed = useMemo(() => parseCityFromPath(window.location.pathname), []);
   const [state, setState] = useState<BootstrapState>({ phase: 'loading' });
   // Bumped by the Retry button to re-run the cities fetch without a full page
-  // reload (gascity-dashboard-ux-no-cities-dead-end).
+  // reload (plasmacity-dashboard-ux-no-cities-dead-end).
   const [retryNonce, setRetryNonce] = useState(0);
   const retry = useCallback(() => {
     setState({ phase: 'loading' });
@@ -219,18 +219,18 @@ function NoCitiesScreen() {
 }
 
 // Shared actionable empty-state copy: the concrete command that registers a
-// first city plus the getting-started link. `gc init` bootstraps the city
+// first city plus the getting-started link. `pc init` bootstraps the city
 // directory AND registers it with the supervisor (verified against
-// cmd/gc/cmd_init.go and docs/getting-started/quickstart.md).
+// cmd/pc/cmd_init.go and docs/getting-started/quickstart.md).
 function NoCitiesBody() {
   return (
     <div className="space-y-3">
       <p className="text-body text-fg-muted">Create one from a terminal:</p>
       <pre className="text-body bg-surface-tint rounded-sm px-3 py-2 overflow-x-auto">
-        <code>gc init ~/my-city</code>
+        <code>pc init ~/my-city</code>
       </pre>
       <p className="text-body text-fg-muted">
-        <code>gc init</code> bootstraps the city directory, registers it with the supervisor, and
+        <code>pc init</code> bootstraps the city directory, registers it with the supervisor, and
         starts the orchestrator. Then refresh this page. See the{' '}
         <a
           href={GETTING_STARTED_URL}

@@ -11,23 +11,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 func TestSessionScriptStartProjectsManagedPayloadPortToPodAlias(t *testing.T) {
 	result := runSessionScriptStart(t, sessionScriptStartOptions{
 		PayloadEnv: map[string]string{
-			"GC_DOLT_PORT": "31364",
+			"PC_DOLT_PORT": "31364",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
 	}
-	if got := result.manifestEnv["GC_DOLT_HOST"]; got != podManagedDoltHost {
-		t.Fatalf("manifest GC_DOLT_HOST = %q, want %q", got, podManagedDoltHost)
+	if got := result.manifestEnv["PC_DOLT_HOST"]; got != podManagedDoltHost {
+		t.Fatalf("manifest PC_DOLT_HOST = %q, want %q", got, podManagedDoltHost)
 	}
-	if got := result.manifestEnv["GC_DOLT_PORT"]; got != podManagedDoltPort {
-		t.Fatalf("manifest GC_DOLT_PORT = %q, want %q", got, podManagedDoltPort)
+	if got := result.manifestEnv["PC_DOLT_PORT"]; got != podManagedDoltPort {
+		t.Fatalf("manifest PC_DOLT_PORT = %q, want %q", got, podManagedDoltPort)
 	}
 	if got := result.manifestEnv["BEADS_DOLT_SERVER_HOST"]; got != podManagedDoltHost {
 		t.Fatalf("manifest BEADS_DOLT_SERVER_HOST = %q, want %q", got, podManagedDoltHost)
@@ -40,23 +40,23 @@ func TestSessionScriptStartProjectsManagedPayloadPortToPodAlias(t *testing.T) {
 func TestSessionScriptStartPrefersPayloadOverLegacyCompatEnv(t *testing.T) {
 	result := runSessionScriptStart(t, sessionScriptStartOptions{
 		ProcessEnv: map[string]string{
-			"GC_K8S_DOLT_HOST": "legacy-dolt.example.com",
-			"GC_K8S_DOLT_PORT": "3308",
+			"PC_K8S_DOLT_HOST": "legacy-dolt.example.com",
+			"PC_K8S_DOLT_PORT": "3308",
 		},
 		PayloadEnv: map[string]string{
-			"GC_DOLT_HOST": "custom-dolt.example.com",
-			"GC_DOLT_PORT": "4406",
+			"PC_DOLT_HOST": "custom-dolt.example.com",
+			"PC_DOLT_PORT": "4406",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
 	}
-	for _, key := range []string{"GC_DOLT_HOST", "BEADS_DOLT_SERVER_HOST"} {
+	for _, key := range []string{"PC_DOLT_HOST", "BEADS_DOLT_SERVER_HOST"} {
 		if got := result.manifestEnv[key]; got != "custom-dolt.example.com" {
 			t.Fatalf("manifest %s = %q, want custom-dolt.example.com", key, got)
 		}
 	}
-	for _, key := range []string{"GC_DOLT_PORT", "BEADS_DOLT_SERVER_PORT"} {
+	for _, key := range []string{"PC_DOLT_PORT", "BEADS_DOLT_SERVER_PORT"} {
 		if got := result.manifestEnv[key]; got != "4406" {
 			t.Fatalf("manifest %s = %q, want 4406", key, got)
 		}
@@ -66,14 +66,14 @@ func TestSessionScriptStartPrefersPayloadOverLegacyCompatEnv(t *testing.T) {
 func TestSessionScriptStartOmitsDoltEnvWhenPayloadTargetMissingDespiteCompatEnv(t *testing.T) {
 	result := runSessionScriptStart(t, sessionScriptStartOptions{
 		ProcessEnv: map[string]string{
-			"GC_K8S_DOLT_HOST": "legacy-dolt.example.com",
-			"GC_K8S_DOLT_PORT": "3308",
+			"PC_K8S_DOLT_HOST": "legacy-dolt.example.com",
+			"PC_K8S_DOLT_PORT": "3308",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
 	}
-	for _, key := range []string{"GC_DOLT_HOST", "GC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT"} {
+	for _, key := range []string{"PC_DOLT_HOST", "PC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT"} {
 		if _, ok := result.manifestEnv[key]; ok {
 			t.Fatalf("manifest unexpectedly projected %s from compat env: %#v", key, result.manifestEnv)
 		}
@@ -83,14 +83,14 @@ func TestSessionScriptStartOmitsDoltEnvWhenPayloadTargetMissingDespiteCompatEnv(
 func TestSessionScriptStartOmitsDoltEnvWhenOnlyAmbientCanonicalEnvExists(t *testing.T) {
 	result := runSessionScriptStart(t, sessionScriptStartOptions{
 		ProcessEnv: map[string]string{
-			"GC_DOLT_HOST": "ambient-dolt.example.com",
-			"GC_DOLT_PORT": "9911",
+			"PC_DOLT_HOST": "ambient-dolt.example.com",
+			"PC_DOLT_PORT": "9911",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
 	}
-	for _, key := range []string{"GC_DOLT_HOST", "GC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT"} {
+	for _, key := range []string{"PC_DOLT_HOST", "PC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT"} {
 		if _, ok := result.manifestEnv[key]; ok {
 			t.Fatalf("manifest unexpectedly projected %s from ambient canonical env: %#v", key, result.manifestEnv)
 		}
@@ -107,19 +107,19 @@ func TestSessionScriptStartRigManifestUsesPodPaths(t *testing.T) {
 
 	result := runSessionScriptStart(t, sessionScriptStartOptions{
 		PayloadEnv: map[string]string{
-			"GC_CITY": cityDir,
-			"GC_DIR":  rigDir,
+			"PC_CITY": cityDir,
+			"PC_DIR":  rigDir,
 		},
 		WorkDir: rigDir,
 	})
 	if result.err != nil {
-		t.Fatalf("gc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-session-k8s start error = %v\noutput:\n%s", result.err, result.output)
 	}
-	if got := result.manifestEnv["GC_CITY"]; got != "/workspace" {
-		t.Fatalf("manifest GC_CITY = %q, want /workspace", got)
+	if got := result.manifestEnv["PC_CITY"]; got != "/workspace" {
+		t.Fatalf("manifest PC_CITY = %q, want /workspace", got)
 	}
-	if got := result.manifestEnv["GC_DIR"]; got != "/workspace/frontend" {
-		t.Fatalf("manifest GC_DIR = %q, want /workspace/frontend", got)
+	if got := result.manifestEnv["PC_DIR"]; got != "/workspace/frontend" {
+		t.Fatalf("manifest PC_DIR = %q, want /workspace/frontend", got)
 	}
 	// The manifest's workingDir is the workspace root, which always exists: the
 	// kubelet chdirs there before the entrypoint runs, so naming a directory
@@ -231,7 +231,7 @@ exit 1
 
 	cmd := exec.Command(sessionScriptPath(t), "start", "mayor")
 	cmd.Stdin = bytes.NewReader(configJSON)
-	cmd.Env = append(os.Environ(), "PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"), "GC_K8S_IMAGE=gc-agent:latest")
+	cmd.Env = append(os.Environ(), "PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"), "PC_K8S_IMAGE=pc-agent:latest")
 	for key, value := range opts.ProcessEnv {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
@@ -295,11 +295,11 @@ exit 1
 func sessionScriptPath(t *testing.T) string {
 	t.Helper()
 	if root := bazeltest.OverrideRoot(); root != "" {
-		return filepath.Join(root, "contrib", "session-scripts", "gc-session-k8s")
+		return filepath.Join(root, "contrib", "session-scripts", "pc-session-k8s")
 	}
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("runtime.Caller failed")
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "contrib", "session-scripts", "gc-session-k8s"))
+	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "contrib", "session-scripts", "pc-session-k8s"))
 }

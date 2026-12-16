@@ -11,7 +11,7 @@ go_library(
         "native_step_topology.go",
         "workflow_bead.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/molecule",
+    importpath = "github.com/honki12345/plasma-city/internal/molecule",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beadmeta",

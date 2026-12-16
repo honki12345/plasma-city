@@ -7,19 +7,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 func staleDBFilteredEnv(keys ...string) []string {
 	keys = append(keys,
-		"GC_BEAD_ID",
-		"GC_TRIGGER_BEAD_ID",
-		"GC_ESCALATE_SCRIPT",
-		"GC_ESCALATE_SEARCH_PACKS",
-		"GC_ESCALATION_RECIPIENT",
-		"GC_SYSTEM_PACKS_DIR",
-		"GC_MAINTENANCE_DONE_TARGET",
+		"PC_BEAD_ID",
+		"PC_TRIGGER_BEAD_ID",
+		"PC_ESCALATE_SCRIPT",
+		"PC_ESCALATE_SEARCH_PACKS",
+		"PC_ESCALATION_RECIPIENT",
+		"PC_SYSTEM_PACKS_DIR",
+		"PC_MAINTENANCE_DONE_TARGET",
 		// The close actor chain leads with BEADS_ACTOR; never let the host
 		// session's own actor leak into a rendered-script run.
 		"BEADS_ACTOR",
@@ -41,22 +41,22 @@ func TestStaleDBFormulaRuntimeContract(t *testing.T) {
 	desc := f.Steps[0].Description
 	for _, want := range []string{
 		`set -euo pipefail`,
-		`WORK_BEAD="${GC_BEAD_ID:-${GC_TRIGGER_BEAD_ID:-$(gc hook current --id-only)}}"`,
+		`WORK_BEAD="${PC_BEAD_ID:-${PC_TRIGGER_BEAD_ID:-$(pc hook current --id-only)}}"`,
 		`TMP_DIR=$(mktemp -d`,
 		`trap cleanup EXIT`,
 		`drain_ack_once()`,
-		`gc dolt-cleanup --json --probe > "$SCAN_FILE"`,
-		`gc dolt-cleanup --json --probe --force --max-orphan-dbs "{{max_orphans_for_sql}}" > "$APPLY_FILE"`,
+		`pc dolt-cleanup --json --probe > "$SCAN_FILE"`,
+		`pc dolt-cleanup --json --probe --force --max-orphan-dbs "{{max_orphans_for_sql}}" > "$APPLY_FILE"`,
 		`jq -r '.dropped.count // 0'`,
 		`jq -r '[.dropped.skipped[]? | select(.reason == "invalid-identifier")] | length'`,
 		`jq -r '[.force_blockers[]?] | length'`,
 		`jq -r '.reaped.targets | length'`,
-		`gc event emit mol-dog-stale-db.scan`,
-		`gc event emit mol-dog-stale-db.drop`,
-		`gc event emit mol-dog-stale-db.purge`,
-		`gc event emit mol-dog-stale-db.reap`,
-		`gc event emit mol-dog-stale-db.done`,
-		`gc event emit mol-dog-stale-db.escalate`,
+		`pc event emit mol-dog-stale-db.scan`,
+		`pc event emit mol-dog-stale-db.drop`,
+		`pc event emit mol-dog-stale-db.purge`,
+		`pc event emit mol-dog-stale-db.reap`,
+		`pc event emit mol-dog-stale-db.done`,
+		`pc event emit mol-dog-stale-db.escalate`,
 		`if [ "$APPLIED" -eq 1 ] && [ "$MISSED_PURGE_BYTES" -gt 0 ]; then`,
 		`leaving work bead open`,
 		`maintenance_notice "MAINTENANCE_WARN: $ORPHAN_TOTAL Dolt orphan(s) seen this scan`,
@@ -69,10 +69,10 @@ func TestStaleDBFormulaRuntimeContract(t *testing.T) {
 	}
 	for _, bad := range []string{
 		`/tmp/dolt-cleanup`,
-		`gc nudge deacon`,
-		`gc session nudge deacon`,
-		`GC_BEAD_ID:-<work-bead>`,
-		`GC_BEAD_ID:?`,
+		`pc nudge deacon`,
+		`pc session nudge deacon`,
+		`PC_BEAD_ID:-<work-bead>`,
+		`PC_BEAD_ID:?`,
 		`Dolt orphan(s) detected`,
 	} {
 		if strings.Contains(desc, bad) {
@@ -89,7 +89,7 @@ func TestStaleDBFormulaRenderedShellIsStrictAndValid(t *testing.T) {
 	script := renderStaleDBFormulaShell(t)
 	for _, want := range []string{
 		`set -euo pipefail`,
-		`WORK_BEAD="${GC_BEAD_ID:-${GC_TRIGGER_BEAD_ID:-$(gc hook current --id-only)}}"`,
+		`WORK_BEAD="${PC_BEAD_ID:-${PC_TRIGGER_BEAD_ID:-$(pc hook current --id-only)}}"`,
 	} {
 		if !strings.Contains(script, want) {
 			t.Fatalf("rendered script missing %q", want)
@@ -121,22 +121,22 @@ func TestStaleDBFormulaApplyErrorsLeaveWorkOpen(t *testing.T) {
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`)
-	writeTestFile(t, applyPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[{"name":"dolt_tmp","error":"drop failed"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1}}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`)
+	writeTestFile(t, applyPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[{"name":"dolt_tmp","error":"drop failed"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1}}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
     case " $* " in
-      *" --force "*) cat "$GC_TEST_APPLY_JSON" ;;
-      *) cat "$GC_TEST_SCAN_JSON" ;;
+      *" --force "*) cat "$PC_TEST_APPLY_JSON" ;;
+      *) cat "$PC_TEST_SCAN_JSON" ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -145,7 +145,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -156,13 +156,13 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_APPLY_JSON"),
-		"GC_BEAD_ID=bead-1",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_APPLY_JSON"),
+		"PC_BEAD_ID=bead-1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_APPLY_JSON="+applyPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -176,18 +176,18 @@ esac
 	for _, want := range []string{
 		"bd update bead-1 --append-notes",
 		"## apply (--force, refused)",
-		"gc event emit mol-dog-stale-db.escalate",
-		"gc runtime drain-ack",
+		"pc event emit mol-dog-stale-db.escalate",
+		"pc runtime drain-ack",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("command log missing %q\nlog:\n%s\noutput:\n%s", want, log, out)
 		}
 	}
 	for _, forbidden := range []string{
-		"gc event emit mol-dog-stale-db.drop",
-		"gc event emit mol-dog-stale-db.purge",
-		"gc event emit mol-dog-stale-db.reap",
-		"gc event emit mol-dog-stale-db.done",
+		"pc event emit mol-dog-stale-db.drop",
+		"pc event emit mol-dog-stale-db.purge",
+		"pc event emit mol-dog-stale-db.reap",
+		"pc event emit mol-dog-stale-db.done",
 	} {
 		if strings.Contains(log, forbidden) {
 			t.Fatalf("rendered script logged forbidden success path %q despite apply errors\nlog:\n%s\noutput:\n%s", forbidden, log, out)
@@ -216,25 +216,25 @@ func TestStaleDBFormulaApplyCommandFailureAppendsApplyJSON(t *testing.T) {
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`)
-	writeTestFile(t, applyPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[{"name":"dolt_tmp","error":"drop failed"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1},"errors":[{"stage":"drop","error":"drop failed"}]}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`)
+	writeTestFile(t, applyPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[{"name":"dolt_tmp","error":"drop failed"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1},"errors":[{"stage":"drop","error":"drop failed"}]}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
     case " $* " in
       *" --force "*)
-        cat "$GC_TEST_APPLY_JSON"
+        cat "$PC_TEST_APPLY_JSON"
         exit 42
         ;;
-      *) cat "$GC_TEST_SCAN_JSON" ;;
+      *) cat "$PC_TEST_SCAN_JSON" ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -243,7 +243,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -254,13 +254,13 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_APPLY_JSON"),
-		"GC_BEAD_ID=bead-1",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_APPLY_JSON"),
+		"PC_BEAD_ID=bead-1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_APPLY_JSON="+applyPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -296,19 +296,19 @@ func TestStaleDBFormulaDryRunFailureAppendsScanJSON(t *testing.T) {
 
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1}}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1}}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
-    cat "$GC_TEST_SCAN_JSON"
+    cat "$PC_TEST_SCAN_JSON"
     exit 42
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -317,7 +317,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -328,12 +328,12 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON"),
-		"GC_BEAD_ID=bead-1",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON"),
+		"PC_BEAD_ID=bead-1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -370,23 +370,23 @@ func TestStaleDBFormulaCleanApplyClosesWorkAndUsesDBThreshold(t *testing.T) {
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":0,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
-	writeTestFile(t, applyPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":2,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":0,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
+	writeTestFile(t, applyPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":2,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     case " $* " in
-      *" --force "*) cat "$GC_TEST_APPLY_JSON" ;;
-      *) cat "$GC_TEST_SCAN_JSON" ;;
+      *" --force "*) cat "$PC_TEST_APPLY_JSON" ;;
+      *) cat "$PC_TEST_SCAN_JSON" ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -395,7 +395,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -406,14 +406,14 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_APPLY_JSON"),
-		"GC_BEAD_ID=bead-1",
-		"GC_ALIAS=dog-alpha",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_APPLY_JSON"),
+		"PC_BEAD_ID=bead-1",
+		"PC_ALIAS=dog-alpha",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_APPLY_JSON="+applyPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -425,8 +425,8 @@ esac
 		t.Fatalf("rendered script failed: %v\nlog:\n%s\noutput:\n%s", err, log, out)
 	}
 	for _, want := range []string{
-		"gc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
-		"gc event emit mol-dog-stale-db.done --message 1200 bytes freed; 0 errors",
+		"pc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
+		"pc event emit mol-dog-stale-db.done --message 1200 bytes freed; 0 errors",
 		"bd close bead-1 --actor dog-alpha",
 	} {
 		if !strings.Contains(log, want) {
@@ -440,11 +440,11 @@ esac
 
 // TestStaleDBFormulaCloseUsesClaimIdentityForUnaliasedPool pins the close
 // actor chain for an unaliased pool dog, the shape every bd-pack dog has. Such
-// a session claims its wisp under its session bead ID (gc hook --claim records
-// alias > GC_SESSION_ID) and exports that same ID as BEADS_ACTOR, while
-// GC_SESSION_NAME stays the runtime name (<template>-<beadID>). bd fences the
+// a session claims its wisp under its session bead ID (pc hook --claim records
+// alias > PC_SESSION_ID) and exports that same ID as BEADS_ACTOR, while
+// PC_SESSION_NAME stays the runtime name (<template>-<beadID>). bd fences the
 // close on actor == assignee byte for byte, so closing as the session name is
-// rejected and the successful run is left open (the #5716 shape). GC_ALIAS is
+// rejected and the successful run is left open (the #5716 shape). PC_ALIAS is
 // exported as an empty string rather than left unset, so every tier must use
 // `:-` (empty-or-unset) and not `-`.
 func TestStaleDBFormulaCloseUsesClaimIdentityForUnaliasedPool(t *testing.T) {
@@ -455,17 +455,17 @@ func TestStaleDBFormulaCloseUsesClaimIdentityForUnaliasedPool(t *testing.T) {
 	}{
 		{
 			name: "beads actor",
-			env:  []string{"GC_ALIAS=", "BEADS_ACTOR=gc-dog7", "GC_SESSION_ID=gc-dog7", "GC_SESSION_NAME=dolt__dog-gc-dog7"},
-			want: "bd close bead-1 --actor gc-dog7",
+			env:  []string{"PC_ALIAS=", "BEADS_ACTOR=pc-dog7", "PC_SESSION_ID=pc-dog7", "PC_SESSION_NAME=dolt__dog-gc-dog7"},
+			want: "bd close bead-1 --actor pc-dog7",
 		},
 		{
 			name: "session id when beads actor absent",
-			env:  []string{"GC_ALIAS=", "GC_SESSION_ID=gc-dog7", "GC_SESSION_NAME=dolt__dog-gc-dog7"},
-			want: "bd close bead-1 --actor gc-dog7",
+			env:  []string{"PC_ALIAS=", "PC_SESSION_ID=pc-dog7", "PC_SESSION_NAME=dolt__dog-gc-dog7"},
+			want: "bd close bead-1 --actor pc-dog7",
 		},
 		{
 			name: "session name last",
-			env:  []string{"GC_ALIAS=", "BEADS_ACTOR=", "GC_SESSION_NAME=dog-session-7"},
+			env:  []string{"PC_ALIAS=", "BEADS_ACTOR=", "PC_SESSION_NAME=dog-session-7"},
 			want: "bd close bead-1 --actor dog-session-7",
 		},
 	} {
@@ -494,23 +494,23 @@ func runStaleDBFormulaCloseActorCase(t *testing.T, identityEnv []string, wantClo
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":0,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
-	writeTestFile(t, applyPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":2,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":0,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
+	writeTestFile(t, applyPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":1000},"reaped":{"count":2,"targets":[{"pid":1},{"pid":2}]},"summary":{"bytes_freed_disk":1000,"bytes_freed_rss":200,"errors_total":0}}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     case " $* " in
-      *" --force "*) cat "$GC_TEST_APPLY_JSON" ;;
-      *) cat "$GC_TEST_SCAN_JSON" ;;
+      *" --force "*) cat "$PC_TEST_APPLY_JSON" ;;
+      *) cat "$PC_TEST_SCAN_JSON" ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -519,7 +519,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -530,13 +530,13 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_APPLY_JSON"),
-		"GC_BEAD_ID=bead-1",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_APPLY_JSON"),
+		"PC_BEAD_ID=bead-1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_APPLY_JSON="+applyPath,
 	)
 	cmd.Env = append(cmd.Env, identityEnv...)
 	out, err := cmd.CombinedOutput()
@@ -549,8 +549,8 @@ esac
 		t.Fatalf("rendered script failed: %v\nlog:\n%s\noutput:\n%s", err, log, out)
 	}
 	for _, want := range []string{
-		"gc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
-		"gc event emit mol-dog-stale-db.done --message 1200 bytes freed; 0 errors",
+		"pc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
+		"pc event emit mol-dog-stale-db.done --message 1200 bytes freed; 0 errors",
 		wantClose,
 	} {
 		if !strings.Contains(log, want) {
@@ -563,10 +563,10 @@ esac
 }
 
 // TestStaleDBFormulaResolvesWorkBeadViaHookCurrentChain proves the formula
-// runs in a real pool shell, where neither GC_BEAD_ID nor GC_TRIGGER_BEAD_ID
+// runs in a real pool shell, where neither PC_BEAD_ID nor PC_TRIGGER_BEAD_ID
 // is guaranteed: the bead-id chain must fall through to
-// `gc hook current --id-only`, the back-channel stamped by `gc hook --claim`.
-// Before this chain the formula required GC_BEAD_ID — an env var no session
+// `pc hook current --id-only`, the back-channel stamped by `pc hook --claim`.
+// Before this chain the formula required PC_BEAD_ID — an env var no session
 // shell has ever received — so even a correctly claiming dog aborted at the
 // WORK_BEAD guard (ga-2q2r0).
 func TestStaleDBFormulaResolvesWorkBeadViaHookCurrentChain(t *testing.T) {
@@ -587,27 +587,27 @@ func TestStaleDBFormulaResolvesWorkBeadViaHookCurrentChain(t *testing.T) {
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":100},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":100,"bytes_freed_rss":0,"errors_total":0}}`)
-	writeTestFile(t, applyPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":100},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":100,"bytes_freed_rss":0,"errors_total":0}}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":100},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":100,"bytes_freed_rss":0,"errors_total":0}}`)
+	writeTestFile(t, applyPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":100},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":100,"bytes_freed_rss":0,"errors_total":0}}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "hook current")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     echo "bead-hook-1"
     ;;
   "dolt-cleanup "*)
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     case " $* " in
-      *" --force "*) cat "$GC_TEST_APPLY_JSON" ;;
-      *) cat "$GC_TEST_SCAN_JSON" ;;
+      *" --force "*) cat "$PC_TEST_APPLY_JSON" ;;
+      *) cat "$PC_TEST_SCAN_JSON" ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -616,7 +616,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -627,12 +627,12 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_APPLY_JSON"),
+	cmd.Env = append(staleDBFilteredEnv("PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_APPLY_JSON"),
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_APPLY_JSON="+applyPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -644,9 +644,9 @@ esac
 		t.Fatalf("rendered script failed: %v\nlog:\n%s\noutput:\n%s", err, log, out)
 	}
 	for _, want := range []string{
-		"gc hook current --id-only",
+		"pc hook current --id-only",
 		"bd close bead-hook-1",
-		"gc runtime drain-ack",
+		"pc runtime drain-ack",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("command log missing %q\nlog:\n%s\noutput:\n%s", want, log, out)
@@ -672,12 +672,12 @@ func TestStaleDBFormulaFailsLoudlyWhenNoWorkBeadIDResolvable(t *testing.T) {
 
 	logPath := filepath.Join(dir, "commands.log")
 	writeTestFile(t, logPath, "")
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
-echo "gc $*" >> "$GC_TEST_LOG"
+echo "pc $*" >> "$PC_TEST_LOG"
 case "${1:-} ${2:-}" in
   "hook current")
-    echo "gc hook current: session has no current claim" >&2
+    echo "pc hook current: session has no current claim" >&2
     exit 1
     ;;
 esac
@@ -685,10 +685,10 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("PATH", "TMPDIR", "GC_TEST_LOG"),
+	cmd.Env = append(staleDBFilteredEnv("PATH", "TMPDIR", "PC_TEST_LOG"),
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
+		"PC_TEST_LOG="+logPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -722,23 +722,23 @@ func TestStaleDBFormulaPurgeOnlyScanApplies(t *testing.T) {
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`)
-	writeTestFile(t, applyPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`)
+	writeTestFile(t, applyPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     case " $* " in
-      *" --force "*) cat "$GC_TEST_APPLY_JSON" ;;
-      *) cat "$GC_TEST_SCAN_JSON" ;;
+      *" --force "*) cat "$PC_TEST_APPLY_JSON" ;;
+      *) cat "$PC_TEST_SCAN_JSON" ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -747,7 +747,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -758,13 +758,13 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_APPLY_JSON"),
-		"GC_BEAD_ID=bead-1",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_APPLY_JSON"),
+		"PC_BEAD_ID=bead-1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_APPLY_JSON="+applyPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -776,8 +776,8 @@ esac
 		t.Fatalf("rendered script failed: %v\nlog:\n%s\noutput:\n%s", err, log, out)
 	}
 	for _, want := range []string{
-		"gc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
-		"gc event emit mol-dog-stale-db.done --message 4096 bytes freed; 0 errors",
+		"pc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
+		"pc event emit mol-dog-stale-db.done --message 4096 bytes freed; 0 errors",
 		"bd close bead-1",
 	} {
 		if !strings.Contains(log, want) {
@@ -807,26 +807,26 @@ func TestStaleDBFormulaPurgeOnlyApplySQLFailureLeavesWorkOpen(t *testing.T) {
 	logPath := filepath.Join(dir, "commands.log")
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
-	writeTestFile(t, scanPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`)
-	writeTestFile(t, applyPath, `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"ok":false,"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":2},"errors":[{"stage":"drop","error":"open dolt connection: refused"},{"stage":"purge","error":"open dolt connection: refused"}]}`)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, scanPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`)
+	writeTestFile(t, applyPath, `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"ok":false,"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":2},"errors":[{"stage":"drop","error":"open dolt connection: refused"},{"stage":"purge","error":"open dolt connection: refused"}]}`)
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     case " $* " in
       *" --force "*)
-        cat "$GC_TEST_APPLY_JSON"
+        cat "$PC_TEST_APPLY_JSON"
         exit 42
         ;;
-      *) cat "$GC_TEST_SCAN_JSON" ;;
+      *) cat "$PC_TEST_SCAN_JSON" ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -835,7 +835,7 @@ esac
 set -euo pipefail
 case "${1:-}" in
   update|close)
-    echo "bd $*" >> "$GC_TEST_LOG"
+    echo "bd $*" >> "$PC_TEST_LOG"
     ;;
   *)
     echo "unexpected bd command: $*" >&2
@@ -846,13 +846,13 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_APPLY_JSON"),
-		"GC_BEAD_ID=bead-1",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_APPLY_JSON"),
+		"PC_BEAD_ID=bead-1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_APPLY_JSON="+applyPath,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)
@@ -864,7 +864,7 @@ esac
 		t.Fatalf("rendered script exited successfully; want SQL-backed apply failure to keep work open\nlog:\n%s\noutput:\n%s", log, out)
 	}
 	for _, want := range []string{
-		"gc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
+		"pc dolt-cleanup --json --probe --force --max-orphan-dbs 20",
 		"bd update bead-1 --append-notes",
 		"## apply (--force, failed)",
 		`"stage":"purge"`,
@@ -887,16 +887,16 @@ func TestStaleDBFormulaExitZeroMaxOrphanRefusalLeavesWorkOpenWithoutSuccessEvent
 	}
 
 	log, out, err := runStaleDBFormulaFailureCase(t, staleDBFailureCase{
-		scanJSON:  `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`,
-		applyJSON: `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":21,"failed":[]},"purge":{"ok":false,"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1},"errors":[{"stage":"drop","kind":"max-orphan-refusal","error":"stale database threshold tripped"}]}`,
+		scanJSON:  `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":20,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`,
+		applyJSON: `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":21,"failed":[]},"purge":{"ok":false,"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1},"errors":[{"stage":"drop","kind":"max-orphan-refusal","error":"stale database threshold tripped"}]}`,
 	})
 	if err == nil {
 		t.Fatalf("rendered script exited successfully; want exit-zero max-orphan refusal to keep work open\nlog:\n%s\noutput:\n%s", log, out)
 	}
 	for _, forbidden := range []string{
-		"gc event emit mol-dog-stale-db.drop",
-		"gc event emit mol-dog-stale-db.purge",
-		"gc event emit mol-dog-stale-db.reap",
+		"pc event emit mol-dog-stale-db.drop",
+		"pc event emit mol-dog-stale-db.purge",
+		"pc event emit mol-dog-stale-db.reap",
 		"bd close bead-1",
 	} {
 		if strings.Contains(log, forbidden) {
@@ -907,8 +907,8 @@ func TestStaleDBFormulaExitZeroMaxOrphanRefusalLeavesWorkOpenWithoutSuccessEvent
 		"bd update bead-1 --append-notes",
 		"## apply (--force, refused)",
 		"apply refused by max-orphan safety guard",
-		"gc event emit mol-dog-stale-db.escalate",
-		"gc runtime drain-ack",
+		"pc event emit mol-dog-stale-db.escalate",
+		"pc runtime drain-ack",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("exit-zero max-orphan refusal log missing %q\nlog:\n%s\noutput:\n%s", want, log, out)
@@ -925,7 +925,7 @@ func TestStaleDBFormulaDryRunForceBlockersLeaveWorkOpenBeforeApply(t *testing.T)
 	}
 
 	log, out, err := runStaleDBFormulaFailureCase(t, staleDBFailureCase{
-		scanJSON: `{"schema":"gc.dolt.cleanup.v1","force_blockers":[{"kind":"rig-protection","name":"missing","error":"missing metadata"}],"dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`,
+		scanJSON: `{"schema":"pc.dolt.cleanup.v1","force_blockers":[{"kind":"rig-protection","name":"missing","error":"missing metadata"}],"dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`,
 		wantNote: "## scan (dry-run)",
 		wantLog:  "force blocker",
 	})
@@ -933,20 +933,20 @@ func TestStaleDBFormulaDryRunForceBlockersLeaveWorkOpenBeforeApply(t *testing.T)
 		t.Fatalf("rendered script exited successfully; want dry-run force blockers to keep work open\nlog:\n%s\noutput:\n%s", log, out)
 	}
 	for _, want := range []string{
-		"gc event emit mol-dog-stale-db.escalate",
-		"gc mail send human -s",
-		"gc runtime drain-ack",
+		"pc event emit mol-dog-stale-db.escalate",
+		"pc mail send human -s",
+		"pc runtime drain-ack",
 	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("force-blocker path missing %q\nlog:\n%s\noutput:\n%s", want, log, out)
 		}
 	}
 	for _, forbidden := range []string{
-		"gc dolt-cleanup --json --probe --force",
-		"gc event emit mol-dog-stale-db.drop",
-		"gc event emit mol-dog-stale-db.purge",
-		"gc event emit mol-dog-stale-db.reap",
-		"gc event emit mol-dog-stale-db.done",
+		"pc dolt-cleanup --json --probe --force",
+		"pc event emit mol-dog-stale-db.drop",
+		"pc event emit mol-dog-stale-db.purge",
+		"pc event emit mol-dog-stale-db.reap",
+		"pc event emit mol-dog-stale-db.done",
 		"bd close bead-1",
 	} {
 		if strings.Contains(log, forbidden) {
@@ -975,7 +975,7 @@ func TestStaleDBFormulaFailurePathsDrainAck(t *testing.T) {
 		t.Skipf("jq not found: %v", err)
 	}
 
-	applyScanJSON := `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`
+	applyScanJSON := `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`
 	for _, tc := range []struct {
 		name string
 		spec staleDBFailureCase
@@ -983,7 +983,7 @@ func TestStaleDBFormulaFailurePathsDrainAck(t *testing.T) {
 		{
 			name: "dry run command failure",
 			spec: staleDBFailureCase{
-				scanJSON: `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1}}`,
+				scanJSON: `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1}}`,
 				scanExit: "42",
 				wantNote: "## scan (dry-run failed)",
 			},
@@ -999,10 +999,10 @@ func TestStaleDBFormulaFailurePathsDrainAck(t *testing.T) {
 			name: "apply command failure",
 			spec: staleDBFailureCase{
 				scanJSON:  applyScanJSON,
-				applyJSON: `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[{"name":"dolt_tmp","error":"drop failed"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1},"errors":[{"stage":"drop","error":"drop failed"}]}`,
+				applyJSON: `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[{"name":"dolt_tmp","error":"drop failed"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":1},"errors":[{"stage":"drop","error":"drop failed"}]}`,
 				applyExit: "42",
 				wantNote:  "## apply (--force, failed)",
-				wantLog:   "gc dolt cleanup --server-down-ok",
+				wantLog:   "pc dolt cleanup --server-down-ok",
 				forbidLog: "agent with --server-down-ok",
 			},
 		},
@@ -1017,8 +1017,8 @@ func TestStaleDBFormulaFailurePathsDrainAck(t *testing.T) {
 		{
 			name: "apply misses dry-run reclaimable bytes",
 			spec: staleDBFailureCase{
-				scanJSON:     `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`,
-				applyJSON:    `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"ok":true,"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`,
+				scanJSON:     `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"bytes_reclaimed":4096},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":4096,"bytes_freed_rss":0,"errors_total":0}}`,
+				applyJSON:    `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":1,"failed":[]},"purge":{"ok":true,"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`,
 				wantNote:     "## apply (--force)",
 				wantLog:      "apply missed 4096 reclaimable bytes",
 				forbidLog:    "apply reported",
@@ -1028,7 +1028,7 @@ func TestStaleDBFormulaFailurePathsDrainAck(t *testing.T) {
 		{
 			name: "invalid identifier skipped in scan",
 			spec: staleDBFailureCase{
-				scanJSON: `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[],"skipped":[{"name":"testdb_bad;drop","reason":"invalid-identifier"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`,
+				scanJSON: `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[],"skipped":[{"name":"testdb_bad;drop","reason":"invalid-identifier"}]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`,
 				wantNote: "## scan (dry-run)",
 				wantLog:  "invalid stale database identifier",
 			},
@@ -1039,7 +1039,7 @@ func TestStaleDBFormulaFailurePathsDrainAck(t *testing.T) {
 			if err == nil {
 				t.Fatalf("rendered script exited successfully; want failure path to keep work open\nlog:\n%s\noutput:\n%s", log, out)
 			}
-			if !strings.Contains(log, "gc runtime drain-ack") {
+			if !strings.Contains(log, "pc runtime drain-ack") {
 				t.Fatalf("failure path did not drain-ack before exit\nlog:\n%s\noutput:\n%s", log, out)
 			}
 			if tc.spec.wantNote != "" && !strings.Contains(log, tc.spec.wantNote) {
@@ -1069,7 +1069,7 @@ func TestStaleDBFormulaSuccessPathFailuresDrainAck(t *testing.T) {
 		t.Skipf("jq not found: %v", err)
 	}
 
-	cleanScan := `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[],"skipped":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`
+	cleanScan := `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[],"skipped":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`
 	for _, tc := range []struct {
 		name        string
 		fail        string
@@ -1077,7 +1077,7 @@ func TestStaleDBFormulaSuccessPathFailuresDrainAck(t *testing.T) {
 	}{
 		{
 			name: "scan event failure",
-			fail: "gc event emit mol-dog-stale-db.scan",
+			fail: "pc event emit mol-dog-stale-db.scan",
 		},
 		{
 			name: "scan note failure",
@@ -1100,7 +1100,7 @@ func TestStaleDBFormulaSuccessPathFailuresDrainAck(t *testing.T) {
 			if !tc.wantFailure && err != nil {
 				t.Fatalf("rendered script failed; want %q to be non-fatal\nlog:\n%s\noutput:\n%s", tc.fail, log, out)
 			}
-			if !strings.Contains(log, "gc runtime drain-ack") {
+			if !strings.Contains(log, "pc runtime drain-ack") {
 				t.Fatalf("%q path did not drain-ack\nlog:\n%s\noutput:\n%s", tc.fail, log, out)
 			}
 			if !strings.Contains(log, tc.fail) {
@@ -1126,39 +1126,39 @@ func runStaleDBFormulaFailureCase(t *testing.T, tc staleDBFailureCase) (string, 
 	scanPath := filepath.Join(dir, "scan.json")
 	applyPath := filepath.Join(dir, "apply.json")
 	if tc.applyJSON == "" {
-		tc.applyJSON = `{"schema":"gc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`
+		tc.applyJSON = `{"schema":"pc.dolt.cleanup.v1","dropped":{"count":0,"failed":[]},"purge":{"bytes_reclaimed":0},"reaped":{"count":0,"targets":[]},"summary":{"bytes_freed_disk":0,"bytes_freed_rss":0,"errors_total":0}}`
 	}
 	writeTestFile(t, scanPath, tc.scanJSON)
 	writeTestFile(t, applyPath, tc.applyJSON)
-	writeTestFile(t, filepath.Join(binDir, "gc"), `#!/usr/bin/env bash
+	writeTestFile(t, filepath.Join(binDir, "pc"), `#!/usr/bin/env bash
 set -euo pipefail
 maybe_fail() {
   local rendered="$1"
-  if [ -n "${GC_TEST_FAIL_CONTAINS:-}" ] && [[ "$rendered" == *"$GC_TEST_FAIL_CONTAINS"* ]]; then
+  if [ -n "${PC_TEST_FAIL_CONTAINS:-}" ] && [[ "$rendered" == *"$PC_TEST_FAIL_CONTAINS"* ]]; then
     exit 70
   fi
 }
 case "${1:-} ${2:-}" in
   "dolt-cleanup "*)
-    echo "gc $*" >> "$GC_TEST_LOG"
+    echo "pc $*" >> "$PC_TEST_LOG"
     case " $* " in
       *" --force "*)
-        cat "$GC_TEST_APPLY_JSON"
-        if [ -n "${GC_TEST_APPLY_EXIT:-}" ]; then exit "$GC_TEST_APPLY_EXIT"; fi
+        cat "$PC_TEST_APPLY_JSON"
+        if [ -n "${PC_TEST_APPLY_EXIT:-}" ]; then exit "$PC_TEST_APPLY_EXIT"; fi
         ;;
       *)
-        cat "$GC_TEST_SCAN_JSON"
-        if [ -n "${GC_TEST_SCAN_EXIT:-}" ]; then exit "$GC_TEST_SCAN_EXIT"; fi
+        cat "$PC_TEST_SCAN_JSON"
+        if [ -n "${PC_TEST_SCAN_EXIT:-}" ]; then exit "$PC_TEST_SCAN_EXIT"; fi
         ;;
     esac
     ;;
   "event emit"|"session nudge"|"runtime drain-ack"|"mail send")
-    rendered="gc $*"
-    echo "$rendered" >> "$GC_TEST_LOG"
+    rendered="pc $*"
+    echo "$rendered" >> "$PC_TEST_LOG"
     maybe_fail "$rendered"
     ;;
   *)
-    echo "unexpected gc command: $*" >&2
+    echo "unexpected pc command: $*" >&2
     exit 64
     ;;
 esac
@@ -1167,14 +1167,14 @@ esac
 set -euo pipefail
 maybe_fail() {
   local rendered="$1"
-  if [ -n "${GC_TEST_FAIL_CONTAINS:-}" ] && [[ "$rendered" == *"$GC_TEST_FAIL_CONTAINS"* ]]; then
+  if [ -n "${PC_TEST_FAIL_CONTAINS:-}" ] && [[ "$rendered" == *"$PC_TEST_FAIL_CONTAINS"* ]]; then
     exit 70
   fi
 }
 case "${1:-}" in
   update|close)
     rendered="bd $*"
-    echo "$rendered" >> "$GC_TEST_LOG"
+    echo "$rendered" >> "$PC_TEST_LOG"
     maybe_fail "$rendered"
     ;;
   *)
@@ -1186,16 +1186,16 @@ esac
 
 	cmd := exec.Command("bash", "-s")
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(staleDBFilteredEnv("GC_BEAD_ID", "PATH", "TMPDIR", "GC_TEST_LOG", "GC_TEST_SCAN_JSON", "GC_TEST_SCAN_EXIT", "GC_TEST_APPLY_JSON", "GC_TEST_APPLY_EXIT", "GC_TEST_FAIL_CONTAINS"),
-		"GC_BEAD_ID=bead-1",
+	cmd.Env = append(staleDBFilteredEnv("PC_BEAD_ID", "PATH", "TMPDIR", "PC_TEST_LOG", "PC_TEST_SCAN_JSON", "PC_TEST_SCAN_EXIT", "PC_TEST_APPLY_JSON", "PC_TEST_APPLY_EXIT", "PC_TEST_FAIL_CONTAINS"),
+		"PC_BEAD_ID=bead-1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 		"TMPDIR="+dir,
-		"GC_TEST_LOG="+logPath,
-		"GC_TEST_SCAN_JSON="+scanPath,
-		"GC_TEST_SCAN_EXIT="+tc.scanExit,
-		"GC_TEST_APPLY_JSON="+applyPath,
-		"GC_TEST_APPLY_EXIT="+tc.applyExit,
-		"GC_TEST_FAIL_CONTAINS="+tc.failContains,
+		"PC_TEST_LOG="+logPath,
+		"PC_TEST_SCAN_JSON="+scanPath,
+		"PC_TEST_SCAN_EXIT="+tc.scanExit,
+		"PC_TEST_APPLY_JSON="+applyPath,
+		"PC_TEST_APPLY_EXIT="+tc.applyExit,
+		"PC_TEST_FAIL_CONTAINS="+tc.failContains,
 	)
 	out, err := cmd.CombinedOutput()
 	logData, readErr := os.ReadFile(logPath)

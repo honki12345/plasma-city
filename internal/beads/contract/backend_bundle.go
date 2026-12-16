@@ -8,7 +8,7 @@ import (
 // The sole backend-name composition root.
 //
 // Backend names are compiled in, never discovered. This file names the set once,
-// builds ONE registry from it, freezes it, and every backend refusal in gc reads
+// builds ONE registry from it, freezes it, and every backend refusal in pc reads
 // its enumeration from that registry — so the refusal an operator sees is a
 // statement about the binary in front of them rather than a list some other
 // build's author typed into a format string.
@@ -32,10 +32,10 @@ import (
 // than special-cased so "does this build recognize this backend?" has exactly
 // one answer, in one place.
 //
-// The list is short on purpose. A backend belongs here only when gc itself
+// The list is short on purpose. A backend belongs here only when pc itself
 // implements it — reads its metadata shape, projects its environment, and
 // manages its runtime. A workspace served by the linked beads library through
-// an opaque storage binding needs none of that and is not listed: gc withholds
+// an opaque storage binding needs none of that and is not listed: pc withholds
 // the whole projected namespace for it and never learns the name.
 func compiledBackendNames() []BackendName {
 	return []BackendName{

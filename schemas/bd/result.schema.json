@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Open schema for gc bd --json passthrough output. The payload is owned by the bd CLI, not gc.",
+  "description": "Open schema for pc bd --json passthrough output. The payload is owned by the bd CLI, not pc.",
   "additionalProperties": true,
   "required": [
     "ok"

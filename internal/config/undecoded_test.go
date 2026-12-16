@@ -305,7 +305,7 @@ name = "test"
 append_fragments = ["canonical"]
 
 [agents]
-allow_overlay = ["GC_HOME"]
+allow_overlay = ["PC_HOME"]
 `
 	_, _, warnings, err := parseWithMeta([]byte(input), "test.toml")
 	if err != nil {
@@ -393,7 +393,7 @@ scope = "rig"
 name = "test"
 
 [agent_defaults]
-install_agent_hooks = ["hooks/gascity.json"]
+install_agent_hooks = ["hooks/plasmacity.json"]
 `,
 			want: `keep setting install_agent_hooks per agent in agents/<name>/agent.toml`,
 		},
@@ -496,7 +496,7 @@ name = "test"
 schema = 2
 
 [agent_defaults]
-install_agent_hooks = ["hooks/gascity.json"]
+install_agent_hooks = ["hooks/plasmacity.json"]
 `,
 			want: `keep setting install_agent_hooks per agent in agents/<name>/agent.toml`,
 		},
@@ -536,7 +536,7 @@ schema = 2
 requires_gc = ">=0.14.0"
 `
 
-	cfg, warnings, err := parsePackConfigWithMeta([]byte(input), "/city/.gc/system/packs/core/pack.toml")
+	cfg, warnings, err := parsePackConfigWithMeta([]byte(input), "/city/.pc/system/packs/core/pack.toml")
 	if err != nil {
 		t.Fatalf("parsePackConfigWithMeta: %v", err)
 	}

@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // The assignee-identity codec is the confined vocabulary shared by the
 // reconciler orphan-release loops and the API assignee list filter/stamper.
-// These tests pin AssigneeIdentities to the cmd/gc sessionBeadAssigneeIdentities
+// These tests pin AssigneeIdentities to the cmd/pc sessionBeadAssigneeIdentities
 // case table it replaces (via InfoFromPersistedBead, proving bead<->Info
 // agreement) and pin AssigneeIdentifier to the internal/api
 // sessionBeadAssigneeIdentifier precedence it replaces, so the enumerated term
@@ -210,7 +210,7 @@ func (s *recordLookupStore) List(query beads.ListQuery) ([]beads.Bead, error) {
 	}
 }
 
-// seedRecord creates a bead of beadType (labeled gc:session when labeled is
+// seedRecord creates a bead of beadType (labeled pc:session when labeled is
 // set) carrying metadata, closed unless open is set. An empty beadType is
 // written after the create, which would otherwise default it.
 func seedRecord(t *testing.T, store beads.Store, beadType string, labeled, open bool, metadata map[string]string) beads.Bead {
@@ -478,16 +478,16 @@ func TestRecordAnsweringTo(t *testing.T) {
 		identity string
 		want     bool
 	}{
-		{"open record by its ID", "gc-live1", BeadType, true, true, nil, "gc-live1", true},
-		{"closed record by its ID", "gc-dead2", BeadType, true, false, nil, "gc-dead2", true},
-		{"closed record by session_name", "gc-d34d1", BeadType, true, false, map[string]string{"session_name": "worker-gc-d34d1"}, "worker-gc-d34d1", true},
-		{"closed record by bare alias", "gc-a1", BeadType, true, false, map[string]string{"alias": "nux"}, "nux", true},
-		{"closed record by configured named identity", "gc-n1", BeadType, true, false, map[string]string{NamedSessionIdentityMetadata: "lana"}, "lana", true},
-		{"closed record by sole alias-history entry", "gc-h1", BeadType, true, false, map[string]string{"alias": "furiosa", "alias_history": "nux"}, "nux", true},
-		{"qualified identity by alias", "gc-q1", BeadType, true, false, map[string]string{"alias": "repo/nux"}, "repo/nux", true},
-		{"non-session bead whose ID is the identity", "gc-task1", "task", false, true, nil, "gc-task1", false},
-		{"work bead carrying the session_name", "gc-task2", "task", false, true, map[string]string{"session_name": "worker-gc-d34d1"}, "worker-gc-d34d1", false},
-		{"no record answers", "gc-other", BeadType, true, false, map[string]string{"session_name": "worker-gc-other"}, "bt-q7m3v", false},
+		{"open record by its ID", "pc-live1", BeadType, true, true, nil, "pc-live1", true},
+		{"closed record by its ID", "pc-dead2", BeadType, true, false, nil, "pc-dead2", true},
+		{"closed record by session_name", "pc-d34d1", BeadType, true, false, map[string]string{"session_name": "worker-gc-d34d1"}, "worker-gc-d34d1", true},
+		{"closed record by bare alias", "pc-a1", BeadType, true, false, map[string]string{"alias": "nux"}, "nux", true},
+		{"closed record by configured named identity", "pc-n1", BeadType, true, false, map[string]string{NamedSessionIdentityMetadata: "lana"}, "lana", true},
+		{"closed record by sole alias-history entry", "pc-h1", BeadType, true, false, map[string]string{"alias": "furiosa", "alias_history": "nux"}, "nux", true},
+		{"qualified identity by alias", "pc-q1", BeadType, true, false, map[string]string{"alias": "repo/nux"}, "repo/nux", true},
+		{"non-session bead whose ID is the identity", "pc-task1", "task", false, true, nil, "pc-task1", false},
+		{"work bead carrying the session_name", "pc-task2", "task", false, true, map[string]string{"session_name": "worker-gc-d34d1"}, "worker-gc-d34d1", false},
+		{"no record answers", "pc-other", BeadType, true, false, map[string]string{"session_name": "worker-gc-other"}, "bt-q7m3v", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			mem := beads.NewMemStore()
@@ -554,7 +554,7 @@ func TestRecordAnsweringTo_Errors(t *testing.T) {
 	t.Run("Get error", func(t *testing.T) {
 		mem := beads.NewMemStore()
 		store := &getCountingStore{recordLookupStore: &recordLookupStore{Store: mem}, getErr: unreachable}
-		got, err := RecordAnsweringTo(store, "gc-d34d1")
+		got, err := RecordAnsweringTo(store, "pc-d34d1")
 		if got != "" || !errors.Is(err, unreachable) {
 			t.Fatalf("RecordAnsweringTo = %q, %v; want \"\" and the Get error", got, err)
 		}
@@ -564,7 +564,7 @@ func TestRecordAnsweringTo_Errors(t *testing.T) {
 	})
 	t.Run("hard listing error", func(t *testing.T) {
 		mem := beads.NewMemStore()
-		seedRecordWithID(t, mem, "gc-d34d1", BeadType, true, false, map[string]string{"session_name": "worker-gc-d34d1"})
+		seedRecordWithID(t, mem, "pc-d34d1", BeadType, true, false, map[string]string{"session_name": "worker-gc-d34d1"})
 		store := &getCountingStore{recordLookupStore: &recordLookupStore{Store: mem, err: unreachable}}
 		got, err := RecordAnsweringTo(store, "worker-gc-d34d1")
 		if got != "" || !errors.Is(err, unreachable) {
@@ -573,7 +573,7 @@ func TestRecordAnsweringTo_Errors(t *testing.T) {
 	})
 	t.Run("partial result with a matching row", func(t *testing.T) {
 		mem := beads.NewMemStore()
-		record := seedRecordWithID(t, mem, "gc-d34d1", BeadType, true, false, map[string]string{"session_name": "worker-gc-d34d1"})
+		record := seedRecordWithID(t, mem, "pc-d34d1", BeadType, true, false, map[string]string{"session_name": "worker-gc-d34d1"})
 		store := &getCountingStore{recordLookupStore: &recordLookupStore{Store: mem, err: partial}}
 		got, err := RecordAnsweringTo(store, "worker-gc-d34d1")
 		if got != record.ID || !errors.Is(err, partial) {
@@ -581,7 +581,7 @@ func TestRecordAnsweringTo_Errors(t *testing.T) {
 		}
 	})
 	t.Run("nothing to look up", func(t *testing.T) {
-		if got, err := RecordAnsweringTo(nil, "gc-d34d1"); got != "" || err != nil {
+		if got, err := RecordAnsweringTo(nil, "pc-d34d1"); got != "" || err != nil {
 			t.Fatalf("nil store = %q, %v; want \"\", nil", got, err)
 		}
 		store := &getCountingStore{recordLookupStore: &recordLookupStore{Store: beads.NewMemStore()}}

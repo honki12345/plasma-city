@@ -1,7 +1,7 @@
 //go:build acceptance_a
 
 // F9 acceptance: a user-level bd `dolt.shared-server: true` must not relocate
-// gc-owned proxied stores into bd's host-wide shared server.
+// pc-owned proxied stores into bd's host-wide shared server.
 //
 // bd resolves dolt.shared-server through layered config, and the user-level
 // layers (~/.config/bd/config.yaml, the legacy ~/.beads/config.yaml) sit under
@@ -25,7 +25,7 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestBeadsProxiedIgnoresUserLevelSharedServer(t *testing.T) {
@@ -63,7 +63,7 @@ func TestBeadsProxiedIgnoresUserLevelSharedServer(t *testing.T) {
 	for _, scope := range []struct{ label, root string }{{"city", cityRoot}, {"rig", rigDir}} {
 		bead, err := helpers.RunGC(env, scope.root, "bd", "create", "f9 "+scope.label+" bead", "--json")
 		if err != nil {
-			t.Fatalf("gc bd create in %s: %v\n%s", scope.label, err, bead)
+			t.Fatalf("pc bd create in %s: %v\n%s", scope.label, err, bead)
 		}
 
 		// The store is the scope's own: bd-owned proxy under <scope>/.beads/dolt.
@@ -83,7 +83,7 @@ func TestBeadsProxiedIgnoresUserLevelSharedServer(t *testing.T) {
 			t.Errorf("%s config.yaml does not pin dolt.shared-server off:\n%s", scope.label, cfg)
 		}
 
-		// A raw bd run the way an agent shell runs it — no gc projection, just
+		// A raw bd run the way an agent shell runs it — no pc projection, just
 		// the scope and the user-level config — still reads the scope's store.
 		raw := exec.Command(bdPath, "list", "--json") //nolint:gosec // resolved test binary
 		raw.Dir = scope.root

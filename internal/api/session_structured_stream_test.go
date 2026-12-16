@@ -3,7 +3,7 @@ package api
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 func TestBuildStructuredStreamUpdateStartsWithSnapshot(t *testing.T) {
@@ -216,13 +216,13 @@ func TestBuildStructuredStreamUpdateResumesFromInteriorPaginatedWindow(t *testin
 
 func testStructuredStreamProjection(streamID string, messages ...SessionStructuredMessage) SessionStreamStructuredMessageEvent {
 	return SessionStreamStructuredMessageEvent{
-		ID:            "gc-1",
+		ID:            "pc-1",
 		Template:      "myrig/worker",
 		Provider:      "test",
 		Format:        "structured",
 		SchemaVersion: sessionStructuredSchemaVersion,
 		History: &SessionStructuredHistory{
-			GCSessionID:        "gc-1",
+			GCSessionID:        "pc-1",
 			ProviderSessionID:  streamID + "-provider",
 			TranscriptStreamID: streamID,
 			Generation:         SessionStructuredGeneration{ID: "volatile"},

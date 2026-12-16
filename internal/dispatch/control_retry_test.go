@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 	beadslib "github.com/steveyegge/beads"
 )
 
@@ -383,7 +383,7 @@ func TestRecordSemanticControlRetrySurfacesStoreFailures(t *testing.T) {
 	t.Parallel()
 
 	store := beads.NewMemStore()
-	if _, err := RecordSemanticControlRetry(store, "gc-nonexistent", closeBlockedErr("a", "b"), time.Now(), time.Minute); err == nil {
+	if _, err := RecordSemanticControlRetry(store, "pc-nonexistent", closeBlockedErr("a", "b"), time.Now(), time.Minute); err == nil {
 		t.Fatal("RecordSemanticControlRetry on a missing bead = nil error, want the store failure surfaced")
 	}
 }
@@ -462,7 +462,7 @@ func TestClearControllerSpawnErrorMetadataClearsTheBudgetAnchor(t *testing.T) {
 // reads the same class.
 func TestClassifyControllerErrorTreatsExhaustedMetadataMergeAsTransient(t *testing.T) {
 	err := fmt.Errorf("%w: %w",
-		&beads.CASRetriesExhaustedError{ID: "gc-ctl", Key: "gc.attempt_log", Attempts: 3},
+		&beads.CASRetriesExhaustedError{ID: "pc-ctl", Key: "pc.attempt_log", Attempts: 3},
 		fmt.Errorf("%w: expected 7, got 8", beadslib.ErrVersionMismatch))
 	if !errors.Is(err, beadslib.ErrVersionMismatch) {
 		t.Fatalf("errors.Is(%v, ErrVersionMismatch) = false, want true", err)

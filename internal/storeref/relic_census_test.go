@@ -15,8 +15,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // censusStore is a binding store whose List can be made to fail, so the
@@ -95,7 +95,7 @@ func TestOpenLegacyResidentsIgnoresEveryNamespaceTheBindingHolds(t *testing.T) {
 
 // The DRAIN report stays open-only, and this is the row that keeps it that way.
 //
-// OpenLegacyResidents is now only `gc storage status`'s count — the number an
+// OpenLegacyResidents is now only `pc storage status`'s count — the number an
 // operator watches fall as the carried-across work closes. Both verdicts moved
 // off it: retirement in ga-qdt5y.19 (TestAClosedRelicKeepsTheProbe), the proof
 // in ga-q8ick (TestAClosedRelicIsProvenToo). Widening this one to match them
@@ -120,12 +120,12 @@ func TestOpenLegacyResidentsIgnoresAClosedRelic(t *testing.T) {
 // The soundness row for ga-qdt5y.19, and the one that fails against the rule
 // this replaced.
 //
-// Closing a relic does not make it unreachable. `gc storage migrate` never
+// Closing a relic does not make it unreachable. `pc storage migrate` never
 // deletes the work store's pre-migration copy, so if closing the last relic
 // retired the probe, that id's next read would fall to the work axis and be
 // served from a frozen copy that reads OPEN with pre-migration fields — a
-// lifecycle regression that never heals, on `gc bd show`, `gc beads show`,
-// `gc convoy` and the API State surface alike.
+// lifecycle regression that never heals, on `pc bd show`, `pc beads show`,
+// `pc convoy` and the API State surface alike.
 //
 // Mutation that must make this fire: legacyResidents' IncludeClosed back to
 // false, or the verdict pointed at OpenLegacyResidents.
@@ -243,7 +243,7 @@ func TestProvenLegacyResidentsFallsTheOTHERWay(t *testing.T) {
 // state nobody designed: closing the last relic kept the probe (ga-qdt5y.19)
 // but dropped the proof, so a refused city holding nothing but closed relics
 // carried a probe no caller was permitted to enforce. That is worse than either
-// answer alone, because the id still resolves — to the copy `gc storage
+// answer alone, because the id still resolves — to the copy `pc storage
 // migrate` preserved in the work store and never deleted, which reads OPEN with
 // pre-migration fields — while the binding holding the live row is the one leg
 // the read is allowed to skip.
@@ -428,7 +428,7 @@ func TestACensusCapabilityErrorKeepsItsProbe(t *testing.T) {
 // The drain report is a LIST of ids, not a verdict, so it cannot be served by a
 // predicate that only answers yes or no. This row keeps a natural-looking tidy-up
 // — routing both census entry points through the fast path — from silently
-// emptying `gc storage status`'s count.
+// emptying `pc storage status`'s count.
 func TestTheDrainReportIgnoresTheCensusCapability(t *testing.T) {
 	store := newCensusCapabilityStore()
 	store.seedBead(t, "ga-relic")
@@ -535,7 +535,7 @@ func TestCensusReadsOnlyTheBinding(t *testing.T) {
 }
 
 // censusWrapperStore is the shape of a production decorator over a binding —
-// cmd/gc's emitting class store — reproduced here so the verdict's DISCOVERY is
+// cmd/pc's emitting class store — reproduced here so the verdict's DISCOVERY is
 // testable in this package.
 //
 // It carries HasResidentOutside structurally because a reflective guard over

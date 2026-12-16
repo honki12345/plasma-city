@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/chartest"
+	"github.com/honki12345/plasma-city/internal/chartest"
 )
 
 var (

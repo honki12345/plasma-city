@@ -159,7 +159,7 @@ func TestPackScriptCheckEnvVars(t *testing.T) {
 	cityPath := t.TempDir()
 	// Script echoes env vars to verify they're passed.
 	script := writeCheckScript(t, dir,
-		"#!/bin/sh\necho \"cityctx=$GC_CITY city=$GC_CITY_PATH runtime=$GC_CITY_RUNTIME_DIR topo=$GC_PACK_DIR state=$GC_PACK_STATE_DIR\"\nexit 0\n")
+		"#!/bin/sh\necho \"cityctx=$PC_CITY city=$PC_CITY_PATH runtime=$PC_CITY_RUNTIME_DIR topo=$PC_PACK_DIR state=$PC_PACK_STATE_DIR\"\nexit 0\n")
 
 	c := &PackScriptCheck{
 		CheckName: "topo:env",
@@ -175,9 +175,9 @@ func TestPackScriptCheckEnvVars(t *testing.T) {
 	}
 	expected := "cityctx=" + cityPath +
 		" city=" + cityPath +
-		" runtime=" + filepath.Join(cityPath, ".gc", "runtime") +
+		" runtime=" + filepath.Join(cityPath, ".pc", "runtime") +
 		" topo=" + dir +
-		" state=" + filepath.Join(cityPath, ".gc", "runtime", "packs", "topo")
+		" state=" + filepath.Join(cityPath, ".pc", "runtime", "packs", "topo")
 	if result.Message != expected {
 		t.Errorf("Message = %q, want %q", result.Message, expected)
 	}
@@ -241,9 +241,9 @@ func TestPackScriptCheckCanFixWithScript(t *testing.T) {
 func TestPackScriptCheckFixSuccess(t *testing.T) {
 	dir := t.TempDir()
 	city := t.TempDir()
-	// Fix script: create a marker at $GC_CITY_PATH/.marker. Exit 0.
+	// Fix script: create a marker at $PC_CITY_PATH/.marker. Exit 0.
 	fix := writeFixScript(t, dir,
-		"#!/bin/sh\nset -e\necho hello\necho 'pack='$GC_PACK_DIR\n: > \"$GC_CITY_PATH/.marker\"\nexit 0\n")
+		"#!/bin/sh\nset -e\necho hello\necho 'pack='$PC_PACK_DIR\n: > \"$PC_CITY_PATH/.marker\"\nexit 0\n")
 	c := &PackScriptCheck{
 		CheckName: "topo:fix-ok",
 		Script:    "/irrelevant",
@@ -255,7 +255,7 @@ func TestPackScriptCheckFixSuccess(t *testing.T) {
 	if err := c.Fix(&CheckContext{CityPath: city}); err != nil {
 		t.Fatalf("Fix() returned unexpected error: %v", err)
 	}
-	// Marker file confirms (a) the fix executed, (b) GC_CITY_PATH env
+	// Marker file confirms (a) the fix executed, (b) PC_CITY_PATH env
 	// var was delivered, and (c) the script had write access to the
 	// city directory.
 	marker := filepath.Join(city, ".marker")

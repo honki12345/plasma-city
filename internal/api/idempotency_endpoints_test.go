@@ -9,13 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/cityinit"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/importsvc"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/cityinit"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/importsvc"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 // These tests pin the Idempotency-Key wire contract on the S2 create
@@ -327,7 +327,7 @@ func (c *countingInitializer) Scaffold(ctx context.Context, req cityinit.InitReq
 func TestSupervisorCityCreateIdempotentReplay(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(home, "mc-city")
 	init := &countingInitializer{fakeInitializer: &fakeInitializer{
 		scaffoldResult: &cityinit.InitResult{CityName: "mc-city", CityPath: cityPath, ProviderUsed: "codex"},

@@ -65,9 +65,9 @@ func hostileToolPath(t *testing.T) string {
 
 func proxiedScopeEnv(t *testing.T, root, cityPath string) []string {
 	t.Helper()
-	return append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
+	return append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
 		"PATH="+hostileToolPath(t),
 	)
 }
@@ -126,7 +126,7 @@ func assertScopeUnchanged(t *testing.T, before, after map[string]string) {
 // the bd pack imports the dolt pack, whose orders fire on every fresh city.
 // Each entry point those orders reach must exit 0 with the typed message and
 // leave the scope untouched. mol-dog-backup is not listed: it drives
-// `gc bd backup` per scope, so bd decides what a proxied scope supports.
+// `pc bd backup` per scope, so bd decides what a proxied scope supports.
 func TestDoltPackOrderEntryPointsNoOpOnProxiedScope(t *testing.T) {
 	root := repoRoot(t)
 	cases := []struct {
@@ -134,13 +134,13 @@ func TestDoltPackOrderEntryPointsNoOpOnProxiedScope(t *testing.T) {
 		script string
 		args   []string
 	}{
-		{"dolt-health order: gc dolt health", "commands/health/run.sh", nil},
+		{"dolt-health order: pc dolt health", "commands/health/run.sh", nil},
 		{"mol-dog-doctor order", "assets/scripts/mol-dog-doctor.sh", nil},
-		{"mol-dog-stale-db order: gc dolt cleanup", "commands/cleanup/run.sh", nil},
-		{"mol-dog-stale-db order: gc dolt cleanup --force", "commands/cleanup/run.sh", []string{"--force"}},
+		{"mol-dog-stale-db order: pc dolt cleanup", "commands/cleanup/run.sh", nil},
+		{"mol-dog-stale-db order: pc dolt cleanup --force", "commands/cleanup/run.sh", []string{"--force"}},
 		{"mol-dog-phantom-db order", "assets/scripts/mol-dog-phantom-db.sh", nil},
-		{"mol-dog-compactor order: gc dolt compact", "commands/compact/run.sh", nil},
-		{"dolt-remotes-patrol order: gc dolt sync", "commands/sync/run.sh", nil},
+		{"mol-dog-compactor order: pc dolt compact", "commands/compact/run.sh", nil},
+		{"dolt-remotes-patrol order: pc dolt sync", "commands/sync/run.sh", nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -165,8 +165,8 @@ func TestDoltPackOrderEntryPointsNoOpOnProxiedScope(t *testing.T) {
 }
 
 // TestHealthJSONEmitsSkipDocumentOnProxiedScope pins the machine-readable
-// form: the dolt-health order pipes `gc dolt health --json` into
-// `gc dolt health-check`, so the document has to stay parseable JSON.
+// form: the dolt-health order pipes `pc dolt health --json` into
+// `pc dolt health-check`, so the document has to stay parseable JSON.
 func TestHealthJSONEmitsSkipDocumentOnProxiedScope(t *testing.T) {
 	root := repoRoot(t)
 	cityPath := t.TempDir()
@@ -271,7 +271,7 @@ func TestProxiedGuardDoesNotLoosenFlagContracts(t *testing.T) {
 }
 
 // TestProxiedOwnershipPredicateMatchesCanonicalBackends keeps the sh guard in
-// step with cmd/gc's scopeBindingIsProviderOwnedProxied: backend dolt, bd or
+// step with cmd/pc's scopeBindingIsProviderOwnedProxied: backend dolt, bd or
 // absent all mean Dolt, case-insensitively, and anything else does not.
 func TestProxiedOwnershipPredicateMatchesCanonicalBackends(t *testing.T) {
 	root := repoRoot(t)

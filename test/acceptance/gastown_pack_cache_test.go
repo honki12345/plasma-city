@@ -1,8 +1,8 @@
 //go:build acceptance_a
 
-// Helpers for locating the gastown pack content that gc materializes into
+// Helpers for locating the gastown pack content that pc materializes into
 // the user-global repo cache. The gastown example city composes the pack via
-// a pinned public import (committed packs.lock); the gc binary self-heals
+// a pinned public import (committed packs.lock); the pc binary self-heals
 // the cache for bundled sources locked at their canonical pin from its
 // embedded copy, so the cache
 // — not a city-local packs/ directory — is where materialized pack
@@ -17,13 +17,13 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/packman"
-	"github.com/gastownhall/gascity/internal/remotesource"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/packman"
+	"github.com/honki12345/plasma-city/internal/remotesource"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// packsLockFile mirrors the on-disk packs.lock schema written by gc init.
+// packsLockFile mirrors the on-disk packs.lock schema written by pc init.
 type packsLockFile struct {
 	Schema int                      `toml:"schema"`
 	Packs  map[string]packsLockPack `toml:"packs"`
@@ -37,7 +37,7 @@ type packsLockPack struct {
 
 // cachePackDirByName resolves a builtin pack's content directory inside the
 // user-global repo cache from the city's packs.lock pin. It fails the test
-// when the city has no pin for that pack or when gc has not materialized
+// when the city has no pin for that pack or when pc has not materialized
 // the pinned source into the cache.
 func cachePackDirByName(t *testing.T, c *helpers.City, name string) string {
 	t.Helper()

@@ -54,7 +54,7 @@ func TestNewSessionWithCommandAndEnvClearsEmptyVars(t *testing.T) {
 		"LC_ALL":   "",
 		"LC_CTYPE": "",
 	}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-locale-clear", "", "claude", env); err != nil {
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-locale-clear", "", "claude", env); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	if len(exec.calls) == 0 {
@@ -84,10 +84,10 @@ func TestNewSessionWithCommandAndEnvUnsetsControllerToken(t *testing.T) {
 	tm.exec = exec
 
 	env := map[string]string{
-		"GC_CITY":             "/tmp/city",
-		"GC_CONTROLLER_TOKEN": "",
+		"PC_CITY":             "/tmp/city",
+		"PC_CONTROLLER_TOKEN": "",
 	}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-token-pin", "", "claude", env); err != nil {
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-token-pin", "", "claude", env); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	if len(exec.calls) == 0 {
@@ -97,10 +97,10 @@ func TestNewSessionWithCommandAndEnvUnsetsControllerToken(t *testing.T) {
 	args := exec.calls[0]
 	joined := strings.Join(args, "\x00")
 	if strings.Contains(joined, "\x00-e\x00GC_CONTROLLER_TOKEN=") {
-		t.Fatalf("new-session exported GC_CONTROLLER_TOKEN with -e instead of unsetting it: %v", args)
+		t.Fatalf("new-session exported PC_CONTROLLER_TOKEN with -e instead of unsetting it: %v", args)
 	}
-	if got := args[len(args)-1]; got != "env -u GC_CONTROLLER_TOKEN claude" {
-		t.Fatalf("command = %q, want %q", got, "env -u GC_CONTROLLER_TOKEN claude")
+	if got := args[len(args)-1]; got != "env -u PC_CONTROLLER_TOKEN claude" {
+		t.Fatalf("command = %q, want %q", got, "env -u PC_CONTROLLER_TOKEN claude")
 	}
 }
 
@@ -117,7 +117,7 @@ func TestNewSessionWithCommandAndEnvRejectsUnsafeUnsetKey(t *testing.T) {
 			tm := NewTmux()
 			tm.exec = exec
 
-			err := tm.NewSessionWithCommandAndEnv("gc-test-invalid-env-key", "", "claude", map[string]string{key: ""})
+			err := tm.NewSessionWithCommandAndEnv("pc-test-invalid-env-key", "", "claude", map[string]string{key: ""})
 			if err == nil {
 				t.Fatalf("NewSessionWithCommandAndEnv accepted unsafe unset key %q", key)
 			}
@@ -139,7 +139,7 @@ func TestRespawnAgentRejectsUnsafeWithheldBeadsKey(t *testing.T) {
 	tm.exec = exec
 	ops := &tmuxStartOps{tm: tm}
 
-	err := ops.respawnAgent("gc-test-invalid-env-key", "", "claude", map[string]string{
+	err := ops.respawnAgent("pc-test-invalid-env-key", "", "claude", map[string]string{
 		"BEADS_BAD;touch /tmp/pwned": "",
 	})
 	if err == nil || !strings.Contains(err.Error(), "invalid environment variable name") {
@@ -516,10 +516,10 @@ func TestRespawnAgentMarksControllerTokenRemovedFromSessionEnv(t *testing.T) {
 	ops := &tmuxStartOps{tm: tm}
 
 	env := map[string]string{
-		"GC_CITY":             "/tmp/city",
-		"GC_CONTROLLER_TOKEN": "",
+		"PC_CITY":             "/tmp/city",
+		"PC_CONTROLLER_TOKEN": "",
 	}
-	if err := ops.respawnAgent("gc-test-token-pin", "/proj", "claude", env); err != nil {
+	if err := ops.respawnAgent("pc-test-token-pin", "/proj", "claude", env); err != nil {
 		t.Fatalf("respawnAgent: %v", err)
 	}
 	if len(exec.calls) != 2 {
@@ -527,10 +527,10 @@ func TestRespawnAgentMarksControllerTokenRemovedFromSessionEnv(t *testing.T) {
 	}
 
 	setEnv := strings.Join(exec.calls[0], " ")
-	if !strings.Contains(setEnv, "set-environment -t =gc-test-token-pin -r GC_CONTROLLER_TOKEN") {
-		t.Errorf("first call = %q, want it to mark GC_CONTROLLER_TOKEN removed from the session env", setEnv)
+	if !strings.Contains(setEnv, "set-environment -t =pc-test-token-pin -r PC_CONTROLLER_TOKEN") {
+		t.Errorf("first call = %q, want it to mark PC_CONTROLLER_TOKEN removed from the session env", setEnv)
 	}
-	if strings.Contains(setEnv, "-u GC_CONTROLLER_TOKEN") {
+	if strings.Contains(setEnv, "-u PC_CONTROLLER_TOKEN") {
 		t.Errorf("first call = %q uses -u; that unsets the session entry and re-exposes the server's global value", setEnv)
 	}
 	if respawn := strings.Join(exec.calls[1], " "); !strings.Contains(respawn, "respawn-pane") {
@@ -538,8 +538,8 @@ func TestRespawnAgentMarksControllerTokenRemovedFromSessionEnv(t *testing.T) {
 	}
 	// A non-empty key is a real value, not a withholding, and must not be
 	// marked for removal.
-	if strings.Contains(setEnv, "GC_CITY") {
-		t.Errorf("first call = %q marked GC_CITY removed; only empty-valued keys are withheld", setEnv)
+	if strings.Contains(setEnv, "PC_CITY") {
+		t.Errorf("first call = %q marked PC_CITY removed; only empty-valued keys are withheld", setEnv)
 	}
 
 	t.Run("hosted beads namespace", func(t *testing.T) {
@@ -552,9 +552,9 @@ func TestRespawnAgentMarksControllerTokenRemovedFromSessionEnv(t *testing.T) {
 			"BEADS_DB":               "",
 			"BEADS_DIR":              "/selected/.beads",
 			"BEADS_FUTURE_AUTHORITY": "",
-			"GC_CITY":                "/tmp/city",
+			"PC_CITY":                "/tmp/city",
 		}
-		if err := ops.respawnAgent("gc-test-beads-pin", "/proj", "claude", env); err != nil {
+		if err := ops.respawnAgent("pc-test-beads-pin", "/proj", "claude", env); err != nil {
 			t.Fatalf("respawnAgent: %v", err)
 		}
 		if len(exec.calls) != 3 {
@@ -562,7 +562,7 @@ func TestRespawnAgentMarksControllerTokenRemovedFromSessionEnv(t *testing.T) {
 		}
 		for i, key := range []string{"BEADS_DB", "BEADS_FUTURE_AUTHORITY"} {
 			setEnv := strings.Join(exec.calls[i], " ")
-			if !strings.Contains(setEnv, "set-environment -t =gc-test-beads-pin -r "+key) {
+			if !strings.Contains(setEnv, "set-environment -t =pc-test-beads-pin -r "+key) {
 				t.Errorf("call %d = %q, want %s marked removed from the session env", i, setEnv, key)
 			}
 		}
@@ -585,13 +585,13 @@ func TestRespawnAgentSkipsSessionEnvMarkingWhenNoCredentialWithheld(t *testing.T
 	ops := &tmuxStartOps{tm: tm}
 
 	env := map[string]string{
-		"GC_CITY":                "/tmp/city",
+		"PC_CITY":                "/tmp/city",
 		"CLAUDECODE":             "",
 		"CLAUDE_CODE_ENTRYPOINT": "",
 		"CODEX_THREAD_ID":        "",
 		"CODEX_CI":               "",
 	}
-	if err := ops.respawnAgent("gc-test-no-pins", "/proj", "claude", env); err != nil {
+	if err := ops.respawnAgent("pc-test-no-pins", "/proj", "claude", env); err != nil {
 		t.Fatalf("respawnAgent: %v", err)
 	}
 	if len(exec.calls) != 1 {
@@ -636,7 +636,7 @@ func TestMarkSessionEnvRemovedToleratesSessionThatAlreadyExited(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = exec
 
-	if err := tm.markSessionEnvRemoved("gone", []string{"GC_CONTROLLER_TOKEN"}); err != nil {
+	if err := tm.markSessionEnvRemoved("gone", []string{"PC_CONTROLLER_TOKEN"}); err != nil {
 		t.Fatalf("markSessionEnvRemoved on an exited session = %v, want nil", err)
 	}
 	if len(exec.calls) != 2 {
@@ -652,11 +652,11 @@ func TestMarkSessionEnvRemovedFailsClosedWhenSessionIsAlive(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = exec
 
-	err := tm.markSessionEnvRemoved("alive", []string{"GC_CONTROLLER_TOKEN"})
+	err := tm.markSessionEnvRemoved("alive", []string{"PC_CONTROLLER_TOKEN"})
 	if err == nil {
 		t.Fatal("markSessionEnvRemoved on a live session = nil, want the marker failure surfaced")
 	}
-	if !strings.Contains(err.Error(), "GC_CONTROLLER_TOKEN") {
+	if !strings.Contains(err.Error(), "PC_CONTROLLER_TOKEN") {
 		t.Errorf("error = %v, want it to name the key that could not be withheld", err)
 	}
 }
@@ -669,18 +669,18 @@ func TestNewSessionWithCommandAndEnvMarksUnsetKeysRemovedFromSessionEnv(t *testi
 	tm.exec = exec
 
 	env := map[string]string{
-		"GC_CITY":             "/tmp/city",
+		"PC_CITY":             "/tmp/city",
 		"CLAUDECODE":          "",
-		"GC_CONTROLLER_TOKEN": "",
+		"PC_CONTROLLER_TOKEN": "",
 	}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-token-pin", "", "claude", env); err != nil {
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-token-pin", "", "claude", env); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 
 	var marked bool
 	for _, call := range exec.calls {
 		joined := strings.Join(call, " ")
-		if strings.Contains(joined, "set-environment") && strings.Contains(joined, "-r GC_CONTROLLER_TOKEN") {
+		if strings.Contains(joined, "set-environment") && strings.Contains(joined, "-r PC_CONTROLLER_TOKEN") {
 			marked = true
 		}
 		if strings.Contains(joined, "set-environment") && strings.Contains(joined, "CLAUDECODE") {
@@ -688,6 +688,6 @@ func TestNewSessionWithCommandAndEnvMarksUnsetKeysRemovedFromSessionEnv(t *testi
 		}
 	}
 	if !marked {
-		t.Errorf("new-session never marked GC_CONTROLLER_TOKEN removed from the session env; the first respawn would leak it: %v", exec.calls)
+		t.Errorf("new-session never marked PC_CONTROLLER_TOKEN removed from the session env; the first respawn would leak it: %v", exec.calls)
 	}
 }

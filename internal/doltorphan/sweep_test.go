@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/clock"
+	"github.com/honki12345/plasma-city/internal/clock"
 )
 
 func mkStoreDir(t *testing.T, root, name string, markerDepth int, mtime time.Time) string {

@@ -3,7 +3,7 @@
 **Status:** in progress (branch `docs/quality-followups-20260710`)
 — items 1, 2, 5 implemented on the branch (uncommitted, pending review);
 items 3, 4, 6 not started.
-**Source:** fresh comparative assessment of the Gas City docs vs the beads docs
+**Source:** fresh comparative assessment of the Plasma City docs vs the beads docs
 (2026-07-10). The gaps below were validated against the live corpus; the
 back-ported items come from beads' docs machinery.
 
@@ -73,9 +73,9 @@ Adopt beads' pattern-coded runbook shape. The issue tracker was mined
 (2026-07-10, most-discussed issues) and five recurring failure themes fell
 out — these are the candidate Diagnose pages, in rough frequency order:
 
-1. **Fresh city won't boot / `issue_prefix` not seeded** — `gc init` +
-   `gc start` leaving a non-functional install; `gc sling` and
-   `gc session attach` failing on clean installs.
+1. **Fresh city won't boot / `issue_prefix` not seeded** — `pc init` +
+   `pc start` leaving a non-functional install; `pc sling` and
+   `pc session attach` failing on clean installs.
 2. **Dolt/bd resource usage and connection failures** — idle cities running
    bd subprocesses continuously, battery/CPU drain, dolt server port drift
    and stale runtime state breaking bd connections.
@@ -116,9 +116,9 @@ cross-reference each other.
 ## Cross-repo coordination
 
 Once the beads repo has its `beads-docs` skill, do a one-time terminology sync
-with `.claude/skills/gascity-docs/` for the shared vocabulary (molecule,
+with `.claude/skills/plasmacity-docs/` for the shared vocabulary (molecule,
 formula, wisp, gate) — the two projects must not define the same word
-differently. Gas City treats molecule/wisp as v1 implementation detail; beads
+differently. Plasma City treats molecule/wisp as v1 implementation detail; beads
 exposes them as user concepts. Each skill documents its own usage and notes the
 other's.
 
@@ -126,5 +126,5 @@ other's.
 
 On completion: archive to `specs/plans/archive/` via `git mv`; distill anything
 permanently true (e.g. the contextual-menu config convention, the autofix-bot
-security rules) into the gascity-docs skill or AGENTS.md; sweep for
+security rules) into the plasmacity-docs skill or AGENTS.md; sweep for
 unimplemented items per the spec-lifecycle conventions.

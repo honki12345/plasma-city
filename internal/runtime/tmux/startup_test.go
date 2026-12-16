@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 func boolPtr(b bool) *bool { return &b }
@@ -374,14 +374,14 @@ func TestEnsureInstanceTokenReturnsErrorWhenReaderFails(t *testing.T) {
 }
 
 func TestInjectSessionRuntimeHintsEnvAddsReadyPromptPrefix(t *testing.T) {
-	env := injectSessionRuntimeHintsEnv(map[string]string{"GC_PROVIDER": "gemini"}, runtime.Config{
+	env := injectSessionRuntimeHintsEnv(map[string]string{"PC_PROVIDER": "gemini"}, runtime.Config{
 		ReadyPromptPrefix: "> ",
 	})
 	if got := env[sessionReadyPromptEnvKey]; got != "> " {
 		t.Fatalf("%s = %q, want %q", sessionReadyPromptEnvKey, got, "> ")
 	}
-	if got := env["GC_PROVIDER"]; got != "gemini" {
-		t.Fatalf("GC_PROVIDER = %q, want %q", got, "gemini")
+	if got := env["PC_PROVIDER"]; got != "gemini" {
+		t.Fatalf("PC_PROVIDER = %q, want %q", got, "gemini")
 	}
 }
 
@@ -389,17 +389,17 @@ func TestInjectSessionRuntimeHintsEnvAddsProviderName(t *testing.T) {
 	env := injectSessionRuntimeHintsEnv(nil, runtime.Config{
 		ProviderName: "kimi",
 	})
-	if got := env["GC_PROVIDER"]; got != "kimi" {
-		t.Fatalf("GC_PROVIDER = %q, want %q", got, "kimi")
+	if got := env["PC_PROVIDER"]; got != "kimi" {
+		t.Fatalf("PC_PROVIDER = %q, want %q", got, "kimi")
 	}
 }
 
 func TestInjectSessionRuntimeHintsEnvPreservesExplicitProvider(t *testing.T) {
-	env := injectSessionRuntimeHintsEnv(map[string]string{"GC_PROVIDER": "custom"}, runtime.Config{
+	env := injectSessionRuntimeHintsEnv(map[string]string{"PC_PROVIDER": "custom"}, runtime.Config{
 		ProviderName: "kimi",
 	})
-	if got := env["GC_PROVIDER"]; got != "custom" {
-		t.Fatalf("GC_PROVIDER = %q, want %q", got, "custom")
+	if got := env["PC_PROVIDER"]; got != "custom" {
+		t.Fatalf("PC_PROVIDER = %q, want %q", got, "custom")
 	}
 }
 
@@ -411,14 +411,14 @@ func TestDoStartSession_FullSequence(t *testing.T) {
 	cfg := runtime.Config{
 		WorkDir:                "/proj",
 		Command:                "claude",
-		Env:                    map[string]string{"GC_AGENT": "mayor"},
+		Env:                    map[string]string{"PC_AGENT": "mayor"},
 		ReadyPromptPrefix:      "> ",
 		ReadyDelayMs:           5000,
 		ProcessNames:           []string{"claude", "node"},
 		EmitsPermissionWarning: true,
 	}
 
-	err := doStartSession(context.Background(), ops, "gc-city-mayor", cfg, DefaultConfig().SetupTimeout)
+	err := doStartSession(context.Background(), ops, "pc-city-mayor", cfg, DefaultConfig().SetupTimeout)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -443,14 +443,14 @@ func TestDoStartSession_FullSequence(t *testing.T) {
 	if create.command != "env -u CI -u NO_COLOR claude" {
 		t.Errorf("createSession command = %q, want %q", create.command, "env -u CI -u NO_COLOR claude")
 	}
-	if create.env["GC_AGENT"] != "mayor" {
-		t.Errorf("createSession env = %v, want GC_AGENT=mayor", create.env)
+	if create.env["PC_AGENT"] != "mayor" {
+		t.Errorf("createSession env = %v, want PC_AGENT=mayor", create.env)
 	}
 
 	// Verify session name flows to all ops.
 	for i, c := range ops.calls {
-		if c.name != "gc-city-mayor" {
-			t.Errorf("call %d (%s): name = %q, want %q", i, c.method, c.name, "gc-city-mayor")
+		if c.name != "pc-city-mayor" {
+			t.Errorf("call %d (%s): name = %q, want %q", i, c.method, c.name, "pc-city-mayor")
 		}
 	}
 
@@ -495,7 +495,7 @@ func TestDoStartSession_ReturnsContextCanceledAfterBestEffortReadyWait(t *testin
 		EmitsPermissionWarning: true,
 	}
 
-	err := doStartSession(ctx, ops, "gc-city-mayor", cfg, DefaultConfig().SetupTimeout)
+	err := doStartSession(ctx, ops, "pc-city-mayor", cfg, DefaultConfig().SetupTimeout)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context canceled", err)
 	}
@@ -815,7 +815,7 @@ func TestDoStartSession_DeadPaneRecordsDurableDiagnostic(t *testing.T) {
 		hasSessionResult:       true,
 		isSessionRunningResult: &running,
 		capturePaneText:        "panic: startup failed\nPane is dead",
-		recordStartCrashPath:   "/city/.gc/runtime/sessions/mayor/start-stderr.log",
+		recordStartCrashPath:   "/city/.pc/runtime/sessions/mayor/start-stderr.log",
 	}
 
 	cfg := runtime.Config{
@@ -980,7 +980,7 @@ func TestDoStartSessionReturnsNudgeDeliveryError(t *testing.T) {
 		ops := &fakeStartOps{
 			hasSessionResult:           true,
 			sendKeysErr:                fmt.Errorf("%w: session %q", ErrNudgeSubmitUnconfirmed, "test"),
-			recordUnconfirmedNudgePath: "/city/.gc/sessions/test/startup-nudge-unconfirmed.log",
+			recordUnconfirmedNudgePath: "/city/.pc/sessions/test/startup-nudge-unconfirmed.log",
 		}
 
 		cfg := runtime.Config{
@@ -1011,7 +1011,7 @@ func TestDoStartSessionReturnsNudgeDeliveryError(t *testing.T) {
 		ops := &fakeStartOps{
 			hasSessionResult:           true,
 			sendKeysErr:                fmt.Errorf("%w: session %q", ErrNudgeSubmitDeliveredUnobserved, "test"),
-			recordUnconfirmedNudgePath: "/city/.gc/sessions/test/startup-nudge-unconfirmed.log",
+			recordUnconfirmedNudgePath: "/city/.pc/sessions/test/startup-nudge-unconfirmed.log",
 		}
 
 		cfg := runtime.Config{
@@ -1060,7 +1060,7 @@ func TestSendStartupNudgeWithRetry_ConfirmsOnLaterAttempt(t *testing.T) {
 }
 
 // TestSendStartupNudgeWithRetry_StopsRetryingOncePaneGoesBusy proves the
-// gastownhall/gascity#5019 review-discussion fix: if busy reports true once
+// honki12345/plasma-city#5019 review-discussion fix: if busy reports true once
 // a backoff has elapsed, the ladder stops instead of re-running send's
 // C-u/paste/submit cycle against a pane that has since gone busy — a Claude
 // Code pane already mid-turn queues input rather than rejecting it, so a
@@ -1583,7 +1583,7 @@ func TestDoStartSession_TreatsDeadlineAfterReadyAsSuccessWhenSessionAlive(t *tes
 		EmitsPermissionWarning: true,
 	}
 
-	err := doStartSession(ctx, ops, "gc-city-mayor", cfg, DefaultConfig().SetupTimeout)
+	err := doStartSession(ctx, ops, "pc-city-mayor", cfg, DefaultConfig().SetupTimeout)
 	if err != nil {
 		t.Fatalf("err = %v, want nil", err)
 	}
@@ -1623,7 +1623,7 @@ func TestDoStartSession_TreatsDeadlineAfterPostReadyAsSuccessWhenSessionAlive(t 
 		EmitsPermissionWarning: true,
 	}
 
-	err := doStartSession(ctx, ops, "gc-city-mayor", cfg, DefaultConfig().SetupTimeout)
+	err := doStartSession(ctx, ops, "pc-city-mayor", cfg, DefaultConfig().SetupTimeout)
 	if err != nil {
 		t.Fatalf("err = %v, want nil", err)
 	}
@@ -1896,9 +1896,9 @@ func TestDoStartSession_SessionSetupRunsAfterAlive(t *testing.T) {
 		t.Errorf("setup cmd[1] = %q, want mouse command", cmd2.command)
 	}
 
-	// Verify GC_SESSION env var.
-	if cmd1.env["GC_SESSION"] != "test" {
-		t.Errorf("GC_SESSION = %q, want %q", cmd1.env["GC_SESSION"], "test")
+	// Verify PC_SESSION env var.
+	if cmd1.env["PC_SESSION"] != "test" {
+		t.Errorf("PC_SESSION = %q, want %q", cmd1.env["PC_SESSION"], "test")
 	}
 }
 
@@ -2380,7 +2380,7 @@ func TestDoStartSession_SetupEnvPassthrough(t *testing.T) {
 	cfg := runtime.Config{
 		Command:      "claude",
 		ProcessNames: []string{"claude"},
-		Env:          map[string]string{"GC_AGENT": "mayor", "GC_CITY": "/city"},
+		Env:          map[string]string{"PC_AGENT": "mayor", "PC_CITY": "/city"},
 		SessionSetup: []string{"echo setup"},
 	}
 
@@ -2392,14 +2392,14 @@ func TestDoStartSession_SetupEnvPassthrough(t *testing.T) {
 	// Find runSetupCommand call.
 	for _, c := range ops.calls {
 		if c.method == "runSetupCommand" {
-			if c.env["GC_SESSION"] != "test-sess" {
-				t.Errorf("GC_SESSION = %q, want %q", c.env["GC_SESSION"], "test-sess")
+			if c.env["PC_SESSION"] != "test-sess" {
+				t.Errorf("PC_SESSION = %q, want %q", c.env["PC_SESSION"], "test-sess")
 			}
-			if c.env["GC_AGENT"] != "mayor" {
-				t.Errorf("GC_AGENT = %q, want %q", c.env["GC_AGENT"], "mayor")
+			if c.env["PC_AGENT"] != "mayor" {
+				t.Errorf("PC_AGENT = %q, want %q", c.env["PC_AGENT"], "mayor")
 			}
-			if c.env["GC_CITY"] != "/city" {
-				t.Errorf("GC_CITY = %q, want %q", c.env["GC_CITY"], "/city")
+			if c.env["PC_CITY"] != "/city" {
+				t.Errorf("PC_CITY = %q, want %q", c.env["PC_CITY"], "/city")
 			}
 			return
 		}
@@ -2425,7 +2425,7 @@ func TestDoRelaunchSession_RespawnsThenOrchestrates(t *testing.T) {
 		ProcessNames:      []string{"claude", "node"},
 	}
 
-	if err := doRelaunchSession(context.Background(), ops, "gc-city-agent-a", cfg, DefaultConfig().SetupTimeout); err != nil {
+	if err := doRelaunchSession(context.Background(), ops, "pc-city-agent-a", cfg, DefaultConfig().SetupTimeout); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -2441,8 +2441,8 @@ func TestDoRelaunchSession_RespawnsThenOrchestrates(t *testing.T) {
 	})
 
 	respawn := callsByMethod(t, ops, "respawnAgent", 1)[0]
-	if respawn.name != "gc-city-agent-a" {
-		t.Errorf("respawnAgent name = %q, want %q", respawn.name, "gc-city-agent-a")
+	if respawn.name != "pc-city-agent-a" {
+		t.Errorf("respawnAgent name = %q, want %q", respawn.name, "pc-city-agent-a")
 	}
 	if respawn.workDir != "/proj" {
 		t.Errorf("respawnAgent workDir = %q, want %q", respawn.workDir, "/proj")
@@ -2530,9 +2530,9 @@ func TestEnsureFreshSession_Success(t *testing.T) {
 	cfg := runtime.Config{
 		WorkDir: "/proj",
 		Command: "claude",
-		Env:     map[string]string{"GC_AGENT": "mayor"},
+		Env:     map[string]string{"PC_AGENT": "mayor"},
 	}
-	err := ensureFreshSession(ops, "gc-test", cfg)
+	err := ensureFreshSession(ops, "pc-test", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -2541,8 +2541,8 @@ func TestEnsureFreshSession_Success(t *testing.T) {
 
 	// Verify config passed through.
 	c := ops.calls[0]
-	if c.name != "gc-test" {
-		t.Errorf("name = %q, want %q", c.name, "gc-test")
+	if c.name != "pc-test" {
+		t.Errorf("name = %q, want %q", c.name, "pc-test")
 	}
 	if c.workDir != "/proj" {
 		t.Errorf("workDir = %q, want %q", c.workDir, "/proj")
@@ -2550,8 +2550,8 @@ func TestEnsureFreshSession_Success(t *testing.T) {
 	if c.command != "env -u CI -u NO_COLOR claude" {
 		t.Errorf("command = %q, want %q", c.command, "env -u CI -u NO_COLOR claude")
 	}
-	if c.env["GC_AGENT"] != "mayor" {
-		t.Errorf("env = %v, want GC_AGENT=mayor", c.env)
+	if c.env["PC_AGENT"] != "mayor" {
+		t.Errorf("env = %v, want PC_AGENT=mayor", c.env)
 	}
 }
 
@@ -2568,7 +2568,7 @@ func TestEnsureFreshSession_ZombieDetection(t *testing.T) {
 		Command:      "claude",
 		ProcessNames: []string{"claude", "node"},
 	}
-	err := ensureFreshSession(ops, "gc-test", cfg)
+	err := ensureFreshSession(ops, "pc-test", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -2757,7 +2757,7 @@ func TestEnsureFreshSession_PromptSuffixAppendedToCommand(t *testing.T) {
 		Command:      "opencode",
 		PromptSuffix: "'You are an agent. Do work.'",
 	}
-	err := ensureFreshSession(ops, "gc-test-prompt", cfg)
+	err := ensureFreshSession(ops, "pc-test-prompt", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -2784,7 +2784,7 @@ func TestEnsureFreshSession_PromptSuffixWithFlagPrefix(t *testing.T) {
 		PromptSuffix: "'You are an agent.'",
 		PromptFlag:   "--prompt",
 	}
-	err := ensureFreshSession(ops, "gc-test-flag", cfg)
+	err := ensureFreshSession(ops, "pc-test-flag", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -2806,7 +2806,7 @@ func TestEnsureFreshSession_EmptyPromptSuffix(t *testing.T) {
 		WorkDir: "/proj",
 		Command: "opencode",
 	}
-	err := ensureFreshSession(ops, "gc-test-none", cfg)
+	err := ensureFreshSession(ops, "pc-test-none", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -2829,7 +2829,7 @@ func TestEnsureFreshSession_LongPromptSuffixUsesFileExpansion(t *testing.T) {
 		Command:      "claude --dangerously-skip-permissions",
 		PromptSuffix: longPrompt,
 	}
-	err := ensureFreshSession(ops, "gc-test-long", cfg)
+	err := ensureFreshSession(ops, "pc-test-long", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -2856,7 +2856,7 @@ func TestEnsureFreshSession_LongPromptWithFlagUsesFileExpansion(t *testing.T) {
 		PromptSuffix: longPrompt,
 		PromptFlag:   "--prompt",
 	}
-	err := ensureFreshSession(ops, "gc-test-flag-long", cfg)
+	err := ensureFreshSession(ops, "pc-test-flag-long", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -2913,7 +2913,7 @@ func TestEnsureFreshSession_LongPromptRemovesPromptFileBeforeExec(t *testing.T) 
 		Command:      "claude --dangerously-skip-permissions",
 		PromptSuffix: longPrompt,
 	}
-	if err := ensureFreshSession(ops, "gc-test-clean-before-exec", cfg); err != nil {
+	if err := ensureFreshSession(ops, "pc-test-clean-before-exec", cfg); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -2976,7 +2976,7 @@ func TestEnsureFreshSession_LongPromptShellWrapperQuotesScript(t *testing.T) {
 		Command:      "claude",
 		PromptSuffix: "'" + strings.Repeat("x", maxInlinePromptLen+100) + "'",
 	}
-	if err := ensureFreshSession(ops, "gc-test-quoted-tempdir", cfg); err != nil {
+	if err := ensureFreshSession(ops, "pc-test-quoted-tempdir", cfg); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
@@ -2996,7 +2996,7 @@ func TestEnsureFreshSession_CreateSessionFailureRemovesPromptFile(t *testing.T) 
 		Command:      "claude",
 		PromptSuffix: longPrompt,
 	}
-	err := ensureFreshSession(ops, "gc-test-create-fails", cfg)
+	err := ensureFreshSession(ops, "pc-test-create-fails", cfg)
 	if err == nil {
 		t.Fatal("expected createSession error")
 	}
@@ -3021,7 +3021,7 @@ func TestEnsureFreshSession_RecreateRaceRemovesUnusedPromptFile(t *testing.T) {
 		PromptSuffix: "'" + strings.Repeat("x", maxInlinePromptLen+100) + "'",
 		ProcessNames: []string{"claude"},
 	}
-	if err := ensureFreshSession(ops, "gc-test-recreate-race", cfg); err != nil {
+	if err := ensureFreshSession(ops, "pc-test-recreate-race", cfg); err != nil {
 		t.Fatalf("unexpected error: %v (race should be tolerated)", err)
 	}
 
@@ -3054,7 +3054,7 @@ func TestEnsureFreshSession_LongPromptUnusableWorkDirReturnsError(t *testing.T) 
 		Command:      "claude --dangerously-skip-permissions",
 		PromptSuffix: longPrompt,
 	}
-	err := ensureFreshSession(ops, "gc-test-unusable-workdir", cfg)
+	err := ensureFreshSession(ops, "pc-test-unusable-workdir", cfg)
 	if err == nil {
 		t.Fatal("expected invalid workdir error")
 	}
@@ -3072,7 +3072,7 @@ func TestEnsureFreshSession_LongPromptValidWorkDirUnusableTmpFallsBackToOSTemp(t
 	t.Setenv("TMPDIR", tmpRoot)
 
 	workDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(workDir, ".gc"), []byte("not a dir"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(workDir, ".pc"), []byte("not a dir"), 0o644); err != nil {
 		t.Fatalf("setup: %v", err)
 	}
 
@@ -3082,7 +3082,7 @@ func TestEnsureFreshSession_LongPromptValidWorkDirUnusableTmpFallsBackToOSTemp(t
 		Command:      "claude --dangerously-skip-permissions",
 		PromptSuffix: "'" + longPromptRaw + "'",
 	}
-	if err := ensureFreshSession(ops, "gc-test-workdir-tmp-fallback", cfg); err != nil {
+	if err := ensureFreshSession(ops, "pc-test-workdir-tmp-fallback", cfg); err != nil {
 		t.Fatalf("expected OS temp dir fallback, got error: %v", err)
 	}
 
@@ -3112,7 +3112,7 @@ func TestEnsureFreshSession_LongPromptEmptyWorkDirFallsBackToOSTemp(t *testing.T
 		Command:      "claude",
 		PromptSuffix: longPrompt,
 	}
-	err := ensureFreshSession(ops, "gc-test-empty-workdir", cfg)
+	err := ensureFreshSession(ops, "pc-test-empty-workdir", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -3144,7 +3144,7 @@ func TestEnsureFreshSession_LongPromptFileWriteFailureDoesNotCreateSession(t *te
 		Command:      "claude",
 		PromptSuffix: "'" + strings.Repeat("x", maxInlinePromptLen+100) + "'",
 	}
-	err := ensureFreshSession(ops, "gc-test-no-prompt-file", cfg)
+	err := ensureFreshSession(ops, "pc-test-no-prompt-file", cfg)
 	if err == nil {
 		t.Fatal("expected prompt file write failure")
 	}
@@ -3167,15 +3167,15 @@ func TestEnsureFreshSession_LongPromptWorkDirPreferredOverOSTemp(t *testing.T) {
 		Command:      "claude",
 		PromptSuffix: longPrompt,
 	}
-	err := ensureFreshSession(ops, "gc-test-prefer-workdir", cfg)
+	err := ensureFreshSession(ops, "pc-test-prefer-workdir", cfg)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
 	c := ops.calls[0]
 	// The prompt file path appears inside the sh -c wrapper. It should be
-	// rooted at workDir/.gc/tmp rather than os.TempDir.
-	expectedDir := filepath.Join(workDir, ".gc", "tmp")
+	// rooted at workDir/.pc/tmp rather than os.TempDir.
+	expectedDir := filepath.Join(workDir, ".pc", "tmp")
 	if !strings.Contains(c.command, expectedDir) {
 		t.Errorf("expected prompt file under %q, got command %q", expectedDir, c.command)
 	}
@@ -3186,13 +3186,13 @@ func TestTmuxStartOpsRunSetupCommandUsesGC_DIRAsWorkingDirectory(t *testing.T) {
 	ops := &tmuxStartOps{tm: &Tmux{cfg: DefaultConfig()}}
 
 	if err := ops.runSetupCommand(context.Background(), "touch prestart-marker", map[string]string{
-		"GC_DIR": tmpDir,
+		"PC_DIR": tmpDir,
 	}, time.Second); err != nil {
 		t.Fatalf("runSetupCommand: %v", err)
 	}
 
 	if _, err := os.Stat(filepath.Join(tmpDir, "prestart-marker")); err != nil {
-		t.Fatalf("prestart-marker not created in GC_DIR: %v", err)
+		t.Fatalf("prestart-marker not created in PC_DIR: %v", err)
 	}
 }
 
@@ -3438,7 +3438,7 @@ func TestDiscardPartialStartup(t *testing.T) {
 }
 
 // partialPasteExecutor drives (*tmuxStartOps).sendKeys through the real Copilot
-// chunking path. It reports GC_PROVIDER=copilot so the startup prompt is split,
+// chunking path. It reports PC_PROVIDER=copilot so the startup prompt is split,
 // then fails one chosen paste with a non-transient error so delivery stops after
 // an earlier chunk already landed — the partial-delivery state the discard is
 // for. It records whether any kill reached tmux.
@@ -3456,7 +3456,7 @@ func (f *partialPasteExecutor) execute(args []string) (string, error) {
 	// subcommand anywhere in the argument list rather than at a fixed index.
 	switch {
 	case tmuxArgsContain(args, "show-environment"):
-		return "GC_PROVIDER=copilot", nil
+		return "PC_PROVIDER=copilot", nil
 	case tmuxArgsContain(args, "paste-buffer"):
 		f.pastes++
 		if f.pastes == f.failPaste {
@@ -3501,7 +3501,7 @@ func TestStartOpsSendKeysDiscardsPartialStartupOnFreshStart(t *testing.T) {
 	tm.exec = fe
 	ops := newTmuxStartOps(tm, "", 0, runtime.Config{}, true)
 
-	err := ops.sendKeys("gc-test-partial-fresh", largeCopilotPrompt())
+	err := ops.sendKeys("pc-test-partial-fresh", largeCopilotPrompt())
 	if !errors.Is(err, errPartialPasteDelivery) {
 		t.Fatalf("sendKeys() = %v, want errPartialPasteDelivery", err)
 	}
@@ -3520,7 +3520,7 @@ func TestStartOpsSendKeysKeepsWarmBoxOnRelaunch(t *testing.T) {
 	tm.exec = fe
 	ops := newTmuxStartOps(tm, "", 0, runtime.Config{}, false)
 
-	err := ops.sendKeys("gc-test-partial-relaunch", largeCopilotPrompt())
+	err := ops.sendKeys("pc-test-partial-relaunch", largeCopilotPrompt())
 	if !errors.Is(err, errPartialPasteDelivery) {
 		t.Fatalf("sendKeys() = %v, want errPartialPasteDelivery surfaced to the caller", err)
 	}
@@ -3541,14 +3541,14 @@ func TestDoStartSession_WarnsWhenTrustDialogLeftUnconfirmed(t *testing.T) {
 	}
 	cfg := runtime.Config{Command: "claude", ReadyPromptPrefix: "> ", ProcessNames: []string{"claude"}}
 
-	if err := doStartSession(context.Background(), ops, "gc-city-mayor", cfg, DefaultConfig().SetupTimeout); err != nil {
+	if err := doStartSession(context.Background(), ops, "pc-city-mayor", cfg, DefaultConfig().SetupTimeout); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	// Both passes fail; only the final (post-readiness) pass reports it.
 	if got := strings.Count(warnings.String(), "never reached the trust option"); got != 1 {
 		t.Fatalf("warnings = %q, want exactly one unconfirmed-trust warning", warnings.String())
 	}
-	if !strings.Contains(warnings.String(), `"gc-city-mayor"`) {
+	if !strings.Contains(warnings.String(), `"pc-city-mayor"`) {
 		t.Fatalf("warning %q does not name the session", warnings.String())
 	}
 }

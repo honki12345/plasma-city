@@ -231,7 +231,7 @@ until new one materializes (or reload fails). Reload rejection leaves
 old cache intact.
 
 **Quick-parse paths** that pre-compose
-([`cmd_config.go:77-85`](../../cmd/gc/cmd_config.go#L77)) must NOT run
+([`cmd_config.go:77-85`](../../cmd/pc/cmd_config.go#L77)) must NOT run
 chain resolution and must NOT expose their output to runtime spawn
 paths. A separate Go type (`RawProviderSpec`) is introduced for
 pre-compose representations — runtime code paths only accept
@@ -442,25 +442,25 @@ Every site that branches on provider name/kind MUST consume
 and updates every listed call site; Phase 4 tests cover each.
 
 - `resolveProviderKind` ([`resolve.go:269-291`](../../internal/config/resolve.go#L269))
-- Hook install/enable ([`build_desired_state.go:1061-1063`](../../cmd/gc/build_desired_state.go#L1061), [`hooks.go:32-90`](../../internal/hooks/hooks.go#L32))
-- Claude `--settings` injection ([`cmd_start.go:699`](../../cmd/gc/cmd_start.go#L699))
+- Hook install/enable ([`build_desired_state.go:1061-1063`](../../cmd/pc/build_desired_state.go#L1061), [`hooks.go:32-90`](../../internal/hooks/hooks.go#L32))
+- Claude `--settings` injection ([`cmd_start.go:699`](../../cmd/pc/cmd_start.go#L699))
 - Skill materialization ([`skills.go:57`](../../internal/materialize/skills.go#L57))
 - Session submit/interrupt ([`submit.go:192`](../../internal/session/submit.go#L192))
-- Named session creation ([`session_template_start.go:292`](../../cmd/gc/session_template_start.go#L292))
+- Named session creation ([`session_template_start.go:292`](../../cmd/pc/session_template_start.go#L292))
 - API session creation ([`session_resolution.go:215`](../../internal/api/session_resolution.go#L215))
 - Session message handlers
   ([`handler_session_interaction.go`](../../internal/api/handler_session_interaction.go),
   [`huma_handlers_sessions_command.go`](../../internal/api/huma_handlers_sessions_command.go))
-- Provider readiness init ([`init_provider_readiness.go:338`](../../cmd/gc/init_provider_readiness.go#L338))
-- Template resolve ([`template_resolve.go:251`](../../cmd/gc/template_resolve.go#L251))
-- Skill integration ([`skill_integration.go:172`](../../cmd/gc/skill_integration.go#L172))
+- Provider readiness init ([`init_provider_readiness.go:338`](../../cmd/pc/init_provider_readiness.go#L338))
+- Template resolve ([`template_resolve.go:251`](../../cmd/pc/template_resolve.go#L251))
+- Skill integration ([`skill_integration.go:172`](../../cmd/pc/skill_integration.go#L172))
 - Reconciler session bead creation / backfill
-  ([`session_beads.go:617-665`](../../cmd/gc/session_beads.go#L617),
-  [`session_lifecycle_parallel.go:406-409`](../../cmd/gc/session_lifecycle_parallel.go#L406))
-- Crash adoption and `GC_PROVIDER` env propagation
+  ([`session_beads.go:617-665`](../../cmd/pc/session_beads.go#L617),
+  [`session_lifecycle_parallel.go:406-409`](../../cmd/pc/session_lifecycle_parallel.go#L406))
+- Crash adoption and `PC_PROVIDER` env propagation
   ([`manager.go:373-376`](../../internal/session/manager.go#L373))
 - Idle-safe nudge path
-  ([`cmd_nudge.go:641`](../../cmd/gc/cmd_nudge.go#L641))
+  ([`cmd_nudge.go:641`](../../cmd/pc/cmd_nudge.go#L641))
 - `install_agent_hooks` matching: match against the resolved
   `BuiltinAncestor`, not the raw provider name
   ([`hooks.go`](../../internal/hooks/hooks.go))
@@ -593,14 +593,14 @@ Warnings surface on four channels so users see them during normal
 operation, not only diagnostic commands:
 
 - Config load returns a structured warnings list alongside errors.
-- **Standard CLI paths** that run `config.Load` (every `gc` invocation
-  that reads config — `gc session start`, `gc convoy`, `gc sling`,
-  `gc config show`, etc.) render the warnings once to stderr at startup.
-- `gc doctor` renders them for operator-initiated checks.
-- `gc config explain <provider>` includes them in its output.
+- **Standard CLI paths** that run `config.Load` (every `pc` invocation
+  that reads config — `pc session start`, `pc convoy`, `pc sling`,
+  `pc config show`, etc.) render the warnings once to stderr at startup.
+- `pc doctor` renders them for operator-initiated checks.
+- `pc config explain <provider>` includes them in its output.
 
 Rendering is de-duplicated per config-load (multiple CLI invocations
-each show warnings once; a single `gc session start` does not repeat
+each show warnings once; a single `pc session start` does not repeat
 the same warning for each provider in scope).
 
 #### Phase B (next release) — auto-inheritance removed
@@ -646,7 +646,7 @@ config error: custom provider name "codex:foo" contains reserved
 
 ### Observability
 
-`gc config show` renders, as a comment above each `[providers.X]`
+`pc config show` renders, as a comment above each `[providers.X]`
 block:
 
 ```
@@ -667,7 +667,7 @@ The annotation is produced by a dedicated annotated renderer
 (`cfg.MarshalShow()`) — `cfg.Marshal()` (plain TOML encoding) cannot
 produce comments.
 
-`gc config explain` (and `/v0/config/explain`):
+`pc config explain` (and `/v0/config/explain`):
 
 - Default view: per-agent resolved view including provider chain.
 - `--provider <name>`: focused view on one provider's resolved spec
@@ -681,8 +681,8 @@ produce comments.
     `{inherited, replaced, appended, omitted, cleared}`.
   - `args_effective` + `args_segments`: half-open `[start, end)` ranges
     tagged with `{layer, origin}` where `origin` ∈ `{args, args_append}`.
-- Phase A warnings surface on `gc config explain`, not just
-  `gc doctor`.
+- Phase A warnings surface on `pc config explain`, not just
+  `pc doctor`.
 
 ### Provenance data model
 
@@ -827,7 +827,7 @@ in the next release. Phase 9 docs update ships alongside Phase 1–7.
   emit warnings through `config.Warnings` return channel.
 - Cache materialization synthesizes `base = "builtin:<name>"` merge for
   each same-name / command-match provider lacking `base`.
-- `gc doctor` runs the same check.
+- `pc doctor` runs the same check.
 
 ### Phase 4 — merge rule updates + runtime propagation
 
@@ -859,10 +859,10 @@ in the next release. Phase 9 docs update ships alongside Phase 1–7.
 
 ### Phase 7 — observability
 
-- `gc config show` annotated renderer (`cfg.MarshalShow()`) with
+- `pc config show` annotated renderer (`cfg.MarshalShow()`) with
   comment line per provider. Cover no-base / custom-rooted / deep
   chains as explicit test cases.
-- `gc config explain` provenance annotation, per-map-key resolution,
+- `pc config explain` provenance annotation, per-map-key resolution,
   `--json` output with full `ProviderProvenance`.
 - Phase A warnings surface on explain path.
 - Golden-file tests for both text and JSON outputs.
@@ -875,7 +875,7 @@ in the next release. Phase 9 docs update ships alongside Phase 1–7.
 - **Removal-assertion tests**: explicit coverage that every surface
   rejects an unmigrated provider. For each of: config load,
   `lookupProvider`, `/v0/providers`, `/v0/config/explain`, provider
-  CRUD create+read, `gc doctor`, assert that a provider matching
+  CRUD create+read, `pc doctor`, assert that a provider matching
   legacy name-match or command-match without `base` (or with
   `base = ""` explicitly opting out) is handled with the correct
   Phase B behavior (hard error vs clean standalone).
@@ -987,9 +987,9 @@ category coverage.
 
 ### Observability
 
-- `gc config show` annotation for: no-base, custom-rooted, 4+ layer
+- `pc config show` annotation for: no-base, custom-rooted, 4+ layer
   chain. Round-trip as valid TOML (comments stripped on re-parse OK).
-- `gc config explain` golden-file text and JSON outputs.
+- `pc config explain` golden-file text and JSON outputs.
 - Phase A warning shows up in explain output.
 
 ### End-to-end integration

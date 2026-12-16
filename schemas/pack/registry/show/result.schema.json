@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "description": "Result payload for gc pack registry show.",
+  "description": "Result payload for pc pack registry show.",
   "required": ["schema_version", "ok", "registry", "name", "tier", "publisher", "description", "source", "source_kind", "latest", "releases"],
   "properties": {
     "schema_version": {

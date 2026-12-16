@@ -38,7 +38,7 @@ type DependencyBatchLister interface {
 // every caller that asks the wrapped store for it — the assertion simply stops
 // matching and the caller takes the per-anchor path with no diagnostic. That is
 // what hid this capability behind the policy wrapper on a live hosted city and
-// left `gc storage recover-stranded` paying a round trip per bead over a link
+// left `pc storage recover-stranded` paying a round trip per bead over a link
 // that drops handshakes (ga-50tsx). Wrappers therefore forward the method and
 // report this sentinel, which callers treat as the cue to fall back to per-anchor
 // reads — exactly as they would if the wrapper did not advertise it at all.

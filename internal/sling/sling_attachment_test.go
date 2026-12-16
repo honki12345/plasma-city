@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestRoutedStateWarnings(t *testing.T) {

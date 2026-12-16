@@ -1,5 +1,5 @@
 // Identity-switcher prioritization rules + display-label mapping
-// (gascity-dashboard-e85).
+// (plasmacity-dashboard-e85).
 //
 // The Mail page's "Reading as" dropdown groups aliases into four tiers so
 // the operator can find the inboxes they care about without scanning a
@@ -97,7 +97,7 @@ export function prioritizeAliases(input: PrioritizeAliasesInput): AliasBucket[] 
 /**
  * Map an alias to its UI label. The operator is rendered as 'user'
  * (display-only — the underlying alias stays load-bearing for the audit
- * log, gc supervisor identity routing, and the bd assignee). Every other
+ * log, pc supervisor identity routing, and the bd assignee). Every other
  * alias renders verbatim.
  *
  * Threading the operator alias through as a parameter keeps this pure

@@ -30,7 +30,7 @@ func TestBreakdownV1MarshalRoundtrip(t *testing.T) {
 		},
 		CopyFiles: []BreakdownCopyEntry{
 			// Probed entry with a successful content hash.
-			{RelDst: ".gc/scripts", Probed: true, ContentHash: "abc12345"},
+			{RelDst: ".pc/scripts", Probed: true, ContentHash: "abc12345"},
 			// Probed entry with no content hash (transient I/O error).
 			{RelDst: ".claude/skills.broken", Probed: true, ContentHash: ""},
 			// Config-derived (non-probed) entry — Src present, ContentHash empty.
@@ -68,7 +68,7 @@ func TestBreakdownV1MarshalRoundtrip(t *testing.T) {
 	if len(decoded.CopyFiles) != 4 {
 		t.Fatalf("decoded CopyFiles len=%d, want 4", len(decoded.CopyFiles))
 	}
-	if decoded.CopyFiles[0].RelDst != ".gc/scripts" || !decoded.CopyFiles[0].Probed || decoded.CopyFiles[0].ContentHash != "abc12345" {
+	if decoded.CopyFiles[0].RelDst != ".pc/scripts" || !decoded.CopyFiles[0].Probed || decoded.CopyFiles[0].ContentHash != "abc12345" {
 		t.Errorf("entry 0 corrupted: %+v", decoded.CopyFiles[0])
 	}
 	if decoded.CopyFiles[1].ContentHash != "" || !decoded.CopyFiles[1].Probed {
@@ -159,19 +159,19 @@ func TestLogDriftHandlesLegacyMapBreakdown(t *testing.T) {
 // tell which CopyFiles entry was drifting when the aggregate hash
 // changed.
 func TestLogDriftPrintsCopyFilesEntryDiff(t *testing.T) {
-	// Three entries; one of them (.gc/settings.json) has a different
+	// Three entries; one of them (.pc/settings.json) has a different
 	// ContentHash in stored vs current. The other two are identical.
 	storedEntries := []BreakdownCopyEntry{
 		{RelDst: ".claude/skills", Probed: true, ContentHash: "aaaa1111"},
-		{RelDst: ".gc/scripts", Probed: true, ContentHash: "bbbb2222"},
-		{RelDst: ".gc/settings.json", Probed: true, ContentHash: "cccc3333"},
+		{RelDst: ".pc/scripts", Probed: true, ContentHash: "bbbb2222"},
+		{RelDst: ".pc/settings.json", Probed: true, ContentHash: "cccc3333"},
 	}
 	currentCfg := Config{
 		Command: "claude",
 		CopyFiles: []CopyEntry{
 			{RelDst: ".claude/skills", Probed: true, ContentHash: "aaaa1111"},
-			{RelDst: ".gc/scripts", Probed: true, ContentHash: "bbbb2222"},
-			{RelDst: ".gc/settings.json", Probed: true, ContentHash: "DDDD4444"}, // differs
+			{RelDst: ".pc/scripts", Probed: true, ContentHash: "bbbb2222"},
+			{RelDst: ".pc/settings.json", Probed: true, ContentHash: "DDDD4444"}, // differs
 		},
 	}
 
@@ -203,43 +203,43 @@ func TestLogDriftPrintsCopyFilesEntryDiff(t *testing.T) {
 	if !containsLineWithBoth(out, "[ ]", ".claude/skills") {
 		t.Errorf("expected unchanged entry .claude/skills marked [ ]:\n%s", out)
 	}
-	if !containsLineWithBoth(out, "[ ]", ".gc/scripts") {
-		t.Errorf("expected unchanged entry .gc/scripts marked [ ]:\n%s", out)
+	if !containsLineWithBoth(out, "[ ]", ".pc/scripts") {
+		t.Errorf("expected unchanged entry .pc/scripts marked [ ]:\n%s", out)
 	}
 
 	// The one changed entry gets [~].
-	if !containsLineWithBoth(out, "[~]", ".gc/settings.json") {
-		t.Errorf("expected changed entry .gc/settings.json marked [~]:\n%s", out)
+	if !containsLineWithBoth(out, "[~]", ".pc/settings.json") {
+		t.Errorf("expected changed entry .pc/settings.json marked [~]:\n%s", out)
 	}
 
 	// The changed entry must NOT carry [ ]/[+]/[-] markers.
 	for _, badMarker := range []string{"[ ]", "[+]", "[-]"} {
-		if containsLineWithBoth(out, badMarker, ".gc/settings.json") {
-			t.Errorf("changed entry .gc/settings.json incorrectly marked %s:\n%s", badMarker, out)
+		if containsLineWithBoth(out, badMarker, ".pc/settings.json") {
+			t.Errorf("changed entry .pc/settings.json incorrectly marked %s:\n%s", badMarker, out)
 		}
 	}
 
 	// stored= and current= columns must show the differing hashes
 	// (truncated to 8 hex per designer §7 validation checklist).
-	settingsLine := lineContaining(out, ".gc/settings.json")
+	settingsLine := lineContaining(out, ".pc/settings.json")
 	if settingsLine == "" {
-		t.Fatalf("could not locate .gc/settings.json line in output:\n%s", out)
+		t.Fatalf("could not locate .pc/settings.json line in output:\n%s", out)
 	}
 	if !strings.Contains(settingsLine, "stored=cccc3333") {
-		t.Errorf(".gc/settings.json line missing stored=cccc3333: %q", settingsLine)
+		t.Errorf(".pc/settings.json line missing stored=cccc3333: %q", settingsLine)
 	}
 	if !strings.Contains(settingsLine, "current=DDDD4444") {
-		t.Errorf(".gc/settings.json line missing current=DDDD4444: %q", settingsLine)
+		t.Errorf(".pc/settings.json line missing current=DDDD4444: %q", settingsLine)
 	}
 	if !strings.Contains(settingsLine, "(probed)") {
-		t.Errorf(".gc/settings.json line missing (probed) literal: %q", settingsLine)
+		t.Errorf(".pc/settings.json line missing (probed) literal: %q", settingsLine)
 	}
 
 	// Designer §1: column separator between stored= and current= is
 	// exactly two spaces. Search for the two-space pattern in the
 	// changed line.
 	if !regexp.MustCompile(`stored=\S.*?  current=`).MatchString(settingsLine) {
-		t.Errorf(".gc/settings.json line missing two-space separator between stored= and current=: %q", settingsLine)
+		t.Errorf(".pc/settings.json line missing two-space separator between stored= and current=: %q", settingsLine)
 	}
 }
 
@@ -251,17 +251,17 @@ func TestLogDriftPrintsCopyFilesAddedAndRemovedEntries(t *testing.T) {
 	t.Run("added", func(t *testing.T) {
 		storedEntries := []BreakdownCopyEntry{
 			{RelDst: ".claude/skills", Probed: true, ContentHash: "aaaa1111"},
-			{RelDst: ".gc/scripts", Probed: true, ContentHash: "bbbb2222"},
-			{RelDst: ".gc/settings.json", Probed: true, ContentHash: "cccc3333"},
+			{RelDst: ".pc/scripts", Probed: true, ContentHash: "bbbb2222"},
+			{RelDst: ".pc/settings.json", Probed: true, ContentHash: "cccc3333"},
 		}
 		currentCfg := Config{
 			Command: "claude",
 			CopyFiles: []CopyEntry{
 				{RelDst: ".claude/skills", Probed: true, ContentHash: "aaaa1111"},
-				{RelDst: ".gc/scripts", Probed: true, ContentHash: "bbbb2222"},
-				{RelDst: ".gc/settings.json", Probed: true, ContentHash: "cccc3333"},
+				{RelDst: ".pc/scripts", Probed: true, ContentHash: "bbbb2222"},
+				{RelDst: ".pc/settings.json", Probed: true, ContentHash: "cccc3333"},
 				// New entry only present in current.
-				{RelDst: ".gc/added.toml", Probed: true, ContentHash: "eeee5555"},
+				{RelDst: ".pc/added.toml", Probed: true, ContentHash: "eeee5555"},
 			},
 		}
 
@@ -280,12 +280,12 @@ func TestLogDriftPrintsCopyFilesAddedAndRemovedEntries(t *testing.T) {
 		}
 
 		// Added entry marked [+], stored side is (absent).
-		if !containsLineWithBoth(out, "[+]", ".gc/added.toml") {
-			t.Errorf("expected new entry .gc/added.toml marked [+]:\n%s", out)
+		if !containsLineWithBoth(out, "[+]", ".pc/added.toml") {
+			t.Errorf("expected new entry .pc/added.toml marked [+]:\n%s", out)
 		}
-		addedLine := lineContaining(out, ".gc/added.toml")
+		addedLine := lineContaining(out, ".pc/added.toml")
 		if addedLine == "" {
-			t.Fatalf("could not locate .gc/added.toml line in output:\n%s", out)
+			t.Fatalf("could not locate .pc/added.toml line in output:\n%s", out)
 		}
 		if !strings.Contains(addedLine, "stored=(absent)") {
 			t.Errorf("[+] entry must show stored=(absent): %q", addedLine)
@@ -295,7 +295,7 @@ func TestLogDriftPrintsCopyFilesAddedAndRemovedEntries(t *testing.T) {
 		}
 
 		// The unchanged entries should not be marked as added/removed.
-		for _, rel := range []string{".claude/skills", ".gc/scripts", ".gc/settings.json"} {
+		for _, rel := range []string{".claude/skills", ".pc/scripts", ".pc/settings.json"} {
 			if containsLineWithBoth(out, "[+]", rel) {
 				t.Errorf("unchanged entry %s incorrectly marked [+]:\n%s", rel, out)
 			}
@@ -308,14 +308,14 @@ func TestLogDriftPrintsCopyFilesAddedAndRemovedEntries(t *testing.T) {
 	t.Run("removed", func(t *testing.T) {
 		storedEntries := []BreakdownCopyEntry{
 			{RelDst: ".claude/skills", Probed: true, ContentHash: "aaaa1111"},
-			{RelDst: ".gc/scripts", Probed: true, ContentHash: "bbbb2222"},
-			{RelDst: ".gc/skills.old", Probed: true, ContentHash: "cccc3333"},
+			{RelDst: ".pc/scripts", Probed: true, ContentHash: "bbbb2222"},
+			{RelDst: ".pc/skills.old", Probed: true, ContentHash: "cccc3333"},
 		}
 		currentCfg := Config{
 			Command: "claude",
 			CopyFiles: []CopyEntry{
 				{RelDst: ".claude/skills", Probed: true, ContentHash: "aaaa1111"},
-				{RelDst: ".gc/scripts", Probed: true, ContentHash: "bbbb2222"},
+				{RelDst: ".pc/scripts", Probed: true, ContentHash: "bbbb2222"},
 			},
 		}
 
@@ -334,12 +334,12 @@ func TestLogDriftPrintsCopyFilesAddedAndRemovedEntries(t *testing.T) {
 		}
 
 		// Removed entry marked [-], current side is (absent).
-		if !containsLineWithBoth(out, "[-]", ".gc/skills.old") {
-			t.Errorf("expected removed entry .gc/skills.old marked [-]:\n%s", out)
+		if !containsLineWithBoth(out, "[-]", ".pc/skills.old") {
+			t.Errorf("expected removed entry .pc/skills.old marked [-]:\n%s", out)
 		}
-		removedLine := lineContaining(out, ".gc/skills.old")
+		removedLine := lineContaining(out, ".pc/skills.old")
 		if removedLine == "" {
-			t.Fatalf("could not locate .gc/skills.old line in output:\n%s", out)
+			t.Fatalf("could not locate .pc/skills.old line in output:\n%s", out)
 		}
 		if !strings.Contains(removedLine, "current=(absent)") {
 			t.Errorf("[-] entry must show current=(absent): %q", removedLine)

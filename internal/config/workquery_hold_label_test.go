@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // This file expresses the ga-x9kptu / ga-5736js acceptance criteria at the

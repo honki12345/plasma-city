@@ -90,16 +90,16 @@ func TestRecordAgentStart(t *testing.T) {
 	resetInstruments(t)
 	ctx := context.Background()
 
-	RecordAgentStart(ctx, "gc-test-agent1", "agent1", nil)
-	RecordAgentStart(ctx, "gc-test-agent2", "agent2", errors.New("start error"))
+	RecordAgentStart(ctx, "pc-test-agent1", "agent1", nil)
+	RecordAgentStart(ctx, "pc-test-agent2", "agent2", errors.New("start error"))
 }
 
 func TestRecordAgentStop(t *testing.T) {
 	resetInstruments(t)
 	ctx := context.Background()
 
-	RecordAgentStop(ctx, "gc-test-session1", "gc-test-agent1", "orphan", nil)
-	RecordAgentStop(ctx, "gc-test-session2", "gc-test-agent2", "drift", errors.New("stop error"))
+	RecordAgentStop(ctx, "pc-test-session1", "pc-test-agent1", "orphan", nil)
+	RecordAgentStop(ctx, "pc-test-session2", "pc-test-agent2", "drift", errors.New("stop error"))
 }
 
 func TestRecordAgentCrash(t *testing.T) {

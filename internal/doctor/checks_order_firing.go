@@ -8,24 +8,24 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/orderdiscovery"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/suspensionstate"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/orderdiscovery"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/suspensionstate"
 )
 
 const (
 	orderFiringCurrentName    = "order-firing-current"
-	orderFiringInspectHintFmt = "Inspect with: gc order check && gc order history %s"
+	orderFiringInspectHintFmt = "Inspect with: pc order check && pc order history %s"
 	orderFiringHistoryTimeout = 15 * time.Second
 	// orderFiringTimeoutHint names the actual cause of a timeout here. It
 	// deliberately does NOT mention beads/Dolt connectivity: this check times
 	// out on read cost, not on reachability, and the old connectivity wording
 	// sent triage at a healthy data plane for a full cycle (ga-klv).
-	orderFiringTimeoutHint = "the city event log or order history is large; re-run the inspect commands bounded (gc order history <name> --limit 20) and consider gc events compact"
+	orderFiringTimeoutHint = "the city event log or order history is large; re-run the inspect commands bounded (pc order history <name> --limit 20) and consider pc events compact"
 	// orderFiringEventTailLimit bounds the newest-first event-log read. The
 	// check needs only each order's most recent firing, so it reads the tail
 	// of the log rather than scanning it whole: on a busy city the active log
@@ -59,7 +59,7 @@ type OrderFiringCurrentOption func(*OrderFiringCurrentCheck)
 type orderFiringEventReadFunc func(path string, filter events.Filter, limit int) ([]events.Event, error)
 
 // WithOrderFiringCurrentLastRunFunc lets callers provide the same order-run
-// history source used by `gc order history` so doctor can classify manual runs.
+// history source used by `pc order history` so doctor can classify manual runs.
 func WithOrderFiringCurrentLastRunFunc(fn OrderFiringCurrentLastRunFunc) OrderFiringCurrentOption {
 	return func(c *OrderFiringCurrentCheck) {
 		c.lastRun = fn
@@ -91,7 +91,7 @@ func NewOrderFiringCurrentCheck(cfg *config.City, cityPath string, opts ...Order
 	return check
 }
 
-// Name returns the check identifier shown by gc doctor.
+// Name returns the check identifier shown by pc doctor.
 func (c *OrderFiringCurrentCheck) Name() string { return orderFiringCurrentName }
 
 // CanFix reports whether the check can repair stale order firing state.
@@ -109,7 +109,7 @@ func (c *OrderFiringCurrentCheck) Run(ctx *CheckContext) *CheckResult {
 
 	// The order-history resolver opens the beads/Dolt store and does not accept
 	// a context. Keep that potentially blocking I/O from wedging the complete
-	// doctor run; the gc process exits after printing this failed check.
+	// doctor run; the pc process exits after printing this failed check.
 	results := make(chan *CheckResult, 1)
 	go func() {
 		results <- c.run(ctx)
@@ -122,7 +122,7 @@ func (c *OrderFiringCurrentCheck) Run(ctx *CheckContext) *CheckResult {
 		// A timed-out lookup is inconclusive, not proof of a stale/never-fired
 		// order (#4895): the query being slow says nothing about whether orders
 		// are actually firing. SeverityBlocking is CheckSeverity's zero value, so
-		// leaving Severity unset here would silently gate `gc doctor` (and its
+		// leaving Severity unset here would silently gate `pc doctor` (and its
 		// exit code) red on a busy-but-healthy city. Mark it advisory and
 		// TimedOut, matching how Doctor.boundedRun reports its own per-check
 		// timeout, so callers can tell "confirmed stale" from "couldn't tell".
@@ -277,7 +277,7 @@ func scanOrderFiringCurrentOrders(cityPath string, cfg *config.City) ([]orders.O
 func orderFiringCurrentScanOptions(cityPath string) orderdiscovery.ScanOptions {
 	return orderdiscovery.ScanOptions{
 		OnValidateError: func(orderName string, err error) error {
-			log.Printf("gc doctor: skipping invalid order %s for %s: %v", orderName, cityPath, err)
+			log.Printf("pc doctor: skipping invalid order %s for %s: %v", orderName, cityPath, err)
 			return nil
 		},
 		ValidateOrder: orders.ValidateExecEnvOverrides,
@@ -375,11 +375,11 @@ func orderFiringCurrentScanWithoutOverrides(cityPath string, cfg *config.City) (
 
 // orderFiringCurrentSuspendedRigs resolves the effective suspension state
 // for every rig, merging the runtime override in
-// .gc/runtime/suspension-state.json (written by `gc rig suspend`/`resume`
+// .pc/runtime/suspension-state.json (written by `pc rig suspend`/`resume`
 // and canonical whenever it holds an explicit preference) with each rig's
 // authored city.toml default. A missing or unreadable state file is treated
 // as "no runtime override," matching the best-effort convention used
-// elsewhere in this codebase (loadSuspensionStateBestEffort in cmd/gc) —
+// elsewhere in this codebase (loadSuspensionStateBestEffort in cmd/pc) —
 // this check is advisory, so misclassifying as "not suspended" is no worse
 // than the pre-existing behavior.
 func orderFiringCurrentSuspendedRigs(cfg *config.City, cityPath string) map[string]bool {
@@ -534,7 +534,7 @@ func (c *OrderFiringCurrentCheck) readEventTail(path string, filter events.Filte
 // The archive leg deliberately does not use an unbounded read. That walk
 // gunzips and decodes every retained archive, and its cost grows with every
 // rotation: on a city with 70 archives it measured over 110 seconds of CPU,
-// inside `gc doctor` and inside the supervisor's order-dispatch pass. The
+// inside `pc doctor` and inside the supervisor's order-dispatch pass. The
 // condition that reaches this leg — an active log with no controller start —
 // persists for as long as the controller stays up across rotations, so the
 // walk was paid on every invocation rather than rarely.

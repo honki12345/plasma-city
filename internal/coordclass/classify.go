@@ -3,8 +3,8 @@ package coordclass
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // Contract strings matched by [Classify]. Each mirrors a canonical definition
@@ -13,40 +13,40 @@ import (
 // boundary function must not pull in session/cmd-gc/extmsg dependency graphs.
 const (
 	// labelSession marks session identity beads. Canonical: session.LabelSession.
-	labelSession = "gc:session"
+	labelSession = "pc:session"
 	// typeSession is the session bead type. Canonical: session.BeadType.
 	typeSession = "session"
 	// labelWait marks durable session-wait beads. Canonical: session.WaitBeadLabel.
-	labelWait = "gc:wait"
+	labelWait = "pc:wait"
 	// labelOrderTracking marks order-dispatch tracking beads.
-	// Canonical: cmd/gc/order_dispatch.go (labelOrderTracking).
+	// Canonical: cmd/pc/order_dispatch.go (labelOrderTracking).
 	labelOrderTracking = "order-tracking"
 	// labelNudge marks queued-nudge beads.
-	// Canonical: cmd/gc/nudge_beads.go (nudgeBeadLabel).
-	labelNudge = "gc:nudge"
+	// Canonical: cmd/pc/nudge_beads.go (nudgeBeadLabel).
+	labelNudge = "pc:nudge"
 	// labelNudgeQueue marks the DURABLE QUEUE's own beads, a family disjoint
-	// from the gc:nudge shadow beads above.
+	// from the pc:nudge shadow beads above.
 	// Canonical: internal/storebinding/beads_nudge_queue.go (nudgeQueueLabel);
 	// pinned behaviorally against it by classify_nudge_queue_test.go, which
 	// lives in the external test package because storebinding imports this one.
 	//
-	// It needs its own arm because the nudge arm matches EXACTLY: "gc:nudge-queue"
-	// is not "gc:nudge", so a queue bead classified as ClassWork — a bead
+	// It needs its own arm because the nudge arm matches EXACTLY: "pc:nudge-queue"
+	// is not "pc:nudge", so a queue bead classified as ClassWork — a bead
 	// NewBeadsNudgeQueue physically writes into the nudges-class store, answering
 	// to the class that never holds it. That mismatch is not cosmetic: the
 	// infra-class migration selects its snapshot with a not-Work filter
-	// (cmd/gc/infra_class_migrate.go readInfraSnapshot), so queue beads were
+	// (cmd/pc/infra_class_migrate.go readInfraSnapshot), so queue beads were
 	// excluded from the copy and left behind in the work store. Fixing the arm
 	// makes that migration carry them, and makes an already-converged city's
 	// containment re-check name the ones it stranded — which is the true report.
-	labelNudgeQueue = "gc:nudge-queue"
+	labelNudgeQueue = "pc:nudge-queue"
 	// typeMessage is the mail bead type.
 	// Canonical: internal/mail/beadmail/beadmail.go (Type: "message").
 	typeMessage = "message"
 	// labelExtmsgPrefix is the shared prefix of every extmsg family locator
-	// label (gc:extmsg-binding, -delivery, -group, -transcript, ...).
+	// label (pc:extmsg-binding, -delivery, -group, -transcript, ...).
 	// Canonical: internal/extmsg/labels.go.
-	labelExtmsgPrefix = "gc:extmsg-"
+	labelExtmsgPrefix = "pc:extmsg-"
 	// typeConvoy is the convoy bead type. EVERY convoy is work class, including
 	// the synthetic ones the system mints as glue (graph.v2 input convoys,
 	// drain-unit convoys). Canonical: internal/convoy.
@@ -54,9 +54,9 @@ const (
 	// typeConvergence is the convergence-loop root bead type. Convergence roots
 	// carry no graph metadata, so they need an explicit arm to fold into
 	// ClassGraph (a deliberate decision — they are the convergence engine's
-	// execution state). Canonical: cmd/gc/convergence_store.go (Type: "convergence").
+	// execution state). Canonical: cmd/pc/convergence_store.go (Type: "convergence").
 	typeConvergence = "convergence"
-	// formulaContractGraphV2 is the gc.formula_contract value identifying a
+	// formulaContractGraphV2 is the pc.formula_contract value identifying a
 	// compiled graph.v2 workflow. Canonical: bd_policy_store / graphroute use
 	// the bare literal "graph.v2".
 	formulaContractGraphV2 = "graph.v2"
@@ -65,7 +65,7 @@ const (
 // Classify returns the owning [Class] of a bead.
 //
 // It is extracted from, and faithful to, the existing
-// cmd/gc/bead_policy_store.go policyNameForBead precedence — wisp, then
+// cmd/pc/bead_policy_store.go policyNameForBead precedence — wisp, then
 // order-tracking, session, wait, nudge, workflow — mapped onto the coordclass
 // ownership taxonomy (wisp+workflow → ClassGraph, session+wait → ClassSessions,
 // order-tracking → ClassOrders, nudge → ClassNudges). It additionally adds
@@ -73,8 +73,8 @@ const (
 // fell through to "" (→ work); each is pinned by the golden table in
 // classify_test.go:
 //
-//   - ClassMessaging for type=message (mail) and gc:extmsg-* (extmsg).
-//   - ClassWork for synthetic convoys (gc.synthetic / gc.synthetic_kind on a
+//   - ClassMessaging for type=message (mail) and pc:extmsg-* (extmsg).
+//   - ClassWork for synthetic convoys (pc.synthetic / pc.synthetic_kind on a
 //     type=convoy bead), stated as an explicit arm rather than left to the
 //     default — see isSyntheticConvoy for why the arm has to be explicit and
 //     why it has to run before the workflow arm.
@@ -82,7 +82,7 @@ const (
 //     convergence engine's state in with the graph it pours.
 //
 // The nudge arm additionally matches the durable queue's own family
-// (gc:nudge-queue) beside the shadow family (gc:nudge). That was a defect
+// (pc:nudge-queue) beside the shadow family (pc:nudge). That was a defect
 // rather than a design choice — see labelNudgeQueue.
 //
 // These are net-new routing decisions and carry real behavior risk. Note that
@@ -92,7 +92,7 @@ const (
 // changes only its destination backend once graph relocates, not its tier today.
 //
 // Precedence is significant: order-tracking/session/wait/nudge are checked
-// before the broad workflow arm (which matches any bead carrying gc.root_bead_id)
+// before the broad workflow arm (which matches any bead carrying pc.root_bead_id)
 // exactly as policyNameForBead does, so a tracker or session bead is never
 // misrouted to ClassGraph.
 func Classify(b beads.Bead) Class {
@@ -131,16 +131,16 @@ func ClassifyGraphPlan(plan *beads.GraphApplyPlan) Class {
 // deferred metadata references (beads.GraphApplyNode.MetadataRefs) and is nil
 // for a beads.Bead, whose metadata is already merged into a single map; the
 // workflow arm consults both maps so a graph step node whose only
-// gc.root_bead_id marker lives in MetadataRefs routes to ClassGraph, matching
+// pc.root_bead_id marker lives in MetadataRefs routes to ClassGraph, matching
 // the storage-tier policyNameForGraphPlan classifier.
 func classifyFields(beadType string, labels []string, metadata, metadataRefs map[string]string) Class {
 	switch {
 	// The order-tracking exclusion is the one deliberate divergence from
-	// cmd/gc's policyNameForBead, and it fixes a real collision rather than
+	// cmd/pc's policyNameForBead, and it fixes a real collision rather than
 	// introducing one. orders.RunOutcomeWisp / WispFailed / WispCanceled stamp
 	// the BARE "wisp" label on the tracking bead as an OUTCOME marker — it
 	// records that the run dispatched a wisp, not that the bead IS one. The
-	// dispatched wisp is its own bead, carrying gc:wisp or the wisp kind and no
+	// dispatched wisp is its own bead, carrying pc:wisp or the wisp kind and no
 	// order-tracking label, so it still classifies as graph here.
 	//
 	// Without the exclusion the wisp arm ran first and took the tracking bead,
@@ -150,7 +150,7 @@ func classifyFields(beadType string, labels []string, metadata, metadataRefs map
 	// reordering the arms: every other bead the wisp arm claims still reaches it
 	// first.
 	case !hasLabel(labels, labelOrderTracking) &&
-		(isWispMetadata(metadata) || beadType == beadmeta.KindWisp || hasLabel(labels, "gc:wisp") || hasLabel(labels, "wisp")):
+		(isWispMetadata(metadata) || beadType == beadmeta.KindWisp || hasLabel(labels, "pc:wisp") || hasLabel(labels, "wisp")):
 		return ClassGraph
 	case beadType == typeMessage || hasLabelPrefix(labels, labelExtmsgPrefix):
 		return ClassMessaging
@@ -183,7 +183,7 @@ func isWispMetadata(metadata map[string]string) bool {
 
 // isWorkflowMetadata mirrors bead_policy_store.isWorkflowPolicyMetadata: a bead
 // is graph.v2 topology if it is a workflow root, declares the graph.v2
-// contract, or carries any gc.root_bead_id (i.e. it is a node of some graph).
+// contract, or carries any pc.root_bead_id (i.e. it is a node of some graph).
 // The last clause is what captures the explosion's per-node child beads
 // regardless of their varied types.
 func isWorkflowMetadata(metadata map[string]string) bool {
@@ -205,7 +205,7 @@ func isWorkflowMetadata(metadata map[string]string) bool {
 // It has to run BEFORE the workflow arm. A synthetic convoy is minted as glue
 // for a specific graph and carries that graph's identifying metadata (a
 // drain-unit convoy names its control and its parent convoy; nothing stops a
-// future one from carrying gc.root_bead_id, which is all the workflow arm
+// future one from carrying pc.root_bead_id, which is all the workflow arm
 // needs). Left to the default, the classification of a convoy would depend on
 // which incidental keys happen to be stamped on it.
 //

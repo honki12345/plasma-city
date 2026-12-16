@@ -21,7 +21,7 @@ var legacyWorkspaceFieldRules = []legacyWorkspaceFieldRule{
 	},
 	{
 		field:      "suspended",
-		suggestion: "This will move to `.gc/site.toml` in a future release. No action is required now.",
+		suggestion: "This will move to `.pc/site.toml` in a future release. No action is required now.",
 		defined: func(ws Workspace, workspaceSources map[string]string) bool {
 			return ws.Suspended || workspaceFieldDefined(workspaceSources, "suspended")
 		},

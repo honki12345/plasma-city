@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/doltpool"
+	"github.com/honki12345/plasma-city/internal/doltpool"
 )
 
 // TestProbeSessionClosesEveryConnectionItOpens is the fence under the hard
@@ -75,7 +75,7 @@ func TestProbeSessionClosesEveryConnectionItOpens(t *testing.T) {
 // The assertion is made from the SERVER side on purpose. Only the peer can tell
 // whether the client's socket is really gone, and "the proxy sees the connection
 // close before the check returns" is the constraint stated in the design, where
-// a client-side counter is only gc's opinion of it.
+// a client-side counter is only pc's opinion of it.
 func TestProbeSessionLeavesNoSocketOpenOnARealListener(t *testing.T) {
 	proxy := startProbeListener(t, listenerStaysSilent)
 

@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // Options configures the migration run.
@@ -164,11 +164,11 @@ func Apply(cityPath string, opts Options) (*Report, error) {
 		cityCfg.Agents = nil
 	}
 
-	// Canonical builtin system-pack includes (.gc/system/packs/<name>) are a
-	// retired transitional surface that `gc doctor --fix` converts to pinned
-	// [imports] entries. `gc migrate` deliberately preserves them in city.toml
+	// Canonical builtin system-pack includes (.pc/system/packs/<name>) are a
+	// retired transitional surface that `pc doctor --fix` converts to pinned
+	// [imports] entries. `pc migrate` deliberately preserves them in city.toml
 	// so a city authored by an older binary keeps composing through the
-	// migrate step; the follow-up `gc doctor --fix` completes the conversion.
+	// migrate step; the follow-up `pc doctor --fix` completes the conversion.
 	// Only the other entries are legacy PackV1 includes that migrate rewrites
 	// here.
 	builtinIncludes := make([]string, 0, len(cityCfg.Workspace.LegacyIncludes()))
@@ -231,13 +231,13 @@ func Apply(cityPath string, opts Options) (*Report, error) {
 		packChanged = true
 	}
 
-	// Drop the redundant control-dispatcher named session that gc init versions
+	// Drop the redundant control-dispatcher named session that pc init versions
 	// prior to v1.3.0-rc3 injected. The control dispatcher serves via
 	// demand-scaling of the core-pack agent template (openControlDispatcherDemand),
 	// so the named session is dead weight; on upgraded cities its bare backing
 	// template no longer resolves and it emits a confusing "backing template not
 	// found ... disabled" warning on every command. Removing it here lets
-	// `gc doctor --fix` clean up existing cities. Idempotent.
+	// `pc doctor --fix` clean up existing cities. Idempotent.
 	if updated, removed := dropRedundantControlDispatcherNamedSession(packCfg.NamedSessions); removed > 0 {
 		packCfg.NamedSessions = updated
 		packChanged = true
@@ -1035,7 +1035,7 @@ func dedupeStrings(values []string) []string {
 }
 
 // dropRedundantControlDispatcherNamedSession removes the on_demand
-// control-dispatcher named session that gc init versions prior to v1.3.0-rc3
+// control-dispatcher named session that pc init versions prior to v1.3.0-rc3
 // injected. It matches only the auto-created shape (name=control-dispatcher,
 // template bare "control-dispatcher" or core-qualified "core.control-dispatcher")
 // so any user-defined named session is left untouched. Returns the filtered

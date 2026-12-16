@@ -7,14 +7,14 @@ import (
 )
 
 func TestMarshalPayload_CreatedPayload(t *testing.T) {
-	retrySource := "gc-conv-old"
+	retrySource := "pc-conv-old"
 	p := CreatedPayload{
 		Formula:       "mol-design-review",
 		Target:        "author-agent",
 		GateMode:      GateModeHybrid,
 		MaxIterations: 5,
 		Title:         "Design: auth service v2",
-		FirstWispID:   "gc-w-1",
+		FirstWispID:   "pc-w-1",
 		RetrySource:   &retrySource,
 	}
 	data := MarshalPayload(p)
@@ -37,7 +37,7 @@ func TestMarshalPayload_CreatedPayload(t *testing.T) {
 func TestMarshalPayload_IterationPayload_NullFields(t *testing.T) {
 	p := IterationPayload{
 		Iteration:     1,
-		WispID:        "gc-w-1",
+		WispID:        "pc-w-1",
 		AgentVerdict:  "approve",
 		GateMode:      GateModeManual,
 		GateOutcome:   nil, // null for manual mode
@@ -102,7 +102,7 @@ func TestMarshalPayload_WaitingManualPayload(t *testing.T) {
 	exitCode := 1
 	p := WaitingManualPayload{
 		Iteration:    2,
-		WispID:       "gc-w-5",
+		WispID:       "pc-w-5",
 		AgentVerdict: "block",
 		GateMode:     GateModeCondition,
 		GateOutcome:  &timeout,
@@ -135,13 +135,13 @@ func TestMarshalPayload_WaitingManualPayload(t *testing.T) {
 }
 
 func TestMarshalPayload_ManualActionPayload(t *testing.T) {
-	nextWisp := "gc-w-10"
+	nextWisp := "pc-w-10"
 	p := ManualActionPayload{
 		Actor:      "operator:alice",
 		PriorState: StateWaitingManual,
 		NewState:   StateActive,
 		Iteration:  3,
-		WispID:     NullableString("gc-w-5"),
+		WispID:     NullableString("pc-w-5"),
 		NextWispID: &nextWisp,
 	}
 	data := MarshalPayload(p)

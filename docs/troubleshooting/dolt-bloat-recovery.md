@@ -1,11 +1,11 @@
 ---
 title: Recover from Dolt Bloat
-description: Recover a Gas City beads store whose Dolt noms directory has grown out of proportion.
+description: Recover a Plasma City beads store whose Dolt noms directory has grown out of proportion.
 ---
 
 ## Overview
 
-Gas City stores beads in a managed Dolt server. Dolt records every write as
+Plasma City stores beads in a managed Dolt server. Dolt records every write as
 immutable chunks under `.beads/dolt/<database>/.dolt/noms/`. Chunks are
 only reclaimed by garbage collection. Dolt's auto-GC fires when ~125 MB of
 new chunks have accumulated since the last GC, which means a database that
@@ -18,7 +18,7 @@ and verifying the result.
 
 ## Symptoms
 
-1. `gc doctor` reports `dolt-noms-size` as **Warning** or **Error**.
+1. `pc doctor` reports `dolt-noms-size` as **Warning** or **Error**.
 2. `du -sh <cityPath>/.beads/dolt/<database>/.dolt/` returns more than
    20 GB.
 3. `bd` writes feel slower than usual, or `bd ready` takes noticeable time.
@@ -27,7 +27,7 @@ and verifying the result.
 
 ## Preconditions
 
-- **Stop all agents.** Run `gc stop` in the affected city so no session is
+- **Stop all agents.** Run `pc stop` in the affected city so no session is
   writing to Dolt.
 - **Ensure no external writers are connected.** If you have opened a
   `dolt sql` shell against the managed port, quit it.
@@ -47,7 +47,7 @@ and verifying the result.
 
 ```bash
 # 1. Stop the supervisor (and with it, all agents and the managed Dolt server).
-gc stop <cityPath>
+pc stop <cityPath>
 
 # 2. Capture a safety backup before touching the store.
 cd <cityPath>/.beads/dolt/<database>
@@ -59,19 +59,19 @@ dolt gc --archive-level=1
 
 # 4. Restart the city and verify.
 cd <cityPath>
-gc start
-gc doctor          # dolt-noms-size should now be OK
+pc start
+pc doctor          # dolt-noms-size should now be OK
 du -sh .beads/dolt/<database>/.dolt
 ```
 
-If `gc doctor` reports a clean `dolt-noms-size` and agents come back up
+If `pc doctor` reports a clean `dolt-noms-size` and agents come back up
 cleanly, the recovery is complete. You may delete the `.dolt.bak-*`
 directory at your leisure once you are confident in the new store.
 
 ## Reclaiming a database stranded below the compaction threshold
 
-`gc dolt compact` skips any database with fewer commits than the threshold
-(default 2000, `GC_DOLT_COMPACT_THRESHOLD_COMMITS`). A database can fall *below*
+`pc dolt compact` skips any database with fewer commits than the threshold
+(default 2000, `PC_DOLT_COMPACT_THRESHOLD_COMMITS`). A database can fall *below*
 that threshold yet still carry orphaned chunks — most commonly after a prior
 flatten squashed its history but the post-flatten full GC was deferred (a
 concurrent writer raced the flatten), quarantined and later cleared, or
@@ -88,10 +88,10 @@ for its commit count to climb back over the threshold:
 ```bash
 # Reclaim one stranded database. Runs CALL DOLT_GC('--full') with no flatten,
 # bypassing the commit-count threshold.
-gc dolt compact --gc-only --only-db <database>
+pc dolt compact --gc-only --only-db <database>
 
 # Preview first, mutating nothing.
-gc dolt compact --gc-only --only-db <database> --dry-run
+pc dolt compact --gc-only --only-db <database> --dry-run
 ```
 
 `--gc-only` refuses any database under an integrity-quarantine marker; resolve
@@ -120,17 +120,17 @@ later run once the fetch path is healthy:
 
 ```bash
 # Skip the fetch for every database this run.
-gc dolt compact --skip-fetch
+pc dolt compact --skip-fetch
 
 # Equivalent environment opt-out (e.g. set in a wrapper or on the city).
-GC_DOLT_COMPACT_SKIP_FETCH=1 gc dolt compact
+PC_DOLT_COMPACT_SKIP_FETCH=1 pc dolt compact
 
 # Skip the fetch only for specific, known-uncredentialed databases (CSV);
 # credentialed databases in the same city still fetch and push normally.
-GC_DOLT_COMPACT_SKIP_FETCH_DBS=<database>[,<database>...] gc dolt compact
+PC_DOLT_COMPACT_SKIP_FETCH_DBS=<database>[,<database>...] pc dolt compact
 ```
 
-Prefer the per-database `GC_DOLT_COMPACT_SKIP_FETCH_DBS` form over the global
+Prefer the per-database `PC_DOLT_COMPACT_SKIP_FETCH_DBS` form over the global
 opt-out when only some databases are uncredentialed — the global form disables
 remote sync for every database, including ones whose push would otherwise
 succeed. Do **not** set the global opt-out in the shared `mol-dog-compactor`
@@ -149,7 +149,7 @@ The database still flattens and GCs, so it keeps the disk benefit:
 touch <cityPath>/.beads/dolt/<database>/.no-sync
 ```
 
-`gc dolt sync` and `gc dolt pull` honor the same marker, so one file covers
+`pc dolt sync` and `pc dolt pull` honor the same marker, so one file covers
 every remote path.
 
 Choose `.no-sync` over `--skip-fetch` when a database must never reach a
@@ -158,7 +158,7 @@ usable later; `.no-sync` states that it never will.
 
 ## History protection
 
-`gc dolt compact` protects two kinds of history: history that may be shared
+`pc dolt compact` protects two kinds of history: history that may be shared
 with other clones through a Dolt remote, and history that existed before
 compact first saw the database. Two rules enforce this.
 
@@ -188,14 +188,14 @@ Markers left by runs from before this guard existed:
 - **`compact-pending-gc/<database>`**: the local full GC still runs. Before
   it runs, the log records the marker's `compacted_from_head`, which is the
   HEAD from before the flatten. The deferred push is dropped, and the log
-  warns that the remote still holds the full history. `gc dolt sync` then
+  warns that the remote still holds the full history. `pc dolt sync` then
   reports the database as diverged until you reconcile it. Either re-clone
   from the remote, or push the flattened history during an announced window
   (see below).
 - **`compact-pending-push/<database>`**: the marker is held untouched, and
   nothing is force-pushed. Compact reports it on stderr, emits a
   `dolt.compact.quarantine` event of type `compact-pending-push-held`, and
-  mails the compactor alert recipient (`GC_DOLT_COMPACT_ALERT_TO`, default
+  mails the compactor alert recipient (`PC_DOLT_COMPACT_ALERT_TO`, default
   `mayor`). Reminders follow the same cadence as quarantine alerts. Reconcile
   it the same way as a pending-GC marker.
 
@@ -210,7 +210,7 @@ To flatten a database that has a remote, first announce a compaction window to
 every clone of that history. Then run:
 
 ```bash
-GC_DOLT_COMPACT_ALLOW_FEDERATED=1 gc dolt compact --only-db <database>
+PC_DOLT_COMPACT_ALLOW_FEDERATED=1 pc dolt compact --only-db <database>
 ```
 
 With this opt-in, compact flattens the database and **force-pushes** the
@@ -218,10 +218,10 @@ rewritten branch, plus any `file://` backup remotes. Every other clone must
 then re-clone or hard-reset to the remote. Do not set the opt-in on the
 scheduled `mol-dog-compactor` order.
 
-### The `gc-compact-base` watermark
+### The `pc-compact-base` watermark
 
 The first time compact sees a database, it creates the Dolt tag
-`gc-compact-base` in it. The tag lives inside the database, so it survives
+`pc-compact-base` in it. The tag lives inside the database, so it survives
 runtime-state wipes and travels with `dolt backup`. Branch pushes do not carry
 it. Where the tag goes:
 
@@ -231,7 +231,7 @@ it. Where the tag goes:
 - **Root commit**: when the operator created
   `<cityPath>/.beads/dolt/<database>/.compact-full-history` before compact
   first saw the database.
-- **HEAD**: in every other case, such as `gc rig add --adopt` of an existing
+- **HEAD**: in every other case, such as `pc rig add --adopt` of an existing
   `.beads/`, a `bd bootstrap` or `dolt clone`, or a database that was never
   compacted before the upgrade. Everything up to that point is kept as it is.
   HEAD also wins over both root cases above when more than one parentless
@@ -247,7 +247,7 @@ the threshold.
 Inspect the tag with:
 
 ```bash
-gc dolt sql -q "USE <database>; SELECT * FROM dolt_tags"
+pc dolt sql -q "USE <database>; SELECT * FROM dolt_tags"
 ```
 
 If the history is rolled back or restored to a point before the tag, the tag
@@ -255,7 +255,7 @@ is no longer an ancestor of HEAD. Compact then refuses to flatten that
 database and fails the run until you act:
 
 ```
-compact: db=<database> REFUSING flatten: gc-compact-base=<hash> is not an ancestor of HEAD=<hash> ...
+compact: db=<database> REFUSING flatten: pc-compact-base=<hash> is not an ancestor of HEAD=<hash> ...
 ```
 
 - Delete the tag. The next run sets it again by the first-sight rule: at HEAD
@@ -263,7 +263,7 @@ compact: db=<database> REFUSING flatten: gc-compact-base=<hash> is not an ancest
   is a flatten commit or `.compact-full-history` exists:
 
   ```bash
-  gc dolt sql -q "USE <database>; CALL DOLT_TAG('-d', 'gc-compact-base')"
+  pc dolt sql -q "USE <database>; CALL DOLT_TAG('-d', 'pc-compact-base')"
   ```
 
 - To make the whole history compactable, run
@@ -272,18 +272,18 @@ compact: db=<database> REFUSING flatten: gc-compact-base=<hash> is not an ancest
   other city, clone, or client outside this city has ever written to the
   database, including before this city started using it.
 
-A database adopted from **another** Gas City city whose compactor already
+A database adopted from **another** Plasma City city whose compactor already
 flattened it has a flatten commit right after root. Compact treats that
 history as its own and squashes it on the next flatten. That history is
 limited to what the source city's compactor would have squashed anyway. To
 keep it, create the tag at HEAD before the first compact run:
-`CALL DOLT_TAG('gc-compact-base', 'HEAD')`.
+`CALL DOLT_TAG('pc-compact-base', 'HEAD')`.
 
 ## Shared and non-local databases
 
 What the compactor does to a database depends on how each city reaches that
-database. A city's own Gas City–managed server is compacted however
-`GC_DOLT_HOST` addresses it, a non-loopback name such as `host.docker.internal`
+database. A city's own Plasma City–managed server is compacted however
+`PC_DOLT_HOST` addresses it, a non-loopback name such as `host.docker.internal`
 included. An external endpoint, meaning a Dolt server the city is configured
 to reach but does not run, is compacted only when its host is loopback: empty,
 `localhost`, `127.x.x.x`, `::1`, or `[::1]`, or the wildcard `0.0.0.0`, `::`,
@@ -292,21 +292,21 @@ connects.
 
 | How a city reaches the database | What its compactor does |
 |---|---|
-| Its own bd-owned proxied store (the default for cities created by Gas City 1.5 and later) | Nothing: `gc dolt compact` prints `dolt lifecycle is owned by bd for proxied scopes; nothing to do` |
-| Its own Gas City–managed server, written only by this city | Flattens commits after the watermark, then runs a full GC |
+| Its own bd-owned proxied store (the default for cities created by Plasma City 1.5 and later) | Nothing: `pc dolt compact` prints `dolt lifecycle is owned by bd for proxied scopes; nothing to do` |
+| Its own Plasma City–managed server, written only by this city | Flattens commits after the watermark, then runs a full GC |
 | Its own managed server or a loopback external endpoint, and other cities write to the same database (shared host, SSH tunnel, port forward) | Flattens **every** city's commits after the watermark into one commit |
 | An external endpoint on a non-loopback host (a remote or cloud-hosted Dolt server) | Nothing: no flatten, no GC, no watermark |
-| Either flattening row above, when the database has any Dolt remote | Bare `CALL DOLT_GC()` only, unless `GC_DOLT_COMPACT_ALLOW_FEDERATED=1`. A `compact-pending-gc/<database>` marker left by an earlier run still gets its local full GC (see [Databases with remotes](#databases-with-remotes)) |
+| Either flattening row above, when the database has any Dolt remote | Bare `CALL DOLT_GC()` only, unless `PC_DOLT_COMPACT_ALLOW_FEDERATED=1`. A `compact-pending-gc/<database>` marker left by an earlier run still gets its local full GC (see [Databases with remotes](#databases-with-remotes)) |
 
 Both flattening rows wait for the commit-count threshold. A run flattens only
-once at least `GC_DOLT_COMPACT_THRESHOLD_COMMITS` (default 2000) commits
+once at least `PC_DOLT_COMPACT_THRESHOLD_COMMITS` (default 2000) commits
 follow the watermark; below that it logs `below_threshold` and does not
 flatten (see [Reclaiming a database stranded below the compaction
 threshold](#reclaiming-a-database-stranded-below-the-compaction-threshold)).
 
 The compactor never filters by author: every commit after the watermark is
 squashed, whoever wrote it. Authorship would not tell the cities apart anyway.
-Gas City sets no per-city commit author on the databases the compactor
+Plasma City sets no per-city commit author on the databases the compactor
 flattens, so bd commits as `beads` unless the writer's environment sets
 `GIT_AUTHOR_NAME`, and the history does not reliably say which city wrote a
 commit.
@@ -325,13 +325,13 @@ shared one out. The city's other databases are still compacted:
 # city.toml
 [[orders.overrides]]
 name = "mol-dog-compactor"
-env = { GC_DOLT_COMPACT_ONLY_DBS = "<database>,<database>" }
+env = { PC_DOLT_COMPACT_ONLY_DBS = "<database>,<database>" }
 ```
 
 The list is an allowlist. A database left off it is never compacted, so add
-each new rig's database when you add the rig. `gc dolt compact --dry-run`
+each new rig's database when you add the rig. `pc dolt compact --dry-run`
 prints a `compact: db=<database> ...` line for every database it finds. The
-override applies only to the scheduled order. A `gc dolt compact` you run by
+override applies only to the scheduled order. A `pc dolt compact` you run by
 hand does not see it, so pass `--only-db` there.
 
 To stop compaction in a city altogether, disable the order. This stops the
@@ -351,20 +351,20 @@ it whatever host name the others use.
 
 ### A non-loopback endpoint grows without bound
 
-For an external endpoint on a non-loopback host, `gc dolt compact` logs a
-`compact: GC_DOLT_HOST=<host> is not a local ... — skip` line and exits 0
-without connecting, so the order run reports success. `gc doctor`'s
+For an external endpoint on a non-loopback host, `pc dolt compact` logs a
+`compact: PC_DOLT_HOST=<host> is not a local ... — skip` line and exits 0
+without connecting, so the order run reports success. `pc doctor`'s
 `dolt-noms-size` check also skips external endpoints. Nothing warns you while
 the history grows.
 
 Every bd write is a Dolt commit, and garbage collection cannot reclaim history
 that is still reachable. In a 2,002-commit replay of the `bd compact` squash,
-recorded in [#7993](https://github.com/gastownhall/gascity/pull/7993), a full
+recorded in [#7993](https://github.com/honki12345/plasma-city/pull/7993), a full
 GC left the database at 4,952 KB while the old history was still reachable,
 and at 548 KB once that history was squashed. Turning on `[maintenance.dolt]`
 does not shorten history either. Automatic compaction for shared and
 cloud-hosted databases is tracked in
-[#7896](https://github.com/gastownhall/gascity/issues/7896).
+[#7896](https://github.com/honki12345/plasma-city/issues/7896).
 
 ### Bound history on a shared or non-local database by hand
 
@@ -374,38 +374,38 @@ and then hard-resets `main` to the result, with no protection against
 concurrent writers. A write that lands while it runs is lost, so every writer
 must be stopped first.
 
-This needs bd 1.3.0 or newer; check with `gc bd version`. Older bd follows the
+This needs bd 1.3.0 or newer; check with `pc bd version`. Older bd follows the
 squash with a generational GC only, which reclaims little or no disk space.
 
 1. Agree on a retention window (`<N>` days) with every city that writes to the
    database.
-2. Run `gc stop` in every city that shares the database, and close any other
+2. Run `pc stop` in every city that shares the database, and close any other
    `bd` or `dolt sql` client connected to it.
 3. Work from the city whose own Dolt server holds the database, or from any of
    them if no city manages that server. Make sure the server is up before
    step 4. How depends on who runs it:
 
-   - **That city's Gas City–managed server**: `gc stop` stopped it, and
-     `gc bd` does not start it. Run `gc dolt restart` in that city;
-     `gc dolt start` cannot find a stopped server's port. Do not run
-     `gc start` before step 6: it also restarts the city's agents and orders.
+   - **That city's Plasma City–managed server**: `pc stop` stopped it, and
+     `pc bd` does not start it. Run `pc dolt restart` in that city;
+     `pc dolt start` cannot find a stopped server's port. Do not run
+     `pc start` before step 6: it also restarts the city's agents and orders.
    - **That city's bd-owned proxied store**: start nothing. bd starts the
-     proxy and its Dolt server on the first `gc bd` command in step 4. Do not
-     run `gc dolt start`, which only prints the proxied no-op line, or
+     proxy and its Dolt server on the first `pc bd` command in step 4. Do not
+     run `pc dolt start`, which only prints the proxied no-op line, or
      `bd dolt start`, which bd 1.3.1 and later refuse in proxied mode.
    - **A server no city manages** (a shared host or a cloud-hosted Dolt
-     server): `gc stop` did not stop it. If it is down, start it with whatever
-     runs it. Do not run `gc dolt start`; it does not start that server.
-4. Preview, delete the `gc-compact-base` tag if the database has one, then
-   compact. Name the store explicitly so `gc bd` does not pick one from your
+     server): `pc stop` did not stop it. If it is down, start it with whatever
+     runs it. Do not run `pc dolt start`; it does not start that server.
+4. Preview, delete the `pc-compact-base` tag if the database has one, then
+   compact. Name the store explicitly so `pc bd` does not pick one from your
    working directory: `--rig <rig>` for a rig's store, or `--city <city-path>`
    for the city's own store.
 
    ```bash
-   gc bd --rig <rig> compact --days <N> --dry-run
-   gc bd --rig <rig> sql "SELECT tag_name FROM dolt_tags"
-   gc bd --rig <rig> sql "CALL DOLT_TAG('-d', 'gc-compact-base')"  # only if listed
-   gc bd --rig <rig> compact --days <N> --force
+   pc bd --rig <rig> compact --days <N> --dry-run
+   pc bd --rig <rig> sql "SELECT tag_name FROM dolt_tags"
+   pc bd --rig <rig> sql "CALL DOLT_TAG('-d', 'pc-compact-base')"  # only if listed
+   pc bd --rig <rig> compact --days <N> --force
    ```
 
 5. Check that the space came back. The `--force` run should print
@@ -414,19 +414,19 @@ squash with a generational GC only, which reclaims little or no disk space.
    should have dropped. If the GC failed, run it again:
 
    ```bash
-   gc bd --rig <rig> sql "CALL DOLT_GC('--full')"
+   pc bd --rig <rig> sql "CALL DOLT_GC('--full')"
    ```
 
    The server's read timeout can cancel this GC too. If it does and you can
    reach the database's files, follow the
    [Recovery Procedure](#recovery-procedure) with
    `dolt gc --full --archive-level=1` as step 3.
-6. Restart every city with `gc start`.
+6. Restart every city with `pc start`.
 
 `bd compact` squashes everything older than the window, including history from
-before the `gc-compact-base` watermark. A tag left on a squashed commit keeps
+before the `pc-compact-base` watermark. A tag left on a squashed commit keeps
 that commit and all history before it reachable, so the GC cannot reclaim it
-(bd warns that a tag still anchors old history). A later `gc dolt compact` also
+(bd warns that a tag still anchors old history). A later `pc dolt compact` also
 refuses to flatten the database, because the tag is no longer an ancestor of
 `HEAD`. Once the tag is deleted, the next compactor run that sees the database
 sets it again by the first-sight rule.
@@ -451,16 +451,16 @@ If GC finishes but the size barely moves, the chunks are nearly all live
 
 ## Prevention
 
-- **Keep Dolt at a final 2.1.0 or newer.** This matches Gas City's
+- **Keep Dolt at a final 2.1.0 or newer.** This matches Plasma City's
   managed-Dolt floor; newer releases ship improved auto-GC heuristics and
   default archive compression.
 - **Let the dolt pack's `mol-dog-compactor` order run continuously.**
-  It ships embedded in the dolt pack and runs `gc dolt compact` every two
+  It ships embedded in the dolt pack and runs `pc dolt compact` every two
   hours. A database without remotes is flattened once the commits after its
-  `gc-compact-base` watermark cross the threshold, and then gets
+  `pc-compact-base` watermark cross the threshold, and then gets
   `CALL DOLT_GC('--full')`. A database with remotes gets a bare
   `CALL DOLT_GC()` and is never flattened (see **History protection** above).
-  Under the `GC_DOLT_COMPACT_ALLOW_FEDERATED=1` opt-in, compaction fetches the
+  Under the `PC_DOLT_COMPACT_ALLOW_FEDERATED=1` opt-in, compaction fetches the
   remote, flattens, and force-pushes the rewritten branch. Dolt does not
   support an atomic `DOLT_PUSH('--force-with-lease', ...)`, so the script
   fetches again and compares the remote head immediately before its force
@@ -474,15 +474,15 @@ If GC finishes but the size barely moves, the chunks are nearly all live
   stores. A city-level `orders.max_timeout` below 24h will cap the
   compactor and may kill an in-progress GC; raise the cap or leave it
   unset if you want unattended recovery on big databases.
-- **Run `gc doctor` regularly.** A daily cron or CI job is enough. The
+- **Run `pc doctor` regularly.** A daily cron or CI job is enough. The
   `dolt-noms-size` check gives early warning well before users notice.
-- **Avoid long-lived `dolt sql` sessions from outside Gas City.** External
+- **Avoid long-lived `dolt sql` sessions from outside Plasma City.** External
   clients hold open transactions that can block GC.
 
 ## Compact Quarantine Reasons
 
-`gc dolt compact` writes exact reason strings into
-`.gc/runtime/packs/dolt/compact-quarantine/<database>` when it detects
+`pc dolt compact` writes exact reason strings into
+`.pc/runtime/packs/dolt/compact-quarantine/<database>` when it detects
 possible writer interference before full GC. Operator dashboards and runbooks
 should treat these strings as the current vocabulary:
 
@@ -503,7 +503,7 @@ should treat these strings as the current vocabulary:
 | `post-flatten value hash changed without row-count increase` | The database hash changed without a row-count gain. *(auto-clearable — see below)* |
 
 Four of these reasons are known writer-race false positives and are
-**auto-clearable**. On its next scheduled run, `gc dolt compact`'s flatten
+**auto-clearable**. On its next scheduled run, `pc dolt compact`'s flatten
 path re-proves content preservation with a fresh
 `DOLT_DIFF_STAT(<marker flatten_preflight_head>, <current HEAD>)`: every
 drifted table must report `rows_deleted=0` and `rows_modified=0`, and the
@@ -521,7 +521,7 @@ drift, and `decision=preserve_marker_manual_review_required`.
 
 Alert-cadence bookkeeping is deliberately separate from that evidence. The
 compactor stores `seen_count`, `notify_count`, and last-notified fields under
-`.gc/runtime/packs/dolt/compact-notify-state/<marker-kind>/<database>`; repeated
+`.pc/runtime/packs/dolt/compact-notify-state/<marker-kind>/<database>`; repeated
 checks must not rewrite the quarantine marker. The sidecar is operational
 state, not integrity evidence. A changed reason or a replacement marker alerts
 immediately, while an unchanged marker follows the bounded reminder cadence.
@@ -530,22 +530,22 @@ Safe marker-clear procedure:
 
 1. Require a clean application worktree: `git status --short` should show no
    product/config/test changes you have not accounted for.
-2. Confirm the Dolt server is reachable with `gc dolt status` and a live query
-   such as `gc dolt sql --db <database> -q "SELECT COUNT(*) FROM issues"`.
+2. Confirm the Dolt server is reachable with `pc dolt status` and a live query
+   such as `pc dolt sql --db <database> -q "SELECT COUNT(*) FROM issues"`.
 3. Confirm bead queries are healthy for the affected store, for example
-   `bd list --limit 1` in that rig or `gc bd list --rig <rig> --limit 1`.
+   `bd list --limit 1` in that rig or `pc bd list --rig <rig> --limit 1`.
 4. Read the marker and retain it if the HEAD/hash/table evidence is incomplete
    or points at row loss. For table drift, compare the recorded HEADs with
    `DOLT_DIFF` / `DOLT_DIFF_STAT`; only clear when the diff proves preflight
    rows are still reachable and no unexpected table disappeared.
 5. When the evidence proves no data loss, remove only that database's marker:
-   `rm .gc/runtime/packs/dolt/compact-quarantine/<database>`.
-6. Retry reclaim with `gc dolt compact --gc-only --only-db <database>`. If the
+   `rm .pc/runtime/packs/dolt/compact-quarantine/<database>`.
+6. Retry reclaim with `pc dolt compact --gc-only --only-db <database>`. If the
    marker returns or health checks fail, preserve the marker and escalate with
    the marker contents and command output.
 
-`gc dolt compact --gc-only` and the bare-GC path refuse databases with
-quarantine markers unconditionally. The scheduled `gc dolt compact` flatten
+`pc dolt compact --gc-only` and the bare-GC path refuse databases with
+quarantine markers unconditionally. The scheduled `pc dolt compact` flatten
 path also refuses, except for the four auto-clearable reasons above, which it
 may clear on its own after proving content preservation. The refusal output
 repeats the marker path, reason, key evidence fields, and the clear/retry
@@ -553,7 +553,7 @@ command so operators have the next action without opening this runbook first.
 
 ## When to Escalate
 
-If a recovery GC reduces the store by less than ~10% and `gc doctor` still
+If a recovery GC reduces the store by less than ~10% and `pc doctor` still
 flags `dolt-noms-size`:
 
 1. All remaining chunks are probably live — the database legitimately
@@ -565,5 +565,5 @@ flags `dolt-noms-size`:
    - `dolt log --oneline | wc -l`
    - a sample of `dolt log --stat` from the busiest day
 
-Attach the `gc doctor --verbose` output as well. Do not delete the
+Attach the `pc doctor --verbose` output as well. Do not delete the
 `.dolt.bak-*` directory while the issue is open.

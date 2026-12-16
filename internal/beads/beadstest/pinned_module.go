@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// PinnedBeadsModulePath is the module gc links its native store against.
+// PinnedBeadsModulePath is the module pc links its native store against.
 const PinnedBeadsModulePath = "github.com/steveyegge/beads"
 
 // PinnedBeadsModuleDir resolves the unpacked source directory of the beads
@@ -20,7 +20,7 @@ const PinnedBeadsModulePath = "github.com/steveyegge/beads"
 // module is not here", it says the resolution below disagreed with cmd/go's. That
 // is exactly the situation the drift check must shout about: a skip would let a
 // resolver bug read as green, and the check it silences is the one standing
-// between gc and a library that migrates somebody's shared database on open. A
+// between pc and a library that migrates somebody's shared database on open. A
 // quiet skip was demonstrated with nothing more than GOMODCACHE pointed
 // somewhere else.
 //

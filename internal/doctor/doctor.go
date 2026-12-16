@@ -29,7 +29,7 @@ type Report struct {
 	// Fixed is the number of checks remediated by --fix.
 	Fixed int
 	// Results holds the per-check results in the order they ran. Populated
-	// by Run so callers that need structured output (e.g. `gc doctor --json`)
+	// by Run so callers that need structured output (e.g. `pc doctor --json`)
 	// can project every result without re-running checks.
 	Results []*CheckResult
 }
@@ -220,7 +220,7 @@ func runFixRecoveringPanic(c Check, ctx *CheckContext) (err error) {
 // It returns the result to report (res mutated in place on fix failure, or the
 // fresh verification result on success) and whether the fix was abandoned at
 // the bound. A fix that exceeds the timeout is abandoned — not killed — so
-// gc doctor --fix cannot hang on a wedged remediation, while the fix still runs
+// pc doctor --fix cannot hang on a wedged remediation, while the fix still runs
 // to completion in the background rather than being interrupted mid-mutation.
 func (d *Doctor) fixAndVerify(c Check, ctx *CheckContext, res *CheckResult) (*CheckResult, bool) {
 	switch err := d.boundedFix(c, ctx); {
@@ -235,7 +235,7 @@ func (d *Doctor) fixAndVerify(c Check, ctx *CheckContext, res *CheckResult) (*Ch
 	}
 	// Verify the fix worked, bounding the re-run exactly like the initial run.
 	// A check that fails fast, fixes fast, then wedges on this verification
-	// would otherwise hang gc doctor --fix — re-opening the very failure mode
+	// would otherwise hang pc doctor --fix — re-opening the very failure mode
 	// the per-check timeout closes.
 	verified := d.boundedRun(c, ctx)
 	if verified.Status == StatusOK {

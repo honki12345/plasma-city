@@ -6,9 +6,9 @@ import {
   type AgentNeedsYouReason,
   type AgentPendingSignal,
 } from './needsYou.js';
-import type { AgentResponse } from '../generated/gc-supervisor-client/index.js';
+import type { AgentResponse } from '../generated/pc-supervisor-client/index.js';
 
-// gascity-dashboard-2j8e.4: the single agents "needs you" selector. Both the
+// plasmacity-dashboard-2j8e.4: the single agents "needs you" selector. Both the
 // Agents nav badge and the /agents page read it, so the badge count and the
 // page count cannot disagree. Actively-running, idle, asleep, and suspended
 // agents are ambient roster state, never counted.

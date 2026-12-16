@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // TestMemStoreHonorExplicitIDsIsOptIn pins that the knob changes nothing until
@@ -20,8 +20,8 @@ func TestMemStoreHonorExplicitIDsIsOptIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if created.ID != "gc-1" {
-		t.Fatalf("created id = %q, want the minted %q", created.ID, "gc-1")
+	if created.ID != "pc-1" {
+		t.Fatalf("created id = %q, want the minted %q", created.ID, "pc-1")
 	}
 }
 
@@ -68,17 +68,17 @@ func TestMemStoreHonorExplicitIDsRejectsDuplicates(t *testing.T) {
 	store := beads.NewMemStore()
 	store.HonorExplicitIDs = true
 
-	if _, err := store.Create(beads.Bead{ID: "gc-pinned", Title: "first"}); err != nil {
+	if _, err := store.Create(beads.Bead{ID: "pc-pinned", Title: "first"}); err != nil {
 		t.Fatalf("create first: %v", err)
 	}
-	_, err := store.Create(beads.Bead{ID: "gc-pinned", Title: "second"})
+	_, err := store.Create(beads.Bead{ID: "pc-pinned", Title: "second"})
 	if err == nil {
 		t.Fatal("duplicate pinned id was accepted")
 	}
 	if !strings.Contains(err.Error(), "duplicate id") {
 		t.Errorf("error %q does not report a duplicate id", err)
 	}
-	if _, err := store.Get("gc-pinned"); errors.Is(err, beads.ErrNotFound) {
+	if _, err := store.Get("pc-pinned"); errors.Is(err, beads.ErrNotFound) {
 		t.Error("the rejected create removed the original bead")
 	}
 }
@@ -93,14 +93,14 @@ func TestMemStoreHonorExplicitIDsRejectsDuplicates(t *testing.T) {
 // the id its own Create handed back.
 func TestMemStoreMintNeverReissuesAnExistingID(t *testing.T) {
 	t.Parallel()
-	seeded := []beads.Bead{{ID: "gc-1", Title: "one"}, {ID: "gc-3", Title: "three"}}
+	seeded := []beads.Bead{{ID: "pc-1", Title: "one"}, {ID: "pc-3", Title: "three"}}
 	store := beads.NewMemStoreFrom(len(seeded), seeded, nil)
 
 	minted, err := store.Create(beads.Bead{Title: "minted"})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if minted.ID == "gc-3" {
+	if minted.ID == "pc-3" {
 		t.Fatalf("minted id = %q, which is already taken by the seeded bead", minted.ID)
 	}
 	got, err := store.Get(minted.ID)
@@ -141,9 +141,9 @@ func TestMemStoreHonorExplicitIDsMatchesSQLiteStore(t *testing.T) {
 		name string
 		pin  string
 	}{
-		{"adjacent numeric pin", "gc-1"},
-		{"distant numeric pin", "gc-500"},
-		{"wisp pin has no numeric suffix", "gc-wisp-abc"},
+		{"adjacent numeric pin", "pc-1"},
+		{"distant numeric pin", "pc-500"},
+		{"wisp pin has no numeric suffix", "pc-wisp-abc"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -174,10 +174,10 @@ func TestMemStoreHonorExplicitIDsMatchesSQLiteStore(t *testing.T) {
 	t.Run("duplicate explicit create is rejected the same way", func(t *testing.T) {
 		t.Parallel()
 		duplicateErr := func(store beads.Store) string {
-			if _, err := store.Create(beads.Bead{ID: "gc-1", Title: "first"}); err != nil {
+			if _, err := store.Create(beads.Bead{ID: "pc-1", Title: "first"}); err != nil {
 				t.Fatalf("create first: %v", err)
 			}
-			_, err := store.Create(beads.Bead{ID: "gc-1", Title: "second"})
+			_, err := store.Create(beads.Bead{ID: "pc-1", Title: "second"})
 			if err == nil {
 				t.Fatalf("%T accepted a duplicate explicit id", store)
 			}

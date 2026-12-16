@@ -5,7 +5,7 @@ import type {
   BeadCreateInputBody,
   SlingInputBody,
   SlingResponse,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 
 export interface CreateAndSlingSupervisorBeadInput {
   title: string;

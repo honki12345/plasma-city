@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import type { RunLane } from 'gas-city-dashboard-shared';
 import { useNow } from '../contexts/NowContext';
 
-// gascity-dashboard-kb3: client-side staleness derivation. The server
+// plasmacity-dashboard-kb3: client-side staleness derivation. The server
 // emits NO stalenessTier and NO byStalenessTier census (R9-strict
-// contract from gascity-dashboard-3ax); the threshold crossing happens
+// contract from plasmacity-dashboard-3ax); the threshold crossing happens
 // here on a 1s tick driven by NowContext.
 //
 // The "age" feeding the tier is derived from max(lane.updatedAt,

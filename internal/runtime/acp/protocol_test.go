@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func TestJSONRPCMessage_RequestRoundTrip(t *testing.T) {
@@ -36,8 +36,8 @@ func TestJSONRPCMessage_RequestRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(decoded.Params, &params); err != nil {
 		t.Fatalf("Unmarshal params: %v", err)
 	}
-	if params.ClientInfo.Name != "gc" {
-		t.Errorf("clientInfo.name = %q, want %q", params.ClientInfo.Name, "gc")
+	if params.ClientInfo.Name != "pc" {
+		t.Errorf("clientInfo.name = %q, want %q", params.ClientInfo.Name, "pc")
 	}
 }
 

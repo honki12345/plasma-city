@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 var knownRoleNames = []string{"builder", "mayor", "deacon", "polecat", "supervisor"}
@@ -37,7 +37,7 @@ func TestValidatePoolWorkDirIsolationRejectsConstantWorkDirForPooledAgent(t *tes
 	agents := []config.Agent{{
 		Name:              "polecat",
 		Dir:               "demo",
-		WorkDir:           ".gc/worktrees/demo/polecat",
+		WorkDir:           ".pc/worktrees/demo/polecat",
 		MaxActiveSessions: intPtr(3),
 	}}
 
@@ -52,7 +52,7 @@ func TestValidatePoolWorkDirIsolationRejectsTemplateThatDoesNotVaryByInstance(t 
 	agents := []config.Agent{{
 		Name:              "polecat",
 		Dir:               "demo",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/shared",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/shared",
 		MaxActiveSessions: intPtr(2),
 	}}
 
@@ -67,7 +67,7 @@ func TestValidatePoolWorkDirIsolationAcceptsPerInstanceTemplate(t *testing.T) {
 	agents := []config.Agent{{
 		Name:              "polecat",
 		Dir:               "demo",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/{{.AgentBase}}",
 		MaxActiveSessions: intPtr(3),
 	}}
 
@@ -137,7 +137,7 @@ func TestValidatePoolWorkDirIsolationRejectsUnlimitedMaxActiveSessionsWithShared
 // TestValidatePoolWorkDirIsolationAcceptsUnsetMaxActiveSessionsWithoutExplicitPoolSignal
 // locks in a regression found via make test-fast-parallel: writeCityTOML (and
 // the equivalent minimal "[[agent]] name = \"mayor\"" shape used throughout
-// cmd/gc's controller tests and tutorials) sets no max_active_sessions,
+// cmd/pc's controller tests and tutorials) sets no max_active_sessions,
 // min_active_sessions, scale_check, namepool, or work_dir at all. Nothing in
 // today's system spontaneously creates a second concurrent "mayor" instance
 // for that shape, so it must not be hard-rejected merely because
@@ -173,7 +173,7 @@ func TestValidatePoolWorkDirIsolationRejectsNamepoolAgentWithSharedWorkDir(t *te
 	agents := []config.Agent{{
 		Name:          "ant",
 		Dir:           "demo",
-		WorkDir:       ".gc/worktrees/demo/ants",
+		WorkDir:       ".pc/worktrees/demo/ants",
 		Namepool:      "names.txt",
 		NamepoolNames: []string{"fenrir", "grendel"},
 	}}
@@ -189,7 +189,7 @@ func TestValidatePoolWorkDirIsolationAcceptsNamepoolAgentWithPerInstanceTemplate
 	agents := []config.Agent{{
 		Name:          "ant",
 		Dir:           "demo",
-		WorkDir:       ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:       ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		Namepool:      "names.txt",
 		NamepoolNames: []string{"fenrir", "grendel"},
 	}}
@@ -201,18 +201,18 @@ func TestValidatePoolWorkDirIsolationAcceptsNamepoolAgentWithPerInstanceTemplate
 
 // TestValidatePoolWorkDirIsolationAcceptsRealGascityAndTincanBuilderPools mirrors
 // the live packs/actual/builder/pack.toml work_dir template plus the city.toml
-// rig-patch overrides for the gascity (max=3) and tincan (max=2) builder pools
+// rig-patch overrides for the plasmacity (max=3) and tincan (max=2) builder pools
 // (ga-ighomh.2 acceptance criterion #7): neither rig patch overrides work_dir,
 // so both inherit the AgentBase-templated default and must resolve cleanly.
 func TestValidatePoolWorkDirIsolationAcceptsRealGascityAndTincanBuilderPools(t *testing.T) {
 	cityPath := t.TempDir()
-	const packWorkDirTemplate = ".gc/worktrees/{{.Rig}}/{{.AgentBase}}"
+	const packWorkDirTemplate = ".pc/worktrees/{{.Rig}}/{{.AgentBase}}"
 
 	cases := []struct {
 		rig string
 		max int
 	}{
-		{rig: "gascity", max: 3},
+		{rig: "plasmacity", max: 3},
 		{rig: "tincan", max: 2},
 	}
 	for _, tc := range cases {
@@ -225,7 +225,7 @@ func TestValidatePoolWorkDirIsolationAcceptsRealGascityAndTincanBuilderPools(t *
 				MinActiveSessions: intPtr(0),
 				MaxActiveSessions: intPtr(tc.max),
 			}}
-			if err := ValidatePoolWorkDirIsolation(cityPath, "gascity-management", agents, rigs); err != nil {
+			if err := ValidatePoolWorkDirIsolation(cityPath, "plasmacity-management", agents, rigs); err != nil {
 				t.Fatalf("expected no error for the real %s builder pool shape, got %v", tc.rig, err)
 			}
 		})
@@ -238,13 +238,13 @@ func TestValidatePoolWorkDirIsolationOnlyFlagsTheOffendingAgent(t *testing.T) {
 		{
 			Name:              "good",
 			Dir:               "demo",
-			WorkDir:           ".gc/worktrees/{{.Rig}}/{{.AgentBase}}",
+			WorkDir:           ".pc/worktrees/{{.Rig}}/{{.AgentBase}}",
 			MaxActiveSessions: intPtr(2),
 		},
 		{
 			Name:              "bad",
 			Dir:               "demo",
-			WorkDir:           ".gc/worktrees/demo/bad",
+			WorkDir:           ".pc/worktrees/demo/bad",
 			MaxActiveSessions: intPtr(2),
 		},
 	}

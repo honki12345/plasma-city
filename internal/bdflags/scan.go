@@ -2,7 +2,7 @@ package bdflags
 
 import "strings"
 
-// Finding describes an unrecognized flag found in a bd or "gc bd" invocation
+// Finding describes an unrecognized flag found in a bd or "pc bd" invocation
 // inside raw template source text.
 type Finding struct {
 	Line       int    // 1-indexed line number in the source
@@ -16,16 +16,16 @@ type Finding struct {
 // "`--claim`," becomes "--claim").
 const flagTokenCutset = "`*_(),:;.\"'"
 
-// gcScopeValueFlags are owned by "gc bd" rather than by bd itself.
-// cmd/gc/cmd_bd.go extractBdScopeFlags strips them from the raw argument
+// gcScopeValueFlags are owned by "pc bd" rather than by bd itself.
+// cmd/pc/cmd_bd.go extractBdScopeFlags strips them from the raw argument
 // list and resolves the target store before forwarding what remains to bd,
-// so they are valid on any "gc bd <sub>" invocation and invalid on a bare
+// so they are valid on any "pc bd <sub>" invocation and invalid on a bare
 // "bd <sub>" one, which rejects them with "unknown flag".
 var gcScopeValueFlags = map[string]bool{
 	"--city": true, "--rig": true,
 }
 
-// ScanUnknownFlags scans raw template source text for bd and "gc bd"
+// ScanUnknownFlags scans raw template source text for bd and "pc bd"
 // invocations of subcommands known to this package, and reports any flag
 // token that is not a recognized value or boolean flag for that
 // subcommand's manifest (see Known/ValueFlags/BoolFlags). Invocations of
@@ -103,7 +103,7 @@ func tokenize(line string) []string {
 	return tokens
 }
 
-// scanLineForUnknownFlags walks tokens looking for bd/"gc bd" invocations of
+// scanLineForUnknownFlags walks tokens looking for bd/"pc bd" invocations of
 // known subcommands and reports unrecognized flags within each one.
 func scanLineForUnknownFlags(tokens []string, lineNo int) []Finding {
 	var findings []Finding
@@ -114,8 +114,8 @@ func scanLineForUnknownFlags(tokens []string, lineNo int) []Finding {
 			i++
 			continue
 		}
-		// "gc bd" may place the gc-owned scope flags before the subcommand
-		// ("gc bd --rig <name> create ..."); consume them so the subcommand
+		// "pc bd" may place the pc-owned scope flags before the subcommand
+		// ("pc bd --rig <name> create ..."); consume them so the subcommand
 		// that follows is still validated. Bare "bd" does not accept scope
 		// flags, so its leading forms are left for matchSubcommand to reject.
 		verbStart := subStart
@@ -125,7 +125,7 @@ func scanLineForUnknownFlags(tokens []string, lineNo int) []Finding {
 		key, consumed, ok := matchSubcommand(tokens, verbStart)
 		if !ok {
 			// Not a subcommand this package has a manifest for (e.g.
-			// "formula show"); resume scanning right after "bd"/"gc bd" so
+			// "formula show"); resume scanning right after "bd"/"pc bd" so
 			// we don't loop on the same trigger forever.
 			i = subStart
 			continue
@@ -137,10 +137,10 @@ func scanLineForUnknownFlags(tokens []string, lineNo int) []Finding {
 	return findings
 }
 
-// skipLeadingScopeFlags advances past any gc-owned scope flags that a "gc bd"
+// skipLeadingScopeFlags advances past any pc-owned scope flags that a "pc bd"
 // invocation places before its subcommand ("--rig <name>", "--city <path>",
 // or their inline "--rig=<name>" forms), returning the index of the first
-// token that is not one. This lets "gc bd --rig <name> create ..." reach and
+// token that is not one. This lets "pc bd --rig <name> create ..." reach and
 // validate the subcommand after the scope flags instead of skipping the whole
 // invocation.
 func skipLeadingScopeFlags(tokens []string, i int) int {
@@ -161,8 +161,8 @@ func skipLeadingScopeFlags(tokens []string, i int) int {
 // scanInvocationFlags scans the flag tokens of a single bd invocation whose
 // subcommand resolved to key and whose flags begin at flagStart. It reports
 // any unrecognized flag and returns the token index at which the outer scan
-// should resume. viaGC additionally allows the gc-owned scope flags in the
-// trailing position ("gc bd list --rig <name>").
+// should resume. viaGC additionally allows the pc-owned scope flags in the
+// trailing position ("pc bd list --rig <name>").
 func scanInvocationFlags(tokens []string, flagStart int, key string, viaGC bool, lineNo int) (findings []Finding, resume int) {
 	valueFlags := ValueFlagsWithDiscovery(key)
 	boolFlags := BoolFlagsWithDiscovery(key)
@@ -224,20 +224,20 @@ func classifyFlag(tok string, valueFlags, boolFlags map[string]bool) (name strin
 	}
 }
 
-// bdSubcommandStart returns the token index immediately after "bd"/"gc bd"
-// when tokens[i] opens a bd invocation ("bd", or "gc" immediately followed by
-// "bd"), along with whether it opened via the "gc bd" form, which accepts the
-// gc-owned scope flags. It returns -1 if tokens[i] does not open one.
+// bdSubcommandStart returns the token index immediately after "bd"/"pc bd"
+// when tokens[i] opens a bd invocation ("bd", or "pc" immediately followed by
+// "bd"), along with whether it opened via the "pc bd" form, which accepts the
+// pc-owned scope flags. It returns -1 if tokens[i] does not open one.
 //
-// The returned index is where the subcommand search begins. For the "gc bd"
+// The returned index is where the subcommand search begins. For the "pc bd"
 // form the caller first consumes any leading scope flags
-// (skipLeadingScopeFlags), so both "gc bd --rig <name> list" and the trailing
-// "gc bd list --rig <name>" flow through subcommand and flag validation.
+// (skipLeadingScopeFlags), so both "pc bd --rig <name> list" and the trailing
+// "pc bd list --rig <name>" flow through subcommand and flag validation.
 func bdSubcommandStart(tokens []string, i int) (start int, viaGC bool) {
 	switch {
 	case tokens[i] == "bd":
 		return i + 1, false
-	case tokens[i] == "gc" && i+1 < len(tokens) && tokens[i+1] == "bd":
+	case tokens[i] == "pc" && i+1 < len(tokens) && tokens[i+1] == "bd":
 		return i + 2, true
 	default:
 		return -1, false

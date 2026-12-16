@@ -2,12 +2,12 @@
 // orphaned dolt store directories: a directory is a removal candidate when
 // it is old, contains a .dolt marker, and is not held open by any live
 // process. It composes with, but does not replace, process-level
-// classification (e.g. cmd/gc's classifyDoltProcess) — this package never
+// classification (e.g. cmd/pc's classifyDoltProcess) — this package never
 // inspects or kills processes, it only judges directories that are already
 // symptomatic of abandonment, which is what lets it catch leaks regardless
 // of what created them (a killed test binary, an untracked ad-hoc dolt
 // invocation, etc.). Ported from the production-proven heuristic in
-// gc-test-dolt-reaper.sh sections 4-5.
+// pc-test-dolt-reaper.sh sections 4-5.
 package doltorphan
 
 import (
@@ -20,7 +20,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/clock"
+	"github.com/honki12345/plasma-city/internal/clock"
 )
 
 // DefaultMinAge is the age a candidate directory's mtime must clear before
@@ -30,7 +30,7 @@ const DefaultMinAge = 60 * time.Minute
 
 // maxMarkerDepth bounds how deep the .dolt marker search descends below a
 // candidate directory, mirroring `find "$d" -maxdepth 3 -type d -name
-// '.dolt'` from gc-test-dolt-reaper.sh section 4.
+// '.dolt'` from pc-test-dolt-reaper.sh section 4.
 const maxMarkerDepth = 3
 
 // defaultLsofScanTimeout bounds the real `lsof -w` invocation, mirroring the

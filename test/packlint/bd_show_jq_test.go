@@ -18,7 +18,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 func repoRoot() string {

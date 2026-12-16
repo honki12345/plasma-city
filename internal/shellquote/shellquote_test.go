@@ -60,11 +60,11 @@ func TestSplit(t *testing.T) {
 		want    []string
 	}{
 		{name: "empty", command: "", want: nil},
-		{name: "simple", command: "gc status --json", want: []string{"gc", "status", "--json"}},
-		{name: "single quoted", command: "gc mail send 'hello world'", want: []string{"gc", "mail", "send", "hello world"}},
-		{name: "double quoted", command: "gc mail send \"hello world\"", want: []string{"gc", "mail", "send", "hello world"}},
+		{name: "simple", command: "pc status --json", want: []string{"pc", "status", "--json"}},
+		{name: "single quoted", command: "pc mail send 'hello world'", want: []string{"pc", "mail", "send", "hello world"}},
+		{name: "double quoted", command: "pc mail send \"hello world\"", want: []string{"pc", "mail", "send", "hello world"}},
 		{name: "embedded single quote", command: "codex --message 'it'\\''s ready'", want: []string{"codex", "--message", "it's ready"}},
-		{name: "empty quoted arg", command: "gc provider run ''", want: []string{"gc", "provider", "run", ""}},
+		{name: "empty quoted arg", command: "pc provider run ''", want: []string{"pc", "provider", "run", ""}},
 		{name: "round trip join", command: "codex " + Join([]string{"--model", "sonnet[1m]", "--message", "it's ready"}), want: []string{"codex", "--model", "sonnet[1m]", "--message", "it's ready"}},
 	}
 

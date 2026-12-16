@@ -21,19 +21,19 @@ func TestTutorial04Communication(t *testing.T) {
 	var tutorialMailID string
 	mustMkdirAll(t, myProject)
 
-	out, err := ws.runShell("gc init ~/my-city --provider claude --skip-provider-readiness", "")
+	out, err := ws.runShell("pc init ~/my-city --provider claude --skip-provider-readiness", "")
 	if err != nil {
 		t.Fatalf("seed city init: %v\n%s", err, out)
 	}
 	ws.setCWD(myCity)
 
-	for _, cmd := range []string{"gc rig add ~/my-project"} {
+	for _, cmd := range []string{"pc rig add ~/my-project"} {
 		if out, err := ws.runShell(cmd, ""); err != nil {
 			t.Fatalf("seed rig add %q: %v\n%s", cmd, err, out)
 		}
 	}
 
-	if out, err := ws.runShell("gc agent add --name reviewer", ""); err != nil {
+	if out, err := ws.runShell("pc agent add --name reviewer", ""); err != nil {
 		t.Fatalf("seed reviewer scaffold: %v\n%s", err, out)
 	}
 	writeFile(t, filepath.Join(myCity, "agents", "reviewer", "agent.toml"), "dir = \"my-project\"\nprovider = \""+tutorialReviewerProvider()+"\"\n", 0o644)
@@ -46,13 +46,13 @@ func TestTutorial04Communication(t *testing.T) {
 	}
 	wakeMayor := func(context string) {
 		t.Helper()
-		out, err := ws.runShell("gc session wake mayor", "")
+		out, err := ws.runShell("pc session wake mayor", "")
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", context, err, out)
 		}
 	}
 	mayorReady := func() bool {
-		peekOut, peekErr := ws.runShell("gc session peek mayor --lines 1", "")
+		peekOut, peekErr := ws.runShell("pc session peek mayor --lines 1", "")
 		return peekErr == nil && strings.TrimSpace(peekOut) != ""
 	}
 	waitForMayorReady := func(context string) {
@@ -61,19 +61,19 @@ func TestTutorial04Communication(t *testing.T) {
 			t.Fatalf("resolve mayor session bead %s: %v", context, err)
 		}
 		if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorReady) {
-			out, _ := ws.runShell("gc session list", "")
+			out, _ := ws.runShell("pc session list", "")
 			t.Fatalf("mayor session did not become peekable %s:\n%s", context, out)
 		}
 	}
 	killMayor := func(context string) {
 		t.Helper()
-		out, err := ws.runShell("gc session kill mayor", "")
+		out, err := ws.runShell("pc session kill mayor", "")
 		if err != nil {
 			lowerOut := strings.ToLower(out)
 			if strings.Contains(lowerOut, "session not found") ||
 				strings.Contains(lowerOut, "no session found") ||
 				strings.Contains(lowerOut, "is not active") {
-				ws.noteWarning("tutorial 04 runtime workaround: mayor was already stopped while requesting a session recycle, so the page driver skips the fatal gc session kill error and waits for the named-session reconciler to bring it back")
+				ws.noteWarning("tutorial 04 runtime workaround: mayor was already stopped while requesting a session recycle, so the page driver skips the fatal pc session kill error and waits for the named-session reconciler to bring it back")
 				return
 			}
 			t.Fatalf("%s: %v\n%s", context, err, out)
@@ -83,34 +83,34 @@ func TestTutorial04Communication(t *testing.T) {
 		}
 	}
 	restartCity := func(context string) {
-		ws.noteWarning("tutorial 04 runtime workaround: %s, so the page driver performs a hidden gc stop/gc start cycle before retrying the visible communication flow", context)
-		if out, err := ws.runShell("gc stop", ""); err != nil {
-			t.Fatalf("hidden gc stop during tutorial 04 recovery: %v\n%s", err, out)
+		ws.noteWarning("tutorial 04 runtime workaround: %s, so the page driver performs a hidden pc stop/pc start cycle before retrying the visible communication flow", context)
+		if out, err := ws.runShell("pc stop", ""); err != nil {
+			t.Fatalf("hidden pc stop during tutorial 04 recovery: %v\n%s", err, out)
 		}
-		if out, err := ws.runShell("gc start", ""); err != nil {
-			t.Fatalf("hidden gc start during tutorial 04 recovery: %v\n%s", err, out)
+		if out, err := ws.runShell("pc start", ""); err != nil {
+			t.Fatalf("hidden pc start during tutorial 04 recovery: %v\n%s", err, out)
 		}
 		wakeMayor("wake mayor after tutorial 04 hidden restart")
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorReady) {
-		ws.noteWarning("tutorial 04 runtime workaround: gc init can leave mayor mid-restart, so the page driver explicitly wakes it before bootstrapping a fresh headless submit")
+		ws.noteWarning("tutorial 04 runtime workaround: pc init can leave mayor mid-restart, so the page driver explicitly wakes it before bootstrapping a fresh headless submit")
 		wakeMayor("wake mayor during tutorial 04 bootstrap")
-		if out, err := ws.runShell(`gc session submit mayor "__tutorial04_bootstrap__"`, ""); err != nil {
+		if out, err := ws.runShell(`pc session submit mayor "__tutorial04_bootstrap__"`, ""); err != nil {
 			t.Fatalf("seed mayor submit bootstrap: %v\n%s", err, out)
 		}
 	}
 	if !waitForCondition(t, 30*time.Second, 1*time.Second, mayorReady) {
-		restartCity("gc init left mayor unpeekable during communication bootstrap")
-		if out, err := ws.runShell(`gc session submit mayor "__tutorial04_bootstrap__"`, ""); err != nil {
+		restartCity("pc init left mayor unpeekable during communication bootstrap")
+		if out, err := ws.runShell(`pc session submit mayor "__tutorial04_bootstrap__"`, ""); err != nil {
 			t.Fatalf("seed mayor submit bootstrap after hidden restart: %v\n%s", err, out)
 		}
 	}
 	waitForMayorReady("during tutorial 04 seed bootstrap")
 
-	t.Run(`gc mail send mayor -s "Review needed" -m "Please look at the auth module changes in my-project"`, func(t *testing.T) {
-		out, err := ws.runShell(`gc mail send mayor -s "Review needed" -m "Please look at the auth module changes in my-project"`, "")
+	t.Run(`pc mail send mayor -s "Review needed" -m "Please look at the auth module changes in my-project"`, func(t *testing.T) {
+		out, err := ws.runShell(`pc mail send mayor -s "Review needed" -m "Please look at the auth module changes in my-project"`, "")
 		if err != nil {
-			t.Fatalf("gc mail send mayor: %v\n%s", err, out)
+			t.Fatalf("pc mail send mayor: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Sent message") {
 			t.Fatalf("mail send output mismatch:\n%s", out)
@@ -121,20 +121,20 @@ func TestTutorial04Communication(t *testing.T) {
 		}
 	})
 
-	t.Run("gc mail check mayor", func(t *testing.T) {
-		out, err := ws.runShell("gc mail check mayor", "")
+	t.Run("pc mail check mayor", func(t *testing.T) {
+		out, err := ws.runShell("pc mail check mayor", "")
 		if err != nil {
-			t.Fatalf("gc mail check mayor: %v\n%s", err, out)
+			t.Fatalf("pc mail check mayor: %v\n%s", err, out)
 		}
 		if !strings.Contains(strings.ToLower(out), "unread") {
 			t.Fatalf("mail check output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("gc mail inbox mayor", func(t *testing.T) {
-		out, err := ws.runShell("gc mail inbox mayor", "")
+	t.Run("pc mail inbox mayor", func(t *testing.T) {
+		out, err := ws.runShell("pc mail inbox mayor", "")
 		if err != nil {
-			t.Fatalf("gc mail inbox mayor: %v\n%s", err, out)
+			t.Fatalf("pc mail inbox mayor: %v\n%s", err, out)
 		}
 		for _, want := range []string{"Review needed", "auth module changes in my-project"} {
 			if !strings.Contains(out, want) {
@@ -149,7 +149,7 @@ func TestTutorial04Communication(t *testing.T) {
 	communicationRetryTimeout := 90 * time.Second
 	communicationRecordedLines := 100
 	nudgeMayor := func(context, message string) {
-		out, err := ws.runShell(`gc session nudge mayor "`+message+`"`, "")
+		out, err := ws.runShell(`pc session nudge mayor "`+message+`"`, "")
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", context, err, out)
 		}
@@ -158,7 +158,7 @@ func TestTutorial04Communication(t *testing.T) {
 		}
 	}
 	reviewerHandoffExists := func() bool {
-		out, err := ws.runShell(`bd list --json --all --limit=20 --metadata-field gc.routed_to=my-project/reviewer`, "")
+		out, err := ws.runShell(`bd list --json --all --limit=20 --metadata-field pc.routed_to=my-project/reviewer`, "")
 		if err != nil {
 			return false
 		}
@@ -179,15 +179,15 @@ func TestTutorial04Communication(t *testing.T) {
 		return false
 	}
 
-	t.Run(`gc session nudge mayor "Check mail and hook status, then act accordingly"`, func(t *testing.T) {
-		nudgeMayor("gc session nudge mayor", communicationNudge)
+	t.Run(`pc session nudge mayor "Check mail and hook status, then act accordingly"`, func(t *testing.T) {
+		nudgeMayor("pc session nudge mayor", communicationNudge)
 	})
 
-	t.Run("gc session peek mayor --lines 6", func(t *testing.T) {
+	t.Run("pc session peek mayor --lines 6", func(t *testing.T) {
 		var out string
 		peekShowsCommunication := func(lines int) bool {
 			var err error
-			out, err = ws.runShell("gc session peek mayor --lines "+strconv.Itoa(lines), "")
+			out, err = ws.runShell("pc session peek mayor --lines "+strconv.Itoa(lines), "")
 			if err != nil {
 				return false
 			}
@@ -242,10 +242,10 @@ func TestTutorial04Communication(t *testing.T) {
 		}
 	})
 
-	if mayorPeek, err := ws.runShell("gc session peek mayor --lines 12", ""); err == nil {
+	if mayorPeek, err := ws.runShell("pc session peek mayor --lines 12", ""); err == nil {
 		ws.noteDiagnostic("final mayor peek:\n%s", mayorPeek)
 	}
-	if mayorLogs, err := ws.runShell("gc session logs mayor --tail 5", ""); err == nil {
+	if mayorLogs, err := ws.runShell("pc session logs mayor --tail 5", ""); err == nil {
 		ws.noteDiagnostic("final mayor logs:\n%s", mayorLogs)
 	}
 	if tutorialMailID != "" {

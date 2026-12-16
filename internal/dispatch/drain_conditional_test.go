@@ -8,10 +8,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // newStampedDrainStore opens a MemStore through the beads factory so it

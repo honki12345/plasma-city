@@ -19,8 +19,8 @@ Reviewers should merge #2211 first or review this PR with that dependency in min
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Reviewer PASS verdict in bead notes | PASS | `ga-ue02fr` notes contain `REVIEW VERDICT: PASS` from `gascity/reviewer` for commit `dc28ac8a` on `builder/ga-qku0jy`. |
-| 2 | Acceptance criteria met | PASS | Source commit diff is confined to the accepted surfaces: identity contract cache regen, `gc-beads-bd.sh`, `project.identity.stamped` event payload/registration, `ensure-project-id --city`, generated OpenAPI/client/dashboard types, and tests. All pinned test names are present. |
+| 1 | Reviewer PASS verdict in bead notes | PASS | `ga-ue02fr` notes contain `REVIEW VERDICT: PASS` from `plasmacity/reviewer` for commit `dc28ac8a` on `builder/ga-qku0jy`. |
+| 2 | Acceptance criteria met | PASS | Source commit diff is confined to the accepted surfaces: identity contract cache regen, `pc-beads-bd.sh`, `project.identity.stamped` event payload/registration, `ensure-project-id --city`, generated OpenAPI/client/dashboard types, and tests. All pinned test names are present. |
 | 3 | Tests pass on final branch | PASS | `make test-fast-parallel` passed all 8 shards; `go vet ./...` passed; `make dashboard-check` passed; `git diff --check origin/main...HEAD` passed. |
 | 4 | No high-severity review findings open | PASS | Review note reports PASS and no security concerns; no HIGH findings were recorded in the deploy bead notes. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` was clean on `builder/ga-qku0jy` before adding this gate file. |
@@ -29,7 +29,7 @@ Reviewers should merge #2211 first or review this PR with that dependency in min
 ## Acceptance evidence
 
 - `EnsureCanonicalMetadata` signature unchanged: `func EnsureCanonicalMetadata(fs fsys.FS, path string, state MetadataState) (bool, error)`.
-- `gc-beads-bd.sh` contains `identity_toml_present` and `ensure_project_identity`; forbidden symbols `metadata_has_project_id` and `backfill_project_id_if_missing` are absent.
+- `pc-beads-bd.sh` contains `identity_toml_present` and `ensure_project_identity`; forbidden symbols `metadata_has_project_id` and `backfill_project_id_if_missing` are absent.
 - `ensure-project-id` declares required `--city`; event recorder open uses `events.NewFileRecorder(..., io.Discard)` and falls back to `events.Discard` on open error.
 - `ProjectIdentityStamped` is registered in `internal/events/events.go` and has typed payload registration in `internal/api/event_payloads.go`.
 - Source commit diff check against expected files found no unexpected paths.
@@ -60,4 +60,4 @@ Pinned test contracts present:
 
 ## Push target
 
-`origin` is `gastownhall/gascity`; `fork` is `quad341/gascity`. Resolve the push target with the deployer dry-run rule immediately before pushing the final branch.
+`origin` is `honki12345/plasma-city`; `fork` is `quad341/plasmacity`. Resolve the push target with the deployer dry-run rule immediately before pushing the final branch.

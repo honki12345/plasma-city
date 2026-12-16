@@ -17,7 +17,7 @@ and `test-double-migration-plan.md` (the categorization). Branch
 | `ce5236b0c` | **Batch 4** — cmd_session(11→0)+assigned_work(8→1)+fork_launch(5→0)+pool_replacement(2→0); tail cluster of 8 small files (20→0). Red-team combined with batch 5. | 45/46 (1 deferred) |
 | `bb50b7537` | **Batch 5** — 13 mechanical 1-site tail files (14→0: 8 SeedBead, 3 struct-literal, 1 seedSessionInfo, 1 Info{}, 1 front-door-Get exception). | 14 → 0 |
 
-**cmd/gc: 454 → 101 codec sites (~78% done). 101 = twin/equiv ~66 + shared-adapters 24 + census-guard literals 8 (NOT conversions) + 2 deferred-adapter + 1.**
+**cmd/pc: 454 → 101 codec sites (~78% done). 101 = twin/equiv ~66 + shared-adapters 24 + census-guard literals 8 (NOT conversions) + 2 deferred-adapter + 1.**
 Batches 1–5 ALL red-team-APPROVED (0 blockers each). Batch 4+5 combined red-team APPROVE-with-nits at `bb50b7537`.
 Endgame plan committed `ed28e65b5`. **Clean verified checkpoint.**
 
@@ -32,7 +32,7 @@ the table to hold `sessionpkg.Info` fixtures directly to drop the last raw-bead 
 These assert `bead_classifier(bead) == info_classifier(InfoFromPersistedBead(bead))` over a corpus. Only the **Info side** (`InfoFromPersistedBead(bead)`) is a codec needle; the raw side stays raw (not a needle). Per-file triage:
 - **Session-shaped corpus** (bead has ID+session type, or classifier ignores the degradation) → Info side to `seedSessionInfo(bead)` (or `SeedBead`); the raw side is untouched. Reaches 0. Candidates: `session_r3_info_equiv` (15, operands b/bead/closed/live/persisted), `session_wpool_twins` (7), `session_w3_split_equiv` (4, `sb`), `session_w4_split_equiv` (3, `sb`), `nudge_target_info_equiv` (2), `session_prepare_twin_coherence` (1), and much of `session_classifier_info_equiv` (28, `makeBead`/`beadsByShape`/`sb`/`pendFixtures` corpus).
 - **Deliberately-degraded / codec-under-test corpus** (the oracle's POINT is the codec's behavior on weird/whitespace/non-session beads — a store round-trip or Type-stamp would DEFEAT the comparison) → these genuine codec oracles **cannot** route through the front door. Two options: (a) **RELOCATE the oracle into `internal/session`** (as a white-box test) where the lowercase `infoFromPersistedBead` stays callable; or (b) keep + accept the codec stays exported (the census pin is then the boundary — the original endgame's honest under-reach). Known: `session_wtick_twins` (5, pins TrimSpace fidelity → keep raw/struct → relocate) and `session_drainack_info_equiv` (1, degraded). `session_classifier_info_equiv` may have a degraded sub-corpus — inspect.
-- **DECISION NEEDED (possibly Julian):** are we willing to RELOCATE the handful of genuine codec oracles into internal/session to achieve the FULL cmd/gc unexport, or accept the codec staying exported with the census pin as the boundary? This determines whether Phase 10's unexport is total.
+- **DECISION NEEDED (possibly Julian):** are we willing to RELOCATE the handful of genuine codec oracles into internal/session to achieve the FULL cmd/pc unexport, or accept the codec staying exported with the census pin as the boundary? This determines whether Phase 10's unexport is total.
 
 ### 2. Shared cross-file adapters (coordinated pass owning ALL callers) — see CROSS-FILE BLOCKERS above
 - `session_sleep_test.go` (13) + `session_reconcile_ratelimit_test.go` (11): both call the `wakeReasonsForBead`/`healStateInfo`/`infoLookupFromBeadLookup` bridge helpers AND have their own sites. Convert own sites first (decision tree), then the bridge helpers in a pass that owns all callers.
@@ -76,7 +76,7 @@ For each `session.InfoFromPersistedBead(<bead>)`, by how `<bead>` is obtained:
    error):** `seedSessionInfo(b beads.Bead) session.Info` (in `session_reconcile_test.go`, `t`-less,
    panics) or `wakeInfo(t, b)` (in `session_wake_test.go`). Both stamp `Type=session` then
    verbatim-seed + front-door Get. Delta vs raw codec = ONLY `Info.Type`; behavior-identical because
-   NO consumer reads `Info.Type` (the sole cmd/gc-source read is `resolveOpenQualifiedAliasBasename`,
+   NO consumer reads `Info.Type` (the sole cmd/pc-source read is `resolveOpenQualifiedAliasBasename`,
    a store-lister, unreachable from these consumers). Red-team-verified in batch 2.
 2b. **Standalone VALID session bead** never stored → `sessiontest.SeedBead(t, bead)`.
 3. **Standalone DEGRADED / non-session / deliberately-divergent** (empty ID, no session
@@ -111,14 +111,14 @@ per-shape), THEN they stop blocking the unexport:
   callers' narrowing tests. Coordinated pass must own all callers (e.g. thread a projector or convert
   callers to pass Infos). ← this is the LAST InfoFromPersistedBead site in several of those files.
 
-## In flight — Batch 2 (3 solo Opus agents, base d5f76a6f1, worktrees /data/projects/gascity-sdo-w2-*)
+## In flight — Batch 2 (3 solo Opus agents, base d5f76a6f1, worktrees /data/projects/plasmacity-sdo-w2-*)
 - `session_lifecycle_parallel_test.go` (89) — bare-memstore + standalone
 - `session_reconcile_test.go` (48) — mixed; watch mock-store sites
 - `session_wake_test.go` (29) — bare-memstore + `makeWakeBead`
 Loop per batch: manual worktree off HEAD → Opus impl → `sdo-review.js` Fable red-team
 (`Workflow`) → `git merge --no-ff` → verify (0 codec calls, gofmt/vet, scoped tests, census green).
 
-## Remaining after batch 2 (~cmd/gc files; counts = InfoFromPersistedBead sites)
+## Remaining after batch 2 (~cmd/pc files; counts = InfoFromPersistedBead sites)
 - **Twin/equiv oracles (nuanced — Info-side→front-door OR keep struct/raw):**
   `session_classifier_info_equiv_test.go` (28, `makeBead` corpus), `session_r3_info_equiv_test.go` (15),
   `session_wpool_twins_test.go` (7), `session_wtick_twins_test.go` (5, keep TrimSpace raw/struct),

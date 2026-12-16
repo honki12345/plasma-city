@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 type typedEventStreamEnvelopeSchema struct{}

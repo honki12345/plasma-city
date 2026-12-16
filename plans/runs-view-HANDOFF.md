@@ -4,14 +4,14 @@ Last updated: 2026-06-28. Owner of record: hand-off from the session that landed
 
 ## Goal (one line)
 
-Replace the dashboard **Runs view**'s slow `bd`/`gc` molecule scans with a Go projection that folds the per-city `.gc/events.jsonl` (the OSS-local analog of the hosted ClickHouse run projection), so the view is fast and has one source of truth.
+Replace the dashboard **Runs view**'s slow `bd`/`pc` molecule scans with a Go projection that folds the per-city `.pc/events.jsonl` (the OSS-local analog of the hosted ClickHouse run projection), so the view is fast and has one source of truth.
 
 ## Decided architecture (do not re-litigate)
 
 **SingleSource-RunProjection** (effort-agnostic architect-panel decision). Full ADR: [`plans/runs-view-architecture-adr.md`]; design + feasibility evidence: [`plans/runs-view-event-sourcing.md`].
 
 - Run **semantics** (fold, grouping, phase/stage classification, health/census) live **once, in Go** (`internal/runproj`), object-model layer (deps: `internal/beads` + `internal/events` only).
-- Run **knowledge** that is editable data (per-formula stage tables, phase-token vocab, `gc.kind`→construct map, lifecycle rank) lifts into a versioned `runspec/*.toml`, code-generated into both Go and TS under a regenerate-and-diff CI gate (P5).
+- Run **knowledge** that is editable data (per-formula stage tables, phase-token vocab, `pc.kind`→construct map, lifecycle rank) lifts into a versioned `runspec/*.toml`, code-generated into both Go and TS under a regenerate-and-diff CI gate (P5).
 - The SPA becomes a **pure renderer** of the existing `RunSummary` / `FormulaRunDetail` DTOs (P4 deletes ~5,000 LOC of TS run logic).
 - Summary + detail share the **same fold** so they cannot disagree on a lane/phase/stage.
 
@@ -21,9 +21,9 @@ Locked product decisions: pure event-sourcing (no beads backfill); full server-s
 
 - **PR #3804** — branch `feat/runs-event-projection`, **draft → `main`** (rebased off the dashboard branch on 2026-06-29; see Base below). **Supersedes #3793**, which GitHub auto-closed when its base `feat/dashboard-supervisor-hosting` was deleted on the #3727 squash-merge (a closed PR with a deleted base cannot be reopened or retargeted, so a fresh PR was opened). Draft until ready to merge; **live deploy is gated by #3288** (see Deploy status).
 - **Commits on the PR:** P0 foundation (`13e93eb22`) + P1 buildRunSummary port (`2c8be44f6`) + P2a enrich port (`006c5c32d`) + P2b tailer/endpoint (`62a599efa`) + P3 detail interpreter/endpoint (`1bc9e3dea`), all golden-gated and lint-clean.
-- **Base: rebased onto `origin/main` on 2026-06-29** (after #3727 squash-merged to main as `677ce243f`; the dashboard branch no longer exists on origin). Command: `git rebase --onto origin/main 05b3a8ca6 feat/runs-event-projection` — replayed the **17 run-projection commits CLEANLY (no conflicts)**; the inherited 9 dashboard commits were dropped (their content is in main via the squash). Rebased tip `bb53a14e4` on `origin/main 8cacec199`; force-pushed-with-lease. Pre-rebase tip backed up on branch `backup/runs-event-projection-pre-main-rebase`. Re-verified green on main: `make dashboard-check`, dist **byte-identical**, `go build ./cmd/gc` (246 MB), `go test ./internal/runproj` goldens + `-race ./internal/api/dashboardbff`. **Commit hashes elsewhere in this doc are pre-rebase (historical); commits live under new hashes.**
-- **Re-rebased onto current `origin/main` `c91105e2b` on 2026-06-30.** main had advanced 16 commits (incl. the #3288 fix #3811 + #3822 which rebuilt the dashboard dist), turning #3804 CONFLICTING. Re-rebased with `git rebase origin/main`; the **only** conflict was the generated `dist/` (source files disjoint) — resolved per-commit then one `make dashboard-build` regenerated dist for the merged source (committed `chore(dashboard): rebuild dist after rebase`, tip `48df87653`). Backup `backup/runs-event-projection-pre-main-rebase2`. #3804 is now **MERGEABLE**; re-verified green (`make dashboard-check`, `go build ./cmd/gc` 246 MB, lint, vitest 759, runproj goldens).
-- **Deploy status — #3288 blocker CLEARED on main.** Window 3 (tmux `recovered-interactive-20260613:3`, deploy owner) fixed the boot-hang: **#3811 MERGED to main 2026-06-29** ("defer pool sweep + orphan/failed-create session closes on the boot reconcile"; cause was `792ad0337`'s boot-time per-session bd write-wave under Dolt contention). Live maintainer-city still runs `dev-d12ecdf81` (pre-#3288); redeploy mechanism: `gc-promote-dev --ref <sha>` (clean clone → `make check` → install → flip `current` → session-preserving restart); `gc-rollback dev-d12ecdf81` to recover. **Remaining to ship the run-views live:** mark #3804 ready → merge to main → `gc-promote-dev --ref <main-sha>` (main now boots clean) → run-views live with real data; coordinate the restart with window 3. To preview sooner without touching maintainer-city: a fresh/small test city renders the views (empty — no real run data).
+- **Base: rebased onto `origin/main` on 2026-06-29** (after #3727 squash-merged to main as `677ce243f`; the dashboard branch no longer exists on origin). Command: `git rebase --onto origin/main 05b3a8ca6 feat/runs-event-projection` — replayed the **17 run-projection commits CLEANLY (no conflicts)**; the inherited 9 dashboard commits were dropped (their content is in main via the squash). Rebased tip `bb53a14e4` on `origin/main 8cacec199`; force-pushed-with-lease. Pre-rebase tip backed up on branch `backup/runs-event-projection-pre-main-rebase`. Re-verified green on main: `make dashboard-check`, dist **byte-identical**, `go build ./cmd/pc` (246 MB), `go test ./internal/runproj` goldens + `-race ./internal/api/dashboardbff`. **Commit hashes elsewhere in this doc are pre-rebase (historical); commits live under new hashes.**
+- **Re-rebased onto current `origin/main` `c91105e2b` on 2026-06-30.** main had advanced 16 commits (incl. the #3288 fix #3811 + #3822 which rebuilt the dashboard dist), turning #3804 CONFLICTING. Re-rebased with `git rebase origin/main`; the **only** conflict was the generated `dist/` (source files disjoint) — resolved per-commit then one `make dashboard-build` regenerated dist for the merged source (committed `chore(dashboard): rebuild dist after rebase`, tip `48df87653`). Backup `backup/runs-event-projection-pre-main-rebase2`. #3804 is now **MERGEABLE**; re-verified green (`make dashboard-check`, `go build ./cmd/pc` 246 MB, lint, vitest 759, runproj goldens).
+- **Deploy status — #3288 blocker CLEARED on main.** Window 3 (tmux `recovered-interactive-20260613:3`, deploy owner) fixed the boot-hang: **#3811 MERGED to main 2026-06-29** ("defer pool sweep + orphan/failed-create session closes on the boot reconcile"; cause was `792ad0337`'s boot-time per-session bd write-wave under Dolt contention). Live maintainer-city still runs `dev-d12ecdf81` (pre-#3288); redeploy mechanism: `pc-promote-dev --ref <sha>` (clean clone → `make check` → install → flip `current` → session-preserving restart); `pc-rollback dev-d12ecdf81` to recover. **Remaining to ship the run-views live:** mark #3804 ready → merge to main → `pc-promote-dev --ref <main-sha>` (main now boots clean) → run-views live with real data; coordinate the restart with window 3. To preview sooner without touching maintainer-city: a fresh/small test city renders the views (empty — no real run data).
 - **Done:**
   - **P0** — `internal/runproj/fold.go` (events→bead `Fold`/`Apply`/`FoldFile`) + golden corpus in `internal/runproj/testdata/` (14-bead fixture + `runsummary_golden.json` + `rundetail_golden.json`), generated by `internal/api/dashboardspa/web/scripts/gen-run-goldens.mts` with npm scripts `gen:run-goldens` / `gen:run-goldens:check` (CI drift guard).
   - **P1** — `BuildRunSummary([]beads.Bead, ...BuildOption)` in `internal/runproj/{summary,types,marshal,phasemapping,scope,strip,formulaname}.go`, **byte-for-byte** equal to the TS `buildRunSummary` output (`summary_golden_test.go`, GREEN). Health/census left at the builder default (status "unavailable").
@@ -36,14 +36,14 @@ Locked product decisions: pure event-sourcing (no beads backfill); full server-s
 
 ## Worktree map — IMPORTANT
 
-- **Work here:** `/data/projects/gascity/.claude/worktrees/runs-proj` (branch `feat/runs-event-projection`). `node_modules` is installed under `internal/api/dashboardspa/web` for the golden generator.
-- **DO NOT touch:** `/data/projects/gascity/.claude/worktrees/new-dashboard` — it has ~300 uncommitted non-mine changes (the in-flight beads-attribution / core refactor). The operator said leave it untouched. Never `git add -A`/`stash`/`checkout -- .` there.
-- The harness resets shell cwd each Bash call → prefix commands with `cd /data/projects/gascity/.claude/worktrees/runs-proj && …`.
+- **Work here:** `/data/projects/plasmacity/.claude/worktrees/runs-proj` (branch `feat/runs-event-projection`). `node_modules` is installed under `internal/api/dashboardspa/web` for the golden generator.
+- **DO NOT touch:** `/data/projects/plasmacity/.claude/worktrees/new-dashboard` — it has ~300 uncommitted non-mine changes (the in-flight beads-attribution / core refactor). The operator said leave it untouched. Never `git add -A`/`stash`/`checkout -- .` there.
+- The harness resets shell cwd each Bash call → prefix commands with `cd /data/projects/plasmacity/.claude/worktrees/runs-proj && …`.
 
 ## How to verify (run before/after every change)
 
 ```bash
-cd /data/projects/gascity/.claude/worktrees/runs-proj
+cd /data/projects/plasmacity/.claude/worktrees/runs-proj
 go build ./internal/runproj/ && go vet ./internal/runproj/
 go test ./internal/runproj/ -count=1            # golden parity must stay GREEN
 gofmt -l internal/runproj/                       # must be empty
@@ -68,8 +68,8 @@ Port the detail pipeline: `shared/src/runs/{enrich(enrichFormulaRun),formula-run
 **Design facts (verified this session — read before porting):**
 - **The golden path is BEAD-DERIVED ONLY.** The generator builds `rundetail_golden.json` via `snapshotForRun(beads, "dt-adopt1")` → `enrichFormulaRun(snapshot, {})` — **no sessions, no formulaDetail** (`gen-run-goldens.mts:buildDetailGolden`). So the golden-gated Go port is the bead-derived detail; session/compiled-formula enrichment is OUT of golden scope.
 - **Input shape:** `enrichFormulaRun` consumes a `RunSnapshot` of `RunSnapshotBead` (`shared/src/run-snapshot.ts`: id, title, status, **kind**, step_ref, scope_ref, logical_bead_id, metadata), NOT `beads.Bead`. The Go port must reproduce the generator's projection from the fold:
-  - `snapshotForRun(beads, rootId)` member selection: `id==rootId || parent==rootId || metadata['gc.root_bead_id']==rootId || id.startsWith(rootId+'.')`.
-  - `toRunSnapshotBead`: `kind = metadata['gc.original_kind'] ?? issue_type`; `step_ref = ref`; `scope_ref = metadata['gc.scope_ref']`; `logical_bead_id = metadata['gc.logical_bead_id']`.
+  - `snapshotForRun(beads, rootId)` member selection: `id==rootId || parent==rootId || metadata['pc.root_bead_id']==rootId || id.startsWith(rootId+'.')`.
+  - `toRunSnapshotBead`: `kind = metadata['pc.original_kind'] ?? issue_type`; `step_ref = ref`; `scope_ref = metadata['pc.scope_ref']`; `logical_bead_id = metadata['pc.logical_bead_id']`.
   - `depsForMembers`: each non-root member → `{from: rootId, to: member.id, kind:'parent'}`.
   - snapshot identity from root metadata; **`snapshot_version=1`, `snapshot_event_seq=100`** (generator constants — they appear verbatim in the golden's `snapshotVersion`/`snapshotEventSeq`). Parameterize these (e.g. `BuildRunDetail(beadList, runID, version, eventSeq)`): golden test passes 1/100; the live endpoint passes a real version + the tailer's `LastSeq()`.
 - **Shared classifier (ADR invariant):** `formula-run.ts` calls the SAME `mapRunPhase`/`stageProgress`/`stagesForFormula` already ported in P1 `phasemapping.go`. Reuse them so detail stages == summary stages by construction. Add a summary↔detail consistency test (same fixture run → same phase/stage through both).
@@ -103,7 +103,7 @@ The original frontend-only cutover plan (steps 1–4 below) is retained as histo
 **Fallback:** if a live path reveals a Go-vs-TS divergence under shadow-compare, fix it in `internal/runproj` (add a fixture case + regenerate the golden on the clean base) rather than reviving TS logic. P4 can land incrementally: cutover-behind-shadow first (additive, revertable), deletion second.
 
 ### P5 — `runspec` codegen
-- Author `runspec/*.toml` (stage tables, phase vocab, lifecycle rank, `gc.kind`→construct sourced from `internal/beadmeta` + `internal/dispatch`); add `go:generate` + npm prebuild emitting `internal/runspec/spec_gen.go` + `shared/src/runs/spec/spec.gen.ts`; refactor P1/P3 literals to read the generated constants; add a regenerate-and-diff CI test mirroring `TestOpenAPISpecInSync`. If P5 is deferred, the system rests stably at P4 = single-home-in-Go.
+- Author `runspec/*.toml` (stage tables, phase vocab, lifecycle rank, `pc.kind`→construct sourced from `internal/beadmeta` + `internal/dispatch`); add `go:generate` + npm prebuild emitting `internal/runspec/spec_gen.go` + `shared/src/runs/spec/spec.gen.ts`; refactor P1/P3 literals to read the generated constants; add a regenerate-and-diff CI test mirroring `TestOpenAPISpecInSync`. If P5 is deferred, the system rests stably at P4 = single-home-in-Go.
 
 ## Gotchas (read these)
 
@@ -115,11 +115,11 @@ The original frontend-only cutover plan (steps 1–4 below) is retained as histo
 - **No `transientCityEventProvider`:** the ADR/old-prompt named it but it doesn't exist. P2b uses a self-contained read-only `events.ReadFrom` byte-offset loop (`runtailer.go`) — fork-owned, no supervisor-core wiring, no second writer. Keep P3's detail tailing on the same warm Projector.
 - **Sessions read:** `/v0/city/{name}/sessions` returns `ListBody[sessionResponse]`; unmarshal `items` straight into `[]runproj.DashboardSession` (extra wire fields are ignored — equivalent to the frontend `normalizeSessions`).
 - **Rebase** `feat/runs-event-projection` onto `origin/feat/dashboard-supervisor-hosting` whenever the dashboard branch advances (it has moved several times).
-- The full `cmd/gc` test package times out as one monolith — use the sharded targets / targeted `-run` (see `TESTING.md`). Run the tailer/endpoint tests under `-race` (`go test -race ./internal/api/dashboardbff/`).
+- The full `cmd/pc` test package times out as one monolith — use the sharded targets / targeted `-run` (see `TESTING.md`). Run the tailer/endpoint tests under `-race` (`go test -race ./internal/api/dashboardbff/`).
 
 ## Pointers
 
 - Architecture: `plans/runs-view-architecture-adr.md` · Design + evidence: `plans/runs-view-event-sourcing.md`
 - Code (object-model): `internal/runproj/` — P0 `fold.go`; P1 `{summary,types,marshal,phasemapping,scope,strip,formulaname}.go`; P2a `{enrich,session}.go` (+ available-arm marshalers); P2b `projector.go`. Goldens + fixtures: `internal/runproj/testdata/{beads_fixture,sessions_fixture,runsummary_golden,runsummary_enriched_golden,rundetail_golden}.json`. Generator: `internal/api/dashboardspa/web/scripts/gen-run-goldens.mts`.
-- BFF plane: `internal/api/dashboardbff/{plane.go,samplers.go(citySampler pattern),runtailer.go(P2b tailer+endpoint to mirror for P3)}` · plane Start/Stop is called from `cmd/gc/supervisor_dashboard.go` (no edit needed — tailers enable inside `plane.Start`).
+- BFF plane: `internal/api/dashboardbff/{plane.go,samplers.go(citySampler pattern),runtailer.go(P2b tailer+endpoint to mirror for P3)}` · plane Start/Stop is called from `cmd/pc/supervisor_dashboard.go` (no edit needed — tailers enable inside `plane.Start`).
 - TS sources to port for P3: `internal/api/dashboardspa/web/shared/src/runs/{enrich,formula-run,groups,edges,node-shape,execution-instances,formula-order,session-link,display-state}.ts` + types `shared/src/{run-detail,run-snapshot}.ts`. Frontend detail enrich (P4): `frontend/src/supervisor/runDetail.ts`.

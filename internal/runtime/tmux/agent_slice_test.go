@@ -25,10 +25,10 @@ func newSliceTestTmux(t *testing.T) (*Tmux, *fakeExecutor) {
 }
 
 func TestAgentSliceWrapsNewSessionWithCommand(t *testing.T) {
-	t.Setenv(AgentSliceEnv, "gascity-agents.slice")
+	t.Setenv(AgentSliceEnv, "plasmacity-agents.slice")
 	tm, exec := newSliceTestTmux(t)
 
-	if err := tm.NewSessionWithCommand("gc-test-slice", "/work", "exec env GT_ROLE=crew claude"); err != nil {
+	if err := tm.NewSessionWithCommand("pc-test-slice", "/work", "exec env GT_ROLE=crew claude"); err != nil {
 		t.Fatalf("NewSessionWithCommand: %v", err)
 	}
 	if len(exec.calls) == 0 {
@@ -36,18 +36,18 @@ func TestAgentSliceWrapsNewSessionWithCommand(t *testing.T) {
 	}
 	args := exec.calls[0]
 	got := args[len(args)-1]
-	want := "systemd-run --user --scope --slice=gascity-agents.slice --collect --quiet -- sh -c 'exec env GT_ROLE=crew claude'"
+	want := "systemd-run --user --scope --slice=plasmacity-agents.slice --collect --quiet -- sh -c 'exec env GT_ROLE=crew claude'"
 	if got != want {
 		t.Fatalf("pane command = %q, want %q", got, want)
 	}
 }
 
 func TestAgentSliceWrapsNewSessionWithCommandAndEnv(t *testing.T) {
-	t.Setenv(AgentSliceEnv, "gascity-agents.slice")
+	t.Setenv(AgentSliceEnv, "plasmacity-agents.slice")
 	tm, exec := newSliceTestTmux(t)
 
 	env := map[string]string{"LANG": "en_US.UTF-8", "LC_ALL": ""}
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-slice-env", "/work", "claude", env); err != nil {
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-slice-env", "/work", "claude", env); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	if len(exec.calls) == 0 {
@@ -57,7 +57,7 @@ func TestAgentSliceWrapsNewSessionWithCommandAndEnv(t *testing.T) {
 	got := args[len(args)-1]
 	// The env -u prefix must end up INSIDE the scope wrapper so the unset
 	// still applies to the agent process.
-	want := "systemd-run --user --scope --slice=gascity-agents.slice --collect --quiet -- sh -c 'env -u LC_ALL claude'"
+	want := "systemd-run --user --scope --slice=plasmacity-agents.slice --collect --quiet -- sh -c 'env -u LC_ALL claude'"
 	if got != want {
 		t.Fatalf("pane command = %q, want %q", got, want)
 	}
@@ -69,7 +69,7 @@ func TestAgentSliceWrapsNewSessionWithCommandAndEnv(t *testing.T) {
 }
 
 func TestAgentSliceWrapsRespawnPane(t *testing.T) {
-	t.Setenv(AgentSliceEnv, "gascity-agents.slice")
+	t.Setenv(AgentSliceEnv, "plasmacity-agents.slice")
 	tm, exec := newSliceTestTmux(t)
 
 	if err := tm.RespawnPane("%0", "claude --resume"); err != nil {
@@ -77,7 +77,7 @@ func TestAgentSliceWrapsRespawnPane(t *testing.T) {
 	}
 	args := exec.calls[0]
 	got := args[len(args)-1]
-	want := "systemd-run --user --scope --slice=gascity-agents.slice --collect --quiet -- sh -c 'claude --resume'"
+	want := "systemd-run --user --scope --slice=plasmacity-agents.slice --collect --quiet -- sh -c 'claude --resume'"
 	if got != want {
 		t.Fatalf("respawn command = %q, want %q", got, want)
 	}
@@ -95,7 +95,7 @@ func TestAgentSliceUnsetLeavesCommandPlain(t *testing.T) {
 	t.Setenv(AgentSliceEnv, "")
 	tm, exec := newSliceTestTmux(t)
 
-	if err := tm.NewSessionWithCommand("gc-test-plain", "/work", "claude"); err != nil {
+	if err := tm.NewSessionWithCommand("pc-test-plain", "/work", "claude"); err != nil {
 		t.Fatalf("NewSessionWithCommand: %v", err)
 	}
 	args := exec.calls[0]
@@ -105,7 +105,7 @@ func TestAgentSliceUnsetLeavesCommandPlain(t *testing.T) {
 }
 
 func TestAgentSliceProbeFailureFallsBackPlainWithWarning(t *testing.T) {
-	t.Setenv(AgentSliceEnv, "gascity-agents.slice")
+	t.Setenv(AgentSliceEnv, "plasmacity-agents.slice")
 	probeCalls := 0
 	exec := &fakeExecutor{}
 	tm := NewTmux()
@@ -117,10 +117,10 @@ func TestAgentSliceProbeFailureFallsBackPlainWithWarning(t *testing.T) {
 	}
 	tm.agentSlice.warn = &warnings
 
-	if err := tm.NewSessionWithCommand("gc-test-fallback", "/work", "claude"); err != nil {
+	if err := tm.NewSessionWithCommand("pc-test-fallback", "/work", "claude"); err != nil {
 		t.Fatalf("NewSessionWithCommand: %v", err)
 	}
-	if err := tm.NewSessionWithCommand("gc-test-fallback2", "/work", "claude"); err != nil {
+	if err := tm.NewSessionWithCommand("pc-test-fallback2", "/work", "claude"); err != nil {
 		t.Fatalf("NewSessionWithCommand (second): %v", err)
 	}
 
@@ -151,12 +151,12 @@ func TestAgentSliceProbeFailureFallsBackPlainWithWarning(t *testing.T) {
 }
 
 func TestAgentSliceEmptyCommandNotWrapped(t *testing.T) {
-	t.Setenv(AgentSliceEnv, "gascity-agents.slice")
+	t.Setenv(AgentSliceEnv, "plasmacity-agents.slice")
 	tm, exec := newSliceTestTmux(t)
 
 	// Empty command + env-only session must keep the empty trailing arg so
 	// tmux still starts the default shell.
-	if err := tm.NewSessionWithCommandAndEnv("gc-test-empty", "/work", "", map[string]string{"LANG": "C"}); err != nil {
+	if err := tm.NewSessionWithCommandAndEnv("pc-test-empty", "/work", "", map[string]string{"LANG": "C"}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	args := exec.calls[0]
@@ -166,22 +166,22 @@ func TestAgentSliceEmptyCommandNotWrapped(t *testing.T) {
 }
 
 func TestAgentSliceQuotesEmbeddedSingleQuotes(t *testing.T) {
-	t.Setenv(AgentSliceEnv, "gascity-agents.slice")
+	t.Setenv(AgentSliceEnv, "plasmacity-agents.slice")
 	tm, exec := newSliceTestTmux(t)
 
-	if err := tm.NewSessionWithCommand("gc-test-quote", "/work", "claude --msg 'hi there'"); err != nil {
+	if err := tm.NewSessionWithCommand("pc-test-quote", "/work", "claude --msg 'hi there'"); err != nil {
 		t.Fatalf("NewSessionWithCommand: %v", err)
 	}
 	args := exec.calls[0]
 	got := args[len(args)-1]
-	want := `systemd-run --user --scope --slice=gascity-agents.slice --collect --quiet -- sh -c 'claude --msg '\''hi there'\'''`
+	want := `systemd-run --user --scope --slice=plasmacity-agents.slice --collect --quiet -- sh -c 'claude --msg '\''hi there'\'''`
 	if got != want {
 		t.Fatalf("pane command = %q, want %q", got, want)
 	}
 }
 
 // TestFindAgentPane_WrappedPane pins the detection contract for panes whose
-// root command is a wrapper such as systemd-run (GC_AGENT_SLICE): none of the
+// root command is a wrapper such as systemd-run (PC_AGENT_SLICE): none of the
 // direct-name, shell-descendant, or version-as-argv[0] checks match the
 // wrapper process, so FindAgentPane must identify the agent through the
 // unconditional descendant walk, mirroring IsRuntimeRunning.
@@ -218,7 +218,7 @@ func TestFindAgentPane_WrappedPane(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = exec
 
-	paneID, err := tm.FindAgentPane("gc-test-wrapped")
+	paneID, err := tm.FindAgentPane("pc-test-wrapped")
 	if err != nil {
 		t.Fatalf("FindAgentPane: %v", err)
 	}
@@ -268,7 +268,7 @@ func (e *wrappedWaitExecutor) executeCtx(_ context.Context, args []string) (stri
 }
 
 // TestWaitForCommand_WrappedPane pins the startup-wait contract for wrapper
-// roots (systemd-run under GC_AGENT_SLICE): the pane reports the wrapper as
+// roots (systemd-run under PC_AGENT_SLICE): the pane reports the wrapper as
 // pane_current_command for its whole lifetime, so WaitForCommand must not
 // treat first sight of the wrapper as "agent command appeared". It must keep
 // polling until the agent is detectable as a pane descendant, and time out
@@ -299,7 +299,7 @@ func TestWaitForCommand_WrappedPane(t *testing.T) {
 		tm := NewTmux()
 		tm.exec = exec
 
-		err := tm.WaitForCommand(context.Background(), "gc-test-wrapped-wait", supportedShells, 250*time.Millisecond)
+		err := tm.WaitForCommand(context.Background(), "pc-test-wrapped-wait", supportedShells, 250*time.Millisecond)
 		if err == nil {
 			t.Fatal("WaitForCommand returned nil on wrapper sighting; want timeout while no agent descendant exists")
 		}
@@ -312,7 +312,7 @@ func TestWaitForCommand_WrappedPane(t *testing.T) {
 		tm := NewTmux()
 		tm.exec = exec
 
-		if err := tm.WaitForCommand(context.Background(), "gc-test-wrapped-wait", supportedShells, 10*time.Second); err != nil {
+		if err := tm.WaitForCommand(context.Background(), "pc-test-wrapped-wait", supportedShells, 10*time.Second); err != nil {
 			t.Fatalf("WaitForCommand: %v (agent descendant was live)", err)
 		}
 		if exec.pidRequests < 3 {

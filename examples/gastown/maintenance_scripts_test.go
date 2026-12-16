@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/extmsg"
 )
 
 var rawDoltSQLCallRe = regexp.MustCompile(`(?m)(^|[^A-Za-z0-9_-])dolt(?:[ \t]+|[ \t]*\\[ \t]*\r?\n[ \t]*)+sql([ \t]|$)`)
@@ -24,7 +24,7 @@ var rawDoltSQLCallRe = regexp.MustCompile(`(?m)(^|[^A-Za-z0-9_-])dolt(?:[ \t]+|[
 var mailTableRe = regexp.MustCompile(`(?i)(?:FROM|UPDATE|INTO|JOIN|DELETE\s+FROM)\s+(?:\x60?[\w-]+\x60?\.)?\x60?mail\x60?\b`)
 
 const (
-	reaperCloseCleanupEdgeSQL   = "(d.type = 'parent-child' OR (d.type = 'tracks' AND JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.root_bead_id\"')) = COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external)))"
+	reaperCloseCleanupEdgeSQL   = "(d.type = 'parent-child' OR (d.type = 'tracks' AND JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.root_bead_id\"')) = COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external)))"
 	reaperPurgeProtectEdgeSQL   = "d.type IN ('parent-child', 'tracks', 'blocks')"
 	reaperCloseCleanupPredicate = "WISP_CLOSE_EDGE_PREDICATE="
 )
@@ -85,10 +85,10 @@ func TestMaintenanceCheckBinariesTreatsGhAsOptional(t *testing.T) {
 func TestOrphanSweepPreservesQualifiedRigAssignees(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   shift 2
 fi
@@ -157,9 +157,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -176,7 +176,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "bd release-if-current ga-orphan project/gastown.missing") {
@@ -189,7 +189,7 @@ exit 1
 	}
 }
 
-// orphanSweepBareShortFormGCStub writes a gc stub whose only live session is
+// orphanSweepBareShortFormGCStub writes a pc stub whose only live session is
 // the qualified agent "thriva/devpipeline.backend_dev", while the sole
 // in-progress bead is assigned to the bare short form "backend_dev". When
 // sessionLive is false the session list is empty, so the canonical agent looks
@@ -205,8 +205,8 @@ func orphanSweepBareShortFormGCStub(t *testing.T, binDir string, sessionLive boo
 			`"alias":"backend_dev-1","agent_name":"thriva/devpipeline.backend_dev","closed":false}` +
 			`],"summary":{},"filters":{},"schema_version":"1"}`
 	}
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   shift 2
 fi
@@ -270,14 +270,14 @@ exit 1
 func TestOrphanSweepPreservesBareShortFormOfLiveQualifiedAgent(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	orphanSweepBareShortFormGCStub(t, binDir, true)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -294,7 +294,7 @@ func TestOrphanSweepPreservesBareShortFormOfLiveQualifiedAgent(t *testing.T) {
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if log := string(logData); strings.Contains(log, "bd release-if-current ga-bare ") {
 		t.Fatalf("bare-short-form bead of live qualified agent was reset:\n%s", log)
@@ -309,14 +309,14 @@ func TestOrphanSweepPreservesBareShortFormOfLiveQualifiedAgent(t *testing.T) {
 func TestOrphanSweepResetsBareShortFormWhenQualifiedAgentDead(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	orphanSweepBareShortFormGCStub(t, binDir, false)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -333,7 +333,7 @@ func TestOrphanSweepResetsBareShortFormWhenQualifiedAgentDead(t *testing.T) {
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if log := string(logData); !strings.Contains(log, "bd release-if-current ga-bare backend_dev") {
 		t.Fatalf("orphan bead was not reset:\n%s", log)
@@ -347,8 +347,8 @@ func TestOrphanSweepResetsBareShortFormWhenQualifiedAgentDead(t *testing.T) {
 // (e.g. "humanoid") must still reset.
 func orphanSweepOperatorAssigneeGCStub(t *testing.T, binDir, assignee string) {
 	t.Helper()
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   shift 2
 fi
@@ -412,14 +412,14 @@ exit 1
 func TestOrphanSweepPreservesHumanOperatorAssignee(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	orphanSweepOperatorAssigneeGCStub(t, binDir, "human")
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -436,7 +436,7 @@ func TestOrphanSweepPreservesHumanOperatorAssignee(t *testing.T) {
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if log := string(logData); strings.Contains(log, "bd release-if-current ga-op ") {
 		t.Fatalf("human-operator bead was reset:\n%s", log)
@@ -451,14 +451,14 @@ func TestOrphanSweepPreservesHumanOperatorAssignee(t *testing.T) {
 func TestOrphanSweepResetsHumanLikeDeadAssignee(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	orphanSweepOperatorAssigneeGCStub(t, binDir, "humanoid")
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -475,7 +475,7 @@ func TestOrphanSweepResetsHumanLikeDeadAssignee(t *testing.T) {
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if log := string(logData); !strings.Contains(log, "bd release-if-current ga-op humanoid") {
 		t.Fatalf("orphan bead was not reset:\n%s", log)
@@ -485,10 +485,10 @@ func TestOrphanSweepResetsHumanLikeDeadAssignee(t *testing.T) {
 func TestOrphanSweepConfigShowFallbackPreservesQualifiedAssignees(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   shift 2
 fi
@@ -558,9 +558,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -577,7 +577,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "config show") {
@@ -597,11 +597,11 @@ func TestOrphanSweepRefreshesLivenessAfterBeadList(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	tmpDir := t.TempDir()
-	gcLog := filepath.Join(tmpDir, "gc.log")
+	gcLog := filepath.Join(tmpDir, "pc.log")
 	sessionCountFile := filepath.Join(tmpDir, "session-count")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -620,9 +620,9 @@ EOF
     ;;
   session)
     if [ "$2" = "list" ] && [ "$3" = "--json" ]; then
-      count="$(cat "$GC_SESSION_COUNT_FILE" 2>/dev/null || printf '0')"
+      count="$(cat "$PC_SESSION_COUNT_FILE" 2>/dev/null || printf '0')"
       count=$((count + 1))
-      printf '%s' "$count" > "$GC_SESSION_COUNT_FILE"
+      printf '%s' "$count" > "$PC_SESSION_COUNT_FILE"
       if [ "$count" -eq 1 ]; then
         printf '{"sessions":[{"id":"orphan-sweep-test-keepalive","session_name":"orphan-sweep-test-keepalive","closed":false}],"summary":{},"filters":{},"schema_version":"1"}\n'
       else
@@ -653,10 +653,10 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":               cityDir,
-		"GC_CITY_PATH":          cityDir,
-		"GC_CALL_LOG":           gcLog,
-		"GC_SESSION_COUNT_FILE": sessionCountFile,
+		"PC_CITY":               cityDir,
+		"PC_CITY_PATH":          cityDir,
+		"PC_CALL_LOG":           gcLog,
+		"PC_SESSION_COUNT_FILE": sessionCountFile,
 		"PATH":                  binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -673,7 +673,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if got := strings.Count(log, "session list --json"); got != 2 {
@@ -688,11 +688,11 @@ func TestOrphanSweepRefreshesRigLivenessAfterBeadList(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	tmpDir := t.TempDir()
-	gcLog := filepath.Join(tmpDir, "gc.log")
+	gcLog := filepath.Join(tmpDir, "pc.log")
 	rigSessionCountFile := filepath.Join(tmpDir, "rig-session-count")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   rig="$2"
   shift 2
@@ -718,9 +718,9 @@ EOF
   session)
     if [ "$2" = "list" ] && [ "$3" = "--json" ]; then
       if [ "$rig" = "project" ]; then
-        count="$(cat "$GC_RIG_SESSION_COUNT_FILE" 2>/dev/null || printf '0')"
+        count="$(cat "$PC_RIG_SESSION_COUNT_FILE" 2>/dev/null || printf '0')"
         count=$((count + 1))
-        printf '%s' "$count" > "$GC_RIG_SESSION_COUNT_FILE"
+        printf '%s' "$count" > "$PC_RIG_SESSION_COUNT_FILE"
         if [ "$count" -eq 1 ]; then
           printf '{"sessions":[{"id":"orphan-sweep-test-keepalive","session_name":"orphan-sweep-test-keepalive","closed":false}],"summary":{},"filters":{},"schema_version":"1"}\n'
         else
@@ -758,10 +758,10 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":                   cityDir,
-		"GC_CITY_PATH":              cityDir,
-		"GC_CALL_LOG":               gcLog,
-		"GC_RIG_SESSION_COUNT_FILE": rigSessionCountFile,
+		"PC_CITY":                   cityDir,
+		"PC_CITY_PATH":              cityDir,
+		"PC_CALL_LOG":               gcLog,
+		"PC_RIG_SESSION_COUNT_FILE": rigSessionCountFile,
 		"PATH":                      binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -778,7 +778,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if got := strings.Count(log, "session list --json"); got != 4 {
@@ -792,10 +792,10 @@ exit 1
 func TestOrphanSweepRevalidatesWorkBeadBeforeReset(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -830,7 +830,7 @@ EOF
     if [ "$2" = "show" ] && [ "$3" = "ga-raced-closed" ] && [ "$4" = "--json" ]; then
       cat <<'EOF'
 [
-  {"id":"ga-raced-closed","status":"closed","assignee":"project__worker-gc-mc-wisp-raced","metadata":{"gc.outcome":"pass"}}
+  {"id":"ga-raced-closed","status":"closed","assignee":"project__worker-gc-mc-wisp-raced","metadata":{"pc.outcome":"pass"}}
 ]
 EOF
       exit 0
@@ -844,9 +844,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -863,7 +863,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "bd show ga-raced-closed --json") {
@@ -877,10 +877,10 @@ exit 1
 func TestOrphanSweepUsesConditionalResetAfterRevalidation(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -941,9 +941,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -960,7 +960,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "bd show ga-raced-after-show --json") {
@@ -977,10 +977,10 @@ exit 1
 func TestOrphanSweepUsesSessionBeadShowWhenSessionListLags(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -1015,7 +1015,7 @@ EOF
     if [ "$2" = "show" ] && [ "$3" = "ga-session-lag" ] && [ "$4" = "--json" ]; then
       cat <<'EOF'
 [
-  {"id":"ga-session-lag","status":"in_progress","assignee":"project__worker-gc-mc-wisp-live123","metadata":{"gc.session_name":"project__worker-gc-mc-wisp-live123"}}
+  {"id":"ga-session-lag","status":"in_progress","assignee":"project__worker-gc-mc-wisp-live123","metadata":{"pc.session_name":"project__worker-gc-mc-wisp-live123"}}
 ]
 EOF
       exit 0
@@ -1037,9 +1037,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -1056,7 +1056,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	for _, want := range []string{
@@ -1064,7 +1064,7 @@ exit 1
 		"bd show mc-wisp-live123 --json",
 	} {
 		if !strings.Contains(log, want) {
-			t.Fatalf("missing required gc call %q:\n%s", want, log)
+			t.Fatalf("missing required pc call %q:\n%s", want, log)
 		}
 	}
 	if strings.Contains(log, "bd update ga-session-lag ") {
@@ -1075,10 +1075,10 @@ exit 1
 func TestOrphanSweepPreservesWorkWhenSessionBeadProbeErrors(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -1113,7 +1113,7 @@ EOF
     if [ "$2" = "show" ] && [ "$3" = "ga-session-probe-error" ] && [ "$4" = "--json" ]; then
       cat <<'EOF'
 [
-  {"id":"ga-session-probe-error","status":"in_progress","assignee":"project__worker-gc-mc-wisp-live123","metadata":{"gc.session_name":"project__worker-gc-mc-wisp-live123"}}
+  {"id":"ga-session-probe-error","status":"in_progress","assignee":"project__worker-gc-mc-wisp-live123","metadata":{"pc.session_name":"project__worker-gc-mc-wisp-live123"}}
 ]
 EOF
       exit 0
@@ -1132,9 +1132,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -1151,7 +1151,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "bd show mc-wisp-live123 --json") {
@@ -1168,7 +1168,7 @@ exit 1
 // agent.SanitizeQualifiedNameForSession encodes "/" as "--" (rig-scope:
 // "beads/deployer" -> "beads--deployer") and "." as "__" (pack-qualified
 // city-scope: "pack-author.pack-author" -> "pack-author__pack-author").
-// `gc bd show <session name>` cannot resolve either shape to a bead, so both
+// `pc bd show <session name>` cannot resolve either shape to a bead, so both
 // are failed probes, not dead seats.
 //
 // The self-probe fail-safe landed recognizing only "--" (#5841), which left
@@ -1205,7 +1205,7 @@ func TestOrphanSweepTreatsPoolSessionNameSelfProbeAsUnverifiable(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cityDir := t.TempDir()
 			binDir := t.TempDir()
-			gcLog := filepath.Join(t.TempDir(), "gc.log")
+			gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 			// The session list carries an unrelated keepalive row but not the
 			// pool seat: the transient window in which a cycling seat is
@@ -1215,8 +1215,8 @@ func TestOrphanSweepTreatsPoolSessionNameSelfProbeAsUnverifiable(t *testing.T) {
 			// session name instead of a bead id. Both seats reconstruct from
 			// these configured agents, which is what marks them as seats
 			// rather than ephemeral sessions.
-			writeExecutable(t, filepath.Join(binDir, "gc"), fmt.Sprintf(`#!/bin/sh
-printf '%%s\n' "$*" >> "$GC_CALL_LOG"
+			writeExecutable(t, filepath.Join(binDir, "pc"), fmt.Sprintf(`#!/bin/sh
+printf '%%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -1273,9 +1273,9 @@ exit 1
 `, tt.workID, tt.assignee, tt.workID, tt.workID, tt.assignee))
 
 			env := map[string]string{
-				"GC_CITY":      cityDir,
-				"GC_CITY_PATH": cityDir,
-				"GC_CALL_LOG":  gcLog,
+				"PC_CITY":      cityDir,
+				"PC_CITY_PATH": cityDir,
+				"PC_CALL_LOG":  gcLog,
 				"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 			}
 
@@ -1292,7 +1292,7 @@ exit 1
 
 			logData, err := os.ReadFile(gcLog)
 			if err != nil {
-				t.Fatalf("ReadFile(gc log): %v", err)
+				t.Fatalf("ReadFile(pc log): %v", err)
 			}
 			log := string(logData)
 			if !strings.Contains(log, "bd show "+tt.assignee+" --json") {
@@ -1330,10 +1330,10 @@ func TestOrphanSweepUsesDirectSessionBeadCandidatesWhenSessionListLags(t *testin
 		t.Run(tt.name, func(t *testing.T) {
 			cityDir := t.TempDir()
 			binDir := t.TempDir()
-			gcLog := filepath.Join(t.TempDir(), "gc.log")
+			gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-			writeExecutable(t, filepath.Join(binDir, "gc"), fmt.Sprintf(`#!/bin/sh
-printf '%%s\n' "$*" >> "$GC_CALL_LOG"
+			writeExecutable(t, filepath.Join(binDir, "pc"), fmt.Sprintf(`#!/bin/sh
+printf '%%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -1390,9 +1390,9 @@ exit 1
 `, tt.workID, tt.assignee, tt.workID, tt.workID, tt.assignee, tt.sessionID, tt.sessionID, tt.assignee))
 
 			env := map[string]string{
-				"GC_CITY":      cityDir,
-				"GC_CITY_PATH": cityDir,
-				"GC_CALL_LOG":  gcLog,
+				"PC_CITY":      cityDir,
+				"PC_CITY_PATH": cityDir,
+				"PC_CALL_LOG":  gcLog,
 				"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 			}
 
@@ -1409,7 +1409,7 @@ exit 1
 
 			logData, err := os.ReadFile(gcLog)
 			if err != nil {
-				t.Fatalf("ReadFile(gc log): %v", err)
+				t.Fatalf("ReadFile(pc log): %v", err)
 			}
 			log := string(logData)
 			for _, want := range []string{
@@ -1417,7 +1417,7 @@ exit 1
 				"bd show " + tt.sessionID + " --json",
 			} {
 				if !strings.Contains(log, want) {
-					t.Fatalf("missing required gc call %q:\n%s", want, log)
+					t.Fatalf("missing required pc call %q:\n%s", want, log)
 				}
 			}
 			if strings.Contains(log, "bd update "+tt.workID+" ") {
@@ -1430,10 +1430,10 @@ exit 1
 func TestOrphanSweepPreservesRigScopedLiveEphemeralSessionAssigneesFromCurrentSchema(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   rig="$2"
   shift 2
@@ -1516,9 +1516,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -1535,7 +1535,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "--rig project session list --json") {
@@ -1557,10 +1557,10 @@ exit 1
 func TestOrphanSweepPreservesPascalCaseLiveSessionIdentitiesAsForwardCompat(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   rig="$2"
   shift 2
@@ -1643,9 +1643,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -1662,7 +1662,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	for _, preserved := range []string{"ga-live-by-id", "ga-live-by-session-name"} {
@@ -1683,10 +1683,10 @@ exit 1
 func TestOrphanSweepContinuesAfterSingleRigSessionListFailure(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   rig="$2"
   shift 2
@@ -1770,9 +1770,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -1789,7 +1789,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	for reset, assignee := range map[string]string{
@@ -1820,54 +1820,54 @@ func TestOrphanSweepPreservesProtectedInProgressEphemeralMoleculeWisp(t *testing
 			name:               "hq-reported-shape",
 			scope:              "hq",
 			configuredIdentity: "gastown.deacon",
-			protectedID:        "gc-wisp-protected-hq-1578",
+			protectedID:        "pc-wisp-protected-hq-1578",
 			protectedAssignee:  "gastown.deacon",
-			orphanID:           "gc-wisp-orphan-hq-1578",
+			orphanID:           "pc-wisp-orphan-hq-1578",
 			orphanAssignee:     "ghost.worker-404",
 		},
 		{
 			name:               "rig-neutral-direct",
 			scope:              "project-alpha",
 			configuredIdentity: "project-alpha/custom.worker",
-			protectedID:        "gc-wisp-protected-neutral-1578",
+			protectedID:        "pc-wisp-protected-neutral-1578",
 			protectedAssignee:  "project-alpha/custom.worker",
-			orphanID:           "gc-wisp-orphan-neutral-1578",
+			orphanID:           "pc-wisp-orphan-neutral-1578",
 			orphanAssignee:     "project-alpha/missing.worker-404",
 		},
 		{
 			name:               "rig-refinery-direct",
 			scope:              "project-alpha",
 			configuredIdentity: "project-alpha/gastown.refinery",
-			protectedID:        "gc-wisp-protected-refinery-1578",
+			protectedID:        "pc-wisp-protected-refinery-1578",
 			protectedAssignee:  "project-alpha/gastown.refinery",
-			orphanID:           "gc-wisp-orphan-refinery-1578",
+			orphanID:           "pc-wisp-orphan-refinery-1578",
 			orphanAssignee:     "project-alpha/gastown.retired-404",
 		},
 		{
 			name:               "rig-witness-direct",
 			scope:              "project-alpha",
 			configuredIdentity: "project-alpha/gastown.witness",
-			protectedID:        "gc-wisp-protected-witness-1578",
+			protectedID:        "pc-wisp-protected-witness-1578",
 			protectedAssignee:  "project-alpha/gastown.witness",
-			orphanID:           "gc-wisp-orphan-witness-1578",
+			orphanID:           "pc-wisp-orphan-witness-1578",
 			orphanAssignee:     "project-alpha/gastown.missing-404",
 		},
 		{
 			name:               "rig-pool-instance",
 			scope:              "project-alpha",
 			configuredIdentity: "project-alpha/gastown.refinery",
-			protectedID:        "gc-wisp-protected-pool-1578",
+			protectedID:        "pc-wisp-protected-pool-1578",
 			protectedAssignee:  "project-alpha/gastown.refinery-3",
-			orphanID:           "gc-wisp-orphan-pool-1578",
+			orphanID:           "pc-wisp-orphan-pool-1578",
 			orphanAssignee:     "project-alpha/gastown.retired-3",
 		},
 		{
 			name:               "rig-live-session-only",
 			scope:              "project-alpha",
 			configuredIdentity: "project-alpha/gastown.refinery",
-			protectedID:        "gc-wisp-protected-live-1578",
+			protectedID:        "pc-wisp-protected-live-1578",
 			protectedAssignee:  "project-alpha__gastown-refinery-gc-live1578",
-			orphanID:           "gc-wisp-orphan-live-1578",
+			orphanID:           "pc-wisp-orphan-live-1578",
 			orphanAssignee:     "project-alpha__gastown-retired-gc-live1578",
 			liveSessionName:    "project-alpha__gastown-refinery-gc-live1578",
 		},
@@ -1885,11 +1885,11 @@ func TestOrphanSweepPreservesProtectedInProgressEphemeralMoleculeWisp(t *testing
 				linkTestPathTool(t, binDir, name)
 			}
 
-			gcLog := filepath.Join(root, "gc.log")
+			gcLog := filepath.Join(root, "pc.log")
 			if err := os.WriteFile(gcLog, nil, 0o644); err != nil {
 				t.Fatalf("WriteFile(%s): %v", gcLog, err)
 			}
-			fakeGC := filepath.Join(binDir, "gc")
+			fakeGC := filepath.Join(binDir, "pc")
 			writeStrictOrphanSweepGCStub(t, fakeGC)
 
 			beadsJSON := orphanSweepProtectedWispBeadsJSON(t, tt.protectedID, tt.protectedAssignee, tt.orphanID, tt.orphanAssignee)
@@ -1948,7 +1948,7 @@ func TestOrphanSweepPreservesProtectedInProgressEphemeralMoleculeWisp(t *testing
 				t.Fatalf("protected wisp %s was reset\n%s", tt.protectedID, orphanSweepFailureContext(out, gcLog))
 			}
 			if strings.Contains(log, "UNEXPECTED:") {
-				t.Fatalf("unexpected fake gc invocation\n%s", orphanSweepFailureContext(out, gcLog))
+				t.Fatalf("unexpected fake pc invocation\n%s", orphanSweepFailureContext(out, gcLog))
 			}
 			if strings.Contains(log, "config show") {
 				t.Fatalf("primary regression must not use config show fallback\n%s", orphanSweepFailureContext(out, gcLog))
@@ -1969,7 +1969,7 @@ func TestOrphanSweepPreservesProtectedInProgressEphemeralMoleculeWisp(t *testing
 				orphanUpdate,
 			} {
 				if countExactLine(lines, want) == 0 {
-					t.Fatalf("missing required gc call %q\n%s", want, orphanSweepFailureContext(out, gcLog))
+					t.Fatalf("missing required pc call %q\n%s", want, orphanSweepFailureContext(out, gcLog))
 				}
 			}
 		})
@@ -1986,11 +1986,11 @@ func TestOrphanSweepPreservesLivePoolOwnerInOversizedSessionSnapshot(t *testing.
 		linkTestPathTool(t, binDir, name)
 	}
 
-	gcLog := filepath.Join(root, "gc.log")
+	gcLog := filepath.Join(root, "pc.log")
 	if err := os.WriteFile(gcLog, nil, 0o644); err != nil {
 		t.Fatalf("WriteFile(%s): %v", gcLog, err)
 	}
-	writeStrictOrphanSweepGCStub(t, filepath.Join(binDir, "gc"))
+	writeStrictOrphanSweepGCStub(t, filepath.Join(binDir, "pc"))
 
 	liveOwner := "project-alpha__gastown-refinery-gc-live6714"
 	sessionNames := []string{liveOwner}
@@ -1998,8 +1998,8 @@ func TestOrphanSweepPreservesLivePoolOwnerInOversizedSessionSnapshot(t *testing.
 		sessionNames = append(sessionNames, fmt.Sprintf("project-alpha__gastown-worker-%04d-%080d", i, i))
 	}
 	sessionsJSON := orphanSweepSessionListJSON(t, sessionNames...)
-	protectedID := "gc-wisp-protected-live-6714"
-	orphanID := "gc-wisp-orphan-live-6714"
+	protectedID := "pc-wisp-protected-live-6714"
+	orphanID := "pc-wisp-orphan-live-6714"
 	orphanAssignee := "project-alpha__gastown-retired-gc-dead6714"
 	rigJSON := orphanSweepProtectedWispBeadsJSON(t, protectedID, liveOwner, orphanID, orphanAssignee)
 	env := orphanSweepCleanroomEnv(t, root, binDir, gcLog, orphanSweepCleanroomEnvConfig{
@@ -2045,9 +2045,9 @@ if [ "${1:-}" = "--rig" ]; then
   shift 2
 fi
 if [ -n "$rig" ]; then
-  printf '%s %s %s\n' "--rig" "$rig" "$*" >> "$GC_CALL_LOG"
+  printf '%s %s %s\n' "--rig" "$rig" "$*" >> "$PC_CALL_LOG"
 else
-  printf '%s\n' "$*" >> "$GC_CALL_LOG"
+  printf '%s\n' "$*" >> "$PC_CALL_LOG"
 fi
 if [ "$*" = "agent is-foreign --json -- $ORPHAN_SWEEP_ORPHAN_ASSIGNEE" ]; then
   echo '{"schema_version":"1","ok":true,"verdict":"local","reason":"session_record","roster_source":"stub"}'
@@ -2094,7 +2094,7 @@ fi
 case "$*" in
   "mail send human "*) exit 0 ;;
 esac
-printf 'UNEXPECTED: %s\n' "$*" >> "$GC_CALL_LOG"
+printf 'UNEXPECTED: %s\n' "$*" >> "$PC_CALL_LOG"
 printf 'UNEXPECTED: %s\n' "$*" >&2
 exit 2
 `)
@@ -2190,8 +2190,8 @@ func orphanSweepCleanroomEnv(t *testing.T, root, binDir, gcLog string, cfg orpha
 		"XDG_CACHE_HOME":    filepath.Join(root, "xdg-cache"),
 		"XDG_STATE_HOME":    filepath.Join(root, "xdg-state"),
 		"TMPDIR":            filepath.Join(root, "tmp"),
-		"GC_CITY":           filepath.Join(root, "city"),
-		"GC_CITY_PATH":      filepath.Join(root, "city"),
+		"PC_CITY":           filepath.Join(root, "city"),
+		"PC_CITY_PATH":      filepath.Join(root, "city"),
 		"BEADS_DIR":         filepath.Join(root, "beads"),
 		"GIT_CONFIG_GLOBAL": filepath.Join(root, "gitconfig"),
 	}
@@ -2212,9 +2212,9 @@ func orphanSweepCleanroomEnv(t *testing.T, root, binDir, gcLog string, cfg orpha
 		"XDG_CACHE_HOME=" + dirs["XDG_CACHE_HOME"],
 		"XDG_STATE_HOME=" + dirs["XDG_STATE_HOME"],
 		"TMPDIR=" + dirs["TMPDIR"],
-		"GC_CITY=" + dirs["GC_CITY"],
-		"GC_CITY_PATH=" + dirs["GC_CITY_PATH"],
-		"GC_CALL_LOG=" + gcLog,
+		"PC_CITY=" + dirs["PC_CITY"],
+		"PC_CITY_PATH=" + dirs["PC_CITY_PATH"],
+		"PC_CALL_LOG=" + gcLog,
 		"BEADS_DIR=" + dirs["BEADS_DIR"],
 		"GIT_CONFIG_GLOBAL=" + dirs["GIT_CONFIG_GLOBAL"],
 		"GIT_CONFIG_NOSYSTEM=1",
@@ -2232,23 +2232,23 @@ func orphanSweepCleanroomEnv(t *testing.T, root, binDir, gcLog string, cfg orpha
 
 func assertOrphanSweepFakeGC(t *testing.T, env []string, bashPath, fakeGC, gcLog string) {
 	t.Helper()
-	cmd := exec.Command(bashPath, "-c", "command -v gc")
+	cmd := exec.Command(bashPath, "-c", "command -v pc")
 	cmd.Env = env
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("command -v gc failed: %v\n%s", err, orphanSweepFailureContext(out, gcLog))
+		t.Fatalf("command -v pc failed: %v\n%s", err, orphanSweepFailureContext(out, gcLog))
 	}
 	if got := strings.TrimSpace(string(out)); got != fakeGC {
-		t.Fatalf("command -v gc = %q, want %q\n%s", got, fakeGC, orphanSweepFailureContext(out, gcLog))
+		t.Fatalf("command -v pc = %q, want %q\n%s", got, fakeGC, orphanSweepFailureContext(out, gcLog))
 	}
 }
 
 func orphanSweepFailureContext(output []byte, callLogPath string) string {
 	logData, err := os.ReadFile(callLogPath)
 	if err != nil {
-		return fmt.Sprintf("captured output:\n%s\nrecent GC_CALL_LOG (%s): <read error: %v>", output, callLogPath, err)
+		return fmt.Sprintf("captured output:\n%s\nrecent PC_CALL_LOG (%s): <read error: %v>", output, callLogPath, err)
 	}
-	return fmt.Sprintf("captured output:\n%s\nrecent GC_CALL_LOG (%s):\n%s", output, callLogPath, logData)
+	return fmt.Sprintf("captured output:\n%s\nrecent PC_CALL_LOG (%s):\n%s", output, callLogPath, logData)
 }
 
 func nonEmptyLogLines(log string) []string {
@@ -2279,10 +2279,10 @@ func countExactLine(lines []string, want string) int {
 func TestOrphanSweepSkipsRigWhenSessionListSucceedsButReportsZeroSessions(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`if [ "$1" = "--rig" ]; then
   rig="$2"
   shift 2
@@ -2363,9 +2363,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2382,7 +2382,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	for reset, assignee := range map[string]string{
@@ -2403,17 +2403,17 @@ exit 1
 // its session NAME as the assignee (e.g. "beads--deployer-pool"), which never
 // matches is_known_agent's agent/pool/dot-strip branches. When the session
 // list evidence for that identity is unavailable, the only remaining source
-// of truth is the work bead's own gc.session_name metadata resolving directly
-// via `gc bd show`. Before the fix, session_bead_candidates never read that
+// of truth is the work bead's own pc.session_name metadata resolving directly
+// via `pc bd show`. Before the fix, session_bead_candidates never read that
 // key, so the seat had no path to prove liveness once list-based evidence
 // missed it.
 func TestOrphanSweepPreservesPoolSeatWithOnlySessionNameMetadataWhenLive(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -2448,7 +2448,7 @@ EOF
     if [ "$2" = "show" ] && [ "$3" = "ga-pool-seat-orphan" ] && [ "$4" = "--json" ]; then
       cat <<'EOF'
 [
-  {"id":"ga-pool-seat-orphan","status":"in_progress","assignee":"deployer-pool-3","metadata":{"gc.session_name":"beads--deployer-pool"}}
+  {"id":"ga-pool-seat-orphan","status":"in_progress","assignee":"deployer-pool-3","metadata":{"pc.session_name":"beads--deployer-pool"}}
 ]
 EOF
       exit 0
@@ -2471,9 +2471,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2485,19 +2485,19 @@ exit 1
 		t.Fatalf("%s failed: %v\n%s", filepath.Base(script), err, out)
 	}
 	if strings.Contains(string(out), "orphan-sweep: reset") {
-		t.Fatalf("pool seat with live session reachable only via gc.session_name metadata was reset:\n%s", out)
+		t.Fatalf("pool seat with live session reachable only via pc.session_name metadata was reset:\n%s", out)
 	}
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "bd show beads--deployer-pool --json") {
-		t.Fatalf("gc.session_name metadata candidate was never probed:\n%s", log)
+		t.Fatalf("pc.session_name metadata candidate was never probed:\n%s", log)
 	}
 	if strings.Contains(log, "bd release-if-current ga-pool-seat-orphan ") {
-		t.Fatalf("pool seat bead was reset despite a live session found via gc.session_name:\n%s", log)
+		t.Fatalf("pool seat bead was reset despite a live session found via pc.session_name:\n%s", log)
 	}
 }
 
@@ -2511,10 +2511,10 @@ exit 1
 func TestOrphanSweepTreatsUnresolvableDoubleDashAssigneeAsUnverifiable(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   config)
     if [ "$2" = "explain" ]; then
@@ -2564,9 +2564,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2586,7 +2586,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if strings.Contains(log, "bd release-if-current ga-unresolvable-orphan ") {
@@ -2597,16 +2597,16 @@ exit 1
 // TestOrphanSweepRecordsCauseNoteOnEveryReset covers ga-7p4aab fix 4 (the
 // bead's ask 1): every reset must leave a durable, one-line trace on the work
 // bead naming orphan-sweep as the actor and the assignee it was taken from.
-// Before the fix, reset_orphan_if_current called only gc bd
-// release-if-current, which writes no note, no mail, and no gc metadata --
+// Before the fix, reset_orphan_if_current called only pc bd
+// release-if-current, which writes no note, no mail, and no pc metadata --
 // bd's events.actor was the only trace anywhere.
 func TestOrphanSweepRecordsCauseNoteOnEveryReset(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 `+orphanSweepGateStubArm+`case "$1" in
   mail)
     exit 0
@@ -2662,9 +2662,9 @@ exit 1
 `)
 
 	env := map[string]string{
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
-		"GC_CALL_LOG":  gcLog,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
+		"PC_CALL_LOG":  gcLog,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2681,7 +2681,7 @@ exit 1
 
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 	if !strings.Contains(log, "bd release-if-current ga-genuinely-dead gastown.longgone") {
@@ -2699,7 +2699,7 @@ func TestReaperMessageWispsAboveAlertThresholdDoNotTriggerReapFailureAnomaly(t *
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -2734,21 +2734,21 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":             doltLog,
-		"GC_CALL_LOG":               gcLog,
-		"GC_CITY":                   cityDir,
-		"GC_CITY_PATH":              cityDir,
-		"GC_DOLT_HOST":              "127.0.0.1",
-		"GC_DOLT_PORT":              "3307",
-		"GC_DOLT_USER":              "root",
-		"GC_DOLT_PASSWORD":          "",
-		"GC_REAPER_ALERT_THRESHOLD": "500",
+		"PC_CALL_LOG":               gcLog,
+		"PC_CITY":                   cityDir,
+		"PC_CITY_PATH":              cityDir,
+		"PC_DOLT_HOST":              "127.0.0.1",
+		"PC_DOLT_PORT":              "3307",
+		"PC_DOLT_USER":              "root",
+		"PC_DOLT_PASSWORD":          "",
+		"PC_REAPER_ALERT_THRESHOLD": "500",
 		"PATH":                      binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2756,7 +2756,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if strings.Contains(gcLogText, "ESCALATION") {
@@ -2771,7 +2771,7 @@ func TestReaperFreshNonMessageWispsAboveAlertThresholdDoNotTriggerReapFailureAno
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -2812,21 +2812,21 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":             doltLog,
-		"GC_CALL_LOG":               gcLog,
-		"GC_CITY":                   cityDir,
-		"GC_CITY_PATH":              cityDir,
-		"GC_DOLT_HOST":              "127.0.0.1",
-		"GC_DOLT_PORT":              "3307",
-		"GC_DOLT_USER":              "root",
-		"GC_DOLT_PASSWORD":          "",
-		"GC_REAPER_ALERT_THRESHOLD": "500",
+		"PC_CALL_LOG":               gcLog,
+		"PC_CITY":                   cityDir,
+		"PC_CITY_PATH":              cityDir,
+		"PC_DOLT_HOST":              "127.0.0.1",
+		"PC_DOLT_PORT":              "3307",
+		"PC_DOLT_USER":              "root",
+		"PC_DOLT_PASSWORD":          "",
+		"PC_REAPER_ALERT_THRESHOLD": "500",
 		"PATH":                      binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2834,7 +2834,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if strings.Contains(gcLogText, "ESCALATION") {
@@ -2846,7 +2846,7 @@ func TestReaperStaleNonMessageWispsAboveAlertThresholdStillTriggerReapFailureAno
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -2884,21 +2884,21 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":             doltLog,
-		"GC_CALL_LOG":               gcLog,
-		"GC_CITY":                   cityDir,
-		"GC_CITY_PATH":              cityDir,
-		"GC_DOLT_HOST":              "127.0.0.1",
-		"GC_DOLT_PORT":              "3307",
-		"GC_DOLT_USER":              "root",
-		"GC_DOLT_PASSWORD":          "",
-		"GC_REAPER_ALERT_THRESHOLD": "500",
+		"PC_CALL_LOG":               gcLog,
+		"PC_CITY":                   cityDir,
+		"PC_CITY_PATH":              cityDir,
+		"PC_DOLT_HOST":              "127.0.0.1",
+		"PC_DOLT_PORT":              "3307",
+		"PC_DOLT_USER":              "root",
+		"PC_DOLT_PASSWORD":          "",
+		"PC_REAPER_ALERT_THRESHOLD": "500",
 		"PATH":                      binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2906,7 +2906,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "ESCALATION: Reaper anomalies detected [MEDIUM]") {
@@ -2921,7 +2921,7 @@ func TestReaperMailAlertThresholdPositiveBranchEmitsMailBacklogAnomaly(t *testin
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -2953,22 +2953,22 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":                  doltLog,
-		"GC_CALL_LOG":                    gcLog,
-		"GC_CITY":                        cityDir,
-		"GC_CITY_PATH":                   cityDir,
-		"GC_DOLT_HOST":                   "127.0.0.1",
-		"GC_DOLT_PORT":                   "3307",
-		"GC_DOLT_USER":                   "root",
-		"GC_DOLT_PASSWORD":               "",
-		"GC_REAPER_ALERT_THRESHOLD":      "500",
-		"GC_REAPER_MAIL_ALERT_THRESHOLD": "200",
+		"PC_CALL_LOG":                    gcLog,
+		"PC_CITY":                        cityDir,
+		"PC_CITY_PATH":                   cityDir,
+		"PC_DOLT_HOST":                   "127.0.0.1",
+		"PC_DOLT_PORT":                   "3307",
+		"PC_DOLT_USER":                   "root",
+		"PC_DOLT_PASSWORD":               "",
+		"PC_REAPER_ALERT_THRESHOLD":      "500",
+		"PC_REAPER_MAIL_ALERT_THRESHOLD": "200",
 		"PATH":                           binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -2976,7 +2976,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "ESCALATION: Reaper anomalies detected [MEDIUM]") {
@@ -2994,24 +2994,24 @@ func TestReaperMailWispsSummaryFieldAlwaysPresent(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"DOLT_DBS":         "beads",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3019,7 +3019,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "mail_wisps:0") {
@@ -3037,15 +3037,15 @@ func TestMaintenanceDoltScriptsSkipUnsafeDatabaseIdentifiers(t *testing.T) {
 			name:   "reaper",
 			script: coreScriptPath("reaper.sh"),
 			env: map[string]string{
-				"GC_REAPER_DRY_RUN": "1",
+				"PC_REAPER_DRY_RUN": "1",
 			},
 		},
 		{
 			name:   "jsonl export",
 			script: coreScriptPath("jsonl-export.sh"),
 			env: map[string]string{
-				"GC_JSONL_ARCHIVE_REPO":      "archive",
-				"GC_JSONL_MAX_PUSH_FAILURES": "99",
+				"PC_JSONL_ARCHIVE_REPO":      "archive",
+				"PC_JSONL_MAX_PUSH_FAILURES": "99",
 			},
 		},
 	}
@@ -3056,7 +3056,7 @@ func TestMaintenanceDoltScriptsSkipUnsafeDatabaseIdentifiers(t *testing.T) {
 			binDir := t.TempDir()
 			stateDir := t.TempDir()
 			doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-			gcLog := filepath.Join(t.TempDir(), "gc.log")
+			gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 			writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -3079,27 +3079,27 @@ case "$*" in
 esac
 exit 0
 `)
-			writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+			writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 			env := map[string]string{
 				"DOLT_ARGS_LOG":       doltLog,
-				"GC_CALL_LOG":         gcLog,
-				"GC_CITY":             cityDir,
-				"GC_CITY_PATH":        cityDir,
-				"GC_PACK_STATE_DIR":   stateDir,
-				"GC_DOLT_HOST":        "127.0.0.1",
-				"GC_DOLT_PORT":        "3307",
-				"GC_DOLT_USER":        "root",
-				"GC_DOLT_PASSWORD":    "",
+				"PC_CALL_LOG":         gcLog,
+				"PC_CITY":             cityDir,
+				"PC_CITY_PATH":        cityDir,
+				"PC_PACK_STATE_DIR":   stateDir,
+				"PC_DOLT_HOST":        "127.0.0.1",
+				"PC_DOLT_PORT":        "3307",
+				"PC_DOLT_USER":        "root",
+				"PC_DOLT_PASSWORD":    "",
 				"GIT_CONFIG_GLOBAL":   filepath.Join(t.TempDir(), "gitconfig"),
 				"GIT_CONFIG_NOSYSTEM": "1",
 				"PATH":                binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 			}
 			for key, value := range tt.env {
-				if key == "GC_JSONL_ARCHIVE_REPO" {
+				if key == "PC_JSONL_ARCHIVE_REPO" {
 					value = filepath.Join(cityDir, value)
 				}
 				env[key] = value
@@ -3230,29 +3230,29 @@ func TestReaperSQLReflectsCurrentSchema(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
-		"GC_CALL_LOG":      gcLog,
+		"PC_CALL_LOG":      gcLog,
 		"DOLT_DBS":         "beads",
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"DOLT_PURGE_COUNT": "1",
 		"BD_CALL_LOG":      bdLog,
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
-		// No GC_REAPER_DRY_RUN — the purge runs for real.
+		// No PC_REAPER_DRY_RUN — the purge runs for real.
 	}
 
 	runScript(t, coreScriptPath("reaper.sh"), env)
@@ -3293,7 +3293,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if strings.Contains(string(gcData), "mail:") {
 		t.Errorf("reaper MAINTENANCE_DONE still reports removed mail cleanup:\n%s", gcData)
@@ -3304,26 +3304,26 @@ func TestReaperSplitSchemaQueriesUseSplitColumns(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":               doltLog,
-		"GC_CALL_LOG":                 gcLog,
+		"PC_CALL_LOG":                 gcLog,
 		"DOLT_DBS":                    "beads",
 		"DOLT_DEPENDENCY_SCHEMA":      "split",
 		"DOLT_WISP_DEPENDENCY_SCHEMA": "split",
-		"GC_CITY":                     cityDir,
-		"GC_CITY_PATH":                cityDir,
-		"GC_DOLT_HOST":                "127.0.0.1",
-		"GC_DOLT_PORT":                "3307",
-		"GC_DOLT_USER":                "root",
-		"GC_DOLT_PASSWORD":            "",
+		"PC_CITY":                     cityDir,
+		"PC_CITY_PATH":                cityDir,
+		"PC_DOLT_HOST":                "127.0.0.1",
+		"PC_DOLT_PORT":                "3307",
+		"PC_DOLT_USER":                "root",
+		"PC_DOLT_PASSWORD":            "",
 		"DOLT_PURGE_COUNT":            "1",
 		"PATH":                        binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -3374,12 +3374,12 @@ func TestReaperPrunesClosedSessionBeadsWithBdPrune(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
 	writeMaintenanceBdStub(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
@@ -3388,13 +3388,13 @@ exit 0
 		"BD_PRUNE_COUNT":   "7",
 		"DOLT_ARGS_LOG":    doltLog,
 		"DOLT_DBS":         "beads",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3421,7 +3421,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	wantRoute := "bd --city " + canonicalCityDir + " prune --pattern gm-* --older-than 720h --force --json"
 	if !strings.Contains(string(gcData), wantRoute) {
@@ -3442,12 +3442,12 @@ func TestReaperPrunesTerminalSessionStatesWithGcSessionPrune(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
 	writeMaintenanceBdStub(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 case "$*" in
   "session prune --state drained --before 24h --json")
     printf '{"action":"prune","count":5}\n'
@@ -3461,13 +3461,13 @@ exit 0
 		"BD_PRUNE_COUNT":   "7",
 		"DOLT_ARGS_LOG":    doltLog,
 		"DOLT_DBS":         "beads",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3475,14 +3475,14 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "session prune --state drained --before 24h --json") {
-		t.Fatalf("reaper did not call gc session prune for terminal drained sessions:\n%s", gcLogText)
+		t.Fatalf("reaper did not call pc session prune for terminal drained sessions:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "sessions-pruned:12") {
-		t.Fatalf("reaper summary did not include bd and gc session prune counts:\n%s", gcLogText)
+		t.Fatalf("reaper summary did not include bd and pc session prune counts:\n%s", gcLogText)
 	}
 }
 
@@ -3492,12 +3492,12 @@ func TestReaperSessionStatePruneFailureEscalates(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
 	writeMaintenanceBdStub(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 case "$*" in
   "session prune --state drained --before 24h --json")
     printf 'session prune exploded\n' >&2
@@ -3512,13 +3512,13 @@ exit 0
 		"BD_PRUNE_COUNT":   "0",
 		"DOLT_ARGS_LOG":    doltLog,
 		"DOLT_DBS":         "beads",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3526,7 +3526,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "mail send human -s ESCALATION: Reaper anomalies detected [MEDIUM]") {
@@ -3547,12 +3547,12 @@ func TestReaperSessionPruneDryRunOmitsForce(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
 	writeMaintenanceBdStub(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
@@ -3561,15 +3561,15 @@ exit 0
 		"BD_PRUNE_COUNT":              "3",
 		"DOLT_ARGS_LOG":               doltLog,
 		"DOLT_DBS":                    "beads",
-		"GC_CALL_LOG":                 gcLog,
-		"GC_CITY":                     cityDir,
-		"GC_CITY_PATH":                cityDir,
-		"GC_DOLT_HOST":                "127.0.0.1",
-		"GC_DOLT_PORT":                "3307",
-		"GC_DOLT_USER":                "root",
-		"GC_DOLT_PASSWORD":            "",
-		"GC_REAPER_DRY_RUN":           "1",
-		"GC_REAPER_SESSION_PURGE_AGE": "24h",
+		"PC_CALL_LOG":                 gcLog,
+		"PC_CITY":                     cityDir,
+		"PC_CITY_PATH":                cityDir,
+		"PC_DOLT_HOST":                "127.0.0.1",
+		"PC_DOLT_PORT":                "3307",
+		"PC_DOLT_USER":                "root",
+		"PC_DOLT_PASSWORD":            "",
+		"PC_REAPER_DRY_RUN":           "1",
+		"PC_REAPER_SESSION_PURGE_AGE": "24h",
 		"PATH":                        binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3590,14 +3590,14 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "sessions-pruned:3") || !strings.Contains(gcLogText, "(dry run)") {
 		t.Fatalf("reaper dry-run summary did not report session prune preview count:\n%s", gcLogText)
 	}
 	if strings.Contains(gcLogText, "session prune ") {
-		t.Fatalf("reaper dry-run called mutating gc session prune:\n%s", gcLogText)
+		t.Fatalf("reaper dry-run called mutating pc session prune:\n%s", gcLogText)
 	}
 }
 
@@ -3608,12 +3608,12 @@ func TestReaperSessionPruneAnomalyEscalates(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
 	writeMaintenanceBdStub(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
@@ -3622,13 +3622,13 @@ exit 0
 		"BD_PRUNE_COUNT":   "1500",
 		"DOLT_ARGS_LOG":    doltLog,
 		"DOLT_DBS":         "beads",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3636,7 +3636,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "mail send human -s ESCALATION: Reaper anomalies detected [MEDIUM]") {
@@ -3656,24 +3656,24 @@ func TestReaperSessionPruneMissingBdDegradesToZero(t *testing.T) {
 	writeFreshBackupState(t, cityDir)
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeMaintenanceDoltStub(t, filepath.Join(binDir, "dolt"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"DOLT_DBS":         "beads",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + "/usr/bin:/bin",
 	}
 
@@ -3681,7 +3681,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if strings.Contains(gcLogText, "ESCALATION") {
@@ -3696,7 +3696,7 @@ func TestReaperDryRunReportsWouldCloseStaleWisps(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
@@ -3723,21 +3723,21 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":     doltLog,
-		"GC_CALL_LOG":       gcLog,
-		"GC_CITY":           cityDir,
-		"GC_CITY_PATH":      cityDir,
-		"GC_DOLT_HOST":      "127.0.0.1",
-		"GC_DOLT_PORT":      "3307",
-		"GC_DOLT_USER":      "root",
-		"GC_DOLT_PASSWORD":  "",
-		"GC_REAPER_DRY_RUN": "1",
+		"PC_CALL_LOG":       gcLog,
+		"PC_CITY":           cityDir,
+		"PC_CITY_PATH":      cityDir,
+		"PC_DOLT_HOST":      "127.0.0.1",
+		"PC_DOLT_PORT":      "3307",
+		"PC_DOLT_USER":      "root",
+		"PC_DOLT_PASSWORD":  "",
+		"PC_REAPER_DRY_RUN": "1",
 		"BD_CALL_LOG":       bdLog,
 		"PATH":              binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -3753,7 +3753,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcText := string(gcData)
 	if !strings.Contains(gcText, "closed_wisps:0") ||
@@ -3767,7 +3767,7 @@ func TestReaperCountQueriesIgnoreSuccessfulStderrWarnings(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
@@ -3794,19 +3794,19 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":  doltLog,
-		"GC_CALL_LOG":    gcLog,
+		"PC_CALL_LOG":    gcLog,
 		"BD_CALL_LOG":    bdLog,
 		"BD_PURGE_COUNT": "1",
 		"CLOSED_FLAG":    filepath.Join(t.TempDir(), "closed"),
-		"GC_CITY":        cityDir,
-		"GC_CITY_PATH":   cityDir,
+		"PC_CITY":        cityDir,
+		"PC_CITY_PATH":   cityDir,
 		"PATH":           binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3822,7 +3822,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if strings.Contains(gcLogText, "ESCALATION") || strings.Contains(gcLogText, "count returned non-numeric") {
@@ -3840,7 +3840,7 @@ func TestReaperRowQueriesIgnoreSuccessfulStderrWarnings(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -3869,21 +3869,21 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3903,7 +3903,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if strings.Contains(gcLogText, "ESCALATION") || strings.Contains(gcLogText, "stale issue query failed") {
@@ -3918,7 +3918,7 @@ func TestReaperDoesNotCloseNonClosedWispsByAgeOnly(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -3944,20 +3944,20 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -3974,7 +3974,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "stale_wisps:2") {
 		t.Fatalf("reaper did not report observed stale non-closed wisps:\n%s", gcData)
@@ -3985,7 +3985,7 @@ func TestReaperClosesStaleWispsOnlyWithClosedParent(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	closeCountState := filepath.Join(t.TempDir(), "close-count-state")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
@@ -4021,21 +4021,21 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"CLOSE_COUNT_STATE": closeCountState,
 		"DOLT_ARGS_LOG":     doltLog,
-		"GC_CALL_LOG":       gcLog,
-		"GC_CITY":           cityDir,
-		"GC_CITY_PATH":      cityDir,
-		"GC_DOLT_HOST":      "127.0.0.1",
-		"GC_DOLT_PORT":      "3307",
-		"GC_DOLT_USER":      "root",
-		"GC_DOLT_PASSWORD":  "",
+		"PC_CALL_LOG":       gcLog,
+		"PC_CITY":           cityDir,
+		"PC_CITY_PATH":      cityDir,
+		"PC_DOLT_HOST":      "127.0.0.1",
+		"PC_DOLT_PORT":      "3307",
+		"PC_DOLT_USER":      "root",
+		"PC_DOLT_PASSWORD":  "",
 		"PATH":              binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4067,7 +4067,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), " close bd-wisp-owned --reason ") {
 		t.Fatalf("reaper did not close schema-safe stale wisp candidates through bd close:\n%s", gcData)
@@ -4090,7 +4090,7 @@ func TestReaperClosesGraphWorkflowWispTrackedToClosedRoot(t *testing.T) {
 	}
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), " close bd-wisp-fixture --reason ") {
 		t.Fatalf("reaper did not close stale graph workflow wisp tracked to a closed root:\n%s", gcData)
@@ -4114,7 +4114,7 @@ func TestReaperDoesNotCloseStaleWispWithClosedBlocksPredecessor(t *testing.T) {
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if strings.Contains(string(gcData), " close bd-wisp-fixture") {
 		t.Fatalf("reaper closed a stale wisp through an ordinary closed blocks predecessor:\n%s", gcData)
@@ -4129,7 +4129,7 @@ func TestReaperClosesStaleInactiveWorkflowRoots(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -4170,8 +4170,8 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 	writeCityBeadsMetadata(t, cityDir, "beads")
@@ -4184,13 +4184,13 @@ exit 0
 		"FAKE_RIG_LIST_JSON": `{"rigs":[{"name":"beads-rig","hq":false}]}`,
 		"FAKE_SCOPE_DBS":     "city=beads rig:beads-rig=beads",
 		"DOLT_ARGS_LOG":      doltLog,
-		"GC_CALL_LOG":        gcLog,
-		"GC_CITY":            cityDir,
-		"GC_CITY_PATH":       cityDir,
-		"GC_DOLT_HOST":       "127.0.0.1",
-		"GC_DOLT_PORT":       "3307",
-		"GC_DOLT_USER":       "root",
-		"GC_DOLT_PASSWORD":   "",
+		"PC_CALL_LOG":        gcLog,
+		"PC_CITY":            cityDir,
+		"PC_CITY_PATH":       cityDir,
+		"PC_DOLT_HOST":       "127.0.0.1",
+		"PC_DOLT_PORT":       "3307",
+		"PC_DOLT_USER":       "root",
+		"PC_DOLT_PASSWORD":   "",
 		"PATH":               binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4206,19 +4206,19 @@ exit 0
 		"WITH RECURSIVE workflow_issue_root_candidates",
 		"workflow_descendants(root_id, id)",
 		"roots_with_live_descendants",
-		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.kind\"')) = 'workflow'",
-		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.formula_contract\"')) = 'graph.v2'",
-		"COALESCE(JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.root_bead_id\"')), '') IN ('', w.id)",
-		"COALESCE(JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.root_store_ref\"')), '') = ''",
-		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.root_store_ref\"')) = 'beads'",
-		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.root_store_ref\"')) IN ('rig:beads-rig')",
-		"JSON_UNQUOTE(JSON_EXTRACT(child_wisp.metadata, '$.\"gc.root_bead_id\"')) = root.id",
-		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"gc.kind\"')) = 'workflow'",
-		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"gc.formula_contract\"')) = 'graph.v2'",
-		"COALESCE(JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"gc.root_bead_id\"')), '') IN ('', i.id)",
-		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"gc.root_store_ref\"')) LIKE 'city:%'",
-		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"gc.root_store_ref\"')) IN ('rig:beads-rig')",
-		"JSON_UNQUOTE(JSON_EXTRACT(child_issue.metadata, '$.\"gc.root_bead_id\"')) = root.id",
+		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.kind\"')) = 'workflow'",
+		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.formula_contract\"')) = 'graph.v2'",
+		"COALESCE(JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.root_bead_id\"')), '') IN ('', w.id)",
+		"COALESCE(JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.root_store_ref\"')), '') = ''",
+		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.root_store_ref\"')) = 'beads'",
+		"JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.root_store_ref\"')) IN ('rig:beads-rig')",
+		"JSON_UNQUOTE(JSON_EXTRACT(child_wisp.metadata, '$.\"pc.root_bead_id\"')) = root.id",
+		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"pc.kind\"')) = 'workflow'",
+		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"pc.formula_contract\"')) = 'graph.v2'",
+		"COALESCE(JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"pc.root_bead_id\"')), '') IN ('', i.id)",
+		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"pc.root_store_ref\"')) LIKE 'city:%'",
+		"JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.\"pc.root_store_ref\"')) IN ('rig:beads-rig')",
+		"JSON_UNQUOTE(JSON_EXTRACT(child_issue.metadata, '$.\"pc.root_bead_id\"')) = root.id",
 		"COALESCE(w.assignee, '') = ''",
 		"COALESCE(i.assignee, '') = ''",
 		"COALESCE(w.updated_at, w.created_at) < DATE_SUB(UTC_TIMESTAMP(), INTERVAL",
@@ -4245,7 +4245,7 @@ exit 0
 		t.Fatalf("ReadFile(bd log): %v", err)
 	}
 	bdText := string(bdData)
-	if !strings.Contains(bdText, "update wisp-root-close --set-metadata gc.outcome=skipped --set-metadata close_reason=stale inactive workflow root auto-closed by reaper") {
+	if !strings.Contains(bdText, "update wisp-root-close --set-metadata pc.outcome=skipped --set-metadata close_reason=stale inactive workflow root auto-closed by reaper") {
 		t.Fatalf("reaper did not stamp the stale workflow wisp root's skipped outcome through bd update:\n%s", bdText)
 	}
 	if !strings.Contains(bdText, "close wisp-root-close --reason stale inactive workflow root auto-closed by reaper") {
@@ -4257,7 +4257,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "workflow_roots:2") ||
 		!strings.Contains(string(gcData), "skipped_cross_store_workflow_roots:0") {
@@ -4283,7 +4283,7 @@ func TestReaperPreservesWorkflowRootsWithLiveDescendants(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -4320,21 +4320,21 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 	writeCityBeadsMetadata(t, cityDir, "beads")
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4358,7 +4358,7 @@ exit 0
 	}
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if strings.Contains(string(gcData), " close ") || strings.Contains(string(gcData), " update ") {
 		t.Fatalf("reaper closed workflow roots after the closeable selection returned none:\n%s", gcData)
@@ -4372,7 +4372,7 @@ func TestReaperDryRunReportsWouldCloseWorkflowRoots(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -4409,22 +4409,22 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 	writeCityBeadsMetadata(t, cityDir, "beads")
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":     doltLog,
-		"GC_CALL_LOG":       gcLog,
-		"GC_CITY":           cityDir,
-		"GC_CITY_PATH":      cityDir,
-		"GC_DOLT_HOST":      "127.0.0.1",
-		"GC_DOLT_PORT":      "3307",
-		"GC_DOLT_USER":      "root",
-		"GC_DOLT_PASSWORD":  "",
-		"GC_REAPER_DRY_RUN": "1",
+		"PC_CALL_LOG":       gcLog,
+		"PC_CITY":           cityDir,
+		"PC_CITY_PATH":      cityDir,
+		"PC_DOLT_HOST":      "127.0.0.1",
+		"PC_DOLT_PORT":      "3307",
+		"PC_DOLT_USER":      "root",
+		"PC_DOLT_PASSWORD":  "",
+		"PC_REAPER_DRY_RUN": "1",
 		"PATH":              binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4432,7 +4432,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if strings.Contains(string(gcData), " close ") || strings.Contains(string(gcData), " update ") {
 		t.Fatalf("dry-run closed or stamped workflow roots:\n%s", gcData)
@@ -4449,7 +4449,7 @@ func TestReaperDoesNotCountFailedPurgeAsSuccess(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -4472,21 +4472,21 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_PURGE_FAIL":    "Error: purge failed: delete failed",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4494,7 +4494,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "purging closed wisps failed for beads") {
@@ -4508,7 +4508,7 @@ exit 0
 func TestReaperFailureAnomalyPreservesDoltErrorTail(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 case "$*" in
@@ -4530,20 +4530,20 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CALL_LOG":      gcLog,
+		"PC_CALL_LOG":      gcLog,
 		"BD_PURGE_FAIL":    "stdout-query-preview:" + strings.Repeat("Q", 700) + "\nError 1105 (HY000): wisp_dependencies.depends_on_id missing from schema",
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4551,7 +4551,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "purging closed wisps failed for beads") {
@@ -4571,7 +4571,7 @@ exit 0
 func TestReaperFailureAnomalyPreservesDoltErrorTailForLongQuery(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 case "$*" in
@@ -4593,20 +4593,20 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CALL_LOG":      gcLog,
+		"PC_CALL_LOG":      gcLog,
 		"BD_PURGE_FAIL":    "error on line 1 for query " + strings.Repeat("x", 4200) + ": WITH RECURSIVE iteration limit exceeded",
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4614,7 +4614,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "purging closed wisps failed for beads") {
@@ -4629,7 +4629,7 @@ func TestReaperCommitReportsOnlySuccessfulPurgeRows(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	closeCountState := filepath.Join(t.TempDir(), "close-count-state")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
@@ -4668,8 +4668,8 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
@@ -4677,13 +4677,13 @@ exit 0
 		"CLOSE_COUNT_STATE": closeCountState,
 		"BD_PURGE_FAIL":     "delete failed",
 		"DOLT_ARGS_LOG":     doltLog,
-		"GC_CALL_LOG":       gcLog,
-		"GC_CITY":           cityDir,
-		"GC_CITY_PATH":      cityDir,
-		"GC_DOLT_HOST":      "127.0.0.1",
-		"GC_DOLT_PORT":      "3307",
-		"GC_DOLT_USER":      "root",
-		"GC_DOLT_PASSWORD":  "",
+		"PC_CALL_LOG":       gcLog,
+		"PC_CITY":           cityDir,
+		"PC_CITY_PATH":      cityDir,
+		"PC_DOLT_HOST":      "127.0.0.1",
+		"PC_DOLT_PORT":      "3307",
+		"PC_DOLT_USER":      "root",
+		"PC_DOLT_PASSWORD":  "",
 		"PATH":              binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4691,7 +4691,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), " close bd-wisp-owned --reason ") || !strings.Contains(string(gcData), "closed_wisps:1") {
 		t.Fatalf("reaper did not keep the successful close after a failed purge:\n%s", gcData)
@@ -4706,7 +4706,7 @@ func TestReaperDoesNotCountFailedIssueCloseAsSuccess(t *testing.T) {
 	writeCityBeadsMetadata(t, cityDir, "beads")
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -4733,8 +4733,8 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
@@ -4742,13 +4742,13 @@ exit 0
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      filepath.Join(t.TempDir(), "bd.log"),
 		"BD_CLOSE_FAIL":    "close failed",
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4756,10 +4756,10 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
-	if !strings.Contains(gcLogText, "closing stale issues: gc bd close failed for 1 bead(s) in beads (ga-old)") {
+	if !strings.Contains(gcLogText, "closing stale issues: pc bd close failed for 1 bead(s) in beads (ga-old)") {
 		t.Fatalf("reaper did not escalate failed issue close:\n%s", gcLogText)
 	}
 	if strings.Contains(gcLogText, "closed:1") {
@@ -4774,7 +4774,7 @@ func TestReaperAutoClosesIssuesOnlyInCityDatabase(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -4804,8 +4804,8 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
@@ -4814,13 +4814,13 @@ exit 0
 		"BD_CALL_LOG":        bdLog,
 		"FAKE_RIG_LIST_JSON": `{"rigs":[{"name":"rig-a","hq":false}]}`,
 		"FAKE_SCOPE_DBS":     "rig:rig-a=rigdb",
-		"GC_CALL_LOG":        gcLog,
-		"GC_CITY":            cityDir,
-		"GC_CITY_PATH":       cityDir,
-		"GC_DOLT_HOST":       "127.0.0.1",
-		"GC_DOLT_PORT":       "3307",
-		"GC_DOLT_USER":       "root",
-		"GC_DOLT_PASSWORD":   "",
+		"PC_CALL_LOG":        gcLog,
+		"PC_CITY":            cityDir,
+		"PC_CITY_PATH":       cityDir,
+		"PC_DOLT_HOST":       "127.0.0.1",
+		"PC_DOLT_PORT":       "3307",
+		"PC_DOLT_USER":       "root",
+		"PC_DOLT_PASSWORD":   "",
 		"PATH":               binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4843,7 +4843,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "closed:1") || !strings.Contains(gcLogText, "skipped_non_city_issues:1") {
@@ -4865,7 +4865,7 @@ func TestReaperStaleAutoCloseForcesAssignedIssueButKeepsUnassignedBare(t *testin
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	// The stale query selects id plus a per-row 'force'/'bare' flag computed from
 	// the bead's assignee. This stub stands in for Dolt and returns one assigned
@@ -4895,21 +4895,21 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -4942,7 +4942,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "closed:2") {
 		t.Fatalf("reaper summary did not report both stale closes:\n%s", gcData)
@@ -5033,12 +5033,12 @@ func TestReaperPreservedExtmsgRoomStillRoutesInboundAndAdvancesTranscript(t *tes
 		t.Fatalf("List(extmsg fixture): %v", err)
 	}
 	durableLabels := []string{
-		"gc:extmsg-group",
-		"gc:extmsg-participant",
-		"gc:extmsg-binding",
-		"gc:extmsg-membership",
-		"gc:extmsg-transcript-state",
-		"gc:extmsg-transcript",
+		"pc:extmsg-group",
+		"pc:extmsg-participant",
+		"pc:extmsg-binding",
+		"pc:extmsg-membership",
+		"pc:extmsg-transcript-state",
+		"pc:extmsg-transcript",
 	}
 	durableIDs := make([]string, 0, len(items))
 	seenLabels := make(map[string]bool, len(durableLabels))
@@ -5125,12 +5125,12 @@ case "$*" in
     protected=1
     case "$*" in *"NOT EXISTS"*) ;; *) protected=0 ;; esac
     for label in \
-      gc:extmsg-group \
-      gc:extmsg-participant \
-      gc:extmsg-binding \
-      gc:extmsg-membership \
-      gc:extmsg-transcript-state \
-      gc:extmsg-transcript
+      pc:extmsg-group \
+      pc:extmsg-participant \
+      pc:extmsg-binding \
+      pc:extmsg-membership \
+      pc:extmsg-transcript-state \
+      pc:extmsg-transcript
     do
       case "$*" in *"'$label'"*) ;; *) protected=0 ;; esac
     done
@@ -5152,26 +5152,26 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 0\n")
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 0\n")
 
 	runScript(t, coreScriptPath("reaper.sh"), map[string]string{
 		"DURABLE_IDS":      strings.Join(durableIDs, " "),
 		"ORDINARY_ID":      ordinaryID,
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	})
 	doltData, err := os.ReadFile(doltLog)
 	if err != nil {
 		t.Fatalf("ReadFile(dolt log): %v", err)
 	}
-	if strings.Contains(string(doltData), "gc:extmsg-%") {
+	if strings.Contains(string(doltData), "pc:extmsg-%") {
 		t.Fatalf("stale query used a broad extmsg wildcard instead of explicit durable labels:\n%s", doltData)
 	}
 
@@ -5198,7 +5198,7 @@ func TestReaperDoesNotStaleCloseIssueWithFutureExpiresAt(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -5232,21 +5232,21 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -5262,7 +5262,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "closed:0") || !strings.Contains(gcLogText, "expired:0") {
@@ -5276,10 +5276,10 @@ func TestReaperClosesNudgeBeadWithElapsedExpiresAt(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	// The Step 3 close query is the only one that compares against
-	// UTC_TIMESTAMP(); the gc:nudge-scoped anomaly pre-scan ends in IS NULL.
+	// UTC_TIMESTAMP(); the pc:nudge-scoped anomaly pre-scan ends in IS NULL.
 	// Returning a row from the close query exercises the positive TTL-expiry
 	// path: an elapsed nudge bead is closed with reason "ttl:expired by reaper"
 	// and counted in the summary as expired:1.
@@ -5295,7 +5295,7 @@ case "$*" in
   *"UTC_TIMESTAMP()"*)
     printf 'id\nga-expired\n'
     ;;
-  *"gc:nudge"*)
+  *"pc:nudge"*)
     printf 'id\n'
     ;;
   *"SELECT id, CASE WHEN COALESCE(assignee"*"citydb"*"issues"*)
@@ -5311,21 +5311,21 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -5348,7 +5348,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "expired:1") {
@@ -5376,11 +5376,11 @@ func TestReaperDoesNotTTLCloseNonNudgeBeadWithElapsedExpiresAt(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
-	// ga-binding is an expired bead that is NOT labeled gc:nudge (e.g. a
-	// gc:extmsg-binding session binding). The Step 3 queries INNER JOIN on the
-	// gc:nudge label, so they return no rows for it, and the Step 4 stale path
+	// ga-binding is an expired bead that is NOT labeled pc:nudge (e.g. a
+	// pc:extmsg-binding session binding). The Step 3 queries INNER JOIN on the
+	// pc:nudge label, so they return no rows for it, and the Step 4 stale path
 	// explicitly excludes any bead carrying expires_at. Only a query lacking
 	// both guards would surface ga-binding — which the reaper never issues — so
 	// the bead must never be closed.
@@ -5393,7 +5393,7 @@ case "$*" in
   *"SHOW DATABASES"*)
     printf 'Database\ncitydb\n'
     ;;
-  *"gc:nudge"*)
+  *"pc:nudge"*)
     printf 'id\n'
     ;;
   *"SELECT id, CASE WHEN COALESCE(assignee"*"citydb"*"issues"*)
@@ -5416,21 +5416,21 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -5446,7 +5446,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if !strings.Contains(gcLogText, "closed:0") || !strings.Contains(gcLogText, "expired:0") {
@@ -5460,7 +5460,7 @@ func TestReaperCityDatabaseUsesGCCityPathFallback(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
 printf '%s\n' "$*" >> "$DOLT_ARGS_LOG"
@@ -5487,21 +5487,21 @@ exit 0
 printf '%s\n' "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          "",
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          "",
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -5512,16 +5512,16 @@ exit 0
 		t.Fatalf("ReadFile(bd log): %v", err)
 	}
 	if !strings.Contains(string(bdData), "close ga-city --reason stale:auto-closed by reaper") {
-		t.Fatalf("reaper did not resolve city metadata through GC_CITY_PATH:\n%s", bdData)
+		t.Fatalf("reaper did not resolve city metadata through PC_CITY_PATH:\n%s", bdData)
 	}
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	gcLogText := string(gcData)
 	if strings.Contains(gcLogText, "stale issue auto-close disabled") {
-		t.Fatalf("reaper disabled issue auto-close despite GC_CITY_PATH metadata:\n%s", gcLogText)
+		t.Fatalf("reaper disabled issue auto-close despite PC_CITY_PATH metadata:\n%s", gcLogText)
 	}
 	if !strings.Contains(gcLogText, "closed:1") {
 		t.Fatalf("reaper summary did not report city issue close:\n%s", gcLogText)
@@ -5545,7 +5545,7 @@ func TestReaperScopesIssueAutoCloseToCityBeadsDir(t *testing.T) {
 	binDir := t.TempDir()
 	doltLog := filepath.Join(t.TempDir(), "dolt-args.log")
 	bdLog := filepath.Join(t.TempDir(), "bd.log")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	ambientBeadsDir := filepath.Join(t.TempDir(), "wrong-beads")
 
 	writeExecutable(t, filepath.Join(binDir, "dolt"), `#!/bin/sh
@@ -5573,8 +5573,8 @@ exit 0
 printf 'pwd=%s beads=%s args=%s\n' "$PWD" "${BEADS_DIR:-}" "$*" >> "$BD_CALL_LOG"
 `+maintenanceBdPurgeAndBackupVerbs+`exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
@@ -5582,13 +5582,13 @@ exit 0
 		"BEADS_DIR":        ambientBeadsDir,
 		"DOLT_ARGS_LOG":    doltLog,
 		"BD_CALL_LOG":      bdLog,
-		"GC_CALL_LOG":      gcLog,
-		"GC_CITY":          cityDir,
-		"GC_CITY_PATH":     cityDir,
-		"GC_DOLT_HOST":     "127.0.0.1",
-		"GC_DOLT_PORT":     "3307",
-		"GC_DOLT_USER":     "root",
-		"GC_DOLT_PASSWORD": "",
+		"PC_CALL_LOG":      gcLog,
+		"PC_CITY":          cityDir,
+		"PC_CITY_PATH":     cityDir,
+		"PC_DOLT_HOST":     "127.0.0.1",
+		"PC_DOLT_PORT":     "3307",
+		"PC_DOLT_USER":     "root",
+		"PC_DOLT_PASSWORD": "",
 		"PATH":             binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -5613,7 +5613,7 @@ exit 0
 	}
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	wantRoute := "bd --city " + canonicalCityDir + " close ga-city --reason stale:auto-closed by reaper"
 	if !strings.Contains(string(gcData), wantRoute) {
@@ -5638,9 +5638,9 @@ func TestReaperOrderAndScriptDefaults(t *testing.T) {
 		envName string
 		want    string
 	}{
-		{envName: "GC_REAPER_MAX_AGE", want: "24h"},
-		{envName: "GC_REAPER_PURGE_AGE", want: "168h"},
-		{envName: "GC_REAPER_STALE_ISSUE_AGE", want: "720h"},
+		{envName: "PC_REAPER_MAX_AGE", want: "24h"},
+		{envName: "PC_REAPER_PURGE_AGE", want: "168h"},
+		{envName: "PC_REAPER_STALE_ISSUE_AGE", want: "720h"},
 	} {
 		if got := extractShellDefault(t, script, check.envName); got != check.want {
 			t.Errorf("%s default = %q, want %q", check.envName, got, check.want)
@@ -5686,7 +5686,7 @@ func TestSpawnStormDetectPersistsNewLedgerCounts(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "bd"), `#!/bin/sh
 case "$1" in
@@ -5699,16 +5699,16 @@ case "$1" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CITY":               cityDir,
-		"GC_CITY_PATH":          cityDir,
-		"GC_PACK_STATE_DIR":     stateDir,
-		"GC_CALL_LOG":           gcLog,
+		"PC_CITY":               cityDir,
+		"PC_CITY_PATH":          cityDir,
+		"PC_PACK_STATE_DIR":     stateDir,
+		"PC_CALL_LOG":           gcLog,
 		"SPAWN_STORM_THRESHOLD": "1",
 		"PATH":                  binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -5729,10 +5729,10 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "SPAWN_STORM: bead ga-loop reset 1x") {
-		t.Fatalf("gc log missing spawn storm notification:\n%s", gcData)
+		t.Fatalf("pc log missing spawn storm notification:\n%s", gcData)
 	}
 }
 
@@ -5740,7 +5740,7 @@ func TestSpawnStormDetectPersistsCountWhenTitleLookupFails(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "bd"), `#!/bin/sh
 case "$1" in
@@ -5754,16 +5754,16 @@ case "$1" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CITY":               cityDir,
-		"GC_CITY_PATH":          cityDir,
-		"GC_PACK_STATE_DIR":     stateDir,
-		"GC_CALL_LOG":           gcLog,
+		"PC_CITY":               cityDir,
+		"PC_CITY_PATH":          cityDir,
+		"PC_PACK_STATE_DIR":     stateDir,
+		"PC_CALL_LOG":           gcLog,
 		"SPAWN_STORM_THRESHOLD": "1",
 		"PATH":                  binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -5784,10 +5784,10 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "SPAWN_STORM: bead ga-loop reset 1x") {
-		t.Fatalf("gc log missing spawn storm notification:\n%s", gcData)
+		t.Fatalf("pc log missing spawn storm notification:\n%s", gcData)
 	}
 }
 
@@ -5814,14 +5814,14 @@ case "$1" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CITY":           cityDir,
-		"GC_CITY_PATH":      cityDir,
-		"GC_PACK_STATE_DIR": stateDir,
+		"PC_CITY":           cityDir,
+		"PC_CITY_PATH":      cityDir,
+		"PC_PACK_STATE_DIR": stateDir,
 		"PATH":              binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -5859,10 +5859,10 @@ case "$1" in
     printf '[{"id":"ga-loop","status":"open","metadata":{"recovered":"true"}}]\n'
     ;;
   show)
-    # gc writes diagnostics to stderr on a read (scope disclosure, doctor
+    # pc writes diagnostics to stderr on a read (scope disclosure, doctor
     # warnings). The prune loop must not fold them into the JSON it parses,
     # or every bead reads as "unknown" and nothing is ever pruned.
-    printf 'gc bd: answering from the city store\n' >&2
+    printf 'pc bd: answering from the city store\n' >&2
     case "$2" in
       ga-closed)
         printf '[{"id":"ga-closed","status":"closed","title":"Closed bead"}]\n'
@@ -5879,14 +5879,14 @@ case "$1" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CITY":               cityDir,
-		"GC_CITY_PATH":          cityDir,
-		"GC_PACK_STATE_DIR":     stateDir,
+		"PC_CITY":               cityDir,
+		"PC_CITY_PATH":          cityDir,
+		"PC_PACK_STATE_DIR":     stateDir,
 		"SPAWN_STORM_THRESHOLD": "99",
 		"PATH":                  binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -5946,14 +5946,14 @@ case "$1" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CITY":               cityDir,
-		"GC_CITY_PATH":          cityDir,
-		"GC_PACK_STATE_DIR":     stateDir,
+		"PC_CITY":               cityDir,
+		"PC_CITY_PATH":          cityDir,
+		"PC_PACK_STATE_DIR":     stateDir,
 		"SPAWN_STORM_THRESHOLD": "99",
 		"PATH":                  binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -5985,7 +5985,7 @@ func TestSpawnStormDetectRollsBackLedgerWhenAlertUndeliverable(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 
 	writeExecutable(t, filepath.Join(binDir, "bd"), `#!/bin/sh
 case "$1" in
@@ -5999,8 +5999,8 @@ esac
 exit 0
 `)
 	// Every mail send fails the way an unreachable backend does.
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 if [ "${1:-}" = "mail" ]; then
   printf 'mail backend unavailable\n' >&2
   exit 1
@@ -6009,10 +6009,10 @@ exit 0
 `)
 
 	env := map[string]string{
-		"GC_CITY":               cityDir,
-		"GC_CITY_PATH":          cityDir,
-		"GC_PACK_STATE_DIR":     stateDir,
-		"GC_CALL_LOG":           gcLog,
+		"PC_CITY":               cityDir,
+		"PC_CITY_PATH":          cityDir,
+		"PC_PACK_STATE_DIR":     stateDir,
+		"PC_CALL_LOG":           gcLog,
 		"SPAWN_STORM_THRESHOLD": "1",
 		"PATH":                  binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -6040,10 +6040,10 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "SPAWN_STORM: bead ga-loop reset 1x") {
-		t.Fatalf("gc log missing the attempted spawn storm notification:\n%s", gcData)
+		t.Fatalf("pc log missing the attempted spawn storm notification:\n%s", gcData)
 	}
 }
 
@@ -6056,7 +6056,7 @@ func TestSpawnStormDetectAlertsOnceAtThresholdCrossing(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	ledger := filepath.Join(stateDir, "spawn-storm-counts.json")
 	// Seeded AT the threshold: the crossing sweep already happened and
 	// already alerted.
@@ -6075,16 +6075,16 @@ case "$1" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
-		"GC_CITY":               cityDir,
-		"GC_CITY_PATH":          cityDir,
-		"GC_PACK_STATE_DIR":     stateDir,
-		"GC_CALL_LOG":           gcLog,
+		"PC_CITY":               cityDir,
+		"PC_CITY_PATH":          cityDir,
+		"PC_PACK_STATE_DIR":     stateDir,
+		"PC_CALL_LOG":           gcLog,
 		"SPAWN_STORM_THRESHOLD": "2",
 		"PATH":                  binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
@@ -6107,7 +6107,7 @@ exit 0
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if strings.Contains(string(gcData), "SPAWN_STORM:") {
 		t.Fatalf("alerted again at count 3 past threshold 2; the trigger is edge-triggered, not level-triggered\ngc log:\n%s", gcData)
@@ -6134,23 +6134,23 @@ func runReaperCloseFixture(t *testing.T, fixture string) (doltLog string, gcLog 
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	doltLog = filepath.Join(t.TempDir(), "dolt-args.log")
-	gcLog = filepath.Join(t.TempDir(), "gc.log")
+	gcLog = filepath.Join(t.TempDir(), "pc.log")
 
 	writeReaperCloseFixtureDoltStub(t, filepath.Join(binDir, "dolt"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 
 	env := map[string]string{
 		"DOLT_ARGS_LOG":        doltLog,
-		"GC_CALL_LOG":          gcLog,
-		"GC_CITY":              cityDir,
-		"GC_CITY_PATH":         cityDir,
-		"GC_DOLT_HOST":         "127.0.0.1",
-		"GC_DOLT_PORT":         "3307",
-		"GC_DOLT_USER":         "root",
-		"GC_DOLT_PASSWORD":     "",
+		"PC_CALL_LOG":          gcLog,
+		"PC_CITY":              cityDir,
+		"PC_CITY_PATH":         cityDir,
+		"PC_DOLT_HOST":         "127.0.0.1",
+		"PC_DOLT_PORT":         "3307",
+		"PC_DOLT_USER":         "root",
+		"PC_DOLT_PASSWORD":     "",
 		"REAPER_CLOSE_FIXTURE": fixture,
 		"REAPER_CLOSED_FLAG":   filepath.Join(t.TempDir(), "closed"),
 		"PATH":                 binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
@@ -6206,7 +6206,7 @@ func writeFreshBackupState(t *testing.T, cityDir string) {
 
 func writeSiteRigBinding(t *testing.T, cityDir, rigName, rigDir string) {
 	t.Helper()
-	gcDir := filepath.Join(cityDir, ".gc")
+	gcDir := filepath.Join(cityDir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(%s): %v", gcDir, err)
 	}
@@ -6232,7 +6232,7 @@ case "$*" in
   fi
   ;;
 *"SHOW TABLES FROM"*"LIKE 'wisps'"*)
-  # Schemaless-DB precheck (gastownhall/gascity#1816). By default, every
+  # Schemaless-DB precheck (honki12345/plasma-city#1816). By default, every
   # test DB is treated as having wisps so existing tests are unaffected.
   # Tests that exercise the precheck set DOLT_DBS_WITHOUT_WISPS to a
   # space-separated list of DB names that should report no wisps row.
@@ -6312,7 +6312,7 @@ close_fixture_matches() {
   case "${REAPER_CLOSE_FIXTURE:-}" in
     tracks_owned_root)
       printf '%s' "$*" | grep -F "d.type = 'tracks'" >/dev/null 2>&1 &&
-        printf '%s' "$*" | grep -F "gc.root_bead_id" >/dev/null 2>&1
+        printf '%s' "$*" | grep -F "pc.root_bead_id" >/dev/null 2>&1
       ;;
     blocks_closed_predecessor)
       printf '%s' "$*" | grep -F "wisp_dependencies d" >/dev/null 2>&1 &&
@@ -6366,8 +6366,8 @@ func writeMaintenanceBdStub(t *testing.T, path string) {
 	writeExecutable(t, path, maintenanceBdStubBody)
 }
 
-// maintenanceBdStubBody is the default bd test double behind the fake gc's
-// `gc bd` route. It logs every call (with the gc scope it was routed to) to
+// maintenanceBdStubBody is the default bd test double behind the fake pc's
+// `pc bd` route. It logs every call (with the pc scope it was routed to) to
 // BD_CALL_LOG and answers the verbs the maintenance orders use:
 //   - prune/purge report BD_PRUNE_COUNT / BD_PURGE_COUNT; BD_PURGE_FAIL makes
 //     purge fail with that text on stderr.
@@ -6407,7 +6407,7 @@ esac
 
 const maintenanceBdStubBody = `#!/bin/sh
 if [ -n "${BD_CALL_LOG:-}" ]; then
-  printf 'pwd=%s beads=%s scope=%s args=%s\n' "$PWD" "${BEADS_DIR:-}" "${GC_FAKE_SCOPE:-}" "$*" >> "$BD_CALL_LOG"
+  printf 'pwd=%s beads=%s scope=%s args=%s\n' "$PWD" "${BEADS_DIR:-}" "${PC_FAKE_SCOPE:-}" "$*" >> "$BD_CALL_LOG"
 fi
 case "$1" in
   prune)
@@ -6489,36 +6489,36 @@ const maintenanceBdAppliedIDsJSON = `    if [ -n "${BD_CLOSE_FAIL:-}" ]; then
     done
     printf ']\n'`
 
-// writeMaintenanceGCStub installs a gc test double whose `gc rig list` and
-// `gc bd` branches stand in for gc's scope routing, the only way the shipped
+// writeMaintenanceGCStub installs a pc test double whose `pc rig list` and
+// `pc bd` branches stand in for pc's scope routing, the only way the shipped
 // maintenance orders reach a bead store. The caller-provided body continues to
 // define every other command.
 //
-// The fake `gc bd --city C [--rig R]` route:
+// The fake `pc bd --city C [--rig R]` route:
 //   - answers `sql ... "SELECT DATABASE()"` with the scope's database
 //     (FAKE_SCOPE_DBS="city=beads rig:api=apidb"; the city defaults to its
 //     .beads/metadata.json dolt_database, then to beads);
 //   - serves every other `sql --csv|--json <query>` from the test's `dolt`
-//     (a stub, or a real dolt sql-server at GC_DOLT_HOST/GC_DOLT_PORT in the
+//     (a stub, or a real dolt sql-server at PC_DOLT_HOST/PC_DOLT_PORT in the
 //     dolt_integration tests), which plays the scope's store, so the
 //     store-content fixtures read the exact queries the scripts send through bd;
 //   - serves `export --all -o FILE` from the same store, converting the
 //     stub's issues rows into bd export JSONL (one record per line);
-//   - refuses scopes listed in FAKE_NOT_BD_SCOPES the way gc refuses a
+//   - refuses scopes listed in FAKE_NOT_BD_SCOPES the way pc refuses a
 //     non-bd beads provider;
 //   - fails for scopes listed in FAKE_UNREACHABLE_SCOPES or in the
 //     unreachable-scopes file next to the stub (writeUnreachableScopesStub);
 //   - hands every other verb to the `bd` test double on PATH (a default one
-//     is installed next to gc unless the test brings its own), exporting the
-//     scope as GC_FAKE_SCOPE.
+//     is installed next to pc unless the test brings its own), exporting the
+//     scope as PC_FAKE_SCOPE.
 //
-// `gc rig list --json` prints FAKE_RIG_LIST_JSON (default: no rigs), or fails
+// `pc rig list --json` prints FAKE_RIG_LIST_JSON (default: no rigs), or fails
 // when FAKE_RIG_LIST_FAIL is set.
 func writeMaintenanceGCStub(t *testing.T, path, body string) {
 	t.Helper()
 	const shebang = "#!/bin/sh\n"
 	if !strings.HasPrefix(body, shebang) {
-		t.Fatalf("gc stub must start with %q", strings.TrimSpace(shebang))
+		t.Fatalf("pc stub must start with %q", strings.TrimSpace(shebang))
 	}
 	writeExecutable(t, path, shebang+maintenanceGCScopeRoute+strings.TrimPrefix(body, shebang))
 	if bdPath := filepath.Join(filepath.Dir(path), "bd"); !fileExists(bdPath) {
@@ -6532,8 +6532,8 @@ func fileExists(path string) bool {
 }
 
 const maintenanceGCScopeRoute = `if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
-  if [ -n "${GC_CALL_LOG:-}" ]; then
-    printf '%s\n' "$*" >> "$GC_CALL_LOG"
+  if [ -n "${PC_CALL_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$PC_CALL_LOG"
   fi
   if [ -n "${FAKE_RIG_LIST_FAIL:-}" ]; then
     exit 1
@@ -6546,12 +6546,12 @@ const maintenanceGCScopeRoute = `if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" 
   exit 0
 fi
 if [ "${1:-}" = "bd" ]; then
-  if [ -n "${GC_CALL_LOG:-}" ]; then
-    printf '%s\n' "$*" >> "$GC_CALL_LOG"
+  if [ -n "${PC_CALL_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$PC_CALL_LOG"
   fi
-  # Real gc prints config warnings on stderr ahead of bd's output; the orders
+  # Real pc prints config warnings on stderr ahead of bd's output; the orders
   # must parse only stdout.
-  printf 'warning: fake gc stderr noise for this city\n' >&2
+  printf 'warning: fake pc stderr noise for this city\n' >&2
   shift
   fake_scope=city
   if [ "${1:-}" = "--city" ]; then
@@ -6564,10 +6564,10 @@ if [ "${1:-}" = "bd" ]; then
     fake_scope="rig:$2"
     shift 2
   fi
-  export GC_FAKE_SCOPE="$fake_scope"
+  export PC_FAKE_SCOPE="$fake_scope"
   case " ${FAKE_NOT_BD_SCOPES:-} " in
     *" $fake_scope "*)
-      printf 'gc bd: only supported for bd-backed beads providers (resolved "file" for %s)\n' "$fake_scope" >&2
+      printf 'pc bd: only supported for bd-backed beads providers (resolved "file" for %s)\n' "$fake_scope" >&2
       exit 1
       ;;
   esac
@@ -6577,7 +6577,7 @@ if [ "${1:-}" = "bd" ]; then
   fi
   case " $fake_unreachable " in
     *" $fake_scope "*)
-      printf 'fake gc: %s bead store unreachable\n' "$fake_scope" >&2
+      printf 'fake pc: %s bead store unreachable\n' "$fake_scope" >&2
       exit 1
       ;;
   esac
@@ -6605,7 +6605,7 @@ if [ "${1:-}" = "bd" ]; then
           exit 0
           ;;
       esac
-      DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}" exec dolt --host "${GC_DOLT_HOST:-127.0.0.1}" --port "${GC_DOLT_PORT:-3307}" --user "${GC_DOLT_USER:-root}" --no-tls sql -r "$fake_format" -q "${3:-}"
+      DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}" exec dolt --host "${PC_DOLT_HOST:-127.0.0.1}" --port "${PC_DOLT_PORT:-3307}" --user "${PC_DOLT_USER:-root}" --no-tls sql -r "$fake_format" -q "${3:-}"
       ;;
     export)
       fake_out=""
@@ -6616,7 +6616,7 @@ if [ "${1:-}" = "bd" ]; then
         fi
         shift
       done
-      fake_payload=$(DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}" dolt --host "${GC_DOLT_HOST:-127.0.0.1}" --port "${GC_DOLT_PORT:-3307}" --user "${GC_DOLT_USER:-root}" --no-tls sql -r json -q "SELECT * FROM \` + "`" + `$fake_db\` + "`" + `.issues") || exit 1
+      fake_payload=$(DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}" dolt --host "${PC_DOLT_HOST:-127.0.0.1}" --port "${PC_DOLT_PORT:-3307}" --user "${PC_DOLT_USER:-root}" --no-tls sql -r json -q "SELECT * FROM \` + "`" + `$fake_db\` + "`" + `.issues") || exit 1
       if [ -z "$fake_payload" ]; then
         : > "$fake_out"
       elif ! printf '%s\n' "$fake_payload" | jq -c '(.rows // [])[]' > "$fake_out" 2>/dev/null; then
@@ -6630,8 +6630,8 @@ fi
 `
 
 func mergeTestEnv(overrides map[string]string) []string {
-	if _, ok := overrides["GC_MAINTENANCE_DONE_TARGET"]; !ok {
-		overrides["GC_MAINTENANCE_DONE_TARGET"] = "deacon/"
+	if _, ok := overrides["PC_MAINTENANCE_DONE_TARGET"]; !ok {
+		overrides["PC_MAINTENANCE_DONE_TARGET"] = "deacon/"
 	}
 	env := os.Environ()
 	for key := range overrides {
@@ -6659,27 +6659,27 @@ func mergeTestEnv(overrides map[string]string) []string {
 func jsonlExportEnv(t *testing.T, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog string) map[string]string {
 	t.Helper()
 	return map[string]string{
-		"GC_CALL_LOG":                    gcLog,
-		"GC_MAIL_LOG":                    mailLog,
-		"GC_CITY":                        cityDir,
-		"GC_CITY_PATH":                   cityDir,
-		"GC_PACK_STATE_DIR":              stateDir,
-		"GC_DOLT_HOST":                   "127.0.0.1",
-		"GC_DOLT_PORT":                   "3307",
-		"GC_DOLT_USER":                   "root",
-		"GC_DOLT_PASSWORD":               "",
-		"GC_JSONL_ARCHIVE_REPO":          archiveRepo,
-		"GC_JSONL_MAX_PUSH_FAILURES":     "99",
-		"GC_JSONL_PUSH_RETRY_DELAY_MIN":  "0",
-		"GC_JSONL_PUSH_RETRY_DELAY_SPAN": "0",
-		"GC_JSONL_SCRUB":                 "false",
+		"PC_CALL_LOG":                    gcLog,
+		"PC_MAIL_LOG":                    mailLog,
+		"PC_CITY":                        cityDir,
+		"PC_CITY_PATH":                   cityDir,
+		"PC_PACK_STATE_DIR":              stateDir,
+		"PC_DOLT_HOST":                   "127.0.0.1",
+		"PC_DOLT_PORT":                   "3307",
+		"PC_DOLT_USER":                   "root",
+		"PC_DOLT_PASSWORD":               "",
+		"PC_JSONL_ARCHIVE_REPO":          archiveRepo,
+		"PC_JSONL_MAX_PUSH_FAILURES":     "99",
+		"PC_JSONL_PUSH_RETRY_DELAY_MIN":  "0",
+		"PC_JSONL_PUSH_RETRY_DELAY_SPAN": "0",
+		"PC_JSONL_SCRUB":                 "false",
 		"GIT_CONFIG_GLOBAL":              filepath.Join(t.TempDir(), "gitconfig"),
 		"GIT_CONFIG_NOSYSTEM":            "1",
 		"PATH":                           binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 }
 
-// writeJsonlExportGCStub installs a `gc` shim that mirrors mail-send calls into
+// writeJsonlExportGCStub installs a `pc` shim that mirrors mail-send calls into
 // a separate log so tests can assert escalations independently of the noisier
 // nudge stream.
 func writeJsonlExportGCStub(t *testing.T, binDir string) {
@@ -6689,10 +6689,10 @@ func writeJsonlExportGCStub(t *testing.T, binDir string) {
 
 func writeJsonlExportGCStubWithMailExitCode(t *testing.T, binDir string, mailExitCode int) {
 	t.Helper()
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 if [ "$1" = "mail" ] && [ "$2" = "send" ]; then
-    printf '%s\n' "$*" >> "$GC_MAIL_LOG"
+    printf '%s\n' "$*" >> "$PC_MAIL_LOG"
     exit `+strconv.Itoa(mailExitCode)+`
 fi
 exit 0
@@ -6770,7 +6770,7 @@ func writeOriginRemovingMultiRecordDoltStub(t *testing.T, binDir string, current
 	writeIssuesPayloadDoltStubWithPrelude(t, binDir, `{"rows":[`+strings.Join(rows, ",")+`]}`, `
 if [ -n "${DOLT_REMOVE_ORIGIN_FLAG:-}" ] && [ ! -e "$DOLT_REMOVE_ORIGIN_FLAG" ]; then
   : > "$DOLT_REMOVE_ORIGIN_FLAG"
-  git -C "$GC_JSONL_ARCHIVE_REPO" remote remove origin 2>/dev/null || true
+  git -C "$PC_JSONL_ARCHIVE_REPO" remote remove origin 2>/dev/null || true
 fi
 `)
 }
@@ -6833,8 +6833,8 @@ func writeIssueRowsDoltStub(t *testing.T, binDir string, rows []string) {
 }
 
 // writeUnreachableScopesStub makes every bead scope unreachable through the
-// fake `gc bd` route (the run exports nothing), by listing the city scope in
-// the binDir marker the fake gc reads.
+// fake `pc bd` route (the run exports nothing), by listing the city scope in
+// the binDir marker the fake pc reads.
 func writeUnreachableScopesStub(t *testing.T, binDir string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(binDir, "unreachable-scopes"), []byte("city\n"), 0o644); err != nil {
@@ -7118,8 +7118,8 @@ func TestJsonlExportCountsRecordsViaJq(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	writeMultiRecordDoltStub(t, binDir, 3)
@@ -7131,7 +7131,7 @@ func TestJsonlExportCountsRecordsViaJq(t *testing.T) {
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(gcData)
 	if !strings.Contains(log, "records: 3") {
@@ -7142,13 +7142,13 @@ func TestJsonlExportCountsRecordsViaJq(t *testing.T) {
 func TestJsonlExportSkipsSpikeCheckBelowMinPrev(t *testing.T) {
 	// Bug 2 (#1547): percent-delta with no absolute floor escalates on tiny
 	// counts. prev=2, current=1 → 50% delta would cross the 20% threshold.
-	// With the fix, no escalation when prev < GC_JSONL_MIN_PREV_FOR_SPIKE
+	// With the fix, no escalation when prev < PC_JSONL_MIN_PREV_FOR_SPIKE
 	// (default 100).
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	initSeedArchive(t, archiveRepo, 2)
@@ -7172,8 +7172,8 @@ func TestJsonlExportSuppressesDropSpikeWhenDoltSourceCountHealthy(t *testing.T) 
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	initSeedArchive(t, archiveRepo, 100)
@@ -7194,13 +7194,13 @@ func TestJsonlExportSuppressesDropSpikeWhenDoltSourceCountHealthy(t *testing.T) 
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if strings.Contains(string(gcData), "HALTED on spike detection") {
-		t.Fatalf("healthy Dolt source-of-truth count should suppress HALT; gc log:\n%s", gcData)
+		t.Fatalf("healthy Dolt source-of-truth count should suppress HALT; pc log:\n%s", gcData)
 	}
 	if !strings.Contains(string(gcData), "MAINTENANCE_DONE: jsonl — exported") {
-		t.Fatalf("expected normal export summary after source-of-truth suppression; gc log:\n%s", gcData)
+		t.Fatalf("expected normal export summary after source-of-truth suppression; pc log:\n%s", gcData)
 	}
 }
 
@@ -7208,8 +7208,8 @@ func TestJsonlExportPreservesDropSpikeWhenDoltSourceCountAlsoShrank(t *testing.T
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	initSeedArchive(t, archiveRepo, 100)
@@ -7230,10 +7230,10 @@ func TestJsonlExportPreservesDropSpikeWhenDoltSourceCountAlsoShrank(t *testing.T
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "HALTED on spike detection") {
-		t.Fatalf("expected HALT when source-of-truth also confirms the drop; gc log:\n%s", gcData)
+		t.Fatalf("expected HALT when source-of-truth also confirms the drop; pc log:\n%s", gcData)
 	}
 }
 
@@ -7245,8 +7245,8 @@ func TestJsonlExportCommitsOnHaltToAdvanceBaseline(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	prevHead := initSeedArchive(t, archiveRepo, 100)
@@ -7291,18 +7291,18 @@ func TestJsonlExportCommitsOnHaltToAdvanceBaseline(t *testing.T) {
 	// regular exported/records/push summary line.
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "HALTED on spike detection") {
-		t.Fatalf("expected HALT nudge in gc log:\n%s", gcData)
+		t.Fatalf("expected HALT nudge in pc log:\n%s", gcData)
 	}
 	if strings.Contains(string(gcData), "MAINTENANCE_DONE: jsonl — exported") {
-		t.Fatalf("HALT path must not emit the success summary nudge; gc log:\n%s", gcData)
+		t.Fatalf("HALT path must not emit the success summary nudge; pc log:\n%s", gcData)
 	}
 }
 
 func TestJsonlExportFirstRunWithDisabledFloorSkipsSpikeCheck(t *testing.T) {
-	// Regression: GC_JSONL_MIN_PREV_FOR_SPIKE=0 is documented as "disable the
+	// Regression: PC_JSONL_MIN_PREV_FOR_SPIKE=0 is documented as "disable the
 	// floor", but combined with a first run (no archive yet → PREV_COUNT=0)
 	// the spike calculation would divide by zero and `set -e` would kill the
 	// script. The guard must skip the spike check when PREV_COUNT == 0
@@ -7310,8 +7310,8 @@ func TestJsonlExportFirstRunWithDisabledFloorSkipsSpikeCheck(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	// No initSeedArchive call — first run, archive does not yet exist.
@@ -7319,7 +7319,7 @@ func TestJsonlExportFirstRunWithDisabledFloorSkipsSpikeCheck(t *testing.T) {
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_MIN_PREV_FOR_SPIKE"] = "0"
+	env["PC_JSONL_MIN_PREV_FOR_SPIKE"] = "0"
 
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
 
@@ -7330,10 +7330,10 @@ func TestJsonlExportFirstRunWithDisabledFloorSkipsSpikeCheck(t *testing.T) {
 	// Sanity: the success summary nudge fired (script reached the end).
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "MAINTENANCE_DONE: jsonl") {
-		t.Fatalf("expected MAINTENANCE_DONE nudge in gc log:\n%s", gcData)
+		t.Fatalf("expected MAINTENANCE_DONE nudge in pc log:\n%s", gcData)
 	}
 }
 
@@ -7341,8 +7341,8 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	doltLog := filepath.Join(t.TempDir(), "dolt.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
@@ -7359,7 +7359,7 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 	}
 	rows = append(rows,
 		`{"id":"prod-test","title":"Test Issue 99","issue_type":"task"}`,
-		`{"id":"sys-gc","title":"gc:status","issue_type":"task"}`,
+		`{"id":"sys-pc","title":"pc:status","issue_type":"task"}`,
 		`{"id":"sys-order","title":"order:beads-health","issue_type":"task"}`,
 		`{"id":"sys-auto-convoy","title":"sling-ga-auto","issue_type":"convoy"}`,
 		`{"id":"sys-message","title":"message-row","issue_type":"message"}`,
@@ -7374,7 +7374,7 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_SCRUB"] = "true"
+	env["PC_JSONL_SCRUB"] = "true"
 	env["DOLT_ARGS_LOG"] = doltLog
 
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
@@ -7387,7 +7387,7 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 	}
 	for _, want := range []string{
 		"issue_type NOT IN ('message', 'event', 'wisp', 'agent')",
-		"title NOT LIKE 'gc:%'",
+		"title NOT LIKE 'pc:%'",
 		"title NOT LIKE 'order:%'",
 		"NOT (issue_type = 'convoy' AND title LIKE 'sling-%')",
 	} {
@@ -7421,7 +7421,7 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 	}
 	for _, unwanted := range []string{
 		"Test Issue 99",
-		"sys-gc",
+		"sys-pc",
 		"sys-order",
 		"sys-auto-convoy",
 		"sys-message",
@@ -7451,7 +7451,7 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 	}
 	for _, unwanted := range []string{
 		"Test Issue 99",
-		"sys-gc",
+		"sys-pc",
 		"sys-order",
 		"sys-auto-convoy",
 		"sys-message",
@@ -7466,7 +7466,7 @@ func TestJsonlExportScrubTrueFiltersRowsWithoutDroppingWholePayload(t *testing.T
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "records: 12") {
 		t.Fatalf("expected MAINTENANCE_DONE summary to report the scrubbed record count, got:\n%s", gcData)
@@ -7477,8 +7477,8 @@ func TestJsonlExportHaltCommitAdvancesBaselineWithoutLocalGitIdentity(t *testing
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	prevHead := initSeedArchiveWithoutLocalIdentity(t, archiveRepo, 100)
@@ -7499,7 +7499,7 @@ func TestJsonlExportHaltCommitAdvancesBaselineWithoutLocalGitIdentity(t *testing
 
 	gcData, readErr := os.ReadFile(gcLog)
 	if readErr != nil && !os.IsNotExist(readErr) {
-		t.Fatalf("ReadFile(gc log): %v", readErr)
+		t.Fatalf("ReadFile(pc log): %v", readErr)
 	}
 	if !strings.Contains(string(gcData), "HALTED on spike detection") {
 		t.Fatalf("expected HALT success nudge after baseline advance, got:\n%s", gcData)
@@ -7510,8 +7510,8 @@ func TestJsonlExportDeletedHeadBaselineSkipsPreviousCountLookup(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	initSeedArchive(t, archiveRepo, 3)
@@ -7538,7 +7538,7 @@ func TestJsonlExportDeletedHeadBaselineSkipsPreviousCountLookup(t *testing.T) {
 	}
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "MAINTENANCE_DONE: jsonl") {
 		t.Fatalf("expected MAINTENANCE_DONE summary after deleted HEAD baseline, got:\n%s", gcData)
@@ -7549,8 +7549,8 @@ func TestJsonlExportScrubFailureDoesNotCommitBrokenOutputs(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	prevHead := initSeedArchive(t, archiveRepo, 3)
@@ -7558,7 +7558,7 @@ func TestJsonlExportScrubFailureDoesNotCommitBrokenOutputs(t *testing.T) {
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_SCRUB"] = "true"
+	env["PC_JSONL_SCRUB"] = "true"
 
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
 
@@ -7580,7 +7580,7 @@ func TestJsonlExportScrubFailureDoesNotCommitBrokenOutputs(t *testing.T) {
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "failed: beads ") {
 		t.Fatalf("expected scrub failure to report failed dbs, got:\n%s", gcData)
@@ -7591,8 +7591,8 @@ func TestJsonlExportMalformedPayloadWithoutScrubDoesNotCommitBrokenOutputs(t *te
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	prevHead := initSeedArchive(t, archiveRepo, 3)
@@ -7600,7 +7600,7 @@ func TestJsonlExportMalformedPayloadWithoutScrubDoesNotCommitBrokenOutputs(t *te
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_SCRUB"] = "false"
+	env["PC_JSONL_SCRUB"] = "false"
 
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
 
@@ -7622,7 +7622,7 @@ func TestJsonlExportMalformedPayloadWithoutScrubDoesNotCommitBrokenOutputs(t *te
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "failed: beads ") {
 		t.Fatalf("expected malformed payload without scrub to report failed dbs, got:\n%s", gcData)
@@ -7633,8 +7633,8 @@ func TestJsonlExportHaltStagingFailureExitsWithoutAdvancingBaseline(t *testing.T
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	prevHead := initSeedArchive(t, archiveRepo, 100)
@@ -7678,8 +7678,8 @@ func TestJsonlExportHaltCommitFailureLeavesArchiveClean(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	prevHead := initSeedArchive(t, archiveRepo, 100)
@@ -7723,8 +7723,8 @@ func TestJsonlExportHaltMailFailurePersistsPendingAlertAndRetriesNextRun(t *test
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -7786,8 +7786,8 @@ func TestJsonlExportNoChangePushesPendingArchiveCommitAfterHalt(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -7847,8 +7847,8 @@ func TestJsonlExportNoChangePushesPendingArchiveCommitWithoutPendingState(t *tes
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -7888,8 +7888,8 @@ func TestJsonlExportUnreachableScopesStillPushPendingArchiveCommit(t *testing.T)
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -7935,8 +7935,8 @@ func TestJsonlExportNoChangeRebasesPendingArchiveCommitOntoAdvancedRemote(t *tes
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	remoteRepo, _ := initSeedArchiveWithRemote(t, archiveRepo)
@@ -7991,8 +7991,8 @@ func TestJsonlExportNoChangePushFailureWithMalformedStateUsesTrackingRef(t *test
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8050,7 +8050,7 @@ func TestJsonlExportNoChangePushFailureWithMalformedStateUsesTrackingRef(t *test
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	if !strings.Contains(string(gcData), "push: failed") {
 		t.Fatalf("expected replay failure to surface push failure summary, got:\n%s", gcData)
@@ -8061,8 +8061,8 @@ func TestJsonlExportExportFailureDoesNotBlockPendingArchiveReplay(t *testing.T) 
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8130,8 +8130,8 @@ func TestJsonlExportPushBootstrapCreatesRemoteMainWhenMissing(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8170,10 +8170,10 @@ func TestJsonlExportLegacyStateBackupRecoversPendingArchiveReplay(t *testing.T) 
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
-	legacyStateFile := filepath.Join(cityDir, ".gc", "jsonl-export-state.json")
+	legacyStateFile := filepath.Join(cityDir, ".pc", "jsonl-export-state.json")
 
 	remoteRepo, remoteHead := initSeedArchiveWithRemote(t, archiveRepo)
 	writeMultiRecordDoltStub(t, binDir, 10)
@@ -8235,20 +8235,20 @@ func TestJsonlExportLegacyStateBackupRecoversPendingArchiveReplay(t *testing.T) 
 func TestJsonlExportReusesMaintenancePackArchiveRepo(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	runtimeDir := filepath.Join(cityDir, ".gc", "runtime")
+	runtimeDir := filepath.Join(cityDir, ".pc", "runtime")
 	stateDir := filepath.Join(runtimeDir, "packs", "core")
 	coreArchiveRepo := filepath.Join(stateDir, "jsonl-archive")
 	maintenanceArchiveRepo := filepath.Join(runtimeDir, "packs", "maintenance", "jsonl-archive")
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 
 	prevHead := initSeedArchive(t, maintenanceArchiveRepo, 3)
 	writeMultiRecordDoltStub(t, binDir, 5)
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, coreArchiveRepo, gcLog, mailLog)
-	env["GC_CITY_RUNTIME_DIR"] = runtimeDir
-	delete(env, "GC_JSONL_ARCHIVE_REPO")
+	env["PC_CITY_RUNTIME_DIR"] = runtimeDir
+	delete(env, "PC_JSONL_ARCHIVE_REPO")
 
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
 
@@ -8271,8 +8271,8 @@ func TestJsonlExportEmptyDatabaseDoesNotAppearInFailedSummary(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	initSeedArchive(t, archiveRepo, 0)
@@ -8286,11 +8286,11 @@ func TestJsonlExportEmptyDatabaseDoesNotAppearInFailedSummary(t *testing.T) {
 
 	gcData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(gcData)
 	if strings.Contains(log, "failed: beads") {
-		t.Fatalf("empty issues table must not land in failed: summary; gc log:\n%s", log)
+		t.Fatalf("empty issues table must not land in failed: summary; pc log:\n%s", log)
 	}
 	if !strings.Contains(log, "MAINTENANCE_DONE: jsonl — exported 1/1") {
 		t.Fatalf("expected success summary `exported 1/1`, got:\n%s", log)
@@ -8311,8 +8311,8 @@ func TestJsonlExportPushFailureRecoversFromMalformedState(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8345,8 +8345,8 @@ func TestJsonlExportPushFailureRecoversFromWrongShapeState(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8379,8 +8379,8 @@ func TestJsonlExportPushSuccessWritesLastPushAt(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8416,8 +8416,8 @@ func TestJsonlExportPushFailureWritesLastPushStderr(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 	pushLog := filepath.Join(t.TempDir(), "git-push.log")
@@ -8473,8 +8473,8 @@ func TestJsonlExportPushRetriesAndRecordsSuccessAfterTransientFailure(t *testing
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 	pushLog := filepath.Join(t.TempDir(), "git-push.log")
@@ -8491,8 +8491,8 @@ func TestJsonlExportPushRetriesAndRecordsSuccessAfterTransientFailure(t *testing
 	writeSleepLogStub(t, binDir, sleepLog)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_PUSH_RETRY_DELAY_MIN"] = "0"
-	env["GC_JSONL_PUSH_RETRY_DELAY_SPAN"] = "0"
+	env["PC_JSONL_PUSH_RETRY_DELAY_MIN"] = "0"
+	env["PC_JSONL_PUSH_RETRY_DELAY_SPAN"] = "0"
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -8551,8 +8551,8 @@ func TestJsonlExportPushRetryRebasesAfterRemoteAdvanceRace(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 	pushLog := filepath.Join(t.TempDir(), "git-push.log")
@@ -8636,8 +8636,8 @@ func TestJsonlExportPushRetriesThreeTimesBeforeRecordingFailure(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 	pushLog := filepath.Join(t.TempDir(), "git-push.log")
@@ -8654,8 +8654,8 @@ func TestJsonlExportPushRetriesThreeTimesBeforeRecordingFailure(t *testing.T) {
 	writeSleepLogStub(t, binDir, sleepLog)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_PUSH_RETRY_DELAY_MIN"] = "0"
-	env["GC_JSONL_PUSH_RETRY_DELAY_SPAN"] = "0"
+	env["PC_JSONL_PUSH_RETRY_DELAY_MIN"] = "0"
+	env["PC_JSONL_PUSH_RETRY_DELAY_SPAN"] = "0"
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -8715,8 +8715,8 @@ func TestJsonlExportPushSuccessAfterFailureClearsLastPushStderr(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8755,8 +8755,8 @@ func TestJsonlExportHaltMailFailureRecoversFromMalformedState(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8797,8 +8797,8 @@ func TestJsonlExportRetriesPendingAlertFromBackupAfterPrimaryCorruption(t *testi
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8847,8 +8847,8 @@ func TestJsonlExportRetriesPendingAlertWithoutReachableScopes(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8884,8 +8884,8 @@ func TestJsonlExportRetriesMultiplePendingAlertsWithoutReachableScopes(t *testin
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8924,8 +8924,8 @@ func TestJsonlExportHaltMailFailurePreservesExistingPendingAlerts(t *testing.T) 
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8969,8 +8969,8 @@ func TestJsonlExportLocalOnlyModeSkipsPushAndLogsMode(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -8978,7 +8978,7 @@ func TestJsonlExportLocalOnlyModeSkipsPushAndLogsMode(t *testing.T) {
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	delete(env, "GC_JSONL_MAX_PUSH_FAILURES")
+	delete(env, "PC_JSONL_MAX_PUSH_FAILURES")
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -9023,8 +9023,8 @@ func TestJsonlExportPushModeAttemptsPushWhenOriginConfigured(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -9038,7 +9038,7 @@ func TestJsonlExportPushModeAttemptsPushWhenOriginConfigured(t *testing.T) {
 	// route the run through the HALT path, which suppresses the push. This
 	// test is scoped to push behavior, not spike detection — raise MIN_PREV
 	// above 100 so the percent check is skipped here.
-	env["GC_JSONL_MIN_PREV_FOR_SPIKE"] = "1000"
+	env["PC_JSONL_MIN_PREV_FOR_SPIKE"] = "1000"
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -9075,8 +9075,8 @@ func TestJsonlExportPushModeMemoizesOriginForRun(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 	originRemovedFlag := filepath.Join(t.TempDir(), "origin-removed")
@@ -9086,7 +9086,7 @@ func TestJsonlExportPushModeMemoizesOriginForRun(t *testing.T) {
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_MIN_PREV_FOR_SPIKE"] = "1000"
+	env["PC_JSONL_MIN_PREV_FOR_SPIKE"] = "1000"
 	env["DOLT_REMOVE_ORIGIN_FLAG"] = originRemovedFlag
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
@@ -9124,8 +9124,8 @@ func TestJsonlExportModeRelogIntervalOverrideRelogsSameMode(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -9142,8 +9142,8 @@ func TestJsonlExportModeRelogIntervalOverrideRelogsSameMode(t *testing.T) {
 	}
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_MODE_RELOG_INTERVAL"] = "1"
-	delete(env, "GC_JSONL_MAX_PUSH_FAILURES")
+	env["PC_JSONL_MODE_RELOG_INTERVAL"] = "1"
+	delete(env, "PC_JSONL_MAX_PUSH_FAILURES")
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -9182,8 +9182,8 @@ func TestJsonlExportLocalOnlyTransitionClearsStalePushFailureState(t *testing.T)
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -9203,7 +9203,7 @@ func TestJsonlExportLocalOnlyTransitionClearsStalePushFailureState(t *testing.T)
 	}
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	delete(env, "GC_JSONL_MAX_PUSH_FAILURES")
+	delete(env, "PC_JSONL_MAX_PUSH_FAILURES")
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -9247,8 +9247,8 @@ func TestJsonlExportLocalOnlyModeClearsStalePushFailureState(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -9265,7 +9265,7 @@ func TestJsonlExportLocalOnlyModeClearsStalePushFailureState(t *testing.T) {
 	}
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	delete(env, "GC_JSONL_MAX_PUSH_FAILURES")
+	delete(env, "PC_JSONL_MAX_PUSH_FAILURES")
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -9303,8 +9303,8 @@ func TestJsonlExportLocalOnlyModeClearsStalePushEscalationMarker(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -9321,7 +9321,7 @@ func TestJsonlExportLocalOnlyModeClearsStalePushEscalationMarker(t *testing.T) {
 	}
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	delete(env, "GC_JSONL_MAX_PUSH_FAILURES")
+	delete(env, "PC_JSONL_MAX_PUSH_FAILURES")
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -9352,8 +9352,8 @@ func TestJsonlExportModeTransitionFromPushToLocalOnlyRelogs(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -9370,7 +9370,7 @@ func TestJsonlExportModeTransitionFromPushToLocalOnlyRelogs(t *testing.T) {
 	}
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	delete(env, "GC_JSONL_MAX_PUSH_FAILURES")
+	delete(env, "PC_JSONL_MAX_PUSH_FAILURES")
 
 	out, err := runScriptResult(t, coreScriptPath("jsonl-export.sh"), env)
 	if err != nil {
@@ -9410,8 +9410,8 @@ func TestJsonlExportPushFailureEscalationBodyIncludesStderrAndRemediation(t *tes
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 
 	initSeedArchiveWithUnreachableRemote(t, archiveRepo)
@@ -9419,7 +9419,7 @@ func TestJsonlExportPushFailureEscalationBodyIncludesStderrAndRemediation(t *tes
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_MAX_PUSH_FAILURES"] = "1"
+	env["PC_JSONL_MAX_PUSH_FAILURES"] = "1"
 
 	runScript(t, coreScriptPath("jsonl-export.sh"), env)
 
@@ -9448,8 +9448,8 @@ func TestJsonlExportPushFailureEscalatesOncePerUnresolvedFailure(t *testing.T) {
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
 	stateDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
-	mailLog := filepath.Join(t.TempDir(), "gc-mail.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
+	mailLog := filepath.Join(t.TempDir(), "pc-mail.log")
 	archiveRepo := filepath.Join(cityDir, "archive")
 	stateFile := filepath.Join(stateDir, "jsonl-export-state.json")
 
@@ -9458,7 +9458,7 @@ func TestJsonlExportPushFailureEscalatesOncePerUnresolvedFailure(t *testing.T) {
 	writeJsonlExportGCStub(t, binDir)
 
 	env := jsonlExportEnv(t, cityDir, binDir, stateDir, archiveRepo, gcLog, mailLog)
-	env["GC_JSONL_MAX_PUSH_FAILURES"] = "1"
+	env["PC_JSONL_MAX_PUSH_FAILURES"] = "1"
 
 	script := coreScriptPath("jsonl-export.sh")
 	runScript(t, script, env)
@@ -9492,11 +9492,11 @@ func gateSweepEnv(t *testing.T) (binDir, bdLog string, env map[string]string) {
 	t.Helper()
 	binDir = t.TempDir()
 	bdLog = filepath.Join(t.TempDir(), "bd.log")
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 0\n")
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 0\n")
 	env = map[string]string{
 		"BD_LOG":       bdLog,
-		"GC_CITY":      t.TempDir(),
-		"GC_CITY_PATH": t.TempDir(),
+		"PC_CITY":      t.TempDir(),
+		"PC_CITY_PATH": t.TempDir(),
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 	return binDir, bdLog, env
@@ -9552,7 +9552,7 @@ exit 0
 			t.Fatalf("gate-sweep should not invoke %q; bd log:\n%s", banned, s)
 		}
 	}
-	// gate list is the broken pre-fix call shape (gc-mrg). Must not regress.
+	// gate list is the broken pre-fix call shape (pc-mrg). Must not regress.
 	if strings.Contains(s, "gate list") {
 		t.Fatalf("gate-sweep should call `gate check`, not `gate list`; bd log:\n%s", s)
 	}
@@ -9665,8 +9665,8 @@ func runGitOut(t *testing.T, dir string, args ...string) string {
 // pruneBranchesRig sets up a temp git repo with an `origin` remote that
 // has a single commit on `main`, then invokes setup(rigPath, originPath)
 // to populate gc/* branches and exercise specific scenarios. Returns
-// (rigPath, gcStubBin) where gcStubBin is a PATH dir containing a `gc` stub
-// that reports the rig path via `gc rig list --json`.
+// (rigPath, gcStubBin) where gcStubBin is a PATH dir containing a `pc` stub
+// that reports the rig path via `pc rig list --json`.
 func pruneBranchesRig(t *testing.T, setup func(rigPath, originPath string)) (string, string) {
 	t.Helper()
 	rigPath := t.TempDir()
@@ -9686,12 +9686,12 @@ func pruneBranchesRig(t *testing.T, setup func(rigPath, originPath string)) (str
 	setup(rigPath, originPath)
 
 	binDir := t.TempDir()
-	// Stub mirrors the real `gc rig list --json` schema (RigListJSON in
-	// cmd/gc/cmd_rig.go: {"city_path":..., "city_name":..., "rigs":[...]}).
+	// Stub mirrors the real `pc rig list --json` schema (RigListJSON in
+	// cmd/pc/cmd_rig.go: {"city_path":..., "city_name":..., "rigs":[...]}).
 	// Older versions of prune-branches.sh used `.[].path` against this
 	// output and silently no-op'd via `|| exit 0`; pinning the real schema
 	// here means the test actually catches that regression now.
-	writeExecutable(t, filepath.Join(binDir, "gc"), fmt.Sprintf(`#!/bin/sh
+	writeExecutable(t, filepath.Join(binDir, "pc"), fmt.Sprintf(`#!/bin/sh
 case "$1 $2 $3" in
   "rig list --json")
     printf '{"city_path":"/tmp","city_name":"test","rigs":[{"name":"r","path":"%s","prefix":"r","hq":true,"suspended":false,"beads":""}]}\n'
@@ -9710,8 +9710,8 @@ func TestPruneBranchesPrunesMergedGcBranches(t *testing.T) {
 	})
 
 	env := map[string]string{
-		"GC_CITY":      t.TempDir(),
-		"GC_CITY_PATH": t.TempDir(),
+		"PC_CITY":      t.TempDir(),
+		"PC_CITY_PATH": t.TempDir(),
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -9738,8 +9738,8 @@ func TestPruneBranchesSkipsCurrentBranch(t *testing.T) {
 	})
 
 	env := map[string]string{
-		"GC_CITY":      t.TempDir(),
-		"GC_CITY_PATH": t.TempDir(),
+		"PC_CITY":      t.TempDir(),
+		"PC_CITY_PATH": t.TempDir(),
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -9772,12 +9772,12 @@ func TestPruneBranchesPreservesBranchWithUnmergedWork(t *testing.T) {
 		runGit(t, rigPath, "add", "WIP")
 		runGit(t, rigPath, "commit", "-q", "-m", "wip work")
 		runGit(t, rigPath, "checkout", "-q", "main")
-		// Never push gc/unmerged → no refs/remotes/origin/gc/unmerged exists.
+		// Never push gc/unmerged → no refs/remotes/origin/pc/unmerged exists.
 	})
 
 	env := map[string]string{
-		"GC_CITY":      t.TempDir(),
-		"GC_CITY_PATH": t.TempDir(),
+		"PC_CITY":      t.TempDir(),
+		"PC_CITY_PATH": t.TempDir(),
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -9804,8 +9804,8 @@ func TestPruneBranchesNoOpWhenNoGcBranches(t *testing.T) {
 	})
 
 	env := map[string]string{
-		"GC_CITY":      t.TempDir(),
-		"GC_CITY_PATH": t.TempDir(),
+		"PC_CITY":      t.TempDir(),
+		"PC_CITY_PATH": t.TempDir(),
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -9870,12 +9870,12 @@ EOF
     ;;
 esac
 `, beadsJSON))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 0\n")
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 0\n")
 
 	env = map[string]string{
 		"BD_LOG":       bdLog,
-		"GC_CITY":      t.TempDir(),
-		"GC_CITY_PATH": t.TempDir(),
+		"PC_CITY":      t.TempDir(),
+		"PC_CITY_PATH": t.TempDir(),
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 		"TZ":           "UTC",
 	}
@@ -10105,12 +10105,12 @@ EOF
     ;;
 esac
 `, closedJSON, depsJSON))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 0\n")
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 0\n")
 
 	env = map[string]string{
 		"BD_LOG":       bdLog,
-		"GC_CITY":      t.TempDir(),
-		"GC_CITY_PATH": t.TempDir(),
+		"PC_CITY":      t.TempDir(),
+		"PC_CITY_PATH": t.TempDir(),
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 	return bdLog, env
@@ -10221,12 +10221,12 @@ JSON
 esac
 exit 0
 `, beadsJSON))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 0\n")
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 0\n")
 
 	env := map[string]string{
 		"BD_LOG":       bdLog,
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -10274,7 +10274,7 @@ JSON
 esac
 exit 0
 `, beadsJSON))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 0\n")
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 0\n")
 
 	writeExecutable(t, filepath.Join(binDir, "date"), fmt.Sprintf(`#!/bin/sh
 printf '%%s\n' "$*" >> "$DATE_LOG"
@@ -10299,8 +10299,8 @@ exit 1
 	env := map[string]string{
 		"BD_LOG":       bdLog,
 		"DATE_LOG":     dateLog,
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 		"TZ":           "America/Los_Angeles",
 	}
@@ -10382,12 +10382,12 @@ JSON
 esac
 exit 0
 `, closedJSON, depsForClosed1, depsForClosed2, depsForClosedInternal))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 0\n")
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 0\n")
 
 	env := map[string]string{
 		"BD_LOG":       bdLog,
-		"GC_CITY":      cityDir,
-		"GC_CITY_PATH": cityDir,
+		"PC_CITY":      cityDir,
+		"PC_CITY_PATH": cityDir,
 		"PATH":         binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 	}
 
@@ -10422,14 +10422,14 @@ exit 0
 	}
 }
 
-// orphanSweepGateStubArm answers `gc agent is-foreign … <identity>` (the last
+// orphanSweepGateStubArm answers `pc agent is-foreign … <identity>` (the last
 // argument) the way this city's foreign-identity gate would: foreign (exit 1)
 // for identities listed in ORPHAN_SWEEP_FOREIGN_IDENTITIES, otherwise local
 // (exit 0), modeling a dead local claimant whose closed session record
 // survives. An empty identity gets the verb's usage answer (exit 2, unknown).
 // ORPHAN_SWEEP_GATE_SLEEP makes every answer take that many seconds, modeling
 // a slow store. ORPHAN_SWEEP_GATE_LINGER keeps the gate running that many
-// seconds after it prints a local answer, modeling a gc that answered but hung
+// seconds after it prints a local answer, modeling a pc that answered but hung
 // on its way out. It uses echo, not printf, so it is safe inside fmt.Sprintf
 // stubs.
 const orphanSweepGateStubArm = `if [ "$1" = "agent" ] && [ "$2" = "is-foreign" ]; then
@@ -10450,7 +10450,7 @@ fi
 `
 
 // orphanSweepSharedRigFakeGC fakes a city that shares the rig store "shared"
-// with a neighboring city (gastownhall/gascity#5955). This city configures
+// with a neighboring city (honki12345/plasma-city#5955). This city configures
 // gastown.deacon and shared/gastown.polecat; nothing is live. The in-progress
 // rows come from ORPHAN_SWEEP_HQ_BEADS_JSON and ORPHAN_SWEEP_SHARED_BEADS_JSON,
 // and `bd show <id> --json` answers only for those work beads and for the
@@ -10465,9 +10465,9 @@ fi
 // models a binary without the verb (exit 1, no JSON). ORPHAN_SWEEP_MAIL_EXIT
 // is the exit code of `mail send`.
 const orphanSweepSharedRigFakeGC = `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 if [ "$1" = "agent" ] && [ -n "${ORPHAN_SWEEP_GATE_ABSENT:-}" ]; then
-  echo "gc agent: unknown subcommand \"$2\"" >&2
+  echo "pc agent: unknown subcommand \"$2\"" >&2
   exit 1
 fi
 if [ "$1" = "agent" ] && [ -n "${ORPHAN_SWEEP_GATE_EXIT:-}" ]; then
@@ -10534,12 +10534,12 @@ exit 1
 `
 
 // TestOrphanSweepKeepsForeignClaimsOnSharedRigAndReleasesDeadLocal is the
-// gastownhall/gascity#5955 regression, with no opt-in configuration: ONE sweep
+// honki12345/plasma-city#5955 regression, with no opt-in configuration: ONE sweep
 // over a shared rig carries claims held by a neighboring city's identities in
 // every shape a claim can take, a dead local claimant, and a live-roster
 // control.
 //
-// The foreign shapes are the ones measured in the field or minted by gc for an
+// The foreign shapes are the ones measured in the field or minted by pc for an
 // unaliased session: a foreign-binding pool instance (ga-8yi7ne), a foreign
 // named crew member (the #5952 incident), a runtime session name
 // (PoolSessionName, <base>-<bead id>), a bare session bead ID (ga-x1f77i), and
@@ -10592,15 +10592,15 @@ func TestOrphanSweepKeepsForeignClaimsOnSharedRigAndReleasesDeadLocal(t *testing
 
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	outcomeFile := filepath.Join(t.TempDir(), "outcome.json")
-	writeExecutable(t, filepath.Join(binDir, "gc"), orphanSweepSharedRigFakeGC)
+	writeExecutable(t, filepath.Join(binDir, "pc"), orphanSweepSharedRigFakeGC)
 
 	out, err := runScriptResult(t, coreScriptPath("orphan-sweep.sh"), map[string]string{
-		"GC_CITY":                         cityDir,
-		"GC_CITY_PATH":                    cityDir,
-		"GC_CALL_LOG":                     gcLog,
-		"GC_ORDER_OUTCOME_FILE":           outcomeFile,
+		"PC_CITY":                         cityDir,
+		"PC_CITY_PATH":                    cityDir,
+		"PC_CALL_LOG":                     gcLog,
+		"PC_ORDER_OUTCOME_FILE":           outcomeFile,
 		"ORPHAN_SWEEP_HQ_BEADS_JSON":      "[]",
 		"ORPHAN_SWEEP_SHARED_BEADS_JSON":  string(sharedJSON),
 		"ORPHAN_SWEEP_FOREIGN_IDENTITIES": strings.Join(foreignIdentities, "\n"),
@@ -10611,7 +10611,7 @@ func TestOrphanSweepKeepsForeignClaimsOnSharedRigAndReleasesDeadLocal(t *testing
 	}
 	logData, err := os.ReadFile(gcLog)
 	if err != nil {
-		t.Fatalf("ReadFile(gc log): %v", err)
+		t.Fatalf("ReadFile(pc log): %v", err)
 	}
 	log := string(logData)
 
@@ -10773,14 +10773,14 @@ func runOrphanSweepGateFixture(t *testing.T, hq, shared, sessionBeads []orphanSw
 	t.Helper()
 	cityDir := t.TempDir()
 	binDir := t.TempDir()
-	gcLog := filepath.Join(t.TempDir(), "gc.log")
+	gcLog := filepath.Join(t.TempDir(), "pc.log")
 	outcomeFile := filepath.Join(t.TempDir(), "outcome.json")
-	writeExecutable(t, filepath.Join(binDir, "gc"), orphanSweepSharedRigFakeGC)
+	writeExecutable(t, filepath.Join(binDir, "pc"), orphanSweepSharedRigFakeGC)
 	env := map[string]string{
-		"GC_CITY":                         cityDir,
-		"GC_CITY_PATH":                    cityDir,
-		"GC_CALL_LOG":                     gcLog,
-		"GC_ORDER_OUTCOME_FILE":           outcomeFile,
+		"PC_CITY":                         cityDir,
+		"PC_CITY_PATH":                    cityDir,
+		"PC_CALL_LOG":                     gcLog,
+		"PC_ORDER_OUTCOME_FILE":           outcomeFile,
 		"ORPHAN_SWEEP_HQ_BEADS_JSON":      orphanSweepGateJSON(t, hq),
 		"ORPHAN_SWEEP_SHARED_BEADS_JSON":  orphanSweepGateJSON(t, shared),
 		"ORPHAN_SWEEP_SESSION_BEADS_JSON": orphanSweepGateJSON(t, sessionBeads),
@@ -10796,7 +10796,7 @@ func runOrphanSweepGateFixture(t *testing.T, hq, shared, sessionBeads []orphanSw
 	out, err := runScriptResult(t, coreScriptPath("orphan-sweep.sh"), env)
 	logData, readErr := os.ReadFile(gcLog)
 	if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
-		t.Fatalf("ReadFile(gc log): %v", readErr)
+		t.Fatalf("ReadFile(pc log): %v", readErr)
 	}
 	return orphanSweepGateRun{out: string(out), err: err, log: string(logData), outcomeFile: outcomeFile, gcLog: gcLog}
 }
@@ -10812,9 +10812,9 @@ func inProgress(id, assignee string) orphanSweepGateRow {
 // record answers to it is still released.
 func TestOrphanSweepProtectsHQClaimsItCannotVouchFor(t *testing.T) {
 	run := runOrphanSweepGateFixture(t,
-		[]orphanSweepGateRow{inProgress("hq-retired", "retired-hand"), inProgress("hq-local-dead", "gc-d34d2")},
+		[]orphanSweepGateRow{inProgress("hq-retired", "retired-hand"), inProgress("hq-local-dead", "pc-d34d2")},
 		nil,
-		[]orphanSweepGateRow{{ID: "gc-d34d2", Status: "closed", IssueType: "session"}},
+		[]orphanSweepGateRow{{ID: "pc-d34d2", Status: "closed", IssueType: "session"}},
 		[]string{"retired-hand"}, nil)
 	if run.err != nil {
 		t.Fatalf("orphan-sweep failed: %v\n%s", run.err, run.context())
@@ -11074,7 +11074,7 @@ func TestOrphanSweepProtectsUngatedClaimsWhenTheGateBudgetIsExhausted(t *testing
 			inProgress("sh-foreign-crew", "shared/dalinar"),
 			inProgress("sh-local-roster", "shared/gastown.polecat-2"),
 		}, nil, []string{"shared/dalinar"},
-		map[string]string{"GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "0"})
+		map[string]string{"PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "0"})
 	if run.err != nil {
 		t.Fatalf("orphan-sweep exited non-zero for a sweep that only protected: %v\n%s", run.err, run.context())
 	}
@@ -11124,7 +11124,7 @@ func TestOrphanSweepStopsAskingTheGateOnceTheBudgetRunsOut(t *testing.T) {
 		rows = append(rows, inProgress(fmt.Sprintf("sh-foreign-%d", i), identity))
 	}
 	run := runOrphanSweepGateFixture(t, nil, rows, nil, foreign, map[string]string{
-		"GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "2",
+		"PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "2",
 		"ORPHAN_SWEEP_GATE_SLEEP":             "3",
 	})
 	if run.err != nil {
@@ -11185,7 +11185,7 @@ func TestOrphanSweepAbandonsAGateAskThatOutlivesTheBudget(t *testing.T) {
 			run := runOrphanSweepGateFixture(t, nil,
 				[]orphanSweepGateRow{inProgress("sh-local-dead", deadLocal)},
 				nil, nil, map[string]string{
-					"GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "2",
+					"PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "2",
 					tc.knob:                               strconv.Itoa(int(gateHang / time.Second)),
 				})
 			elapsed := time.Since(start)
@@ -11231,7 +11231,7 @@ func TestOrphanSweepAbandonsAGateAskThatOutlivesTheBudget(t *testing.T) {
 func TestOrphanSweepStartsTheGateBudgetAtTheFirstAsk(t *testing.T) {
 	const deadLocal = "gastown__polecat-gc-d34d1"
 	binDir := t.TempDir()
-	writeExecutable(t, filepath.Join(binDir, "gc"), orphanSweepSharedRigFakeGC)
+	writeExecutable(t, filepath.Join(binDir, "pc"), orphanSweepSharedRigFakeGC)
 	writeExecutable(t, filepath.Join(binDir, "grep"), `#!/bin/sh
 for arg; do
   if [ "$arg" = "`+deadLocal+`" ]; then sleep 1.5; break; fi
@@ -11242,7 +11242,7 @@ exec grep "$@"
 	run := runOrphanSweepGateFixture(t, nil,
 		[]orphanSweepGateRow{inProgress("sh-local-dead", deadLocal)},
 		nil, nil, map[string]string{
-			"GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "2",
+			"PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "2",
 			"PATH":                                binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 		})
 	if run.err != nil {
@@ -11265,7 +11265,7 @@ func TestOrphanSweepIgnoresAMalformedGateBudget(t *testing.T) {
 		t.Run(budget, func(t *testing.T) {
 			run := runOrphanSweepGateFixture(t, nil,
 				[]orphanSweepGateRow{inProgress("sh-local-dead", "gastown__polecat-gc-d34d1")},
-				nil, nil, map[string]string{"GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": budget})
+				nil, nil, map[string]string{"PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": budget})
 			if run.err != nil {
 				t.Fatalf("orphan-sweep failed: %v\n%s", run.err, run.context())
 			}
@@ -11283,7 +11283,7 @@ func TestOrphanSweepIgnoresAMalformedGateBudget(t *testing.T) {
 func TestOrphanSweepReadsAZeroPaddedGateBudgetInBaseTen(t *testing.T) {
 	run := runOrphanSweepGateFixture(t, nil,
 		[]orphanSweepGateRow{inProgress("sh-local-dead", "gastown__polecat-gc-d34d1")},
-		nil, nil, map[string]string{"GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "08"})
+		nil, nil, map[string]string{"PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS": "08"})
 	if run.err != nil {
 		t.Fatalf("orphan-sweep failed: %v\n%s", run.err, run.context())
 	}

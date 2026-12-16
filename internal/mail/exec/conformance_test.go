@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/mail/mailtest"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/mail/mailtest"
 )
 
 // statefulScript returns a shell script body that maintains message state
@@ -26,7 +26,7 @@ fi
 mkdir -p "$STATE/messages"
 
 not_found() {
-  echo "gc-mail-error:not-found: message \"$1\" not found" >&2
+  echo "pc-mail-error:not-found: message \"$1\" not found" >&2
   exit 1
 }
 

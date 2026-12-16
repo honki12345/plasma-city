@@ -9,9 +9,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/deps"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/deps"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 const bdReadyProjectionMinVersion = "1.0.5"
@@ -38,7 +38,7 @@ const bdReadyProjectionMinVersion = "1.0.5"
 // cached read keeps being served.
 //
 // It is reported exactly once per SCOPE: the verdict is latched in a registry
-// keyed by scope path, not on the store object, because cmd/gc rebuilds a store
+// keyed by scope path, not on the store object, because cmd/pc rebuilds a store
 // per request and the control dispatcher rebuilds one every few seconds. Each
 // cache over the scope still learns the verdict — it must, to decline its ready
 // reads — but the operator notice and the failing subprocess are spent once.
@@ -55,8 +55,8 @@ type readyProjectionDegrade struct {
 //
 // Per-scope rather than per-store object is the same correction unreadStoreGuard
 // already carries (scopeGuards, unread_store_notice.go). A verdict memoized on
-// the store object is memoized on nothing: cmd/gc's scoped stores are built per
-// request, and cmd/gc's control-ready path rebuilds a store per
+// the store object is memoized on nothing: cmd/pc's scoped stores are built per
+// request, and cmd/pc's control-ready path rebuilds a store per
 // controlReadyCacheTTL (3s) per scope for the life of the dispatcher. Bounding
 // there turns "once per store" into "once per rebuild" — an unbounded operator
 // notice, and a latch that never actually saves the failing 6-16s `bd sql` it
@@ -131,7 +131,7 @@ func (s *BdStore) enrichReadyProjectionForCache(items []Bead) ([]Bead, error) {
 		// Message and nudge beads are notifications, not dependency-blocked ready
 		// work, and bd's denormalized is_blocked column can flap NULL<->false for
 		// them. Enriching those rows makes the CachingStore reconciler re-emit
-		// bead.updated on every cycle (an event flood that starves gc-hook work
+		// bead.updated on every cycle (an event flood that starves pc-hook work
 		// queries). Leave their IsBlocked at bd's nil fallback so the reconcile
 		// diff converges.
 		if skipBDReadyProjectionEnrichment(item) {
@@ -178,7 +178,7 @@ func skipBDReadyProjectionEnrichment(item Bead) bool {
 		item.Status == "closed" ||
 		item.IsBlocked != nil ||
 		item.Type == "message" ||
-		beadHasLabel(item, "gc:nudge")
+		beadHasLabel(item, "pc:nudge")
 }
 
 // readyProjectionDoor names the bd verb that fills the is_blocked column for
@@ -214,15 +214,15 @@ func (s *BdStore) bdReadyProjectionEnabled() (readyProjectionDoor, bool, error) 
 	}
 	s.readyProjectionMu.Lock()
 	defer s.readyProjectionMu.Unlock()
-	// Probe the capability once per process. Operators must restart gc after
+	// Probe the capability once per process. Operators must restart pc after
 	// changing bd versions or re-pointing a scope at another backend to
 	// re-evaluate ready-projection support.
 	if s.readyProjectionChecked {
 		return s.readyProjectionDoorValue, s.readyProjectionEnabled, s.readyProjectionVersionErr
 	}
-	// A backend gc does not implement no longer costs the scope its column: it
+	// A backend pc does not implement no longer costs the scope its column: it
 	// costs the scope `bd sql`. The gate's reason for withholding that call is
-	// that gc cannot assume an unknown backend's SCHEMA carries gc's
+	// that pc cannot assume an unknown backend's SCHEMA carries pc's
 	// issues/wisps projection — and that reason does not reach `bd blocked`,
 	// which is bd's own verb over bd's own role, answered by whatever storage
 	// bd opened. The second reason a fresh store starts on the blocked door is
@@ -276,7 +276,7 @@ func (s *BdStore) bdReadyProjectionEnabled() (readyProjectionDoor, bool, error) 
 // same scope go straight to the blocked door.
 //
 // The choice is latched in the scope guard, not just on this store object,
-// because cmd/gc builds a store per request and the control-ready scan rebuilds
+// because cmd/pc builds a store per request and the control-ready scan rebuilds
 // one per scope every controlReadyCacheTTL: a store-local flag would let the
 // next store re-derive the SQL door from metadata and re-spend the failing
 // 6-16s `bd sql` a few times a minute, forever. It is a DISTINCT verdict from
@@ -313,20 +313,20 @@ func (s *BdStore) readyProjectionBlockedDoorLatched() bool {
 // escape hatch, and whether bd implements it is a property of the BACKEND it
 // opened, not of the bd release: bd refuses it outright unless it holds a SQL
 // session ("'bd sql' is not yet supported in embedded mode", cmd/bd/sql.go).
-// gc's own composition root already names which backends this build implements
+// pc's own composition root already names which backends this build implements
 // — reads their metadata shape, projects their environment, manages their
 // runtime (contract.RegisteredBackends). A scope served through the linked
-// beads library under any other name is one gc knows nothing about, so
-// assuming its `bd sql` works, and that its schema carries gc's issues/wisps
+// beads library under any other name is one pc knows nothing about, so
+// assuming its `bd sql` works, and that its schema carries pc's issues/wisps
 // projection, is a guess. Withholding the call is the honest default, and it
 // costs that scope the enrichment rather than its correctness: readiness reads
 // there decline the cache and take bd's own verdict live (see
 // ErrReadyProjectionUnsupported), while every other cached read keeps serving.
 //
 // A scope naming a registered backend — including metadata that names none, and
-// including metadata gc cannot read — reaches nil here and takes exactly the
+// including metadata pc cannot read — reaches nil here and takes exactly the
 // path it took before, so the Dolt cities are untouched. Nothing on disk proves
-// a Dolt SQL server is REACHABLE, only that gc implements the backend; a bd
+// a Dolt SQL server is REACHABLE, only that pc implements the backend; a bd
 // that then refuses anyway is caught by the runtime latch in
 // fetchReadyProjection.
 func (s *BdStore) readyProjectionBackendRefusal() error {
@@ -368,8 +368,8 @@ func (s *BdStore) latchReadyProjectionDegrade(cause error) {
 		return
 	}
 	_, _ = fmt.Fprintf(s.noticeWriter(),
-		"gc: ready-projection enrichment disabled for %s: %v\n"+
-			"gc: ready reads on this scope answer from a live `bd ready` instead of the cache; other cached reads keep serving and no further projection subprocess is spent.\n",
+		"pc: ready-projection enrichment disabled for %s: %v\n"+
+			"pc: ready reads on this scope answer from a live `bd ready` instead of the cache; other cached reads keep serving and no further projection subprocess is spent.\n",
 		s.dir, cause)
 }
 
@@ -445,13 +445,13 @@ func (s *BdStore) fetchReadyProjection(door readyProjectionDoor, ids []string) (
 	if err != nil {
 		if isBdSQLUnsupportedInEmbeddedMode(err) {
 			// Belt-and-braces to the backend gate: a scope whose metadata does
-			// not name its backend, or names one gc implements while bd opened
+			// not name its backend, or names one pc implements while bd opened
 			// it some other way, only learns this from bd's own answer. It is a
 			// permanent property of the ledger, so switchToBlockedDoor latches
 			// the choice in the scope guard — shared by every store rooted here
 			// — and every later rebuild consults it before the metadata-derived
 			// door. Without that scope latch the switch lived only on this store
-			// object, and cmd/gc rebuilds the store per request while the
+			// object, and cmd/pc rebuilds the store per request while the
 			// control-ready scan rebuilds one per scope every
 			// controlReadyCacheTTL: the next store re-picked the SQL door and
 			// re-spent this failing 6-16s subprocess on every prime and every
@@ -541,9 +541,9 @@ func isBdBlockedUnsupported(err error) bool {
 		strings.Contains(msg, "unsupported")
 }
 
-// bdBlockedRow is the one field gc reads off `bd blocked --json`. bd renders a
+// bdBlockedRow is the one field pc reads off `bd blocked --json`. bd renders a
 // full types.BlockedIssue there — the whole issue plus BlockedBy and
-// BlockedByCount — and gc wants none of it: membership in the response IS the
+// BlockedByCount — and pc wants none of it: membership in the response IS the
 // verdict.
 type bdBlockedRow struct {
 	ID string `json:"id"`
@@ -582,7 +582,7 @@ type bdBlockedRow struct {
 // from a stale flag — the state `bd recompute-blocked` and `bd sync` exist to
 // repair, and the state issueops.countStaleIsBlockedSQL counts — or from a
 // waits-for onto a spawner that closed while its gate stayed shut, which in a
-// gc-minted graph is also a molecule step and so carries the parent-child edge
+// pc-minted graph is also a molecule step and so carries the parent-child edge
 // that attributes it (formula.collectRecipeDeps mints waits-for only between
 // steps of one formula). Measured on maintainer-city's hosted-Postgres work
 // store: 117 active rows, `bd blocked` names 3, `bd ready` returns 112, and the

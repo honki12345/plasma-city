@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // repoRootDir returns the repository root derived from this test file's
@@ -87,7 +87,7 @@ func shippedFormulaNames(t *testing.T, dirs []string) []string {
 }
 
 // TestShippedFormulasHaveNoLegacyIssueRefs is the whole-pack regression test
-// for gastownhall/gascity#2941: every bundled and example formula must use the
+// for honki12345/plasma-city#2941: every bundled and example formula must use the
 // graph.v2 convoy_id work-bead derivation, never the legacy issue/bead_id
 // variables. #2784 reserved those names in graph.v2 but only migrated two of
 // the bundled formulas; #3056 then reintroduced the legacy pattern because no
@@ -117,7 +117,7 @@ func TestShippedFormulasHaveNoLegacyIssueRefs(t *testing.T) {
 // TestShippedWorkflowFormulasComposeUnderGraphV2 asserts that a graph.v2
 // formula extending any shipped workflow formula passes reserved-symbol
 // validation. This is the exact contamination path reported in
-// gastownhall/gascity#2941: [requires] propagates through extends, so a
+// honki12345/plasma-city#2941: [requires] propagates through extends, so a
 // shipped formula carrying legacy issue refs poisons every downstream
 // graph.v2 composition that touches it.
 func TestShippedWorkflowFormulasComposeUnderGraphV2(t *testing.T) {

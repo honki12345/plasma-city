@@ -12,7 +12,7 @@ import (
 // BackendCredentialResolved doc comment cites: the payload locates the endpoint
 // a credential was resolved for and never carries the credential.
 //
-// gc no longer owns an emitter for this event — a bound scope's credential is
+// pc no longer owns an emitter for this event — a bound scope's credential is
 // resolved inside the linked beads library — so there is no resolver to run a
 // canary through. The type is what crosses the wire, so the type is what this
 // pins: the field set is closed, and widening it is a deliberate edit that must

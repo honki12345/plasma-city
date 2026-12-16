@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc rig list --json result",
+  "title": "pc rig list --json result",
   "description": "One JSONL record listing the city and registered rigs.",
   "type": "object",
   "additionalProperties": false,

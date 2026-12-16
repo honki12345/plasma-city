@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
 )
 
 // Resolved holds the effective Dolt auth values for a scope.
@@ -58,7 +58,7 @@ func ResolveScopedFromEnv(scopeRoot, fallbackUser string, env map[string]string)
 }
 
 func resolveFromEnv(scopeRoot, fallbackUser string, env map[string]string, allowAmbientBeadsPassword bool) Resolved {
-	host := strings.TrimSpace(env["GC_DOLT_HOST"])
+	host := strings.TrimSpace(env["PC_DOLT_HOST"])
 	port, ok := projectedPort(env)
 	if host == "" && ok {
 		host = "127.0.0.1"
@@ -79,7 +79,7 @@ func resolveFromEnv(scopeRoot, fallbackUser string, env map[string]string, allow
 }
 
 func resolveUser(fallbackUser string) string {
-	if user := strings.TrimSpace(os.Getenv("GC_DOLT_USER")); user != "" {
+	if user := strings.TrimSpace(os.Getenv("PC_DOLT_USER")); user != "" {
 		return user
 	}
 	return strings.TrimSpace(fallbackUser)
@@ -90,7 +90,7 @@ func resolvePassword(scopeRoot, host string, port int, overridePath string) stri
 }
 
 func resolvePasswordWithEnv(envPass, scopeRoot, host string, port int, overridePath string, allowAmbientBeadsPassword bool) string {
-	if pass := strings.TrimSpace(os.Getenv("GC_DOLT_PASSWORD")); pass != "" {
+	if pass := strings.TrimSpace(os.Getenv("PC_DOLT_PASSWORD")); pass != "" {
 		return pass
 	}
 	if pass := ReadStoreLocalPassword(scopeRoot); pass != "" {
@@ -162,7 +162,7 @@ func readSimpleEnvValue(path, key string) string {
 }
 
 func projectedPort(env map[string]string) (int, bool) {
-	port := strings.TrimSpace(env["GC_DOLT_PORT"])
+	port := strings.TrimSpace(env["PC_DOLT_PORT"])
 	if port == "" {
 		return 0, false
 	}

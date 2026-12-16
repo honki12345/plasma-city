@@ -16,7 +16,7 @@
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
 | 1 | Review PASS present | PASS | Review bead `ga-wsn3qp` is closed and includes `VERDICT: pass` for commit `029a764a9`. |
-| 2 | Acceptance criteria met | PASS | `resolvePreStartScript(cmd, sourceDir, cityPath string)` is present; `{{.CityRoot}}` and `{{.ConfigDir}}` are both substituted; commands with neither still skip; `Run(ctx)` passes `ctx.CityPath`; new CityRoot tests and the 7-case resolver table exist; `cmd/gc/cmd_doctor.go` is unchanged. The PR body will reference design bead `ga-x0pq6s` as required by the source acceptance criteria. |
+| 2 | Acceptance criteria met | PASS | `resolvePreStartScript(cmd, sourceDir, cityPath string)` is present; `{{.CityRoot}}` and `{{.ConfigDir}}` are both substituted; commands with neither still skip; `Run(ctx)` passes `ctx.CityPath`; new CityRoot tests and the 7-case resolver table exist; `cmd/pc/cmd_doctor.go` is unchanged. The PR body will reference design bead `ga-x0pq6s` as required by the source acceptance criteria. |
 | 3 | Tests pass | PASS | Deployer re-ran focused doctor tests, `make test-fast-parallel`, `go vet ./...`, and `make lint`; all passed. |
 | 4 | No high-severity review findings open | PASS | Review notes report no security concerns and no blocking findings; no HIGH findings are present in the review bead. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` was clean before this markdown-only gate commit. |
@@ -43,4 +43,4 @@
 - `go vet ./...` - PASS
 - `make lint` - PASS (`0 issues.`)
 - `git diff --check origin/main...HEAD` - PASS
-- `gh pr list --repo gastownhall/gascity --head quad341:builder/ga-qsmaw2-pr1 --state all` - no existing PR found before deployer push
+- `gh pr list --repo honki12345/plasma-city --head quad341:builder/ga-qsmaw2-pr1 --state all` - no existing PR found before deployer push

@@ -1,7 +1,7 @@
 # Release Gate: updated_at round-trip
 
 Date: 2026-06-01
-Deployer: gascity/deployer
+Deployer: plasmacity/deployer
 Primary deploy bead: ga-t40ugi.3
 Reviewer deploy notice: ga-vhbycp
 Source review bead: ga-2g6fhh

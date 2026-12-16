@@ -1,4 +1,4 @@
-backend/openapi/gc-supervisor.openapi.json
+backend/openapi/pc-supervisor.openapi.json
 shared/src/generated/
 tmp/
 .claude/worktrees/

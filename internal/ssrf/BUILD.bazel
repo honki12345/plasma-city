@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "ssrf",
     srcs = ["ssrf.go"],
-    importpath = "github.com/gastownhall/gascity/internal/ssrf",
+    importpath = "github.com/honki12345/plasma-city/internal/ssrf",
     visibility = ["//:__subpackages__"],
 )
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 <gc-binary> <expected-commit> [expected-version]" >&2
+  echo "usage: $0 <pc-binary> <expected-commit> [expected-version]" >&2
 }
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then

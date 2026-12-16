@@ -10,7 +10,7 @@ go_library(
         "config/README.md",
         "config/claude.json",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/hooks",
+    importpath = "github.com/honki12345/plasma-city/internal/hooks",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/bootstrap/packs/core",

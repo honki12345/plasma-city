@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	gcruntime "github.com/gastownhall/gascity/internal/runtime"
+	gcruntime "github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // mockFetcher implements StateFetcher for testing.
@@ -921,7 +921,7 @@ func TestStateCache_ConcurrentInvalidateAndRead(_ *testing.T) {
 
 // TestStateCache_RefreshLogIsOptInViaEnvVar verifies that the successful
 // refresh log line is silent by default and only emitted when
-// GC_LOG_TMUX_CACHE=true. Regression test for #644.
+// PC_LOG_TMUX_CACHE=true. Regression test for #644.
 func TestStateCache_RefreshLogIsOptInViaEnvVar(t *testing.T) {
 	var buf bytes.Buffer
 	prevOut := log.Writer()
@@ -935,7 +935,7 @@ func TestStateCache_RefreshLogIsOptInViaEnvVar(t *testing.T) {
 
 	t.Run("silent by default", func(t *testing.T) {
 		buf.Reset()
-		t.Setenv("GC_LOG_TMUX_CACHE", "")
+		t.Setenv("PC_LOG_TMUX_CACHE", "")
 
 		f := &mockFetcher{sessions: map[string]bool{"a": true}}
 		cache := NewStateCache(f, 50*time.Millisecond)
@@ -948,7 +948,7 @@ func TestStateCache_RefreshLogIsOptInViaEnvVar(t *testing.T) {
 
 	t.Run("logs when opted in", func(t *testing.T) {
 		buf.Reset()
-		t.Setenv("GC_LOG_TMUX_CACHE", "true")
+		t.Setenv("PC_LOG_TMUX_CACHE", "true")
 
 		f := &mockFetcher{sessions: map[string]bool{"a": true}}
 		cache := NewStateCache(f, 50*time.Millisecond)
@@ -956,7 +956,7 @@ func TestStateCache_RefreshLogIsOptInViaEnvVar(t *testing.T) {
 
 		got := buf.String()
 		if !strings.Contains(got, "tmux state cache: refreshed") {
-			t.Errorf("expected refresh log with GC_LOG_TMUX_CACHE=true, got %q", got)
+			t.Errorf("expected refresh log with PC_LOG_TMUX_CACHE=true, got %q", got)
 		}
 		if strings.Contains(got, "refresh failed") {
 			t.Errorf("unexpected failure log in success path, got %q", got)
@@ -965,7 +965,7 @@ func TestStateCache_RefreshLogIsOptInViaEnvVar(t *testing.T) {
 
 	t.Run("failure log still emitted when opt-out", func(t *testing.T) {
 		buf.Reset()
-		t.Setenv("GC_LOG_TMUX_CACHE", "")
+		t.Setenv("PC_LOG_TMUX_CACHE", "")
 
 		f := &mockFetcher{err: errors.New("boom")}
 		cache := NewStateCache(f, 50*time.Millisecond)
@@ -973,7 +973,7 @@ func TestStateCache_RefreshLogIsOptInViaEnvVar(t *testing.T) {
 
 		got := buf.String()
 		if !strings.Contains(got, "tmux state cache: refresh failed") {
-			t.Errorf("expected refresh-failed log regardless of GC_LOG_TMUX_CACHE, got %q", got)
+			t.Errorf("expected refresh-failed log regardless of PC_LOG_TMUX_CACHE, got %q", got)
 		}
 	})
 }
@@ -985,13 +985,13 @@ func TestIsNoServerErrorRecognizesSentinel(t *testing.T) {
 }
 
 // TestProcessAliveWrappedPane pins the wrapped-pane liveness contract
-// (GC_AGENT_SLICE): a pane whose root command is systemd-run — not an agent
+// (PC_AGENT_SLICE): a pane whose root command is systemd-run — not an agent
 // name, a shell, or a known interpreter — still counts as alive when the
 // agent runs as its descendant, via processAlive's unconditional descendant
 // fallback.
 func TestProcessAliveWrappedPane(t *testing.T) {
 	snapshot := newProcessSnapshot([]processRuntimeState{
-		{PID: "100", PPID: "1", Command: "systemd-run", Args: "systemd-run --user --scope --slice=gascity-agents.slice --collect --quiet -- sh -c claude"},
+		{PID: "100", PPID: "1", Command: "systemd-run", Args: "systemd-run --user --scope --slice=plasmacity-agents.slice --collect --quiet -- sh -c claude"},
 		{PID: "101", PPID: "100", Command: "claude", Args: "claude"},
 	})
 	pane := paneRuntimeState{Command: "systemd-run", PID: "100"}

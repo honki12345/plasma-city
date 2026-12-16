@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 type goTestShardFixture struct {
@@ -60,7 +60,7 @@ case "${1:-}" in
   list)
     [ "${2:-}" = "-m" ] || exit 99
     printf 'go-list-module\n' >> %q
-    printf '%%s\n' 'github.com/gastownhall/gascity'
+    printf '%%s\n' 'github.com/honki12345/plasma-city'
     ;;
   test)
     printf '%%s\n' "$@" >> %q
@@ -71,18 +71,18 @@ case "${1:-}" in
       [ "$arg" != "-json" ] || is_json=1
     done
     if [ "$is_list" = 1 ]; then
-      printf '%%s\n' TestAlpha TestBeta TestGamma 'ok  github.com/gastownhall/gascity/example  0.001s'
+      printf '%%s\n' TestAlpha TestBeta TestGamma 'ok  github.com/honki12345/plasma-city/example  0.001s'
       exit 0
     fi
     printf '%%s\n' "$@" >> %q
     env | LC_ALL=C sort >> %q
     if [ "$is_json" = 1 ]; then
       printf '%%s\n' \
-        '{"Action":"run","Package":"github.com/gastownhall/gascity/example","Test":"TestAlpha"}' \
-        '{"Action":"fail","Package":"github.com/gastownhall/gascity/example","Test":"TestAlpha","Elapsed":0.25}' \
-        '{"Action":"run","Package":"github.com/gastownhall/gascity/example","Test":"TestGamma"}' \
-        '{"Action":"pass","Package":"github.com/gastownhall/gascity/example","Test":"TestGamma","Elapsed":0.125}' \
-        '{"Action":"fail","Package":"github.com/gastownhall/gascity/example","Elapsed":0.3}'
+        '{"Action":"run","Package":"github.com/honki12345/plasma-city/example","Test":"TestAlpha"}' \
+        '{"Action":"fail","Package":"github.com/honki12345/plasma-city/example","Test":"TestAlpha","Elapsed":0.25}' \
+        '{"Action":"run","Package":"github.com/honki12345/plasma-city/example","Test":"TestGamma"}' \
+        '{"Action":"pass","Package":"github.com/honki12345/plasma-city/example","Test":"TestGamma","Elapsed":0.125}' \
+        '{"Action":"fail","Package":"github.com/honki12345/plasma-city/example","Elapsed":0.3}'
     fi
     exit %d
     ;;
@@ -138,7 +138,7 @@ func (f goTestShardFixture) commandForShardWithBash(bashPath, shardIndex, shardT
 		"SHELL=/bin/sh",
 		"TMPDIR=" + f.tmpDir,
 		"GO_TEST_TIMEOUT=1m",
-		"GC_TEST_NO_SLICE=1",
+		"PC_TEST_NO_SLICE=1",
 		"SYS_USR_CGO_FALLBACK=0",
 	}, extraEnv...)
 	return cmd
@@ -236,12 +236,12 @@ func TestProviderOverridesAndSuiteContractsCrossMakeIsolation(t *testing.T) {
 		wantFlags    map[string]string
 		wantPackages []string
 	}{
-		{name: "acceptance sqlite", target: "test-acceptance", envName: "GC_ACCEPTANCE_BEADS_PROVIDER", provider: "sqlite", exitCode: 23, wantFlags: acceptanceFlags, wantPackages: []string{"./test/acceptance/..."}},
-		{name: "acceptance file", target: "test-acceptance", envName: "GC_ACCEPTANCE_BEADS_PROVIDER", provider: "file", exitCode: 37, wantFlags: acceptanceFlags, wantPackages: []string{"./test/acceptance/..."}},
-		{name: "acceptance default", target: "test-acceptance", envName: "GC_ACCEPTANCE_BEADS_PROVIDER", exitCode: 23, wantFlags: acceptanceFlags, wantPackages: []string{"./test/acceptance/..."}},
-		{name: "integration sqlite", target: "test-integration-bdstore", envName: "GC_BEADS", provider: "sqlite", exitCode: 37, wantFlags: bdstoreFlags, wantPackages: []string{"./test/integration"}},
-		{name: "integration file", target: "test-integration-bdstore", envName: "GC_BEADS", provider: "file", exitCode: 23, wantFlags: bdstoreFlags, wantPackages: []string{"./test/integration"}},
-		{name: "integration default", target: "test-integration-bdstore", envName: "GC_BEADS", exitCode: 37, wantFlags: bdstoreFlags, wantPackages: []string{"./test/integration"}},
+		{name: "acceptance sqlite", target: "test-acceptance", envName: "PC_ACCEPTANCE_BEADS_PROVIDER", provider: "sqlite", exitCode: 23, wantFlags: acceptanceFlags, wantPackages: []string{"./test/acceptance/..."}},
+		{name: "acceptance file", target: "test-acceptance", envName: "PC_ACCEPTANCE_BEADS_PROVIDER", provider: "file", exitCode: 37, wantFlags: acceptanceFlags, wantPackages: []string{"./test/acceptance/..."}},
+		{name: "acceptance default", target: "test-acceptance", envName: "PC_ACCEPTANCE_BEADS_PROVIDER", exitCode: 23, wantFlags: acceptanceFlags, wantPackages: []string{"./test/acceptance/..."}},
+		{name: "integration sqlite", target: "test-integration-bdstore", envName: "PC_BEADS", provider: "sqlite", exitCode: 37, wantFlags: bdstoreFlags, wantPackages: []string{"./test/integration"}},
+		{name: "integration file", target: "test-integration-bdstore", envName: "PC_BEADS", provider: "file", exitCode: 23, wantFlags: bdstoreFlags, wantPackages: []string{"./test/integration"}},
+		{name: "integration default", target: "test-integration-bdstore", envName: "PC_BEADS", exitCode: 37, wantFlags: bdstoreFlags, wantPackages: []string{"./test/integration"}},
 	}
 
 	for _, tt := range tests {
@@ -257,14 +257,14 @@ func TestProviderOverridesAndSuiteContractsCrossMakeIsolation(t *testing.T) {
 				"SHELL=/bin/sh",
 				"LANG=C.UTF-8",
 				"TMPDIR=" + fixture.tmpDir,
-				"GC_TEST_NO_SLICE=1",
+				"PC_TEST_NO_SLICE=1",
 				"SYS_USR_CGO_FALLBACK=0",
 				"GOFLAGS=-run=^$",
 				"GOENV=/host/goenv",
 				"GOWORK=/host/go.work",
-				"GC_CITY=host-city",
-				"GC_HOME=/host/gc",
-				"GC_DOLT_PORT=13306",
+				"PC_CITY=host-city",
+				"PC_HOME=/host/pc",
+				"PC_DOLT_PORT=13306",
 				"BEADS_DOLT_SERVER_PORT=13307",
 			}
 			if tt.provider != "" {
@@ -279,7 +279,7 @@ func TestProviderOverridesAndSuiteContractsCrossMakeIsolation(t *testing.T) {
 			if got := captured[tt.envName]; got != tt.provider {
 				t.Fatalf("make %s passed %s=%q to go, want %q", tt.target, tt.envName, got, tt.provider)
 			}
-			for _, name := range []string{"GC_CITY", "GC_HOME", "GC_DOLT_PORT", "BEADS_DOLT_SERVER_PORT"} {
+			for _, name := range []string{"PC_CITY", "PC_HOME", "PC_DOLT_PORT", "BEADS_DOLT_SERVER_PORT"} {
 				if value, ok := captured[name]; ok {
 					t.Errorf("make %s leaked host %s=%q to go", tt.target, name, value)
 				}
@@ -293,8 +293,8 @@ func TestProviderOverridesAndSuiteContractsCrossMakeIsolation(t *testing.T) {
 			if tt.target == "test-integration-bdstore" {
 				wantFastUnit = "0"
 			}
-			if got := captured["GC_FAST_UNIT"]; got != wantFastUnit {
-				t.Errorf("make %s passed GC_FAST_UNIT=%q, want %q", tt.target, got, wantFastUnit)
+			if got := captured["PC_FAST_UNIT"]; got != wantFastUnit {
+				t.Errorf("make %s passed PC_FAST_UNIT=%q, want %q", tt.target, got, wantFastUnit)
 			}
 
 			productArgs := readFixtureFile(t, fixture.productArgsFile)
@@ -376,8 +376,8 @@ func TestGoTestShardWithoutTimingPreservesDirectProductContract(t *testing.T) {
 		"GOMODCACHE": filepath.Join(fixture.tmpDir, "gomodcache"), "GOTMPDIR": filepath.Join(fixture.tmpDir, "gotmp"),
 		"GOROOT": filepath.Join(fixture.tmpDir, "goroot"), "GOENV": "", "GOFLAGS": "", "GO111MODULE": "",
 		"GOEXPERIMENT": "", "GOPROXY": "", "GOPRIVATE": "", "GONOPROXY": "", "GONOSUMDB": "",
-		"GOSUMDB": "", "GOINSECURE": "", "GOVCS": "", "GOWORK": "", "GC_FAST_UNIT": "0",
-		"CGO_CPPFLAGS": "", "CGO_LDFLAGS": "", "GC_TEST_SHARD_INDEX": "1", "GC_TEST_SHARD_TOTAL": "2",
+		"GOSUMDB": "", "GOINSECURE": "", "GOVCS": "", "GOWORK": "", "PC_FAST_UNIT": "0",
+		"CGO_CPPFLAGS": "", "CGO_LDFLAGS": "", "PC_TEST_SHARD_INDEX": "1", "PC_TEST_SHARD_TOTAL": "2",
 	}
 	got := fixtureEnvironment(t, readFixtureFile(t, fixture.productEnvFile))
 	fixture.assertSeededGitConfig(t, got)
@@ -618,7 +618,7 @@ func TestGoTestShardTimingUsesObservableMetadataWithoutChangingProductStatus(t *
 		t.Fatalf("observable product argv:\n%s\nwant:\n%s", got, wantArgs)
 	}
 	productEnv := readFixtureFile(t, fixture.productEnvFile)
-	if !strings.Contains(productEnv, "GC_TEST_NO_SLICE=1\n") {
+	if !strings.Contains(productEnv, "PC_TEST_NO_SLICE=1\n") {
 		t.Fatalf("observable wrapper lost explicit slice opt-out:\n%s", productEnv)
 	}
 	for _, forbidden := range []string{
@@ -651,11 +651,11 @@ func TestGoTestShardTimingUsesObservableMetadataWithoutChangingProductStatus(t *
 	}
 	wantUnits := []observableTimingUnit{
 		{
-			UnitID: "example:TestAlpha", Kind: "test", Package: "github.com/gastownhall/gascity/example",
+			UnitID: "example:TestAlpha", Kind: "test", Package: "github.com/honki12345/plasma-city/example",
 			Test: "TestAlpha", Outcome: "fail", DurationSeconds: 0.25,
 		},
 		{
-			UnitID: "example:TestGamma", Kind: "test", Package: "github.com/gastownhall/gascity/example",
+			UnitID: "example:TestGamma", Kind: "test", Package: "github.com/honki12345/plasma-city/example",
 			Test: "TestGamma", Outcome: "pass", DurationSeconds: 0.125,
 		},
 	}
@@ -760,7 +760,7 @@ func TestGoTestShardPreservesAcceptanceAuthEnv(t *testing.T) {
 		// Isolated HOME redirects GOMODCACHE into t.TempDir(); a toolchain
 		// download there defeats TempDir cleanup (read-only module files).
 		// Keep it in a shared cache instead.
-		"GOMODCACHE=" + filepath.Join(os.TempDir(), "gc-shard-test-gomodcache"),
+		"GOMODCACHE=" + filepath.Join(os.TempDir(), "pc-shard-test-gomodcache"),
 	}
 
 	out, err := cmd.CombinedOutput()
@@ -790,7 +790,7 @@ func TestGoTestShardRunsWithoutPreservedProviderEnv(t *testing.T) {
 		"GO_TEST_TIMEOUT=1m",
 		// Keep toolchain downloads out of the isolated HOME; its read-only
 		// module files would defeat t.TempDir cleanup.
-		"GOMODCACHE=" + filepath.Join(os.TempDir(), "gc-shard-test-gomodcache"),
+		"GOMODCACHE=" + filepath.Join(os.TempDir(), "pc-shard-test-gomodcache"),
 	}
 
 	out, err := cmd.CombinedOutput()

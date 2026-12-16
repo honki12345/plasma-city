@@ -6,7 +6,7 @@
 // verify agent lifecycle behavior: environment propagation, drain-ack,
 // worktree pre_start, and order execution.
 //
-// Requires: gc binary, bd binary, subprocess provider.
+// Requires: pc binary, bd binary, subprocess provider.
 // Does NOT require: tmux, dolt, inference API keys.
 // Expected duration: ~2-5 minutes.
 package tierb_test
@@ -21,13 +21,13 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 var testEnvB *helpers.Env
 
 func TestMain(m *testing.M) {
-	tmpDir, err := os.MkdirTemp("", "gc-acceptance-b-*")
+	tmpDir, err := os.MkdirTemp("", "pc-acceptance-b-*")
 	if err != nil {
 		panic("acceptance-b: creating temp dir: " + err.Error())
 	}
@@ -35,9 +35,9 @@ func TestMain(m *testing.M) {
 
 	gcBinary := helpers.BuildGC(tmpDir)
 
-	gcHome := filepath.Join(tmpDir, "gc-home")
+	gcHome := filepath.Join(tmpDir, "pc-home")
 	if err := os.MkdirAll(gcHome, 0o755); err != nil {
-		panic("acceptance-b: creating GC_HOME: " + err.Error())
+		panic("acceptance-b: creating PC_HOME: " + err.Error())
 	}
 	runtimeDir := filepath.Join(tmpDir, "runtime")
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
@@ -58,7 +58,7 @@ func TestMain(m *testing.M) {
 
 // TestLifecycle_AgentGetsCorrectEnv starts a city with a single agent
 // that dumps its environment to a report file. Verifies all required
-// GC_* env vars are present and correct.
+// PC_* env vars are present and correct.
 func TestLifecycle_AgentGetsCorrectEnv(t *testing.T) {
 	c := helpers.NewCity(t, testEnvB)
 	c.Init("claude")
@@ -74,9 +74,9 @@ func TestLifecycle_AgentGetsCorrectEnv(t *testing.T) {
 
 	// Core env vars must be present.
 	required := []string{
-		"GC_CITY", "GC_CITY_PATH",
-		"GC_CITY_RUNTIME_DIR", "GC_AGENT", "GC_SESSION_NAME",
-		"GC_TEMPLATE",
+		"PC_CITY", "PC_CITY_PATH",
+		"PC_CITY_RUNTIME_DIR", "PC_AGENT", "PC_SESSION_NAME",
+		"PC_TEMPLATE",
 	}
 	for _, key := range required {
 		if env[key] == "" {
@@ -84,9 +84,9 @@ func TestLifecycle_AgentGetsCorrectEnv(t *testing.T) {
 		}
 	}
 
-	// GC_CITY_PATH must equal the city directory.
-	if env["GC_CITY_PATH"] != c.Dir {
-		t.Errorf("GC_CITY_PATH = %q, want %q", env["GC_CITY_PATH"], c.Dir)
+	// PC_CITY_PATH must equal the city directory.
+	if env["PC_CITY_PATH"] != c.Dir {
+		t.Errorf("PC_CITY_PATH = %q, want %q", env["PC_CITY_PATH"], c.Dir)
 	}
 
 	// GT_ROOT must equal the city directory (not a rig root).
@@ -94,9 +94,9 @@ func TestLifecycle_AgentGetsCorrectEnv(t *testing.T) {
 		t.Errorf("GT_ROOT = %q, want %q", env["GT_ROOT"], c.Dir)
 	}
 
-	// GC_AGENT must match the configured agent name.
-	if env["GC_AGENT"] != "envtest" {
-		t.Errorf("GC_AGENT = %q, want %q", env["GC_AGENT"], "envtest")
+	// PC_AGENT must match the configured agent name.
+	if env["PC_AGENT"] != "envtest" {
+		t.Errorf("PC_AGENT = %q, want %q", env["PC_AGENT"], "envtest")
 	}
 }
 
@@ -138,14 +138,14 @@ func TestLifecycle_RigAgentGetsBeadsDir(t *testing.T) {
 		t.Errorf("BEADS_DIR = %q, want %q — Bug 3 regression", env["BEADS_DIR"], wantBeads)
 	}
 
-	// GC_RIG must be set.
-	if env["GC_RIG"] != "myrig" {
-		t.Errorf("GC_RIG = %q, want %q", env["GC_RIG"], "myrig")
+	// PC_RIG must be set.
+	if env["PC_RIG"] != "myrig" {
+		t.Errorf("PC_RIG = %q, want %q", env["PC_RIG"], "myrig")
 	}
 
-	// GC_RIG_ROOT must be the rig directory.
-	if env["GC_RIG_ROOT"] != rigDir {
-		t.Errorf("GC_RIG_ROOT = %q, want %q", env["GC_RIG_ROOT"], rigDir)
+	// PC_RIG_ROOT must be the rig directory.
+	if env["PC_RIG_ROOT"] != rigDir {
+		t.Errorf("PC_RIG_ROOT = %q, want %q", env["PC_RIG_ROOT"], rigDir)
 	}
 
 	// GT_ROOT must be the CITY root, not the rig root (Bug 2 regression).
@@ -154,14 +154,14 @@ func TestLifecycle_RigAgentGetsBeadsDir(t *testing.T) {
 			env["GT_ROOT"], c.Dir)
 	}
 
-	// GC_CITY_PATH must be the city root.
-	if env["GC_CITY_PATH"] != c.Dir {
-		t.Errorf("GC_CITY_PATH = %q, want %q", env["GC_CITY_PATH"], c.Dir)
+	// PC_CITY_PATH must be the city root.
+	if env["PC_CITY_PATH"] != c.Dir {
+		t.Errorf("PC_CITY_PATH = %q, want %q", env["PC_CITY_PATH"], c.Dir)
 	}
 }
 
 // TestLifecycle_DrainAckStopsSession verifies that an agent calling
-// gc runtime drain-ack causes the reconciler to stop the session
+// pc runtime drain-ack causes the reconciler to stop the session
 // without immediately re-waking it.
 func TestLifecycle_DrainAckStopsSession(t *testing.T) {
 	c := helpers.NewCity(t, testEnvB)
@@ -179,7 +179,7 @@ func TestLifecycle_DrainAckStopsSession(t *testing.T) {
 	c.WaitForReport("draintest", helpers.ReportTimeout())
 
 	// The agent called drain-ack and exited. Verify the session is
-	// eventually stopped by checking gc status.
+	// eventually stopped by checking pc status.
 	deadline := helpers.ReportTimeout()
 	stopped := c.WaitForCondition(func() bool {
 		out, err := c.GC("status", "--city", c.Dir)
@@ -205,7 +205,7 @@ func TestLifecycle_DrainAckStopsSession(t *testing.T) {
 }
 
 // TestLifecycle_DrainAckResponsiveRespawn verifies that after a sole pool
-// worker calls gc runtime drain-ack, the controller socket is poked
+// worker calls pc runtime drain-ack, the controller socket is poked
 // immediately (issue #2364) so a replacement worker is reconciled within a
 // tick or two instead of after the ~4-tick (~120s) discovery cascade.
 //
@@ -297,16 +297,16 @@ func runResponsiveRespawn(t *testing.T, patrolInterval string, maxRespawnLatency
 }
 
 // writeRespawnMarkerScript writes the pool-worker stand-in: it appends a
-// timestamped marker line, calls the no-arg gc runtime drain-ack (which pokes
-// the controller via GC_CITY_PATH from the agent env), then exits. Returns the
+// timestamped marker line, calls the no-arg pc runtime drain-ack (which pokes
+// the controller via PC_CITY_PATH from the agent env), then exits. Returns the
 // start_command and the markers file path.
 func writeRespawnMarkerScript(t *testing.T, c *helpers.City) (scriptCmd, markersPath string) {
 	t.Helper()
-	scriptsDir := filepath.Join(c.Dir, ".gc", "scripts")
+	scriptsDir := filepath.Join(c.Dir, ".pc", "scripts")
 	if err := os.MkdirAll(scriptsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	markersPath = filepath.Join(c.Dir, ".gc", "respawn-markers.txt")
+	markersPath = filepath.Join(c.Dir, ".pc", "respawn-markers.txt")
 	script := fmt.Sprintf(`#!/bin/sh
 # Pool-worker stand-in for the responsive-respawn acceptance test. Each spawned
 # worker appends one timestamped marker line, drain-acks (poking the controller
@@ -314,7 +314,7 @@ func writeRespawnMarkerScript(t *testing.T, c *helpers.City) (scriptCmd, markers
 # tick), then exits. No set -e: a failing drain-ack must not skip the marker.
 MARKERS=%q
 printf 'RUN %%s\n' "$(date +%%s)" >> "$MARKERS"
-gc runtime drain-ack 2>/dev/null || true
+pc runtime drain-ack 2>/dev/null || true
 sleep 1
 exit 0
 `, markersPath)
@@ -353,7 +353,7 @@ patrol_interval = %q
 // writePrequeuedRoutedBeads seeds the file beads store with n open, unassigned
 // task beads routed to the given pool template. The reconciler's default
 // scale_check counts these as pool demand (it reads the in-process store's
-// Ready() set and matches metadata gc.routed_to), so a min=0/max=1 pool scales
+// Ready() set and matches metadata pc.routed_to), so a min=0/max=1 pool scales
 // up to service them. A surplus of beads keeps demand positive across several
 // drain → respawn cycles regardless of whether the reconciler assigns a bead
 // per spawn.
@@ -381,14 +381,14 @@ func writePrequeuedRoutedBeads(t *testing.T, c *helpers.City, template string, n
 			Type:      "task",
 			Priority:  2,
 			CreatedAt: now,
-			Metadata:  map[string]string{"gc.routed_to": template},
+			Metadata:  map[string]string{"pc.routed_to": template},
 		})
 	}
 	data, err := json.MarshalIndent(store, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(c.Dir, ".gc", "beads.json"), data, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(c.Dir, ".pc", "beads.json"), data, 0o644); err != nil {
 		t.Fatalf("writing pre-queued beads.json: %v", err)
 	}
 }
@@ -419,27 +419,27 @@ func readRespawnMarkers(t *testing.T, path string) []float64 {
 	return ts
 }
 
-// TestLifecycle_PackCacheSelfHealsOnStart verifies that gc start re-hydrates
+// TestLifecycle_PackCacheSelfHealsOnStart verifies that pc start re-hydrates
 // the user-global bundled pack cache even if it was deleted after init.
 // End-to-end regression test for Bug 4 (2026-03-18), updated for the
 // imports-based composition model: builtin packs at their canonical pins
-// resolve from the GC_HOME cache that the binary self-heals from its
+// resolve from the PC_HOME cache that the binary self-heals from its
 // embedded content.
 func TestLifecycle_PackCacheSelfHealsOnStart(t *testing.T) {
 	c := helpers.NewCity(t, testEnvB)
 	c.InitFrom(filepath.Join(helpers.ExamplesDir(), "gastown"))
 
-	// gc init --from now completes startup registration. Stopping a
+	// pc init --from now completes startup registration. Stopping a
 	// supervisor-managed city also unregisters it, leaving the fixture ready
-	// for the explicit gc start path below.
+	// for the explicit pc start path below.
 	if out, err := c.GC("stop", c.Dir); err != nil {
-		t.Fatalf("gc stop after init-from failed: %v\n%s", err, out)
+		t.Fatalf("pc stop after init-from failed: %v\n%s", err, out)
 	}
 	if out, err := c.GC("supervisor", "stop", "--wait"); err != nil {
-		t.Fatalf("gc supervisor stop after init-from failed: %v\n%s", err, out)
+		t.Fatalf("pc supervisor stop after init-from failed: %v\n%s", err, out)
 	}
 
-	cacheRoot := filepath.Join(testEnvB.Get("GC_HOME"), "cache", "repos")
+	cacheRoot := filepath.Join(testEnvB.Get("PC_HOME"), "cache", "repos")
 	if _, err := os.Stat(cacheRoot); err != nil {
 		t.Fatalf("bundled pack cache missing after init: %v", err)
 	}
@@ -460,11 +460,11 @@ func TestLifecycle_PackCacheSelfHealsOnStart(t *testing.T) {
 		t.Fatalf("bundled pack cache still present after eviction: %v", err)
 	}
 
-	// gc start registers with the supervisor; builtin readiness re-hydrates
+	// pc start registers with the supervisor; builtin readiness re-hydrates
 	// the bundled cache before config load.
 	out, err := c.GC("start", c.Dir)
 	if err != nil {
-		t.Logf("gc start returned error (may be expected): %v\n%s", err, out)
+		t.Logf("pc start returned error (may be expected): %v\n%s", err, out)
 	}
 
 	found := c.WaitForCondition(func() bool {
@@ -478,6 +478,6 @@ func TestLifecycle_PackCacheSelfHealsOnStart(t *testing.T) {
 	// The composed config must resolve every pinned import from the
 	// re-hydrated cache.
 	if out, err := c.GC("config", "show", "--validate"); err != nil {
-		t.Fatalf("gc config show --validate after self-heal failed: %v\n%s", err, out)
+		t.Fatalf("pc config show --validate after self-heal failed: %v\n%s", err, out)
 	}
 }

@@ -8,16 +8,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestSyncLockFromLockWalksTransitiveImports(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	lock := &Lockfile{
@@ -59,7 +59,7 @@ schema = 1
 // TestSyncLockWalksLocalPathSourceTransitiveImports is the regression for
 // #4523: a local path-source pack's own remote imports were never walked
 // into the reachable closure (walkImport returned immediately for any
-// non-remote source), so `gc import install` silently wrote no lock entry
+// non-remote source), so `pc import install` silently wrote no lock entry
 // for them, and loading the config later failed with "not installed" —
 // even though install had just reported success. The same pack imported
 // from a remote source recurses fine; only the local-path branch skipped
@@ -68,7 +68,7 @@ func TestSyncLockWalksLocalPathSourceTransitiveImports(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 	localPack := writeLocalPack(t, `
 [pack]
@@ -109,7 +109,7 @@ schema = 1
 }
 
 // TestSyncLockWalksRelativeLocalPathSourceTransitiveImports is the regression
-// for the relative-source half of #4523: `gc import add` stores a non-git
+// for the relative-source half of #4523: `pc import add` stores a non-git
 // local pack as a path relative to the city (e.g. "packs/local"), and
 // discovery must resolve that against the city root — not the process working
 // directory. Before this fix, walkImport read the source cwd-relative, so a
@@ -119,7 +119,7 @@ func TestSyncLockWalksRelativeLocalPathSourceTransitiveImports(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	// Run from a working directory different from the city so a cwd-relative
 	// read of the source would fail to find the pack.
 	t.Chdir(t.TempDir())
@@ -182,7 +182,7 @@ func TestSyncLockToleratesMissingLocalPathSourcePack(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	got, err := SyncLock(city, map[string]config.Import{
 		"local": {Source: filepath.Join(city, "does-not-exist")},
@@ -205,7 +205,7 @@ func TestSyncLockWithPolicyBlocksTransitiveInternalImport(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	const internalSource = "http://169.254.169.254/b.git"
@@ -281,7 +281,7 @@ func TestSyncLockHonorsTransitiveFalse(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	lock := &Lockfile{
@@ -324,7 +324,7 @@ func TestSyncLockExpandsRepeatedSourceWhenAnyImportIsTransitive(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	lock := &Lockfile{
@@ -368,7 +368,7 @@ func TestSyncLockResolveIfNeededResolvesAndCaches(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	prev := runGit
 	runGit = func(dir string, args ...string) (string, error) {
@@ -421,7 +421,7 @@ func TestInstallLockedEnsuresEveryLockedRepo(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	if err := WriteLockfile(fsys.OSFS{}, city, &Lockfile{
 		Schema: LockfileSchema,
@@ -471,7 +471,7 @@ func TestInstallLockedEnsuresEveryLockedRepo(t *testing.T) {
 func TestReadCachedPackImportsUsesSubpath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	source := "file:///tmp/repo.git//packs/base"
@@ -510,7 +510,7 @@ source = "https://example.com/inner.git"
 func TestReadCachedPackImportsRejectsMissingGitHead(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	source := "file:///tmp/repo.git//packs/base"
 	commit := "abc123"
@@ -541,7 +541,7 @@ func TestSyncLockConflictingPinnedVersionsError(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	_, err := SyncLock(city, map[string]config.Import{
 		"a": {Source: "https://example.com/a.git", Version: "sha:aaaa"},
@@ -559,7 +559,7 @@ func TestSyncLockMergesCompatibleDirectConstraints(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	prev := runGit
 	runGit = func(dir string, args ...string) (string, error) {
@@ -610,7 +610,7 @@ func TestSyncLockSelectiveUpgradeMergesSameSourceConstraints(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	prev := runGit
 	runGit = func(dir string, args ...string) (string, error) {
@@ -663,7 +663,7 @@ func TestSyncLockMergesDirectAndTransitiveConstraintsBeforeResolution(t *testing
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	if err := WriteLockfile(fsys.OSFS{}, city, &Lockfile{
@@ -707,7 +707,7 @@ func TestSyncLockInstallUpgradeReconcilesCompatibleConstraintsAcrossScopes(t *te
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	if err := WriteLockfile(fsys.OSFS{}, city, &Lockfile{
 		Schema: LockfileSchema,
@@ -782,7 +782,7 @@ func TestSyncLockConvergesForDeepTransitiveChains(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	stubCachedPackGit(t)
 
 	lock := &Lockfile{
@@ -823,7 +823,7 @@ func TestSyncLockAllowsMultipleSubpathsFromSameRepoWithSharedClone(t *testing.T)
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cloneCount := 0
 	prev := runGit
@@ -893,7 +893,7 @@ func TestEnsureBundledPacksCurrentRepairsStaleSyntheticCache(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	source, ok := builtinpacks.Source("core")
 	if !ok {
@@ -922,7 +922,7 @@ func TestEnsureBundledPacksCurrentRepairsStaleSyntheticCache(t *testing.T) {
 	// the CONTENT-HASH skew branch, and a stale schema would trip the earlier
 	// schema check instead, leaving the skew case unexercised.
 	staleData := `schema = 2
-repository = "https://github.com/gastownhall/gascity.git"
+repository = "https://github.com/honki12345/plasma-city.git"
 commit = "` + commit + `"
 content_hash = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
 `
@@ -999,9 +999,9 @@ func TestEnsureBundledPacksCurrentSkipsNonBundledPacks(t *testing.T) {
 }
 
 // TestEnsureBundledPacksCurrentSkipsNonCanonicalBundledPin mirrors
-// lockedBundledCanonicalImports in cmd/gc/legacy_pack_preflight.go: a bundled
+// lockedBundledCanonicalImports in cmd/pc/legacy_pack_preflight.go: a bundled
 // source pinned at a non-canonical commit is an ordinary remote import that
-// gc import install owns fetching, so the reload-time repair loop must leave
+// pc import install owns fetching, so the reload-time repair loop must leave
 // it alone. Today it does not, so a roles pack pinned off-canonical makes
 // every controller config reload call EnsureRepoInCache for it, which can
 // clone under the machine-wide cache write lock. Git is stubbed to fail here
@@ -1011,7 +1011,7 @@ func TestEnsureBundledPacksCurrentSkipsNonCanonicalBundledPin(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	source := config.PublicGascityRolesPackSource
 	const nonCanonicalCommit = "0123456789abcdef0123456789abcdef01234567"

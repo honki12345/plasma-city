@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // healthScript is the on-disk path to the health command script. The
@@ -40,13 +40,13 @@ func repoRoot(t *testing.T) string {
 }
 
 // filteredEnv returns os.Environ() with the supplied keys removed and
-// every GC_* / DOLT_* entry stripped unconditionally. The blanket
+// every PC_* / DOLT_* entry stripped unconditionally. The blanket
 // scrub keeps shell-script tests hermetic when invoked from an agent
 // worktree, where the host shell carries managed-runtime
-// state (GC_DOLT_STATE_FILE, GC_CITY_RUNTIME_DIR, GC_DOLT_PORT, etc.)
+// state (PC_DOLT_STATE_FILE, PC_CITY_RUNTIME_DIR, PC_DOLT_PORT, etc.)
 // that would otherwise override the test fixture's temp paths and
 // route runtime.sh at the production state file. The explicit keys
-// argument remains for non-GC_/DOLT_ scrubbing such as PATH.
+// argument remains for non-PC_/DOLT_ scrubbing such as PATH.
 func filteredEnv(keys ...string) []string {
 	blocked := make(map[string]struct{}, len(keys))
 	for _, key := range keys {
@@ -59,7 +59,7 @@ func filteredEnv(keys ...string) []string {
 			if _, skip := blocked[key]; skip {
 				continue
 			}
-			if strings.HasPrefix(key, "GC_") || strings.HasPrefix(key, "DOLT_") {
+			if strings.HasPrefix(key, "PC_") || strings.HasPrefix(key, "DOLT_") {
 				continue
 			}
 		}
@@ -70,14 +70,14 @@ func filteredEnv(keys ...string) []string {
 
 // TestFilteredEnvStripsGCAndDOLTPrefixes is the unit-level regression
 // guard for the env scrub. The TestRuntimeScriptPortPrecedence* tests
-// only fail when the host shell happens to carry leaking GC_* values,
+// only fail when the host shell happens to carry leaking PC_* values,
 // so a revert of the prefix scrub goes undetected on clean machines.
 // This test injects the leak explicitly and asserts it never reaches
 // the returned slice.
 func TestFilteredEnvStripsGCAndDOLTPrefixes(t *testing.T) {
-	t.Setenv("GC_DOLT_STATE_FILE", "/host/leak/dolt-state.json")
-	t.Setenv("GC_DOLT_PORT", "38676")
-	t.Setenv("GC_CITY_RUNTIME_DIR", "/host/leak/runtime")
+	t.Setenv("PC_DOLT_STATE_FILE", "/host/leak/dolt-state.json")
+	t.Setenv("PC_DOLT_PORT", "38676")
+	t.Setenv("PC_CITY_RUNTIME_DIR", "/host/leak/runtime")
 	t.Setenv("DOLT_CLI_PASSWORD", "host-leak")
 	t.Setenv("FILTERED_ENV_TEST_KEEP", "kept")
 
@@ -85,8 +85,8 @@ func TestFilteredEnvStripsGCAndDOLTPrefixes(t *testing.T) {
 
 	for _, entry := range got {
 		key, _, _ := strings.Cut(entry, "=")
-		if strings.HasPrefix(key, "GC_") || strings.HasPrefix(key, "DOLT_") {
-			t.Errorf("filteredEnv leaked %q; GC_*/DOLT_* must be stripped", entry)
+		if strings.HasPrefix(key, "PC_") || strings.HasPrefix(key, "DOLT_") {
+			t.Errorf("filteredEnv leaked %q; PC_*/DOLT_* must be stripped", entry)
 		}
 	}
 
@@ -98,7 +98,7 @@ func TestFilteredEnvStripsGCAndDOLTPrefixes(t *testing.T) {
 		}
 	}
 	if !sawKept {
-		t.Errorf("filteredEnv dropped non-GC_/DOLT_ entry FILTERED_ENV_TEST_KEEP")
+		t.Errorf("filteredEnv dropped non-PC_/DOLT_ entry FILTERED_ENV_TEST_KEEP")
 	}
 }
 
@@ -172,27 +172,27 @@ func TestHealthScriptIsBounded(t *testing.T) {
 	root := repoRoot(t)
 	script := filepath.Join(root, healthScript)
 
-	// Stub gc on PATH: metadata_files would otherwise call the real gc
+	// Stub pc on PATH: metadata_files would otherwise call the real pc
 	// with the 30s rig-list bound from runtime.sh, leaving this budget
-	// hostage to host `gc rig list` latency — worst exactly on the busy
+	// hostage to host `pc rig list` latency — worst exactly on the busy
 	// hosts this hang guard is for. The bounded dolt probe is what this
 	// test measures; rig discovery is incidental.
 	binDir := t.TempDir()
-	writeExecutable(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 1\n")
+	writeExecutable(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 1\n")
 
 	cmd := exec.Command("sh", script)
 	cmd.Env = append(os.Environ(),
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+strconv.Itoa(port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+strconv.Itoa(port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 		// Skip zombie enumeration: we're testing bounded-probe
 		// behavior, and per-PID `ps` calls on machines with many
 		// ambient dolt processes dominate the runtime budget.
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 	)
 
 	done := make(chan error, 1)
@@ -208,7 +208,7 @@ func TestHealthScriptIsBounded(t *testing.T) {
 	var buf strings.Builder
 	go func() { _, _ = io.Copy(&buf, stdout) }()
 
-	// With gc stubbed out, the largest per-call bound left is the 5s
+	// With pc stubbed out, the largest per-call bound left is the 5s
 	// dolt probe. Allow generous slack for CI jitter, but fail hard
 	// well before "indefinite hang".
 	const budget = 45 * time.Second
@@ -274,7 +274,7 @@ func TestHealthScriptDoesNotInvokeDoltLog(t *testing.T) {
 }
 
 // TestHealthOrphansFromCleanupAuthority pins #3200: the orphan list is
-// sourced from `gc dolt-cleanup --json` (.dropped.names), the rig-protected
+// sourced from `pc dolt-cleanup --json` (.dropped.names), the rig-protected
 // dry-run authority — never from health's own metadata scan, which flagged
 // every live rig DB as an orphan when rig metadata was sparse/unreachable. A
 // live rig DB present on disk but absent from dropped.names must NOT appear in
@@ -315,32 +315,32 @@ func TestHealthOrphansFromCleanupAuthority(t *testing.T) {
 		}
 	}
 
-	// Stub `gc` on PATH. `gc dolt-cleanup --json` returns the rig-protected
+	// Stub `pc` on PATH. `pc dolt-cleanup --json` returns the rig-protected
 	// dry-run authority: stale_orphan is the only drop candidate; the live rig
-	// DBs are protected. Any other gc call (e.g. `gc rig list`) is a no-op.
+	// DBs are protected. Any other pc call (e.g. `pc rig list`) is a no-op.
 	binDir := t.TempDir()
 	stub := "#!/bin/sh\n" +
 		"if [ \"$1\" = \"dolt-cleanup\" ]; then\n" +
 		"  printf '%s' '{\"ok\":true,\"rigs_protected\":[{\"rig\":\"gchq\",\"db\":\"hq\"},{\"rig\":\"gco\",\"db\":\"gco\"},{\"rig\":\"tga\",\"db\":\"tga\"}],\"dropped\":{\"count\":1,\"names\":[\"stale_orphan\"]}}'\n" +
 		"fi\n" +
 		"exit 0\n"
-	if err := os.WriteFile(filepath.Join(binDir, "gc"), []byte(stub), 0o755); err != nil {
-		t.Fatalf("write gc stub: %v", err)
+	if err := os.WriteFile(filepath.Join(binDir, "pc"), []byte(stub), 0o755); err != nil {
+		t.Fatalf("write pc stub: %v", err)
 	}
 
 	root := repoRoot(t)
 	script := filepath.Join(root, healthScript)
 	cmd := exec.Command("sh", script, "--json")
-	cmd.Env = append(filteredEnv("GC_DOLT_PORT", "PATH", "GC_DOLT_DATA_DIR"),
+	cmd.Env = append(filteredEnv("PC_DOLT_PORT", "PATH", "PC_DOLT_DATA_DIR"),
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+strconv.Itoa(port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+strconv.Itoa(port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 	)
 	out, err := cmd.Output()
 	if err != nil {
@@ -371,7 +371,7 @@ func TestHealthOrphansFromCleanupAuthority(t *testing.T) {
 }
 
 // TestHealthScriptToleratesSlowRigListDiscovery pins the health half of
-// gascity#2740: `gc rig list --json` regularly takes longer than the old 5s
+// plasmacity#2740: `pc rig list --json` regularly takes longer than the old 5s
 // discovery bound on busy hosts. When the bound expires, metadata_files
 // silently degrades to a city-only filesystem scan that cannot see
 // externally-pathed rigs, so their metadata drops out of downstream
@@ -414,12 +414,12 @@ func TestHealthScriptToleratesSlowRigListDiscovery(t *testing.T) {
 	}
 
 	binDir := t.TempDir()
-	// Fake gc: `rig list` answers after 7s — past the old 5s bound, inside
+	// Fake pc: `rig list` answers after 7s — past the old 5s bound, inside
 	// the 30s one — naming the external rig. Everything else (notably
-	// `gc dolt-cleanup`) fails, so orphan detection takes the metadata
+	// `pc dolt-cleanup`) fails, so orphan detection takes the metadata
 	// referenced-set fallback, which protects extdb only when the rig-list
 	// result was consumed instead of the city-only scan.
-	writeExecutable(t, filepath.Join(binDir, "gc"), `#!/bin/sh
+	writeExecutable(t, filepath.Join(binDir, "pc"), `#!/bin/sh
 if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
   sleep 7
   printf '{"rigs":[{"path": "`+extRig+`"}]}\n'
@@ -434,16 +434,16 @@ exit 1
 
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
-	cmd.Env = append(filteredEnv("GC_DOLT_PORT", "PATH", "GC_DOLT_DATA_DIR", "GC_DOLT_RIG_LIST_TIMEOUT_SECS"),
+	cmd.Env = append(filteredEnv("PC_DOLT_PORT", "PATH", "PC_DOLT_DATA_DIR", "PC_DOLT_RIG_LIST_TIMEOUT_SECS"),
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT=3306",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT=3306",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 	)
 	out, err := cmd.Output()
 	if err != nil {
@@ -501,7 +501,7 @@ func TestRuntimeScriptPortPrecedence(t *testing.T) {
 				}
 				t.Cleanup(func() { _ = listener.Close() })
 				port := listener.Addr().(*net.TCPAddr).Port
-				stateDir := filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt")
+				stateDir := filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt")
 				if err := os.MkdirAll(stateDir, 0o755); err != nil {
 					t.Fatal(err)
 				}
@@ -516,7 +516,7 @@ func TestRuntimeScriptPortPrecedence(t *testing.T) {
 			name: "corrupt managed state exits 78 despite compatibility port mirror",
 			setup: func(t *testing.T, cityPath string) string {
 				t.Helper()
-				stateDir := filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt")
+				stateDir := filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt")
 				if err := os.MkdirAll(stateDir, 0o755); err != nil {
 					t.Fatal(err)
 				}
@@ -541,22 +541,22 @@ func TestRuntimeScriptPortPrecedence(t *testing.T) {
 			cityPath := t.TempDir()
 			want := tt.setup(t, cityPath)
 
-			cmd := exec.Command("sh", "-c", `. "$GC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$GC_DOLT_PORT"`)
-			cmd.Env = filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_PORT", "GC_DOLT_HOST")
+			cmd := exec.Command("sh", "-c", `. "$PC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$PC_DOLT_PORT"`)
+			cmd.Env = filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_PORT", "PC_DOLT_HOST")
 			cmd.Env = append(cmd.Env,
-				"GC_CITY_PATH="+cityPath,
-				"GC_PACK_DIR="+root,
+				"PC_CITY_PATH="+cityPath,
+				"PC_PACK_DIR="+root,
 			)
 			out, err := cmd.CombinedOutput()
 			if tt.wantExit78 {
-				assertRuntimePortExit78(t, err, out, filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt", "dolt-state.json"), cityPath)
+				assertRuntimePortExit78(t, err, out, filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt", "dolt-state.json"), cityPath)
 				return
 			}
 			if err != nil {
 				t.Fatalf("runtime.sh failed: %v\n%s", err, out)
 			}
 			if got := strings.TrimSpace(string(out)); got != want {
-				t.Fatalf("GC_DOLT_PORT = %q, want %q", got, want)
+				t.Fatalf("PC_DOLT_PORT = %q, want %q", got, want)
 			}
 		})
 	}
@@ -573,29 +573,29 @@ func TestRuntimeScriptManagedStateBeatsStaleEnvPort(t *testing.T) {
 	writeManagedRuntimeStateForScript(t, cityPath, port)
 
 	root := repoRoot(t)
-	cmd := exec.Command("sh", "-c", `. "$GC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$GC_DOLT_PORT"`)
+	cmd := exec.Command("sh", "-c", `. "$PC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$PC_DOLT_PORT"`)
 	cmd.Env = append(filteredEnv(
-		"GC_CITY_PATH",
-		"GC_PACK_DIR",
-		"GC_CITY_RUNTIME_DIR",
-		"GC_PACK_STATE_DIR",
-		"GC_DOLT_DATA_DIR",
-		"GC_DOLT_LOG_FILE",
-		"GC_DOLT_STATE_FILE",
-		"GC_DOLT_PID_FILE",
-		"GC_DOLT_PORT",
-		"GC_DOLT_HOST",
+		"PC_CITY_PATH",
+		"PC_PACK_DIR",
+		"PC_CITY_RUNTIME_DIR",
+		"PC_PACK_STATE_DIR",
+		"PC_DOLT_DATA_DIR",
+		"PC_DOLT_LOG_FILE",
+		"PC_DOLT_STATE_FILE",
+		"PC_DOLT_PID_FILE",
+		"PC_DOLT_PORT",
+		"PC_DOLT_HOST",
 	),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_PORT=4406",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_PORT=4406",
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("runtime.sh failed: %v\n%s", err, out)
 	}
 	if got := strings.TrimSpace(string(out)); got != strconv.Itoa(port) {
-		t.Fatalf("GC_DOLT_PORT = %q, want live managed state port %d", got, port)
+		t.Fatalf("PC_DOLT_PORT = %q, want live managed state port %d", got, port)
 	}
 }
 
@@ -666,23 +666,23 @@ exit 1
 			writeExecutable(t, filepath.Join(fakeBin, "lsof"), tt.lsofBody)
 			writeExecutable(t, filepath.Join(fakeBin, "nc"), tt.ncBody(managedPort))
 
-			cmd := exec.Command("sh", "-c", `. "$GC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$GC_DOLT_PORT"`)
-			cmd.Env = filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_PORT", "GC_DOLT_HOST", "PATH")
+			cmd := exec.Command("sh", "-c", `. "$PC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$PC_DOLT_PORT"`)
+			cmd.Env = filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_PORT", "PC_DOLT_HOST", "PATH")
 			cmd.Env = append(cmd.Env,
-				"GC_CITY_PATH="+cityPath,
-				"GC_PACK_DIR="+root,
+				"PC_CITY_PATH="+cityPath,
+				"PC_PACK_DIR="+root,
 				"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 			)
 			out, err := cmd.CombinedOutput()
 			if tt.wantExit78 {
-				assertRuntimePortExit78(t, err, out, filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt", "dolt-state.json"), cityPath)
+				assertRuntimePortExit78(t, err, out, filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt", "dolt-state.json"), cityPath)
 				return
 			}
 			if err != nil {
 				t.Fatalf("runtime.sh failed: %v\n%s", err, out)
 			}
 			if got := strings.TrimSpace(string(out)); got != want {
-				t.Fatalf("GC_DOLT_PORT = %q, want %q", got, want)
+				t.Fatalf("PC_DOLT_PORT = %q, want %q", got, want)
 			}
 		})
 	}
@@ -762,11 +762,11 @@ fi
 exit 1
 `)
 
-			cmd := exec.Command("sh", "-c", `. "$GC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$GC_DOLT_PORT"`)
-			cmd.Env = filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_PORT", "GC_DOLT_HOST", "PATH")
+			cmd := exec.Command("sh", "-c", `. "$PC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$PC_DOLT_PORT"`)
+			cmd.Env = filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_PORT", "PC_DOLT_HOST", "PATH")
 			cmd.Env = append(cmd.Env,
-				"GC_CITY_PATH="+cityPath,
-				"GC_PACK_DIR="+root,
+				"PC_CITY_PATH="+cityPath,
+				"PC_PACK_DIR="+root,
 				"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 			)
 			out, err := cmd.CombinedOutput()
@@ -774,7 +774,7 @@ exit 1
 				t.Fatalf("runtime.sh failed: %v\n%s", err, out)
 			}
 			if got := strings.TrimSpace(string(out)); got != managedPort {
-				t.Fatalf("GC_DOLT_PORT = %q, want %q", got, managedPort)
+				t.Fatalf("PC_DOLT_PORT = %q, want %q", got, managedPort)
 			}
 		})
 	}
@@ -808,11 +808,11 @@ exec %q "$@"
 `, realSed))
 
 	root := repoRoot(t)
-	cmd := exec.Command("sh", "-c", `. "$GC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$GC_DOLT_PORT"`)
-	cmd.Env = filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_PORT", "GC_DOLT_HOST", "PATH")
+	cmd := exec.Command("sh", "-c", `. "$PC_PACK_DIR/assets/scripts/runtime.sh"; printf '%s\n' "$PC_DOLT_PORT"`)
+	cmd.Env = filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_PORT", "PC_DOLT_HOST", "PATH")
 	cmd.Env = append(cmd.Env,
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 	out, err := cmd.CombinedOutput()
@@ -820,7 +820,7 @@ exec %q "$@"
 		t.Fatalf("runtime.sh failed: %v\n%s", err, out)
 	}
 	if got := strings.TrimSpace(string(out)); got != managedPort {
-		t.Fatalf("GC_DOLT_PORT = %q, want %q", got, managedPort)
+		t.Fatalf("PC_DOLT_PORT = %q, want %q", got, managedPort)
 	}
 }
 
@@ -850,14 +850,14 @@ exit 1
 `)
 	writeExecutable(t, filepath.Join(fakeBin, "dolt"), "#!/bin/sh\nexit 0\n")
 
-	return append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=",
-		"GC_DOLT_PORT="+port,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+	return append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=",
+		"PC_DOLT_PORT="+port,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 }
@@ -957,26 +957,26 @@ exec /bin/date "$@"
 				"FAKE_DATE_SECONDS_COUNTER_FILE",
 				"FAKE_DATE_SECONDS_FIRST",
 				"FAKE_DATE_SECONDS_SECOND",
-				"GC_CITY_PATH",
-				"GC_PACK_DIR",
-				"GC_DOLT_HOST",
-				"GC_DOLT_PORT",
-				"GC_DOLT_USER",
-				"GC_DOLT_PASSWORD",
-				"GC_HEALTH_SKIP_ZOMBIE_SCAN",
+				"PC_CITY_PATH",
+				"PC_PACK_DIR",
+				"PC_DOLT_HOST",
+				"PC_DOLT_PORT",
+				"PC_DOLT_USER",
+				"PC_DOLT_PASSWORD",
+				"PC_HEALTH_SKIP_ZOMBIE_SCAN",
 				"PATH",
 			),
 				"FAKE_DATE_PERCENT_SN_RAW="+tt.raw,
 				"FAKE_DATE_SECONDS_COUNTER_FILE="+counterFile,
 				"FAKE_DATE_SECONDS_FIRST=1776740122",
 				"FAKE_DATE_SECONDS_SECOND=1776740123",
-				"GC_CITY_PATH="+cityPath,
-				"GC_PACK_DIR="+root,
-				"GC_DOLT_HOST=127.0.0.1",
-				"GC_DOLT_PORT="+port,
-				"GC_DOLT_USER=root",
-				"GC_DOLT_PASSWORD=",
-				"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+				"PC_CITY_PATH="+cityPath,
+				"PC_PACK_DIR="+root,
+				"PC_DOLT_HOST=127.0.0.1",
+				"PC_DOLT_PORT="+port,
+				"PC_DOLT_USER=root",
+				"PC_DOLT_PASSWORD=",
+				"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 				"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 			)
 
@@ -1020,7 +1020,7 @@ func writeManagedRuntimeStateForScriptWithPID(t *testing.T, cityPath string, por
 
 func writeManagedRuntimeStateFileForScript(t *testing.T, cityPath string, filename string, port int, pid int) {
 	t.Helper()
-	stateDir := filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt")
+	stateDir := filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1062,8 +1062,8 @@ func TestHealthScriptProbesConfiguredExternalHost(t *testing.T) {
 	emptyDataDir := t.TempDir()
 
 	// Force the local managed-server precheck to fail. External hosts must still
-	// be probed via SQL against GC_DOLT_HOST:GC_DOLT_PORT.
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	// be probed via SQL against PC_DOLT_HOST:PC_DOLT_PORT.
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "lsof"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "nc"), "#!/bin/sh\nexit 1\n")
 	// Append (not overwrite) each invocation's args: for an external endpoint
@@ -1075,17 +1075,17 @@ exit 0
 `)
 
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
-	cmd.Env = append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-		"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH", "FAKE_DOLT_ARGS",
-		"GC_DOLT_DATA_DIR"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+emptyDataDir,
-		"GC_DOLT_HOST=superlzy-dolt",
-		"GC_DOLT_PORT=3306",
-		"GC_DOLT_USER=superlzy",
-		"GC_DOLT_PASSWORD=secret",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+	cmd.Env = append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+		"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH", "FAKE_DOLT_ARGS",
+		"PC_DOLT_DATA_DIR"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+emptyDataDir,
+		"PC_DOLT_HOST=superlzy-dolt",
+		"PC_DOLT_PORT=3306",
+		"PC_DOLT_USER=superlzy",
+		"PC_DOLT_PASSWORD=secret",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 		"FAKE_DOLT_ARGS="+argsFile,
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
@@ -1167,22 +1167,22 @@ func TestHealthScriptExternalEndpointEnumeratesDatabasesViaSQL(t *testing.T) {
 
 	// Local managed precheck must fail so the external SQL path is taken; the
 	// on-disk data dir is empty, proving databases come from SQL, not the scan.
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "lsof"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "nc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "dolt"), smartFakeDoltForExternal)
 
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
-	cmd.Env = append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-		"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH", "GC_DOLT_DATA_DIR"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+emptyDataDir,
-		"GC_DOLT_HOST=superlzy-dolt",
-		"GC_DOLT_PORT=3306",
-		"GC_DOLT_USER=superlzy",
-		"GC_DOLT_PASSWORD=secret",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+	cmd.Env = append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+		"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH", "PC_DOLT_DATA_DIR"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+emptyDataDir,
+		"PC_DOLT_HOST=superlzy-dolt",
+		"PC_DOLT_PORT=3306",
+		"PC_DOLT_USER=superlzy",
+		"PC_DOLT_PASSWORD=secret",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
@@ -1260,7 +1260,7 @@ func TestHealthScriptLocalEndpointIsNotExternal(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "lsof"), "#!/bin/sh\nexit 0\n")
 	writeExecutable(t, filepath.Join(fakeBin, "nc"), `#!/bin/sh
 if [ "$1" = "-z" ] && [ "$2" = "127.0.0.1" ] && [ "$3" = "`+port+`" ]; then
@@ -1272,15 +1272,15 @@ exit 1
 
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
-	cmd.Env = append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-		"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+port,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+	cmd.Env = append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+		"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+port,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
@@ -1309,7 +1309,7 @@ exit 1
 
 // TestHealthScriptNonOneLoopbackHostIsExternal pins the host-classification
 // contract for a non-.1 loopback address (127.0.0.2): it must be treated as an
-// external endpoint (server.external=true), matching the sibling gc-beads-bd
+// external endpoint (server.external=true), matching the sibling pc-beads-bd
 // `is_remote`/`restart`/`recover` scripts, which classify only 127.0.0.1 as the
 // local managed server. A future re-broadening of is_local_dolt_host back to the
 // whole 127.* block — which would split the health/status/logs commands from the
@@ -1330,22 +1330,22 @@ func TestHealthScriptNonOneLoopbackHostIsExternal(t *testing.T) {
 
 	// Local managed precheck must fail so classification alone decides the path;
 	// the smart fake answers the external SELECT 1 / SHOW DATABASES probes.
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "lsof"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "nc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "dolt"), smartFakeDoltForExternal)
 
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
-	cmd.Env = append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-		"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH", "GC_DOLT_DATA_DIR"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+emptyDataDir,
-		"GC_DOLT_HOST=127.0.0.2",
-		"GC_DOLT_PORT=3306",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+	cmd.Env = append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+		"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH", "PC_DOLT_DATA_DIR"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+emptyDataDir,
+		"PC_DOLT_HOST=127.0.0.2",
+		"PC_DOLT_PORT=3306",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
@@ -1414,8 +1414,8 @@ func runHealthScriptZombieScanExcludesRigLocalServers(t *testing.T, rigConfig st
 		t.Fatal(err)
 	}
 
-	// Fake gc: fail so metadata_files() falls back to find.
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	// Fake pc: fail so metadata_files() falls back to find.
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 
 	// Fake pgrep: returns rig PID and zombie PID (main PID excluded
 	// by server_pid check, not by pgrep filtering).
@@ -1461,14 +1461,14 @@ exit 1
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
 	cmd.Env = append(
-		filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-			"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+mainPort,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+			"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+mainPort,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
@@ -1533,7 +1533,7 @@ func TestHealthScriptZombieScanExcludesRigLocalServers(t *testing.T) {
 // zombies, because the rig-local PID filter only sees rigs of the calling
 // city. The scan extracts `--config <path>` from the args column of the
 // single bounded `ps -eo` pass and checks for a sibling `dolt.pid`
-// claiming the PID — the same shape gc itself uses when it manages Dolt
+// claiming the PID — the same shape pc itself uses when it manages Dolt
 // for any city. This drives the bounded pass (its awk + the matched-server
 // shell loop), NOT a per-PID `ps -p` shim.
 func TestHealthScriptZombieScanExcludesForeignManagedServers(t *testing.T) {
@@ -1547,7 +1547,7 @@ func TestHealthScriptZombieScanExcludesForeignManagedServers(t *testing.T) {
 	zombiePID := "424303"
 
 	// Foreign city: dolt-config.yaml + dolt.pid sibling claiming foreignPID.
-	foreignDoltDir := filepath.Join(foreignCityPath, ".gc", "runtime", "packs", "dolt")
+	foreignDoltDir := filepath.Join(foreignCityPath, ".pc", "runtime", "packs", "dolt")
 	if err := os.MkdirAll(foreignDoltDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1569,8 +1569,8 @@ func TestHealthScriptZombieScanExcludesForeignManagedServers(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Fake gc: fail so metadata_files() falls back to find.
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	// Fake pc: fail so metadata_files() falls back to find.
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 
 	// Fake pgrep: returns main PID, foreign PID, and a true zombie PID.
 	writeExecutable(t, filepath.Join(fakeBin, "pgrep"),
@@ -1614,14 +1614,14 @@ exit 1
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
 	cmd.Env = append(
-		filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-			"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+mainPort,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+			"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+mainPort,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
@@ -1662,7 +1662,7 @@ func TestHealthScriptZombieScanFlagsMismatchedForeignPidFile(t *testing.T) {
 	// the candidate, so the candidate is still a zombie.
 	recordedPID := "424499"
 
-	foreignDoltDir := filepath.Join(foreignCityPath, ".gc", "runtime", "packs", "dolt")
+	foreignDoltDir := filepath.Join(foreignCityPath, ".pc", "runtime", "packs", "dolt")
 	if err := os.MkdirAll(foreignDoltDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1683,7 +1683,7 @@ func TestHealthScriptZombieScanFlagsMismatchedForeignPidFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(fakeBin, "pgrep"),
 		fmt.Sprintf("#!/bin/sh\necho %s\necho %s\n", mainPID, suspectPID))
 	writeExecutable(t, filepath.Join(fakeBin, "lsof"),
@@ -1716,14 +1716,14 @@ exit 1
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
 	cmd.Env = append(
-		filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-			"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+mainPort,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+			"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+mainPort,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
@@ -1748,7 +1748,7 @@ exit 1
 // zombie. Regression guard for the bug where a healthy, unrelated dolt server
 // (a separate app's launchd-managed `dolt sql-server` on its own datadir and
 // port) was counted as a zombie because the foreign-managed exclusion only
-// recognized gc-managed siblings (config dir + matching dolt.pid). gc always
+// recognized pc-managed siblings (config dir + matching dolt.pid). pc always
 // writes a dolt.pid next to a managed config; the absence of that sibling is
 // positive evidence the process is owned by another tool, not a town stray
 // the deacon patrol may kill. A plain `dolt sql-server` with no `--config`
@@ -1764,7 +1764,7 @@ func TestHealthScriptZombieScanExcludesExternallyManagedServers(t *testing.T) {
 	zombiePID := "424503"
 
 	// External app's dolt config: a config file with NO sibling dolt.pid.
-	// This is the launchd-managed / non-gc shape from the field report.
+	// This is the launchd-managed / non-pc shape from the field report.
 	externalConfigPath := filepath.Join(externalConfigDir, "config.yaml")
 	if err := os.WriteFile(externalConfigPath, []byte("# unrelated app dolt config\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -1779,8 +1779,8 @@ func TestHealthScriptZombieScanExcludesExternallyManagedServers(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Fake gc: fail so metadata_files() falls back to find.
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	// Fake pc: fail so metadata_files() falls back to find.
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 
 	// Fake pgrep: returns main PID, external PID, and a true zombie PID.
 	writeExecutable(t, filepath.Join(fakeBin, "pgrep"),
@@ -1824,14 +1824,14 @@ exit 1
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
 	cmd.Env = append(
-		filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-			"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+mainPort,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+			"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+mainPort,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 
@@ -1890,8 +1890,8 @@ func TestHealthScriptZombieScanIsBoundedFork(t *testing.T) {
 	}
 	writeExecutable(t, filepath.Join(fakeBin, "pgrep"), pgrepBody.String())
 
-	// gc fails -> metadata_files falls back to find (no rigs here).
-	writeExecutable(t, filepath.Join(fakeBin, "gc"), "#!/bin/sh\nexit 1\n")
+	// pc fails -> metadata_files falls back to find (no rigs here).
+	writeExecutable(t, filepath.Join(fakeBin, "pc"), "#!/bin/sh\nexit 1\n")
 	// lsof maps the city port to the server PID so server_pid resolves.
 	writeExecutable(t, filepath.Join(fakeBin, "lsof"),
 		fmt.Sprintf("#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in -iTCP:%s) echo %s; exit 0 ;; esac; done\nexit 1\n", mainPort, serverPID))
@@ -1921,14 +1921,14 @@ exit 1
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, healthScript), "--json")
 	cmd.Env = append(
-		filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT",
-			"GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+mainPort,
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT",
+			"PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+mainPort,
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 		"PATH="+fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 	out, err := cmd.CombinedOutput()
@@ -2008,13 +2008,13 @@ func TestHealthScriptJSONAlwaysExitsZero(t *testing.T) {
 
 	cmd := exec.Command("sh", script, "--json")
 	cmd.Env = append(os.Environ(),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+strconv.Itoa(port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+strconv.Itoa(port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 	)
 
 	out, err := cmd.Output()
@@ -2029,12 +2029,12 @@ func TestHealthScriptJSONAlwaysExitsZero(t *testing.T) {
 }
 
 // writeQuarantineMarker writes a compaction quarantine marker at the same
-// path gc dolt compact uses: $cityPath/.gc/runtime/packs/dolt/
+// path pc dolt compact uses: $cityPath/.pc/runtime/packs/dolt/
 // compact-quarantine/<db>, with the line-oriented db=/reason=/created_at=
 // body the compact script emits.
 func writeQuarantineMarker(t *testing.T, cityPath, db, reason, createdAt string) {
 	t.Helper()
-	dir := filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine")
+	dir := filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("mkdir quarantine dir: %v", err)
 	}
@@ -2052,7 +2052,7 @@ func writeQuarantineMarker(t *testing.T, cityPath, db, reason, createdAt string)
 // Neither is a marker; health must ignore both.
 func writeQuarantineTransients(t *testing.T, cityPath, db string) {
 	t.Helper()
-	dir := filepath.Join(cityPath, ".gc", "runtime", "packs", "dolt", "compact-quarantine")
+	dir := filepath.Join(cityPath, ".pc", "runtime", "packs", "dolt", "compact-quarantine")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("mkdir quarantine dir: %v", err)
 	}
@@ -2066,9 +2066,9 @@ func writeQuarantineTransients(t *testing.T, cityPath, db string) {
 	}
 }
 
-// TestHealthScriptSurfacesQuarantineInJSON pins gascity#3729: an active
+// TestHealthScriptSurfacesQuarantineInJSON pins plasmacity#3729: an active
 // compaction quarantine marker blocks auto-GC indefinitely but was invisible
-// to `gc dolt health`. The JSON report must carry a `quarantine` array naming
+// to `pc dolt health`. The JSON report must carry a `quarantine` array naming
 // each quarantined db, its reason, and its age — surfaced independently of
 // server reachability, since the un-GC'd bloat can itself wedge the server.
 func TestHealthScriptSurfacesQuarantineInJSON(t *testing.T) {
@@ -2090,20 +2090,20 @@ func TestHealthScriptSurfacesQuarantineInJSON(t *testing.T) {
 	// filesystem-only quarantine scan is exercised in isolation. JSON mode
 	// always exits 0.
 	binDir := t.TempDir()
-	writeExecutable(t, filepath.Join(binDir, "gc"), "#!/bin/sh\nexit 1\n")
+	writeExecutable(t, filepath.Join(binDir, "pc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(binDir, "lsof"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(binDir, "nc"), "#!/bin/sh\nexit 1\n")
 	writeExecutable(t, filepath.Join(binDir, "dolt"), "#!/bin/sh\nexit 1\n")
 
 	root := repoRoot(t)
-	env := append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT=59998",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+	env := append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT=59998",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 	out, err := newHealthScriptCmd(root, env, "--json").Output()
@@ -2139,7 +2139,7 @@ func TestHealthScriptSurfacesQuarantineInJSON(t *testing.T) {
 }
 
 // TestHealthScriptQuarantineHumanExitCode pins the operator-facing half of
-// gascity#3729: with the server reachable, a standing quarantine marker must
+// plasmacity#3729: with the server reachable, a standing quarantine marker must
 // (a) print a "Compaction quarantine" section naming the db/reason/age and
 // (b) exit with the distinct code 2 so CLI/CI callers catch a blocked
 // compaction without conflating it with an unreachable server (exit 1). With
@@ -2226,7 +2226,7 @@ func TestHealthScriptQuarantineHumanExitCode(t *testing.T) {
 	})
 }
 
-// backupsReport is the `backups` block of `gc dolt health --json`. dolt_stale
+// backupsReport is the `backups` block of `pc dolt health --json`. dolt_stale
 // is a *bool on purpose: the whole point of the block is that an unmeasured
 // probe must be distinguishable from a measured healthy one, and decoding it
 // into a plain bool would collapse null and false back into the same value —
@@ -2253,18 +2253,18 @@ type backupsReport struct {
 func runHealthBackupsJSON(t *testing.T, cityPath string) (backupsReport, []byte) {
 	t.Helper()
 	binDir := t.TempDir()
-	for _, name := range []string{"gc", "lsof", "nc", "dolt"} {
+	for _, name := range []string{"pc", "lsof", "nc", "dolt"} {
 		writeExecutable(t, filepath.Join(binDir, name), "#!/bin/sh\nexit 1\n")
 	}
 	root := repoRoot(t)
-	env := append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER", "GC_DOLT_PASSWORD", "GC_HEALTH_SKIP_ZOMBIE_SCAN", "GC_BACKUP_ARTIFACT_DIR", "GC_HEALTH_BACKUP_STALE_S", "GC_DOCTOR_BACKUP_STALE_S", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT=59997",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_HEALTH_SKIP_ZOMBIE_SCAN=1",
+	env := append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER", "PC_DOLT_PASSWORD", "PC_HEALTH_SKIP_ZOMBIE_SCAN", "PC_BACKUP_ARTIFACT_DIR", "PC_HEALTH_BACKUP_STALE_S", "PC_DOCTOR_BACKUP_STALE_S", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT=59997",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_HEALTH_SKIP_ZOMBIE_SCAN=1",
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)
 	out, err := newHealthScriptCmd(root, env, "--json").Output()
@@ -2323,8 +2323,8 @@ func TestHealthUnmeasuredBackupFreshnessIsNotAHealthyVerdict(t *testing.T) {
 // ARE measured, a stale one is reported as stale and named.
 //
 // This is the reading the old probe could never produce, because it globbed
-// $GC_CITY_PATH/migration-backup-* — the schema-migration rollback snapshots
-// that `gc dolt rollback` restores — while naming its fields dolt_*. It never
+// $PC_CITY_PATH/migration-backup-* — the schema-migration rollback snapshots
+// that `pc dolt rollback` restores — while naming its fields dolt_*. It never
 // looked at the backup remotes under .dolt-backup/ at all, so a city whose
 // bead-store backup had stopped six hours earlier looked identical to one
 // backing up on schedule.

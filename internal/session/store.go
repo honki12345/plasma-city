@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file extends the session-class domain wrapper (Store) with the
@@ -30,7 +30,7 @@ import (
 // ApplyPatch applies a MetadataPatch to the session bead identified by id. It is
 // the single write chokepoint for session metadata transitions: every typed
 // write method below funnels through it, and it is the byte-identical
-// replacement for setMetaBatch(store, id, patch) (cmd/gc/session_beads.go) and
+// replacement for setMetaBatch(store, id, patch) (cmd/pc/session_beads.go) and
 // the ~20 reconciler SetMetadataBatch(session.ID, patch) sites.
 //
 // An empty patch is a no-op (matching setMetaBatch). Empty-string values in the
@@ -98,7 +98,7 @@ func (s *Store) WithPendingCreateRollback(expected Info, fn func() error) (bool,
 // durable row still carries the lifecycle facts expected was read with. It is
 // the write path for a patch DECIDED from an earlier read (the reconciler's
 // advisory status heal, computed from its tick snapshot): an unconditional
-// write of such a patch is a lost update. A `gc session suspend`, wake, kill, or
+// write of such a patch is a lost update. A `pc session suspend`, wake, kill, or
 // close that lands after the read would be overwritten by a decision that never
 // saw it.
 //
@@ -308,7 +308,7 @@ func (s *Store) RecordCurrentBead(id, beadID string) error {
 }
 
 // SetCurrentClaim stamps the work bead this session claimed for itself through
-// `gc hook --claim` (beadmeta.CurrentClaimBeadIDMetadataKey) — or clears the
+// `pc hook --claim` (beadmeta.CurrentClaimBeadIDMetadataKey) — or clears the
 // stamp when beadID is empty. It reports whether a write was actually issued.
 //
 // It is deliberately a different key from RecordCurrentBead's: that one records
@@ -323,7 +323,7 @@ func (s *Store) RecordCurrentBead(id, beadID string) error {
 // bead is refused before any write: bd's fuzzy id resolver would otherwise let a
 // post-claim update land on a prefix-colliding session bead, which is why the
 // claim path historically refused to decorate the session bead at all
-// (cmd/gc/cmd_hook_claim.go publishHookClaimRunMap). The write targets the
+// (cmd/pc/cmd_hook_claim.go publishHookClaimRunMap). The write targets the
 // canonical bead id the read returned, never the caller's raw identifier.
 //
 // The current value is compared first and an unchanged value writes nothing: the
@@ -346,8 +346,8 @@ func (s *Store) SetCurrentClaim(id, beadID string) (bool, error) {
 }
 
 // CurrentClaimBeadID returns the id of the work bead this session most recently
-// claimed through `gc hook --claim` ("" when unset). It is the read half of
-// SetCurrentClaim and the front door for `gc hook current`.
+// claimed through `pc hook --claim` ("" when unset). It is the read half of
+// SetCurrentClaim and the front door for `pc hook current`.
 //
 // It shares Get's validation and error contract (both route through
 // validatedBead): a present-but-non-session bead is ErrSessionNotFound and an
@@ -387,7 +387,7 @@ func (s *Store) Backed() bool {
 //
 // It is the front door for the raw store.Get(sessionID) + read
 // .Metadata[SessionCircuitResetGenerationMetadataKey] pattern in
-// loadPersistedSessionCircuitResetGeneration (cmd/gc/session_circuit_breaker.go).
+// loadPersistedSessionCircuitResetGeneration (cmd/pc/session_circuit_breaker.go).
 // The bead read and the metadata-key access are confined here; the caller still
 // owns parsing the value and observing it into the breaker, and owns its own
 // diagnostic wrapping (the error is returned bare — see ApplyPatch). It does NOT
@@ -548,7 +548,7 @@ func (s *Store) closeAtomically(closer beads.AtomicConditionalCloser, bead beads
 }
 
 // CloseWithTerminalPatch is the controller's terminal close (closeBead and
-// closeFailedCreateBead in cmd/gc). patch is the complete terminal metadata the
+// closeFailedCreateBead in cmd/pc). patch is the complete terminal metadata the
 // caller built, normally ClosePatch plus any path-specific clears (the
 // failed-create close also clears pending_create_claim,
 // pending_create_started_at and sleep_intent). commitMsg names the fallback
@@ -560,7 +560,7 @@ func (s *Store) closeAtomically(closer beads.AtomicConditionalCloser, bead beads
 // terminalCloseMaxAttempts, and never degrades to a split write. It reports
 // false, having written nothing, when the row is already closed, whether it
 // was closed before the first read or by a concurrent closer that won the
-// fence. It also yields to a fresh `gc session kill` fence (IsKillPendingInfo
+// fence. It also yields to a fresh `pc session kill` fence (IsKillPendingInfo
 // at now) on any row it reads, returning ErrSessionKillPending with nothing
 // written: the kill owns that row, and lifecycle passes must not close it. The
 // caller decided to close on an older read, and without this check a lost
@@ -615,7 +615,7 @@ func (s *Store) CloseWithTerminalPatch(id string, patch MetadataPatch, commitMsg
 var errPendingCreateRollbackSuperseded = errors.New("pending create is no longer rollback-eligible")
 
 // RollbackPendingCreateAtomically is the atomic arm of the controller's
-// pending-create rollback (rollbackPendingCreateClears in cmd/gc). closePatch
+// pending-create rollback (rollbackPendingCreateClears in cmd/pc). closePatch
 // is the whole terminal patch, which the close commits with the closed status.
 // postClosePatch holds the writes that must land only AFTER the close, the
 // explicit session_name clear. They are applied only once the close succeeded.
@@ -627,7 +627,7 @@ var errPendingCreateRollbackSuperseded = errors.New("pending create is no longer
 // WithPendingCreateRollback. So closePatch and the closed status commit as ONE
 // write, and only on the exact row the rollback approved. A writer from another
 // process that lands after the read (a wake stamping state=awake, a start
-// completion, a new incarnation, a `gc session kill` fence) wins the fence. The
+// completion, a new incarnation, a `pc session kill` fence) wins the fence. The
 // close writes nothing, re-reads, and closes only if the re-read row still
 // passes CanRollback. A kill fence never does, because KillPendingPatch clears
 // pending_create_claim. Re-reads are bounded by terminalCloseMaxAttempts. The

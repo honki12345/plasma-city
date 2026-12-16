@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // TestRouteMissingClassification pins the new-CLI/old-server hazard model: a 404
@@ -57,12 +57,12 @@ func TestRouteMissingClassification(t *testing.T) {
 func TestWaitInfoWireRoundTrip(t *testing.T) {
 	cases := map[string]session.WaitInfo{
 		"full": {
-			ID:              "gc-wait-1",
-			SessionID:       "gc-sess-1",
+			ID:              "pc-wait-1",
+			SessionID:       "pc-sess-1",
 			SessionName:     "worker",
 			Kind:            "deps",
 			State:           "ready",
-			DepIDs:          []string{"gc-1", "gc-2"},
+			DepIDs:          []string{"pc-1", "pc-2"},
 			DepMode:         "all",
 			RegisteredEpoch: "3",
 			DeliveryAttempt: "2",
@@ -71,11 +71,11 @@ func TestWaitInfoWireRoundTrip(t *testing.T) {
 			Note:            "Continue.",
 			Status:          "open",
 			CreatedAt:       time.Date(2026, 3, 2, 4, 5, 6, 0, time.UTC),
-			Labels:          []string{session.WaitBeadLabel, "session:gc-sess-1"},
+			Labels:          []string{session.WaitBeadLabel, "session:pc-sess-1"},
 		},
 		"nil-deps-zero-created": {
-			ID:        "gc-wait-2",
-			SessionID: "gc-sess-2",
+			ID:        "pc-wait-2",
+			SessionID: "pc-sess-2",
 			Kind:      "deps",
 			State:     "pending",
 			Status:    "open",
@@ -84,8 +84,8 @@ func TestWaitInfoWireRoundTrip(t *testing.T) {
 		// Sub-second CreatedAt must survive the wire so the CLI's created-time
 		// sort key stays precise across rungs (RFC3339Nano out, RFC3339 parse in).
 		"sub-second-created": {
-			ID:        "gc-wait-3",
-			SessionID: "gc-sess-3",
+			ID:        "pc-wait-3",
+			SessionID: "pc-sess-3",
 			Kind:      "deps",
 			State:     "ready",
 			Status:    "open",
@@ -113,8 +113,8 @@ func TestWaitInfoWireRoundTrip(t *testing.T) {
 
 // TestNotAWaitErrorMessage locks the CLI-facing text the inspect ladder renders.
 func TestNotAWaitErrorMessage(t *testing.T) {
-	e := &NotAWaitError{ID: "gc-9"}
-	if e.Error() != "gc-9 is not a wait" {
+	e := &NotAWaitError{ID: "pc-9"}
+	if e.Error() != "pc-9 is not a wait" {
 		t.Fatalf("NotAWaitError = %q", e.Error())
 	}
 }

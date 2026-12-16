@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/beads/proxyendpoint"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/beads/proxyendpoint"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // BeadsStorePayload is the machine-readable half of the `beads-store` result.
@@ -22,22 +22,22 @@ import (
 // projected from the same diagnostic and the same endpoint read the message is
 // built from.
 type BeadsStorePayload struct {
-	// Store is the store gc actually opened, e.g. "BdStore" or
+	// Store is the store pc actually opened, e.g. "BdStore" or
 	// "NativeDoltStore".
 	Store string `json:"store"`
 	// PreflightGate and PreflightReason name why, when the store is not the
 	// native one.
 	PreflightGate   string `json:"preflight_gate,omitempty"`
 	PreflightReason string `json:"preflight_reason,omitempty"`
-	// Endpoint is present only for a bd-owned proxied scope: it is what gc
+	// Endpoint is present only for a bd-owned proxied scope: it is what pc
 	// could establish about bd's proxy without starting, stopping or writing
 	// anything.
 	Endpoint *ProxiedEndpointPayload `json:"endpoint,omitempty"`
 }
 
-// ProxiedEndpointPayload is gc's read-only account of one bd proxy.
+// ProxiedEndpointPayload is pc's read-only account of one bd proxy.
 type ProxiedEndpointPayload struct {
-	// Root is the proxy root gc resolved with bd's own precedence.
+	// Root is the proxy root pc resolved with bd's own precedence.
 	Root string `json:"root"`
 	// Host and Port are where bd published the proxy's data listener. Both are
 	// zero when there is no valid record.
@@ -123,7 +123,7 @@ func newBeadsStorePayload(scopeRoot string, target contract.DoltConnectionTarget
 // The order is what keeps this read-only and cheap. Reading the record and
 // checking the process table costs two small files and no connection at all; a
 // probe costs bd's Dolt child one session, so it is spent only on an endpoint
-// gc has already established is bd's live proxy for this root. Dialing a port
+// pc has already established is bd's live proxy for this root. Dialing a port
 // named by a dead, foreign or unparseable record would be talking to whatever
 // happens to be listening there.
 //
@@ -223,23 +223,23 @@ func scopeBeadsDir(scopeRoot string) string {
 	return filepath.Join(pathutil.NormalizePathForCompare(scopeRoot), ".beads")
 }
 
-// ProxiedIdleTimeoutCheck reports a gc-owned proxied scope whose sidecar does
+// ProxiedIdleTimeoutCheck reports a pc-owned proxied scope whose sidecar does
 // not state, in writing, that its proxy has no idle timeout.
 //
 // bd tags the sidecar's idle_timeout `omitempty`, so an absent key is what a
 // scope initialized without the flag looks like — and bd's provider substitutes
 // a 30s window for it. On such a scope bd retires the proxy AND its Dolt child
-// after every quiet period, and the next gc command pays a cold start: about a
+// after every quiet period, and the next pc command pays a cold start: about a
 // second of proxy adoption plus the Dolt child's own startup, per scope, on a
 // city that may have a dozen.
 //
-// gc's own provider script passes `--proxied-server-idle-timeout 0` at init,
-// which bd maps to IdleTimeoutNever before persisting, so a scope gc created
-// carries `-1`. An absent or non-negative value on a gc-owned scope therefore
+// pc's own provider script passes `--proxied-server-idle-timeout 0` at init,
+// which bd maps to IdleTimeoutNever before persisting, so a scope pc created
+// carries `-1`. An absent or non-negative value on a pc-owned scope therefore
 // means something rewrote the sidecar, or the scope was initialized by
-// something other than gc's front door — which is an ordinary thing for an
+// something other than pc's front door — which is an ordinary thing for an
 // operator to have done and NOT a broken city. That is why it warns rather than
-// fails: the scope works, it is just slower than gc's topology intends, and gc
+// fails: the scope works, it is just slower than pc's topology intends, and pc
 // must not repair it by writing to a file bd owns.
 type ProxiedIdleTimeoutCheck struct {
 	cityPath   string
@@ -247,12 +247,12 @@ type ProxiedIdleTimeoutCheck struct {
 }
 
 // NewProxiedIdleTimeoutCheckForConfig returns the check for a city with at
-// least one gc-owned proxied scope, and nil for a city with none.
+// least one pc-owned proxied scope, and nil for a city with none.
 //
-// "gc-owned" is the ownership journal, not the proxied binding. A proxied
-// workspace gc merely found — an operator's, a clone's — is nobody's to hold an
+// "pc-owned" is the ownership journal, not the proxied binding. A proxied
+// workspace pc merely found — an operator's, a clone's — is nobody's to hold an
 // opinion about here, and a doctor line telling an operator their own scope is
-// misconfigured would be gc asserting a preference as a defect.
+// misconfigured would be pc asserting a preference as a defect.
 func NewProxiedIdleTimeoutCheckForConfig(cityPath string, cfg *config.City, cfgErr error) *ProxiedIdleTimeoutCheck {
 	var roots []string
 	for _, scopeRoot := range managedDoltScopeRootsForConfig(cityPath, cfg, cfgErr) {
@@ -270,7 +270,7 @@ func NewProxiedIdleTimeoutCheckForConfig(cityPath string, cfg *config.City, cfgE
 // Name returns the check identifier.
 func (c *ProxiedIdleTimeoutCheck) Name() string { return "proxied-idle-timeout" }
 
-// Run reads each settled gc-owned proxied scope's sidecar and reports the ones
+// Run reads each settled pc-owned proxied scope's sidecar and reports the ones
 // that do not pin their proxy resident.
 //
 // A scope the journal records as still initializing is not an offender, and this
@@ -310,12 +310,12 @@ func (c *ProxiedIdleTimeoutCheck) Run(_ *CheckContext) *CheckResult {
 			// covers is still being initialized.
 			r.Status = StatusWarning
 			r.Message = pendingScopeInitMessage
-			r.FixHint = "run `gc start` to finish provider-owned beads initialisation"
+			r.FixHint = "run `pc start` to finish provider-owned beads initialisation"
 			r.Details = pending
 			return r
 		}
 		r.Status = StatusOK
-		r.Message = fmt.Sprintf("%d gc-owned proxied scope(s) pin their proxy resident (idle_timeout < 0)", settled)
+		r.Message = fmt.Sprintf("%d pc-owned proxied scope(s) pin their proxy resident (idle_timeout < 0)", settled)
 		if len(pending) > 0 {
 			r.Message += fmt.Sprintf("; %d still initializing", len(pending))
 			r.Details = pending
@@ -327,11 +327,11 @@ func (c *ProxiedIdleTimeoutCheck) Run(_ *CheckContext) *CheckResult {
 	switch {
 	case len(offenders) > 0:
 		r.Message = fmt.Sprintf(
-			"%d gc-owned proxied scope(s) do not pin their proxy resident: %s — bd retires the proxy and its Dolt child after each quiet period, so every later command pays a cold start",
+			"%d pc-owned proxied scope(s) do not pin their proxy resident: %s — bd retires the proxy and its Dolt child after each quiet period, so every later command pays a cold start",
 			len(offenders), strings.Join(offenders, ", "))
-		r.FixHint = "re-initialize the scope through gc (`gc rig add` / `gc init`), which passes --proxied-server-idle-timeout 0 and makes bd persist idle_timeout -1; gc will not edit the sidecar, which is bd's file"
+		r.FixHint = "re-initialize the scope through pc (`pc rig add` / `pc init`), which passes --proxied-server-idle-timeout 0 and makes bd persist idle_timeout -1; pc will not edit the sidecar, which is bd's file"
 	default:
-		r.Message = fmt.Sprintf("could not read the proxied sidecar of %d gc-owned scope(s)", len(unreadable))
+		r.Message = fmt.Sprintf("could not read the proxied sidecar of %d pc-owned scope(s)", len(unreadable))
 		r.FixHint = "inspect <scope>/.beads/proxied_server_client_info.json; bd rewrites it on the next `bd init` for that scope"
 	}
 	r.Details = append(append(offenders, unreadable...), pending...) //nolint:gocritic // one detail list, offenders first
@@ -339,7 +339,7 @@ func (c *ProxiedIdleTimeoutCheck) Run(_ *CheckContext) *CheckResult {
 }
 
 // CanFix returns false: the sidecar is bd's file, and the repair is a bd init
-// gc drives through its own front door rather than an edit gc makes here.
+// pc drives through its own front door rather than an edit pc makes here.
 func (c *ProxiedIdleTimeoutCheck) CanFix() bool { return false }
 
 // Fix is a no-op. See CanFix.

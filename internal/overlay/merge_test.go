@@ -16,7 +16,7 @@ func TestIsMergeablePath(t *testing.T) {
 		{".gemini/settings.json", true},
 		{".codex/hooks.json", true},
 		{".cursor/hooks.json", true},
-		{".github/hooks/gascity.json", true},
+		{".github/hooks/plasmacity.json", true},
 		// Negative cases.
 		{".claude/settings.local.json", false},
 		{".opencode/config.js", false},
@@ -64,7 +64,7 @@ func TestMergeSettingsJSON_UnionHookCategories(t *testing.T) {
 }
 
 func TestMergeSettingsJSON_CanonicalizesCommandsWithoutHTMLEscaping(t *testing.T) {
-	base := `{"hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"export PATH=\"$HOME/bin:$PATH\" && gc prime"}]}]}}`
+	base := `{"hooks":{"SessionStart":[{"matcher":"","hooks":[{"type":"command","command":"export PATH=\"$HOME/bin:$PATH\" && pc prime"}]}]}}`
 	over := `{}`
 
 	result, err := MergeSettingsJSON([]byte(base), []byte(over))
@@ -75,7 +75,7 @@ func TestMergeSettingsJSON_CanonicalizesCommandsWithoutHTMLEscaping(t *testing.T
 	if bytes.Contains(result, []byte(`\u0026`)) {
 		t.Fatalf("merged JSON escaped command operator:\n%s", result)
 	}
-	if !bytes.Contains(result, []byte(` && gc prime`)) {
+	if !bytes.Contains(result, []byte(` && pc prime`)) {
 		t.Fatalf("merged JSON missing literal command operator:\n%s", result)
 	}
 }
@@ -84,12 +84,12 @@ func TestMergeSettingsJSON_SameMatcherReplacement(t *testing.T) {
 	// Crew scenario: overlay changes PreCompact catch-all command.
 	base := `{
 		"hooks": {
-			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}]
+			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}]
 		}
 	}`
 	over := `{
 		"hooks": {
-			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "gc handoff --auto \"context cycle\""}]}]
+			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "pc handoff --auto \"context cycle\""}]}]
 		}
 	}`
 
@@ -110,8 +110,8 @@ func TestMergeSettingsJSON_SameMatcherReplacement(t *testing.T) {
 	entry := arr[0].(map[string]any)
 	innerHooks := entry["hooks"].([]any)
 	cmd := innerHooks[0].(map[string]any)["command"].(string)
-	if cmd != `gc handoff --auto "context cycle"` {
-		t.Errorf("PreCompact command = %q, want gc handoff", cmd)
+	if cmd != `pc handoff --auto "context cycle"` {
+		t.Errorf("PreCompact command = %q, want pc handoff", cmd)
 	}
 }
 
@@ -119,7 +119,7 @@ func TestMergeSettingsJSON_AppendNewMatcher(t *testing.T) {
 	// Witness scenario: overlay adds PreToolUse guards to base that has none.
 	base := `{
 		"hooks": {
-			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}]
+			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}]
 		}
 	}`
 	over := `{
@@ -311,10 +311,10 @@ func TestMergeSettingsJSON_WitnessScenario(t *testing.T) {
 	// Full witness scenario: base has 4 default hooks, overlay adds PreToolUse only.
 	base := `{
 		"hooks": {
-			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "gc mail check --inject"}]}],
-			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "gc hook --inject"}]}]
+			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "pc mail check --inject"}]}],
+			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "pc hook --inject"}]}]
 		}
 	}`
 	over := `{
@@ -354,15 +354,15 @@ func TestMergeSettingsJSON_CrewScenario(t *testing.T) {
 	// Full crew scenario: base has 4 hooks, overlay overrides PreCompact only.
 	base := `{
 		"hooks": {
-			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "gc mail check --inject"}]}],
-			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "gc hook --inject"}]}]
+			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "pc mail check --inject"}]}],
+			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "pc hook --inject"}]}]
 		}
 	}`
 	over := `{
 		"hooks": {
-			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "gc handoff --auto \"context cycle\""}]}]
+			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "pc handoff --auto \"context cycle\""}]}]
 		}
 	}`
 
@@ -391,8 +391,8 @@ func TestMergeSettingsJSON_CrewScenario(t *testing.T) {
 	entry := arr[0].(map[string]any)
 	innerHooks := entry["hooks"].([]any)
 	cmd := innerHooks[0].(map[string]any)["command"].(string)
-	if cmd != `gc handoff --auto "context cycle"` {
-		t.Errorf("PreCompact command = %q, want gc handoff", cmd)
+	if cmd != `pc handoff --auto "context cycle"` {
+		t.Errorf("PreCompact command = %q, want pc handoff", cmd)
 	}
 }
 
@@ -400,18 +400,18 @@ func TestMergeSettingsJSON_BackwardCompat_FullOverlay(t *testing.T) {
 	// When overlay contains all hooks (legacy full copy), result equals overlay content.
 	full := `{
 		"hooks": {
-			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "gc handoff --auto \"context cycle\""}]}],
-			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "gc mail check --inject"}]}],
-			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "gc hook --inject"}]}]
+			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "pc handoff --auto \"context cycle\""}]}],
+			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "pc mail check --inject"}]}],
+			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "pc hook --inject"}]}]
 		}
 	}`
 	base := `{
 		"hooks": {
-			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}],
-			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "gc mail check --inject"}]}],
-			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "gc hook --inject"}]}]
+			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+			"PreCompact": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}],
+			"UserPromptSubmit": [{"matcher": "", "hooks": [{"type": "command", "command": "pc mail check --inject"}]}],
+			"Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "pc hook --inject"}]}]
 		}
 	}`
 
@@ -538,10 +538,10 @@ func TestMergeSettingsJSON_MatcherlessWrapper_DistinctCommandsCoexist(t *testing
 }
 
 func TestMergeSettingsJSON_MatcherlessWrapper_PreservesCoreHook(t *testing.T) {
-	// Core (non-overlay) hooks projected by gc itself use a "matcher" wrapper.
+	// Core (non-overlay) hooks projected by pc itself use a "matcher" wrapper.
 	// Merging a matcherless pack hook must preserve the core entry and append
 	// the pack entry exactly once (ordering: core first).
-	core := `{"matcher":"","hooks":[{"type":"command","command":"gc hook --inject"}]}`
+	core := `{"matcher":"","hooks":[{"type":"command","command":"pc hook --inject"}]}`
 	base := `{"hooks":{"Stop":[` + core + `]}}`
 	over := `{"hooks":{"Stop":[` + maHookEntry + `]}}`
 
@@ -604,7 +604,7 @@ func TestMergeSettingsJSON_EmptyArrayPreservesBase(t *testing.T) {
 	// Union-only semantics: an empty overlay array does NOT remove base entries.
 	base := `{
 		"hooks": {
-			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "gc prime"}]}]
+			"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "pc prime"}]}]
 		}
 	}`
 	over := `{
@@ -639,7 +639,7 @@ func TestWrapsBareHooks(t *testing.T) {
 		{".gemini/settings.json", false},
 		{".codex/hooks.json", false},
 		{".cursor/hooks.json", false},
-		{".github/hooks/gascity.json", false},
+		{".github/hooks/plasmacity.json", false},
 		{"settings.json", false},
 		{"", false},
 	}

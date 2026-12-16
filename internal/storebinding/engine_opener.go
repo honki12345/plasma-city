@@ -3,7 +3,7 @@ package storebinding
 import (
 	"io"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // EngineOpener is the serving hook a binding-backed bead engine exposes.

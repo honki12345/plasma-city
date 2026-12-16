@@ -6,7 +6,7 @@ import "testing"
 // max-session-age and idle-timeout blocks. The precedence is a contract:
 // timer blocker beats pending interaction beats assigned work beats stop.
 // The caller-facing characterization tests for the same behavior live in
-// cmd/gc/session_reconciler_test.go (SESSION-RECON-008, SESSION-RECON-009).
+// cmd/pc/session_reconciler_test.go (SESSION-RECON-008, SESSION-RECON-009).
 
 func TestDecideMaxSessionAgeNotTriggered(t *testing.T) {
 	dec := DecideMaxSessionAge(TimerFacts{Triggered: false})
@@ -39,7 +39,7 @@ func TestDecideMaxSessionAgeLadder(t *testing.T) {
 		},
 		// No "pinned" case here on purpose: the max-session-age caller does
 		// not report the durable pin as a blocker, so this ladder never sees
-		// it. cmd/gc's TestMaxSessionAgeBlockerInfo is what pins that.
+		// it. cmd/pc's TestMaxSessionAgeBlockerInfo is what pins that.
 		{
 			name:   "unknown pending interaction must be gathered",
 			facts:  TimerFacts{Triggered: true},

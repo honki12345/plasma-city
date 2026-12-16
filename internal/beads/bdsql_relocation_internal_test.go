@@ -13,7 +13,7 @@ func graphRelocated() RelocatedClass {
 	return RelocatedClass{
 		Class:    "graph",
 		IDPrefix: "gcg",
-		Location: `the "infra" storage binding (provider sqlite-beads, .gc/store)`,
+		Location: `the "infra" storage binding (provider sqlite-beads, .pc/store)`,
 	}
 }
 
@@ -32,12 +32,12 @@ func TestRelocatedClassRefusalNamesEverythingAnOperatorNeeds(t *testing.T) {
 		"release-if-current gcg-abc123", // which read stopped
 		"graph-class beads",             // which class
 		`"gcg-"`,                        // which id namespace
-		`the "infra" storage binding (provider sqlite-beads, .gc/store)`, // which store
+		`the "infra" storage binding (provider sqlite-beads, .pc/store)`, // which store
 		"holds no row under their reserved id prefixes",                  // why bd did not error, without naming a backend
 		"cannot match here",                 // stated as a property of the prefix, not of this query's result
-		"gc beads show <id>",                // the verb that is actually class-routed
+		"pc beads show <id>",                // the verb that is actually class-routed
 		"GET /v0/city/{cityName}/bead/{id}", // and the route it uses
-		"gc ready --metadata-field",         // the SET-returning escape, for a refused projection
+		"pc ready --metadata-field",         // the SET-returning escape, for a refused projection
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("refusal is missing %q:\n%v", want, err)
@@ -51,21 +51,21 @@ func TestRelocatedClassRefusalNamesEverythingAnOperatorNeeds(t *testing.T) {
 // sent the operator to a command carrying the exact bug this refusal warns
 // about.
 //
-// The set of blind verbs shrank once. `gc bd show` and `gc bd dep list` acquired
-// in-process class routing (cmd/gc/cmd_bd_by_id.go) and are now the read this
-// message names first. `gc bd dep tree` did not acquire routing, but it is no
+// The set of blind verbs shrank once. `pc bd show` and `pc bd dep list` acquired
+// in-process class routing (cmd/pc/cmd_bd_by_id.go) and are now the read this
+// message names first. `pc bd dep tree` did not acquire routing, but it is no
 // longer blind either: on a relocated id that surface refuses it. The pin moved
 // with the fact rather than being deleted, because a message that offered a
 // verb which cannot answer would be the original defect returning.
 func TestRelocatedClassRefusalDoesNotRecommendABlindVerb(t *testing.T) {
 	msg := RelocatedClassRefusal("bd sql", []RelocatedClass{graphRelocated()}).Error()
-	if strings.Contains(msg, "Use the federated `gc bd") {
+	if strings.Contains(msg, "Use the federated `pc bd") {
 		t.Errorf("refusal still recommends a raw bd passthrough as federated:\n%s", msg)
 	}
-	if !strings.Contains(msg, "`gc bd dep tree <id>` is not served in process") {
+	if !strings.Contains(msg, "`pc bd dep tree <id>` is not served in process") {
 		t.Errorf("refusal does not say dep tree is unavailable on a relocated id:\n%s", msg)
 	}
-	if !strings.Contains(msg, "`gc bd show <id>`") {
+	if !strings.Contains(msg, "`pc bd show <id>`") {
 		t.Errorf("refusal does not name the by-ID read that IS class-routed:\n%s", msg)
 	}
 }
@@ -79,12 +79,12 @@ func TestRelocatedClassRefusalIsNilWhenNothingMatched(t *testing.T) {
 // TestRelocatedClassRefusalStatesTheLimitsOfTheSetEscape is the honesty pin on
 // the one line of this message that is steering rather than diagnosis.
 //
-// Naming `gc ready --metadata-field` and stopping there sends an operator to a
+// Naming `pc ready --metadata-field` and stopping there sends an operator to a
 // command that answers a NARROWER question: with no --status it returns only
 // claimable work, so a molecule whose steps are in flight, blocked or closed
 // comes back `[]` — the refused bug, one command over, from the command this
 // message recommended. --status takes exactly one of open/in_progress/blocked/
-// closed (cmd/gc/cmd_ready.go readyKnownStatuses): no --all, no comma list, and
+// closed (cmd/pc/cmd_ready.go readyKnownStatuses): no --all, no comma list, and
 // `deferred` is not selectable at all, so `bd list --all`'s question has no
 // federated spelling yet.
 //
@@ -100,7 +100,7 @@ func TestRelocatedClassRefusalStatesTheLimitsOfTheSetEscape(t *testing.T) {
 		"no federated equivalent of `bd list --all`",
 	} {
 		if !strings.Contains(msg, want) {
-			t.Errorf("the steering does not state %q, so it oversells `gc ready` as the way out:\n%s", want, msg)
+			t.Errorf("the steering does not state %q, so it oversells `pc ready` as the way out:\n%s", want, msg)
 		}
 	}
 }
@@ -109,14 +109,14 @@ func TestRelocatedClassRefusalStatesTheLimitsOfTheSetEscape(t *testing.T) {
 // hatch is named, and why it is not named here.
 //
 // This string is also what BdStore's id-scoped guard returns, and that path
-// honors no environment variable. Naming GC_BD_ALLOW_RELOCATED_CLASS_READ in
+// honors no environment variable. Naming PC_BD_ALLOW_RELOCATED_CLASS_READ in
 // the shared text would advertise an escape that does not work on half the
 // paths that print it — a false statement of the same kind this guard exists to
-// stop. cmd/gc appends it at the one seam where it is true.
+// stop. cmd/pc appends it at the one seam where it is true.
 func TestRelocatedClassRefusalLeavesTheOverrideToTheCLI(t *testing.T) {
 	msg := RelocatedClassRefusal("release-if-current gcg-abc123", []RelocatedClass{graphRelocated()}).Error()
-	if strings.Contains(msg, "GC_BD_ALLOW_RELOCATED_CLASS_READ") {
-		t.Errorf("the shared refusal names a `gc bd` override that does not apply to the store guard:\n%s", msg)
+	if strings.Contains(msg, "PC_BD_ALLOW_RELOCATED_CLASS_READ") {
+		t.Errorf("the shared refusal names a `pc bd` override that does not apply to the store guard:\n%s", msg)
 	}
 }
 
@@ -128,7 +128,7 @@ func nudgesRelocated() RelocatedClass {
 		Class:        "nudges",
 		IDPrefix:     "gcn",
 		HeldPrefixes: []string{"gcnq"},
-		Location:     `the "infra" storage binding (provider sqlite-beads, .gc/store)`,
+		Location:     `the "infra" storage binding (provider sqlite-beads, .pc/store)`,
 	}
 }
 
@@ -153,7 +153,7 @@ func TestRelocatedClassGuardsANamespaceItHoldsWithoutMinting(t *testing.T) {
 	if len(RelocatedClassesInQueryExpr(nudges, "id=gcnq-*")) == 0 {
 		t.Error("a bd query over the queue namespace is not refused")
 	}
-	if len(RelocatedClassesInSelector(nudges, "gc.root_bead_id=gcnq-abc-q")) == 0 {
+	if len(RelocatedClassesInSelector(nudges, "pc.root_bead_id=gcnq-abc-q")) == 0 {
 		t.Error("a selector predicate over the queue namespace is not refused")
 	}
 
@@ -215,7 +215,7 @@ func TestRelocatedClassesInSQLMatchesOnlyAtIDBoundaries(t *testing.T) {
 		// Everything below is a query ABOUT the work ledger that merely mentions
 		// a relocated id. bd answers these correctly and non-emptily — the work
 		// ledger really does carry gcg- strings in text and JSON columns (e.g.
-		// ensureDrainUnitConvoy stamps gc.drain_control_id = <graph control id>
+		// ensureDrainUnitConvoy stamps pc.drain_control_id = <graph control id>
 		// on a convoy coordclass deliberately keeps work-class) — so refusing
 		// them is a false positive, and the refusal's own wording asserts the
 		// opposite of what would have happened.
@@ -271,7 +271,7 @@ func TestRelocatedClassesInQueryExprMatchesTheValueSide(t *testing.T) {
 
 // TestRelocatedClassesInSelectorMatchesOnlyThePredicateValue covers the third
 // dialect, and the one that produced the measurement this guard family was
-// opened for: `gc bd list --metadata-field gc.root_bead_id=<gcg root>` answered
+// opened for: `pc bd list --metadata-field pc.root_bead_id=<gcg root>` answered
 // `[]` with exit 0 on a converged split city. `list` is a PROJECTION — bd runs
 // it successfully against the work ledger and matches nothing, because no gcg-
 // row is there to match — so the empty array is a confident wrong answer about
@@ -292,17 +292,17 @@ func TestRelocatedClassesInSelectorMatchesOnlyThePredicateValue(t *testing.T) {
 		selector string
 		want     bool
 	}{
-		"metadata field on the root id": {"gc.root_bead_id=gcg-abc123", true},
-		"metadata field on a step ref":  {"gc.step_ref=gcg-abc123.mol.work", true},
-		"quoted value":                  {`gc.root_bead_id="gcg-abc123"`, true},
-		"single-quoted value":           {"gc.root_bead_id='gcg-abc123'", true},
-		"spaced predicate":              {"gc.root_bead_id= gcg-abc123", true},
-		"uppercase":                     {"gc.root_bead_id=GCG-ABC123", true},
+		"metadata field on the root id": {"pc.root_bead_id=gcg-abc123", true},
+		"metadata field on a step ref":  {"pc.step_ref=gcg-abc123.mol.work", true},
+		"quoted value":                  {`pc.root_bead_id="gcg-abc123"`, true},
+		"single-quoted value":           {"pc.root_bead_id='gcg-abc123'", true},
+		"spaced predicate":              {"pc.root_bead_id= gcg-abc123", true},
+		"uppercase":                     {"pc.root_bead_id=GCG-ABC123", true},
 
-		"metadata field on a work root":  {"gc.root_bead_id=demo-abc123", false},
-		"metadata key with no value":     {"gc.root_bead_id", false},
-		"prefix continuation":            {"gc.root_bead_id=gcgx-1", false},
-		"prefix without the hyphen":      {"gc.root_bead_id=gcgabc", false},
+		"metadata field on a work root":  {"pc.root_bead_id=demo-abc123", false},
+		"metadata key with no value":     {"pc.root_bead_id", false},
+		"prefix continuation":            {"pc.root_bead_id=gcgx-1", false},
+		"prefix without the hyphen":      {"pc.root_bead_id=gcgabc", false},
 		"a status the work store serves": {"open", false},
 		"empty":                          {"", false},
 
@@ -357,7 +357,7 @@ func TestRelocatedClassesInSQLIsInertWithoutRelocation(t *testing.T) {
 	if got := RelocatedClassesInQueryExpr(nil, "id=gcg-abc"); len(got) != 0 {
 		t.Fatalf("RelocatedClassesInQueryExpr with no relocated classes matched %v, want none", got)
 	}
-	if got := RelocatedClassesInSelector(nil, "gc.root_bead_id=gcg-abc"); len(got) != 0 {
+	if got := RelocatedClassesInSelector(nil, "pc.root_bead_id=gcg-abc"); len(got) != 0 {
 		t.Fatalf("RelocatedClassesInSelector with no relocated classes matched %v, want none", got)
 	}
 }

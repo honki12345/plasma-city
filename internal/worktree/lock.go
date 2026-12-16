@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/git"
+	"github.com/honki12345/plasma-city/internal/git"
 )
 
 // pathLock serializes provisioning operations on one workspace path across
@@ -62,7 +62,7 @@ func lockFilePath(repoDir, path string) (string, error) {
 		return "", fmt.Errorf("resolving worktree path %q for locking: %w", path, err)
 	}
 	sum := sha256.Sum256([]byte(canonicalLockKey(abs)))
-	return filepath.Join(common, "gc-worktree-locks", hex.EncodeToString(sum[:])+".lock"), nil
+	return filepath.Join(common, "pc-worktree-locks", hex.EncodeToString(sum[:])+".lock"), nil
 }
 
 // canonicalLockKey reduces an absolute workspace path to the string two callers

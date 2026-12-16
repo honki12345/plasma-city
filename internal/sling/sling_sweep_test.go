@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 const slingTestNonLivePID = 2147483647

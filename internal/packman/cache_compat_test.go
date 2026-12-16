@@ -3,13 +3,13 @@ package packman
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // TestCacheKeyAlignment verifies that packman.RepoCacheKey and
 // config.RepoCacheKey produce identical results for the same inputs.
-// This is critical: if they diverge, gc import writes to one cache
+// This is critical: if they diverge, pc import writes to one cache
 // path and the loader looks for a different one.
 func TestCacheKeyAlignment(t *testing.T) {
 	cases := []struct {

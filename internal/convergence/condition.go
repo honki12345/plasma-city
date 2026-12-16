@@ -12,10 +12,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/doltauth"
-	"github.com/gastownhall/gascity/internal/gchome"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/doltauth"
+	"github.com/honki12345/plasma-city/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // SafePATH is the fallback PATH for gate script execution.
@@ -26,9 +26,9 @@ const (
 	textFileBusyRetryDelay    = 25 * time.Millisecond
 )
 
-// conditionGCHome resolves the gc state directory for gate subprocesses. Gate
+// conditionGCHome resolves the pc state directory for gate subprocesses. Gate
 // HOME is intentionally sandboxed to the city, so it cannot also be used for
-// gc's machine-level cache and registry state.
+// pc's machine-level cache and registry state.
 func conditionGCHome() string {
 	return gchome.ResolveReadOnly().Path()
 }
@@ -50,7 +50,7 @@ func conditionPATH() string {
 		seen[dir] = struct{}{}
 		dirs = append(dirs, dir)
 	}
-	for _, name := range []string{"bd", "gc", "dolt", "jq"} {
+	for _, name := range []string{"bd", "pc", "dolt", "jq"} {
 		if path, err := exec.LookPath(name); err == nil {
 			addDir(filepath.Dir(path))
 		}
@@ -72,7 +72,7 @@ type ConditionEnv struct {
 	WispID               string
 	DocPath              string // from var.doc_path, may be empty
 	MoleculeDir          string // molecule.Dir(CityPath, rootID); may be empty for non-molecule beads
-	ArtifactDir          string // per-step artifact dir; GC_ARTIFACT_DIR is omitted when empty (matches the sling-time contract)
+	ArtifactDir          string // per-step artifact dir; PC_ARTIFACT_DIR is omitted when empty (matches the sling-time contract)
 	IterationDurationMs  int64
 	CumulativeDurationMs int64
 	MaxIterations        int
@@ -88,7 +88,7 @@ type ConditionEnv struct {
 // home directory. bd resolves its credentials file from HOME, so under the
 // sandbox its own default lands on <CityPath>/.config/beads/credentials — a
 // path that never exists — and every bd read inside a gate fails to
-// authenticate (gastownhall/gascity ga-pqlgh).
+// authenticate (honki12345/plasma-city ga-pqlgh).
 //
 // The fix threads one explicit file path across the sandbox boundary instead of
 // widening HOME: the whitelist stays enumerable, .ssh/.gnupg stay invisible, and
@@ -115,7 +115,7 @@ func conditionBeadsCredentialsFile() string {
 // Environ returns the environment variable slice for exec.Cmd.
 // Only whitelisted variables: PATH (safe default), HOME, TMPDIR, convergence
 // vars, Dolt/Beads connection env, the resolved beads credentials file, and
-// GC_INTEGRATION_REAL_BD when present for integration-test bd shims.
+// PC_INTEGRATION_REAL_BD when present for integration-test bd shims.
 func (ce ConditionEnv) Environ() []string {
 	// Use CityPath as HOME to sandbox gate scripts from the
 	// controller's home directory (which may contain .ssh, .gnupg, etc).
@@ -130,45 +130,45 @@ func (ce ConditionEnv) Environ() []string {
 	env := []string{
 		"PATH=" + conditionPATH(),
 		"HOME=" + home,
-		"GC_HOME=" + conditionGCHome(),
+		"PC_HOME=" + conditionGCHome(),
 		"TMPDIR=" + os.TempDir(),
 		"BEADS_DIR=" + filepath.Join(storePath, ".beads"),
-		"GC_BEAD_ID=" + ce.BeadID,
-		"GC_ITERATION=" + strconv.Itoa(ce.Iteration),
-		"GC_WISP_ID=" + ce.WispID,
-		"GC_ITERATION_DURATION_MS=" + strconv.FormatInt(ce.IterationDurationMs, 10),
-		"GC_CUMULATIVE_DURATION_MS=" + strconv.FormatInt(ce.CumulativeDurationMs, 10),
-		"GC_MAX_ITERATIONS=" + strconv.Itoa(ce.MaxIterations),
+		"PC_BEAD_ID=" + ce.BeadID,
+		"PC_ITERATION=" + strconv.Itoa(ce.Iteration),
+		"PC_WISP_ID=" + ce.WispID,
+		"PC_ITERATION_DURATION_MS=" + strconv.FormatInt(ce.IterationDurationMs, 10),
+		"PC_CUMULATIVE_DURATION_MS=" + strconv.FormatInt(ce.CumulativeDurationMs, 10),
+		"PC_MAX_ITERATIONS=" + strconv.Itoa(ce.MaxIterations),
 	}
 	env = append(env, citylayout.CityRuntimeEnvForRuntimeDir(ce.CityPath, citylayout.TrustedAmbientCityRuntimeDir(ce.CityPath))...)
 
 	// Optional fields: only include if non-empty.
 	if ce.DocPath != "" {
-		env = append(env, "GC_DOC_PATH="+ce.DocPath)
+		env = append(env, "PC_DOC_PATH="+ce.DocPath)
 	}
 	if ce.AgentVerdict != "" {
-		env = append(env, "GC_AGENT_VERDICT="+ce.AgentVerdict)
+		env = append(env, "PC_AGENT_VERDICT="+ce.AgentVerdict)
 	}
 	if ce.AgentProvider != "" {
-		env = append(env, "GC_AGENT_PROVIDER="+ce.AgentProvider)
+		env = append(env, "PC_AGENT_PROVIDER="+ce.AgentProvider)
 	}
 	if ce.AgentModel != "" {
-		env = append(env, "GC_AGENT_MODEL="+ce.AgentModel)
+		env = append(env, "PC_AGENT_MODEL="+ce.AgentModel)
 	}
 	if ce.WorkDir != "" {
-		env = append(env, "GC_WORK_DIR="+ce.WorkDir)
+		env = append(env, "PC_WORK_DIR="+ce.WorkDir)
 	}
 	if ce.StorePath != "" {
-		env = append(env, "GC_STORE_PATH="+ce.StorePath)
+		env = append(env, "PC_STORE_PATH="+ce.StorePath)
 	}
 	if ce.ArtifactDir != "" {
-		env = append(env, "GC_ARTIFACT_DIR="+ce.ArtifactDir)
+		env = append(env, "PC_ARTIFACT_DIR="+ce.ArtifactDir)
 	}
 	if ce.MoleculeDir != "" {
-		env = append(env, "GC_MOLECULE_DIR="+ce.MoleculeDir)
+		env = append(env, "PC_MOLECULE_DIR="+ce.MoleculeDir)
 	}
-	if realBD := os.Getenv("GC_INTEGRATION_REAL_BD"); realBD != "" {
-		env = append(env, "GC_INTEGRATION_REAL_BD="+realBD)
+	if realBD := os.Getenv("PC_INTEGRATION_REAL_BD"); realBD != "" {
+		env = append(env, "PC_INTEGRATION_REAL_BD="+realBD)
 	}
 	if credentials := conditionBeadsCredentialsFile(); credentials != "" {
 		env = append(env, "BEADS_CREDENTIALS_FILE="+credentials)
@@ -179,11 +179,11 @@ func (ce ConditionEnv) Environ() []string {
 		"BEADS_DOLT_SERVER_PORT",
 		"BEADS_DOLT_SERVER_USER",
 		"BEADS_DOLT_PASSWORD",
-		"GC_DOLT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_PORT",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
+		"PC_DOLT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_PORT",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
 	} {
 		if value := os.Getenv(key); value != "" {
 			env = append(env, key+"="+value)
@@ -210,13 +210,13 @@ func containedIn(absPath, root string) bool {
 //   - envelope: a security boundary; relative-path traversal validation
 //     accepts the resolved path if it stays under this root. For city-scoped
 //     gates pass the city path; for rig-scoped ralph checks
-//     (gastownhall/gascity#2320) pass the city path here even though `base`
+//     (honki12345/plasma-city#2320) pass the city path here even though `base`
 //     may point at a rig subtree. Must be non-empty — an empty envelope
 //     would silently disable the traversal check, so it is rejected.
 //   - base: the directory that relative conditionPath values are joined
 //     against, AND a second permitted security boundary used in addition
 //     to envelope: paths that stay under base are accepted even when base
-//     is not a subtree of envelope (gastownhall/gascity#2354 — sibling
+//     is not a subtree of envelope (honki12345/plasma-city#2354 — sibling
 //     rig/city layouts). Callers MUST ensure base is an operator-controlled
 //     path; this function performs no validation of base itself. When
 //     empty, falls back to envelope to preserve historical single-arg
@@ -271,7 +271,7 @@ func ResolveConditionPath(envelope, base, conditionPath string) (string, error) 
 	}
 
 	// Pre-resolution containment: for relative paths the lexical join
-	// must stay under envelope OR base (gastownhall/gascity#2354). This
+	// must stay under envelope OR base (honki12345/plasma-city#2354). This
 	// rejects `../../foo` style traversal before any filesystem access.
 	// Absolute paths skip the check here; callers vouch for them.
 	if !filepath.IsAbs(conditionPath) {
@@ -295,7 +295,7 @@ func ResolveConditionPath(envelope, base, conditionPath string) (string, error) 
 	// Post-resolution containment: a symlink under envelope or base can
 	// point outside both trees (e.g. `base/scripts/check.sh -> /etc/passwd`).
 	// Re-validate the symlink-resolved path against the same envelope-OR-base
-	// rule to close the symlink-escape gap (gastownhall/gascity#2354 review).
+	// rule to close the symlink-escape gap (honki12345/plasma-city#2354 review).
 	// Absolute paths still skip — same rationale as the pre-resolution check.
 	//
 	// Use pathutil.PathWithin rather than the lexical containedIn: resolved

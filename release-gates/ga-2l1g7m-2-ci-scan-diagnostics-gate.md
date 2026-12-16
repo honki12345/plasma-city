@@ -19,7 +19,7 @@ Merge-clean tree: `add3c9d92e839e57ad87f01c15c1d19d785a24e8`
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | PASS | `ga-avsn13` is closed with close reason `pass`; notes contain `REVIEWER PASS (2026-06-20)`, commit `278675e1c`, and `No blockers. Deploy.` |
-| 2 | Acceptance criteria met | PASS | `ga-2l1g7m.1` recorded clean branch `deploy/ci-scan-time-fix`, base `895ddf836`, and head `b468b0605`. The effective diff is limited to GC_WORKFLOW_TRACE artifact collection, ralph check-start/check-done tracing, and targeted review-formula check queries. |
+| 2 | Acceptance criteria met | PASS | `ga-2l1g7m.1` recorded clean branch `deploy/ci-scan-time-fix`, base `895ddf836`, and head `b468b0605`. The effective diff is limited to PC_WORKFLOW_TRACE artifact collection, ralph check-start/check-done tracing, and targeted review-formula check queries. |
 | 3 | Tests pass | PASS | `make build` passed. `go vet ./...` passed. `make test-fast-parallel` passed all 8 fast jobs. `make test-integration-review-formulas` passed: basic `226.614s`, retries `416.849s`, recovery `62.174s`. |
 | 4 | No high-severity review findings open | PASS | Review notes for `ga-avsn13` list no security concerns and no blockers; no HIGH findings are recorded on the review or deploy beads. |
 | 5 | Final branch is clean | PASS | Before writing this gate artifact, `git status --short --branch` showed a clean `deploy/ci-scan-time-fix` branch at `b468b0605`, up to date with `origin/deploy/ci-scan-time-fix`. |
@@ -55,5 +55,5 @@ make test-integration-review-formulas
 ## Decision
 
 Gate PASS. Push `deploy/ci-scan-time-fix`, open a PR to
-`gastownhall/gascity:main`, then route the merge-request to mayor/mpr. Do not
+`honki12345/plasma-city:main`, then route the merge-request to mayor/mpr. Do not
 merge from the deployer session.

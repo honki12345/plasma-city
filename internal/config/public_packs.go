@@ -11,37 +11,37 @@ const (
 	PublicGastownPackVersion = "sha:33d3a430a67d1782ad364556cb566bdb01d0afe3"
 
 	// PublicGascityPackSource is the concrete durable source for the
-	// gascity planning/implementation skills pack.
-	PublicGascityPackSource = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+	// plasmacity planning/implementation skills pack.
+	PublicGascityPackSource = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 
 	// PublicGascityPackVersion pins fresh init output to the registry
 	// release content commit from gastownhall/gascity-packs main
-	// (gascity 0.1.6).
+	// (plasmacity 0.1.6).
 	PublicGascityPackVersion = "sha:3b3b89f2011e06d84459aa7bea1552382f13930a"
 
 	// PublicGascityRolesPackSource is the concrete durable source for the
-	// gascity role-agents subpack (gc-roles): the providerless, rig-scoped
+	// plasmacity role-agents subpack (pc-roles): the providerless, rig-scoped
 	// agents (run-operator, requirements-planner, design-author, ...) that the
-	// gascity formulas route to. It lives in the same repo as
+	// plasmacity formulas route to. It lives in the same repo as
 	// PublicGascityPackSource and is pinned to the same release commit
-	// (PublicGascityPackVersion), so a fresh gascity city's formulas and the
+	// (PublicGascityPackVersion), so a fresh plasmacity city's formulas and the
 	// rig roles they coordinate always come from one matching release.
 	//
-	// It is a bundled subpack of the gascity pack (builtinpacks
+	// It is a bundled subpack of the plasmacity pack (builtinpacks
 	// bundledSubpacks): at PublicGascityPackVersion it resolves offline from
-	// the gascity pack's embedded tree, in the same synthetic cache directory,
-	// so gc init and gc rig add never clone gascity-packs for it (ga-73eoo).
-	PublicGascityRolesPackSource = "https://github.com/gastownhall/gascity-packs/tree/main/gascity/roles"
+	// the plasmacity pack's embedded tree, in the same synthetic cache directory,
+	// so pc init and pc rig add never clone gascity-packs for it (ga-73eoo).
+	PublicGascityRolesPackSource = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/roles"
 
 	// BundledPackImportVersion pins the [imports.core]/[imports.bd] entries
-	// gc init writes for the gascity.git packs bundled with the binary.
+	// pc init writes for the plasmacity.git packs bundled with the binary.
 	// This is the CANONICAL pin: the only commit the binary pre-seeds into
 	// the repo cache from its embedded content (in a binary-content-hashed
 	// cache slot, so different binaries never fight over one entry). A
 	// bundled source pinned at any other commit is an ordinary remote
 	// import and is fetched from git for real — so editing a pin always
-	// does what it says. The pin names a real gascity.git commit whose
-	// bundled pack trees match the content this binary embeds, so a gc that
+	// does what it says. The pin names a real plasmacity.git commit whose
+	// bundled pack trees match the content this binary embeds, so a pc that
 	// does not know the pin (an older release reading a newer city) fetches
 	// the same bytes. scripts/check-embedded-pins (RC Gate) checks that the
 	// commit is an ancestor of the release ref with identical core/bd/dolt
@@ -52,7 +52,7 @@ const (
 )
 
 // SupersededBundledPackImportVersions lists previous canonical pins for the
-// gascity.git core/bd/dolt bundled packs, oldest first. Older gc releases
+// plasmacity.git core/bd/dolt bundled packs, oldest first. Older pc releases
 // wrote these as the canonical pin for content they only ever meant as "the
 // builtin", so the running binary keeps serving its embedded content for
 // them (never a git fetch of the old commit), and the packv2-import-state
@@ -61,11 +61,11 @@ const (
 // BundledPackImportVersion, append the old value here.
 var SupersededBundledPackImportVersions = []string{
 	// Older Pack v2 lockfiles stored the bundled-pack content hash as the
-	// canonical pin for gascity.git bundled packs. That value is not a git
+	// canonical pin for plasmacity.git bundled packs. That value is not a git
 	// commit, so current binaries must re-pin it offline instead of trying to
 	// fetch it as an exact commit.
 	"sha:282d2bf26b1a9396016e90b0128c1cd16b719f4d3af7cd0ea06cf25fbc426d18",
-	// The June 2026 marker commit every gc through v1.5.0 wrote. Its tree
+	// The June 2026 marker commit every pc through v1.5.0 wrote. Its tree
 	// predates the content those binaries embedded, so it is served from
 	// embedded content and never fetched (isSupersededEmbeddedOnlyPin).
 	"sha:f895c0ff47d6ee9334ed282a416387eb5b084d24",
@@ -75,12 +75,12 @@ var SupersededBundledPackImportVersions = []string{
 	// #8218, #8215, #8232) changed the bundled core, bd and dolt packs.
 	"sha:505dcdcbce087c7b29c6a6eeb4ca37fe646b5e42",
 	// The hotfix/1.5.1 pin before #9902 (v1.5.2) changed the bundled dolt
-	// server script examples/bd/assets/scripts/gc-beads-bd.sh.
+	// server script examples/bd/assets/scripts/pc-beads-bd.sh.
 	"sha:2e643dc2eb5ff84d9853ecaa6961a87a8e4043ae",
 }
 
 // SupersededPublicGastownPackVersions lists previous canonical pins for the
-// public gastown pack, oldest first. Older gc releases and docs wrote these
+// public gastown pack, oldest first. Older pc releases and docs wrote these
 // as "the canonical pin"; the packv2-import-state doctor fix rewrites them
 // to the current PublicGastownPackVersion so a pin bump never strands a
 // city on a network-only resolution path for content it only ever wanted
@@ -97,7 +97,7 @@ var SupersededPublicGastownPackVersions = []string{
 	"sha:92a9e8558b86854264ccc082fe9f27d48db3c749",
 }
 
-// SupersededPublicGascityPackVersions is the gascity-pack counterpart of
+// SupersededPublicGascityPackVersions is the plasmacity-pack counterpart of
 // SupersededPublicGastownPackVersions.
 var SupersededPublicGascityPackVersions = []string{
 	"sha:99464ed9240b1f6e6b7ab1d351f67016e1a973ff",

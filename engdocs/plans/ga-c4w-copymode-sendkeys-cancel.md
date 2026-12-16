@@ -9,7 +9,7 @@
 > review) — do NOT touch them. **No re-architecture / no MouseOn-seam
 > centralization** (architect explicitly narrowed to #2).
 > **Branch:** continue the existing PR branch `gc/ga-c4w` (head f4f53388e);
-> push to `fork/gc/ga-c4w` → updates PR #3103. Base = `main`.
+> push to `fork/pc/ga-c4w` → updates PR #3103. Base = `main`.
 
 ## Context
 
@@ -68,7 +68,7 @@ issued before the `-l` send when parked, and not issued when not.
 
 TDD, red→green. First task is the failing test. Run from the worktree root
 (Go 1.26.3; raw `go test` needs the icu4c CGO flags — `-I/-L $(brew
---prefix icu4c)` — per the gascity dev loop).
+--prefix icu4c)` — per the plasmacity dev loop).
 
 | id | description | acceptance (single failing test → make it pass) | est_minutes | slings |
 | --- | --- | --- | --- | --- |
@@ -90,7 +90,7 @@ Article 30 record of processing unaffected.
 
 ## MDR Class I traceability
 
-**No-op outside voxmemo.** This change is in `gascity` (the `gc`
+**No-op outside voxmemo.** This change is in `plasmacity` (the `pc`
 orchestration runtime's tmux adapter), not the voxmemo→voxist-api clinical
 documentation pipeline. It does not touch the chain-of-evidence from
 microphone capture through ASR to exported clinical note. The heading is
@@ -128,7 +128,7 @@ consideration.
   non-fatal) when `#{pane_in_mode}` is empty/0 — the overwhelmingly common
   case. Assert this in the tests so a tmux-version quirk can't silently
   start dropping the guard's error onto normal delivery.
-- **After green:** push to `fork/gc/ga-c4w`, confirm CI, then re-request
+- **After green:** push to `fork/pc/ga-c4w`, confirm CI, then re-request
   sjarmak's review on PR #3103 (all 3 majors then addressed: #1/#3 already
   in, #2 by this change). DoD = merge is out of our scope; `ga-5x9` is the
   human merge-gate and no longer blocks `ga-c4w`.

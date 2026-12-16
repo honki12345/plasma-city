@@ -30,7 +30,7 @@ test('STRUCTURED_SCHEMA_VERSION pins the wire schema constant', () => {
 
 test('structured wire DTOs come only from the generated supervisor client', () => {
   const source = readFileSync(new URL('./structured-transcript.ts', import.meta.url), 'utf8');
-  assert.match(source, /from '.\/generated\/gc-supervisor-client\/types\.gen\.js'/);
+  assert.match(source, /from '.\/generated\/pc-supervisor-client\/types\.gen\.js'/);
   assert.doesNotMatch(source, /export\s+interface\s+SessionStructured/);
   assert.doesNotMatch(source, /interface\s+SessionStreamStructuredMessageEventBase/);
 });

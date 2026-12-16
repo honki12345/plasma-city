@@ -13,15 +13,15 @@ import (
 func TestProductMetricsChildEnvCanonicalizesOnlyItsOwnKey(t *testing.T) {
 	environ := []string{
 		"PATH=/bin",
-		"GC_DISABLE_USAGE_METRICS=0",
+		"PC_DISABLE_USAGE_METRICS=0",
 		"BD_DISABLE_METRICS=1",
 		"OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.invalid",
 		"API_TOKEN=preserve-inherited-value",
 		"DUPLICATE=first",
-		"GC_DISABLE_USAGE_METRICS=true",
+		"PC_DISABLE_USAGE_METRICS=true",
 		"DUPLICATE=second",
-		"GC_DISABLE_USAGE_METRICS",
-		"GC_DISABLE_USAGE_METRICS_EXTRA=keep",
+		"PC_DISABLE_USAGE_METRICS",
+		"PC_DISABLE_USAGE_METRICS_EXTRA=keep",
 	}
 	original := slices.Clone(environ)
 	want := []string{
@@ -31,7 +31,7 @@ func TestProductMetricsChildEnvCanonicalizesOnlyItsOwnKey(t *testing.T) {
 		"API_TOKEN=preserve-inherited-value",
 		"DUPLICATE=first",
 		"DUPLICATE=second",
-		"GC_DISABLE_USAGE_METRICS_EXTRA=keep",
+		"PC_DISABLE_USAGE_METRICS_EXTRA=keep",
 		UsageMetricsDisabledEntry,
 	}
 
@@ -57,7 +57,7 @@ func TestProductMetricsChildEnvNilEnvironment(t *testing.T) {
 func TestProductMetricsChildEnvPlatformKeyComparison(t *testing.T) {
 	environ := []string{
 		"BEFORE=1",
-		"gc_disable_usage_metrics=lowercase",
+		"pc_disable_usage_metrics=lowercase",
 		"Gc_Disable_Usage_Metrics=mixed-case",
 		UsageMetricsDisableEnv + "=canonical",
 		"BD_DISABLE_METRICS=keep-beads-setting",
@@ -85,7 +85,7 @@ func TestProductMetricsChildEnvPlatformKeyComparison(t *testing.T) {
 			goos: "linux",
 			want: []string{
 				"BEFORE=1",
-				"gc_disable_usage_metrics=lowercase",
+				"pc_disable_usage_metrics=lowercase",
 				"Gc_Disable_Usage_Metrics=mixed-case",
 				"BD_DISABLE_METRICS=keep-beads-setting",
 				"OTEL_SERVICE_NAME=keep-otel-setting",
@@ -139,7 +139,7 @@ func TestProductMetricsChildEnvImportBoundary(t *testing.T) {
 				t.Fatalf("unquote import %s in %s: %v", spec.Path.Value, name, err)
 			}
 			if isGasCityModuleImport(path) {
-				t.Fatalf("neutral internal/execenv production file %s imports Gas City package %q", name, path)
+				t.Fatalf("neutral internal/execenv production file %s imports Plasma City package %q", name, path)
 			}
 		}
 	}
@@ -149,7 +149,7 @@ func TestProductMetricsChildEnvImportBoundary(t *testing.T) {
 }
 
 func isGasCityModuleImport(path string) bool {
-	const module = "github.com/gastownhall/gascity"
+	const module = "github.com/honki12345/plasma-city"
 	return path == module || strings.HasPrefix(path, module+"/")
 }
 
@@ -158,9 +158,9 @@ func TestProductMetricsChildEnvGasCityImportClassification(t *testing.T) {
 		path string
 		want bool
 	}{
-		{path: "github.com/gastownhall/gascity", want: true},
-		{path: "github.com/gastownhall/gascity/internal/productmetrics", want: true},
-		{path: "github.com/gastownhall/gascity-fork", want: false},
+		{path: "github.com/honki12345/plasma-city", want: true},
+		{path: "github.com/honki12345/plasma-city/internal/productmetrics", want: true},
+		{path: "github.com/honki12345/plasma-city-fork", want: false},
 		{path: "runtime", want: false},
 	}
 	for _, tc := range tests {
@@ -175,11 +175,11 @@ func TestFilterInheritedStripsSensitiveEnv(t *testing.T) {
 		"PATH=/bin",
 		"GITHUB_TOKEN=ghs_secret",
 		"OPENAI_API_KEY=sk-secret",
-		"GC_INSTANCE_TOKEN=fence",
+		"PC_INSTANCE_TOKEN=fence",
 		"HOME=/tmp/home",
 	})
 	joined := strings.Join(got, "\n")
-	for _, secret := range []string{"GITHUB_TOKEN", "OPENAI_API_KEY", "GC_INSTANCE_TOKEN", "ghs_secret", "sk-secret", "fence"} {
+	for _, secret := range []string{"GITHUB_TOKEN", "OPENAI_API_KEY", "PC_INSTANCE_TOKEN", "ghs_secret", "sk-secret", "fence"} {
 		if strings.Contains(joined, secret) {
 			t.Fatalf("FilterInherited leaked %q in %q", secret, joined)
 		}
@@ -192,17 +192,17 @@ func TestFilterInheritedStripsSensitiveEnv(t *testing.T) {
 func TestMergeMapPreservesExplicitSensitiveOverrides(t *testing.T) {
 	got := MergeMap([]string{
 		"PATH=/bin",
-		"GC_DOLT_PASSWORD=stale",
+		"PC_DOLT_PASSWORD=stale",
 		"GITHUB_TOKEN=ambient",
 	}, map[string]string{
-		"GC_DOLT_PASSWORD": "required",
+		"PC_DOLT_PASSWORD": "required",
 		"BEADS_DIR":        "/city/.beads",
 	})
 	joined := strings.Join(got, "\n")
 	if strings.Contains(joined, "GITHUB_TOKEN") || strings.Contains(joined, "ambient") || strings.Contains(joined, "stale") {
 		t.Fatalf("MergeMap leaked inherited secret: %q", joined)
 	}
-	if !strings.Contains(joined, "GC_DOLT_PASSWORD=required") {
+	if !strings.Contains(joined, "PC_DOLT_PASSWORD=required") {
 		t.Fatalf("MergeMap did not preserve explicit secret override: %q", joined)
 	}
 }

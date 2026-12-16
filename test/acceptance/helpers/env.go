@@ -12,11 +12,11 @@ import (
 )
 
 // acceptanceGitConfig mirrors scripts/test-gitconfig-path. beads.role is the
-// load-bearing key: gc doctor errors without it and gc-beads-bd's
+// load-bearing key: pc doctor errors without it and pc-beads-bd's
 // ensure_beads_role otherwise tries to write it to the host.
 const acceptanceGitConfig = `[user]
-	name = gc-test
-	email = gc-test@test.local
+	name = pc-test
+	email = pc-test@test.local
 [beads]
 	role = maintainer
 [safe]
@@ -32,20 +32,20 @@ type Env struct {
 
 // NewEnv creates an isolated environment with the minimum inherited
 // variables (PATH, TMPDIR, locale, shell) plus test-specific overrides
-// for GC_HOME and XDG_RUNTIME_DIR.
+// for PC_HOME and XDG_RUNTIME_DIR.
 func NewEnv(gcBinary, gcHome, runtimeDir string) *Env {
 	e := &Env{vars: make(map[string]string)}
 
 	// Inherit minimum from host. Keep the real HOME: the platform
 	// supervisor path now validates that HOME matches the OS user home
-	// and acceptance isolation should flow through GC_HOME instead.
+	// and acceptance isolation should flow through PC_HOME instead.
 	for _, key := range []string{
 		"PATH", "TMPDIR", "LANG", "LC_ALL", "USER", "HOME",
 		"SHELL", "SSH_AUTH_SOCK", "TERM",
 		// The Makefile's TEST_ENV points these at scripts/test-gitconfig-path, a
 		// seeded writable global gitconfig carrying user.name, user.email and
 		// beads.role=maintainer. Dropping them sent the child's reads at the
-		// runner's real global config, which has no beads.role, so `gc doctor`
+		// runner's real global config, which has no beads.role, so `pc doctor`
 		// failed its beads-role check on any host that had never opted in.
 		"GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM",
 		"CLAUDE_CONFIG_DIR", // Claude Code reads OAuth credentials from here
@@ -73,13 +73,13 @@ func NewEnv(gcBinary, gcHome, runtimeDir string) *Env {
 		}
 	}
 
-	// Prepend gc binary dir to PATH.
+	// Prepend pc binary dir to PATH.
 	if gcBinary != "" {
-		e.vars["GC_ACCEPTANCE_GC_BIN"] = gcBinary
+		e.vars["PC_ACCEPTANCE_GC_BIN"] = gcBinary
 		e.vars["PATH"] = filepath.Dir(gcBinary) + ":" + e.vars["PATH"]
 	}
 
-	// Prepend shims for the platform service managers so `gc init` never
+	// Prepend shims for the platform service managers so `pc init` never
 	// hands the supervisor off to the real host launchd/systemd. The
 	// shims exit non-zero, which causes ensureSupervisorRunning to fall
 	// through to doSupervisorStart (bare fork). Without this on Mac,
@@ -100,22 +100,22 @@ func NewEnv(gcBinary, gcHome, runtimeDir string) *Env {
 			e.vars["HOME"] = home
 		}
 	}
-	e.vars["GC_HOME"] = gcHome
+	e.vars["PC_HOME"] = gcHome
 
 	// Dolt reads its global config from $DOLT_ROOT_PATH/.dolt/config_global.json,
-	// falling back to $HOME. gc's init preflight (checkDoltAuthorIdentity) probes
+	// falling back to $HOME. pc's init preflight (checkDoltAuthorIdentity) probes
 	// it with `dolt config --global --get` and has no fallback to any other
-	// config source, so a shape that drops GC_DOLT=skip refuses to init on a
+	// config source, so a shape that drops PC_DOLT=skip refuses to init on a
 	// machine whose home never ran `dolt config --global`. Leaning on the host's
 	// ambient identity made that a coin flip: green on a developer box, red on a
-	// fresh CI runner. Seed under GC_HOME rather than the real home so a run
+	// fresh CI runner. Seed under PC_HOME rather than the real home so a run
 	// never writes host Dolt state -- the same pattern tier_c, tutorial_goldens
 	// and test/integration already use.
 	doltRoot := filepath.Join(gcHome, ".dolt")
 	if err := os.MkdirAll(doltRoot, 0o755); err != nil {
 		panic(fmt.Sprintf("acceptance: creating dolt root under %s: %v", gcHome, err))
 	}
-	doltCfg := `{"user.name":"gc-test","user.email":"gc-test@test.local"}`
+	doltCfg := `{"user.name":"pc-test","user.email":"pc-test@test.local"}`
 	if err := os.WriteFile(filepath.Join(doltRoot, "config_global.json"), []byte(doltCfg), 0o644); err != nil {
 		panic(fmt.Sprintf("acceptance: seeding dolt identity under %s: %v", doltRoot, err))
 	}
@@ -124,9 +124,9 @@ func NewEnv(gcBinary, gcHome, runtimeDir string) *Env {
 	// The Makefile points GIT_CONFIG_GLOBAL at scripts/test-gitconfig-path, but a
 	// caller that runs `go test -tags acceptance_a` directly supplies no seed at
 	// all, and the child then reads the host's real global config. That is how
-	// gc doctor's beads-role check failed on a CI runner that had never opted in
-	// — and it is also how gc-beads-bd's ensure_beads_role could write into a
-	// developer's own global config. Seed one under GC_HOME instead.
+	// pc doctor's beads-role check failed on a CI runner that had never opted in
+	// — and it is also how pc-beads-bd's ensure_beads_role could write into a
+	// developer's own global config. Seed one under PC_HOME instead.
 	if e.vars["GIT_CONFIG_GLOBAL"] == "" {
 		gitConfig := filepath.Join(gcHome, "gitconfig")
 		if err := os.WriteFile(gitConfig, []byte(acceptanceGitConfig), 0o644); err != nil {
@@ -144,20 +144,20 @@ func NewEnv(gcBinary, gcHome, runtimeDir string) *Env {
 	// TestMain callers that invoke tmux in the current process must call
 	// tmuxtest.ConfigureProcessEnv with this same root before building Env.
 	e.vars["TMUX_TMPDIR"] = tmuxTmpDir
-	e.vars["GC_DOLT"] = "skip"
+	e.vars["PC_DOLT"] = "skip"
 	beadsProvider := "file"
-	if override := os.Getenv("GC_ACCEPTANCE_BEADS_PROVIDER"); override != "" {
+	if override := os.Getenv("PC_ACCEPTANCE_BEADS_PROVIDER"); override != "" {
 		beadsProvider = override
 	}
-	e.vars["GC_BEADS"] = beadsProvider
-	e.vars["GC_SESSION"] = "subprocess"
+	e.vars["PC_BEADS"] = beadsProvider
+	e.vars["PC_SESSION"] = "subprocess"
 
 	return e
 }
 
 // installServiceManagerShims writes no-op launchctl/systemctl stubs under
 // gcHome/bin and returns that directory so the acceptance env can prepend
-// it to PATH. The stubs exit 1 so gc's supervisor-install logic falls
+// it to PATH. The stubs exit 1 so pc's supervisor-install logic falls
 // back to an in-process supervisor start instead of delegating to the
 // host's real service manager (which would also inherit the wrong env).
 func installServiceManagerShims(gcHome string) (string, error) {
@@ -165,7 +165,7 @@ func installServiceManagerShims(gcHome string) (string, error) {
 	if err := os.MkdirAll(shimDir, 0o755); err != nil {
 		return "", err
 	}
-	const body = "#!/bin/sh\n# acceptance-test shim: force gc to bare-start the supervisor.\nexit 1\n"
+	const body = "#!/bin/sh\n# acceptance-test shim: force pc to bare-start the supervisor.\nexit 1\n"
 	for _, name := range []string{"launchctl", "systemctl"} {
 		p := filepath.Join(shimDir, name)
 		if err := os.WriteFile(p, []byte(body), 0o755); err != nil {
@@ -242,7 +242,7 @@ func reservePort() (int, error) {
 	return port, nil
 }
 
-// RunGC runs the gc binary with the given args in the given environment.
+// RunGC runs the pc binary with the given args in the given environment.
 func RunGC(env *Env, dir string, args ...string) (string, error) {
 	gcPath, err := ResolveGCPath(env)
 	if err != nil {
@@ -257,8 +257,8 @@ func RunGC(env *Env, dir string, args ...string) (string, error) {
 	return string(out), err
 }
 
-// RunGCStreams runs gc and returns stdout and stderr separately. Use this
-// when a test parses gc output positionally: config-load advisories go to
+// RunGCStreams runs pc and returns stdout and stderr separately. Use this
+// when a test parses pc output positionally: config-load advisories go to
 // stderr, and CombinedOutput() would interleave them into the parse.
 func RunGCStreams(env *Env, dir string, args ...string) (string, string, error) {
 	gcPath, err := ResolveGCPath(env)
@@ -277,17 +277,17 @@ func RunGCStreams(env *Env, dir string, args ...string) (string, string, error) 
 	return stdout.String(), stderr.String(), err
 }
 
-// ResolveGCPath returns the exact gc binary path for this acceptance env.
+// ResolveGCPath returns the exact pc binary path for this acceptance env.
 func ResolveGCPath(env *Env) (string, error) {
 	if env == nil {
-		return "", fmt.Errorf("gc env is nil")
+		return "", fmt.Errorf("pc env is nil")
 	}
-	if gcPath := strings.TrimSpace(env.Get("GC_ACCEPTANCE_GC_BIN")); gcPath != "" {
+	if gcPath := strings.TrimSpace(env.Get("PC_ACCEPTANCE_GC_BIN")); gcPath != "" {
 		return gcPath, nil
 	}
-	gcPath := findInPath(env.Get("PATH"), "gc")
+	gcPath := findInPath(env.Get("PATH"), "pc")
 	if gcPath == "" {
-		return "", fmt.Errorf("gc not found in PATH")
+		return "", fmt.Errorf("pc not found in PATH")
 	}
 	return gcPath, nil
 }

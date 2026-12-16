@@ -4,10 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/suspensionstate"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/suspensionstate"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // humaHandleConfigGet is the Huma-typed handler for GET /v0/config.

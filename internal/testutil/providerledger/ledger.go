@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
-const moduleImportPath = "github.com/gastownhall/gascity"
+const moduleImportPath = "github.com/honki12345/plasma-city"
 
 // SymbolRef identifies a Go declaration by import path and declared name.
 type SymbolRef struct {
@@ -62,7 +62,7 @@ const (
 var runtimeProviderRunner = repoSymbol("internal/runtime/runtimetest", "RunProviderTests")
 
 const (
-	// RuntimeBuiltinCatalog names cmd/gc's static runtime provider registry.
+	// RuntimeBuiltinCatalog names cmd/pc's static runtime provider registry.
 	RuntimeBuiltinCatalog = "runtime.builtin"
 	// runtimeDoubleBoundaryPath is the designated runtime.Provider double source.
 	runtimeDoubleBoundaryPath = "internal/runtime/fake.go"
@@ -192,11 +192,11 @@ func Catalog() []Entry {
 					"the fakeacp fixture; verified clean on Linux (single run, -count=3 repeated, -race, and two "+
 					"concurrent OS-process runs against the shared default euid-scoped directory). The one "+
 					"remaining proof capability is a clean Darwin-lane run: ga-csh74h (Mac CI fleet-wide broken — "+
-					"setup-gascity-macos's go-version default is stale against go.mod's `go 1.26.6` requirement, "+
+					"setup-plasmacity-macos's go-version default is stale against go.mod's `go 1.26.6` requirement, "+
 					"failing mac-quality and skipping every downstream job including the packages-core shard "+
 					"this test would run in) currently blocks that evidence. Promote to proved once ga-csh74h "+
 					"is fixed and a clean Darwin run of TestACPDefaultDirConformance is recorded."+
-					" Renewed by owner decision 2026-10-05 to unblock gc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately.",
+					" Renewed by owner decision 2026-10-05 to unblock pc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately.",
 			),
 			provedRuntime(
 				repoSymbol("internal/runtime/acp", "NewSeamBackedWithDir"),
@@ -231,16 +231,16 @@ func Catalog() []Entry {
 			waivedRuntime(
 				repoSymbol("internal/runtime/herdr", "New"),
 				time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC),
-				"the full conformance run is an opt-in live journey (make test-herdr-live, or GC_FAST_UNIT=0) and skips in the unit lane, in short mode, and when the herdr executable is absent",
+				"the full conformance run is an opt-in live journey (make test-herdr-live, or PC_FAST_UNIT=0) and skips in the unit lane, in short mode, and when the herdr executable is absent",
 			),
 		),
 		builtin(
 			"hybrid", "exact:hybrid", nil,
 			waivedRuntime(
-				repoSymbol("cmd/gc", "newHybridProvider"),
+				repoSymbol("cmd/pc", "newHybridProvider"),
 				time.Date(2026, time.December, 26, 0, 0, 0, 0, time.UTC),
-				"cmd/gc.newHybridProvider is the selected registry construction boundary; its internal tmux, K8s, and hybrid constructors are not claimed here, and the wrapper has no full shared runtime contract."+
-					" Renewed by owner decision 2026-10-05 to unblock gc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately.",
+				"cmd/pc.newHybridProvider is the selected registry construction boundary; its internal tmux, K8s, and hybrid constructors are not claimed here, and the wrapper has no full shared runtime contract."+
+					" Renewed by owner decision 2026-10-05 to unblock pc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately.",
 			),
 		),
 		builtin(
@@ -256,7 +256,7 @@ func Catalog() []Entry {
 			waivedRuntime(
 				repoSymbol("internal/runtime/t3bridge", "NewSeamBacked"),
 				time.Date(2027, time.January, 5, 0, 0, 0, 0, time.UTC),
-				"the legacy gc-session-t3 prefix branch selects the T3 bridge composition, which has no full shared runtime contract."+
+				"the legacy pc-session-t3 prefix branch selects the T3 bridge composition, which has no full shared runtime contract."+
 					" Renewed by owner decision 2026-11-07, and again on 2026-12-09 for the v1.5.2 hotfix line (main closed this gap in #8652 instead of renewing it); the underlying test gap must be fixed separately.",
 			),
 		),
@@ -289,7 +289,7 @@ func Catalog() []Entry {
 			Port:         PortRuntimeProvider,
 			Constructors: []SymbolRef{autoConstructor},
 			Source: &SourceRef{
-				File:     "cmd/gc/providers.go",
+				File:     "cmd/pc/providers.go",
 				Function: "resolveSessionTransportProvider",
 				Reason:   "conditional transport composition is outside the runtime registry",
 			},

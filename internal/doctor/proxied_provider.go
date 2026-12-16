@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // proxiedProviderStoreMessage is the OK message for a scope whose store is the
@@ -16,7 +16,7 @@ const proxiedProviderStoreMessage = "bd-owned proxied store (bd CLI front door)"
 
 // pendingScopeInitMessage names the one repair for a scope whose provider-owned
 // initialisation never reached the ready state.
-const pendingScopeInitMessage = "beads scope initialisation pending — rerun gc start"
+const pendingScopeInitMessage = "beads scope initialisation pending — rerun pc start"
 
 // pendingScopeDetailSuffix marks a scope listed as pending in a detail list that
 // also carries offenders. The two say opposite things about the same city, and
@@ -34,7 +34,7 @@ const proxiedBackupRefusal = "a bd older than v1.3.1 refuses backup on proxied s
 
 // targetIsProviderOwnedProxied reports whether a resolved connection target
 // describes a locally bd-owned proxied topology — proxied-server mode with no
-// external upstream for gc to dial.
+// external upstream for pc to dial.
 func targetIsProviderOwnedProxied(target contract.DoltConnectionTarget) bool {
 	return strings.EqualFold(strings.TrimSpace(target.DoltMode), "proxied-server") && !target.External
 }
@@ -109,7 +109,7 @@ func bdOwnedStoreNoun(scopeRoot string) string {
 // bdOwnedBackupCoverageNote states what backup coverage a bd-owned scope
 // actually has, which differs by transport.
 //
-// Neither transport's backup is gc's to register. A direct bd-owned scope is
+// Neither transport's backup is pc's to register. A direct bd-owned scope is
 // backed up through bd. On the proxied path it depends on the bd: one older
 // than v1.3.1 refuses `backup` there, so the store under the proxy root is the only copy, while a
 // bd that supports proxied backup can hold one. This per-scope check runs no bd,
@@ -124,26 +124,26 @@ func bdOwnedBackupCoverageNote(scopeRoot string) string {
 		if scopeProxiedUpstreamIsExternal(scopeRoot) {
 			return externalUpstreamBackupNote
 		}
-		return "gc registers no backup for it and only bd can back it up (" + proxiedBackupRefusal +
+		return "pc registers no backup for it and only bd can back it up (" + proxiedBackupRefusal +
 			"); proxied-backup-coverage reports whether bd has one"
 	}
-	return "Dolt backups are not gc's to register here; back it up through bd"
+	return "Dolt backups are not pc's to register here; back it up through bd"
 }
 
 // scopeIsProviderOwned reports whether bd owns this scope's Dolt lifecycle.
 //
-// Three signals, the same ones cmd/gc classifies on: the city's ownership
+// Three signals, the same ones cmd/pc classifies on: the city's ownership
 // journal names the scope; bd's committed metadata binds it to the proxied path
 // — an arm that matters on its own because a workspace migrated in place, or
 // cloned from a proxied city, arrives with no journal entry at all; or bd's
 // ownership handoff journal records a committed transfer of the city.
 //
 // The handoff arm is not covered by either of the others. The transfer writes
-// no .gc record (bd's journal is the record) and leaves a bd-owned *direct*
+// no .pc record (bd's journal is the record) and leaves a bd-owned *direct*
 // store, so metadata.json still says dolt_mode: server. Without this arm a
 // handed-off city reads as legacy-GC-managed to every check that asks the
 // question — most visibly as a rig dolt-backup warning prescribing a
-// `dolt backup` against a server gc no longer runs.
+// `dolt backup` against a server pc no longer runs.
 //
 // The transport is not part of the question. A bd-owned direct scope runs its
 // Dolt under bd's root exactly as a proxied one does; only the process in front
@@ -159,8 +159,8 @@ func scopeIsProviderOwned(cityPath, scopeRoot string) bool {
 // because the handoff is city-root only: a rig shares the city's server and
 // carries no journal of its own.
 //
-// The read is deliberately shallow, like scopeJournalStateIs above it. cmd/gc
-// authenticates the same journal in full (cmd/gc/dolt_handoff_projection.go)
+// The read is deliberately shallow, like scopeJournalStateIs above it. cmd/pc
+// authenticates the same journal in full (cmd/pc/dolt_handoff_projection.go)
 // because there the answer gates a lifecycle action — whether to start a second
 // sql-server over a scope bd owns — and a forged record would be a second
 // owner. Here the answer only chooses which lens to report through, and every
@@ -181,7 +181,7 @@ func cityHandedToProvider(cityPath string) bool {
 }
 
 // scopeOwnershipJournal mirrors the fields doctor needs from
-// .gc/scope-ownership.json. cmd/gc owns the schema and its validation; doctor
+// .pc/scope-ownership.json. cmd/pc owns the schema and its validation; doctor
 // reads the file directly because the journal lives in package main.
 type scopeOwnershipJournal struct {
 	Version int `json:"version"`
@@ -207,12 +207,12 @@ func scopeJournaledToProvider(cityPath, scopeRoot string) bool {
 	return scopeJournalStateIs(cityPath, scopeRoot, "")
 }
 
-// scopeJournalStateIs reads gc's ownership journal and reports whether it holds
+// scopeJournalStateIs reads pc's ownership journal and reports whether it holds
 // a provider record for scopeRoot, optionally narrowed to one state. An
 // unreadable or malformed journal is not a signal: doctor reports what it can
 // prove.
 func scopeJournalStateIs(cityPath, scopeRoot, state string) bool {
-	data, err := os.ReadFile(filepath.Join(pathutil.NormalizePathForCompare(cityPath), ".gc", "scope-ownership.json"))
+	data, err := os.ReadFile(filepath.Join(pathutil.NormalizePathForCompare(cityPath), ".pc", "scope-ownership.json"))
 	if err != nil {
 		return false
 	}
@@ -245,6 +245,6 @@ func pendingScopeInitResult(name, cityPath, scopeRoot string) *CheckResult {
 		Name:    name,
 		Status:  StatusWarning,
 		Message: pendingScopeInitMessage,
-		FixHint: "run `gc start` to finish provider-owned beads initialisation",
+		FixHint: "run `pc start` to finish provider-owned beads initialisation",
 	}
 }

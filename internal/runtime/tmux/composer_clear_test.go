@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Pane captures from Claude Code 2.1.288 in an 80-column tmux pane, taken in
@@ -337,8 +337,8 @@ func (f *fakeClaudePane) execute(args []string) (string, error) {
 		}
 		return "", nil
 	case "show-environment":
-		if slices.Contains(args, "GC_PROVIDER") {
-			return "GC_PROVIDER=claude", nil
+		if slices.Contains(args, "PC_PROVIDER") {
+			return "PC_PROVIDER=claude", nil
 		}
 		return "", errors.New("unknown variable")
 	case "capture-pane":
@@ -631,7 +631,7 @@ func TestPaneShowsDrainedComposerRejectsMergedClaudeDraft(t *testing.T) {
 }
 
 // Claude Code draws its placeholder dim, and a capture taken with escapes
-// (capture-pane -e) is how gc tells it from a draft. Captured from Claude Code
+// (capture-pane -e) is how pc tells it from a draft. Captured from Claude Code
 // 2.1.288 at startup, then after typing.
 func TestClaudeInputIgnoresDimPlaceholder(t *testing.T) {
 	placeholder := "\x1b[39m❯ \x1b[2mTry \"write a test for <filepath>\"\x1b[0m"

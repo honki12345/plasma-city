@@ -7,7 +7,7 @@ import (
 
 	mysql "github.com/go-sql-driver/mysql"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // TestFormatDSNBracketsIPv6Host pins the address form for every host
@@ -156,7 +156,7 @@ func TestOpenConcurrentSameEndpoint(t *testing.T) {
 // TestIdleTimeoutBelowServerReaper pins the property the whole setting exists
 // for: the client must close an idle connection before the server reaps it.
 // The reaper on this dolt version is read_timeout_millis, NOT wait_timeout,
-// which measured inert on dolt 2.2.3 (#5383) — cmd/gc/cmd_dolt_config_test.go
+// which measured inert on dolt 2.2.3 (#5383) — cmd/pc/cmd_dolt_config_test.go
 // guards the same attribution on the generated-config side. Bounding against
 // the wait_timeout value too keeps this correct if a future dolt implements it.
 func TestIdleTimeoutBelowServerReaper(t *testing.T) {

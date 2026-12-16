@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 
-	workerfake "github.com/gastownhall/gascity/internal/worker/fake"
+	workerfake "github.com/honki12345/plasma-city/internal/worker/fake"
 )
 
 type fakeStartupRun struct {
@@ -93,8 +93,8 @@ func runFakeStartup(t *testing.T, profile ProfileID, outcome string, delay time.
 	defer cancel()
 	cmd := exec.CommandContext(ctx, fakeWorkerBinary(t))
 	cmd.Env = append(os.Environ(),
-		"GC_FAKE_WORKER_CONFIG="+configPath,
-		"GC_FAKE_WORKER_START_FILE="+startFile,
+		"PC_FAKE_WORKER_CONFIG="+configPath,
+		"PC_FAKE_WORKER_START_FILE="+startFile,
 	)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
@@ -216,7 +216,7 @@ func runFakeInteraction(t *testing.T, profile ProfileID) fakeStartupRun {
 	}
 
 	cmd := exec.CommandContext(context.Background(), fakeWorkerBinary(t))
-	cmd.Env = append(os.Environ(), "GC_FAKE_WORKER_CONFIG="+configPath)
+	cmd.Env = append(os.Environ(), "PC_FAKE_WORKER_CONFIG="+configPath)
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -262,7 +262,7 @@ func fakeWorkerBinary(t *testing.T) string {
 			fakeWorkerBinaryErr = err
 			return
 		}
-		buildDir, err := os.MkdirTemp("", "gc-fake-worker-*")
+		buildDir, err := os.MkdirTemp("", "pc-fake-worker-*")
 		if err != nil {
 			fakeWorkerBinaryErr = err
 			return
@@ -281,7 +281,7 @@ func fakeWorkerBinary(t *testing.T) string {
 		// timed measurement. The invocation has no config and exits
 		// immediately via failf, so its only purpose is to warm the OS.
 		warm := exec.Command(fakeWorkerBinaryPath)
-		warm.Env = append(os.Environ(), "GC_FAKE_WORKER_CONFIG=")
+		warm.Env = append(os.Environ(), "PC_FAKE_WORKER_CONFIG=")
 		_ = warm.Run()
 	})
 

@@ -17,7 +17,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 var (
@@ -35,7 +35,7 @@ type freshInstallSlingResult struct {
 }
 
 // TestFreshInit_SlingSpawnsDefaultPoolWorker covers the first-run UX from
-// issue #286: a brand-new city created with gc init should be able to route
+// issue #286: a brand-new city created with pc init should be able to route
 // work to the default claude pool and spawn at least one running worker.
 //
 // This stays in Tier C because it exercises the real provider-backed startup
@@ -80,7 +80,7 @@ func runFreshInitSlingClaudeWork(t *testing.T, prompt, outputRel string) freshIn
 	configureFreshInitClaudePool(t, c)
 	installFreshInitGitBaseline(t, c.Dir)
 
-	initialSessionBeadsOut, err := bdCmd(testEnvC, c.Dir, "list", "--include-infra", "--label", "gc:session", "--json", "--limit=20")
+	initialSessionBeadsOut, err := bdCmd(testEnvC, c.Dir, "list", "--include-infra", "--label", "pc:session", "--json", "--limit=20")
 	require.NoError(t, err, "bd list session beads before sling: %s", initialSessionBeadsOut)
 	initialSessionBeads := parseBeadListJSON(t, initialSessionBeadsOut)
 	for _, bead := range initialSessionBeads {
@@ -91,17 +91,17 @@ func runFreshInitSlingClaudeWork(t *testing.T, prompt, outputRel string) freshIn
 
 	out, err := runGCWithTimeout(20*time.Second, testEnvC, c.Dir,
 		"sling", "claude", prompt)
-	require.NoError(t, err, "gc sling: %s", out)
+	require.NoError(t, err, "pc sling: %s", out)
 	t.Logf("Slung work: %s", strings.TrimSpace(out))
 
 	workBeadID := parseCreatedBeadID(out)
-	require.NotEmpty(t, workBeadID, "gc sling output should include created bead id:\n%s", out)
+	require.NotEmpty(t, workBeadID, "pc sling output should include created bead id:\n%s", out)
 
 	workBead, err := showBeadJSON(c.Dir, workBeadID)
 	require.NoError(t, err, "bd show work bead %s", workBeadID)
 	require.Equal(t, "open", workBead.Status, "slung work bead should start open")
-	if routedTo := metaString(workBead.Metadata, "gc.routed_to"); routedTo != "" {
-		require.Equal(t, "claude", routedTo, "when present, gc.routed_to should target claude")
+	if routedTo := metaString(workBead.Metadata, "pc.routed_to"); routedTo != "" {
+		require.Equal(t, "claude", routedTo, "when present, pc.routed_to should target claude")
 	}
 
 	var lastStatus string
@@ -115,7 +115,7 @@ func runFreshInitSlingClaudeWork(t *testing.T, prompt, outputRel string) freshIn
 			return false
 		}
 
-		sessionsOut, sessionsErr := bdCmd(testEnvC, c.Dir, "list", "--include-infra", "--label", "gc:session", "--json", "--limit=20")
+		sessionsOut, sessionsErr := bdCmd(testEnvC, c.Dir, "list", "--include-infra", "--label", "pc:session", "--json", "--limit=20")
 		lastSessionsOut = sessionsOut
 		if sessionsErr != nil {
 			lastSessionsOut = strings.TrimSpace(sessionsOut + "\nERR: " + sessionsErr.Error())
@@ -169,7 +169,7 @@ func runFreshInitSlingClaudeWork(t *testing.T, prompt, outputRel string) freshIn
 			supervisorOut = strings.TrimSpace(supervisorOut + "\nERR: " + supervisorErr.Error())
 		}
 
-		t.Fatalf("fresh gc init city never spawned a running claude pool worker after gc sling within 90s\nlast status:\n%s\nlast session json:\n%s\nsessions:\n%s\nsession logs:\n%s\nsession peek:\n%s\nsupervisor logs:\n%s",
+		t.Fatalf("fresh pc init city never spawned a running claude pool worker after pc sling within 90s\nlast status:\n%s\nlast session json:\n%s\nsessions:\n%s\nsession logs:\n%s\nsession peek:\n%s\nsupervisor logs:\n%s",
 			lastStatus, lastSessionsOut, sessionOut, sessionLogsOut, sessionPeekOut, supervisorOut)
 	}
 
@@ -226,12 +226,12 @@ func runFreshInitSlingClaudeWork(t *testing.T, prompt, outputRel string) freshIn
 	}
 
 	if !completed {
-		t.Fatalf("fresh gc init city spawned a claude worker but did not complete routed work within 4m\nwork bead:\n%+v\nsession bead:\n%+v\noutput file (%s):\n%s\nstatus:\n%s\nsessions:\n%s\nsession logs:\n%s\nsession peek:\n%s\nsupervisor logs:\n%s",
+		t.Fatalf("fresh pc init city spawned a claude worker but did not complete routed work within 4m\nwork bead:\n%+v\nsession bead:\n%+v\noutput file (%s):\n%s\nstatus:\n%s\nsessions:\n%s\nsession logs:\n%s\nsession peek:\n%s\nsupervisor logs:\n%s",
 			lastWorkBead, spawnedSessionBead, outputRel, outputDiag, lastStatus, sessionOut, sessionLogsOut, sessionPeekOut, supervisorOut)
 	}
-	workOutcome := metaString(lastWorkBead.Metadata, "gc.work_outcome")
-	workCommit := metaString(lastWorkBead.Metadata, "gc.work_commit")
-	workBranch := metaString(lastWorkBead.Metadata, "gc.work_branch")
+	workOutcome := metaString(lastWorkBead.Metadata, "pc.work_outcome")
+	workCommit := metaString(lastWorkBead.Metadata, "pc.work_commit")
+	workBranch := metaString(lastWorkBead.Metadata, "pc.work_branch")
 	require.Equal(t, "shipped", workOutcome, "completed fresh-init work should have a shipped work record")
 	require.NotEmpty(t, workCommit, "shipped fresh-init work should record its integrating commit")
 	require.NotEmpty(t, workBranch, "shipped fresh-init work should record its integrating branch")
@@ -282,8 +282,8 @@ func configureFreshInitClaudePool(t *testing.T, c *helpers.City) {
 func installFreshInitGitBaseline(t *testing.T, cityDir string) {
 	t.Helper()
 	gitCmd(t, cityDir, "init", "--initial-branch=main")
-	gitCmd(t, cityDir, "config", "user.name", "Gas City Test")
-	gitCmd(t, cityDir, "config", "user.email", "gc-test@test.local")
+	gitCmd(t, cityDir, "config", "user.name", "Plasma City Test")
+	gitCmd(t, cityDir, "config", "user.email", "pc-test@test.local")
 	gitCmd(t, cityDir, "add", ".gitignore", "city.toml", "agents/claude")
 	gitCmd(t, cityDir, "commit", "-m", "test: baseline fresh-init city")
 	head := gitCmd(t, cityDir, "rev-parse", "HEAD")
@@ -293,7 +293,7 @@ func installFreshInitGitBaseline(t *testing.T, cityDir string) {
 func runGCWithTimeout(timeout time.Duration, env *helpers.Env, dir string, args ...string) (string, error) {
 	gcPath, err := helpers.ResolveGCPath(env)
 	if err != nil {
-		return "", fmt.Errorf("gc path: %w", err)
+		return "", fmt.Errorf("pc path: %w", err)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)

@@ -108,7 +108,7 @@ func ValidateDurations(cfg *City, source string) []string {
 	// setup included), so a setup_timeout that is >= startup_timeout can never
 	// actually fire — startup_timeout kills Start() first. Compared as
 	// effective (defaulted) durations so an unset field that inherits a
-	// conflicting default is still caught (gastownhall/gascity#5279).
+	// conflicting default is still caught (honki12345/plasma-city#5279).
 	if setupDur, startupDur := cfg.Session.SetupTimeoutDuration(), cfg.Session.StartupTimeoutDuration(); setupDur >= startupDur {
 		warnings = append(warnings, fmt.Sprintf(
 			"%s: [session] setup_timeout (%s) >= startup_timeout (%s): %s",
@@ -118,7 +118,7 @@ func ValidateDurations(cfg *City, source string) []string {
 	// setup_max_timeout > 0 silently reinterprets setup_timeout from a
 	// total-runtime budget into an idle/silence budget (see runSetupCommand in
 	// internal/runtime/tmux/adapter.go) — easy to miss when only setup_timeout
-	// is being tuned (gastownhall/gascity#5279).
+	// is being tuned (honki12345/plasma-city#5279).
 	if maxDur := cfg.Session.SetupMaxTimeoutDuration(); maxDur > 0 {
 		warnings = append(warnings, fmt.Sprintf(
 			"%s: [session] setup_max_timeout (%s) is set: %s",
@@ -174,7 +174,7 @@ func ValidateDurations(cfg *City, source string) []string {
 
 	// Maintenance (dolt) config durations.
 	check("[maintenance.dolt]", "interval", cfg.Maintenance.Dolt.Interval)
-	check("[maintenance.dolt]", "gc_timeout", cfg.Maintenance.Dolt.GCTimeout)
+	check("[maintenance.dolt]", "pc_timeout", cfg.Maintenance.Dolt.GCTimeout)
 
 	// Session sleep config durations.
 	checkSleep("[session_sleep]", "interactive_resume", cfg.SessionSleep.InteractiveResume)
@@ -210,7 +210,7 @@ func ValidateDurations(cfg *City, source string) []string {
 // ValidateDurations (which only warns on unparseable typos), a negative
 // duration that parses cleanly is silently destructive — e.g. a negative
 // dolt_stop_timeout collapses the managed-dolt SIGTERM→SIGKILL grace to an
-// immediate kill, risking journal corruption (gastownhall/gascity#2090).
+// immediate kill, risking journal corruption (honki12345/plasma-city#2090).
 // Such values are rejected at config load rather than at runtime.
 //
 // Empty and unparseable values are left to ValidateDurations; this function

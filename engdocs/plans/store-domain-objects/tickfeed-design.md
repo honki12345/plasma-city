@@ -17,7 +17,7 @@ and to `remainder-design.md` §5c are called out inline and collected in §1.6.
 ### 1.1 Who feeds the tick
 
 The reconciler root is `reconcileSessionBeadsTracedWithNamedDemand`
-(`cmd/gc/session_reconciler.go:1092`), parameter `sessions []beads.Bead` (:1095), with
+(`cmd/pc/session_reconciler.go:1092`), parameter `sessions []beads.Bead` (:1095), with
 the work class arriving SEPARATELY as `assignedWorkBeads []beads.Bead` (:1102). Feeds
 (all via the raw half of `sessionBeadSnapshot`):
 
@@ -25,7 +25,7 @@ the work class arriving SEPARATELY as `assignedWorkBeads []beads.Bead` (:1102). 
 |---|---|---|
 | Main controller tick | `open := sessionBeads.Open()` → `:2300` call | `city_runtime.go:2252/:2300` |
 | Control-dispatcher / config-change tick | `open := filterSessionBeadsByName(updated, cfgNames)` (`:3117` iterates `snapshot.Open()` at `:3122`) → `:2976` call; also `newSessionBeadSnapshot(open)` re-wrap at `:2969` for `retainScaleCheckPartialPoolDesired` | `city_runtime.go:2962-3003` |
-| Standalone `gc start` | `open := sessionBeads.Open()` (post-sync snapshot) | `cmd_start.go:929/:943 → :961` |
+| Standalone `pc start` | `open := sessionBeads.Open()` (post-sync snapshot) | `cmd_start.go:929/:943 → :961` |
 | Drain-ack finalize pass | `sessionBeads.Open()` → `finalizeDrainAckStopPendingSessions` | `city_runtime.go:1153-1159 → session_reconciler.go:556` |
 
 The snapshot itself is loaded by `loadSessionBeadSnapshot(store)`
@@ -235,7 +235,7 @@ func (s *Store) ListAllForReconcile(opts ListAllOptions) ([]ReconcileSession, er
   "twin lands ahead of its commit-B reader" discipline every prior wave used. Do not
   fake a consumer.
 
-### 2.2 The snapshot carries rows (transitional, `cmd/gc/session_bead_snapshot.go`)
+### 2.2 The snapshot carries rows (transitional, `cmd/pc/session_bead_snapshot.go`)
 
 - `newSessionBeadSnapshot(beadsIn)` additionally builds `openCircuits []session.CircuitState`
   in lockstep with `open`/`openInfos` (one extra pure projection per bead at
@@ -426,7 +426,7 @@ exception, and the comment at :441-445 already says so).
 ### W-tick — the tick-feed refactor. **Risk: HIGH** (hardest wave in the migration)
 
 Files: `internal/session/list_all.go` (+`manager.go`/`info_store.go`/
-`info_apply_patch.go` for the WorkerDir field-add), `cmd/gc/session_bead_snapshot.go`,
+`info_apply_patch.go` for the WorkerDir field-add), `cmd/pc/session_bead_snapshot.go`,
 `session_reconciler.go`, `session_reconcile.go`, `session_beads.go` (dedup twins),
 `session_bead_cycle.go`, `session_worktree_prune.go`, `city_runtime.go`,
 `cmd_start.go`, `named_sessions.go`. >5 files — justified the same way R3/R4 were:
@@ -550,7 +550,7 @@ caller table).
     mirror, same BuiltinAncestor shape), `CreatedAt`, `session_name`. Then
     `sessionLogFallbackSiblings` returns `[]Info` and both projections die. 2→0.
   - `doctor_session_model.go:149` → doctor issues its own two raw `store.List` legs
-    (Type=session, Label=gc:session, IncludeClosed:true) + local ID-dedupe inline
+    (Type=session, Label=pc:session, IncludeClosed:true) + local ID-dedupe inline
     (~15 lines). Doctor's §5 exemption covers HOLDING raw beads; what it must not do
     is call the helper the census polices. `ListAllSessionBeads` 1→0 there.
 - Census after W-delete: `InfoFromPersistedBead` interior = `cmd_session.go:1` +

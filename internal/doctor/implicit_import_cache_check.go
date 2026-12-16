@@ -7,14 +7,14 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/bootstrap"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/bootstrap"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ImplicitImportCacheCheck verifies that bootstrap-managed implicit imports
 // resolve to the canonical user-global repo cache path. Older builds used a
 // pre-normalization cache key, which leaves bootstrap packs under stale
-// ~/.gc/cache/repos/<hash>/ directories that newer loaders will not read.
+// ~/.pc/cache/repos/<hash>/ directories that newer loaders will not read.
 type ImplicitImportCacheCheck struct{}
 
 type implicitImportCacheIssue struct {
@@ -53,7 +53,7 @@ func (c *ImplicitImportCacheCheck) Run(_ *CheckContext) *CheckResult {
 		r.Status = StatusWarning
 		r.Message = fmt.Sprintf("%d retired bootstrap implicit %s", len(retired), pluralEntry(len(retired)))
 		r.Details = retired
-		r.FixHint = `run "gc doctor --fix" to prune retired bootstrap implicit imports`
+		r.FixHint = `run "pc doctor --fix" to prune retired bootstrap implicit imports`
 		return r
 	}
 
@@ -75,13 +75,13 @@ func (c *ImplicitImportCacheCheck) Run(_ *CheckContext) *CheckResult {
 	if errors > 0 {
 		r.Status = StatusError
 		r.Message = fmt.Sprintf("%d bootstrap implicit import cache issue(s)", len(issues))
-		r.FixHint = `run "gc doctor --fix" to backfill bootstrap implicit import caches`
+		r.FixHint = `run "pc doctor --fix" to backfill bootstrap implicit import caches`
 		return r
 	}
 
 	r.Status = StatusWarning
 	r.Message = fmt.Sprintf("%d stale bootstrap implicit cache %s", len(issues), pluralEntry(len(issues)))
-	r.FixHint = `run "gc doctor --fix" to prune stale legacy bootstrap implicit caches`
+	r.FixHint = `run "pc doctor --fix" to prune stale legacy bootstrap implicit caches`
 	return r
 }
 
@@ -233,16 +233,16 @@ func inspectBootstrapImplicitImportCaches(gcHome string, imports map[string]conf
 }
 
 func ensureBootstrapForDoctor(gcHome string) error {
-	prev, hadPrev := os.LookupEnv("GC_BOOTSTRAP")
-	if err := os.Unsetenv("GC_BOOTSTRAP"); err != nil {
+	prev, hadPrev := os.LookupEnv("PC_BOOTSTRAP")
+	if err := os.Unsetenv("PC_BOOTSTRAP"); err != nil {
 		return err
 	}
 	defer func() {
 		if hadPrev {
-			_ = os.Setenv("GC_BOOTSTRAP", prev)
+			_ = os.Setenv("PC_BOOTSTRAP", prev)
 			return
 		}
-		_ = os.Unsetenv("GC_BOOTSTRAP")
+		_ = os.Unsetenv("PC_BOOTSTRAP")
 	}()
 
 	return bootstrap.EnsureBootstrap(gcHome)

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // writeCodexRolloutForAnchor writes a minimal Codex rollout transcript whose
@@ -104,19 +104,19 @@ func TestResolveKeyedTranscriptPathsResolvesCodexPageByExactSessionKey(t *testin
 	secondPath := writeCodexRolloutForAnchor(t, root, workDir, secondKey, startedAt.Add(time.Second))
 
 	infos := []Info{
-		{ID: "gc-first", ProviderKind: "codex", WorkDir: workDir, SessionKey: firstKey, CreatedAt: startedAt.Add(-time.Minute), LastWokeAt: startedAt.Add(time.Minute).Format(time.RFC3339)},
-		{ID: "gc-second", Provider: "remote-openai", BuiltinAncestor: "builtin:codex", WorkDir: workDir, SessionKey: secondKey, CreatedAt: startedAt.Add(-time.Minute), LastWokeAt: startedAt.Add(time.Minute).Format(time.RFC3339)},
-		{ID: "gc-keyless", ProviderKind: "codex", WorkDir: workDir, CreatedAt: startedAt},
+		{ID: "pc-first", ProviderKind: "codex", WorkDir: workDir, SessionKey: firstKey, CreatedAt: startedAt.Add(-time.Minute), LastWokeAt: startedAt.Add(time.Minute).Format(time.RFC3339)},
+		{ID: "pc-second", Provider: "remote-openai", BuiltinAncestor: "builtin:codex", WorkDir: workDir, SessionKey: secondKey, CreatedAt: startedAt.Add(-time.Minute), LastWokeAt: startedAt.Add(time.Minute).Format(time.RFC3339)},
+		{ID: "pc-keyless", ProviderKind: "codex", WorkDir: workDir, CreatedAt: startedAt},
 	}
 
 	got := ResolveKeyedTranscriptPaths(infos, []string{root}, "")
-	if got["gc-first"] != firstPath {
-		t.Errorf("first path = %q, want %q", got["gc-first"], firstPath)
+	if got["pc-first"] != firstPath {
+		t.Errorf("first path = %q, want %q", got["pc-first"], firstPath)
 	}
-	if got["gc-second"] != secondPath {
-		t.Errorf("second path = %q, want %q", got["gc-second"], secondPath)
+	if got["pc-second"] != secondPath {
+		t.Errorf("second path = %q, want %q", got["pc-second"], secondPath)
 	}
-	if path, ok := got["gc-keyless"]; ok || path != "" {
+	if path, ok := got["pc-keyless"]; ok || path != "" {
 		t.Errorf("keyless path = %q, present=%v; want absent", path, ok)
 	}
 }
@@ -128,7 +128,7 @@ func TestResolveKeyedTranscriptPathsUsesFallbackProvider(t *testing.T) {
 	const sessionKey = "019e9966-3333-7000-8000-26a2dd7e15b3"
 	want := writeCodexRolloutForAnchor(t, root, workDir, sessionKey, startedAt)
 	info := Info{
-		ID:         "gc-legacy-provider",
+		ID:         "pc-legacy-provider",
 		WorkDir:    workDir,
 		SessionKey: sessionKey,
 		CreatedAt:  startedAt.Add(-time.Minute),

@@ -1,8 +1,8 @@
 # Cyclomatic complexity tracking
 
-Gas City tracks cyclomatic complexity as an advisory maintainability signal for
+Plasma City tracks cyclomatic complexity as an advisory maintainability signal for
 shipped Go code. `scripts/ci/complexity.sh` runs the pinned `gocyclo` v0.6.0
-tool over the `cmd/gc`, `internal`, and `pkg` production trees. Tests,
+tool over the `cmd/pc`, `internal`, and `pkg` production trees. Tests,
 generated clients, conformance fixtures, and test-only helper trees are
 excluded. Results use stable package/function/file keys in
 `engdocs/complexity-baseline.json`, so line movement does not create noise.

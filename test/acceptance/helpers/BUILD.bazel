@@ -15,7 +15,7 @@ go_library(
         "recording_bd.go",
         "tooling.go",
     ],
-    importpath = "github.com/gastownhall/gascity/test/acceptance/helpers",
+    importpath = "github.com/honki12345/plasma-city/test/acceptance/helpers",
     visibility = ["//visibility:public"],
     deps = [
         "@com_github_steveyegge_beads//schema",

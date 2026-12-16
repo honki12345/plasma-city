@@ -1,4 +1,4 @@
-import { errorMessage, GC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
+import { errorMessage, PC_EVENT_PREFIX } from 'gas-city-dashboard-shared';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { formatApiError } from '../api/client';
@@ -121,7 +121,7 @@ export function AgentDetailPage() {
   }, [refreshBeads]);
 
   // SSE is the freshness channel for supervisor session/bead changes.
-  useGcEventRefresh([GC_EVENT_PREFIX.session, GC_EVENT_PREFIX.bead], () => {
+  useGcEventRefresh([PC_EVENT_PREFIX.session, PC_EVENT_PREFIX.bead], () => {
     void refreshSessions();
     void refreshBeads();
   });
@@ -190,7 +190,7 @@ export function AgentDetailPage() {
         ? chatState.error
         : null;
 
-  // Related entities (gascity-dashboard-j4x). Focus on the session id so
+  // Related entities (plasmacity-dashboard-j4x). Focus on the session id so
   // the index surfaces the beads, formula runs, and PRs adjacent to this
   // agent's work. Hook is called unconditionally (before the early
   // returns) per rules-of-hooks; a null ref leaves it idle.

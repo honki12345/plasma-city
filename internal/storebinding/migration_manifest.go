@@ -6,14 +6,14 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // WitnessEnvelopeDomainV1 is the domain separator for the pinned physical half
 // of a witness (the witness contract). It extends the descriptor's canonical identity
 // payload rather than replacing it, so the envelope and the descriptor cannot
 // drift apart.
-const WitnessEnvelopeDomainV1 = "gascity.storage-witness-envelope.v1"
+const WitnessEnvelopeDomainV1 = "plasmacity.storage-witness-envelope.v1"
 
 var (
 	// ErrInvalidManifest reports a durable record that cannot support a decision.

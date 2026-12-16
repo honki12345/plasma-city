@@ -31,7 +31,7 @@ Source beads:
 | --- | --- | --- | --- |
 | 1 | Review PASS present | PASS | `ga-vpvml7` notes contain `Reviewer Verdict: PASS`. |
 | 2 | Acceptance criteria met | PASS (via PR #3725) | Docs content landed in main via PR #3725 (`ca1dbf00a`). That PR added the `dolt_mode_safe` section with reviewed, accurate content. The three docs commits from this branch were dropped during rebase as already-upstream. |
-| 3 | Tests pass | PASS | `make check-docs` passed: `ok github.com/gastownhall/gascity/test/docsync 2.027s`. Docs-only change; no Go code or generated docs changed. |
+| 3 | Tests pass | PASS | `make check-docs` passed: `ok github.com/honki12345/plasma-city/test/docsync 2.027s`. Docs-only change; no Go code or generated docs changed. |
 | 4 | No high-severity review findings open | PASS | Review notes contain one LOW finding only; follow-up bead `ga-kzp5e4` is closed with the fix. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` was clean before writing this gate file in the isolated deploy worktree. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree $(git merge-base origin/main origin/docs/dolt-mode-safe-troubleshooting-clean) origin/main origin/docs/dolt-mode-safe-troubleshooting-clean` reported `merged` with no conflict markers or unmerged paths. |
@@ -39,11 +39,11 @@ Source beads:
 
 ## Acceptance Evidence
 
-- Added symptom text for `native_store_unavailable gate=dolt_mode_safe` after `gc start`.
+- Added symptom text for `native_store_unavailable gate=dolt_mode_safe` after `pc start`.
 - Included the exact `preflight_checker.go:186` fallback reason from current `origin/main`.
-- Pointed `gc status --json` users at `jq .beads` for `preflight_gate` and `native_store_eligible`.
+- Pointed `pc status --json` users at `jq .beads` for `preflight_gate` and `native_store_eligible`.
 - Described the root cause as missing Dolt server mode in `.beads/config.yaml` after upgrade.
-- Documented both automatic repair (`gc doctor --fix`, `gc restart`) and the manual `dolt.mode: server` config repair.
+- Documented both automatic repair (`pc doctor --fix`, `pc restart`) and the manual `dolt.mode: server` config repair.
 - The docs recommend server-mode repair and do not recommend changing or bypassing `checkDoltModeSafe`.
 
 ## Notes

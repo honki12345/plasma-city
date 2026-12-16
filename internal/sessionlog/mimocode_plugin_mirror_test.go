@@ -8,23 +8,23 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bootstrap/packs/core"
+	"github.com/honki12345/plasma-city/internal/bootstrap/packs/core"
 )
 
 // mimoCodePluginPackPath is the embedded MiMo Code plugin location inside the
 // core pack, the same file the hooks installer materializes into
-// {workDir}/.mimocode/plugin/gascity.js.
-const mimoCodePluginPackPath = "overlay/per-provider/mimocode/.mimocode/plugin/gascity.js"
+// {workDir}/.mimocode/plugin/plasmacity.js.
+const mimoCodePluginPackPath = "overlay/per-provider/mimocode/.mimocode/plugin/plasmacity.js"
 
 // mimoCodeMirrorSegments is the home-relative mirror directory shared by the
 // plugin's default transcript mirror and DefaultMimoCodeSearchPaths.
-var mimoCodeMirrorSegments = []string{".local", "share", "gascity", "mimocode-transcripts"}
+var mimoCodeMirrorSegments = []string{".local", "share", "plasmacity", "mimocode-transcripts"}
 
 // TestMimoCodePluginDefaultMirrorDirMatchesReaderSearchPath pins the embedded
 // MiMo Code plugin's default transcript mirror directory to the directory
 // DefaultMimoCodeSearchPaths searches. A default-resolved mimocode session —
-// no GC_MIMOCODE_TRANSCRIPT_DIR in the provider env — must mirror transcripts
-// to a location `gc session log` discovery actually reads; if either side
+// no PC_MIMOCODE_TRANSCRIPT_DIR in the provider env — must mirror transcripts
+// to a location `pc session log` discovery actually reads; if either side
 // renames the directory without the other, this test fails.
 func TestMimoCodePluginDefaultMirrorDirMatchesReaderSearchPath(t *testing.T) {
 	plugin, err := fs.ReadFile(core.PackFS, mimoCodePluginPackPath)
@@ -33,8 +33,8 @@ func TestMimoCodePluginDefaultMirrorDirMatchesReaderSearchPath(t *testing.T) {
 	}
 	content := string(plugin)
 
-	if !strings.Contains(content, "process.env.GC_MIMOCODE_TRANSCRIPT_DIR || defaultTranscriptDir()") {
-		t.Fatalf("plugin must default the mirror dir when GC_MIMOCODE_TRANSCRIPT_DIR is absent:\n%s", content)
+	if !strings.Contains(content, "process.env.PC_MIMOCODE_TRANSCRIPT_DIR || defaultTranscriptDir()") {
+		t.Fatalf("plugin must default the mirror dir when PC_MIMOCODE_TRANSCRIPT_DIR is absent:\n%s", content)
 	}
 	jsJoin := `path.join(home, "` + strings.Join(mimoCodeMirrorSegments, `", "`) + `")`
 	if !strings.Contains(content, jsJoin) {
@@ -51,7 +51,7 @@ func TestMimoCodePluginDefaultMirrorDirMatchesReaderSearchPath(t *testing.T) {
 }
 
 // TestMimoCodePluginMirrorsTranscriptByDefault executes the embedded plugin's
-// event hook under node with no GC_MIMOCODE_TRANSCRIPT_DIR in the environment
+// event hook under node with no PC_MIMOCODE_TRANSCRIPT_DIR in the environment
 // and proves a default-resolved mimocode session mirrors its transcript where
 // the production reader discovers it: the plugin writes the export into
 // DefaultMimoCodeSearchPaths' directory, FindMimoCodeSessionFile finds it for
@@ -75,7 +75,7 @@ func TestMimoCodePluginMirrorsTranscriptByDefault(t *testing.T) {
 	}
 
 	stage := t.TempDir()
-	if err := os.WriteFile(filepath.Join(stage, "gascity.js"), plugin, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(stage, "plasmacity.js"), plugin, 0o644); err != nil {
 		t.Fatalf("stage plugin: %v", err)
 	}
 	// The mimo CLI loads workdir plugins as ES modules; a module-type
@@ -124,9 +124,9 @@ await hooks.event({ event: { type: "session.idle", properties: { sessionID } } }
 	}
 
 	const sessionID = "ses_default_mirror"
-	cmd := exec.Command(nodeBin, driverPath, filepath.Join(stage, "gascity.js"), workDir, sessionID)
+	cmd := exec.Command(nodeBin, driverPath, filepath.Join(stage, "plasmacity.js"), workDir, sessionID)
 	// Hermetic env: HOME drives the plugin's default mirror directory, and
-	// GC_MIMOCODE_TRANSCRIPT_DIR is deliberately absent.
+	// PC_MIMOCODE_TRANSCRIPT_DIR is deliberately absent.
 	cmd.Env = []string{
 		"HOME=" + home,
 		"PATH=" + os.Getenv("PATH"),

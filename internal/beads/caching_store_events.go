@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // ApplyEvent updates the cache from a bd hook event. Call this when the
@@ -115,10 +115,10 @@ func (c *CachingStore) applyEvent(eventType string, payload json.RawMessage, dep
 		// so verify the conflicting event against the backing store instead of
 		// dropping it outright: drop only genuinely stale events (which would
 		// clobber an unflushed local write); apply when the backing store
-		// already reflects the event — e.g. a gc.routed_to stamp written by
-		// `gc sling` in another process. Dropping unconditionally here stranded
+		// already reflects the event — e.g. a pc.routed_to stamp written by
+		// `pc sling` in another process. Dropping unconditionally here stranded
 		// pool demand until an unrelated later event arrived after a reconcile
-		// cleared the mutation seq (gastownhall/gascity#2210).
+		// cleared the mutation seq (honki12345/plasma-city#2210).
 		matchesBacking, verifyErr := c.cacheEventMatchesBacking(patch.ID, patch, fields)
 		if verifyErr != nil {
 			c.recordProblem(fmt.Sprintf("verify %s event", eventType), verifyErr)
@@ -128,12 +128,12 @@ func (c *CachingStore) applyEvent(eventType string, payload json.RawMessage, dep
 			// A field-changing event that could not be confirmed against the
 			// backing store is either genuinely stale, or real but not yet
 			// visible to this process's backing read — a write-through race
-			// after a cross-process gc sling/kickoff stamps gc.routed_to or
+			// after a cross-process pc sling/kickoff stamps pc.routed_to or
 			// claims the bead. Dropping it outright leaves a stale cached row
 			// that CachedReady still serves with ok=true, so the demand path
 			// counts the bead off the stale row and strands it (no routed_to /
 			// wrong status) until the next full reconcile
-			// (gastownhall/gascity#2927). Mark the bead dirty so the cached
+			// (honki12345/plasma-city#2927). Mark the bead dirty so the cached
 			// ready model declines for it and the demand path falls back to the
 			// authoritative ReadyLive query; reconciliation clears the flag once
 			// cache and backing reconverge. A dependency-only conflict is left
@@ -226,7 +226,7 @@ func (c *CachingStore) applyEvent(eventType string, payload json.RawMessage, dep
 				// c.beads[id], so a dep-only write slips that guard. The mutation
 				// seq advancing past the read-phase snapshot is the reliable
 				// signal that some local write intervened since the backing
-				// verification (gastownhall/gascity#2210).
+				// verification (honki12345/plasma-city#2210).
 				changedSinceVerify := beadChanged(current, verifiedRecentLocalBase, false) ||
 					c.beadSeq[patch.ID] != seqBase
 				// Re-check a genuine recent local write under the write lock to
@@ -240,7 +240,7 @@ func (c *CachingStore) applyEvent(eventType string, payload json.RawMessage, dep
 				// apply the conflict only if it was verified against the
 				// backing store under the read lock and nothing changed since
 				// (no concurrent local write); otherwise drop and let
-				// reconciliation reconverge (gastownhall/gascity#2210).
+				// reconciliation reconverge (honki12345/plasma-city#2210).
 				if locallyMutated &&
 					(!verifiedRecentLocal || changedSinceVerify) {
 					return
@@ -775,7 +775,7 @@ func (c *CachingStore) emitChange(eventType string, b Bead) {
 	// Resolve the opaque run/session correlation ids from the bead's metadata at
 	// the record site and pass ONLY those two ids to onChange — never the
 	// free-form metadata map. The run-chain (workflow_id || molecule_id ||
-	// gc.root_bead_id || bead.ID) always resolves to a non-empty id since b.ID is
+	// pc.root_bead_id || bead.ID) always resolves to a non-empty id since b.ID is
 	// non-empty; session id is a direct, optional metadata read. Both are
 	// Run/session are safeRef-gated at the export boundary; native step topology
 	// retains its own established 256-byte domain there.

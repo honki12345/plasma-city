@@ -79,7 +79,7 @@ case "${1:-}" in
     esac
     ;;
   list)
-    printf '%%s\n' 'github.com/gastownhall/gascity'
+    printf '%%s\n' 'github.com/honki12345/plasma-city'
     ;;
   test)
     for arg in "$@"; do
@@ -111,7 +111,7 @@ func (f *reapFixture) start(t *testing.T, extraEnv ...string) *exec.Cmd {
 		"SHELL=/bin/sh",
 		"TMPDIR=" + f.tmpDir,
 		"GO_TEST_TIMEOUT=1m",
-		"GC_TEST_NO_SLICE=1",
+		"PC_TEST_NO_SLICE=1",
 		"SYS_USR_CGO_FALLBACK=0",
 	}, extraEnv...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -187,7 +187,7 @@ func processGone(pid int, within time.Duration) bool {
 }
 
 // TestGoTestShardReapsTestTreeWhenTheRunnerIsTerminated is the gas-px0
-// regression: kit-k72d measured a gc.test binary at PPID 1 burning ~1 core for
+// regression: kit-k72d measured a pc.test binary at PPID 1 burning ~1 core for
 // 5h34m after its shard-runner chain died. The runner must own its process
 // tree, so terminating the runner takes the whole tree with it instead of
 // orphaning the test binary to init.
@@ -197,7 +197,7 @@ func TestGoTestShardReapsTestTreeWhenTheRunnerIsTerminated(t *testing.T) {
 	spawner := filepath.Join(pidDir, "spawn-descendant")
 
 	// The descendant is a grandchild of the product run, which is what the
-	// real shape is: shard runner -> go test -> gc.test.
+	// real shape is: shard runner -> go test -> pc.test.
 	fixture := newReapFixture(t, fmt.Sprintf(`
     %q &
     sleep %d
@@ -268,9 +268,9 @@ func TestGoTestShardWatchdogKillsARunThatDefeatsGoTimeout(t *testing.T) {
 	}
 }
 
-// sweepHarness runs gc_harness_sweep_stale_orphans against a scripted process
+// sweepHarness runs pc_harness_sweep_stale_orphans against a scripted process
 // table. `kill` is a bash builtin and cannot be shadowed on PATH, so the sweep
-// routes every kill through gc_harness_kill_pid and the test overrides that
+// routes every kill through pc_harness_kill_pid and the test overrides that
 // one function to record decisions instead of destroying real processes.
 func sweepHarness(t *testing.T, lsofOutput, psOutput, minAge string) string {
 	t.Helper()
@@ -311,8 +311,8 @@ cat %q
 	script := fmt.Sprintf(`
 set -euo pipefail
 source %q
-gc_harness_kill_pid() { printf 'KILLED %%s\n' "$1" >> %q ; }
-gc_harness_sweep_stale_orphans %s
+pc_harness_kill_pid() { printf 'KILLED %%s\n' "$1" >> %q ; }
+pc_harness_sweep_stale_orphans %s
 `, filepath.Join(repoRoot(t), "scripts", "lib", "harness-reap.sh"), killLog, minAge)
 
 	cmd := exec.Command("bash", "-c", script)
@@ -370,9 +370,9 @@ func TestHarnessSweepReapsStrandedRunsButSparesLiveOnes(t *testing.T) {
 // concurrently starting sibling run out of scope.
 func TestHarnessSweepReapsOrphanedTestBinariesByAge(t *testing.T) {
 	psTable := strings.Join([]string{
-		"5001 1 05:34:12 gc.test",       // orphaned and old: the measured shape
-		"5002 1 00:00:30 gc.test",       // orphaned but young: a run just starting
-		"5003 9182 06:00:00 gc.test",    // old but still parented: a live run
+		"5001 1 05:34:12 pc.test",       // orphaned and old: the measured shape
+		"5002 1 00:00:30 pc.test",       // orphaned but young: a run just starting
+		"5003 9182 06:00:00 pc.test",    // old but still parented: a live run
 		"5004 1 06:00:00 Google Chrome", // old orphan, not a test binary
 		"",
 	}, "\n")
@@ -406,14 +406,14 @@ func TestHarnessDurationParsingDisarmsRatherThanGuesses(t *testing.T) {
 		{"", ""},
 		{"forever", ""},
 	} {
-		script := fmt.Sprintf(`source %q; gc_harness_duration_seconds %q || true`,
+		script := fmt.Sprintf(`source %q; pc_harness_duration_seconds %q || true`,
 			filepath.Join(repoRoot(t), "scripts", "lib", "harness-reap.sh"), tc.input)
 		out, err := exec.Command("bash", "-c", script).Output()
 		if err != nil {
 			t.Fatalf("parse %q: %v", tc.input, err)
 		}
 		if got := strings.TrimSpace(string(out)); got != tc.want {
-			t.Errorf("gc_harness_duration_seconds(%q) = %q, want %q", tc.input, got, tc.want)
+			t.Errorf("pc_harness_duration_seconds(%q) = %q, want %q", tc.input, got, tc.want)
 		}
 	}
 }
@@ -435,7 +435,7 @@ func TestGoTestShardLeavesNothingHoldingTheCallersPipe(t *testing.T) {
 		"HOME=" + fixture.homeDir,
 		"SHELL=/bin/sh",
 		"TMPDIR=" + fixture.tmpDir,
-		"GC_TEST_NO_SLICE=1",
+		"PC_TEST_NO_SLICE=1",
 		"SYS_USR_CGO_FALLBACK=0",
 		// A watchdog armed well past the test's own patience: whatever the
 		// runner leaves behind would hold the pipe for this long.

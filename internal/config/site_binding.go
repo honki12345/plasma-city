@@ -10,15 +10,15 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 const (
-	legacyRigPathSiteBindingWarningFragment = "still declares path in city.toml; move it to .gc/site.toml"
-	unknownRigSiteBindingWarningPrefix      = ".gc/site.toml declares a binding for unknown rig "
-	legacyWorkspaceIdentityWarningFragment  = "workspace identity fields are deprecated in v2; move them to .gc/site.toml"
-	legacyRigPathSurfaceWarningFragment     = "rig.path is deprecated in v2; move it to .gc/site.toml"
+	legacyRigPathSiteBindingWarningFragment = "still declares path in city.toml; move it to .pc/site.toml"
+	unknownRigSiteBindingWarningPrefix      = ".pc/site.toml declares a binding for unknown rig "
+	legacyWorkspaceIdentityWarningFragment  = "workspace identity fields are deprecated in v2; move them to .pc/site.toml"
+	legacyRigPathSurfaceWarningFragment     = "rig.path is deprecated in v2; move it to .pc/site.toml"
 )
 
 // IsNonFatalSiteBindingWarning reports whether warning is migration guidance
@@ -27,7 +27,7 @@ const (
 // The non-persistent rig path audit belongs here for a different reason than
 // the migration warnings around it: it is a durability advisory about a binding
 // that is already in place. Making it fatal would refuse to boot the very
-// cities it exists to warn — including one `gc rig add --allow-ephemeral`
+// cities it exists to warn — including one `pc rig add --allow-ephemeral`
 // deliberately created — so the audit's warn-only contract is enforced here.
 func IsNonFatalSiteBindingWarning(warning string) bool {
 	return strings.Contains(warning, legacyRigPathSiteBindingWarningFragment) ||
@@ -38,12 +38,12 @@ func IsNonFatalSiteBindingWarning(warning string) bool {
 }
 
 func legacyRigPathSiteBindingWarning(name string) string {
-	return fmt.Sprintf("rig %q %s (run `gc doctor --fix`)", name, legacyRigPathSiteBindingWarningFragment)
+	return fmt.Sprintf("rig %q %s (run `pc doctor --fix`)", name, legacyRigPathSiteBindingWarningFragment)
 }
 
 func missingRigSiteBindingWarning(name string) string {
 	return fmt.Sprintf(
-		"rig %q is declared in city.toml but has no path binding in .gc/site.toml; run `gc rig add <dir> --name %s` to bind it",
+		"rig %q is declared in city.toml but has no path binding in .pc/site.toml; run `pc rig add <dir> --name %s` to bind it",
 		name,
 		name,
 	)
@@ -82,9 +82,9 @@ func legacyWorkspaceIdentitySurfaceWarnings(cfg *City, source string) []string {
 	}
 	if len(workspaceFields) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
-			"%s: %s (%s); move them to .gc/site.toml (run `gc doctor --fix` if this is the root city.toml; fragments must be updated by hand). "+
-				"Some installed packs pinned to an older revision may still read these fields directly instead of .gc/site.toml — confirm pack "+
-				"compatibility before running `gc doctor --fix` or removing these fields by hand, or routing/identity that depends on "+
+			"%s: %s (%s); move them to .pc/site.toml (run `pc doctor --fix` if this is the root city.toml; fragments must be updated by hand). "+
+				"Some installed packs pinned to an older revision may still read these fields directly instead of .pc/site.toml — confirm pack "+
+				"compatibility before running `pc doctor --fix` or removing these fields by hand, or routing/identity that depends on "+
 				"workspace identity may silently stop working",
 			source,
 			legacyWorkspaceIdentityWarningFragment,
@@ -110,7 +110,7 @@ func legacyRigPathSurfaceWarnings(cfg *City, source string) []string {
 			rigName = "<unnamed>"
 		}
 		warnings = append(warnings, fmt.Sprintf(
-			"%s: %s for rig %q; move it to .gc/site.toml (run `gc doctor --fix` if this is the root city.toml; otherwise add the binding manually and remove rig.path from the fragment)",
+			"%s: %s for rig %q; move it to .pc/site.toml (run `pc doctor --fix` if this is the root city.toml; otherwise add the binding manually and remove rig.path from the fragment)",
 			source,
 			legacyRigPathSurfaceWarningFragment,
 			rigName,
@@ -122,7 +122,7 @@ func legacyRigPathSurfaceWarnings(cfg *City, source string) []string {
 
 // LegacySiteBindingSurfaceErrors returns hard-error diagnostics for pre-1.0
 // workspace identity and rig-path declarations that should now live in
-// .gc/site.toml instead of city config.
+// .pc/site.toml instead of city config.
 func LegacySiteBindingSurfaceErrors(cfg *City, source string, data ...[]byte) []string {
 	if cfg == nil {
 		return nil
@@ -139,7 +139,7 @@ func LegacySiteBindingSurfaceErrors(cfg *City, source string, data ...[]byte) []
 			rigName = "<unnamed>"
 		}
 		errors = append(errors, fmt.Sprintf(
-			"%s: unsupported pre-1.0 rig.path for rig %q; move it to .gc/site.toml (run `gc doctor --fix` if this is the root city.toml; otherwise add the binding manually and remove rig.path from the fragment)",
+			"%s: unsupported pre-1.0 rig.path for rig %q; move it to .pc/site.toml (run `pc doctor --fix` if this is the root city.toml; otherwise add the binding manually and remove rig.path from the fragment)",
 			sourceWithDiagnosticLine(source, locator.lineForRigPath(rigName)),
 			rigName,
 		))
@@ -173,7 +173,7 @@ type RigSiteBinding struct {
 	Path string `toml:"path,omitempty"`
 }
 
-// LoadSiteBinding reads .gc/site.toml. Missing files return an empty binding.
+// LoadSiteBinding reads .pc/site.toml. Missing files return an empty binding.
 func LoadSiteBinding(fs fsys.FS, cityRoot string) (*SiteBinding, error) {
 	path := SiteBindingPath(cityRoot)
 	data, err := fs.ReadFile(path)
@@ -190,16 +190,16 @@ func LoadSiteBinding(fs fsys.FS, cityRoot string) (*SiteBinding, error) {
 	return &binding, nil
 }
 
-// ApplySiteBindings overlays .gc/site.toml onto cfg. Site bindings take
+// ApplySiteBindings overlays .pc/site.toml onto cfg. Site bindings take
 // precedence, but legacy city.toml rig paths still flow through as a
-// compatibility fallback until users migrate them into .gc/site.toml.
+// compatibility fallback until users migrate them into .pc/site.toml.
 func ApplySiteBindings(fs fsys.FS, cityRoot string, cfg *City) ([]string, error) {
 	return applySiteBindings(fs, cityRoot, cfg, false)
 }
 
-// ApplySiteBindingsForEdit overlays .gc/site.toml for config-edit flows but
+// ApplySiteBindingsForEdit overlays .pc/site.toml for config-edit flows but
 // retains raw city.toml paths as a fallback so edit commands can migrate them
-// into .gc/site.toml on write.
+// into .pc/site.toml on write.
 func ApplySiteBindingsForEdit(fs fsys.FS, cityRoot string, cfg *City) ([]string, error) {
 	return applySiteBindings(fs, cityRoot, cfg, true)
 }
@@ -301,7 +301,7 @@ func applyWorkspaceIdentityBinding(cityRoot string, binding *SiteBinding, cfg *C
 }
 
 // PersistRigSiteBindings writes the current machine-local rig bindings to
-// .gc/site.toml. Rigs without paths are left unbound and omitted. Existing
+// .pc/site.toml. Rigs without paths are left unbound and omitted. Existing
 // bindings for rig names not represented by the current city config are
 // preserved so non-doctor edits do not silently delete orphan bindings.
 func PersistRigSiteBindings(fs fsys.FS, cityRoot string, rigs []Rig) error {
@@ -358,7 +358,7 @@ func persistRigSiteBindings(fs fsys.FS, cityRoot string, rigs []Rig, removedRigN
 // WriteCityAndRigSiteBindingsForEdit writes the checked-in city.toml form and
 // the matching machine-local rig bindings as a recoverable pair. If the site
 // binding write fails after city.toml is changed, the previous city.toml and
-// .gc/site.toml contents are restored before returning the error.
+// .pc/site.toml contents are restored before returning the error.
 func WriteCityAndRigSiteBindingsForEdit(fs fsys.FS, tomlPath string, cfg *City) error {
 	return writeCityAndRigSiteBindingsForEdit(fs, tomlPath, cfg, nil)
 }
@@ -366,12 +366,12 @@ func WriteCityAndRigSiteBindingsForEdit(fs fsys.FS, tomlPath string, cfg *City) 
 // AppendRigAndWriteSiteBindingsForEdit appends a new [[rigs]] block to
 // city.toml without re-serializing the whole file, preserving all existing
 // comments. cfg must include newRig (with its path) so that the site binding
-// (.gc/site.toml) is kept consistent. If the site binding write fails after
+// (.pc/site.toml) is kept consistent. If the site binding write fails after
 // city.toml is changed, both files are restored before the error is returned.
 func AppendRigAndWriteSiteBindingsForEdit(fs fsys.FS, tomlPath string, cfg *City, newRig Rig) error {
 	// cityRoot intentionally stays the symlink's directory even when city.toml
-	// links elsewhere: that is where the city's .gc/ state lives, so the site
-	// binding (.gc/site.toml) is kept next to the live city, not the target.
+	// links elsewhere: that is where the city's .pc/ state lives, so the site
+	// binding (.pc/site.toml) is kept next to the live city, not the target.
 	cityRoot := filepath.Dir(tomlPath)
 	writePath, err := ResolveCityAppendPath(fs, tomlPath)
 	if err != nil {
@@ -414,15 +414,15 @@ func AppendRigAndWriteSiteBindingsForEdit(fs fsys.FS, tomlPath string, cfg *City
 	}
 	if err := persistRigSiteBindings(fs, cityRoot, cfg.Rigs, nil); err != nil {
 		if restoreErr := snapshot.restore(fs); restoreErr != nil {
-			return fmt.Errorf("writing .gc/site.toml failed and restoring city.toml/site binding failed: %w", errors.Join(err, restoreErr))
+			return fmt.Errorf("writing .pc/site.toml failed and restoring city.toml/site binding failed: %w", errors.Join(err, restoreErr))
 		}
-		return fmt.Errorf("writing .gc/site.toml failed; restored city.toml and previous site binding, fix the site binding write error and retry: %w", err)
+		return fmt.Errorf("writing .pc/site.toml failed; restored city.toml and previous site binding, fix the site binding write error and retry: %w", err)
 	}
 	return nil
 }
 
 // WriteCityAndRigSiteBindingsForEditRemovingRigs writes city.toml and
-// .gc/site.toml while removing bindings for rig names that were intentionally
+// .pc/site.toml while removing bindings for rig names that were intentionally
 // deleted from the city config.
 func WriteCityAndRigSiteBindingsForEditRemovingRigs(fs fsys.FS, tomlPath string, cfg *City, removedRigNames ...string) error {
 	return writeCityAndRigSiteBindingsForEdit(fs, tomlPath, cfg, rigNameSet(removedRigNames))
@@ -435,12 +435,12 @@ func writeCityAndRigSiteBindingsForEdit(fs fsys.FS, tomlPath string, cfg *City, 
 		return err
 	}
 	// cityRoot intentionally stays the symlink's directory even when
-	// city.toml links elsewhere: that is where the city's .gc/ state lives.
+	// city.toml links elsewhere: that is where the city's .pc/ state lives.
 	writePath, err := ResolveCityRewritePath(fs, tomlPath)
 	if err != nil {
 		return err
 	}
-	// Snapshot the .gc/site.toml target persistSiteBinding actually writes,
+	// Snapshot the .pc/site.toml target persistSiteBinding actually writes,
 	// not the link itself: resolve-only (no key-loss guard, the rollback
 	// rewrites snapshotted bytes), mirroring the resolved forward write so a
 	// post-city.toml binding failure restores the target instead of renaming
@@ -459,9 +459,9 @@ func writeCityAndRigSiteBindingsForEdit(fs fsys.FS, tomlPath string, cfg *City, 
 	}
 	if err := persistRigSiteBindings(fs, cityRoot, cfg.Rigs, removedRigNames); err != nil {
 		if restoreErr := snapshot.restore(fs); restoreErr != nil {
-			return fmt.Errorf("writing .gc/site.toml failed and restoring city.toml/site binding failed: %w", errors.Join(err, restoreErr))
+			return fmt.Errorf("writing .pc/site.toml failed and restoring city.toml/site binding failed: %w", errors.Join(err, restoreErr))
 		}
-		return fmt.Errorf("writing .gc/site.toml failed; restored city.toml and previous site binding, fix the site binding write error and retry: %w", err)
+		return fmt.Errorf("writing .pc/site.toml failed; restored city.toml and previous site binding, fix the site binding write error and retry: %w", err)
 	}
 	return nil
 }
@@ -500,7 +500,7 @@ func ResolveCityRewritePath(fs fsys.FS, tomlPath string) (string, error) {
 // same path, so unparsable content means it changed underneath us). Unlike the
 // full-rewrite path it does NOT refuse unknown keys: an append preserves the
 // existing bytes verbatim and cannot drop forward-compatible keys, so the
-// version-skew case (an older gc editing a newer gc's city.toml) stays lossless.
+// version-skew case (an older pc editing a newer pc's city.toml) stays lossless.
 func ResolveCityAppendPath(fs fsys.FS, tomlPath string) (string, error) {
 	writePath, err := fsys.ResolveSymlinks(fs, tomlPath)
 	if err != nil {
@@ -513,7 +513,7 @@ func ResolveCityAppendPath(fs fsys.FS, tomlPath string) (string, error) {
 }
 
 // GuardCityRewriteKeyLoss refuses to rewrite a city.toml whose current
-// on-disk content contains keys this gc binary does not recognize: the
+// on-disk content contains keys this pc binary does not recognize: the
 // struct round-trip would silently drop them (ga-lurp5d dropped
 // agent_defaults.provider and beads.bd_compatibility in production this
 // way). A missing file is fine — there is nothing to lose. An unparsable
@@ -529,7 +529,7 @@ func GuardCityRewriteKeyLoss(fs fsys.FS, path string) error {
 // the caller marshals back (or a faithful superset of it) so that every key T
 // fails to decode is genuinely one the rewrite would silently drop. It backs
 // GuardCityRewriteKeyLoss for city.toml and the equivalent pack.toml rewrite
-// guards (gc agent suspend, import-manifest rewrites), all of which round-trip
+// guards (pc agent suspend, import-manifest rewrites), all of which round-trip
 // a config through a reduced struct and would otherwise drop newer or manual
 // keys at a checked-in target. A missing file is fine — there is nothing to
 // lose. An unparsable file is refused: callers load from this same path before
@@ -557,7 +557,7 @@ func GuardRewriteKeyLoss[T any](fs fsys.FS, path string) error {
 		keys = append(keys, key.String())
 	}
 	sort.Strings(keys)
-	return fmt.Errorf("refusing to rewrite %s: it contains keys this gc binary does not recognize and the rewrite would silently drop them: %s (upgrade gc or remove the keys, then retry)", path, strings.Join(keys, ", "))
+	return fmt.Errorf("refusing to rewrite %s: it contains keys this pc binary does not recognize and the rewrite would silently drop them: %s (upgrade pc or remove the keys, then retry)", path, strings.Join(keys, ", "))
 }
 
 // guardCityAppendCorruption refuses to append to a city.toml whose current
@@ -674,7 +674,7 @@ func (s *configFileRestoreSnapshot) restore(fs fsys.FS) error {
 }
 
 // PersistWorkspaceSiteBinding writes machine-local workspace identity to
-// .gc/site.toml while preserving any existing rig bindings.
+// .pc/site.toml while preserving any existing rig bindings.
 func PersistWorkspaceSiteBinding(fs fsys.FS, cityRoot, name, prefix string) error {
 	existing, err := LoadSiteBinding(fs, cityRoot)
 	if err != nil {
@@ -712,7 +712,7 @@ func persistSiteBinding(fs fsys.FS, cityRoot string, binding SiteBinding) error 
 	}
 	// Skip the write when on-disk content already matches. Keeps repeated
 	// rig/suspend/resume/agent commands idempotent instead of churning
-	// .gc/site.toml mtime (and breaking watcher debounce logic).
+	// .pc/site.toml mtime (and breaking watcher debounce logic).
 	if err := fsys.WriteFileIfChangedAtomic(fs, writePath, buf.Bytes(), 0o644); err != nil {
 		return fmt.Errorf("writing site binding %q: %w", writePath, err)
 	}

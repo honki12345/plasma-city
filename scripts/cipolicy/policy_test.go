@@ -86,7 +86,7 @@ func TestDisplayLabelsDoNotAffectPolicy(t *testing.T) {
 	docs.ci["name"] = "Renamed workflow"
 	job(t, docs.ci, "preflight-acceptance")["name"] = "Renamed job"
 	step(t, job(t, docs.ci, "preflight-acceptance"), 2)["name"] = "Renamed step"
-	step(t, job(t, docs.ci, "preflight-static"), 2)["name"] = "GC_BEADS and test-integration-bdstore are display text only"
+	step(t, job(t, docs.ci, "preflight-static"), 2)["name"] = "PC_BEADS and test-integration-bdstore are display text only"
 	docs.action["name"] = "Renamed action"
 	docs.action["description"] = "Renamed action description"
 	input(t, docs.action, "dolt-version")["description"] = "Renamed input description"
@@ -224,7 +224,7 @@ func TestTopologyAndProviderOwnershipMutationsFailPolicy(t *testing.T) {
 		{
 			name: "PR provider override",
 			mutate: func(t *testing.T, docs policyDocuments) {
-				job(t, docs.ci, "preflight-static")["env"] = map[string]any{"GC_BEADS": "sqlite"}
+				job(t, docs.ci, "preflight-static")["env"] = map[string]any{"PC_BEADS": "sqlite"}
 			},
 		},
 		{
@@ -273,26 +273,26 @@ func TestTopologyAndProviderOwnershipMutationsFailPolicy(t *testing.T) {
 		{
 			name: "nightly provider outside owner",
 			mutate: func(t *testing.T, docs policyDocuments) {
-				job(t, docs.nightly, "tier-b")["env"] = map[string]any{"GC_BEADS": "sqlite"}
+				job(t, docs.nightly, "tier-b")["env"] = map[string]any{"PC_BEADS": "sqlite"}
 			},
 		},
 		{
-			name: "nightly workflow GC_BEADS inheritance",
+			name: "nightly workflow PC_BEADS inheritance",
 			mutate: func(_ *testing.T, docs policyDocuments) {
-				docs.nightly["env"].(map[string]any)["GC_BEADS"] = "sqlite"
+				docs.nightly["env"].(map[string]any)["PC_BEADS"] = "sqlite"
 			},
 		},
 		{
 			name: "nightly workflow acceptance provider inheritance",
 			mutate: func(_ *testing.T, docs policyDocuments) {
-				docs.nightly["env"].(map[string]any)["GC_ACCEPTANCE_BEADS_PROVIDER"] = "sqlite"
+				docs.nightly["env"].(map[string]any)["PC_ACCEPTANCE_BEADS_PROVIDER"] = "sqlite"
 			},
 		},
 		{
 			name: "quoted nightly provider outside owner",
 			mutate: func(t *testing.T, docs policyDocuments) {
 				appendJobStep(t, job(t, docs.nightly, "tier-b"), map[string]any{
-					"run": `env GC_"BEADS"=sqlite true`,
+					"run": `env PC_"BEADS"=sqlite true`,
 				})
 			},
 		},
@@ -300,7 +300,7 @@ func TestTopologyAndProviderOwnershipMutationsFailPolicy(t *testing.T) {
 			name: "backslash-obfuscated nightly provider outside owner",
 			mutate: func(t *testing.T, docs policyDocuments) {
 				appendJobStep(t, job(t, docs.nightly, "tier-b"), map[string]any{
-					"run": `env GC_\B\E\A\D\S=sqlite true`,
+					"run": `env PC_\B\E\A\D\S=sqlite true`,
 				})
 			},
 		},
@@ -308,7 +308,7 @@ func TestTopologyAndProviderOwnershipMutationsFailPolicy(t *testing.T) {
 			name: "line-continuation nightly provider outside owner",
 			mutate: func(t *testing.T, docs policyDocuments) {
 				appendJobStep(t, job(t, docs.nightly, "tier-b"), map[string]any{
-					"run": "env GC_\\\nBEADS=sqlite true",
+					"run": "env PC_\\\nBEADS=sqlite true",
 				})
 			},
 		},
@@ -366,10 +366,10 @@ func TestTopologyAndProviderOwnershipMutationsFailPolicy(t *testing.T) {
 
 func TestProviderSelectorDiscoveryIgnoresShellText(t *testing.T) {
 	tests := []string{
-		"echo 'GC_BEADS=sqlite'",
-		"# GC_BEADS=sqlite",
-		"unset GC_BEADS; true",
-		"GC_BEADS_CONDITIONAL_WRITES=require go test ./...",
+		"echo 'PC_BEADS=sqlite'",
+		"# PC_BEADS=sqlite",
+		"unset PC_BEADS; true",
+		"PC_BEADS_CONDITIONAL_WRITES=require go test ./...",
 	}
 
 	for _, run := range tests {
@@ -390,7 +390,7 @@ func TestProviderSelectorDiscoveryIgnoresMatrixDataNamedEnv(t *testing.T) {
 					map[string]any{
 						"os": "ubuntu-latest",
 						"env": map[string]any{
-							"GC_BEADS": "sqlite",
+							"PC_BEADS": "sqlite",
 						},
 					},
 				},
@@ -411,31 +411,31 @@ func TestProviderSelectorDiscoveryChecksEnvironmentPositions(t *testing.T) {
 	}{
 		{
 			name:     "job",
-			job:      map[string]any{"env": map[string]any{"GC_BEADS": "sqlite"}},
-			wantPath: "job.env.GC_BEADS",
+			job:      map[string]any{"env": map[string]any{"PC_BEADS": "sqlite"}},
+			wantPath: "job.env.PC_BEADS",
 		},
 		{
 			name: "step",
 			job: map[string]any{"steps": []any{
-				map[string]any{"env": map[string]any{"GC_BEADS": "sqlite"}},
+				map[string]any{"env": map[string]any{"PC_BEADS": "sqlite"}},
 			}},
-			wantPath: "job.steps[0].env.GC_BEADS",
+			wantPath: "job.steps[0].env.PC_BEADS",
 		},
 		{
 			name: "container",
 			job: map[string]any{"container": map[string]any{
-				"env": map[string]any{"GC_BEADS": "sqlite"},
+				"env": map[string]any{"PC_BEADS": "sqlite"},
 			}},
-			wantPath: "job.container.env.GC_BEADS",
+			wantPath: "job.container.env.PC_BEADS",
 		},
 		{
 			name: "service",
 			job: map[string]any{"services": map[string]any{
 				"database": map[string]any{
-					"env": map[string]any{"GC_BEADS": "sqlite"},
+					"env": map[string]any{"PC_BEADS": "sqlite"},
 				},
 			}},
-			wantPath: "job.services.database.env.GC_BEADS",
+			wantPath: "job.services.database.env.PC_BEADS",
 		},
 	}
 
@@ -482,10 +482,10 @@ func TestChangesFilterErrorsAreDeterministic(t *testing.T) {
 
 func TestProviderOwnershipErrorIdentifiesExecutionField(t *testing.T) {
 	docs := loadPolicyDocuments(t)
-	job(t, docs.nightly, "tier-b")["env"] = map[string]any{"GC_BEADS": "sqlite"}
+	job(t, docs.nightly, "tier-b")["env"] = map[string]any{"PC_BEADS": "sqlite"}
 
 	err := validate(docs.ci, docs.nightly, docs.action)
-	if err == nil || !strings.Contains(err.Error(), "nightly.jobs.tier-b.env.GC_BEADS") {
+	if err == nil || !strings.Contains(err.Error(), "nightly.jobs.tier-b.env.PC_BEADS") {
 		t.Fatalf("error = %v, want exact provider field path", err)
 	}
 }
@@ -498,7 +498,7 @@ func loadPolicyDocuments(t *testing.T) policyDocuments {
 		nightly: readYAMLMap(t, filepath.Join(root, ".github", "workflows", "nightly.yml")),
 		action: readYAMLMap(
 			t,
-			filepath.Join(root, ".github", "actions", "setup-gascity-ubuntu", "action.yml"),
+			filepath.Join(root, ".github", "actions", "setup-plasmacity-ubuntu", "action.yml"),
 		),
 	}
 }

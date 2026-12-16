@@ -96,7 +96,7 @@ agent definition plus one typed event.
 
 - **Skills and MCP server registration** in the body. Both are
   tombstoned in `internal/config/patch.go:57-78` (v0.16) and excluded
-  from `What Gas City does NOT contain` in `AGENTS.md`. Clients that
+  from `What Plasma City does NOT contain` in `AGENTS.md`. Clients that
   want fragment injection use `inject_fragments` (already in
   `config.AgentPatch`); clients that want MCP/skills do not get a REST
   primitive from this proposal.
@@ -238,7 +238,7 @@ already in `config.AgentPatch.InjectFragments`:
 | Replace contents  | `"inject_fragments": ["a","b"]`        | `&[]string{"a","b"}`     |
 
 This relies on the presence-aware encoding landed by
-[PR #1952](https://github.com/gastownhall/gascity/pull/1952) (merged
+[PR #1952](https://github.com/honki12345/plasma-city/pull/1952) (merged
 as `da15452e`), which changed `config.AgentPatch.InjectFragments`
 from `[]string` to `*[]string` plus a `config.Fragments(items ...string)
 *[]string` constructor helper. The maintainer follow-up
@@ -315,7 +315,7 @@ hook the reload path; for now, clients should reconcile on reconnect.
 
 ### Prerequisite (already landed)
 
-[PR #1952](https://github.com/gastownhall/gascity/pull/1952) (merged
+[PR #1952](https://github.com/honki12345/plasma-city/pull/1952) (merged
 2026-05-11 as `da15452e`) changed `config.AgentPatch.InjectFragments`
 from `[]string` to `*[]string` with a `Fragments(items ...string)
 *[]string` constructor helper, fixing the long-standing
@@ -350,7 +350,7 @@ builds on that foundation: every reference to `*[]string` /
 ## Implementation phasing
 
 If the design is acceptable, implementation lands as four stacked
-PRs against `gastownhall/gascity:main`, each small and reviewable:
+PRs against `honki12345/plasma-city:main`, each small and reviewable:
 
 1. **`feat(api): GET /agent/{base}/full`** — read-only, body shape +
    ETag + 404. ~1 line edit in `internal/api/supervisor.go` to

@@ -13,7 +13,7 @@ import (
 )
 
 // Real-Dolt regressions for #5958: the scheduled compactor must never flatten
-// history from before its gc-compact-base watermark, and must never force-push
+// history from before its pc-compact-base watermark, and must never force-push
 // over a shared remote without an explicit opt-in.
 
 const historyProtectionThreshold = 20
@@ -86,7 +86,7 @@ func (c *historyProtectionCity) rootCommit() string {
 }
 
 func (c *historyProtectionCity) tag() string {
-	return c.cell("SELECT tag_hash FROM dolt_tags WHERE tag_name = 'gc-compact-base'")
+	return c.cell("SELECT tag_hash FROM dolt_tags WHERE tag_name = 'pc-compact-base'")
 }
 
 func (c *historyProtectionCity) addCommits(from, n int) {
@@ -103,7 +103,7 @@ func (c *historyProtectionCity) compactCommand(extraEnv ...string) (string, erro
 
 func (c *historyProtectionCity) compactCommandWithArgs(args []string, extraEnv ...string) (string, error) {
 	c.t.Helper()
-	env := append([]string{"GC_DOLT_COMPACT_THRESHOLD_COMMITS=" + strconv.Itoa(historyProtectionThreshold)}, extraEnv...)
+	env := append([]string{"PC_DOLT_COMPACT_THRESHOLD_COMMITS=" + strconv.Itoa(historyProtectionThreshold)}, extraEnv...)
 	out, err := runCompactScriptForRealDoltTest(c.t, c.dolt, c.root, c.city, c.dataDir, c.port, args, env...)
 	c.t.Logf("compact %v (err=%v):\n%s", args, err, out)
 	return out, err
@@ -187,7 +187,7 @@ func TestCompactHistoryRealDoltAdoptedCloneOfSharedRemoteIsNeverRewritten(t *tes
 
 	out := c.compact()
 	if !strings.Contains(out, "db=beads remote=origin remotes=1 — history may be shared") ||
-		!strings.Contains(out, "db=beads bare-gc duration=") {
+		!strings.Contains(out, "db=beads bare-pc duration=") {
 		t.Fatalf("shared-history guard did not skip to bare GC:\n%s", out)
 	}
 	if strings.Contains(out, "flattening") || strings.Contains(out, "pushed compacted") {
@@ -200,7 +200,7 @@ func TestCompactHistoryRealDoltAdoptedCloneOfSharedRemoteIsNeverRewritten(t *tes
 		t.Fatalf("shared remote commits = %d, want 42 (rewritten)", got)
 	}
 	if tag := c.tag(); tag != "" {
-		t.Fatalf("guarded database was stamped with gc-compact-base=%s", tag)
+		t.Fatalf("guarded database was stamped with pc-compact-base=%s", tag)
 	}
 
 	// --skip-fetch and .no-sync must not bypass the guard.
@@ -224,12 +224,12 @@ func TestCompactHistoryRealDoltAllowFederatedSquashesOnlyCityGrowth(t *testing.T
 	c.start()
 	adoptedHead := c.head()
 
-	out := c.compact("GC_DOLT_COMPACT_ALLOW_FEDERATED=1")
-	if !strings.Contains(out, "set gc-compact-base="+adoptedHead) {
+	out := c.compact("PC_DOLT_COMPACT_ALLOW_FEDERATED=1")
+	if !strings.Contains(out, "set pc-compact-base="+adoptedHead) {
 		t.Fatalf("first sight did not stamp the adopted HEAD:\n%s", out)
 	}
 	c.addCommits(1000, historyProtectionThreshold+5)
-	out = c.compact("GC_DOLT_COMPACT_ALLOW_FEDERATED=1")
+	out = c.compact("PC_DOLT_COMPACT_ALLOW_FEDERATED=1")
 	if !strings.Contains(out, "remote=origin pushed compacted main") {
 		t.Fatalf("opt-in run did not push:\n%s", out)
 	}
@@ -254,7 +254,7 @@ func TestCompactHistoryRealDoltAdoptedNoRemoteSquashesOnlyNewCommits(t *testing.
 		t.Fatalf("first run flattened adopted history: commits=%d\n%s", got, out)
 	}
 	if tag := c.tag(); tag != adoptedHead {
-		t.Fatalf("gc-compact-base = %q, want adopted HEAD %s", tag, adoptedHead)
+		t.Fatalf("pc-compact-base = %q, want adopted HEAD %s", tag, adoptedHead)
 	}
 
 	c.addCommits(1000, historyProtectionThreshold-5)
@@ -277,7 +277,7 @@ func TestCompactHistoryRealDoltAdoptedNoRemoteSquashesOnlyNewCommits(t *testing.
 		t.Fatalf("adopted commits in history = %s, want 40", n)
 	}
 	if tag := c.tag(); tag != adoptedHead {
-		t.Fatalf("gc-compact-base moved to %s", tag)
+		t.Fatalf("pc-compact-base moved to %s", tag)
 	}
 
 	c.addCommits(3000, historyProtectionThreshold+1)
@@ -299,7 +299,7 @@ func TestCompactHistoryRealDoltPreviouslyCompactedDatabaseStillFullyFlattens(t *
 	c.addCommits(100, historyProtectionThreshold+10)
 
 	out := c.compact()
-	if !strings.Contains(out, "set gc-compact-base="+root+": history already flattened by this compactor") {
+	if !strings.Contains(out, "set pc-compact-base="+root+": history already flattened by this compactor") {
 		t.Fatalf("previously compacted database was not stamped at root:\n%s", out)
 	}
 	if got := c.commits(); got != 2 {
@@ -331,8 +331,8 @@ func TestCompactHistoryRealDoltFreshDatabaseStampedOnFirstSight(t *testing.T) {
 	c.start()
 
 	// A dry run reports but never stamps.
-	out := c.compact("GC_DOLT_COMPACT_DRY_RUN=1")
-	if !strings.Contains(out, "would set gc-compact-base=") || c.tag() != "" {
+	out := c.compact("PC_DOLT_COMPACT_DRY_RUN=1")
+	if !strings.Contains(out, "would set pc-compact-base=") || c.tag() != "" {
 		t.Fatalf("dry run stamped the watermark (tag=%q):\n%s", c.tag(), out)
 	}
 	c.compact()
@@ -367,18 +367,18 @@ func TestCompactHistoryRealDoltRollbackBeforeWatermarkRefuses(t *testing.T) {
 	if err == nil {
 		t.Fatalf("compact must fail when the watermark is not an ancestor of HEAD:\n%s", out)
 	}
-	if !strings.Contains(out, "REFUSING flatten: gc-compact-base=") ||
-		!strings.Contains(out, "CALL DOLT_TAG('-d', 'gc-compact-base')") {
+	if !strings.Contains(out, "REFUSING flatten: pc-compact-base=") ||
+		!strings.Contains(out, "CALL DOLT_TAG('-d', 'pc-compact-base')") {
 		t.Fatalf("refusal lacks operator guidance:\n%s", out)
 	}
 	if c.commits() != wantCommits || c.head() != wantHead {
 		t.Fatalf("refused run changed history: commits=%d head=%s", c.commits(), c.head())
 	}
 
-	c.sql("CALL DOLT_TAG('-d', 'gc-compact-base')")
+	c.sql("CALL DOLT_TAG('-d', 'pc-compact-base')")
 	out = c.compact()
 	if tag := c.tag(); tag != wantHead {
-		t.Fatalf("re-stamped gc-compact-base = %q, want HEAD %s\n%s", tag, wantHead, out)
+		t.Fatalf("re-stamped pc-compact-base = %q, want HEAD %s\n%s", tag, wantHead, out)
 	}
 	if c.commits() != wantCommits {
 		t.Fatalf("re-stamp run flattened history: commits=%d want %d", c.commits(), wantCommits)
@@ -401,7 +401,7 @@ func TestCompactHistoryRealDoltClockSkewedAdoptedHistoryStampsRealHead(t *testin
 
 	out := c.compact()
 	if tag := c.tag(); tag != realHead {
-		t.Fatalf("gc-compact-base = %q, want real HEAD %s\n%s", tag, realHead, out)
+		t.Fatalf("pc-compact-base = %q, want real HEAD %s\n%s", tag, realHead, out)
 	}
 	if got := c.commits(); got != 42 {
 		t.Fatalf("first run flattened adopted history: commits=%d\n%s", got, out)
@@ -431,7 +431,7 @@ func TestCompactHistoryRealDoltPastDatedCommitDoesNotHideRoot(t *testing.T) {
 	c.addCommits(100, historyProtectionThreshold+10)
 
 	out := c.compact()
-	if !strings.Contains(out, "set gc-compact-base="+root+": history already flattened by this compactor") {
+	if !strings.Contains(out, "set pc-compact-base="+root+": history already flattened by this compactor") {
 		t.Fatalf("previously compacted database was not stamped at the real root %s:\n%s", root, out)
 	}
 	if got := c.commits(); got != 2 {

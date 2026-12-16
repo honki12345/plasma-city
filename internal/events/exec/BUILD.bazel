@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "exec",
     srcs = ["exec.go"],
-    importpath = "github.com/gastownhall/gascity/internal/events/exec",
+    importpath = "github.com/honki12345/plasma-city/internal/events/exec",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/events"],
 )

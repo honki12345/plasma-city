@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/usage"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/usage"
 )
 
 const (
@@ -100,7 +100,7 @@ func (s *Server) humaHandleUsage(_ context.Context, input *UsageInput) (*UsageOu
 	if body, ok := cachedResponseWithinAgeAs[UsageBody](s, "usage", usageCacheMaxAge); ok {
 		return &UsageOutput{Body: usageResponse(body, input.AggregateOnly)}, nil
 	}
-	path := filepath.Join(s.state.CityPath(), ".gc", "usage.jsonl")
+	path := filepath.Join(s.state.CityPath(), ".pc", "usage.jsonl")
 	facts, report, err := usage.ReadRecentFacts(path, usageReadMaxBytes)
 	if err != nil {
 		slog.Error("usage telemetry read failed", "error", err)

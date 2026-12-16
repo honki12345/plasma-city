@@ -8,7 +8,7 @@
 //
 // It is selectable via the "ssh:" runtime prefix (ssh:[user@]host[:port]; key and
 // known_hosts resolve from ~/.ssh/config). The backend serves the direct-ssh
-// topology — gc dials a reachable box — carrying exec today and a future stream
+// topology — pc dials a reachable box — carrying exec today and a future stream
 // (ssh -T) / attach (ssh -t) over one connection. It does NOT subsume a sandbox
 // runtime's controller reach-back (the reverse, sandbox-to-controller env.ledger
 // path, e.g. an in-sandbox tunnel bootstrap): a separate concern.
@@ -29,7 +29,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Endpoint addresses a box reachable over SSH.

@@ -16,15 +16,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // shortTempDir returns a temp directory short enough for Unix socket paths
 // (macOS limit is 104 bytes). t.TempDir() paths often exceed this.
 func shortTempDir(t *testing.T) string {
 	t.Helper()
-	return testutil.ShortTempDir(t, "gc-t-")
+	return testutil.ShortTempDir(t, "pc-t-")
 }
 
 // newTestProvider creates an ACP provider with an isolated temp directory.
@@ -41,7 +41,7 @@ func newTestProvider(t *testing.T) *Provider {
 var testCounter atomic.Int64
 
 func testName() string {
-	return fmt.Sprintf("gc-acp-test-%d", testCounter.Add(1))
+	return fmt.Sprintf("pc-acp-test-%d", testCounter.Add(1))
 }
 
 // fakeACPCommand returns a shell command that runs a minimal ACP server
@@ -121,7 +121,7 @@ func TestStart_EmptyEnvOverrideIsAbsentFromAgent(t *testing.T) {
 	t.Setenv("BEADS_DB", "ambient-database")
 	t.Setenv("BEADS_DOLT_SERVER_HOST", "ambient.example")
 	marker := filepath.Join(t.TempDir(), "env.txt")
-	command := `env | sort > "$GC_ENV_MARKER"; ` + fakeACPShellCommand()
+	command := `env | sort > "$PC_ENV_MARKER"; ` + fakeACPShellCommand()
 	p := newTestProvider(t)
 	name := testName()
 	if err := p.Start(context.Background(), name, runtime.Config{
@@ -131,7 +131,7 @@ func TestStart_EmptyEnvOverrideIsAbsentFromAgent(t *testing.T) {
 			"BEADS_DB":               "",
 			"BEADS_DOLT_SERVER_HOST": "",
 			"BEADS_DIR":              "/selected/.beads",
-			"GC_ENV_MARKER":          marker,
+			"PC_ENV_MARKER":          marker,
 		},
 	}); err != nil {
 		t.Fatalf("Start: %v", err)
@@ -156,11 +156,11 @@ func TestStart_StagesKiroPackOverlayBeforeLaunch(t *testing.T) {
 	name := testName()
 	workDir := t.TempDir()
 	packOverlay := t.TempDir()
-	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "gascity.json")
+	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "plasmacity.json")
 	if err := os.MkdirAll(filepath.Dir(agentConfig), 0o755); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(agentConfig), err)
 	}
-	if err := os.WriteFile(agentConfig, []byte(`{"name":"gascity"}`), 0o644); err != nil {
+	if err := os.WriteFile(agentConfig, []byte(`{"name":"plasmacity"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(%q): %v", agentConfig, err)
 	}
 	fallbackInstructions := filepath.Join(packOverlay, "per-provider", "kiro", "AGENTS.md")
@@ -172,7 +172,7 @@ func TestStart_StagesKiroPackOverlayBeforeLaunch(t *testing.T) {
 		t.Fatalf("WriteFile(%q): %v", projectInstructions, err)
 	}
 
-	command := "test -f .kiro/agents/gascity.json && grep -q 'project instructions' AGENTS.md && " + fakeACPShellCommand()
+	command := "test -f .kiro/agents/plasmacity.json && grep -q 'project instructions' AGENTS.md && " + fakeACPShellCommand()
 	err := p.Start(context.Background(), name, runtime.Config{
 		Command:         command,
 		WorkDir:         workDir,
@@ -184,7 +184,7 @@ func TestStart_StagesKiroPackOverlayBeforeLaunch(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = p.Stop(name) })
 
-	if _, err := os.Stat(filepath.Join(workDir, ".kiro", "agents", "gascity.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(workDir, ".kiro", "agents", "plasmacity.json")); err != nil {
 		t.Fatalf("expected Kiro ACP agent config to be staged: %v", err)
 	}
 	data, err := os.ReadFile(projectInstructions)

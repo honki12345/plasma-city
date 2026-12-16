@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func putExecutableOnPath(t *testing.T, name string) {
@@ -264,7 +264,7 @@ func TestRigActionUnknown(t *testing.T) {
 	if pd.Code != "validation-failed" {
 		t.Errorf("code = %q, want validation-failed", pd.Code)
 	}
-	if pd.Type != "urn:gascity:error:validation-failed" {
-		t.Errorf("type = %q, want urn:gascity:error:validation-failed", pd.Type)
+	if pd.Type != "urn:plasmacity:error:validation-failed" {
+		t.Errorf("type = %q, want urn:plasmacity:error:validation-failed", pd.Type)
 	}
 }

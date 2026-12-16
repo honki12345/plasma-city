@@ -6,7 +6,7 @@ go_library(
         "format.go",
         "reliability.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/reliability",
+    importpath = "github.com/honki12345/plasma-city/internal/reliability",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/events"],
 )

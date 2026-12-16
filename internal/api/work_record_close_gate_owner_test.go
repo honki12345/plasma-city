@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/storeref"
-	"github.com/gastownhall/gascity/internal/workrecord"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/workrecord"
 )
 
 // initGateRepo makes dir a git repository holding exactly one commit on main.
@@ -23,8 +23,8 @@ func initGateRepo(t *testing.T, dir, content string) {
 		t.Fatalf("creating the checkout at %s: %v", dir, err)
 	}
 	runResolverGit(t, dir, "init", "--initial-branch=main")
-	runResolverGit(t, dir, "config", "user.name", "Gas City Test")
-	runResolverGit(t, dir, "config", "user.email", "gc-test@test.local")
+	runResolverGit(t, dir, "config", "user.name", "Plasma City Test")
+	runResolverGit(t, dir, "config", "user.email", "pc-test@test.local")
 	if err := os.WriteFile(filepath.Join(dir, "artifact.txt"), []byte(content+"\n"), 0o644); err != nil {
 		t.Fatalf("writing the artifact in %s: %v", dir, err)
 	}
@@ -51,7 +51,7 @@ func gateRepoHead(t *testing.T, dir string) string {
 
 // TestAPIBeadCloseAsksTheOwningRigsCheckoutForABindingResidentBead is the
 // residency half of the gate. The store a row is served FROM says where it
-// lives; gc.root_store_ref says who OWNS it. A rig-owned work step that a
+// lives; pc.root_store_ref says who OWNS it. A rig-owned work step that a
 // relocated class binding holds has its commits on the RIG's checkout, so
 // asking the city repository — which the store-identity resolution did, because
 // no configured rig claims the binding — reports a landed commit as unreachable

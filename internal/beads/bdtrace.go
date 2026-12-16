@@ -56,7 +56,7 @@ func classifyTraceScope(callers []string) string {
 	for _, fn := range callers {
 		switch {
 		// Hook cascade — bd write fired the on_<event> shell script,
-		// which forked one of these gc subcommands. The cobra frame
+		// which forked one of these pc subcommands. The cobra frame
 		// is also present but the autoclose helper is more specific.
 		case strings.Contains(fn, "main.doConvoyAutoclose"):
 			return "hook:convoy-autoclose"
@@ -206,7 +206,7 @@ func classifyTraceScope(callers []string) string {
 		case strings.Contains(fn, "(*CityRuntime).tick"):
 			return "tick-body"
 
-		// CLI-driven (gc bd, gc convoy, gc wisp, gc mail, etc.) —
+		// CLI-driven (pc bd, pc convoy, pc wisp, pc mail, etc.) —
 		// catch-all for direct user invocations and hook subprocesses
 		// not already classified above.
 		case strings.Contains(fn, "cobra.(*Command).execute"):
@@ -249,24 +249,24 @@ func captureBDTraceCallers() []string {
 }
 
 // TraceBDCall appends a JSONL record describing one bd subprocess
-// invocation to the file pointed to by the GC_BD_TRACE_JSON env var. When
-// GC_BD_TRACE_JSON is unset the call is a no-op.
+// invocation to the file pointed to by the PC_BD_TRACE_JSON env var. When
+// PC_BD_TRACE_JSON is unset the call is a no-op.
 //
 // Designed to capture every bd subprocess spawned by gas city
-// application code (BdStore chokepoint, doctor checks, gc bd
+// application code (BdStore chokepoint, doctor checks, pc bd
 // passthrough, maintenance pack scripts, status-line scripts). Tag the
 // source so consumers can filter by call site when analyzing.
 //
 // Best-effort: trace failures are silently ignored so a broken trace
 // path can never break a real bd call.
 //
-// The trace is gated on the GC_BD_TRACE_JSON env var (NOT GC_BD_TRACE,
+// The trace is gated on the PC_BD_TRACE_JSON env var (NOT PC_BD_TRACE,
 // which the existing line-format trace in bdstore.go uses). The two
 // formats are incompatible, so separating the env vars lets operators
-// enable one, the other, or both independently. When GC_BD_TRACE_JSON
+// enable one, the other, or both independently. When PC_BD_TRACE_JSON
 // is unset, TraceBDCall returns immediately and is effectively a no-op.
 func TraceBDCall(source, dir string, args []string, start time.Time, exitCode int, err error) {
-	path := strings.TrimSpace(os.Getenv("GC_BD_TRACE_JSON"))
+	path := strings.TrimSpace(os.Getenv("PC_BD_TRACE_JSON"))
 	if path == "" {
 		return
 	}
@@ -288,9 +288,9 @@ func TraceBDCall(source, dir string, args []string, start time.Time, exitCode in
 	}
 	// Environment-provided scope hint: subprocesses spawned by gas
 	// city (notably the bd-hook cascade and order exec bodies) inherit
-	// GC_BD_TRACE_SCOPE so their bd calls record where they came from
+	// PC_BD_TRACE_SCOPE so their bd calls record where they came from
 	// even though they're a fresh process with no in-memory context.
-	envScope := strings.TrimSpace(os.Getenv("GC_BD_TRACE_SCOPE"))
+	envScope := strings.TrimSpace(os.Getenv("PC_BD_TRACE_SCOPE"))
 
 	rec := struct {
 		TS          string   `json:"ts"`

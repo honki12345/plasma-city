@@ -10,16 +10,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
 )
 
-// These tests pin POST /sling to the behavior `gc sling` has for the same
+// These tests pin POST /sling to the behavior `pc sling` has for the same
 // inputs. Both now go through sling.(*Sling).Dispatch; before that the API
 // kept its own dispatch switch and its own graph-store choice, and a default
-// `gc init` city showed the drift: slinging a rig bead to a rig pool (for
+// `pc init` city showed the drift: slinging a rig bead to a rig pool (for
 // example demo/claude, whose default formula is mol-do-work) cooked the
 // workflow into the city store, where the rig's workers never look, so the
 // bead was never claimed.
@@ -108,7 +108,7 @@ func workflowBeads(t *testing.T, store beads.Store) []beads.Bead {
 // TestSlingDefaultFormulaCooksWorkflowWhereTheTargetsWorkersLook is the
 // regression for the fresh-VM finding: POST /sling {target, bead} to a rig
 // pool must cook the target's default formula in the source bead's own store,
-// exactly as `gc sling <target> <bead>` does on a non-relocated city, and must
+// exactly as `pc sling <target> <bead>` does on a non-relocated city, and must
 // report the launched workflow instead of claiming a plain "direct" route.
 func TestSlingDefaultFormulaCooksWorkflowWhereTheTargetsWorkersLook(t *testing.T) {
 	srv, state, cityStore, rigStore, source := newDefaultFormulaParityFixture(t, parityGraphFormula)
@@ -119,7 +119,7 @@ func TestSlingDefaultFormulaCooksWorkflowWhereTheTargetsWorkersLook(t *testing.T
 	}
 
 	if got := workflowBeads(t, cityStore); len(got) != 0 {
-		t.Fatalf("city store holds %d workflow root(s) %v; the rig's workers query the rig store, so the default formula must be cooked there (as gc sling does)", len(got), got)
+		t.Fatalf("city store holds %d workflow root(s) %v; the rig's workers query the rig store, so the default formula must be cooked there (as pc sling does)", len(got), got)
 	}
 	roots := workflowBeads(t, rigStore)
 	if len(roots) != 1 {
@@ -128,9 +128,9 @@ func TestSlingDefaultFormulaCooksWorkflowWhereTheTargetsWorkersLook(t *testing.T
 	root := roots[0]
 	// A graph.v2 default formula takes the source bead through an input
 	// convoy, and that convoy lives in the same store as the bead.
-	inputConvoyID := root.Metadata["gc.input_convoy_id"]
+	inputConvoyID := root.Metadata["pc.input_convoy_id"]
 	if inputConvoyID == "" {
-		t.Fatalf("workflow root %s has no gc.input_convoy_id; metadata = %v", root.ID, root.Metadata)
+		t.Fatalf("workflow root %s has no pc.input_convoy_id; metadata = %v", root.ID, root.Metadata)
 	}
 	members, err := convoycore.Members(rigStore, inputConvoyID, true)
 	if err != nil {
@@ -166,7 +166,7 @@ func TestSlingDefaultFormulaCooksWorkflowWhereTheTargetsWorkersLook(t *testing.T
 }
 
 // TestSlingDefaultFormulaReceivesTitleAndVars pins that title and vars reach
-// the target's default formula, as `gc sling <target> <bead> --var k=v` does.
+// the target's default formula, as `pc sling <target> <bead> --var k=v` does.
 func TestSlingDefaultFormulaReceivesTitleAndVars(t *testing.T) {
 	srv, state, _, rigStore, source := newDefaultFormulaParityFixture(t, `
 formula = "graph-work"
@@ -203,8 +203,8 @@ title = "Say {{greeting}}"
 	}
 }
 
-// TestSlingNoFormulaRoutesRawBeadLikeCLI pins no_formula to `gc sling
-// --no-formula`: a plain gc.routed_to route with no workflow.
+// TestSlingNoFormulaRoutesRawBeadLikeCLI pins no_formula to `pc sling
+// --no-formula`: a plain pc.routed_to route with no workflow.
 func TestSlingNoFormulaRoutesRawBeadLikeCLI(t *testing.T) {
 	srv, state, cityStore, rigStore, source := newDefaultFormulaParityFixture(t, parityGraphFormula)
 
@@ -223,11 +223,11 @@ func TestSlingNoFormulaRoutesRawBeadLikeCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := updated.Metadata[beadmeta.RoutedToMetadataKey]; got != "myrig/claude" {
-		t.Fatalf("gc.routed_to = %q, want myrig/claude", got)
+		t.Fatalf("pc.routed_to = %q, want myrig/claude", got)
 	}
 }
 
-// TestSlingConvoyRoutesEachChildLikeCLI pins convoy expansion: `gc sling
+// TestSlingConvoyRoutesEachChildLikeCLI pins convoy expansion: `pc sling
 // <target> <convoy>` routes every open tracked child, never the container.
 func TestSlingConvoyRoutesEachChildLikeCLI(t *testing.T) {
 	h, state := newSlingTestServer(t)
@@ -258,7 +258,7 @@ func TestSlingConvoyRoutesEachChildLikeCLI(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got.Metadata[beadmeta.RoutedToMetadataKey] != "myrig/worker" {
-			t.Fatalf("child %s gc.routed_to = %q, want myrig/worker", child.ID, got.Metadata[beadmeta.RoutedToMetadataKey])
+			t.Fatalf("child %s pc.routed_to = %q, want myrig/worker", child.ID, got.Metadata[beadmeta.RoutedToMetadataKey])
 		}
 	}
 	gotConvoy, err := store.Get(convoy.ID)
@@ -266,14 +266,14 @@ func TestSlingConvoyRoutesEachChildLikeCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	if v := gotConvoy.Metadata[beadmeta.RoutedToMetadataKey]; v != "" {
-		t.Fatalf("convoy container gc.routed_to = %q, want it left unrouted", v)
+		t.Fatalf("convoy container pc.routed_to = %q, want it left unrouted", v)
 	}
 	if resp.Batch == nil || resp.Batch.Routed != 2 || resp.Batch.Total != 2 || resp.Batch.ContainerType != "convoy" {
 		t.Fatalf("batch = %+v, want convoy with 2 of 2 routed", resp.Batch)
 	}
 }
 
-// routeFailingStore fails the gc.routed_to write for the listed beads, the
+// routeFailingStore fails the pc.routed_to write for the listed beads, the
 // way a store fault on a convoy child surfaces through the built-in router.
 type routeFailingStore struct {
 	beads.Store
@@ -312,7 +312,7 @@ func newTwoChildConvoy(t *testing.T, store beads.Store) (beads.Bead, []beads.Bea
 // TestSlingConvoyPartialFailureReturnsBatchResult pins the partial-convoy
 // contract: when some children route and others fail, the routed children are
 // already committed, so POST /sling must report the per-child outcome the way
-// `gc sling` prints it, instead of a bare 400 that hides what was routed and
+// `pc sling` prints it, instead of a bare 400 that hides what was routed and
 // makes a blind client retry look like nothing happened.
 func TestSlingConvoyPartialFailureReturnsBatchResult(t *testing.T) {
 	h, state := newSlingTestServer(t)
@@ -338,7 +338,7 @@ func TestSlingConvoyPartialFailureReturnsBatchResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got.Metadata[beadmeta.RoutedToMetadataKey] != "myrig/worker" {
-		t.Fatalf("child %s gc.routed_to = %q, want myrig/worker (routed before the sibling failed)", children[0].ID, got.Metadata[beadmeta.RoutedToMetadataKey])
+		t.Fatalf("child %s pc.routed_to = %q, want myrig/worker (routed before the sibling failed)", children[0].ID, got.Metadata[beadmeta.RoutedToMetadataKey])
 	}
 }
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 )
 
 func TestNudgeUnconfirmedCheckOKWhenNoDiagnostics(t *testing.T) {
@@ -39,7 +39,7 @@ func TestNudgeUnconfirmedCheckErrorsWhenDiagnosticsCannotBeRead(t *testing.T) {
 
 func TestNudgeUnconfirmedCheckWarnsOnDiagnosticFile(t *testing.T) {
 	cityRoot := t.TempDir()
-	sessionDir := filepath.Join(citylayout.SessionDiagnosticsDir(cityRoot), "gc-worker-1")
+	sessionDir := filepath.Join(citylayout.SessionDiagnosticsDir(cityRoot), "pc-worker-1")
 	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -52,14 +52,14 @@ func TestNudgeUnconfirmedCheckWarnsOnDiagnosticFile(t *testing.T) {
 	if r.Status != StatusWarning {
 		t.Fatalf("expected StatusWarning, got %v: %s", r.Status, r.Message)
 	}
-	if len(r.Details) != 1 || !strings.Contains(r.Details[0], "gc-worker-1") || !strings.Contains(r.Details[0], "nudge-unconfirmed.log") {
+	if len(r.Details) != 1 || !strings.Contains(r.Details[0], "pc-worker-1") || !strings.Contains(r.Details[0], "nudge-unconfirmed.log") {
 		t.Fatalf("expected details to name session and file, got %v", r.Details)
 	}
 }
 
 func TestNudgeUnconfirmedCheckWarnsOnStartupDiagnosticFile(t *testing.T) {
 	cityRoot := t.TempDir()
-	sessionDir := filepath.Join(citylayout.SessionDiagnosticsDir(cityRoot), "gc-worker-2")
+	sessionDir := filepath.Join(citylayout.SessionDiagnosticsDir(cityRoot), "pc-worker-2")
 	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestNudgeUnconfirmedCheckWarnsOnStartupDiagnosticFile(t *testing.T) {
 // the message report it as two sessions.
 func TestNudgeUnconfirmedCheckCountsSessionsNotArtifacts(t *testing.T) {
 	cityRoot := t.TempDir()
-	sessionDir := filepath.Join(citylayout.SessionDiagnosticsDir(cityRoot), "gc-worker-3")
+	sessionDir := filepath.Join(citylayout.SessionDiagnosticsDir(cityRoot), "pc-worker-3")
 	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestNudgeUnconfirmedCheckCountsSessionsNotArtifacts(t *testing.T) {
 func TestNudgeUnconfirmedCheckReportsNonDirectoryEntries(t *testing.T) {
 	cityRoot := t.TempDir()
 	sessionsDir := citylayout.SessionDiagnosticsDir(cityRoot)
-	sessionDir := filepath.Join(sessionsDir, "gc-worker-4")
+	sessionDir := filepath.Join(sessionsDir, "pc-worker-4")
 	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestNudgeUnconfirmedCheckReportsNonDirectoryEntries(t *testing.T) {
 		t.Fatalf("expected StatusWarning, got %v: %s", r.Status, r.Message)
 	}
 	joined := strings.Join(r.Details, "\n")
-	if !strings.Contains(joined, "gc-worker-4") {
+	if !strings.Contains(joined, "pc-worker-4") {
 		t.Fatalf("a stray entry suppressed the real diagnostic; details = %v", r.Details)
 	}
 	if !strings.Contains(joined, "stray.txt") {

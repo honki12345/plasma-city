@@ -36,7 +36,7 @@ func TestNativeDoltStoreReadySingleBackingCallWithAllStatuses(t *testing.T) {
 		getReadyWork: func(_ context.Context, filter beadslib.WorkFilter) ([]*beadslib.Issue, error) {
 			calls = append(calls, filter)
 			return []*beadslib.Issue{
-				{ID: "gc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+				{ID: "pc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
 			}, nil
 		},
 	}
@@ -46,7 +46,7 @@ func TestNativeDoltStoreReadySingleBackingCallWithAllStatuses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Ready: %v", err)
 	}
-	if len(got) != 1 || got[0].ID != "gc-open" {
+	if len(got) != 1 || got[0].ID != "pc-open" {
 		t.Fatalf("Ready = %+v, want the one open bead", got)
 	}
 	if len(calls) != 1 {
@@ -83,6 +83,6 @@ func TestNativeDoltStoreReadyAssigneeSingleBackingCall(t *testing.T) {
 		t.Fatalf("Assignee filter = %v, want probe-me", calls[0].Assignee)
 	}
 	if calls[0].Limit != 0 {
-		t.Fatalf("backing Limit = %d, want 0 (limit applies client-side after the gc post-filter)", calls[0].Limit)
+		t.Fatalf("backing Limit = %d, want 0 (limit applies client-side after the pc post-filter)", calls[0].Limit)
 	}
 }

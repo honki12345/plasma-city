@@ -2,18 +2,18 @@
 title: "Orchestration Framework Survey"
 ---
 
-> Wasteland item: w-gc-004. Compares Gas City's primitives against the
+> Wasteland item: w-gc-004. Compares Plasma City's primitives against the
 > dominant multi-agent orchestration frameworks of 2025-2026. Identifies
 > borrowable patterns and surfaces honest gaps. Audience: SDK contributors
 > and consumers.
 
-## Reference: Gas City's nine concepts
+## Reference: Plasma City's nine concepts
 
 Five primitives — **Session, Task Store (Beads), Event Bus, Config,
 Prompt Templates** — and four derived mechanisms — **Messaging,
 Formulas/Molecules, Dispatch (Sling), Health Patrol**. See
 [`AGENTS.md`](../../AGENTS.md) for the canonical definitions. The
-non-negotiables that distinguish Gas City from peer frameworks are
+non-negotiables that distinguish Plasma City from peer frameworks are
 **ZERO hardcoded roles**, **Zero Framework Cognition (ZFC)**, and the
 **Bitter Lesson** filter on every primitive (see
 [`engdocs/contributors/primitive-test.md`](../contributors/primitive-test.md)).
@@ -38,21 +38,21 @@ Source: [microsoft.github.io/autogen](https://microsoft.github.io/autogen/stable
 - **Persistence:** In-memory by default; `AgentRuntime` can be standalone
   (single process) or distributed (gRPC host servicer + workers).
 - **Events / messaging:** Pub/sub via topics is the *primary* concept —
-  closer to Gas City's Event Bus than to its Mail. Direct send is also
+  closer to Plasma City's Event Bus than to its Mail. Direct send is also
   supported.
 - **Work tracking:** Not first-class. Tasks are messages; persistence is
   the consumer's problem.
 - **Health/failure:** Distributed runtime handles worker reconnection;
   agent-level recovery is application code.
-- **Mapped to Gas City:** Session = partial (agent instance), Task Store
+- **Mapped to Plasma City:** Session = partial (agent instance), Task Store
   = —, Event Bus = ✓ (pub/sub topics), Config = — (code), Prompt
   Templates = — (system prompts inline in code), Messaging = ✓,
   Dispatch = partial (topic routing), Health Patrol = partial.
 - **Gets right:** Strong actor-style typed-message contract; clean
   separation between runtime and agent logic. The runtime-vs-agent
-  split is the same instinct Gas City has with `controller` vs
+  split is the same instinct Plasma City has with `controller` vs
   user-configured roles.
-- **Where Gas City diverges:** Roles in AutoGen are Python classes. Gas
+- **Where Plasma City diverges:** Roles in AutoGen are Python classes. Gas
   City's ZERO-hardcoded-roles invariant rules that out: a `[[agent]]`
   TOML stanza plus a prompt template is the entire role definition.
 
@@ -64,7 +64,7 @@ Source: [docs.crewai.com](https://docs.crewai.com/concepts/agents).
   or hierarchical), `Tool`.
 - **Roles defined as:** `role`, `goal`, `backstory` strings on the
   `Agent`. Configurable via YAML or Python. This is the closest
-  industry analog to Gas City's "roles are config."
+  industry analog to Plasma City's "roles are config."
 - **Persistence:** Optional in-process memory; no built-in durable
   store.
 - **Events / messaging:** No first-class bus. Inter-agent communication
@@ -73,24 +73,24 @@ Source: [docs.crewai.com](https://docs.crewai.com/concepts/agents).
   dependency graph beyond linear/hierarchical processes.
 - **Health/failure:** `max_retry_limit` per agent (default 2);
   `step_callback` for observability. No stall detection.
-- **Mapped to Gas City:** Session = partial, Task Store = partial
+- **Mapped to Plasma City:** Session = partial, Task Store = partial
   (in-memory tasks), Event Bus = — (callbacks only), Config = ✓ (YAML),
   Prompt Templates = ✓ (`role`/`goal`/`backstory`), Messaging = partial
   (delegation), Dispatch = partial (`Process`), Health Patrol = —.
 - **Gets right:** YAML-defined agents demonstrably work; the `Process`
-  enum is a clean activation knob analogous to Gas City's progressive
+  enum is a clean activation knob analogous to Plasma City's progressive
   capability levels.
-- **Where Gas City diverges:** CrewAI's `Process` is hardcoded (sequential
+- **Where Plasma City diverges:** CrewAI's `Process` is hardcoded (sequential
   and hierarchical; a `consensual` variant is sketched as a `TODO` in
   [`src/crewai/process.py`](https://github.com/crewAIInc/crewAI/blob/main/lib/crewai/src/crewai/process.py)
-  but not implemented as of this survey). Gas City pushes orchestration
+  but not implemented as of this survey). Plasma City pushes orchestration
   shape into formulas, where the model can compose new shapes. Also,
   CrewAI's in-process memory fails the NDI ("work survives session death")
   test.
 
 **Contradicts the wasteland item's premise:** CrewAI already treats roles
 as YAML config. The "ZERO hardcoded roles" stance is not unique; what
-*is* unique is Gas City's strict reading of the rule — per AGENTS.md,
+*is* unique is Plasma City's strict reading of the rule — per AGENTS.md,
 "If a line of Go references a specific role name, it's a bug." Not just
 no role-identity branches: no role-name mentions in Go source at all.
 
@@ -118,19 +118,19 @@ README (concept docs at docs.langchain.com would not render via WebFetch —
   the unit of work; there is no separate task store.
 - **Health/failure:** Durable execution is the headline feature — a
   crashed run resumes at the last checkpoint.
-- **Mapped to Gas City:** Session = ✓ (thread + checkpoint), Task Store
+- **Mapped to Plasma City:** Session = ✓ (thread + checkpoint), Task Store
   = partial (state channels, not a queryable work table), Event Bus =
   partial (streamed deltas), Config = — (Python), Prompt Templates =
   —, Messaging = partial, Dispatch = ✓ (edges as router functions),
   Health Patrol = partial (resumption replaces stall detection).
 - **Gets right:** Durable resume from checkpoint is the strongest
-  failure model in the survey. Gas City's NDI promise is achieved
+  failure model in the survey. Plasma City's NDI promise is achieved
   through a different route (work-as-bead, redundant observers); the
   checkpoint approach is the obvious alternative.
-- **Where Gas City diverges:** LangGraph encodes control flow in Python
+- **Where Plasma City diverges:** LangGraph encodes control flow in Python
   (`add_edge`, `add_conditional_edges`). Conditional edges are
   judgment-call branches in framework code — a ZFC violation by Gas
-  City's standard. Gas City instead expresses branching as gate
+  City's standard. Plasma City instead expresses branching as gate
   conditions on the Event Bus, evaluated against bead state.
 
 ### OpenAI Swarm and OpenAI Agents SDK
@@ -155,16 +155,16 @@ primitive) is preserved.
 - **Work tracking:** None — work is implicit in conversation history.
 - **Health/failure:** Guardrails validate inputs/outputs; no
   stall/restart loop.
-- **Mapped to Gas City:** Session = ✓, Task Store = —, Event Bus =
+- **Mapped to Plasma City:** Session = ✓, Task Store = —, Event Bus =
   partial (tracing), Config = — (code), Prompt Templates = partial
   (instruction string), Messaging = ✓ (handoff), Dispatch = ✓
   (handoff), Health Patrol = —.
 - **Gets right:** Handoff as a return value from a tool function is a
-  beautifully small primitive. Gas City's Sling does more (formula
+  beautifully small primitive. Plasma City's Sling does more (formula
   selection, convoy creation, event log) but the handoff-as-tool
   pattern is worth borrowing for in-session delegation.
-- **Where Gas City diverges:** Handoff transfers a conversation; Sling
-  creates persistent work units. Gas City's NDI principle requires the
+- **Where Plasma City diverges:** Handoff transfers a conversation; Sling
+  creates persistent work units. Plasma City's NDI principle requires the
   latter.
 
 ### smolagents (Hugging Face)
@@ -180,15 +180,15 @@ Source: [huggingface.co/docs/smolagents](https://huggingface.co/docs/smolagents/
 - **Events / messaging:** None — single-agent loop is the default.
 - **Multi-agent support:** A "building multi-agent systems" tutorial
   exists but the framework offers no native bus or task store.
-- **Mapped to Gas City:** This is essentially a per-agent runtime
+- **Mapped to Plasma City:** This is essentially a per-agent runtime
   *primitive* (Session + tool loop) and nothing else.
 - **Gets right:** The Bitter Lesson is honored explicitly — the docs
   brag about *not* abstracting. CodeAgent's "model writes code that
   composes tool calls" is strictly more expressive than JSON tool
-  calling and a pattern Gas City consumers can reach for via the
+  calling and a pattern Plasma City consumers can reach for via the
   prompt layer.
-- **Where Gas City diverges:** smolagents punts everything above the
-  single-agent loop to the user. Gas City punts roles but provides
+- **Where Plasma City diverges:** smolagents punts everything above the
+  single-agent loop to the user. Plasma City punts roles but provides
   persistence, dispatch, and health.
 
 ### Inspect AI (UK AISI)
@@ -205,16 +205,16 @@ Source: [inspect.aisi.org.uk/agents.html](https://inspect.aisi.org.uk/agents.htm
   task transcripts are the durable artifact.
 - **Multi-agent support:** `handoff()` shares conversation history;
   `as_tool()` delegates with isolated interfaces.
-- **Mapped to Gas City:** Session = ✓ (`AgentState`), Task Store =
+- **Mapped to Plasma City:** Session = ✓ (`AgentState`), Task Store =
   partial (transcripts), Event Bus = — (transcript is the log),
   Config = —, Prompt Templates = ✓, Messaging = ✓ (`handoff`/`as_tool`),
   Dispatch = partial, Health Patrol = — (evals are externally scored,
   not health-monitored).
 - **Gets right:** The handoff-vs-as-tool distinction is sharper than
   most peers — it cleanly separates "share my context" from "delegate
-  with an opaque interface." Gas City conflates these under Sling
+  with an opaque interface." Plasma City conflates these under Sling
   today.
-- **Where Gas City diverges:** Inspect is an *evals* framework
+- **Where Plasma City diverges:** Inspect is an *evals* framework
   repurposed for agent workflows; production coordination (pools,
   health patrol, durable mail) is out of scope.
 
@@ -240,20 +240,20 @@ Source: [code.claude.com/docs/en/agent-sdk/overview](https://code.claude.com/doc
 - **Multi-agent support:** Subagents spawned via the `Agent` tool with
   per-subagent prompts and tool lists. Messages carry
   `parent_tool_use_id` for tracking.
-- **Mapped to Gas City:** Session = ✓ (resume + fork), Task Store = —
+- **Mapped to Plasma City:** Session = ✓ (resume + fork), Task Store = —
   (work lives in the conversation), Event Bus = partial (hooks),
   Config = ✓ (`AgentDefinition`, `.claude/`), Prompt Templates = ✓
   (Markdown skills and subagent prompts), Messaging = partial
   (subagent results bubble up), Dispatch = partial (Agent tool
   invocation), Health Patrol = —.
-- **Gets right:** This is the closest sibling to Gas City. The
+- **Gets right:** This is the closest sibling to Plasma City. The
   filesystem-as-config pattern (`.claude/skills/`, `.claude/commands/`)
   validates the city-as-directory model. Hooks at named lifecycle
-  points are exactly the seam Gas City uses for its bead-lifecycle
+  points are exactly the seam Plasma City uses for its bead-lifecycle
   projection.
-- **Where Gas City diverges:** Claude Agent SDK has no Task Store and
+- **Where Plasma City diverges:** Claude Agent SDK has no Task Store and
   no inter-session messaging — every coordination problem collapses
-  back to nesting (subagent within parent). Gas City separates the
+  back to nesting (subagent within parent). Plasma City separates the
   work (beads) from the workers (sessions) so work survives session
   death. The Agent SDK has an explicit "no skills system / no MCP /
   no decision logic" *opposite* stance: it embraces all three.
@@ -272,7 +272,7 @@ Source: [microsoft.com/en-us/research/articles/magentic-one](https://www.microso
 - **Health/failure:** "If the Orchestrator finds that progress is not
   being made for enough steps, it can update the Task Ledger and
   create a new plan." Stall detection is implicit replanning.
-- **Mapped to Gas City:** Session = ✓, Task Store = partial (the two
+- **Mapped to Plasma City:** Session = ✓, Task Store = partial (the two
   ledgers are orchestrator-internal in-memory state, not a persisted
   queryable work store like beads), Event Bus = — (AutoGen pub/sub
   inherited), Config = — (code), Prompt Templates = partial, Messaging =
@@ -280,25 +280,25 @@ Source: [microsoft.com/en-us/research/articles/magentic-one](https://www.microso
   (replanning runs inside the orchestrator loop; it is not a separable
   patrol primitive that probes external state and publishes stalls).
 - **Gets right:** Explicit dual-ledger separation between the *plan*
-  and the *progress against the plan*. Gas City has a single bead
+  and the *progress against the plan*. Plasma City has a single bead
   graph that conflates these. Worth borrowing as a query convention,
   even if not as a primitive.
-- **Where Gas City diverges:** Magentic-One is the canonical
+- **Where Plasma City diverges:** Magentic-One is the canonical
   hardcoded-role system. Its name-the-roles-in-code design is the
-  exact anti-pattern Gas City was built to escape.
+  exact anti-pattern Plasma City was built to escape.
 
 ### Platform offerings (noted, not surveyed)
 
 AWS Bedrock Agents, Google Vertex Agent Builder, and the OpenAI
 Assistants API are vendor-hosted services rather than orchestration
 *frameworks*. They expose agents-as-managed-resources with vendor-defined
-lifecycles. Comparing them to Gas City's primitives is a category error;
-they are competitors to *running* a Gas City, not to *being* one. Skipped
+lifecycles. Comparing them to Plasma City's primitives is a category error;
+they are competitors to *running* a Plasma City, not to *being* one. Skipped
 to avoid padding.
 
 ## Cross-cutting findings
 
-### Where Gas City's stance is genuinely different
+### Where Plasma City's stance is genuinely different
 
 1. **ZERO hardcoded roles is real but narrower than it sounds.** CrewAI
    already defines roles in YAML. Claude Agent SDK already defines
@@ -307,7 +307,7 @@ to avoid padding.
    bug."* That is stronger than "no branching on role identity" — even
    a string mention of a role name in Go source is a violation. Neither
    CrewAI's `Process` enum nor Magentic-One's Orchestrator could exist
-   inside Gas City's `internal/`.
+   inside Plasma City's `internal/`.
 2. **ZFC is genuinely uncommon.** LangGraph's conditional edges,
    Magentic-One's stall detection, CrewAI's `Process` selection, and
    AutoGen's topic routing all contain judgment calls in framework
@@ -320,23 +320,23 @@ to avoid padding.
 4. **Health Patrol as a separable concern is almost unique.** No
    surveyed framework has a stall-detect-and-publish loop separable
    from the agents being monitored. LangGraph resumes from checkpoint;
-   Magentic-One replans from inside the Orchestrator. Gas City's
+   Magentic-One replans from inside the Orchestrator. Plasma City's
    controller-driven Health Patrol is closer to a Kubernetes liveness
    probe than to an agent feature.
 
-### Borrowable patterns Gas City should consider
+### Borrowable patterns Plasma City should consider
 
-1. **LangGraph's checkpointer model for session resume.** Gas City's
+1. **LangGraph's checkpointer model for session resume.** Plasma City's
    session lifecycle projection already approaches this; a deliberate
    "resume from last bead transition" contract would tighten it and
    match an idiom users coming from LangGraph already know.
-2. **Inspect AI's handoff-vs-as-tool distinction.** Gas City Sling
+2. **Inspect AI's handoff-vs-as-tool distinction.** Plasma City Sling
    today collapses "delegate with shared context" and "delegate as an
    opaque RPC." Splitting the surface (perhaps by formula type) would
    reduce the temptation to overload molecule shape.
 3. **Claude Agent SDK's filesystem-as-config (`.claude/skills/`,
    `.claude/commands/`).** This validates the city-as-directory model
-   and suggests a natural place for Gas City formulas to live as
+   and suggests a natural place for Plasma City formulas to live as
    discoverable Markdown plus TOML rather than purely TOML stanzas.
 4. **Magentic-One's dual ledger (Task / Progress).** Even without
    adding a primitive, a convention for distinguishing "what the plan
@@ -344,14 +344,14 @@ to avoid padding.
    in bead types and convoys) would make orchestrator-style consumers
    easier to write.
 5. **OpenAI Agents SDK's pluggable session backend.** The
-   SQLite/Redis/MongoDB/Dapr matrix is overkill for Gas City, but the
+   SQLite/Redis/MongoDB/Dapr matrix is overkill for Plasma City, but the
    shape — a Session interface with concrete adapters — is consistent
-   with Gas City's runtime provider split (tmux/subprocess/exec/k8s/fake).
+   with Plasma City's runtime provider split (tmux/subprocess/exec/k8s/fake).
 
-### Honest gaps the survey reveals in Gas City
+### Honest gaps the survey reveals in Plasma City
 
 1. **No checkpoint primitive.** LangGraph's "durable execution"
-   resumes a graph mid-edge. Gas City's NDI principle covers session
+   resumes a graph mid-edge. Plasma City's NDI principle covers session
    *death* well (work survives because beads survive), but a partially
    completed molecule has no equivalent of LangGraph's
    "resume from this exact step." The closest analog is re-hooking the
@@ -360,7 +360,7 @@ to avoid padding.
 2. **Inter-session messaging is thinner than peers'.** Mail-as-bead is
    durable but slow (mail = `TaskStore.Create`). AutoGen's typed
    pub/sub topics and the Claude Agent SDK's structured hook payloads
-   both have lower-latency and better-typed message shapes. Gas City's
+   both have lower-latency and better-typed message shapes. Plasma City's
    Event Bus is event-typed but is not designed for agent-to-agent
    reply patterns; mail is, but it pays a bead-CRUD cost per message.
 
@@ -368,7 +368,7 @@ to avoid padding.
 
 The nine-concepts grid above flattens a real difference: most surveyed
 frameworks have *one* axis (the conversation) on which messaging, work
-tracking, and persistence all collapse. Gas City has *three* axes
+tracking, and persistence all collapse. Plasma City has *three* axes
 (Session / Task Store / Event Bus). Calling a LangGraph state channel
 a "Task Store" or a Swarm handoff "Dispatch" is approximate. The
 correct reading of the table is: where a row says "—", the framework

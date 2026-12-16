@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/extmsg"
 )
 
 // --- Huma helpers for extmsg ---

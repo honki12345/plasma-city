@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  GC_MUTATION_HEADERS,
+  PC_MUTATION_HEADERS,
   SUPERVISOR_PROXY_BASE_URL,
   SUPERVISOR_REQUEST_TIMEOUT_MS,
   createSupervisorApi,
@@ -18,9 +18,9 @@ describe('supervisor client wrapper', () => {
   });
 
   it('defaults to the current origin under the same-origin contract', () => {
-    // Same-origin deploy (gascity-dashboard-soo): the supervisor serves the SPA
+    // Same-origin deploy (plasmacity-dashboard-soo): the supervisor serves the SPA
     // and the typed API on one listener, so the default base is location.origin
-    // (the jsdom test origin here), not the retired `/gc-supervisor` proxy
+    // (the jsdom test origin here), not the retired `/pc-supervisor` proxy
     // prefix. SUPERVISOR_PROXY_BASE_URL is now the empty SSR/no-DOM fallback.
     expect(createSupervisorApi().baseUrl).toBe(globalThis.location.origin);
     expect(SUPERVISOR_PROXY_BASE_URL).toBe('');
@@ -37,7 +37,7 @@ describe('supervisor client wrapper', () => {
   });
 
   it('honors the test supervisor override for explicit request budgets', () => {
-    const injected = createSupervisorApi({ baseUrl: 'http://gc-supervisor.test' });
+    const injected = createSupervisorApi({ baseUrl: 'http://pc-supervisor.test' });
     setSupervisorApiForTests(injected);
 
     expect(supervisorApiForRequestBudget(2_500)).toBe(injected);
@@ -62,7 +62,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -70,7 +70,7 @@ describe('supervisor client wrapper', () => {
       status: 'ok',
       cities_total: 2,
     });
-    expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe('http://gc-supervisor.test/health');
+    expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe('http://pc-supervisor.test/health');
   });
 
   it('calls supervisor cities through the generated SDK without dashboard DTO stripping', async () => {
@@ -78,7 +78,7 @@ describe('supervisor client wrapper', () => {
       async (_input: RequestInfo | URL) =>
         new Response(
           JSON.stringify({
-            items: [{ name: 'test-city', path: '/srv/gc/test-city', running: true }],
+            items: [{ name: 'test-city', path: '/srv/pc/test-city', running: true }],
             total: 1,
           }),
           {
@@ -89,15 +89,15 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
     await expect(api.listCities()).resolves.toMatchObject({
-      items: [{ name: 'test-city', path: '/srv/gc/test-city', running: true }],
+      items: [{ name: 'test-city', path: '/srv/pc/test-city', running: true }],
       total: 1,
     });
-    expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe('http://gc-supervisor.test/v0/cities');
+    expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe('http://pc-supervisor.test/v0/cities');
   });
 
   it('calls city-scoped supervisor health through the generated SDK', async () => {
@@ -118,7 +118,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -127,7 +127,7 @@ describe('supervisor client wrapper', () => {
       status: 'ok',
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/health',
+      'http://pc-supervisor.test/v0/city/test-city/health',
     );
   });
 
@@ -140,7 +140,7 @@ describe('supervisor client wrapper', () => {
             agents: { quarantined: 0, running: 1, suspended: 0, total: 1 },
             mail: { total: 3, unread: 1 },
             name: 'test-city',
-            path: '/srv/gc/test-city',
+            path: '/srv/pc/test-city',
             rig_count: 1,
             rigs: { suspended: 0, total: 1 },
             running: 1,
@@ -157,7 +157,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -166,7 +166,7 @@ describe('supervisor client wrapper', () => {
       version: '1.4.2',
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/status',
+      'http://pc-supervisor.test/v0/city/test-city/status',
     );
   });
 
@@ -205,7 +205,7 @@ describe('supervisor client wrapper', () => {
       );
     });
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -217,8 +217,8 @@ describe('supervisor client wrapper', () => {
       status_counts: { active: 1 },
     });
     expect(fetchSpy.mock.calls.map((call) => requestedUrl(call[0]))).toEqual([
-      'http://gc-supervisor.test/v0/city/test-city/usage?aggregate_only=true',
-      'http://gc-supervisor.test/v0/city/test-city/runs/census',
+      'http://pc-supervisor.test/v0/city/test-city/usage?aggregate_only=true',
+      'http://pc-supervisor.test/v0/city/test-city/runs/census',
     ]);
   });
 
@@ -229,7 +229,7 @@ describe('supervisor client wrapper', () => {
           JSON.stringify({
             items: [
               {
-                id: 'gc-session-1',
+                id: 'pc-session-1',
                 template: 'mayor',
                 title: 'mayor',
                 provider: 'claude',
@@ -251,16 +251,16 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
     await expect(api.listSessions('test-city')).resolves.toMatchObject({
-      items: [{ id: 'gc-session-1', session_name: 'mayor' }],
+      items: [{ id: 'pc-session-1', session_name: 'mayor' }],
       total: 1,
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/sessions?limit=1000',
+      'http://pc-supervisor.test/v0/city/test-city/sessions?limit=1000',
     );
   });
 
@@ -270,7 +270,7 @@ describe('supervisor client wrapper', () => {
       if (requestedUrl(input).includes('cursor=page2')) {
         return new Response(
           JSON.stringify({
-            items: [{ id: 'gc-session-2', session_name: 'polecat' }],
+            items: [{ id: 'pc-session-2', session_name: 'polecat' }],
             total: 2,
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
@@ -280,7 +280,7 @@ describe('supervisor client wrapper', () => {
       // truncating at one server-cap page.
       return new Response(
         JSON.stringify({
-          items: [{ id: 'gc-session-1', session_name: 'mayor' }],
+          items: [{ id: 'pc-session-1', session_name: 'mayor' }],
           next_cursor: 'page2',
           total: 2,
         }),
@@ -289,17 +289,17 @@ describe('supervisor client wrapper', () => {
     });
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
     await expect(api.listSessions('test-city')).resolves.toMatchObject({
-      items: [{ id: 'gc-session-1' }, { id: 'gc-session-2' }],
+      items: [{ id: 'pc-session-1' }, { id: 'pc-session-2' }],
       total: 2,
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     const urls = fetchSpy.mock.calls.map((call) => requestedUrl(call[0]));
-    expect(urls[0]).toBe('http://gc-supervisor.test/v0/city/test-city/sessions?limit=1000');
+    expect(urls[0]).toBe('http://pc-supervisor.test/v0/city/test-city/sessions?limit=1000');
     expect(urls[1]).toContain('limit=1000');
     expect(urls[1]).toContain('cursor=page2');
   });
@@ -324,16 +324,16 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
-    await expect(api.sessionPending('test-city', 'gc-2568')).resolves.toMatchObject({
+    await expect(api.sessionPending('test-city', 'pc-2568')).resolves.toMatchObject({
       supported: true,
       pending: { request_id: 'req-1' },
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/session/gc-2568/pending',
+      'http://pc-supervisor.test/v0/city/test-city/session/pc-2568/pending',
     );
   });
 
@@ -342,7 +342,7 @@ describe('supervisor client wrapper', () => {
       async (_input: RequestInfo | URL) =>
         new Response(
           JSON.stringify({
-            id: 'gc-2568',
+            id: 'pc-2568',
             status: 'accepted',
           }),
           {
@@ -353,7 +353,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     }) as ReturnType<typeof createSupervisorApi> & {
       respondSession(
@@ -364,15 +364,15 @@ describe('supervisor client wrapper', () => {
     };
 
     await expect(
-      api.respondSession('test-city', 'gc-2568', {
+      api.respondSession('test-city', 'pc-2568', {
         action: 'deny',
         request_id: 'req-1',
       }),
-    ).resolves.toMatchObject({ id: 'gc-2568', status: 'accepted' });
+    ).resolves.toMatchObject({ id: 'pc-2568', status: 'accepted' });
 
     const req = fetchSpy.mock.calls[0]?.[0];
     expect(requestedUrl(req)).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/session/gc-2568/respond',
+      'http://pc-supervisor.test/v0/city/test-city/session/pc-2568/respond',
     );
     expect(req).toBeInstanceOf(Request);
     const request = req as Request;
@@ -414,7 +414,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const agentApi = api as typeof api & {
@@ -426,7 +426,7 @@ describe('supervisor client wrapper', () => {
       total: 1,
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/agents',
+      'http://pc-supervisor.test/v0/city/test-city/agents',
     );
   });
 
@@ -460,7 +460,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -500,7 +500,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const beadApi = api as typeof api & {
@@ -512,7 +512,7 @@ describe('supervisor client wrapper', () => {
       total: 1,
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/beads?limit=1000',
+      'http://pc-supervisor.test/v0/city/test-city/beads?limit=1000',
     );
   });
 
@@ -536,7 +536,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const beadApi = api as typeof api & {
@@ -548,7 +548,7 @@ describe('supervisor client wrapper', () => {
       title: 'wire bead detail directly',
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/bead/td-bead-abc123',
+      'http://pc-supervisor.test/v0/city/test-city/bead/td-bead-abc123',
     );
   });
 
@@ -562,7 +562,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const writeApi = api as typeof api & {
@@ -582,7 +582,7 @@ describe('supervisor client wrapper', () => {
 
     const req = fetchSpy.mock.calls[0]?.[0];
     expect(requestedUrl(req)).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/bead/td-bead-abc123',
+      'http://pc-supervisor.test/v0/city/test-city/bead/td-bead-abc123',
     );
     expect(req).toBeInstanceOf(Request);
     const request = req as Request;
@@ -604,7 +604,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -614,7 +614,7 @@ describe('supervisor client wrapper', () => {
 
     const req = fetchSpy.mock.calls[0]?.[0];
     expect(requestedUrl(req)).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/bead/td-bead-abc123/close',
+      'http://pc-supervisor.test/v0/city/test-city/bead/td-bead-abc123/close',
     );
     expect(req).toBeInstanceOf(Request);
     const request = req as Request;
@@ -642,7 +642,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -654,7 +654,7 @@ describe('supervisor client wrapper', () => {
     ).resolves.toMatchObject({ id: 'td-new-1' });
 
     const req = fetchSpy.mock.calls[0]?.[0];
-    expect(requestedUrl(req)).toBe('http://gc-supervisor.test/v0/city/test-city/beads');
+    expect(requestedUrl(req)).toBe('http://pc-supervisor.test/v0/city/test-city/beads');
     expect(req).toBeInstanceOf(Request);
     const request = req as Request;
     expect(request.method).toBe('POST');
@@ -682,7 +682,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -695,7 +695,7 @@ describe('supervisor client wrapper', () => {
     ).resolves.toMatchObject({ status: 'ok', target: 'mayor' });
 
     const req = fetchSpy.mock.calls[0]?.[0];
-    expect(requestedUrl(req)).toBe('http://gc-supervisor.test/v0/city/test-city/sling');
+    expect(requestedUrl(req)).toBe('http://pc-supervisor.test/v0/city/test-city/sling');
     expect(req).toBeInstanceOf(Request);
     const request = req as Request;
     expect(request.method).toBe('POST');
@@ -734,7 +734,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const mailApi = api as typeof api & {
@@ -746,7 +746,7 @@ describe('supervisor client wrapper', () => {
       total: 1,
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/mail?limit=1000',
+      'http://pc-supervisor.test/v0/city/test-city/mail?limit=1000',
     );
   });
 
@@ -772,7 +772,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const mailApi = api as typeof api & {
@@ -792,7 +792,7 @@ describe('supervisor client wrapper', () => {
     ).resolves.toMatchObject({ id: 'mail-new' });
 
     const req = fetchSpy.mock.calls[0]?.[0];
-    expect(requestedUrl(req)).toBe('http://gc-supervisor.test/v0/city/test-city/mail');
+    expect(requestedUrl(req)).toBe('http://pc-supervisor.test/v0/city/test-city/mail');
     expect(req).toBeInstanceOf(Request);
     const request = req as Request;
     expect(request.method).toBe('POST');
@@ -832,7 +832,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const mailApi = api as typeof api & {
@@ -844,13 +844,13 @@ describe('supervisor client wrapper', () => {
       total: 1,
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/mail/thread/thread-1',
+      'http://pc-supervisor.test/v0/city/test-city/mail/thread/thread-1',
     );
   });
 
   it('builds direct supervisor city event stream URLs', () => {
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: vi.fn() as typeof fetch,
     });
     const eventsApi = api as typeof api & {
@@ -858,7 +858,7 @@ describe('supervisor client wrapper', () => {
     };
 
     expect(eventsApi.cityEventStreamUrl('test-city')).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/events/stream',
+      'http://pc-supervisor.test/v0/city/test-city/events/stream',
     );
   });
 
@@ -873,11 +873,11 @@ describe('supervisor client wrapper', () => {
                 message: 'session crashed',
                 payload: {
                   reason: 'panic',
-                  session_id: 'gc-session-1',
+                  session_id: 'pc-session-1',
                   template: 'mayor',
                 },
                 seq: 42,
-                subject: 'gc-session-1',
+                subject: 'pc-session-1',
                 ts: '2026-06-01T00:00:00Z',
                 type: 'session.crashed',
               },
@@ -891,7 +891,7 @@ describe('supervisor client wrapper', () => {
         ),
     );
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
     const eventsApi = api as typeof api & {
@@ -904,24 +904,24 @@ describe('supervisor client wrapper', () => {
       items: [{ type: 'session.crashed', seq: 42 }],
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/events?limit=100&since=24h',
+      'http://pc-supervisor.test/v0/city/test-city/events?limit=100&since=24h',
     );
   });
 
   it('builds direct supervisor session stream URLs', () => {
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: vi.fn() as typeof fetch,
     });
     const streamApi = api as typeof api & {
       sessionStreamUrl(cityName: string, sessionId: string): string;
     };
 
-    expect(streamApi.sessionStreamUrl('test-city', 'gc-session-1')).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/session/gc-session-1/stream',
+    expect(streamApi.sessionStreamUrl('test-city', 'pc-session-1')).toBe(
+      'http://pc-supervisor.test/v0/city/test-city/session/pc-session-1/stream',
     );
-    expect(api.sessionStreamUrl('test-city', 'gc-session-1', 'st1.snapshot', 'structured')).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/session/gc-session-1/stream?after_cursor=st1.snapshot&format=structured',
+    expect(api.sessionStreamUrl('test-city', 'pc-session-1', 'st1.snapshot', 'structured')).toBe(
+      'http://pc-supervisor.test/v0/city/test-city/session/pc-session-1/stream?after_cursor=st1.snapshot&format=structured',
     );
   });
 
@@ -930,7 +930,7 @@ describe('supervisor client wrapper', () => {
       async (_input: RequestInfo | URL) =>
         new Response(
           JSON.stringify({
-            id: 'gc-session-1',
+            id: 'pc-session-1',
             template: 'mayor',
             provider: 'claude',
             format: 'conversation',
@@ -944,16 +944,16 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
-    await expect(api.sessionTranscript('test-city', 'gc-session-1')).resolves.toMatchObject({
-      id: 'gc-session-1',
+    await expect(api.sessionTranscript('test-city', 'pc-session-1')).resolves.toMatchObject({
+      id: 'pc-session-1',
       turns: [{ role: 'assistant', text: 'hello' }],
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/session/gc-session-1/transcript?format=conversation',
+      'http://pc-supervisor.test/v0/city/test-city/session/pc-session-1/transcript?format=conversation',
     );
   });
 
@@ -962,8 +962,8 @@ describe('supervisor client wrapper', () => {
       async (_input: RequestInfo | URL) =>
         new Response(
           JSON.stringify({
-            workflow_id: 'gc-run-1',
-            root_bead_id: 'gc-run-1',
+            workflow_id: 'pc-run-1',
+            root_bead_id: 'pc-run-1',
             root_store_ref: 'city:test-city',
             resolved_root_store: 'city:test-city',
             scope_kind: 'city',
@@ -974,15 +974,15 @@ describe('supervisor client wrapper', () => {
             stores_scanned: ['city:test-city'],
             beads: [
               {
-                id: 'gc-run-1',
+                id: 'pc-run-1',
                 title: 'direct workflow run',
                 status: 'in_progress',
                 kind: 'workflow',
                 metadata: {
-                  'gc.kind': 'workflow',
-                  'gc.formula_contract': 'graph.v2',
-                  'gc.formula': 'mol-direct',
-                  'gc.run_target': 'test-city/codex',
+                  'pc.kind': 'workflow',
+                  'pc.formula_contract': 'graph.v2',
+                  'pc.formula': 'mol-direct',
+                  'pc.run_target': 'test-city/codex',
                 },
               },
             ],
@@ -999,22 +999,22 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
     await expect(
-      api.workflowRun('test-city', 'gc-run-1', {
+      api.workflowRun('test-city', 'pc-run-1', {
         scope_kind: 'city',
         scope_ref: 'test-city',
       }),
     ).resolves.toMatchObject({
-      workflow_id: 'gc-run-1',
-      root_bead_id: 'gc-run-1',
+      workflow_id: 'pc-run-1',
+      root_bead_id: 'pc-run-1',
       snapshot_version: 3,
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/workflow/gc-run-1?scope_kind=city&scope_ref=test-city',
+      'http://pc-supervisor.test/v0/city/test-city/workflow/pc-run-1?scope_kind=city&scope_ref=test-city',
     );
   });
 
@@ -1022,14 +1022,14 @@ describe('supervisor client wrapper', () => {
     vi.useFakeTimers();
     const fetchSpy = vi.fn((_input: Request) => new Promise<Response>(() => undefined));
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
       timeoutMs: 25,
     });
 
-    const request = api.workflowRun('test-city', 'gc-run-1');
+    const request = api.workflowRun('test-city', 'pc-run-1');
     const expectation = expect(request).rejects.toMatchObject({
-      message: 'gc supervisor request timed out after 25ms',
+      message: 'pc supervisor request timed out after 25ms',
       status: undefined,
     });
     await vi.advanceTimersByTimeAsync(25);
@@ -1063,7 +1063,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -1078,7 +1078,7 @@ describe('supervisor client wrapper', () => {
       preview: { nodes: [{ id: 'root' }] },
     });
     expect(requestedUrl(fetchSpy.mock.calls[0]?.[0])).toBe(
-      'http://gc-supervisor.test/v0/city/test-city/formulas/mol-direct?target=test-city%2Fcodex&scope_kind=city&scope_ref=test-city',
+      'http://pc-supervisor.test/v0/city/test-city/formulas/mol-direct?target=test-city%2Fcodex&scope_kind=city&scope_ref=test-city',
     );
   });
 
@@ -1096,7 +1096,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -1113,7 +1113,7 @@ describe('supervisor client wrapper', () => {
       async () =>
         new Response(
           JSON.stringify({
-            type: 'urn:gascity:error:city-not-found',
+            type: 'urn:plasmacity:error:city-not-found',
             title: 'City Not Found',
             status: 404,
             detail: 'localized city availability detail',
@@ -1127,7 +1127,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -1164,7 +1164,7 @@ describe('supervisor client wrapper', () => {
         }),
     );
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -1234,7 +1234,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -1295,7 +1295,7 @@ describe('supervisor client wrapper', () => {
     );
 
     const api = createSupervisorApi({
-      baseUrl: 'http://gc-supervisor.test',
+      baseUrl: 'http://pc-supervisor.test',
       fetch: fetchSpy as typeof fetch,
     });
 
@@ -1305,7 +1305,7 @@ describe('supervisor client wrapper', () => {
   });
 
   it('publishes mutation headers required by the supervisor', () => {
-    expect(createSupervisorApi().mutationHeaders()).toEqual(GC_MUTATION_HEADERS);
+    expect(createSupervisorApi().mutationHeaders()).toEqual(PC_MUTATION_HEADERS);
   });
 
   it('supports test injection without importing the dashboard api client', async () => {
@@ -1337,9 +1337,9 @@ describe('supervisor client wrapper', () => {
       updateBead: vi.fn(),
       closeBead: vi.fn(),
       sling: vi.fn(),
-      cityEventStreamUrl: vi.fn(() => '/gc-supervisor/v0/city/test-city/events/stream'),
-      sessionStreamUrl: vi.fn(() => '/gc-supervisor/v0/city/test-city/session/gc-session-1/stream'),
-      mutationHeaders: vi.fn(() => GC_MUTATION_HEADERS),
+      cityEventStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/events/stream'),
+      sessionStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/session/pc-session-1/stream'),
+      mutationHeaders: vi.fn(() => PC_MUTATION_HEADERS),
       sessionTranscript: vi.fn(),
       workflowRun: vi.fn(),
       formulaDetail: vi.fn(),

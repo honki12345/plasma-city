@@ -15,7 +15,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 const implicitImportSchema = 1
@@ -34,18 +34,18 @@ type Entry struct {
 }
 
 // BootstrapPacks is the currently-supported compatibility set. It is empty for
-// the gc import launch path: cities rely on explicit pinned [imports], not
+// the pc import launch path: cities rely on explicit pinned [imports], not
 // user-global implicit imports. Tests may override this list to exercise the
 // compatibility materialization path.
 var BootstrapPacks []Entry
 
-// RetiredBootstrapPacks are legacy implicit imports that older gc releases
-// wrote into ~/.gc/implicit-import.toml. EnsureBootstrap prunes matching
+// RetiredBootstrapPacks are legacy implicit imports that older pc releases
+// wrote into ~/.pc/implicit-import.toml. EnsureBootstrap prunes matching
 // entries so upgraded installs stop carrying stale launch-only state forever.
 var RetiredBootstrapPacks = []Entry{
-	{Name: "core", Source: "github.com/gastownhall/gc-core"},
-	{Name: "import", Source: "github.com/gastownhall/gc-import"},
-	{Name: "registry", Source: "github.com/gastownhall/gc-registry"},
+	{Name: "core", Source: "github.com/gastownhall/pc-core"},
+	{Name: "import", Source: "github.com/gastownhall/pc-import"},
+	{Name: "registry", Source: "github.com/gastownhall/pc-registry"},
 }
 
 type implicitImport struct {
@@ -70,7 +70,7 @@ func EnsureBootstrap(gcHome string) error {
 // user-declared [imports.<name>], it returns an error and leaves the
 // compatibility state untouched.
 func EnsureBootstrapForCity(gcHome string, userImports map[string]config.Import) error {
-	if strings.EqualFold(strings.TrimSpace(os.Getenv("GC_BOOTSTRAP")), "skip") {
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("PC_BOOTSTRAP")), "skip") {
 		return nil
 	}
 	if strings.TrimSpace(gcHome) == "" {
@@ -105,7 +105,7 @@ func EnsureBootstrapForCity(gcHome string, userImports map[string]config.Import)
 			quoted[i] = fmt.Sprintf("%q", name)
 		}
 		return fmt.Errorf(
-			"gc init: cannot add implicit import(s) %s - conflicts with city's [imports.<name>] of the same name; rename one side",
+			"pc init: cannot add implicit import(s) %s - conflicts with city's [imports.<name>] of the same name; rename one side",
 			strings.Join(quoted, ", "),
 		)
 	}
@@ -154,31 +154,31 @@ func EnsureBootstrapForCity(gcHome string, userImports map[string]config.Import)
 }
 
 func defaultGCHome() string {
-	if v := strings.TrimSpace(os.Getenv("GC_HOME")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("PC_HOME")); v != "" {
 		return v
 	}
 	// Bazel test binaries drop the .test suffix but export TEST_SRCDIR and
 	// name the binary <target>_test; testscript re-invocations rename it
-	// (e.g. "gc"), so require both markers.
+	// (e.g. "pc"), so require both markers.
 	if (os.Getenv("TEST_SRCDIR") != "" && strings.HasSuffix(filepath.Base(os.Args[0]), "_test")) || strings.HasSuffix(os.Args[0], ".test") {
 		return ""
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".gc")
+		return filepath.Join(home, ".pc")
 	}
-	// Home unresolved. Never fall back to a fixed os.TempDir()/.gc: that path
+	// Home unresolved. Never fall back to a fixed os.TempDir()/.pc: that path
 	// is shared and world-writable, so concurrent processes clobber each
 	// other's state and unrelated city scans pick it up as a real city
 	// (#3506). Hand out a process-unique directory instead.
-	if dir, err := os.MkdirTemp("", "gc-home-*"); err == nil {
+	if dir, err := os.MkdirTemp("", "pc-home-*"); err == nil {
 		return dir
 	}
 	// MkdirTemp failed, so the temp directory itself is unusable. Return a
 	// process-unique path under it rather than "" (which callers would join
 	// into a CWD-relative path, silently writing state to the wrong place) or
-	// the shared os.TempDir()/.gc that #3506 is about. The caller then fails
+	// the shared os.TempDir()/.pc that #3506 is about. The caller then fails
 	// loudly when it cannot create or write this path.
-	return filepath.Join(os.TempDir(), fmt.Sprintf("gc-home-%d", os.Getpid()))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("pc-home-%d", os.Getpid()))
 }
 
 func bootstrapPackRevision(entry Entry) (string, error) {

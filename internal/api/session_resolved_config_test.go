@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func TestResolvedSessionConfigForProviderBuildsNormalizedConfig(t *testing.T) {
@@ -21,12 +21,12 @@ func TestResolvedSessionConfigForProviderBuildsNormalizedConfig(t *testing.T) {
 	workspaceEnv := map[string]string{
 		"WORKSPACE_ONLY":         "$API_SESSION_WORKSPACE_VALUE",
 		"SESSION_ENV_PRECEDENCE": "workspace",
-		"GC_BIN":                 "/workspace/bin/gc",
+		"PC_BIN":                 "/workspace/bin/pc",
 	}
 	env := map[string]string{
 		"API_TOKEN":              "present",
 		"SESSION_ENV_PRECEDENCE": "provider",
-		"GC_BIN":                 "/provider/bin/gc",
+		"PC_BIN":                 "/provider/bin/pc",
 	}
 	mcpServers := []runtime.MCPServerConfig{{
 		Name:    "filesystem",
@@ -111,7 +111,7 @@ func TestResolvedSessionConfigForProviderBuildsNormalizedConfig(t *testing.T) {
 	for key, want := range map[string]string{
 		"WORKSPACE_ONLY":         "expanded-workspace-value",
 		"SESSION_ENV_PRECEDENCE": "provider",
-		"GC_BIN":                 gcBin,
+		"PC_BIN":                 gcBin,
 	} {
 		if got := cfg.Runtime.SessionEnv[key]; got != want {
 			t.Errorf("Runtime.SessionEnv[%s] = %q, want %q", key, got, want)
@@ -121,8 +121,8 @@ func TestResolvedSessionConfigForProviderBuildsNormalizedConfig(t *testing.T) {
 		}
 	}
 	// PR #4577 review (behavioral-correctness major): the API create path must
-	// pair authoritative GC_BIN with the same PATH prepend the CLI applies, so a
-	// bare `gc` in the session resolves to this binary, not a colliding one.
+	// pair authoritative PC_BIN with the same PATH prepend the CLI applies, so a
+	// bare `pc` in the session resolves to this binary, not a colliding one.
 	wantPATHPrefix := filepath.Dir(gcBin)
 	for name, env := range map[string]map[string]string{
 		"Runtime.SessionEnv": cfg.Runtime.SessionEnv,
@@ -130,7 +130,7 @@ func TestResolvedSessionConfigForProviderBuildsNormalizedConfig(t *testing.T) {
 	} {
 		parts := strings.Split(env["PATH"], string(os.PathListSeparator))
 		if len(parts) == 0 || parts[0] != wantPATHPrefix {
-			t.Errorf("%s[PATH] = %q, want first entry %q (dir of GC_BIN)", name, env["PATH"], wantPATHPrefix)
+			t.Errorf("%s[PATH] = %q, want first entry %q (dir of PC_BIN)", name, env["PATH"], wantPATHPrefix)
 		}
 	}
 }
@@ -138,7 +138,7 @@ func TestResolvedSessionConfigForProviderBuildsNormalizedConfig(t *testing.T) {
 // TestResolvedSessionConfigForProviderPinsControllerTokenEmpty is the
 // regression for the PR #4577 review (security major): cityAnchoredSessionEnv
 // expands workspace and provider env against the controller process, so a
-// configured `GC_CONTROLLER_TOKEN = "$GC_CONTROLLER_TOKEN"` (or a literal)
+// configured `PC_CONTROLLER_TOKEN = "$PC_CONTROLLER_TOKEN"` (or a literal)
 // would otherwise leak the controller-only token into a managed session.
 //
 // Withheld means PRESENT AND EMPTY, not absent. This env is an overlay on an
@@ -146,7 +146,7 @@ func TestResolvedSessionConfigForProviderBuildsNormalizedConfig(t *testing.T) {
 // env, or os.Environ() on the subprocess/ACP paths — so an absent key is an
 // inherited key, and asserting absence asserts the symptom of the bug. The
 // copy-under-another-name shape is driven too: no key-level guard can catch
-// `WORKSPACE_COPY = "$GC_CONTROLLER_TOKEN"`, only the masked expansion can.
+// `WORKSPACE_COPY = "$PC_CONTROLLER_TOKEN"`, only the masked expansion can.
 func TestResolvedSessionConfigForProviderPinsControllerTokenEmpty(t *testing.T) {
 	const token = "super-secret-controller-token"
 	t.Setenv(convergence.TokenEnvVar, token)
@@ -226,7 +226,7 @@ func TestSessionCreateHintsSeedsRuntimeEnv(t *testing.T) {
 		"ANTHROPIC_AUTH_TOKEN": "api-create-anthropic-token",
 		"ANTHROPIC_BASE_URL":   "https://resolved.example.test",
 		"OLLAMA_API_KEY":       "api-create-ollama-token",
-		"GC_CITY":              "/tmp/test-city",
+		"PC_CITY":              "/tmp/test-city",
 	}
 
 	hints := sessionCreateHints(&config.ResolvedProvider{Name: "stub"}, sessionEnv, nil)
@@ -243,9 +243,9 @@ func TestSessionCreateHintsSeedsRuntimeEnv(t *testing.T) {
 // the tmux wheel drives copy-mode scrollback instead of leaking to the focused
 // TUI. The runtime skips disableMouseAndActivity only when MouseOn is true (the
 // guard in internal/runtime/tmux adapter), so this seam flips both API callers;
-// the `gc session new` CLI resolves MouseOn separately in cmd/gc
+// the `pc session new` CLI resolves MouseOn separately in cmd/pc
 // (workerSessionCreateHints + templateParamsToConfig). Headless agent sessions
-// resolve MouseOn from cmd/gc/template_resolve.go and are unaffected (guarded
+// resolve MouseOn from cmd/pc/template_resolve.go and are unaffected (guarded
 // separately in template_resolve_prompt_test.go).
 func TestSessionCreateHintsEnablesMouse(t *testing.T) {
 	hints := sessionCreateHints(&config.ResolvedProvider{Name: "stub"}, nil, nil)
@@ -272,9 +272,9 @@ func TestSessionResumeHintsEnablesMouse(t *testing.T) {
 }
 
 // TestResolvedSessionConfigForProviderSeedsCityRuntimeEnv is a
-// regression test for upstream gastownhall/gascity#101 (re-opened):
+// regression test for upstream honki12345/plasma-city#101 (re-opened):
 // session-create paths through the API resolver dropped the
-// city-anchored env vars (GC_CITY, GC_CITY_PATH, GC_CITY_RUNTIME_DIR)
+// city-anchored env vars (PC_CITY, PC_CITY_PATH, PC_CITY_RUNTIME_DIR)
 // because they only forwarded resolved.Env (provider-only). The
 // spawned shell then could not locate the city, so bd, mailboxes, and
 // related tooling failed. Non-conflicting provider env vars are
@@ -283,8 +283,8 @@ func TestResolvedSessionConfigForProviderSeedsCityRuntimeEnv(t *testing.T) {
 	t.Setenv("ANTHROPIC_AUTH_TOKEN", "api-anthropic-token")
 	t.Setenv("ANTHROPIC_BASE_URL", "https://process.example.test")
 	t.Setenv("OLLAMA_API_KEY", "api-ollama-token")
-	t.Setenv("GC_RIG", "caller-rig")
-	t.Setenv("GC_SESSION_NAME", "caller-session")
+	t.Setenv("PC_RIG", "caller-rig")
+	t.Setenv("PC_SESSION_NAME", "caller-session")
 
 	cityPath := t.TempDir()
 	cfg, err := resolvedSessionConfigForProvider(
@@ -311,15 +311,15 @@ func TestResolvedSessionConfigForProviderSeedsCityRuntimeEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolvedSessionConfigForProvider: %v", err)
 	}
-	if got := cfg.Runtime.SessionEnv["GC_CITY"]; got != cityPath {
-		t.Errorf("SessionEnv[GC_CITY] = %q, want %q", got, cityPath)
+	if got := cfg.Runtime.SessionEnv["PC_CITY"]; got != cityPath {
+		t.Errorf("SessionEnv[PC_CITY] = %q, want %q", got, cityPath)
 	}
-	if got := cfg.Runtime.SessionEnv["GC_CITY_PATH"]; got != cityPath {
-		t.Errorf("SessionEnv[GC_CITY_PATH] = %q, want %q", got, cityPath)
+	if got := cfg.Runtime.SessionEnv["PC_CITY_PATH"]; got != cityPath {
+		t.Errorf("SessionEnv[PC_CITY_PATH] = %q, want %q", got, cityPath)
 	}
-	wantRuntimeDir := filepath.Join(cityPath, ".gc", "runtime")
-	if got := cfg.Runtime.SessionEnv["GC_CITY_RUNTIME_DIR"]; got != wantRuntimeDir {
-		t.Errorf("SessionEnv[GC_CITY_RUNTIME_DIR] = %q, want %q", got, wantRuntimeDir)
+	wantRuntimeDir := filepath.Join(cityPath, ".pc", "runtime")
+	if got := cfg.Runtime.SessionEnv["PC_CITY_RUNTIME_DIR"]; got != wantRuntimeDir {
+		t.Errorf("SessionEnv[PC_CITY_RUNTIME_DIR] = %q, want %q", got, wantRuntimeDir)
 	}
 	if got := cfg.Runtime.SessionEnv["PROVIDER_TOKEN"]; got != "ok" {
 		t.Errorf("SessionEnv[PROVIDER_TOKEN] = %q, want %q (provider env preserved)", got, "ok")
@@ -336,7 +336,7 @@ func TestResolvedSessionConfigForProviderSeedsCityRuntimeEnv(t *testing.T) {
 			t.Errorf("Hints.Env[%s] = %q, want %q", key, got, want)
 		}
 	}
-	for _, key := range []string{"GC_RIG", "GC_SESSION_NAME"} {
+	for _, key := range []string{"PC_RIG", "PC_SESSION_NAME"} {
 		if got, present := cfg.Runtime.SessionEnv[key]; present {
 			t.Errorf("SessionEnv[%s] = %q present, want absent caller context", key, got)
 		}
@@ -344,25 +344,25 @@ func TestResolvedSessionConfigForProviderSeedsCityRuntimeEnv(t *testing.T) {
 			t.Errorf("Hints.Env[%s] = %q present, want absent caller context", key, got)
 		}
 	}
-	// Identity-only contract (per Copilot review): GC_CONTROL_DISPATCHER_TRACE_DEFAULT
+	// Identity-only contract (per Copilot review): PC_CONTROL_DISPATCHER_TRACE_DEFAULT
 	// must NOT be seeded by the city-anchor reseed because it has to stay
 	// per-dispatcher-qualified. template_resolve.go owns the qualified
 	// override on the CLI create path; the API resume/create path must
 	// not clobber it with the city-uniform default.
-	if got, present := cfg.Runtime.SessionEnv["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
-		t.Errorf("SessionEnv[GC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
+	if got, present := cfg.Runtime.SessionEnv["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
+		t.Errorf("SessionEnv[PC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
 	}
-	if got, present := cfg.Runtime.Hints.Env["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
-		t.Errorf("Hints.Env[GC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
+	if got, present := cfg.Runtime.Hints.Env["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
+		t.Errorf("Hints.Env[PC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
 	}
-	if got := cfg.Runtime.Hints.Env["GC_CITY"]; got != cityPath {
-		t.Errorf("Hints.Env[GC_CITY] = %q, want %q", got, cityPath)
+	if got := cfg.Runtime.Hints.Env["PC_CITY"]; got != cityPath {
+		t.Errorf("Hints.Env[PC_CITY] = %q, want %q", got, cityPath)
 	}
-	if got := cfg.Runtime.Hints.Env["GC_CITY_PATH"]; got != cityPath {
-		t.Errorf("Hints.Env[GC_CITY_PATH] = %q, want %q", got, cityPath)
+	if got := cfg.Runtime.Hints.Env["PC_CITY_PATH"]; got != cityPath {
+		t.Errorf("Hints.Env[PC_CITY_PATH] = %q, want %q", got, cityPath)
 	}
-	if got := cfg.Runtime.Hints.Env["GC_CITY_RUNTIME_DIR"]; got != wantRuntimeDir {
-		t.Errorf("Hints.Env[GC_CITY_RUNTIME_DIR] = %q, want %q", got, wantRuntimeDir)
+	if got := cfg.Runtime.Hints.Env["PC_CITY_RUNTIME_DIR"]; got != wantRuntimeDir {
+		t.Errorf("Hints.Env[PC_CITY_RUNTIME_DIR] = %q, want %q", got, wantRuntimeDir)
 	}
 	if got := cfg.Runtime.Hints.Env["PROVIDER_TOKEN"]; got != "ok" {
 		t.Errorf("Hints.Env[PROVIDER_TOKEN] = %q, want %q (provider env preserved)", got, "ok")
@@ -371,7 +371,7 @@ func TestResolvedSessionConfigForProviderSeedsCityRuntimeEnv(t *testing.T) {
 
 // TestResolvedSessionConfigForProviderCityAnchorsBeatConflictingProviderEnv
 // locks in the precedence contract: when the resolved provider env
-// carries its own GC_CITY (e.g. left over from a stale config), the
+// carries its own PC_CITY (e.g. left over from a stale config), the
 // city-anchored reseed must win. Future refactors that reverse the
 // merge order would re-introduce upstream #101 from the other side;
 // this test fails fast on that regression.
@@ -390,8 +390,8 @@ func TestResolvedSessionConfigForProviderCityAnchorsBeatConflictingProviderEnv(t
 			Name:    "stub",
 			Command: "/bin/echo",
 			Env: map[string]string{
-				"GC_CITY":      "/wrong/city",
-				"GC_CITY_PATH": "/wrong/city",
+				"PC_CITY":      "/wrong/city",
+				"PC_CITY_PATH": "/wrong/city",
 			},
 		},
 		"",
@@ -401,32 +401,32 @@ func TestResolvedSessionConfigForProviderCityAnchorsBeatConflictingProviderEnv(t
 	if err != nil {
 		t.Fatalf("resolvedSessionConfigForProvider: %v", err)
 	}
-	if got := cfg.Runtime.SessionEnv["GC_CITY"]; got != cityPath {
-		t.Errorf("SessionEnv[GC_CITY] = %q, want %q (city anchor must win over provider env)", got, cityPath)
+	if got := cfg.Runtime.SessionEnv["PC_CITY"]; got != cityPath {
+		t.Errorf("SessionEnv[PC_CITY] = %q, want %q (city anchor must win over provider env)", got, cityPath)
 	}
-	if got := cfg.Runtime.SessionEnv["GC_CITY_PATH"]; got != cityPath {
-		t.Errorf("SessionEnv[GC_CITY_PATH] = %q, want %q (city anchor must win over provider env)", got, cityPath)
+	if got := cfg.Runtime.SessionEnv["PC_CITY_PATH"]; got != cityPath {
+		t.Errorf("SessionEnv[PC_CITY_PATH] = %q, want %q (city anchor must win over provider env)", got, cityPath)
 	}
 }
 
 func TestCityAnchoredSessionEnvSkipsCityAnchorsWhenCityPathEmpty(t *testing.T) {
 	providerEnv := map[string]string{
-		"GC_CITY":        "/provider/city",
+		"PC_CITY":        "/provider/city",
 		"PROVIDER_TOKEN": "ok",
 	}
 
 	got := cityAnchoredSessionEnv(" \t\n ", nil, providerEnv)
-	if got["GC_CITY"] != "/provider/city" {
-		t.Fatalf("GC_CITY = %q, want provider value", got["GC_CITY"])
+	if got["PC_CITY"] != "/provider/city" {
+		t.Fatalf("PC_CITY = %q, want provider value", got["PC_CITY"])
 	}
 	if got["PROVIDER_TOKEN"] != "ok" {
 		t.Fatalf("PROVIDER_TOKEN = %q, want ok", got["PROVIDER_TOKEN"])
 	}
-	if _, ok := got["GC_CITY_PATH"]; ok {
-		t.Fatalf("GC_CITY_PATH = %q, want absent when city path is empty", got["GC_CITY_PATH"])
+	if _, ok := got["PC_CITY_PATH"]; ok {
+		t.Fatalf("PC_CITY_PATH = %q, want absent when city path is empty", got["PC_CITY_PATH"])
 	}
-	if _, ok := got["GC_CITY_RUNTIME_DIR"]; ok {
-		t.Fatalf("GC_CITY_RUNTIME_DIR = %q, want absent when city path is empty", got["GC_CITY_RUNTIME_DIR"])
+	if _, ok := got["PC_CITY_RUNTIME_DIR"]; ok {
+		t.Fatalf("PC_CITY_RUNTIME_DIR = %q, want absent when city path is empty", got["PC_CITY_RUNTIME_DIR"])
 	}
 
 	providerEnv["PROVIDER_TOKEN"] = "mutated"
@@ -437,10 +437,10 @@ func TestCityAnchoredSessionEnvSkipsCityAnchorsWhenCityPathEmpty(t *testing.T) {
 
 // TestCityAnchoredSessionEnvSkipsLocalAnchorsWhenRemoteTargeted is the
 // RED/GREEN regression for cr-vddb9.1: a nomad-routed remote session whose
-// provider env carries GC_CITY_URL or GC_CITY_CONTEXT must never also
-// receive the local city identity anchors (GC_CITY, GC_CITY_PATH,
-// GC_CITY_ROOT, GC_CITY_RUNTIME_DIR). Seeding both makes the nested gc binary
-// in that session fail closed at cmd/gc/remote_target.go's local-vs-remote
+// provider env carries PC_CITY_URL or PC_CITY_CONTEXT must never also
+// receive the local city identity anchors (PC_CITY, PC_CITY_PATH,
+// PC_CITY_ROOT, PC_CITY_RUNTIME_DIR). Seeding both makes the nested pc binary
+// in that session fail closed at cmd/pc/remote_target.go's local-vs-remote
 // conflict guard with "conflicting targets" (matches the D2 failure in wisp
 // gcg--9223372036854774627 / session gcg--9223372036854774630 gating
 // cr-u4plc.1).
@@ -448,46 +448,46 @@ func TestCityAnchoredSessionEnvSkipsCityAnchorsWhenCityPathEmpty(t *testing.T) {
 // Withheld means PRESENT AND EMPTY, not absent — the same encoding asserted by
 // TestResolvedSessionConfigForProviderPinsControllerTokenEmpty above. This env
 // is an overlay on an environment the managed session already inherits, so an
-// omitted key is an inherited key: a GC_CITY exported by the controller or
-// living in the tmux server's global env would still reach the nested gc and
+// omitted key is an inherited key: a PC_CITY exported by the controller or
+// living in the tmux server's global env would still reach the nested pc and
 // still trip the guard. Only an explicit empty value is honored as
-// withholding (tmux `env -u`, subprocess entry drop). GC_CITY_ROOT is covered
+// withholding (tmux `env -u`, subprocess entry drop). PC_CITY_ROOT is covered
 // because the guard trips on it and citylayout.CityIdentityEnvMap never seeds
 // it, so nothing else clears an inherited value.
 func TestCityAnchoredSessionEnvSkipsLocalAnchorsWhenRemoteTargeted(t *testing.T) {
 	cityPath := t.TempDir()
 
-	t.Run("remote via GC_CITY_URL", func(t *testing.T) {
+	t.Run("remote via PC_CITY_URL", func(t *testing.T) {
 		providerEnv := map[string]string{
-			"GC_CITY_URL":    "https://remote.example.test",
+			"PC_CITY_URL":    "https://remote.example.test",
 			"PROVIDER_TOKEN": "ok",
 		}
 		got := cityAnchoredSessionEnv(cityPath, nil, providerEnv)
-		for _, key := range []string{"GC_CITY", "GC_CITY_PATH", "GC_CITY_ROOT", "GC_CITY_RUNTIME_DIR"} {
+		for _, key := range []string{"PC_CITY", "PC_CITY_PATH", "PC_CITY_ROOT", "PC_CITY_RUNTIME_DIR"} {
 			v, ok := got[key]
 			if !ok {
-				t.Errorf("%s absent; want present and empty when GC_CITY_URL targets a remote city (an omitted key is an inherited key)", key)
+				t.Errorf("%s absent; want present and empty when PC_CITY_URL targets a remote city (an omitted key is an inherited key)", key)
 			} else if v != "" {
 				t.Errorf("%s = %q, want empty", key, v)
 			}
 		}
-		if got["GC_CITY_URL"] != "https://remote.example.test" {
-			t.Errorf("GC_CITY_URL = %q, want preserved", got["GC_CITY_URL"])
+		if got["PC_CITY_URL"] != "https://remote.example.test" {
+			t.Errorf("PC_CITY_URL = %q, want preserved", got["PC_CITY_URL"])
 		}
 		if got["PROVIDER_TOKEN"] != "ok" {
 			t.Errorf("PROVIDER_TOKEN = %q, want ok", got["PROVIDER_TOKEN"])
 		}
 	})
 
-	t.Run("remote via GC_CITY_CONTEXT", func(t *testing.T) {
+	t.Run("remote via PC_CITY_CONTEXT", func(t *testing.T) {
 		providerEnv := map[string]string{
-			"GC_CITY_CONTEXT": "remote-context",
+			"PC_CITY_CONTEXT": "remote-context",
 		}
 		got := cityAnchoredSessionEnv(cityPath, nil, providerEnv)
-		for _, key := range []string{"GC_CITY", "GC_CITY_PATH", "GC_CITY_ROOT", "GC_CITY_RUNTIME_DIR"} {
+		for _, key := range []string{"PC_CITY", "PC_CITY_PATH", "PC_CITY_ROOT", "PC_CITY_RUNTIME_DIR"} {
 			v, ok := got[key]
 			if !ok {
-				t.Errorf("%s absent; want present and empty when GC_CITY_CONTEXT targets a remote city (an omitted key is an inherited key)", key)
+				t.Errorf("%s absent; want present and empty when PC_CITY_CONTEXT targets a remote city (an omitted key is an inherited key)", key)
 			} else if v != "" {
 				t.Errorf("%s = %q, want empty", key, v)
 			}
@@ -496,15 +496,15 @@ func TestCityAnchoredSessionEnvSkipsLocalAnchorsWhenRemoteTargeted(t *testing.T)
 
 	t.Run("local — no remote keys present", func(t *testing.T) {
 		got := cityAnchoredSessionEnv(cityPath, nil, map[string]string{"PROVIDER_TOKEN": "ok"})
-		if got["GC_CITY"] != cityPath {
-			t.Errorf("GC_CITY = %q, want %q (anchors still seeded when no remote target present)", got["GC_CITY"], cityPath)
+		if got["PC_CITY"] != cityPath {
+			t.Errorf("PC_CITY = %q, want %q (anchors still seeded when no remote target present)", got["PC_CITY"], cityPath)
 		}
-		if got["GC_CITY_PATH"] != cityPath {
-			t.Errorf("GC_CITY_PATH = %q, want %q", got["GC_CITY_PATH"], cityPath)
+		if got["PC_CITY_PATH"] != cityPath {
+			t.Errorf("PC_CITY_PATH = %q, want %q", got["PC_CITY_PATH"], cityPath)
 		}
-		wantRuntimeDir := filepath.Join(cityPath, ".gc", "runtime")
-		if got["GC_CITY_RUNTIME_DIR"] != wantRuntimeDir {
-			t.Errorf("GC_CITY_RUNTIME_DIR = %q, want %q", got["GC_CITY_RUNTIME_DIR"], wantRuntimeDir)
+		wantRuntimeDir := filepath.Join(cityPath, ".pc", "runtime")
+		if got["PC_CITY_RUNTIME_DIR"] != wantRuntimeDir {
+			t.Errorf("PC_CITY_RUNTIME_DIR = %q, want %q", got["PC_CITY_RUNTIME_DIR"], wantRuntimeDir)
 		}
 	})
 }

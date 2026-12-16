@@ -2,7 +2,7 @@
 // rendered. This is the DISPLAY-ONLY sibling of the backend's
 // exec.ts::sanitiseTerminalOutput / shared stripNonPrintable — it does not
 // alter what the supervisor stores, it only cleans operator-facing text in
-// the peek/transcript path (gascity-dashboard-5e5v / xl07).
+// the peek/transcript path (plasmacity-dashboard-5e5v / xl07).
 //
 // The operator saw raw bytes leak into peeks — e.g. `... then proceed.^[`
 // (a trailing lone ESC), OSC title sequences, and a bare `\x9c` (the 8-bit

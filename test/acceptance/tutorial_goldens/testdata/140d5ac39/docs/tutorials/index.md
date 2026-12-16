@@ -1,10 +1,10 @@
 ---
 title: Tutorials
-description: Hands-on guides for learning Gas City's core concepts.
+description: Hands-on guides for learning Plasma City's core concepts.
 ---
 
 Hello and welcome to the tutorials for [Gas
-City](https://github.com/gastownhall/GasCity)! These hands-on guides take you
+City](https://github.com/gastownhall/PlasmaCity)! These hands-on guides take you
 through the core concepts, from creating a city to orchestrating multi-agent
 workflows.
 

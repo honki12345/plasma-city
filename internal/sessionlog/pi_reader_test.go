@@ -15,7 +15,7 @@ import (
 
 func TestReadPiFileNormalizesNativeMessages(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.jsonl")
-	body := `{"type":"session","version":3,"id":"ses_pi_phase1","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/gascity/phase1/pi"}
+	body := `{"type":"session","version":3,"id":"ses_pi_phase1","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/plasmacity/phase1/pi"}
 {"type":"message","id":"msg_user_1","parentId":null,"timestamp":"2026-02-02T00:00:00.000Z","message":{"role":"user","content":"hello pi","timestamp":1770000000000}}
 {"type":"message","id":"msg_assistant_1","parentId":"msg_user_1","timestamp":"2026-02-02T00:00:01.000Z","message":{"role":"assistant","content":[{"type":"text","text":"hello from Ollama Cloud through Pi"}],"provider":"ollama-cloud","model":"gpt-oss:20b","timestamp":1770000001000}}
 `
@@ -43,7 +43,7 @@ func TestReadPiFileNormalizesNativeMessages(t *testing.T) {
 
 func TestReadPiFilePreservesImageBlockMetadata(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.jsonl")
-	body := `{"type":"session","version":3,"id":"ses_pi_images","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/gascity/pi-images"}
+	body := `{"type":"session","version":3,"id":"ses_pi_images","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/plasmacity/pi-images"}
 {"type":"message","id":"msg_user_1","parentId":null,"timestamp":"2026-02-02T00:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"look here"},{"type":"image","file_path":"screens/shot.png","image_url":"https://example.com/shot.png","mime_type":"image/png"},{"type":"image","file_path":"screens/local.png","image_url":"data:image/png;base64,ignored","media_type":"image/png"}],"timestamp":1770000000000}}
 `
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
@@ -71,7 +71,7 @@ func TestReadPiFilePreservesImageBlockMetadata(t *testing.T) {
 
 func TestReadPiFileNormalizesTools(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.jsonl")
-	body := `{"type":"session","version":3,"id":"ses_tool","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/gascity/phase2/pi"}
+	body := `{"type":"session","version":3,"id":"ses_tool","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/plasmacity/phase2/pi"}
 {"type":"message","id":"msg_user_1","parentId":null,"timestamp":"2026-02-02T00:00:00.000Z","message":{"role":"user","content":"read the file","timestamp":1770000000000}}
 {"type":"message","id":"msg_assistant_1","parentId":"msg_user_1","timestamp":"2026-02-02T00:00:01.000Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"call-1","name":"read","arguments":{"path":"README.md"}}],"provider":"ollama-cloud","model":"gpt-oss:20b","timestamp":1770000001000}}
 {"type":"message","id":"msg_tool_1","parentId":"msg_assistant_1","timestamp":"2026-02-02T00:00:02.000Z","message":{"role":"toolResult","toolCallId":"call-1","toolName":"read","content":[{"type":"text","text":"file data"}],"isError":false,"timestamp":1770000002000}}
@@ -111,7 +111,7 @@ func TestReadPiFileNormalizesTools(t *testing.T) {
 
 func TestReadPiFileNormalizesOMPExecutionMessages(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.jsonl")
-	body := `{"type":"session","version":3,"id":"ses_omp","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/gascity/omp"}
+	body := `{"type":"session","version":3,"id":"ses_omp","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/plasmacity/omp"}
 {"type":"message","id":"msg_bash","parentId":null,"timestamp":"2026-02-02T00:00:01.000Z","message":{"role":"bashExecution","command":"go test ./...","output":"ok ./internal/api","exitCode":0,"canceled":false,"truncated":true,"timestamp":1770000001000}}
 {"type":"message","id":"msg_python","parentId":"msg_bash","timestamp":"2026-02-02T00:00:02.000Z","message":{"role":"pythonExecution","code":"print('hello')","output":"hello\n","exitCode":0,"canceled":false,"timestamp":1770000002000}}
 `
@@ -151,7 +151,7 @@ func TestReadPiFileNormalizesOMPExecutionMessages(t *testing.T) {
 
 func TestReadPiFileNormalizesToolObjectsToNeutralKeys(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.jsonl")
-	body := `{"type":"session","version":3,"id":"ses_tool","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/gascity/phase2/pi"}
+	body := `{"type":"session","version":3,"id":"ses_tool","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/plasmacity/phase2/pi"}
 {"type":"message","id":"msg_assistant_1","parentId":null,"timestamp":"2026-02-02T00:00:01.000Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"call-1","name":"Edit","arguments":{"filePath":"README.md","oldString":"old","newString":"new"}}],"timestamp":1770000001000}}
 {"type":"message","id":"msg_tool_1","parentId":"msg_assistant_1","timestamp":"2026-02-02T00:00:02.000Z","message":{"role":"toolResult","toolCallId":"call-1","toolName":"Edit","content":{"output":"Edited README.md","filePath":"README.md","patch":"--- README.md\n+++ README.md\n@@\n-old\n+new","exitCode":0},"isError":false,"timestamp":1770000002000}}
 `
@@ -203,7 +203,7 @@ func TestReadPiFileNormalizesToolObjectsToNeutralKeys(t *testing.T) {
 
 func TestReadPiFileReportsBranchesAndUsesAllEntriesForToolResults(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "session.jsonl")
-	body := `{"type":"session","version":3,"id":"ses_branch","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/gascity/phase2/pi"}
+	body := `{"type":"session","version":3,"id":"ses_branch","timestamp":"2026-02-02T00:00:00.000Z","cwd":"/tmp/plasmacity/phase2/pi"}
 {"type":"message","id":"msg_user_1","parentId":null,"timestamp":"2026-02-02T00:00:00.000Z","message":{"role":"user","content":"run tool","timestamp":1770000000000}}
 {"type":"message","id":"msg_tool_result_off_branch","parentId":"msg_user_1","timestamp":"2026-02-02T00:00:02.000Z","message":{"role":"toolResult","toolCallId":"call-1","toolName":"read","content":"file data","isError":false,"timestamp":1770000002000}}
 {"type":"message","id":"msg_assistant_active","parentId":"msg_user_1","timestamp":"2026-02-02T00:00:03.000Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"call-1","name":"read","arguments":{"path":"README.md"}}],"timestamp":1770000003000}}

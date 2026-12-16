@@ -11,26 +11,26 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 func TestBeadsScriptEnsureReadyDoesNotAutoInitSharedWorkspace(t *testing.T) {
 	result := runBeadsScript(t, beadsScriptOptions{
 		Op: "ensure-ready",
 		Env: map[string]string{
-			"GC_K8S_IMAGE": "gc-beads:latest",
-			"GC_DOLT_HOST": "canonical-dolt.example.com",
-			"GC_DOLT_PORT": "4406",
+			"PC_K8S_IMAGE": "pc-beads:latest",
+			"PC_DOLT_HOST": "canonical-dolt.example.com",
+			"PC_DOLT_PORT": "4406",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s ensure-ready error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s ensure-ready error = %v\noutput:\n%s", result.err, result.output)
 	}
-	if _, ok := result.manifestEnv["GC_DOLT_HOST"]; ok {
-		t.Fatalf("manifest unexpectedly projected GC_DOLT_HOST: %#v", result.manifestEnv)
+	if _, ok := result.manifestEnv["PC_DOLT_HOST"]; ok {
+		t.Fatalf("manifest unexpectedly projected PC_DOLT_HOST: %#v", result.manifestEnv)
 	}
-	if _, ok := result.manifestEnv["GC_DOLT_PORT"]; ok {
-		t.Fatalf("manifest unexpectedly projected GC_DOLT_PORT: %#v", result.manifestEnv)
+	if _, ok := result.manifestEnv["PC_DOLT_PORT"]; ok {
+		t.Fatalf("manifest unexpectedly projected PC_DOLT_PORT: %#v", result.manifestEnv)
 	}
 	assertCallNotContains(t, result.callLog, "bd init")
 	assertCallNotContains(t, result.callLog, "config set issue_prefix")
@@ -46,11 +46,11 @@ func TestBeadsScriptEnsureReadyRunsAsBakedGcagentUID(t *testing.T) {
 	result := runBeadsScript(t, beadsScriptOptions{
 		Op: "ensure-ready",
 		Env: map[string]string{
-			"GC_K8S_IMAGE": "gc-beads:latest",
+			"PC_K8S_IMAGE": "pc-beads:latest",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s ensure-ready error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s ensure-ready error = %v\noutput:\n%s", result.err, result.output)
 	}
 	const wantUID = 1001
 	got := result.podSecurityContext
@@ -64,17 +64,17 @@ func TestBeadsScriptInitUsesScopeRootAndCanonicalDoltTarget(t *testing.T) {
 		Op:   "init",
 		Args: []string{"/city/frontend", "fe"},
 		Env: map[string]string{
-			"GC_CITY_PATH":     "/city",
-			"GC_STORE_ROOT":    "/city/frontend",
-			"GC_BEADS_PREFIX":  "fe",
-			"GC_DOLT_HOST":     "canonical-dolt.example.com",
-			"GC_DOLT_PORT":     "4406",
-			"GC_K8S_DOLT_HOST": "legacy-dolt.example.com",
-			"GC_K8S_DOLT_PORT": "3308",
+			"PC_CITY_PATH":     "/city",
+			"PC_STORE_ROOT":    "/city/frontend",
+			"PC_BEADS_PREFIX":  "fe",
+			"PC_DOLT_HOST":     "canonical-dolt.example.com",
+			"PC_DOLT_PORT":     "4406",
+			"PC_K8S_DOLT_HOST": "legacy-dolt.example.com",
+			"PC_K8S_DOLT_PORT": "3308",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallContains(t, result.callLog, "/workspace/frontend")
 	assertCallContains(t, result.callLog, "--server-host canonical-dolt.example.com")
@@ -83,7 +83,7 @@ func TestBeadsScriptInitUsesScopeRootAndCanonicalDoltTarget(t *testing.T) {
 	assertCallNotContains(t, result.callLog, "3308")
 }
 
-// TestBeadsScriptInitSetsBEADSDIR verifies the contrib gc-beads-k8s script
+// TestBeadsScriptInitSetsBEADSDIR verifies the contrib pc-beads-k8s script
 // exports BEADS_DIR inside the pod before running bd init. Without it, bd
 // init creates a .git/ as a side effect in the workspace. Regression for
 // #399.
@@ -92,15 +92,15 @@ func TestBeadsScriptInitSetsBEADSDIR(t *testing.T) {
 		Op:   "init",
 		Args: []string{"/city/frontend", "fe"},
 		Env: map[string]string{
-			"GC_CITY_PATH":    "/city",
-			"GC_STORE_ROOT":   "/city/frontend",
-			"GC_BEADS_PREFIX": "fe",
-			"GC_DOLT_HOST":    "canonical-dolt.example.com",
-			"GC_DOLT_PORT":    "4406",
+			"PC_CITY_PATH":    "/city",
+			"PC_STORE_ROOT":   "/city/frontend",
+			"PC_BEADS_PREFIX": "fe",
+			"PC_DOLT_HOST":    "canonical-dolt.example.com",
+			"PC_DOLT_PORT":    "4406",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallContains(t, result.callLog, `export BEADS_DIR="$workdir/.beads"`)
 	assertCallContains(t, result.callLog, `git config --global beads.role`)
@@ -112,15 +112,15 @@ func TestBeadsScriptInitDoesNotPreseedIssuePrefixBeforeBdInit(t *testing.T) {
 		Op:   "init",
 		Args: []string{"/city/frontend", "fe"},
 		Env: map[string]string{
-			"GC_CITY_PATH":    "/city",
-			"GC_STORE_ROOT":   "/city/frontend",
-			"GC_BEADS_PREFIX": "fe",
-			"GC_DOLT_HOST":    "canonical-dolt.example.com",
-			"GC_DOLT_PORT":    "4406",
+			"PC_CITY_PATH":    "/city",
+			"PC_STORE_ROOT":   "/city/frontend",
+			"PC_BEADS_PREFIX": "fe",
+			"PC_DOLT_HOST":    "canonical-dolt.example.com",
+			"PC_DOLT_PORT":    "4406",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
 	}
 	lines := strings.Split(strings.TrimSpace(result.callLog), "\n")
 	if len(lines) == 0 {
@@ -140,37 +140,37 @@ func TestBeadsScriptInitRejectsPartialCanonicalDoltTarget(t *testing.T) {
 		Op:   "init",
 		Args: []string{"/city/frontend", "fe"},
 		Env: map[string]string{
-			"GC_CITY_PATH":  "/city",
-			"GC_STORE_ROOT": "/city/frontend",
-			"GC_DOLT_HOST":  "canonical-dolt.example.com",
+			"PC_CITY_PATH":  "/city",
+			"PC_STORE_ROOT": "/city/frontend",
+			"PC_DOLT_HOST":  "canonical-dolt.example.com",
 		},
 	})
 	if result.err == nil {
-		t.Fatalf("gc-beads-k8s init error = nil, want partial GC_DOLT_* rejection\noutput:\n%s", result.output)
+		t.Fatalf("pc-beads-k8s init error = nil, want partial PC_DOLT_* rejection\noutput:\n%s", result.output)
 	}
-	if !strings.Contains(result.output, "init: requires both GC_DOLT_HOST and GC_DOLT_PORT when GC_DOLT_HOST is set") {
-		t.Fatalf("partial GC_DOLT_* rejection output = %q", result.output)
+	if !strings.Contains(result.output, "init: requires both PC_DOLT_HOST and PC_DOLT_PORT when PC_DOLT_HOST is set") {
+		t.Fatalf("partial PC_DOLT_* rejection output = %q", result.output)
 	}
 }
 
 func TestBeadsScriptInitFallsBackToDirWhenStoreRootUnset(t *testing.T) {
-	// This test deliberately omits GC_STORE_ROOT from opts.Env to exercise the
-	// init fall-back to the dir argument. Neutralize any ambient GC_STORE_ROOT
-	// (set whenever the suite runs inside a gc city) so it cannot leak in via
+	// This test deliberately omits PC_STORE_ROOT from opts.Env to exercise the
+	// init fall-back to the dir argument. Neutralize any ambient PC_STORE_ROOT
+	// (set whenever the suite runs inside a pc city) so it cannot leak in via
 	// os.Environ() and defeat the fall-back the test is asserting.
 	clearDoltAndCityEnv(t)
 	result := runBeadsScript(t, beadsScriptOptions{
 		Op:   "init",
 		Args: []string{"/city/services/api", "ap"},
 		Env: map[string]string{
-			"GC_CITY_PATH":    "/city",
-			"GC_BEADS_PREFIX": "ap",
-			"GC_DOLT_HOST":    "canonical-dolt.example.com",
-			"GC_DOLT_PORT":    "4406",
+			"PC_CITY_PATH":    "/city",
+			"PC_BEADS_PREFIX": "ap",
+			"PC_DOLT_HOST":    "canonical-dolt.example.com",
+			"PC_DOLT_PORT":    "4406",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s init error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallContains(t, result.callLog, "/workspace/services/api")
 }
@@ -179,14 +179,14 @@ func TestBeadsScriptListUsesScopedWorkdir(t *testing.T) {
 	result := runBeadsScript(t, beadsScriptOptions{
 		Op: "list",
 		Env: map[string]string{
-			"GC_CITY_PATH":    "/city",
-			"GC_STORE_ROOT":   "/city/frontend",
-			"GC_BEADS_PREFIX": "fe",
+			"PC_CITY_PATH":    "/city",
+			"PC_STORE_ROOT":   "/city/frontend",
+			"PC_BEADS_PREFIX": "fe",
 		},
 		ListOutput: "[]",
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s list error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s list error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallContains(t, result.callLog, "/workspace/frontend")
 	assertCallContains(t, result.callLog, "list --json --limit 0 --all")
@@ -200,12 +200,12 @@ func TestBeadsScriptCloseForcesCrossActorClose(t *testing.T) {
 		Args:     []string{"ga-orphan"},
 		PodPhase: "Running",
 		Env: map[string]string{
-			"GC_CITY_PATH":  "/city",
-			"GC_STORE_ROOT": "/city/frontend",
+			"PC_CITY_PATH":  "/city",
+			"PC_STORE_ROOT": "/city/frontend",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s close error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s close error = %v\noutput:\n%s", result.err, result.output)
 	}
 	// This wrapper's close is an exec Store.Close delegate: it runs under the
 	// pod/controller actor against agent-owned beads, so it must force-close to
@@ -220,14 +220,14 @@ func TestBeadsScriptListDoesNotRewriteIssuePrefixPerCommand(t *testing.T) {
 	result := runBeadsScript(t, beadsScriptOptions{
 		Op: "list",
 		Env: map[string]string{
-			"GC_CITY_PATH":    "/city",
-			"GC_STORE_ROOT":   "/city/frontend",
-			"GC_BEADS_PREFIX": "fe",
+			"PC_CITY_PATH":    "/city",
+			"PC_STORE_ROOT":   "/city/frontend",
+			"PC_BEADS_PREFIX": "fe",
 		},
 		ListOutput: "[]",
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s list error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s list error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallNotContains(t, result.callLog, "config set issue_prefix")
 }
@@ -237,13 +237,13 @@ func TestBeadsScriptReadyForwardsIncludeEphemeral(t *testing.T) {
 		Op:   "ready",
 		Args: []string{"--include-ephemeral"},
 		Env: map[string]string{
-			"GC_CITY_PATH":  "/city",
-			"GC_STORE_ROOT": "/city/frontend",
+			"PC_CITY_PATH":  "/city",
+			"PC_STORE_ROOT": "/city/frontend",
 		},
 		ReadyOutput: `[{"id":"ga-regular","title":"regular","status":"open","issue_type":"task","created_at":"2026-06-01T00:00:00Z"},{"id":"ga-wisp","title":"wisp","status":"open","issue_type":"task","created_at":"2026-06-01T00:00:01Z","ephemeral":true}]`,
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s ready --include-ephemeral error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s ready --include-ephemeral error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallContains(t, result.callLog, "ready --include-ephemeral --json --limit 0")
 	if !strings.Contains(result.output, `"id": "ga-wisp"`) || !strings.Contains(result.output, `"ephemeral": true`) {
@@ -256,12 +256,12 @@ func TestBeadsScriptReadyRejectsUnsupportedArgs(t *testing.T) {
 		Op:   "ready",
 		Args: []string{"--unknown"},
 		Env: map[string]string{
-			"GC_CITY_PATH":  "/city",
-			"GC_STORE_ROOT": "/city/frontend",
+			"PC_CITY_PATH":  "/city",
+			"PC_STORE_ROOT": "/city/frontend",
 		},
 	})
 	if result.err == nil {
-		t.Fatalf("gc-beads-k8s ready --unknown error = nil, want failure\noutput:\n%s", result.output)
+		t.Fatalf("pc-beads-k8s ready --unknown error = nil, want failure\noutput:\n%s", result.output)
 	}
 	var exitErr *exec.ExitError
 	if !errors.As(result.err, &exitErr) || exitErr.ExitCode() != 1 {
@@ -280,12 +280,12 @@ func TestBeadsScriptConfigSetKeepsBEADSDIRScoped(t *testing.T) {
 		Op:   "config-set",
 		Args: []string{"issue_prefix", "fe"},
 		Env: map[string]string{
-			"GC_CITY_PATH":  "/city",
-			"GC_STORE_ROOT": "/city/frontend",
+			"PC_CITY_PATH":  "/city",
+			"PC_STORE_ROOT": "/city/frontend",
 		},
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s config-set error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s config-set error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallContains(t, result.callLog, "/workspace/frontend")
 	assertCallContains(t, result.callLog, "config set issue_prefix fe")
@@ -344,14 +344,14 @@ list_output=%q
 ready_output=%q
 printf '%%s\n' "$*" >> "$call_log"
 joined=" $* "
-if [[ "$joined" == *" get pod gc-beads-runner -o jsonpath={.status.phase} "* ]]; then
+if [[ "$joined" == *" get pod pc-beads-runner -o jsonpath={.status.phase} "* ]]; then
   printf '%%s' %q
   exit 0
 fi
-if [[ "$joined" == *" delete pod gc-beads-runner "* ]]; then
+if [[ "$joined" == *" delete pod pc-beads-runner "* ]]; then
   exit 0
 fi
-if [[ "$joined" == *" wait --for=delete pod/gc-beads-runner "* ]]; then
+if [[ "$joined" == *" wait --for=delete pod/pc-beads-runner "* ]]; then
   exit 0
 fi
 if [[ "$joined" == *" apply -f - "* ]]; then
@@ -359,10 +359,10 @@ if [[ "$joined" == *" apply -f - "* ]]; then
   printf '%%s' "$payload" > "$manifest_out"
   exit 0
 fi
-if [[ "$joined" == *" wait --for=condition=Ready pod/gc-beads-runner "* ]]; then
+if [[ "$joined" == *" wait --for=condition=Ready pod/pc-beads-runner "* ]]; then
   exit 0
 fi
-if [[ "$joined" == *" exec gc-beads-runner -- sh -c "* ]]; then
+if [[ "$joined" == *" exec pc-beads-runner -- sh -c "* ]]; then
   if [[ "$*" == *" list --json --limit 0 --all"* ]]; then
     printf '%%s' "$list_output"
     exit 0
@@ -439,18 +439,18 @@ exit 1
 func beadsScriptPath(t *testing.T) string {
 	t.Helper()
 	if root := bazeltest.OverrideRoot(); root != "" {
-		return filepath.Join(root, "contrib", "beads-scripts", "gc-beads-k8s")
+		return filepath.Join(root, "contrib", "beads-scripts", "pc-beads-k8s")
 	}
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("runtime.Caller failed")
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "contrib", "beads-scripts", "gc-beads-k8s"))
+	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "contrib", "beads-scripts", "pc-beads-k8s"))
 }
 
 // beadsScriptUpdateEnv is the projected scope env an update runs under.
 var beadsScriptUpdateEnv = map[string]string{
-	"GC_CITY_PATH": "/city", "GC_STORE_ROOT": "/city/rigs/testrig", "GC_BEADS_PREFIX": "tr",
+	"PC_CITY_PATH": "/city", "PC_STORE_ROOT": "/city/rigs/testrig", "PC_BEADS_PREFIX": "tr",
 }
 
 // TestBeadsScriptUpdateForwardsEveryDocumentedField pins the generated `bd
@@ -469,7 +469,7 @@ func TestBeadsScriptUpdateForwardsEveryDocumentedField(t *testing.T) {
 		Env: beadsScriptUpdateEnv,
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s update error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s update error = %v\noutput:\n%s", result.err, result.output)
 	}
 	for _, want := range []string{
 		"--title renamed",
@@ -497,7 +497,7 @@ func TestBeadsScriptUpdateOmitsAbsentFields(t *testing.T) {
 		Env:   beadsScriptUpdateEnv,
 	})
 	if result.err != nil {
-		t.Fatalf("gc-beads-k8s update error = %v\noutput:\n%s", result.err, result.output)
+		t.Fatalf("pc-beads-k8s update error = %v\noutput:\n%s", result.err, result.output)
 	}
 	assertCallContains(t, result.callLog, "--description just a note")
 	for _, absent := range []string{
@@ -538,12 +538,12 @@ func TestBeadsScriptListProjectsParentAndPriority(t *testing.T) {
 			result := runBeadsScript(t, beadsScriptOptions{
 				Op: "list",
 				Env: map[string]string{
-					"GC_CITY_PATH": "/city", "GC_STORE_ROOT": "/city/rigs/testrig", "GC_BEADS_PREFIX": "tr",
+					"PC_CITY_PATH": "/city", "PC_STORE_ROOT": "/city/rigs/testrig", "PC_BEADS_PREFIX": "tr",
 				},
 				ListOutput: tc.listOutput,
 			})
 			if result.err != nil {
-				t.Fatalf("gc-beads-k8s list error = %v\noutput:\n%s", result.err, result.output)
+				t.Fatalf("pc-beads-k8s list error = %v\noutput:\n%s", result.err, result.output)
 			}
 			var got []struct {
 				ID       string `json:"id"`

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // The two migration directories beads embeds, and the suffix its own loader
@@ -24,7 +24,7 @@ const (
 // TestSchemaCursorsMatchPinnedBeads is the whole reason the constants are
 // allowed to exist.
 //
-// A constant that is only ever compared against itself proves nothing: gc would
+// A constant that is only ever compared against itself proves nothing: pc would
 // keep reporting "cursors equal, native open permitted" against a library that
 // had moved on, and the first sign would be a migration the library ran on
 // somebody's shared database. So the constants are compared against the pinned
@@ -50,7 +50,7 @@ func TestSchemaCursorsMatchPinnedBeads(t *testing.T) {
 			if got != tc.want {
 				t.Fatalf("beads %s has %s lane at migration %d, but this build pins %d.\n"+
 					"Update the constant in internal/beads/schema_cursor.go to %d and re-read the new "+
-					"migrations: gc refuses a native open unless a database is at exactly these cursors, "+
+					"migrations: pc refuses a native open unless a database is at exactly these cursors, "+
 					"so a stale pin either refuses every healthy scope or admits one the library would migrate.",
 					version, tc.lane, got, tc.want, got)
 			}

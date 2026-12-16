@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 func TestSessionStreamResumeTokenPrefersLastEventID(t *testing.T) {

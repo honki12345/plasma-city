@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 func TestRunCensusSourceServesOnlyWarmAggregateCounts(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	active := runMoleculeEvent(1, "run-active", "test-formula", "worker-1")
 	step := runCensusBeadEvent(2, beads.Bead{
 		ID: "run-active.step", Title: "private step title", Type: "task", Status: "in_progress",
@@ -98,7 +98,7 @@ func TestRunProjectionSourceReturnsImmediatelyWhileColdLoadIsPending(t *testing.
 
 func TestRunProjectionSourceServesWarmBeadsAndDecodeMisses(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runMoleculeEvent(1, "run-active", "test-formula", ""),
 		events.Event{Seq: 2, Type: events.BeadCreated, Payload: json.RawMessage(`{"status":"open"}`)},
@@ -127,7 +127,7 @@ func TestRunCensusSourceAcceptsRegistryCityNames(t *testing.T) {
 	for _, cityName := range []string{"alpha_beta", "alpha.beta"} {
 		t.Run(cityName, func(t *testing.T) {
 			dir := t.TempDir()
-			writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"),
+			writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"),
 				runMoleculeEvent(1, "run-one", "test-formula", ""),
 			)
 			p := New(Deps{Resolver: fakeResolver{paths: map[string]string{cityName: dir}}})
@@ -147,7 +147,7 @@ func TestRunCensusSourceAcceptsRegistryCityNames(t *testing.T) {
 
 func TestRunCensusSourceMarksDecodeMissesPartial(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runMoleculeEvent(1, "run-active", "test-formula", ""),
 		events.Event{Seq: 2, Type: events.BeadCreated, Payload: json.RawMessage(`{"status":"open"}`)},
@@ -173,7 +173,7 @@ func TestRunCensusSourceMarksDecodeMissesPartial(t *testing.T) {
 
 func TestRunCensusSourceUsesIncrementalTailAfterColdLoad(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run-one", "test-formula", ""))
 
 	state := captureTailCursor(logPath)
@@ -244,7 +244,7 @@ func TestRunProjectionGraceSourceUsesTailerUnknownRunTracker(t *testing.T) {
 
 func TestRunCensusSourceMarksIncrementalDecodeMissPartial(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runMoleculeEvent(1, "run-one", "test-formula", ""))
 
 	state := captureTailCursor(logPath)

@@ -4,7 +4,7 @@
 
 - Deploy bead: `ga-kw7i0z`
 - Source review bead: `ga-8hxfet` (closed PASS)
-- PR: https://github.com/gastownhall/gascity/pull/3530
+- PR: https://github.com/honki12345/plasma-city/pull/3530
 - Branch: `builder/ga-p3z19x-flaky-deadline-test`
 - Gate input HEAD: `6a7af8e174afd778feac0911eb35615a555329e6`
 - Current `origin/main`: `8c84dc3902149cff17137f0f994c31f2a2ea3733`
@@ -54,4 +54,4 @@ An over-broad local package command, `go test -tags integration ./test/integrati
 
 ## Push target
 
-PR #3530 is already open from `gastownhall/gascity:builder/ga-p3z19x-flaky-deadline-test` to `main`. Push target should remain `origin` if the deployer dry-run rule confirms write access.
+PR #3530 is already open from `honki12345/plasma-city:builder/ga-p3z19x-flaky-deadline-test` to `main`. Push target should remain `origin` if the deployer dry-run rule confirms write access.

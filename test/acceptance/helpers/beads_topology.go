@@ -18,7 +18,7 @@ import (
 
 // The init topology matrix.
 //
-// Gas City supports more than one way to bring a beads scope up, and the
+// Plasma City supports more than one way to bring a beads scope up, and the
 // proxied-local default is only the newest of them. This file describes each
 // supported shape once — how to initialize it, what must end up on disk, which
 // processes must exist and who owns them — so a test can walk all of them
@@ -33,13 +33,13 @@ import (
 //	                      journal, canonical city endpoint) and the
 //	                      transport/target selector (provider-owned).
 //	M4 proxied-external   a local bd proxy fronting that external server
-//	M5 legacy GC-managed  the pre-journal shape: gc runs the sql-server itself
+//	M5 legacy GC-managed  the pre-journal shape: pc runs the sql-server itself
 //	M6 doltlite           the embedded engine; no Dolt process at all
-//	M7 deferred           GC_DOLT=skip at init; gc start finishes the store
+//	M7 deferred           PC_DOLT=skip at init; pc start finishes the store
 //
-// M5 cannot be created by the gc under test — every fresh `gc init` journals
-// its scope as provider-owned — so it is initialized with the gc binary named
-// by GC_ACCEPTANCE_LEGACY_GC_BIN and driven with the new one from there on.
+// M5 cannot be created by the pc under test — every fresh `pc init` journals
+// its scope as provider-owned — so it is initialized with the pc binary named
+// by PC_ACCEPTANCE_LEGACY_GC_BIN and driven with the new one from there on.
 
 // ProcessOwner names who is expected to own a Dolt-family process.
 type ProcessOwner string
@@ -48,9 +48,9 @@ const (
 	// OwnerProvider is bd: a db-proxy-child, or a server-mode sql-server bd
 	// started and records in .beads/dolt-server.pid.
 	OwnerProvider ProcessOwner = "bd"
-	// OwnerCity is gc's own managed sql-server under .gc/runtime/packs/dolt.
-	OwnerCity ProcessOwner = "gc"
-	// OwnerUpstream is a Dolt server the fixture itself started. gc must never
+	// OwnerCity is pc's own managed sql-server under .pc/runtime/packs/dolt.
+	OwnerCity ProcessOwner = "pc"
+	// OwnerUpstream is a Dolt server the fixture itself started. pc must never
 	// stop it, and the fixture is responsible for retiring it.
 	OwnerUpstream ProcessOwner = "fixture"
 	// OwnerNobody is a scope with no Dolt process of its own.
@@ -74,23 +74,23 @@ type ScopeShape struct {
 	// ExternalUpstreamSidecar requires the sidecar to name the external
 	// upstream the fixture started.
 	ExternalUpstreamSidecar bool
-	// Journaled requires a ready .gc/scope-ownership.json record.
+	// Journaled requires a ready .pc/scope-ownership.json record.
 	Journaled bool
 	// Proxies and Servers are the bd proxy children and sql-servers that must
 	// be running under this scope's own root.
 	Proxies int
 	Servers int
-	// ManagedDoltState requires gc's own .gc/runtime/packs/dolt/dolt-state.json.
+	// ManagedDoltState requires pc's own .pc/runtime/packs/dolt/dolt-state.json.
 	// Two owners for one process is the failure it catches.
 	ManagedDoltState bool
 	// Owner is who holds the scope's Dolt process, for the failure message.
 	Owner ProcessOwner
-	// EndpointOrigin, when set, is the gc.endpoint_origin the scope's
+	// EndpointOrigin, when set, is the pc.endpoint_origin the scope's
 	// .beads/config.yaml must carry.
 	EndpointOrigin string
 }
 
-// BeadsTopology is one supported way to initialize a Gas City beads scope.
+// BeadsTopology is one supported way to initialize a Plasma City beads scope.
 type BeadsTopology struct {
 	Name string
 	Doc  string
@@ -98,11 +98,11 @@ type BeadsTopology struct {
 	// Env is layered onto the shared topology environment for every command
 	// this shape runs, init included.
 	Env map[string]string
-	// InitArgs are the `gc init` flags that select this shape. The upstream is
+	// InitArgs are the `pc init` flags that select this shape. The upstream is
 	// nil unless Upstream is set.
 	InitArgs func(up *ExternalDolt) []string
-	// LegacyInit initializes through GC_ACCEPTANCE_LEGACY_GC_BIN instead of
-	// the gc under test.
+	// LegacyInit initializes through PC_ACCEPTANCE_LEGACY_GC_BIN instead of
+	// the pc under test.
 	LegacyInit bool
 	// Upstream asks the fixture to start a real external `dolt sql-server`
 	// before init and to retire it after the scope is gone.
@@ -115,12 +115,12 @@ type BeadsTopology struct {
 	City ScopeShape
 	Rig  ScopeShape
 
-	// Deferred means `gc init` leaves no store behind and `gc start` creates
+	// Deferred means `pc init` leaves no store behind and `pc start` creates
 	// it. The shape assertions are made after start rather than after init.
 	Deferred bool
 	// PreStartDoctorGaps names the doctor checks this shape may legitimately
-	// fail before `gc start` has run once. A store gc did not create carries
-	// whoever's bead vocabulary made it until gc's lifecycle runs over it.
+	// fail before `pc start` has run once. A store pc did not create carries
+	// whoever's bead vocabulary made it until pc's lifecycle runs over it.
 	// After start there are no allowances.
 	PreStartDoctorGaps []string
 	// DoctorGaps names checks this shape fails for a reason that predates this
@@ -132,27 +132,27 @@ type BeadsTopology struct {
 	// shape that is allowed to warn about one thing must still fail on any
 	// other warning from the same check, or the allowance becomes a blindfold.
 	ExpectedTopologyWarnings map[string]string
-	// BeadFrontDoorRefusal pins a shape that cannot serve beads at all: `gc bd
+	// BeadFrontDoorRefusal pins a shape that cannot serve beads at all: `pc bd
 	// create` must fail, and its message must contain this text. AC-M asks for
 	// the typed outcome rather than a skip, so the limitation is recorded here
 	// instead of being stepped around.
 	BeadFrontDoorRefusal string
-	// KnownStopLeak records a shape whose `gc init` starts a Dolt process that
-	// `gc stop` never retires, with the reason. The fixture still kills it, so
+	// KnownStopLeak records a shape whose `pc init` starts a Dolt process that
+	// `pc stop` never retires, with the reason. The fixture still kills it, so
 	// the shape cannot poison the next one, but it does not fail the run for a
-	// defect that predates this work — measured against a pre-journal gc, which
+	// defect that predates this work — measured against a pre-journal pc, which
 	// leaks the same process in the same place.
 	KnownStopLeak string
 	// NoStore marks a front door that creates no bead store at all. Such a
 	// shape runs init, the typed front-door refusal, and the stop
-	// postcondition, and stops there — `gc start` on a storeless city does not
+	// postcondition, and stops there — `pc start` on a storeless city does not
 	// produce a topology to measure, it produces a Dolt process started for a
 	// city that has no owner for it, which is a finding in its own right and
 	// not something to bake into a matrix expectation.
 	NoStore bool
 }
 
-// ExternalDolt is a real `dolt sql-server` the fixture owns. gc must reach it
+// ExternalDolt is a real `dolt sql-server` the fixture owns. pc must reach it
 // and must never stop it.
 type ExternalDolt struct {
 	Host     string
@@ -242,7 +242,7 @@ func StartExternalDolt(t *testing.T, env *Env, dataDir, database string) *Extern
 // records its project identity.
 //
 // It exists because the legacy --dolt-host front door binds a city to a
-// database somebody else operates; gc does not create one, and pointing that
+// database somebody else operates; pc does not create one, and pointing that
 // flag at a server with no beads schema is a different test.
 func (e *ExternalDolt) ProvisionBeadsDatabase(t *testing.T, env *Env, bdPath, workspace, prefix string) {
 	t.Helper()
@@ -287,7 +287,7 @@ func BeadsTopologies() []BeadsTopology {
 		DoltMode: "server", Journaled: true, Proxies: 0, Servers: 0, Owner: OwnerUpstream,
 	}
 	// A scope bd initialized carries the project identity bd minted, in
-	// metadata.json. gc's preflight confirms identity with a direct SQL probe
+	// metadata.json. pc's preflight confirms identity with a direct SQL probe
 	// for `metadata._project_id`, a row v1.3.0's `bd init --server` does not
 	// write, so the check cannot confirm what it is asked to confirm and the
 	// scope stays on the bd CLI front door.
@@ -334,7 +334,7 @@ func BeadsTopologies() []BeadsTopology {
 			Upstream:                  true,
 			ProvisionUpstreamDatabase: true,
 			// The adopted store carries the bead vocabulary of the bd that
-			// created it, not gc's, until gc's lifecycle has run over it once.
+			// created it, not pc's, until pc's lifecycle has run over it once.
 			PreStartDoctorGaps: []string{"custom-types:city"},
 			DoctorGaps:         directExternalDoctorGaps,
 			City: ScopeShape{
@@ -390,13 +390,13 @@ func BeadsTopologies() []BeadsTopology {
 		},
 		{
 			Name:       "M5-legacy-gc-managed",
-			Doc:        "the shape that exists in the field: gc runs the sql-server, no ownership journal",
+			Doc:        "the shape that exists in the field: pc runs the sql-server, no ownership journal",
 			LegacyInit: true,
-			// The store was created by an older gc and carries that gc's bead
-			// vocabulary. `gc start` re-canonicalizes the scope's config.yaml
+			// The store was created by an older pc and carries that pc's bead
+			// vocabulary. `pc start` re-canonicalizes the scope's config.yaml
 			// but never writes the store's own custom_types table, so an
-			// upgraded city keeps reporting the type the newer gc added until
-			// an operator runs `gc doctor --fix`, which registers it. That is
+			// upgraded city keeps reporting the type the newer pc added until
+			// an operator runs `pc doctor --fix`, which registers it. That is
 			// the upgrade path as it stands rather than something this feature
 			// broke — a gap worth closing, recorded here until it is.
 			DoctorGaps: []string{"custom-types:city"},
@@ -413,7 +413,7 @@ func BeadsTopologies() []BeadsTopology {
 		{
 			Name: "M6-doltlite",
 			Doc:  "the embedded engine: no server, no proxy, and no proxied binding stamped over it",
-			Env:  map[string]string{"GC_BEADS_BACKEND": "doltlite"},
+			Env:  map[string]string{"PC_BEADS_BACKEND": "doltlite"},
 			// What this shape holds is an init-time property: the proxied-local
 			// default must never reach a doltlite city. It did, and the ownership
 			// classifier then read the city as a bd-owned proxied scope and let bd
@@ -421,20 +421,20 @@ func BeadsTopologies() []BeadsTopology {
 			// have neither.
 			//
 			// It stops there because the rest of the list has nothing to act on.
-			// GC_BEADS_BACKEND=doltlite selects the backend for gc's own
-			// classification, but `gc init` never runs the adapter's doltlite init
+			// PC_BEADS_BACKEND=doltlite selects the backend for pc's own
+			// classification, but `pc init` never runs the adapter's doltlite init
 			// op, so no embedded store is created and every bead read reaches for a
 			// Dolt server that is not there — equally true on main, measured
-			// against a pre-journal gc. The front-door refusal below is asserted
-			// rather than skipped; `gc start` is not, because starting a storeless
+			// against a pre-journal pc. The front-door refusal below is asserted
+			// rather than skipped; `pc start` is not, because starting a storeless
 			// city does not produce a topology to measure, it produces a Dolt
-			// process nothing owns and `gc stop` does not retire.
+			// process nothing owns and `pc stop` does not retire.
 			NoStore:              true,
 			BeadFrontDoorRefusal: "failed to open database",
-			KnownStopLeak: "`gc init` on a doltlite city starts a gc-managed sql-server under " +
-				".gc/runtime/packs/dolt, and `gc stop` does not retire it: the city is not " +
+			KnownStopLeak: "`pc init` on a doltlite city starts a pc-managed sql-server under " +
+				".pc/runtime/packs/dolt, and `pc stop` does not retire it: the city is not " +
 				"classified as owning a managed-Dolt lifecycle, so the stop path never reaches " +
-				"the process the init path started. A pre-journal gc leaks the same process in " +
+				"the process the init path started. A pre-journal pc leaks the same process in " +
 				"the same place, so this is recorded rather than asserted",
 			City: ScopeShape{
 				ForbiddenDoltMode: "proxied-server", Journaled: false,
@@ -444,8 +444,8 @@ func BeadsTopologies() []BeadsTopology {
 		},
 		{
 			Name:     "M7-deferred-init",
-			Doc:      "GC_DOLT=skip: init records the intent and creates nothing; start finishes the store",
-			Env:      map[string]string{"GC_DOLT": "skip"},
+			Doc:      "PC_DOLT=skip: init records the intent and creates nothing; start finishes the store",
+			Env:      map[string]string{"PC_DOLT": "skip"},
 			Deferred: true,
 			City:     proxiedLocalScope,
 			Rig:      proxiedLocalScope,
@@ -465,7 +465,7 @@ type TopologyRun struct {
 	Root string
 	// Upstream is the external Dolt server the fixture started, or nil.
 	Upstream *ExternalDolt
-	// LegacyGCPath is the old gc binary, empty unless the shape needs one.
+	// LegacyGCPath is the old pc binary, empty unless the shape needs one.
 	LegacyGCPath string
 }
 
@@ -475,7 +475,7 @@ type TopologyRun struct {
 //
 // The whole matrix needs a real bd with proxied-server support and a real dolt;
 // without either it skips with a message naming the variable to set. Only the
-// legacy shape needs GC_ACCEPTANCE_LEGACY_GC_BIN, so only that shape skips when
+// legacy shape needs PC_ACCEPTANCE_LEGACY_GC_BIN, so only that shape skips when
 // it is unset.
 func ForEachTopology(t *testing.T, base *Env, fn func(t *testing.T, run *TopologyRun)) {
 	t.Helper()
@@ -489,16 +489,16 @@ func ForEachTopology(t *testing.T, base *Env, fn func(t *testing.T, run *Topolog
 }
 
 // RequireTopologyTooling resolves the bd and dolt the matrix needs. It skips
-// when they are absent, or fails under GC_REQUIRE_ACCEPTANCE_TOOLING.
+// when they are absent, or fails under PC_REQUIRE_ACCEPTANCE_TOOLING.
 func RequireTopologyTooling(t *testing.T) (bdPath, doltPath string) {
 	t.Helper()
 	bdPath = FindBD()
 	if bdPath == "" {
-		MissingTooling(t, "bd is not available; set GC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0")
+		MissingTooling(t, "bd is not available; set PC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0")
 	}
 	out, err := exec.Command(bdPath, "init", "--help").CombinedOutput() //nolint:gosec // resolved test binary
 	if err != nil || !strings.Contains(string(out), "--proxied-server") {
-		MissingTooling(t, "bd at %s has no proxied-server support; set GC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0", bdPath)
+		MissingTooling(t, "bd at %s has no proxied-server support; set PC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0", bdPath)
 	}
 	doltPath, err = exec.LookPath("dolt")
 	if err != nil {
@@ -526,22 +526,22 @@ func RequireBDAtLeast(t *testing.T, bdPath, minVersion, feature string) {
 	if semver.Compare("v"+m[1], minVersion) < 0 {
 		// A skip, not MissingTooling: an older bd is a supported pin, not
 		// absent tooling, and must not fail a lane that requires tooling.
-		t.Skipf("bd %s at %s predates %s (needs %s); set GC_ACCEPTANCE_BD_BIN to a newer bd", m[1], bdPath, feature, minVersion)
+		t.Skipf("bd %s at %s predates %s (needs %s); set PC_ACCEPTANCE_BD_BIN to a newer bd", m[1], bdPath, feature, minVersion)
 	}
 }
 
-// LegacyGCBinary returns the pre-journal gc binary, or "" when unset.
+// LegacyGCBinary returns the pre-journal pc binary, or "" when unset.
 //
-// A set-but-unusable GC_ACCEPTANCE_LEGACY_GC_BIN is a hard failure, not a "" that
+// A set-but-unusable PC_ACCEPTANCE_LEGACY_GC_BIN is a hard failure, not a "" that
 // the caller reads as absence. Collapsing the two meant a deleted binary or a
-// typo'd path surfaced as "there is no pre-journal gc binary; set
-// GC_ACCEPTANCE_LEGACY_GC_BIN ..." — a skip telling the operator to set a
+// typo'd path surfaced as "there is no pre-journal pc binary; set
+// PC_ACCEPTANCE_LEGACY_GC_BIN ..." — a skip telling the operator to set a
 // variable they had already set, with the path and the stat error dropped.
 // requireLegacyGCBinary in the migration tests fails on the identical input, and
 // two fixtures for the same legacy shape should not disagree about it.
 func LegacyGCBinary(t *testing.T) string {
 	t.Helper()
-	bin, err := resolveLegacyGCBinary(os.Getenv("GC_ACCEPTANCE_LEGACY_GC_BIN"))
+	bin, err := resolveLegacyGCBinary(os.Getenv("PC_ACCEPTANCE_LEGACY_GC_BIN"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -557,11 +557,11 @@ func resolveLegacyGCBinary(raw string) (string, error) {
 	}
 	bin, err := filepath.Abs(override)
 	if err != nil {
-		return "", fmt.Errorf("resolving GC_ACCEPTANCE_LEGACY_GC_BIN %q: %w", override, err)
+		return "", fmt.Errorf("resolving PC_ACCEPTANCE_LEGACY_GC_BIN %q: %w", override, err)
 	}
 	info, statErr := os.Stat(bin)
 	if statErr != nil || info.IsDir() {
-		return "", fmt.Errorf("GC_ACCEPTANCE_LEGACY_GC_BIN %s is not an executable file: %w", bin, statErr)
+		return "", fmt.Errorf("PC_ACCEPTANCE_LEGACY_GC_BIN %s is not an executable file: %w", bin, statErr)
 	}
 	return bin, nil
 }
@@ -570,10 +570,10 @@ func resolveLegacyGCBinary(raw string) (string, error) {
 // under — the topology matrix's M5 shape and the AC-X migration.
 //
 // It adds BD_ALLOW_REMOTE_MIGRATE=1, bd's documented scripted/CI consent for its
-// shared-store schema gate, because without it the old-way `gc init` does not
+// shared-store schema gate, because without it the old-way `pc init` does not
 // reliably complete:
 //
-// gc's bd pack pre-creates the city's Dolt database with CREATE DATABASE and
+// pc's bd pack pre-creates the city's Dolt database with CREATE DATABASE and
 // pre-seeds a metadata stub, so the `bd init` it then runs takes the
 // `--force`/`--reinit-local` arm against a database that exists and is empty.
 // That arm bounds its schema migration at five seconds. A full migration to the
@@ -584,14 +584,14 @@ func resolveLegacyGCBinary(raw string) (string, error) {
 //
 // The bound is what makes it look like something changed: the identical
 // binaries were green on an idle box, where the whole migration fits inside the
-// five seconds. It reproduces without gc — `bd init --server` against a fresh
+// five seconds. It reproduces without pc — `bd init --server` against a fresh
 // database takes ~30s and reaches the current schema, `bd init --server
 // --force` against an empty one is pinned at ~5.5s and does not — and
 // identically on every v1.3.0 release candidate and on the v1.3.0 tag.
 //
-// It covers the whole legacy shape, not just the one `gc init` the old binary
-// runs: `gc rig add` under the binary being tested creates the rig's database
-// on the same gc-managed server, through the same pack, and takes the same arm.
+// It covers the whole legacy shape, not just the one `pc init` the old binary
+// runs: `pc rig add` under the binary being tested creates the rig's database
+// on the same pc-managed server, through the same pack, and takes the same arm.
 //
 // The consent is honest here: the server is a throwaway one the fixture owns
 // and nothing else talks to, which is the case the variable exists for. It is
@@ -619,13 +619,13 @@ func TopologyEnv(t *testing.T, base *Env, root, bdPath, doltPath string) *Env {
 	entries := filepath.SplitList(env.Get("PATH"))
 	path := append([]string{entries[0], linkDir}, entries[1:]...)
 	return env.With("PATH", strings.Join(path, string(os.PathListSeparator))).
-		With("GC_BEADS", "bd").
-		Without("GC_DOLT").
-		Without("GC_BEADS_BACKEND")
+		With("PC_BEADS", "bd").
+		Without("PC_DOLT").
+		Without("PC_BEADS_BACKEND")
 }
 
 // StartTopology builds one shape: its root, its environment, its upstream if it
-// has one, and the `gc init` that brings the city up. It registers the cleanup
+// has one, and the `pc init` that brings the city up. It registers the cleanup
 // that proves nothing survived.
 func StartTopology(t *testing.T, base *Env, topo BeadsTopology, bdPath, doltPath string) *TopologyRun {
 	t.Helper()
@@ -637,8 +637,8 @@ func StartTopology(t *testing.T, base *Env, topo BeadsTopology, bdPath, doltPath
 
 	if topo.LegacyInit {
 		// The whole shape, not just the legacy init: every scope this shape
-		// creates goes through gc's bd pack against a gc-managed server, and
-		// `gc rig add` runs under the binary being tested. See LegacyInitEnv.
+		// creates goes through pc's bd pack against a pc-managed server, and
+		// `pc rig add` runs under the binary being tested. See LegacyInitEnv.
 		env = LegacyInitEnv(env)
 	}
 
@@ -646,7 +646,7 @@ func StartTopology(t *testing.T, base *Env, topo BeadsTopology, bdPath, doltPath
 	if topo.LegacyInit {
 		run.LegacyGCPath = LegacyGCBinary(t)
 		if run.LegacyGCPath == "" {
-			MissingLegacyGC(t, "there is no pre-journal gc binary; set GC_ACCEPTANCE_LEGACY_GC_BIN to a gc built from a commit before the ownership journal")
+			MissingLegacyGC(t, "there is no pre-journal pc binary; set PC_ACCEPTANCE_LEGACY_GC_BIN to a pc built from a commit before the ownership journal")
 		}
 	}
 	if topo.Upstream {
@@ -698,7 +698,7 @@ func (r *TopologyRun) Start(t *testing.T) {
 	RunGC(r.Env, "", "supervisor", "stop", "--wait") //nolint:errcheck // best effort: a stale supervisor must not outlive the previous step
 	RunGC(r.Env, r.City.Dir, "stop", r.City.Dir)     //nolint:errcheck // best effort
 	if out, err := RunGC(r.Env, r.City.Dir, "start", r.City.Dir); err != nil {
-		t.Fatalf("gc start on a %s city: %v\n%s", r.Topology.Name, err, out)
+		t.Fatalf("pc start on a %s city: %v\n%s", r.Topology.Name, err, out)
 	}
 }
 
@@ -718,18 +718,18 @@ func (r *TopologyRun) initCity(t *testing.T) {
 
 	var out string
 	var err error
-	// The legacy shape is the one scope the gc under test cannot create.
+	// The legacy shape is the one scope the pc under test cannot create.
 	if legacy := r.LegacyGCPath; legacy != "" {
 		out, err = r.runBinary(legacy, "", args...)
 	} else {
 		out, err = RunGC(r.Env, "", args...)
 	}
 	if err != nil {
-		t.Fatalf("gc init for %s: %v\n%s", r.Topology.Name, err, out)
+		t.Fatalf("pc init for %s: %v\n%s", r.Topology.Name, err, out)
 	}
 }
 
-// RigWorkspace creates a git repo under this run's root, ready for `gc rig add`.
+// RigWorkspace creates a git repo under this run's root, ready for `pc rig add`.
 // It lives under Root so the cleanup sweep sees anything started inside it.
 func (r *TopologyRun) RigWorkspace(t *testing.T, name string) string {
 	t.Helper()
@@ -770,7 +770,7 @@ func (r *TopologyRun) runBinary(bin, dir string, args ...string) (string, error)
 	return string(out), err
 }
 
-// GC runs the gc under test in the city directory.
+// GC runs the pc under test in the city directory.
 func (r *TopologyRun) GC(args ...string) (string, error) {
 	return RunGC(r.Env, r.City.Dir, args...)
 }
@@ -778,11 +778,11 @@ func (r *TopologyRun) GC(args ...string) (string, error) {
 // Stop retires this shape the way an operator does, in the order the design
 // requires.
 //
-// `gc stop` runs first, while the supervisor is still up: it needs a live
+// `pc stop` runs first, while the supervisor is still up: it needs a live
 // supervisor to drop the city's registration, and stopping the supervisor
 // first makes it restore the registration and exit non-zero. The supervisor
 // goes next, because on v1.3.0's proxied path any bd read restarts the proxy and
-// its Dolt child, so a sampler outliving the store undoes the stop. Then `gc
+// its Dolt child, so a sampler outliving the store undoes the stop. Then `pc
 // stop` again, to retire whatever that last sample revived — which is what
 // "stop is re-runnable" is for.
 func (r *TopologyRun) Stop() (string, error) {
@@ -901,17 +901,17 @@ func WaitForDoltProcesses(t *testing.T, root string, within time.Duration) []str
 }
 
 // ScopeArtifacts is the on-disk binding of one scope, read through the files bd
-// and gc actually persist.
+// and pc actually persist.
 type ScopeArtifacts struct {
 	Metadata BeadsMetadata
 	// HasMetadata is false for a scope with no .beads/metadata.json: doltlite
-	// cities and a deferred scope before `gc start`.
+	// cities and a deferred scope before `pc start`.
 	HasMetadata bool
 	Sidecar     ProxiedSidecar
 	HasSidecar  bool
 	// ConfigYAML is the raw .beads/config.yaml, or "" when absent.
 	ConfigYAML string
-	// ManagedDoltState is true when gc published its own runtime state for the
+	// ManagedDoltState is true when pc published its own runtime state for the
 	// city this scope belongs to.
 	ManagedDoltState bool
 	Proxies          int
@@ -941,7 +941,7 @@ type ProxiedSidecar struct {
 	} `json:"external"`
 }
 
-// ScopeOwnershipJournal is gc's .gc/scope-ownership.json.
+// ScopeOwnershipJournal is pc's .pc/scope-ownership.json.
 type ScopeOwnershipJournal struct {
 	Version int                          `json:"version"`
 	Scopes  map[string]ScopeOwnershipRow `json:"scopes"`
@@ -981,7 +981,7 @@ func ReadScopeArtifacts(t *testing.T, cityRoot, scopeRoot string) ScopeArtifacts
 	if data, err := os.ReadFile(filepath.Join(scopeRoot, ".beads", "config.yaml")); err == nil {
 		a.ConfigYAML = string(data)
 	}
-	if _, err := os.Stat(filepath.Join(cityRoot, ".gc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
+	if _, err := os.Stat(filepath.Join(cityRoot, ".pc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
 		a.ManagedDoltState = true
 	}
 	a.Processes = DoltProcessesUnder(t, scopeRoot)
@@ -997,11 +997,11 @@ func ReadScopeArtifacts(t *testing.T, cityRoot, scopeRoot string) ScopeArtifacts
 	return a
 }
 
-// ReadOwnershipJournal reads gc's ownership journal, reporting absence rather
+// ReadOwnershipJournal reads pc's ownership journal, reporting absence rather
 // than failing: a shape that must not journal anything is a real expectation.
 func ReadOwnershipJournal(t *testing.T, cityRoot string) (ScopeOwnershipJournal, bool) {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(cityRoot, ".gc", "scope-ownership.json"))
+	data, err := os.ReadFile(filepath.Join(cityRoot, ".pc", "scope-ownership.json"))
 	if os.IsNotExist(err) {
 		return ScopeOwnershipJournal{}, false
 	}
@@ -1073,24 +1073,24 @@ func AssertScopeShape(t *testing.T, cityRoot, scopeRoot string, want ScopeShape,
 			strings.Join(got.Processes, "\n"))
 	}
 
-	// gc's managed-Dolt runtime state is a city-level artifact — one file for
+	// pc's managed-Dolt runtime state is a city-level artifact — one file for
 	// the one server a managed city runs, which its rigs share — so it is a
 	// claim about the city, asserted once.
 	if sameTopologyScope(cityRoot, scopeRoot) && got.ManagedDoltState != want.ManagedDoltState {
 		if want.ManagedDoltState {
-			t.Errorf("%s: gc published no managed-Dolt runtime state, but gc owns this shape's server", label)
+			t.Errorf("%s: pc published no managed-Dolt runtime state, but pc owns this shape's server", label)
 		} else {
-			t.Errorf("%s: gc published managed-Dolt runtime state for a scope it does not own — two owners for one process", label)
+			t.Errorf("%s: pc published managed-Dolt runtime state for a scope it does not own — two owners for one process", label)
 		}
 	}
 
-	if want.EndpointOrigin != "" && !strings.Contains(got.ConfigYAML, "gc.endpoint_origin: "+want.EndpointOrigin) {
-		t.Errorf("%s canonical config does not carry gc.endpoint_origin %s:\n%s", label, want.EndpointOrigin, got.ConfigYAML)
+	if want.EndpointOrigin != "" && !strings.Contains(got.ConfigYAML, "pc.endpoint_origin: "+want.EndpointOrigin) {
+		t.Errorf("%s canonical config does not carry pc.endpoint_origin %s:\n%s", label, want.EndpointOrigin, got.ConfigYAML)
 	}
 }
 
 // AssertJournalState checks the ownership journal against a shape: a ready
-// provider record for the scopes gc initialized, or no record at all.
+// provider record for the scopes pc initialized, or no record at all.
 func AssertJournalState(t *testing.T, cityRoot, key string, want ScopeShape, label string) {
 	t.Helper()
 	journal, present := ReadOwnershipJournal(t, cityRoot)

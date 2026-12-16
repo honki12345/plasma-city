@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // SupportsIDLookup reports whether the provider family exposes a stable
@@ -64,7 +64,7 @@ func DiscoverKeyedPath(searchPaths []string, provider, workDir, gcSessionID stri
 		return sessionlog.FindAntigravitySessionFileByID(searchPaths, workDir, gcSessionID)
 	case "zcode":
 		// The zcode mirror filename IS the provider session id, so an identity
-		// lookup is exact. It is not keyed by gc's session id, which is why
+		// lookup is exact. It is not keyed by pc's session id, which is why
 		// SupportsIDLookup stays false: without an identity the family still
 		// discovers by cwd. Preferring the keyed hit removes the newest-wins
 		// ambiguity when several sessions share a work dir.
@@ -175,11 +175,11 @@ func providerHasKeyedTranscript(provider string) bool {
 
 // DiscoverScopedPath resolves a transcript for families whose on-disk layout is
 // keyed by the session's own identity — name, bead id and conversation epoch —
-// rather than by any provider session id gc holds.
+// rather than by any provider session id pc holds.
 //
-// Only zcode qualifies today: gc never learns its provider session id, so
+// Only zcode qualifies today: pc never learns its provider session id, so
 // DiscoverKeyedPath cannot hit, but the adapter names its mirror directory
-// from GC_SESSION_NAME, GC_SESSION_ID and GC_CONTINUATION_EPOCH — all
+// from PC_SESSION_NAME, PC_SESSION_ID and PC_CONTINUATION_EPOCH — all
 // persisted on the session bead. The bead id is what tells two seats sharing
 // a session name apart; a mirror written by an adapter that had no bead id is
 // still found under the name-only scope. Returns "" for every other family,

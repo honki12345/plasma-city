@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/telemetry"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/telemetry"
 )
 
 // problemBody is a pre-serialized RFC 9457 Problem Details response emitted

@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/session/sessiontest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/session/sessiontest"
 )
 
 // richBead is a broadly-populated session bead: it exercises the closed-status

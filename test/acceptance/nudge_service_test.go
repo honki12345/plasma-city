@@ -2,7 +2,7 @@
 
 // Nudge and service command acceptance tests.
 //
-// These exercise gc nudge status and gc service (list, doctor) as a
+// These exercise pc nudge status and pc service (list, doctor) as a
 // black box. Both are infrastructure inspection commands that should
 // work on any initialized city.
 package acceptance_test
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestNudgeCommands(t *testing.T) {
@@ -34,7 +34,7 @@ func TestNudgeCommands(t *testing.T) {
 	})
 
 	t.Run("BareCommand_ReturnsHelp", func(t *testing.T) {
-		// Bare "gc nudge" should show help or error.
+		// Bare "pc nudge" should show help or error.
 		out, err := c.GC("nudge")
 		_ = err
 		_ = out
@@ -56,7 +56,7 @@ func TestServiceCommands(t *testing.T) {
 	t.Run("ListSucceeds", func(t *testing.T) {
 		out, err := c.GC("service", "list")
 		if err != nil {
-			t.Fatalf("gc service list failed: %v\n%s", err, out)
+			t.Fatalf("pc service list failed: %v\n%s", err, out)
 		}
 	})
 
@@ -70,7 +70,7 @@ func TestServiceCommands(t *testing.T) {
 	t.Run("BareCommand_ReturnsError", func(t *testing.T) {
 		out, err := c.GC("service")
 		if err == nil {
-			t.Fatal("expected error for bare 'gc service', got success")
+			t.Fatal("expected error for bare 'pc service', got success")
 		}
 		if !strings.Contains(out, "missing subcommand") {
 			t.Errorf("expected 'missing subcommand' message, got:\n%s", out)

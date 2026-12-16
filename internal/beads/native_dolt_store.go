@@ -13,11 +13,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 	beadslib "github.com/steveyegge/beads"
 )
 
-const nativeDoltStoreActor = "gascity"
+const nativeDoltStoreActor = "plasmacity"
 
 // nativeDoltOpenReadyStatuses lists the upstream bd statuses Ready() queries
 // GetReadyWork for. This must match IsReadyCandidateForTier's contract of
@@ -26,7 +26,7 @@ const nativeDoltStoreActor = "gascity"
 // StatusDeferred (kept only because IsDeferred independently re-checks
 // DeferUntil, so an expired deferral must still resurface) belong here.
 // blocked/hooked are bd's "wip" category and pinned is "frozen" — bd's own
-// ready semantics already exclude them, and Gas City has no analogous
+// ready semantics already exclude them, and Plasma City has no analogous
 // re-check for them the way it does for deferred, so querying for them let
 // dependency-blocked beads erase their status to "open" via mapBdStatus and
 // pass IsReadyCandidateForTier's status gate. See ga-3mv5d3 bead notes for
@@ -185,7 +185,7 @@ const beadsEnvPrefix = "BEADS_"
 // returns the restore.
 //
 // It is prefix-based rather than a key list on purpose. The scoped projection
-// above names the thirteen variables gc itself sets; the library reads many
+// above names the thirteen variables pc itself sets; the library reads many
 // more — a credential command, database and directory overrides, a central
 // config path — and the list grows with the library. A caller that must be
 // sure a workspace is served by its own configuration alone cannot maintain a
@@ -274,7 +274,7 @@ func openNativeStorageWithoutAmbientEnvWithCredentialCommand(ctx context.Context
 // configuration decides how the workspace is served — so an inherited variable
 // naming another database, another directory, or a credential command must not
 // be able to re-point it. Passing an empty scoped environment is not enough:
-// that clears only the variables gc itself projects.
+// that clears only the variables pc itself projects.
 func OpenNativeDoltStoreAtWithoutAmbientEnv(ctx context.Context, scopeRoot string, opts ...NativeDoltStoreOption) (*NativeDoltStore, error) {
 	return newNativeDoltStoreAtWithoutAmbientEnv(ctx, scopeRoot, "", opts...)
 }
@@ -933,7 +933,7 @@ func (s *NativeDoltStore) ApplyGraphPlanWithStorage(parent context.Context, plan
 	keyToID := make(map[string]string, len(plan.Nodes))
 	commitMsg := plan.CommitMessage
 	if commitMsg == "" {
-		commitMsg = fmt.Sprintf("gc: graph-apply %d nodes", len(plan.Nodes))
+		commitMsg = fmt.Sprintf("pc: graph-apply %d nodes", len(plan.Nodes))
 	}
 
 	if err := storage.RunInTransaction(ctx, commitMsg, func(tx beadslib.Transaction) error {
@@ -1171,7 +1171,7 @@ func (s *NativeDoltStore) Update(id string, opts UpdateOpts) error {
 	err = retryOnNativeDoltSerializationConflict(func() error {
 		ctx, cancel := nativeDoltOperationContext(context.TODO())
 		defer cancel()
-		return storage.RunInTransaction(ctx, fmt.Sprintf("gc: update bead %s", id), func(tx beadslib.Transaction) error {
+		return storage.RunInTransaction(ctx, fmt.Sprintf("pc: update bead %s", id), func(tx beadslib.Transaction) error {
 			return s.applyUpdateInTx(ctx, tx, id, opts)
 		})
 	})
@@ -1305,7 +1305,7 @@ func (s *NativeDoltStore) ReleaseIfCurrent(id, expectedAssignee string) (bool, e
 	ctx, cancel := nativeDoltOperationContext(context.TODO())
 	defer cancel()
 	released := false
-	err = storage.RunInTransaction(ctx, fmt.Sprintf("gc: release bead %s if current", id), func(tx beadslib.Transaction) error {
+	err = storage.RunInTransaction(ctx, fmt.Sprintf("pc: release bead %s if current", id), func(tx beadslib.Transaction) error {
 		issue, err := tx.GetIssue(ctx, id)
 		if err != nil {
 			err = nativeStoreError(id, err)
@@ -1522,7 +1522,7 @@ func (s *NativeDoltStore) Ready(queries ...ReadyQuery) ([]Bead, error) {
 		// the deferred-parents pre-query, the wisp arm, and the transaction
 		// round trips seven times per Ready() (sr-5rz: ~30-70ms per call on
 		// a live server-mode store). The backing Limit stays 0 because the
-		// gc-side post-filter below (tier, excluded types/labels, defer)
+		// pc-side post-filter below (tier, excluded types/labels, defer)
 		// discards rows the store cannot, so a server-side limit could
 		// under-fill the result.
 		filter := beadslib.WorkFilter{Statuses: nativeDoltOpenReadyStatuses}
@@ -1584,7 +1584,7 @@ func (s *NativeDoltStore) Ready(queries ...ReadyQuery) ([]Bead, error) {
 }
 
 // filterReadyByWorkOutcome removes candidates whose blocking dependencies are
-// closed but recorded gc.work_outcome=blocked. GetReadyWork's own readiness
+// closed but recorded pc.work_outcome=blocked. GetReadyWork's own readiness
 // check only looks at status==closed, so it does not know that a
 // blocked-outcome close should not satisfy a blocking dependency (ga-a7v0ex).
 //
@@ -1659,7 +1659,7 @@ type nativeDependencyRecordsBatchReader interface {
 
 // filterReadyByWorkOutcomeBatched is filterReadyByWorkOutcome's veto over two
 // batched reads. The RULE is the per-candidate path's: only a ready-blocking
-// edge whose target is closed with gc.work_outcome=blocked removes a
+// edge whose target is closed with pc.work_outcome=blocked removes a
 // candidate, and a target the issue read does not return (the per-candidate
 // read skips it too) is no evidence of blocking. The error contract differs
 // in two ways: only ready-blocking targets are hydrated, so a non-blocking
@@ -2042,7 +2042,7 @@ func (s *NativeDoltStore) Tx(commitMsg string, fn func(Tx) error) error {
 	ctx, cancel := nativeDoltOperationContext(context.TODO())
 	defer cancel()
 	if strings.TrimSpace(commitMsg) == "" {
-		commitMsg = "gc: tx"
+		commitMsg = "pc: tx"
 	}
 	return storage.RunInTransaction(ctx, commitMsg, func(tx beadslib.Transaction) error {
 		return fn(&nativeDoltTx{store: s, ctx: ctx, tx: tx})
@@ -2191,7 +2191,7 @@ func (s *NativeDoltStore) depList(ctx context.Context, storage beadslib.Storage,
 // DepMetadata returns the opaque payload stored on one dependency edge.
 //
 // The Dep wire model carries only the pair and the type, so until this existed
-// nothing in Gas City could ask a Dolt-backed store whether an edge had a
+// nothing in Plasma City could ask a Dolt-backed store whether an edge had a
 // payload at all — which is how the infra-class migration came to copy edges
 // and silently drop theirs. The contract is SQLiteStore.DepMetadata's, to the
 // letter, because the two are read through one interface: a missing edge and an
@@ -2716,7 +2716,7 @@ func isNativeIssueMetadataParseError(err error) bool {
 }
 
 func nativePriorityFromIssue(issue *beadslib.Issue) *int {
-	// Upstream beads stores omitted priority as P2. Gas City's Store surface
+	// Upstream beads stores omitted priority as P2. Plasma City's Store surface
 	// represents that unset/default state as nil, matching BdStore's sparse
 	// JSON decode semantics for callers that distinguish unset from explicit.
 	if issue.Priority == 2 {
@@ -2740,7 +2740,7 @@ func nativeCreatedLimitPushdown(query ListQuery) int {
 	if query.Limit <= 0 {
 		return 0
 	}
-	// The wisp tier still needs the gc-side post-filter over the full candidate
+	// The wisp tier still needs the pc-side post-filter over the full candidate
 	// set (it can discard rows), so a backing limit would cut the page short.
 	if query.TierMode == TierWisps {
 		return 0
@@ -2761,7 +2761,7 @@ func nativeCreatedLimitPushdown(query ListQuery) int {
 		return query.Limit
 	case SortCreatedDesc:
 		// The backing renders created-desc ties as `id ASC` (upstream
-		// sqlbuild.OrderBy hardcodes the id tie-break), but Gas City's canonical
+		// sqlbuild.OrderBy hardcodes the id tie-break), but Plasma City's canonical
 		// order and cursor continuation break created_at ties by `id DESC`
 		// (sortBeadsForQuery / SeekBoundary.After). A bounded desc read therefore
 		// keeps the smaller-id tie members at the boundary and drops the larger-id
@@ -2803,7 +2803,7 @@ func nativeIssueFilterFromListQuery(query ListQuery) beadslib.IssueFilter {
 	}
 	switch query.TierMode {
 	case TierWisps:
-		// Upstream can filter only ephemeral rows, while Gas City's wisp tier
+		// Upstream can filter only ephemeral rows, while Plasma City's wisp tier
 		// includes both ephemeral and no-history rows. Let ApplyListQuery apply
 		// the final tier filter after all candidates are returned.
 	case TierBoth:

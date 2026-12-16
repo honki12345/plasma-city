@@ -14,7 +14,7 @@ session comes in two flavors:
 | **Always-on** | Kept alive so you can chat anytime | `[[named_session]] mode="always"` in the local pack |
 
 A pack might give these flavors its own role names, but those are pack
-configuration, not Gas City concepts. The underlying primitive is the session.
+configuration, not Plasma City concepts. The underlying primitive is the session.
 
 This tutorial continues from the city the last two left off with: `pack.toml`
 and `city.toml` at the root, plus the reviewer Tutorial 02 added under
@@ -48,7 +48,7 @@ provider = "codex"
 ```
 
 The city's machine-local identity and the rig's path binding now live in
-`.gc/site.toml` instead:
+`.pc/site.toml` instead:
 
 ```toml
 workspace_name = "my-city"
@@ -69,31 +69,31 @@ City normalizes all of that behind the **session**: a live process with its own
 terminal, state, and conversation history.
 
 Slinging a bead to an agent that isn't running creates a session. To inspect a
-live one, look up its ID with `gc session list`, then pass that to `gc session
+live one, look up its ID with `pc session list`, then pass that to `pc session
 peek`. (If the reviewer already finished Tutorial 02's review and its session
 was cleaned up, sling the same review work again for a fresh live session to
 watch.)
 
 ```shell
 ~/my-project
-$ gc session list --template my-project/reviewer
+$ pc session list --template my-project/reviewer
 ID       TEMPLATE              STATE     REASON  TARGET        TITLE     AGE  LAST ACTIVE
 mc-8sfd  my-project/reviewer   creating  create  reviewer-a1b  reviewer  1s   -
 
 ~/my-project
-$ gc session peek mc-8sfd
+$ pc session peek mc-8sfd
 › [my-city] my-project/reviewer • 2026-04-07T11:56:59
 
   # Code Reviewer Agent
-  You are an agent in a Gas City workspace. Claim available work and execute it.
+  You are an agent in a Plasma City workspace. Claim available work and execute it.
 
   ## Your tools
-  - `gc hook --claim --json` — find and atomically claim one work item
+  - `pc hook --claim --json` — find and atomically claim one work item
   - `bd show <id>` — see details of a work item
   - `bd close <id>` — mark work as done
 
   ## How to work
-  1. Claim work: `gc hook --claim --json`
+  1. Claim work: `pc hook --claim --json`
   2. Read the claimed bead and execute the work described in its title
   3. When done, close it: `bd close <id>`
   4. Check for more work. Repeat until the queue is empty.
@@ -103,7 +103,7 @@ $ gc session peek mc-8sfd
 
 ... # content elided
 
-• Ran gc hook --claim --json
+• Ran pc hook --claim --json
   └ warning: beads.role not configured (GH#2950).
       Fix: git config beads.role maintainer
     … +282 lines
@@ -128,7 +128,7 @@ $ gc session peek mc-8sfd
 • Working (43s • esc to interrupt)
 ```
 
-The peek shows the reviewer's prompt — the output of `gc prime` — landing as
+The peek shows the reviewer's prompt — the output of `pc prime` — landing as
 the first input to the `codex` CLI. That's how GC tells Codex how to act. Codex
 then claims a ready bead, executes it, and produces `review.md`.
 
@@ -142,12 +142,12 @@ declared by the local pack.
 
 ## Chatting over an always-on session
 
-`gc session list` shows both flavors side by side — the reviewer mid-work, and
+`pc session list` shows both flavors side by side — the reviewer mid-work, and
 the mayor up for ten hours:
 
 ```shell
 ~/my-project
-$ gc session list
+$ pc session list
 ID       TEMPLATE              STATE     REASON          TARGET        TITLE     AGE  LAST ACTIVE
 mc-8sfd  my-project/reviewer   creating  create          reviewer-a1b  reviewer  1s   -
 mc-5o1   mayor                 active    session,config  mayor         mayor     10h  14m ago
@@ -159,7 +159,7 @@ tokens? Peek says no:
 
 ```shell
 ~/my-project
-$ gc session peek mayor --lines 3
+$ pc session peek mayor --lines 3
 
 City is up and idle. No pending work, no agents running besides me. What would
   you like to do?
@@ -183,7 +183,7 @@ To talk to the mayor — or any agent in a running session — attach to it:
 
 ```shell
 ~/my-project
-$ gc session attach mayor
+$ pc session attach mayor
 Attaching to session mc-5o1 (mayor)...
 ```
 
@@ -203,7 +203,7 @@ can **nudge** it — type a new message into its terminal:
 
 ```shell
 ~/my-city
-$ gc session nudge mayor "What's the current city status?"
+$ pc session nudge mayor "What's the current city status?"
 Nudged mayor   # or "Queued nudge for mayor" if the session isn't ready yet
 ```
 
@@ -213,7 +213,7 @@ Confirm the session remains available after the nudge:
 
 ```shell
 ~/my-city
-$ gc session list
+$ pc session list
 ID      TEMPLATE  STATE   REASON          TARGET  TITLE  AGE  LAST ACTIVE
 mc-5o1  mayor     active  session,config  mayor   mayor  10h  5s ago
 ```
@@ -225,7 +225,7 @@ conversation history:
 
 ```shell
 ~/my-city
-$ gc session logs mayor --tail 2
+$ pc session logs mayor --tail 2
 22:07:29 [USER] What's the current city status?
 22:07:38 [ASSISTANT] City is up and idle. No pending work, no agents running besides me.
 ```
@@ -236,14 +236,14 @@ whole conversation. Follow live output with `-f`:
 
 ```shell
 ~/my-city
-$ gc session logs mayor -f
+$ pc session logs mayor -f
 ```
 
 Now nudge the mayor from another terminal:
 
 ```shell
 ~/my-city
-$ gc session nudge mayor "What's the current city status?"
+$ pc session nudge mayor "What's the current city status?"
 ```
 
 The follow stream prints the exchange as it arrives — handy for watching a

@@ -6,15 +6,15 @@
 
 set -euo pipefail
 
-cd "$GC_CITY"
-export BEADS_DIR="$GC_CITY/.beads"
+cd "$PC_CITY"
+export BEADS_DIR="$PC_CITY/.beads"
 
-MODE="${GC_GRAPH_MODE:-success}"
-REPORT_FILE="$GC_CITY/graph-workflow-steps.log"
-TRACE_FILE="$GC_CITY/graph-workflow-trace.log"
-ASSIGNEE="${BEADS_ACTOR:-${GC_SESSION_NAME:-${GC_AGENT:-}}}"
-HARNESS_STATE_DIR="$GC_CITY/.gc/test-harness"
-HOOK_TIMEOUT="${GC_GRAPH_HOOK_TIMEOUT:-35}"
+MODE="${PC_GRAPH_MODE:-success}"
+REPORT_FILE="$PC_CITY/graph-workflow-steps.log"
+TRACE_FILE="$PC_CITY/graph-workflow-trace.log"
+ASSIGNEE="${BEADS_ACTOR:-${PC_SESSION_NAME:-${PC_AGENT:-}}}"
+HARNESS_STATE_DIR="$PC_CITY/.pc/test-harness"
+HOOK_TIMEOUT="${PC_GRAPH_HOOK_TIMEOUT:-35}"
 
 # Keep each worker/pool slot distinct at the beads actor layer.
 # `bd update --claim` claims "to you", so sharing one actor across sessions
@@ -22,7 +22,7 @@ HOOK_TIMEOUT="${GC_GRAPH_HOOK_TIMEOUT:-35}"
 export BEADS_ACTOR="${BEADS_ACTOR:-${ASSIGNEE:-worker}}"
 mkdir -p "$HARNESS_STATE_DIR"
 
-echo "graph-worker startup: GC_CITY=${GC_CITY:-} GC_CITY_PATH=${GC_CITY_PATH:-} GC_DOLT_PORT=${GC_DOLT_PORT:-} GC_AGENT=${GC_AGENT:-} GC_SESSION_NAME=${GC_SESSION_NAME:-} PWD=$(pwd)"
+echo "graph-worker startup: PC_CITY=${PC_CITY:-} PC_CITY_PATH=${PC_CITY_PATH:-} PC_DOLT_PORT=${PC_DOLT_PORT:-} PC_AGENT=${PC_AGENT:-} PC_SESSION_NAME=${PC_SESSION_NAME:-} PWD=$(pwd)"
 
 trace() {
     printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$TRACE_FILE"
@@ -42,8 +42,8 @@ if ! command -v timeout >/dev/null 2>&1; then
 fi
 
 current_port_file() {
-    if [ -f "$GC_CITY/.beads/dolt-server.port" ]; then
-        tr -d '\n' < "$GC_CITY/.beads/dolt-server.port"
+    if [ -f "$PC_CITY/.beads/dolt-server.port" ]; then
+        tr -d '\n' < "$PC_CITY/.beads/dolt-server.port"
         return 0
     fi
     return 1
@@ -51,7 +51,7 @@ current_port_file() {
 
 current_runtime_port() {
     local state
-    state=$(find "$GC_CITY/.gc/runtime/packs" -name dolt-state.json -print -quit 2>/dev/null || true)
+    state=$(find "$PC_CITY/.pc/runtime/packs" -name dolt-state.json -print -quit 2>/dev/null || true)
     if [ -z "$state" ] || [ ! -f "$state" ]; then
         return 1
     fi
@@ -62,7 +62,7 @@ trace_store() {
     local port_file runtime_port
     port_file=$(current_port_file 2>/dev/null || true)
     runtime_port=$(current_runtime_port 2>/dev/null || true)
-    trace "store gc_dolt_port=${GC_DOLT_PORT:-} port_file=${port_file:-} runtime_port=${runtime_port:-} pwd=$(pwd)"
+    trace "store pc_dolt_port=${PC_DOLT_PORT:-} port_file=${port_file:-} runtime_port=${runtime_port:-} pwd=$(pwd)"
 }
 
 sanitize_key() {
@@ -112,16 +112,16 @@ close_with_result() {
     # outcomes (they read it back via show_outcome), so failing silently
     # is safer than failing loudly.
     if [ "$outcome" = "pass" ]; then
-        if ! bd update "$bead_id" --set-metadata "gc.outcome=pass" --status closed 2>/dev/null; then
+        if ! bd update "$bead_id" --set-metadata "pc.outcome=pass" --status closed 2>/dev/null; then
             trace "close-rejected bead=$bead_id outcome=$outcome (likely already closed by controller)"
         fi
         return 0
     fi
 
     if ! bd update "$bead_id" \
-        --set-metadata "gc.outcome=fail" \
-        --set-metadata "gc.failure_class=$failure_class" \
-        --set-metadata "gc.failure_reason=$failure_reason" \
+        --set-metadata "pc.outcome=fail" \
+        --set-metadata "pc.failure_class=$failure_class" \
+        --set-metadata "pc.failure_reason=$failure_reason" \
         --status closed 2>/dev/null; then
         trace "close-rejected bead=$bead_id outcome=$outcome (likely already closed by controller)"
     fi
@@ -131,7 +131,7 @@ close_with_result() {
 should_fail_transient_once() {
     local ref="$1"
     local marker=""
-    if ! ref_matches_suffix_list "$ref" "${GC_GRAPH_TRANSIENT_ONCE_SUFFIXES:-}"; then
+    if ! ref_matches_suffix_list "$ref" "${PC_GRAPH_TRANSIENT_ONCE_SUFFIXES:-}"; then
         return 1
     fi
     marker="$HARNESS_STATE_DIR/transient-once.$(sanitize_key "$ref")"
@@ -144,13 +144,13 @@ should_fail_transient_once() {
 
 should_fail_transient_always() {
     local ref="$1"
-    ref_matches_suffix_list "$ref" "${GC_GRAPH_ALWAYS_TRANSIENT_SUFFIXES:-}"
+    ref_matches_suffix_list "$ref" "${PC_GRAPH_ALWAYS_TRANSIENT_SUFFIXES:-}"
 }
 
 should_exit_after_claim_once() {
     local ref="$1"
     local marker=""
-    if ! ref_matches_suffix_list "$ref" "${GC_GRAPH_EXIT_AFTER_CLAIM_ONCE_SUFFIXES:-}"; then
+    if ! ref_matches_suffix_list "$ref" "${PC_GRAPH_EXIT_AFTER_CLAIM_ONCE_SUFFIXES:-}"; then
         return 1
     fi
     marker="$HARNESS_STATE_DIR/exit-after-claim-once.$(sanitize_key "$ref")"
@@ -165,13 +165,13 @@ set_formula_verdict() {
     local bead_id="$1"
     local ref="$2"
 
-    # GC_GRAPH_ITERATE_VERDICT_SUFFIXES lists refs that record "iterate"
+    # PC_GRAPH_ITERATE_VERDICT_SUFFIXES lists refs that record "iterate"
     # instead of "done", so a test can force a review loop into another
     # iteration.
     case "$ref" in
         *.apply-fixes*)
             local verdict="done"
-            if ref_matches_suffix_list "$ref" "${GC_GRAPH_ITERATE_VERDICT_SUFFIXES:-}"; then
+            if ref_matches_suffix_list "$ref" "${PC_GRAPH_ITERATE_VERDICT_SUFFIXES:-}"; then
                 verdict="iterate"
             fi
             bd update "$bead_id" --set-metadata "review.verdict=$verdict" >/dev/null
@@ -193,7 +193,7 @@ show_status() {
 }
 
 show_outcome() {
-    timeout 10 bd show --json "$1" | json_payload | jq_bead '.metadata["gc.outcome"]'
+    timeout 10 bd show --json "$1" | json_payload | jq_bead '.metadata["pc.outcome"]'
 }
 
 show_assignee() {
@@ -216,34 +216,34 @@ ack_drain_if_idle() {
     if [ -z "$ASSIGNEE" ]; then
         return 1
     fi
-    if ! gc runtime drain-check 2>/dev/null; then
+    if ! pc runtime drain-check 2>/dev/null; then
         return 1
     fi
     trace "drain-requested assignee=$ASSIGNEE"
-    gc runtime drain-ack 2>/dev/null || true
+    pc runtime drain-ack 2>/dev/null || true
     trace "drain-acked assignee=$ASSIGNEE"
     exit 0
 }
 
 should_use_hook_fallback() {
-    if [ "${GC_GRAPH_HOOK_FALLBACK:-0}" = "1" ]; then
+    if [ "${PC_GRAPH_HOOK_FALLBACK:-0}" = "1" ]; then
         return 0
     fi
-    if [ "${GC_SESSION_ORIGIN:-}" = "ephemeral" ]; then
+    if [ "${PC_SESSION_ORIGIN:-}" = "ephemeral" ]; then
         return 0
     fi
     # Always-on named sessions also receive work that the deterministic control
     # dispatcher assigned by SESSION BEAD ID -- e.g. ralph re-iterated
     # run_target=<worker> steps land as assignee=<session bead id> with
-    # gc.routed_to cleared (internal/dispatch/control.go directSessionID route).
+    # pc.routed_to cleared (internal/dispatch/control.go directSessionID route).
     # The name-only `bd ready --assignee=$ASSIGNEE` fast path cannot match a
-    # bead-ID assignee, so a named session must fall back to `gc hook`, whose
-    # work query resolves by GC_SESSION_ID too. Omitting this stalls the worker
+    # bead-ID assignee, so a named session must fall back to `pc hook`, whose
+    # work query resolves by PC_SESSION_ID too. Omitting this stalls the worker
     # (it name-polls into the void) and hangs the review workflow.
-    if [ "${GC_SESSION_ORIGIN:-}" = "named" ]; then
+    if [ "${PC_SESSION_ORIGIN:-}" = "named" ]; then
         return 0
     fi
-    [ -n "${GC_TEMPLATE:-}" ] && [ "${GC_TEMPLATE:-}" != "${GC_AGENT:-}" ]
+    [ -n "${PC_TEMPLATE:-}" ] && [ "${PC_TEMPLATE:-}" != "${PC_AGENT:-}" ]
 }
 
 trace "startup pid=$$ assignee=${ASSIGNEE:-}"
@@ -259,7 +259,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 misses=0
-DISPATCH_WAKE_FILE="$GC_CITY/.gc/dispatch-wake"
+DISPATCH_WAKE_FILE="$PC_CITY/.pc/dispatch-wake"
 DISPATCH_WAKE_LAST_MTIME=""
 
 jq_bead() {
@@ -293,7 +293,7 @@ fetch_ready_queue() {
     fi
     # Graph workflow attempts are preassigned by the deterministic control
     # dispatcher. Read that assigned queue directly so empty polls do not spend
-    # their budget in gc hook/native-store preflight. Keep the full hook path
+    # their budget in pc hook/native-store preflight. Keep the full hook path
     # available for tests that explicitly need generic routed work.
     if ready=$(timeout 10 bd ready --assignee="$ASSIGNEE" --json --limit=0 2>/dev/null); then
         if printf '%s\n' "$ready" | json_payload | jq -e 'if type == "array" then length > 0 else . != null end' >/dev/null 2>&1; then
@@ -302,7 +302,7 @@ fetch_ready_queue() {
         fi
     fi
     if should_use_hook_fallback; then
-        timeout "$HOOK_TIMEOUT" gc hook 2>/dev/null
+        timeout "$HOOK_TIMEOUT" pc hook 2>/dev/null
         return $?
     fi
     return 1
@@ -330,9 +330,9 @@ select_candidate_from_queue() {
         [ -n "$candidate" ] || continue
         bead_id=$(printf '%s\n' "$candidate" | jq -r '.id // ""' 2>/dev/null || true)
         [ -n "$bead_id" ] || continue
-        ref=$(printf '%s\n' "$candidate" | jq -r '.ref // .metadata["gc.step_ref"] // ""' 2>/dev/null || true)
-        kind=$(printf '%s\n' "$candidate" | jq -r '.metadata["gc.kind"] // ""' 2>/dev/null || true)
-        root_id=$(printf '%s\n' "$candidate" | jq -r '.metadata["gc.root_bead_id"] // ""' 2>/dev/null || true)
+        ref=$(printf '%s\n' "$candidate" | jq -r '.ref // .metadata["pc.step_ref"] // ""' 2>/dev/null || true)
+        kind=$(printf '%s\n' "$candidate" | jq -r '.metadata["pc.kind"] // ""' 2>/dev/null || true)
+        root_id=$(printf '%s\n' "$candidate" | jq -r '.metadata["pc.root_bead_id"] // ""' 2>/dev/null || true)
 
         if is_currently_blocked "$bead_id" "$root_id"; then
             trace "skip-blocked bead=$bead_id ref=$ref assignee=$ASSIGNEE"
@@ -376,8 +376,8 @@ select_candidate_from_queue() {
 
 while true; do
     # --- dispatch-wake check ---
-    # The control dispatcher touches .gc/dispatch-wake after each successful batch.
-    # Detect mtime change and skip idle sleep so gc hook runs immediately.
+    # The control dispatcher touches .pc/dispatch-wake after each successful batch.
+    # Detect mtime change and skip idle sleep so pc hook runs immediately.
     dispatch_woke="false"
     if [ -f "$DISPATCH_WAKE_FILE" ]; then
         current_mtime=$(stat -c %Y "$DISPATCH_WAKE_FILE" 2>/dev/null || stat -f %m "$DISPATCH_WAKE_FILE" 2>/dev/null || echo "")
@@ -433,7 +433,7 @@ while true; do
     fi
     misses=0
 
-    is_claimable_work=$(printf '%s\n' "$bead_json" | jq -r '(.assignee // "" | length == 0) and ((((.metadata // {})["gc.routed_to"] // "" | length > 0) or ((.labels // []) | any(startswith("pool:")))))' 2>/dev/null || echo "false")
+    is_claimable_work=$(printf '%s\n' "$bead_json" | jq -r '(.assignee // "" | length == 0) and ((((.metadata // {})["pc.routed_to"] // "" | length > 0) or ((.labels // []) | any(startswith("pool:")))))' 2>/dev/null || echo "false")
     claimed_here="false"
     if [ "$is_claimable_work" = "true" ] && [ "$owns_bead" != "true" ]; then
         ack_drain_if_idle || true
@@ -449,9 +449,9 @@ while true; do
         trace "claim bead=$bead_id assignee=$ASSIGNEE"
     fi
 
-    ref=$(printf '%s\n' "$bead_json" | json_payload | jq_bead '.ref // .metadata["gc.step_ref"] // ""')
-    kind=$(printf '%s\n' "$bead_json" | json_payload | jq_bead '.metadata["gc.kind"] // ""')
-    root_id=$(printf '%s\n' "$bead_json" | json_payload | jq_bead '.metadata["gc.root_bead_id"] // ""')
+    ref=$(printf '%s\n' "$bead_json" | json_payload | jq_bead '.ref // .metadata["pc.step_ref"] // ""')
+    kind=$(printf '%s\n' "$bead_json" | json_payload | jq_bead '.metadata["pc.kind"] // ""')
+    root_id=$(printf '%s\n' "$bead_json" | json_payload | jq_bead '.metadata["pc.root_bead_id"] // ""')
     target_id=""
     work_dir=""
     if [ -n "$root_id" ]; then
@@ -460,7 +460,7 @@ while true; do
             sleep 1
             continue
         fi
-        target_id=$(printf '%s\n' "$root_json" | json_payload | jq_bead '.metadata["gc.input_convoy_id"]')
+        target_id=$(printf '%s\n' "$root_json" | json_payload | jq_bead '.metadata["pc.input_convoy_id"]')
     fi
     if [ -n "$target_id" ]; then
         if ! target_json=$(timeout 10 bd show --json "$target_id" 2>/dev/null); then
@@ -509,7 +509,7 @@ while true; do
         continue
     fi
     status_before=$(printf '%s\n' "$bead_payload" | jq_bead '.status')
-    outcome_before=$(printf '%s\n' "$bead_payload" | jq_bead '.metadata["gc.outcome"]')
+    outcome_before=$(printf '%s\n' "$bead_payload" | jq_bead '.metadata["pc.outcome"]')
     assignee_before=$(printf '%s\n' "$bead_payload" | jq_bead '.assignee')
     if [ "$outcome_before" = "skipped" ]; then
         trace "skip-before-action bead=$bead_id ref=$ref status=$status_before outcome=$outcome_before"
@@ -555,7 +555,7 @@ while true; do
     #      own outcome check and close.
     # Defense: detect any sibling hard failure in the same workflow before
     # step side effects and close this bead as skipped.
-    # Scoped to gc.failure_class="hard" so retry-flavor transient failures
+    # Scoped to pc.failure_class="hard" so retry-flavor transient failures
     # (which the controller DOESN'T use to skip siblings) don't trigger
     # false positives. Teardown beads must still run after body failure.
     sibling_hard_fail="false"
@@ -564,11 +564,11 @@ while true; do
             if printf '%s\n' "$sibling_json" | json_payload | jq -e \
                 --arg root "$root_id" --arg self "$bead_id" '
                     if type == "array" then
-                        any(.[]?; (.metadata // {})["gc.root_bead_id"] == $root
+                        any(.[]?; (.metadata // {})["pc.root_bead_id"] == $root
                                     and .id != $self
                                     and .status == "closed"
-                                    and (.metadata // {})["gc.outcome"] == "fail"
-                                    and (.metadata // {})["gc.failure_class"] == "hard")
+                                    and (.metadata // {})["pc.outcome"] == "fail"
+                                    and (.metadata // {})["pc.failure_class"] == "hard")
                     else false
                     end' >/dev/null 2>&1; then
                 sibling_hard_fail="true"
@@ -577,7 +577,7 @@ while true; do
     fi
     if [ "$sibling_hard_fail" = "true" ] && [[ "$ref" != *.cleanup-worktree* ]]; then
         trace "skip-sibling-hard-fail bead=$bead_id ref=$ref root=$root_id (sibling has outcome=fail class=hard; closing self as skipped)"
-        bd update "$bead_id" --set-metadata "gc.outcome=skipped" --status closed 2>/dev/null || \
+        bd update "$bead_id" --set-metadata "pc.outcome=skipped" --status closed 2>/dev/null || \
             trace "skip-close-failed bead=$bead_id ref=$ref"
         continue
     fi
@@ -585,7 +585,7 @@ while true; do
     case "$ref" in
         *.workspace-setup*)
             if [ -z "$work_dir" ]; then
-                work_dir="$GC_CITY/worktrees/$target_id"
+                work_dir="$PC_CITY/worktrees/$target_id"
                 mkdir -p "$work_dir"
                 bd update "$target_id" --set-metadata "work_dir=$work_dir"
                 trace "workspace-setup target=$target_id work_dir=$work_dir"

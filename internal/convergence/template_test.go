@@ -18,21 +18,21 @@ func TestArtifactDirFor(t *testing.T) {
 			cityPath:  "/home/user/city",
 			beadID:    "abc123",
 			iteration: 3,
-			want:      filepath.Join("/home/user/city", ".gc", "artifacts", "abc123", "iter-3"),
+			want:      filepath.Join("/home/user/city", ".pc", "artifacts", "abc123", "iter-3"),
 		},
 		{
 			name:      "iteration 1",
 			cityPath:  "/tmp/test-city",
 			beadID:    "bead-001",
 			iteration: 1,
-			want:      filepath.Join("/tmp/test-city", ".gc", "artifacts", "bead-001", "iter-1"),
+			want:      filepath.Join("/tmp/test-city", ".pc", "artifacts", "bead-001", "iter-1"),
 		},
 		{
 			name:      "high iteration",
 			cityPath:  "/data/city",
 			beadID:    "xyz",
 			iteration: 100,
-			want:      filepath.Join("/data/city", ".gc", "artifacts", "xyz", "iter-100"),
+			want:      filepath.Join("/data/city", ".pc", "artifacts", "xyz", "iter-100"),
 		},
 	}
 	for _, tt := range tests {
@@ -66,7 +66,7 @@ func TestNewTemplateContext_WithVars(t *testing.T) {
 	if ctx.Iteration != 2 {
 		t.Errorf("Iteration = %d, want 2", ctx.Iteration)
 	}
-	wantDir := filepath.Join("/home/user/city", ".gc", "artifacts", "bead-1", "iter-2")
+	wantDir := filepath.Join("/home/user/city", ".pc", "artifacts", "bead-1", "iter-2")
 	if ctx.ArtifactDir != wantDir {
 		t.Errorf("ArtifactDir = %q, want %q", ctx.ArtifactDir, wantDir)
 	}

@@ -2,15 +2,15 @@
 
 // Doctor must never start a server. On bd 1.3.1 `bd backup status` starts a
 // stopped proxied scope's proxy and Dolt child (it dials the store to size the
-// database), and a gc-owned scope's zero idle timeout keeps them up, so the
+// database), and a pc-owned scope's zero idle timeout keeps them up, so the
 // proxied-backup-coverage check has to leave a stopped city alone. The positive
 // control proves the process scan sees exactly what bd would start.
 //
 // The check is run in-process against the real city rather than through the
-// whole `gc doctor`: other doctor checks read the store through bd, and on a
+// whole `pc doctor`: other doctor checks read the store through bd, and on a
 // proxied scope any bd read restarts the proxy (BEADS_DOLT_AUTO_START is inert
 // there, tracked separately), which would hide what this check does. Needs
-// GC_ACCEPTANCE_BD_BIN pointing at a bd that supports proxied backup (beads
+// PC_ACCEPTANCE_BD_BIN pointing at a bd that supports proxied backup (beads
 // hotfix/1.3.1+); a bd that refuses it skips.
 package acceptance_test
 
@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/doctor"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/doctor"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestDoctorProxiedBackupCoverageLeavesAStoppedCityStopped(t *testing.T) {
@@ -43,10 +43,10 @@ func TestDoctorProxiedBackupCoverageLeavesAStoppedCityStopped(t *testing.T) {
 	stopCity := func(when string) {
 		t.Helper()
 		if out, err := run.Stop(); err != nil {
-			t.Fatalf("gc stop %s: %v\n%s", when, err, out)
+			t.Fatalf("pc stop %s: %v\n%s", when, err, out)
 		}
 		if leaked := helpers.WaitForNoDoltProcesses(t, run.Root, 30*time.Second); len(leaked) != 0 {
-			t.Fatalf("processes survived gc stop %s:\n%s", when, strings.Join(leaked, "\n"))
+			t.Fatalf("processes survived pc stop %s:\n%s", when, strings.Join(leaked, "\n"))
 		}
 	}
 	stopCity("after init")
@@ -56,7 +56,7 @@ func TestDoctorProxiedBackupCoverageLeavesAStoppedCityStopped(t *testing.T) {
 		if strings.Contains(out, "proxy.backup.unsupported") {
 			t.Skipf("bd at %s refuses proxied backup; the control needs one that supports it", bdPath)
 		}
-		t.Fatalf("control gc bd backup status: %v\n%s", err, out)
+		t.Fatalf("control pc bd backup status: %v\n%s", err, out)
 	}
 	if started := helpers.DoltProcessesUnder(t, run.Root); len(started) == 0 {
 		t.Fatal("control: bd backup status started nothing, so the scan cannot prove doctor started nothing")

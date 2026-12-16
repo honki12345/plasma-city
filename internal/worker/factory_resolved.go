@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 )
 
 // ResolvedRuntime captures worker-owned launch inputs after a caller has

@@ -1,15 +1,15 @@
 //go:build integration
 
-// Package integration provides end-to-end tests that exercise the real gc
+// Package integration provides end-to-end tests that exercise the real pc
 // binary against real session providers (tmux or subprocess). Tests validate
-// the tutorial experiences: gc init, gc start, gc stop, bead CRUD, etc.
+// the tutorial experiences: pc init, pc start, pc stop, bead CRUD, etc.
 //
-// By default tests use tmux. Set GC_SESSION=subprocess to use the subprocess
+// By default tests use tmux. Set PC_SESSION=subprocess to use the subprocess
 // provider instead (no tmux required).
 //
 // Session safety: no-guard test cities use randomized 6-letter lowercase
 // names (see uniqueCityName) so they spread across distinct Dolt DB
-// prefixes instead of all collapsing to "gc".
+// prefixes instead of all collapsing to "pc".
 // Three layers of cleanup (pre-sweep, per-test t.Cleanup, post-sweep)
 // prevent orphan tmux sessions on developer boxes.
 package integration
@@ -35,15 +35,15 @@ import (
 	"time"
 
 	"github.com/cenkalti/backoff/v4"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/test/dolttest"
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/test/dolttest"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
-// gcBinary is the path to the built gc binary, set by TestMain.
+// gcBinary is the path to the built pc binary, set by TestMain.
 var gcBinary string
 
 // bdBinary is the path to the bd binary, discovered by TestMain.
@@ -55,7 +55,7 @@ var (
 )
 
 // testGCHome isolates integration-test supervisor state from the developer's
-// real ~/.gc registry, config, and logs.
+// real ~/.pc registry, config, and logs.
 var testGCHome string
 
 // testRuntimeDir isolates the supervisor lock/socket from the developer's
@@ -76,12 +76,12 @@ const (
 )
 
 const (
-	integrationGCBinaryEnv     = "GC_INTEGRATION_GC_BINARY"
-	integrationRealBDBinaryEnv = "GC_INTEGRATION_REAL_BD"
-	integrationDoltBinaryEnv   = "GC_INTEGRATION_DOLT_BINARY"
-	integrationDoltIdentityEnv = "GC_INTEGRATION_DOLT_IDENTITY_MODE"
-	managedDoltTestModeEnv     = "GC_MANAGED_DOLT_TEST_MODE"
-	managedDoltTestParentEnv   = "GC_MANAGED_DOLT_TEST_PARENT_PID"
+	integrationGCBinaryEnv     = "PC_INTEGRATION_GC_BINARY"
+	integrationRealBDBinaryEnv = "PC_INTEGRATION_REAL_BD"
+	integrationDoltBinaryEnv   = "PC_INTEGRATION_DOLT_BINARY"
+	integrationDoltIdentityEnv = "PC_INTEGRATION_DOLT_IDENTITY_MODE"
+	managedDoltTestModeEnv     = "PC_MANAGED_DOLT_TEST_MODE"
+	managedDoltTestParentEnv   = "PC_MANAGED_DOLT_TEST_PARENT_PID"
 	doltIdentityModeIsolated   = "isolated"
 	doltIdentityModeGlobal     = "global"
 	doltIdentityModeSkip       = "skip"
@@ -91,17 +91,17 @@ const (
 // tmux socket parent dir for the binary's lifetime; see TestMain.
 var tmuxSocketAliveSentinel *os.File
 
-// TestMain builds the gc binary and runs pre/post sweeps of orphan sessions.
+// TestMain builds the pc binary and runs pre/post sweeps of orphan sessions.
 func TestMain(m *testing.M) {
-	if os.Getenv("GC_INTEGRATION_SUPERVISOR_STOP_HELPER") == "1" {
+	if os.Getenv("PC_INTEGRATION_SUPERVISOR_STOP_HELPER") == "1" {
 		select {}
 	}
 
-	subprocess := os.Getenv("GC_SESSION") == "subprocess"
+	subprocess := os.Getenv("PC_SESSION") == "subprocess"
 
-	// Build gc binary to a temp directory. The pid in the dir name lets a later
+	// Build pc binary to a temp directory. The pid in the dir name lets a later
 	// run reap this run's dolt orphans if it dies abnormally (issue #3640).
-	tmpDir, err := os.MkdirTemp("", fmt.Sprintf("gc-integration-%d-*", os.Getpid()))
+	tmpDir, err := os.MkdirTemp("", fmt.Sprintf("pc-integration-%d-*", os.Getpid()))
 	if err != nil {
 		panic("integration: creating temp dir: " + err.Error())
 	}
@@ -157,7 +157,7 @@ func TestMain(m *testing.M) {
 		// Pre-sweep: kill this run's root plus stale sibling orphans.
 		tmuxtest.KillAllTestSessions(&mainTB{})
 	}
-	// Best-effort pre-sweep of stale "gc supervisor run" / control-dispatcher
+	// Best-effort pre-sweep of stale "pc supervisor run" / control-dispatcher
 	// processes left by a prior interrupted or timed-out run. This is not
 	// gated to the subprocess provider: both providers boot the same shared
 	// TestMain supervisor via gcBinary/testGCHome, and a `go test -timeout`
@@ -166,13 +166,13 @@ func TestMain(m *testing.M) {
 	// Reap dolt sql-server orphans left by prior crashed runs (SIGKILL /
 	// timeout bypasses in-process cleanup); scoped by owner-pid liveness so
 	// concurrent runs are spared (issue #3640).
-	dolttest.SweepStale(filepath.Dir(tmpDir), "gc-integration-")
+	dolttest.SweepStale(filepath.Dir(tmpDir), "pc-integration-")
 	stopSignalSweeper := installIntegrationSignalSweeper(subprocess)
 	defer stopSignalSweeper()
 
-	testGCHome = filepath.Join(tmpDir, "gc-home")
+	testGCHome = filepath.Join(tmpDir, "pc-home")
 	if err := os.MkdirAll(testGCHome, 0o755); err != nil {
-		panic("integration: creating GC_HOME: " + err.Error())
+		panic("integration: creating PC_HOME: " + err.Error())
 	}
 	testRuntimeDir = filepath.Join(tmpDir, "runtime")
 	if err := os.MkdirAll(testRuntimeDir, 0o755); err != nil {
@@ -186,17 +186,17 @@ func TestMain(m *testing.M) {
 	if override, ok, err := binaryOverride(integrationGCBinaryEnv); err != nil {
 		panic("integration: resolving GC override: " + err.Error())
 	} else if ok {
-		gcBinary = filepath.Join(integrationToolBinDir, "gc")
+		gcBinary = filepath.Join(integrationToolBinDir, "pc")
 		if err := writeExecShim(gcBinary, override); err != nil {
-			panic("integration: writing gc shim: " + err.Error())
+			panic("integration: writing pc shim: " + err.Error())
 		}
 	} else {
-		gcBinary = filepath.Join(integrationToolBinDir, "gc")
-		buildCmd := exec.Command("go", "build", "-o", gcBinary, "./cmd/gc")
+		gcBinary = filepath.Join(integrationToolBinDir, "pc")
+		buildCmd := exec.Command("go", "build", "-o", gcBinary, "./cmd/pc")
 		buildCmd.Dir = findModuleRoot()
 		buildCmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 		if out, err := buildCmd.CombinedOutput(); err != nil {
-			panic("integration: building gc binary: " + err.Error() + "\n" + string(out))
+			panic("integration: building pc binary: " + err.Error() + "\n" + string(out))
 		}
 	}
 
@@ -219,7 +219,7 @@ func TestMain(m *testing.M) {
 		panic("integration: building bd shim: " + err.Error() + "\n" + string(out))
 	}
 	if err := os.Setenv(integrationRealBDBinaryEnv, realBDBinary); err != nil {
-		panic("integration: setting GC_INTEGRATION_REAL_BD: " + err.Error())
+		panic("integration: setting PC_INTEGRATION_REAL_BD: " + err.Error())
 	}
 
 	if override, ok, err := binaryOverride(integrationDoltBinaryEnv); err != nil {
@@ -336,7 +336,7 @@ func stopIntegrationSupervisorWithTimeout(timeout time.Duration) {
 }
 
 func TestIntegrationSupervisorStopHelperProcess(t *testing.T) {
-	if os.Getenv("GC_INTEGRATION_SUPERVISOR_STOP_HELPER") != "1" {
+	if os.Getenv("PC_INTEGRATION_SUPERVISOR_STOP_HELPER") != "1" {
 		return
 	}
 	select {}
@@ -358,7 +358,7 @@ func TestStopIntegrationSupervisorWithTimeoutReturnsAfterDeadline(t *testing.T) 
 		realBDBinary = oldRealBD
 	})
 
-	t.Setenv("GC_INTEGRATION_SUPERVISOR_STOP_HELPER", "1")
+	t.Setenv("PC_INTEGRATION_SUPERVISOR_STOP_HELPER", "1")
 	gcBinary = os.Args[0]
 	testGCHome = t.TempDir()
 	testRuntimeDir = t.TempDir()
@@ -397,8 +397,8 @@ func binaryOverride(envName string) (string, bool, error) {
 }
 
 // buildPinnedIntegrationBDBinary builds bd from the exact Beads module that
-// the integration test binary and gc both import. Resolving PATH here lets an
-// older host bd open the database after gc has migrated it, producing a schema
+// the integration test binary and pc both import. Resolving PATH here lets an
+// older host bd open the database after pc has migrated it, producing a schema
 // skew that obscures the workflow under test.
 func buildPinnedIntegrationBDBinary(tmpDir string) (string, error) {
 	version, err := pinnedIntegrationBeadsModuleVersion()
@@ -641,7 +641,7 @@ func waitForPIDsReaped(killSet map[int]bool) {
 // dependency-free read on Linux (CI); macOS has no /proc, so readProcessSnapshot
 // falls back to shelling out to `ps` there. Without the fallback, every sweep
 // built on this snapshot (sweepSubprocessTestProcesses, subprocessTestKillSet)
-// silently no-ops on macOS dev boxes: orphaned "gc supervisor run" processes
+// silently no-ops on macOS dev boxes: orphaned "pc supervisor run" processes
 // from a timed-out or killed run are never reaped, on that run or any later
 // one (issue: orphan supervisor from rest-full ran 49+ minutes in a temp city).
 func readProcessSnapshot() map[int]procSnapshot {
@@ -761,9 +761,9 @@ func isSubprocessTestRoot(cmd, agentScript string) bool {
 	switch {
 	case strings.Contains(cmd, agentScript):
 		return true
-	case strings.Contains(cmd, "gc convoy control --serve --follow control-dispatcher") && strings.Contains(cmd, "gc-integration-"):
+	case strings.Contains(cmd, "pc convoy control --serve --follow control-dispatcher") && strings.Contains(cmd, "pc-integration-"):
 		return true
-	case strings.Contains(cmd, "gc supervisor run") && strings.Contains(cmd, "gc-integration-"):
+	case strings.Contains(cmd, "pc supervisor run") && strings.Contains(cmd, "pc-integration-"):
 		return true
 	default:
 		return false
@@ -784,10 +784,10 @@ func isSubprocessTestLeaf(cmd, agentScript string) bool {
 }
 
 // integrationOwnerPIDFromCmd parses the owning test-run pid out of a cmdline
-// that references a "gc-integration-<pid>-<rand>" run root, mirroring
+// that references a "pc-integration-<pid>-<rand>" run root, mirroring
 // dolttest's ownerPIDFromRunDir so both sweeps scope stale state the same way.
 func integrationOwnerPIDFromCmd(cmd string) (int, bool) {
-	const marker = "gc-integration-"
+	const marker = "pc-integration-"
 	i := strings.Index(cmd, marker)
 	if i < 0 {
 		return 0, false
@@ -817,7 +817,7 @@ func integrationPIDAlive(pid int) bool {
 
 // subprocessTestRootIsReapable reports whether a matched root belongs to a
 // dead run or to this one. Roots matched by their run root in argv carry an
-// owner pid ("gc-integration-<pid>-<rand>"): reap only when that owner is gone
+// owner pid ("pc-integration-<pid>-<rand>"): reap only when that owner is gone
 // (a stale orphan) or is us (our own leftovers during the post-sweep), so a
 // live concurrent run's supervisor — and its descendant subtree — is spared
 // (issue #3640). Roots matched via agentScript carry no run root in argv, so
@@ -863,15 +863,15 @@ func subprocessTestKillSet(procs map[int]procSnapshot, agentScript string, alive
 	return killSet
 }
 
-// gc runs the gc binary with the given args. If dir is non-empty, it sets
+// pc runs the pc binary with the given args. If dir is non-empty, it sets
 // the working directory. Returns combined stdout+stderr and any error.
 func gc(dir string, args ...string) (string, error) {
 	envDir := commandCityDirForArgs(dir, args)
 	return runCommand(dir, commandEnvForDir(envDir, false), gcCommandTimeout(args), gcBinary, args...)
 }
 
-// gcDolt runs the gc binary with the given args using the isolated integration
-// supervisor state, but without forcing GC_DOLT=skip. Use this for tests that
+// gcDolt runs the pc binary with the given args using the isolated integration
+// supervisor state, but without forcing PC_DOLT=skip. Use this for tests that
 // need the real bd+dolt-backed bead store.
 func gcDolt(dir string, args ...string) (string, error) {
 	return gcDoltWithTimeout(dir, gcDoltCommandTimeout(args), args...)
@@ -918,7 +918,7 @@ func standaloneBDEnvForDir(dir string) []string {
 			env = append(env, key+"="+value)
 		}
 	}
-	// integrationEnv pins HOME to the real passwd-db home for gc start/supervisor
+	// integrationEnv pins HOME to the real passwd-db home for pc start/supervisor
 	// start subprocesses. This helper only execs the bd binary, so re-isolate HOME
 	// back to the caller-owned dir instead of leaking the real home through.
 	env = replaceEnv(env, "HOME", dir)
@@ -933,7 +933,7 @@ func standaloneBDEnvForDir(dir string) []string {
 }
 
 func usesStandaloneBDWorkspace(dir string, env []string) bool {
-	if parseEnvList(env)["GC_BEADS"] == "file" {
+	if parseEnvList(env)["PC_BEADS"] == "file" {
 		return false
 	}
 	return hasStandaloneBDWorkspace(dir)
@@ -950,18 +950,18 @@ func hasStandaloneBDWorkspace(dir string) bool {
 }
 
 // bdDolt runs bd against a Dolt-backed city using the same isolated runtime
-// env as integration gc commands plus the city's managed Dolt port.
+// env as integration pc commands plus the city's managed Dolt port.
 func bdDolt(dir string, args ...string) (string, error) {
 	env := commandEnvForDir(dir, true)
 	if dir != "" {
-		env = filterEnv(env, "GC_CITY")
-		env = filterEnv(env, "GC_CITY_PATH")
-		env = filterEnv(env, "GC_CITY_ROOT")
-		env = filterEnv(env, "GC_CITY_RUNTIME_DIR")
+		env = filterEnv(env, "PC_CITY")
+		env = filterEnv(env, "PC_CITY_PATH")
+		env = filterEnv(env, "PC_CITY_ROOT")
+		env = filterEnv(env, "PC_CITY_RUNTIME_DIR")
 		env = append(env,
-			"GC_CITY="+dir,
-			"GC_CITY_PATH="+dir,
-			"GC_CITY_RUNTIME_DIR="+filepath.Join(dir, ".gc", "runtime"),
+			"PC_CITY="+dir,
+			"PC_CITY_PATH="+dir,
+			"PC_CITY_RUNTIME_DIR="+filepath.Join(dir, ".pc", "runtime"),
 		)
 		if port, ok := ensureManagedDoltPortForTest(dir); ok {
 			env = appendManagedDoltEndpointEnv(env, port)
@@ -988,10 +988,10 @@ func bdDolt(dir string, args ...string) (string, error) {
 }
 
 func appendManagedDoltEndpointEnv(env []string, port string) []string {
-	env = filterEnvMany(env, "GC_DOLT_HOST", "GC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT")
+	env = filterEnvMany(env, "PC_DOLT_HOST", "PC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT")
 	return append(env,
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT="+port,
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT="+port,
 		"BEADS_DOLT_SERVER_HOST=127.0.0.1",
 		"BEADS_DOLT_SERVER_PORT="+port,
 	)
@@ -1103,7 +1103,7 @@ func shouldUseFileStoreBDFallback(dir, output string, args []string) bool {
 	if !strings.Contains(output, "no beads database found") {
 		return false
 	}
-	_, err := os.Stat(filepath.Join(dir, ".gc", "beads.json"))
+	_, err := os.Stat(filepath.Join(dir, ".pc", "beads.json"))
 	return err == nil
 }
 
@@ -1189,12 +1189,12 @@ func runFileStoreBD(dir string, args ...string) (string, error) {
 }
 
 func openFileStoreBeads(dir string) (beads.Store, *events.FileRecorder, error) {
-	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(dir, ".gc", "beads.json"))
+	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(dir, ".pc", "beads.json"))
 	if err != nil {
 		return nil, nil, err
 	}
-	store.SetLocker(beads.NewFileFlock(filepath.Join(dir, ".gc", "beads.json.lock")))
-	recorder, err := events.NewFileRecorder(filepath.Join(dir, ".gc", "events.jsonl"), io.Discard)
+	store.SetLocker(beads.NewFileFlock(filepath.Join(dir, ".pc", "beads.json.lock")))
+	recorder, err := events.NewFileRecorder(filepath.Join(dir, ".pc", "events.jsonl"), io.Discard)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1263,30 +1263,30 @@ func integrationEnvDolt() []string {
 }
 
 func integrationEnvFor(gcHome, runtimeDir string, useDolt bool) []string {
-	env := filterEnv(os.Environ(), "GC_BEADS")
+	env := filterEnv(os.Environ(), "PC_BEADS")
 	env = filterEnv(env, "BEADS_DIR")
-	env = filterEnv(env, "GC_BEADS_SCOPE_ROOT")
-	env = filterEnv(env, "GC_DOLT")
+	env = filterEnv(env, "PC_BEADS_SCOPE_ROOT")
+	env = filterEnv(env, "PC_DOLT")
 	env = filterEnv(env, "PATH")
-	env = filterEnv(env, "GC_HOME")
-	env = filterEnv(env, "GC_DIR")
-	env = filterEnv(env, "GC_CITY")
-	env = filterEnv(env, "GC_CITY_PATH")
-	env = filterEnv(env, "GC_CITY_ROOT")
-	env = filterEnv(env, "GC_CITY_RUNTIME_DIR")
-	env = filterEnv(env, "GC_AGENT")
-	env = filterEnv(env, "GC_RIG")
-	env = filterEnv(env, "GC_RIG_ROOT")
-	env = filterEnv(env, "GC_TEMPLATE")
-	env = filterEnv(env, "GC_SESSION_NAME")
+	env = filterEnv(env, "PC_HOME")
+	env = filterEnv(env, "PC_DIR")
+	env = filterEnv(env, "PC_CITY")
+	env = filterEnv(env, "PC_CITY_PATH")
+	env = filterEnv(env, "PC_CITY_ROOT")
+	env = filterEnv(env, "PC_CITY_RUNTIME_DIR")
+	env = filterEnv(env, "PC_AGENT")
+	env = filterEnv(env, "PC_RIG")
+	env = filterEnv(env, "PC_RIG_ROOT")
+	env = filterEnv(env, "PC_TEMPLATE")
+	env = filterEnv(env, "PC_SESSION_NAME")
 	env = filterEnv(env, "XDG_RUNTIME_DIR")
 	env = filterEnv(env, integrationRealBDBinaryEnv)
 	env = filterEnv(env, "DOLT_ROOT_PATH")
 	env = filterEnv(env, "BEADS_ACTOR")
-	env = filterEnv(env, "GC_DOLT_HOST")
-	env = filterEnv(env, "GC_DOLT_PORT")
-	env = filterEnv(env, "GC_DOLT_USER")
-	env = filterEnv(env, "GC_DOLT_PASSWORD")
+	env = filterEnv(env, "PC_DOLT_HOST")
+	env = filterEnv(env, "PC_DOLT_PORT")
+	env = filterEnv(env, "PC_DOLT_USER")
+	env = filterEnv(env, "PC_DOLT_PASSWORD")
 	env = filterEnv(env, managedDoltTestModeEnv)
 	env = filterEnv(env, managedDoltTestParentEnv)
 	env = filterEnv(env, "BEADS_DOLT_SERVER_HOST")
@@ -1298,9 +1298,9 @@ func integrationEnvFor(gcHome, runtimeDir string, useDolt bool) []string {
 	env = filterEnv(env, "BEADS_DOLT_DATABASE")
 	env = filterEnv(env, "BEADS_DOLT_DATA_DIR")
 	env = filterEnv(env, "BEADS_DOLT_PASSWORD")
-	env = filterEnv(env, "GC_SUPERVISOR_ENV")
-	env = filterEnv(env, "GC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL")
-	env = filterEnv(env, "GC_SUPERVISOR_LOG_TEE")
+	env = filterEnv(env, "PC_SUPERVISOR_ENV")
+	env = filterEnv(env, "PC_SUPERVISOR_PRESERVE_SESSIONS_ON_SIGNAL")
+	env = filterEnv(env, "PC_SUPERVISOR_LOG_TEE")
 	env = filterEnv(env, "DOLT_HOST")
 	env = filterEnv(env, "DOLT_PORT")
 	env = filterEnv(env, "DOLT_USER")
@@ -1309,9 +1309,9 @@ func integrationEnvFor(gcHome, runtimeDir string, useDolt bool) []string {
 	env = filterEnv(env, integrationDoltBinaryEnv)
 	env = filterEnv(env, "BEADS_DOLT_AUTO_START")
 	if !useDolt {
-		env = append(env, "GC_DOLT=skip")
+		env = append(env, "PC_DOLT=skip")
 	}
-	env = append(env, "GC_HOME="+gcHome)
+	env = append(env, "PC_HOME="+gcHome)
 	env = append(env, "XDG_RUNTIME_DIR="+runtimeDir)
 	env = append(env, managedDoltTestModeEnv+"=1")
 	env = append(env, managedDoltTestParentEnv+"="+strconv.Itoa(os.Getpid()))
@@ -1323,7 +1323,7 @@ func integrationEnvFor(gcHome, runtimeDir string, useDolt bool) []string {
 	// stale between subtests. bd's auto-start logic ignores the
 	// dolt.auto-start:false config written into .beads/config.yaml
 	// (resolveAutoStart priority bug), so the env var is the only
-	// reliable kill-switch. Mirrors bdRuntimeEnv in cmd/gc/bd_env.go.
+	// reliable kill-switch. Mirrors bdRuntimeEnv in cmd/pc/bd_env.go.
 	env = append(env, "BEADS_DOLT_AUTO_START=0")
 	env = pinRealHomeEnv(env)
 	return env
@@ -1332,12 +1332,12 @@ func integrationEnvFor(gcHome, runtimeDir string, useDolt bool) []string {
 // pinRealHomeEnv pins HOME to the real passwd-db home for the current uid.
 // Test runners (sandboxes, CI containers) commonly run with HOME pointed at
 // something other than the invoking user's real home; left unchanged, that
-// ambient HOME propagates into the gc subprocess these tests exec and trips
-// platformSupervisorHomeOverrideError (cmd/gc/cmd_supervisor_lifecycle.go),
-// which blocks non-delegated `gc start`/`gc supervisor start` when HOME
-// differs from the real home. GC_HOME (set separately, above) remains the
+// ambient HOME propagates into the pc subprocess these tests exec and trips
+// platformSupervisorHomeOverrideError (cmd/pc/cmd_supervisor_lifecycle.go),
+// which blocks non-delegated `pc start`/`pc supervisor start` when HOME
+// differs from the real home. PC_HOME (set separately, above) remains the
 // isolated per-test root; only the OS-level HOME is pinned. Mirrors
-// cmd/gc/cmd_supervisor_test.go's pinRealHome, reimplemented here because
+// cmd/pc/cmd_supervisor_test.go's pinRealHome, reimplemented here because
 // that helper is test-only in a different package. Fails open (leaves env
 // untouched) if the lookup errors or returns an empty home dir, matching
 // platformSupervisorHomeOverrideError's own tolerance.
@@ -1393,7 +1393,7 @@ func newIsolatedCommandEnv(t *testing.T, useDolt bool) []string {
 func newIsolatedEnvRoot(t *testing.T, useDolt bool) (string, string, []string) {
 	t.Helper()
 
-	root, err := os.MkdirTemp("", "gc-int-env-")
+	root, err := os.MkdirTemp("", "pc-int-env-")
 	if err != nil {
 		t.Fatalf("creating isolated env root: %v", err)
 	}
@@ -1401,10 +1401,10 @@ func newIsolatedEnvRoot(t *testing.T, useDolt bool) (string, string, []string) {
 		_ = os.RemoveAll(root)
 	})
 	registerIntegrationDoltSQLServerCleanup(t, root)
-	gcHome := filepath.Join(root, "gc-home")
+	gcHome := filepath.Join(root, "pc-home")
 	runtimeDir := filepath.Join(root, "runtime")
 	if err := os.MkdirAll(gcHome, 0o755); err != nil {
-		t.Fatalf("creating isolated GC_HOME: %v", err)
+		t.Fatalf("creating isolated PC_HOME: %v", err)
 	}
 	if err := os.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatalf("creating isolated runtime dir: %v", err)
@@ -1462,7 +1462,7 @@ func ensureGlobalDoltIdentity() error {
 	if name == "" {
 		gitName, _ := trimmedCommandOutput("git", "config", "--global", "user.name")
 		if gitName == "" {
-			gitName = "gc-test"
+			gitName = "pc-test"
 		}
 		if out, err := exec.Command(doltBinary, "config", "--global", "--add", "user.name", gitName).CombinedOutput(); err != nil {
 			return fmt.Errorf("set dolt user.name: %w: %s", err, string(out))
@@ -1471,7 +1471,7 @@ func ensureGlobalDoltIdentity() error {
 	if email == "" {
 		gitEmail, _ := trimmedCommandOutput("git", "config", "--global", "user.email")
 		if gitEmail == "" {
-			gitEmail = "gc-test@test.local"
+			gitEmail = "pc-test@test.local"
 		}
 		if out, err := exec.Command(doltBinary, "config", "--global", "--add", "user.email", gitEmail).CombinedOutput(); err != nil {
 			return fmt.Errorf("set dolt user.email: %w: %s", err, string(out))
@@ -1493,7 +1493,7 @@ func seedIsolatedDoltConfig(gcHome string) error {
 	if err := os.MkdirAll(doltDir, 0o755); err != nil {
 		return err
 	}
-	doltCfg := `{"user.name":"gc-test","user.email":"gc-test@test.local"}`
+	doltCfg := `{"user.name":"pc-test","user.email":"pc-test@test.local"}`
 	return os.WriteFile(filepath.Join(doltDir, "config_global.json"), []byte(doltCfg), 0o644)
 }
 
@@ -1548,7 +1548,7 @@ func currentManagedDoltPortForTest(cityDir string) (string, bool) {
 			return port, true
 		}
 	}
-	data, err := os.ReadFile(filepath.Join(cityDir, ".gc", "runtime", "packs", "dolt", "dolt-state.json"))
+	data, err := os.ReadFile(filepath.Join(cityDir, ".pc", "runtime", "packs", "dolt", "dolt-state.json"))
 	if err != nil {
 		return "", false
 	}
@@ -1629,7 +1629,7 @@ func TestManagedDoltTransportRetryableIncludesCircuitBreaker(t *testing.T) {
 // doltDirtyTableMigrationRaceRetryable reports whether out is the known
 // transient beads#4566 signature: a bd Dolt schema-migration bootstrap
 // racing a still-settling prior schema state under concurrent test load
-// (ga-38xsx4). Narrowly scoped to that one signature only — any other gc
+// (ga-38xsx4). Narrowly scoped to that one signature only — any other pc
 // init / bd init failure, including the stdout-contract regression this
 // suite exists to catch (ga-rsktma), must never be retried away here.
 func doltDirtyTableMigrationRaceRetryable(out string) bool {
@@ -1756,10 +1756,10 @@ func requireDoltIntegration(t *testing.T) {
 	t.Helper()
 
 	if doltBinary == "" {
-		t.Skip("dolt not configured; set GC_INTEGRATION_DOLT_BINARY or add dolt to PATH")
+		t.Skip("dolt not configured; set PC_INTEGRATION_DOLT_BINARY or add dolt to PATH")
 	}
 	if realBDBinary == "" || bdBinary == "" {
-		t.Skip("bd not configured; set GC_INTEGRATION_REAL_BD or add bd to PATH")
+		t.Skip("bd not configured; set PC_INTEGRATION_REAL_BD or add bd to PATH")
 	}
 }
 
@@ -1839,9 +1839,9 @@ func restartIsolatedSupervisor(t *testing.T, env []string) {
 
 	_, _ = runCommand("", env, 15*time.Second, gcBinary, "supervisor", "stop", "--wait")
 
-	gcHome := parseEnvList(env)["GC_HOME"]
+	gcHome := parseEnvList(env)["PC_HOME"]
 	if gcHome == "" {
-		t.Fatal("isolated env missing GC_HOME")
+		t.Fatal("isolated env missing PC_HOME")
 	}
 	startIsolatedSupervisor(t, env, gcHome)
 }
@@ -1873,9 +1873,9 @@ func TestIntegrationEnvForPinsRealHome(t *testing.T) {
 		doltBinary = oldDoltBinary
 	})
 
-	testGCHome = filepath.Join(t.TempDir(), "gc-home")
+	testGCHome = filepath.Join(t.TempDir(), "pc-home")
 	testRuntimeDir = filepath.Join(t.TempDir(), "runtime")
-	gcBinary = filepath.Join(t.TempDir(), "gc")
+	gcBinary = filepath.Join(t.TempDir(), "pc")
 	bdBinary = filepath.Join(t.TempDir(), "bd")
 	realBDBinary = "/usr/bin/bd"
 	doltBinary = "/usr/bin/dolt"
@@ -1883,10 +1883,10 @@ func TestIntegrationEnvForPinsRealHome(t *testing.T) {
 
 	t.Setenv("HOME", "/host/home")
 	t.Setenv("BEADS_DIR", "/host/beads")
-	t.Setenv("GC_DOLT_HOST", "ambient-host")
-	t.Setenv("GC_DOLT_PORT", "0")
-	t.Setenv("GC_DOLT_USER", "ambient-user")
-	t.Setenv("GC_DOLT_PASSWORD", "ambient-password")
+	t.Setenv("PC_DOLT_HOST", "ambient-host")
+	t.Setenv("PC_DOLT_PORT", "0")
+	t.Setenv("PC_DOLT_USER", "ambient-user")
+	t.Setenv("PC_DOLT_PASSWORD", "ambient-password")
 	t.Setenv("BEADS_DIR", "/host/beads")
 	t.Setenv("BEADS_ACTOR", "ambient-actor")
 	t.Setenv("BEADS_DIR", "/host/repo/.beads")
@@ -1905,17 +1905,17 @@ func TestIntegrationEnvForPinsRealHome(t *testing.T) {
 	t.Setenv("DOLT_PASSWORD", "ambient-raw-password")
 	t.Setenv("BEADS_DIR", "/host/beads")
 	t.Setenv("BEADS_ACTOR", "host-agent")
-	t.Setenv("GC_BEADS_SCOPE_ROOT", "/host/scope")
-	t.Setenv("GC_DIR", "/host/gc-dir")
-	t.Setenv("GC_CITY", "/host/city")
-	t.Setenv("GC_CITY_PATH", "/host/city-path")
-	t.Setenv("GC_CITY_ROOT", "/host/city-root")
-	t.Setenv("GC_CITY_RUNTIME_DIR", "/host/runtime")
-	t.Setenv("GC_AGENT", "host-agent")
-	t.Setenv("GC_RIG", "host-rig")
-	t.Setenv("GC_RIG_ROOT", "/host/rig")
-	t.Setenv("GC_TEMPLATE", "host/template")
-	t.Setenv("GC_SESSION_NAME", "host-session")
+	t.Setenv("PC_BEADS_SCOPE_ROOT", "/host/scope")
+	t.Setenv("PC_DIR", "/host/pc-dir")
+	t.Setenv("PC_CITY", "/host/city")
+	t.Setenv("PC_CITY_PATH", "/host/city-path")
+	t.Setenv("PC_CITY_ROOT", "/host/city-root")
+	t.Setenv("PC_CITY_RUNTIME_DIR", "/host/runtime")
+	t.Setenv("PC_AGENT", "host-agent")
+	t.Setenv("PC_RIG", "host-rig")
+	t.Setenv("PC_RIG_ROOT", "/host/rig")
+	t.Setenv("PC_TEMPLATE", "host/template")
+	t.Setenv("PC_SESSION_NAME", "host-session")
 	env := integrationEnv()
 	got := parseEnvList(env)
 
@@ -1926,8 +1926,8 @@ func TestIntegrationEnvForPinsRealHome(t *testing.T) {
 	if got["HOME"] != lu.HomeDir {
 		t.Fatalf("HOME = %q, want real passwd-db home %q (ambient HOME=/host/home must not leak through)", got["HOME"], lu.HomeDir)
 	}
-	if got["GC_HOME"] != testGCHome {
-		t.Fatalf("GC_HOME = %q, want %q", got["GC_HOME"], testGCHome)
+	if got["PC_HOME"] != testGCHome {
+		t.Fatalf("PC_HOME = %q, want %q", got["PC_HOME"], testGCHome)
 	}
 	if got["XDG_RUNTIME_DIR"] != testRuntimeDir {
 		t.Fatalf("XDG_RUNTIME_DIR = %q, want %q", got["XDG_RUNTIME_DIR"], testRuntimeDir)
@@ -1943,11 +1943,11 @@ func TestIntegrationEnvForPinsRealHome(t *testing.T) {
 	}
 	for _, key := range []string{
 		"BEADS_DIR",
-		"GC_BEADS_SCOPE_ROOT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_PORT",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
+		"PC_BEADS_SCOPE_ROOT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_PORT",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
 		"BEADS_ACTOR",
 		"BEADS_DIR",
 		"BEADS_DOLT_SERVER_HOST",
@@ -1965,17 +1965,17 @@ func TestIntegrationEnvForPinsRealHome(t *testing.T) {
 		"DOLT_PASSWORD",
 		"BEADS_DIR",
 		"BEADS_ACTOR",
-		"GC_BEADS_SCOPE_ROOT",
-		"GC_DIR",
-		"GC_CITY",
-		"GC_CITY_PATH",
-		"GC_CITY_ROOT",
-		"GC_CITY_RUNTIME_DIR",
-		"GC_AGENT",
-		"GC_RIG",
-		"GC_RIG_ROOT",
-		"GC_TEMPLATE",
-		"GC_SESSION_NAME",
+		"PC_BEADS_SCOPE_ROOT",
+		"PC_DIR",
+		"PC_CITY",
+		"PC_CITY_PATH",
+		"PC_CITY_ROOT",
+		"PC_CITY_RUNTIME_DIR",
+		"PC_AGENT",
+		"PC_RIG",
+		"PC_RIG_ROOT",
+		"PC_TEMPLATE",
+		"PC_SESSION_NAME",
 	} {
 		if _, ok := got[key]; ok {
 			t.Fatalf("%s leaked into integration env: %v", key, got[key])
@@ -2008,25 +2008,25 @@ func TestStandaloneBDEnvAllowsBDAutoStart(t *testing.T) {
 		integrationToolBinDir = oldToolBinDir
 	})
 
-	testGCHome = filepath.Join(t.TempDir(), "gc-home")
+	testGCHome = filepath.Join(t.TempDir(), "pc-home")
 	testRuntimeDir = filepath.Join(t.TempDir(), "runtime")
 	realBDBinary = "/usr/bin/bd"
 	integrationToolBinDir = filepath.Join(t.TempDir(), "bin")
 
 	t.Setenv("BEADS_DOLT_AUTO_START", "0")
 	t.Setenv("BEADS_DIR", "/host/beads")
-	t.Setenv("GC_DOLT", "skip")
-	t.Setenv("GC_DOLT_HOST", "ambient-host")
-	t.Setenv("GC_DOLT_PORT", "1234")
-	t.Setenv("GC_DOLT_USER", "ambient-user")
-	t.Setenv("GC_DOLT_PASSWORD", "ambient-password")
-	t.Setenv("GC_DOLT_STATE_FILE", "/host/dolt-state.json")
-	t.Setenv("GC_DOLT_CONFIG_FILE", "/host/dolt-config.yaml")
-	t.Setenv("GC_DOLT_DATA_DIR", "/host/dolt-data")
-	t.Setenv("GC_DOLT_LOG_FILE", "/host/dolt.log")
-	t.Setenv("GC_DOLT_PID_FILE", "/host/dolt.pid")
-	t.Setenv("GC_DOLT_LOCK_FILE", "/host/dolt.lock")
-	t.Setenv("GC_DOLT_MANAGED_LOCAL", "1")
+	t.Setenv("PC_DOLT", "skip")
+	t.Setenv("PC_DOLT_HOST", "ambient-host")
+	t.Setenv("PC_DOLT_PORT", "1234")
+	t.Setenv("PC_DOLT_USER", "ambient-user")
+	t.Setenv("PC_DOLT_PASSWORD", "ambient-password")
+	t.Setenv("PC_DOLT_STATE_FILE", "/host/dolt-state.json")
+	t.Setenv("PC_DOLT_CONFIG_FILE", "/host/dolt-config.yaml")
+	t.Setenv("PC_DOLT_DATA_DIR", "/host/dolt-data")
+	t.Setenv("PC_DOLT_LOG_FILE", "/host/dolt.log")
+	t.Setenv("PC_DOLT_PID_FILE", "/host/dolt.pid")
+	t.Setenv("PC_DOLT_LOCK_FILE", "/host/dolt.lock")
+	t.Setenv("PC_DOLT_MANAGED_LOCAL", "1")
 	t.Setenv("BEADS_DOLT_SERVER_HOST", "ambient-beads-host")
 	t.Setenv("BEADS_DOLT_SERVER_PORT", "5678")
 	t.Setenv("BEADS_DOLT_SERVER_USER", "ambient-beads-user")
@@ -2036,9 +2036,9 @@ func TestStandaloneBDEnvAllowsBDAutoStart(t *testing.T) {
 	t.Setenv("BEADS_DOLT_USER", "ambient-legacy-user")
 	t.Setenv("BEADS_DOLT_DATABASE", "ambient-legacy-db")
 	t.Setenv("BEADS_DOLT_DATA_DIR", filepath.Join(t.TempDir(), "ambient-dolt-data"))
-	t.Setenv("GC_CITY", "/host/city")
-	t.Setenv("GC_CITY_PATH", "/host/city")
-	t.Setenv("GC_CITY_RUNTIME_DIR", "/host/runtime")
+	t.Setenv("PC_CITY", "/host/city")
+	t.Setenv("PC_CITY_PATH", "/host/city")
+	t.Setenv("PC_CITY_RUNTIME_DIR", "/host/runtime")
 
 	dir := t.TempDir()
 	env := standaloneBDEnvForDir(dir)
@@ -2057,18 +2057,18 @@ func TestStandaloneBDEnvAllowsBDAutoStart(t *testing.T) {
 		t.Fatalf("XDG_RUNTIME_DIR = %q, want %q", got["XDG_RUNTIME_DIR"], dir)
 	}
 	for _, key := range []string{
-		"GC_DOLT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_PORT",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
-		"GC_DOLT_STATE_FILE",
-		"GC_DOLT_CONFIG_FILE",
-		"GC_DOLT_DATA_DIR",
-		"GC_DOLT_LOG_FILE",
-		"GC_DOLT_PID_FILE",
-		"GC_DOLT_LOCK_FILE",
-		"GC_DOLT_MANAGED_LOCAL",
+		"PC_DOLT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_PORT",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
+		"PC_DOLT_STATE_FILE",
+		"PC_DOLT_CONFIG_FILE",
+		"PC_DOLT_DATA_DIR",
+		"PC_DOLT_LOG_FILE",
+		"PC_DOLT_PID_FILE",
+		"PC_DOLT_LOCK_FILE",
+		"PC_DOLT_MANAGED_LOCAL",
 		"BEADS_DOLT_SERVER_HOST",
 		"BEADS_DOLT_SERVER_PORT",
 		"BEADS_DOLT_SERVER_USER",
@@ -2078,9 +2078,9 @@ func TestStandaloneBDEnvAllowsBDAutoStart(t *testing.T) {
 		"BEADS_DOLT_USER",
 		"BEADS_DOLT_DATABASE",
 		"BEADS_DOLT_DATA_DIR",
-		"GC_CITY",
-		"GC_CITY_PATH",
-		"GC_CITY_RUNTIME_DIR",
+		"PC_CITY",
+		"PC_CITY_PATH",
+		"PC_CITY_RUNTIME_DIR",
 	} {
 		if _, ok := got[key]; ok {
 			t.Fatalf("%s leaked into standalone bd env: %v", key, got[key])
@@ -2100,7 +2100,7 @@ func TestStandaloneBDEnvForDirIsolatesHome(t *testing.T) {
 		integrationToolBinDir = oldToolBinDir
 	})
 
-	testGCHome = filepath.Join(t.TempDir(), "gc-home")
+	testGCHome = filepath.Join(t.TempDir(), "pc-home")
 	testRuntimeDir = filepath.Join(t.TempDir(), "runtime")
 	realBDBinary = "/usr/bin/bd"
 	integrationToolBinDir = filepath.Join(t.TempDir(), "bin")
@@ -2116,7 +2116,7 @@ func TestStandaloneBDEnvForDirIsolatesHome(t *testing.T) {
 	// dir-scoped assertion below holds either way.
 	if lu, err := user.LookupId(strconv.Itoa(os.Getuid())); err == nil && strings.TrimSpace(lu.HomeDir) != "" {
 		if got["HOME"] == lu.HomeDir {
-			t.Fatalf("HOME = %q, leaked the real passwd-db home; standalone bd only execs the bd binary (never gc start/supervisor start), so it must not inherit the real-HOME pin meant for gc-start consumers", got["HOME"])
+			t.Fatalf("HOME = %q, leaked the real passwd-db home; standalone bd only execs the bd binary (never pc start/supervisor start), so it must not inherit the real-HOME pin meant for pc-start consumers", got["HOME"])
 		}
 	}
 	if got["HOME"] != dir {
@@ -2130,26 +2130,26 @@ func TestUsesStandaloneBDWorkspaceKeepsFileProviderOnShim(t *testing.T) {
 		t.Fatalf("mkdir .beads: %v", err)
 	}
 
-	if usesStandaloneBDWorkspace(dir, []string{"GC_BEADS=file"}) {
+	if usesStandaloneBDWorkspace(dir, []string{"PC_BEADS=file"}) {
 		t.Fatal("file provider city should keep using the file-store bd shim")
 	}
-	if usesStandaloneBDWorkspace(dir, []string{"GC_BEADS=dolt"}) {
+	if usesStandaloneBDWorkspace(dir, []string{"PC_BEADS=dolt"}) {
 		t.Fatal("bare .beads directory should not select the standalone bd env")
 	}
 	if err := os.WriteFile(filepath.Join(dir, ".beads", "config.yaml"), []byte("issue_prefix: test\n"), 0o644); err != nil {
 		t.Fatalf("write config.yaml: %v", err)
 	}
-	if usesStandaloneBDWorkspace(dir, []string{"GC_BEADS=file"}) {
+	if usesStandaloneBDWorkspace(dir, []string{"PC_BEADS=file"}) {
 		t.Fatal("file provider city with config.yaml should keep using the file-store bd shim")
 	}
-	if !usesStandaloneBDWorkspace(dir, []string{"GC_BEADS=dolt"}) {
+	if !usesStandaloneBDWorkspace(dir, []string{"PC_BEADS=dolt"}) {
 		t.Fatal("standalone .beads workspace with config.yaml should use the standalone bd env")
 	}
 }
 
 func TestCommandEnvForDirPrefersRegisteredCityEnv(t *testing.T) {
 	cityDir := filepath.Join(t.TempDir(), "city")
-	want := []string{"HOME=/tmp/isolated", "GC_HOME=/tmp/isolated", "PATH=/tmp/bin"}
+	want := []string{"HOME=/tmp/isolated", "PC_HOME=/tmp/isolated", "PATH=/tmp/bin"}
 	registerCityCommandEnv(cityDir, want)
 	t.Cleanup(func() { unregisterCityCommandEnv(cityDir) })
 
@@ -2161,7 +2161,7 @@ func TestCommandEnvForDirPrefersRegisteredCityEnv(t *testing.T) {
 
 func TestCommandEnvLookupDirUsesRegisteredPathArg(t *testing.T) {
 	cityDir := filepath.Join(t.TempDir(), "city")
-	registerCityCommandEnv(cityDir, []string{"GC_HOME=/tmp/isolated"})
+	registerCityCommandEnv(cityDir, []string{"PC_HOME=/tmp/isolated"})
 	t.Cleanup(func() { unregisterCityCommandEnv(cityDir) })
 
 	if got := commandEnvLookupDir("", []string{"start", cityDir}); got != cityDir {
@@ -2174,16 +2174,16 @@ func TestCommandEnvLookupDirUsesRegisteredPathArg(t *testing.T) {
 
 func TestStandaloneBdEnvIsolatesAmbientDoltConfig(t *testing.T) {
 	t.Setenv("HOME", "/host/home")
-	t.Setenv("GC_CITY", "/host/city")
-	t.Setenv("GC_CITY_PATH", "/host/city")
-	t.Setenv("GC_RIG", "host-rig")
-	t.Setenv("GC_BEADS", "bd")
-	t.Setenv("GC_BEADS_SCOPE_ROOT", "/host/repo")
-	t.Setenv("GC_DOLT", "server")
-	t.Setenv("GC_DOLT_HOST", "127.0.0.1")
-	t.Setenv("GC_DOLT_PORT", "0")
-	t.Setenv("GC_DOLT_USER", "ambient-user")
-	t.Setenv("GC_DOLT_PASSWORD", "ambient-password")
+	t.Setenv("PC_CITY", "/host/city")
+	t.Setenv("PC_CITY_PATH", "/host/city")
+	t.Setenv("PC_RIG", "host-rig")
+	t.Setenv("PC_BEADS", "bd")
+	t.Setenv("PC_BEADS_SCOPE_ROOT", "/host/repo")
+	t.Setenv("PC_DOLT", "server")
+	t.Setenv("PC_DOLT_HOST", "127.0.0.1")
+	t.Setenv("PC_DOLT_PORT", "0")
+	t.Setenv("PC_DOLT_USER", "ambient-user")
+	t.Setenv("PC_DOLT_PASSWORD", "ambient-password")
 	t.Setenv("BEADS_DIR", "/host/beads")
 	t.Setenv("BEADS_DOLT_AUTO_START", "0")
 	t.Setenv("BEADS_DOLT_SERVER_HOST", "127.0.0.1")
@@ -2197,8 +2197,8 @@ func TestStandaloneBdEnvIsolatesAmbientDoltConfig(t *testing.T) {
 	if got["HOME"] == "/host/home" || got["HOME"] == "" {
 		t.Fatalf("HOME = %q, want isolated non-empty home", got["HOME"])
 	}
-	if got["HOME"] != got["GC_HOME"] {
-		t.Fatalf("HOME = %q, want GC_HOME %q", got["HOME"], got["GC_HOME"])
+	if got["HOME"] != got["PC_HOME"] {
+		t.Fatalf("HOME = %q, want PC_HOME %q", got["HOME"], got["PC_HOME"])
 	}
 	if got["BEADS_DIR"] != filepath.Join(dir, ".beads") {
 		t.Fatalf("BEADS_DIR = %q, want standalone beads dir", got["BEADS_DIR"])
@@ -2207,16 +2207,16 @@ func TestStandaloneBdEnvIsolatesAmbientDoltConfig(t *testing.T) {
 		t.Fatalf("BD_NON_INTERACTIVE = %q, want 1", got["BD_NON_INTERACTIVE"])
 	}
 	for _, key := range []string{
-		"GC_CITY",
-		"GC_CITY_PATH",
-		"GC_RIG",
-		"GC_BEADS",
-		"GC_BEADS_SCOPE_ROOT",
-		"GC_DOLT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_PORT",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
+		"PC_CITY",
+		"PC_CITY_PATH",
+		"PC_RIG",
+		"PC_BEADS",
+		"PC_BEADS_SCOPE_ROOT",
+		"PC_DOLT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_PORT",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
 		"BEADS_DOLT_AUTO_START",
 		"BEADS_DOLT_SERVER_HOST",
 		"BEADS_DOLT_SERVER_PORT",
@@ -2338,10 +2338,10 @@ func TestNewIsolatedToolEnvSeedsLocalDoltIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read isolated dolt config: %v", err)
 	}
-	if !strings.Contains(string(data), `"user.name":"gc-test"`) {
+	if !strings.Contains(string(data), `"user.name":"pc-test"`) {
 		t.Fatalf("isolated dolt config missing user.name: %s", string(data))
 	}
-	if !strings.Contains(string(data), `"user.email":"gc-test@test.local"`) {
+	if !strings.Contains(string(data), `"user.email":"pc-test@test.local"`) {
 		t.Fatalf("isolated dolt config missing user.email: %s", string(data))
 	}
 }
@@ -2362,7 +2362,7 @@ func TestNewIsolatedToolEnvSkipIdentityModeSkipsConfigWrite(t *testing.T) {
 func TestSubprocessTestKillSetIncludesRootsDescendantsAndLeaves(t *testing.T) {
 	agentScript := "/tmp/test/agents/graph-dispatch.sh"
 	procs := map[int]procSnapshot{
-		10: {pid: 10, ppid: 1, cmd: "/tmp/gc-integration-123/gc supervisor run"},
+		10: {pid: 10, ppid: 1, cmd: "/tmp/pc-integration-123/pc supervisor run"},
 		11: {pid: 11, ppid: 10, cmd: "child of supervisor"},
 		12: {pid: 12, ppid: 11, cmd: "grandchild of supervisor"},
 		20: {pid: 20, ppid: 1, cmd: "sh " + agentScript},
@@ -2395,10 +2395,10 @@ func TestSubprocessTestKillSetSparesLiveForeignIntegrationRun(t *testing.T) {
 	agentScript := "/tmp/test/agents/graph-dispatch.sh"
 	self := os.Getpid()
 	procs := map[int]procSnapshot{
-		10: {pid: 10, ppid: 1, cmd: "/tmp/gc-integration-123-abc/bin/gc supervisor run"},
+		10: {pid: 10, ppid: 1, cmd: "/tmp/pc-integration-123-abc/bin/pc supervisor run"},
 		11: {pid: 11, ppid: 10, cmd: "child of stale supervisor"},
-		20: {pid: 20, ppid: 1, cmd: fmt.Sprintf("/tmp/gc-integration-%d-xyz/bin/gc supervisor run", self)},
-		30: {pid: 30, ppid: 1, cmd: "/tmp/gc-integration-999-def/bin/gc supervisor run"},
+		20: {pid: 20, ppid: 1, cmd: fmt.Sprintf("/tmp/pc-integration-%d-xyz/bin/pc supervisor run", self)},
+		30: {pid: 30, ppid: 1, cmd: "/tmp/pc-integration-999-def/bin/pc supervisor run"},
 		31: {pid: 31, ppid: 30, cmd: "child of live foreign supervisor"},
 	}
 	alive := func(pid int) bool { return pid == 999 || pid == self }
@@ -2435,11 +2435,11 @@ func TestParsePSLineSurvivesInternalWhitespaceAndRejectsMalformedInput(t *testin
 	}{
 		{
 			name:     "orphaned supervisor with args and spaces",
-			line:     "62765     1 /var/folders/2t/xxx/T/gc-integration-49858-3331992158/bin/gc supervisor run",
+			line:     "62765     1 /var/folders/2t/xxx/T/pc-integration-49858-3331992158/bin/pc supervisor run",
 			wantOK:   true,
 			wantPID:  62765,
 			wantPPID: 1,
-			wantCmd:  "/var/folders/2t/xxx/T/gc-integration-49858-3331992158/bin/gc supervisor run",
+			wantCmd:  "/var/folders/2t/xxx/T/pc-integration-49858-3331992158/bin/pc supervisor run",
 		},
 		{
 			name:     "leading whitespace from column padding",
@@ -2510,7 +2510,7 @@ func TestReadProcessSnapshotFallsBackToPSAndFindsRealProcesses(t *testing.T) {
 }
 
 func TestConfigureIntegrationSupervisorCommandUsesGracefulCancel(t *testing.T) {
-	cmd := exec.CommandContext(context.Background(), "gc", "supervisor", "run")
+	cmd := exec.CommandContext(context.Background(), "pc", "supervisor", "run")
 	configureIntegrationSupervisorCommand(cmd)
 
 	if cmd.Cancel == nil {
@@ -2524,11 +2524,11 @@ func TestConfigureIntegrationSupervisorCommandUsesGracefulCancel(t *testing.T) {
 func TestIntegrationDoltSQLServerKillSetMatchesOnlyRootedConfigs(t *testing.T) {
 	root := "/tmp/gcit-123"
 	procs := map[int]procSnapshot{
-		10: {pid: 10, ppid: 1, cmd: "dolt sql-server --config /tmp/gcit-123/cities/x/.gc/runtime/packs/dolt/dolt-config.yaml"},
-		11: {pid: 11, ppid: 1, cmd: "dolt sql-server --config=/tmp/gcit-123/cities/y/.gc/runtime/packs/dolt/dolt-config.yaml"},
-		12: {pid: 12, ppid: 1, cmd: "dolt sql-server --config /tmp/gcit-1234/cities/z/.gc/runtime/packs/dolt/dolt-config.yaml"},
-		13: {pid: 13, ppid: 1, cmd: "dolt sql-server --config /home/u/projects/foo/.gc/runtime/packs/dolt/dolt-config.yaml"},
-		14: {pid: 14, ppid: 1, cmd: "dolt sql --config /tmp/gcit-123/cities/x/.gc/runtime/packs/dolt/dolt-config.yaml"},
+		10: {pid: 10, ppid: 1, cmd: "dolt sql-server --config /tmp/gcit-123/cities/x/.pc/runtime/packs/dolt/dolt-config.yaml"},
+		11: {pid: 11, ppid: 1, cmd: "dolt sql-server --config=/tmp/gcit-123/cities/y/.pc/runtime/packs/dolt/dolt-config.yaml"},
+		12: {pid: 12, ppid: 1, cmd: "dolt sql-server --config /tmp/gcit-1234/cities/z/.pc/runtime/packs/dolt/dolt-config.yaml"},
+		13: {pid: 13, ppid: 1, cmd: "dolt sql-server --config /home/u/projects/foo/.pc/runtime/packs/dolt/dolt-config.yaml"},
+		14: {pid: 14, ppid: 1, cmd: "dolt sql --config /tmp/gcit-123/cities/x/.pc/runtime/packs/dolt/dolt-config.yaml"},
 	}
 
 	got := integrationDoltSQLServerKillSet(procs, root)

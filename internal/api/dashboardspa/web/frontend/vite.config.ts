@@ -1,16 +1,16 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Single-port deploy: the gc supervisor serves the SPA, the typed `/v0/*`
+// Single-port deploy: the pc supervisor serves the SPA, the typed `/v0/*`
 // API, `/health`, and the host-side `/api/*` plane on one loopback listener
-// (default 127.0.0.1:8372). In dev, Vite proxies those prefixes to that
+// (default 127.0.0.1:8373). In dev, Vite proxies those prefixes to that
 // listener so the browser stays same-origin both in dev and prod — no
-// `/gc-supervisor` transport proxy, which keeps the Host-allowlist + Origin
+// `/pc-supervisor` transport proxy, which keeps the Host-allowlist + Origin
 // check + CSP simple.
 // DEV_BACKEND_TARGET lets an isolated worktree stack proxy to its own
 // supervisor port (pair with `vite --port <n>`), so the snap harness can
-// drive it via SNAP_BASE without touching the primary :5174/:8372 pair.
-const DEFAULT_BACKEND_TARGET = 'http://127.0.0.1:8372';
+// drive it via SNAP_BASE without touching the primary :5174/:8373 pair.
+const DEFAULT_BACKEND_TARGET = 'http://127.0.0.1:8373';
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
 // The supervisor binds 127.0.0.1 only and must never be exposed, so a custom
@@ -70,11 +70,11 @@ export default defineConfig({
         // changeOrigin does NOT rewrite the *Origin* request header — that
         // still arrives as http://127.0.0.1:5174 (Vite's own origin) and
         // would 403 against the supervisor's originCheck allow-list of
-        // {http://127.0.0.1:8372, http://localhost:8372}. Rewrite it
+        // {http://127.0.0.1:8373, http://localhost:8373}. Rewrite it
         // explicitly so dev write requests (POST/PATCH/DELETE) clear the
         // allow-list. In prod the supervisor serves the SPA, so the browser
-        // sends Origin: http://127.0.0.1:8372 natively and this code path
-        // doesn't apply (gascity-dashboard-oi7).
+        // sends Origin: http://127.0.0.1:8373 natively and this code path
+        // doesn't apply (plasmacity-dashboard-oi7).
         configure: configureBackendDevProxy,
       },
       // Typed supervisor API. Served same-origin by the supervisor in prod;

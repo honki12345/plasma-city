@@ -11,12 +11,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // ControlResult reports whether a control bead was processed and what it did.
@@ -47,11 +47,11 @@ type ProcessOptions struct {
 	// RequiredArtifactStat checks required-artifact files. When nil, the
 	// dispatcher uses os.Stat.
 	RequiredArtifactStat func(path string) (os.FileInfo, error)
-	// ResolveStoreRef opens the bead store identified by a gc.source_store_ref
+	// ResolveStoreRef opens the bead store identified by a pc.source_store_ref
 	// value (e.g. "city:foo", "rig:alpha"). Used by processWorkflowFinalize to
 	// propagate successful workflow completion across store boundaries: when
 	// a graph workflow finalizes with outcome=pass, every parent source bead
-	// linked via gc.source_bead_id+gc.source_store_ref is also closed in its
+	// linked via pc.source_bead_id+pc.source_store_ref is also closed in its
 	// native store. May be nil - in which case cross-store propagation is
 	// silently skipped (single-store callers, tests without resolvers, etc.).
 	ResolveStoreRef func(ref string) (beads.Store, error)
@@ -127,7 +127,7 @@ const (
 
 const workflowFinalizeErrorMetadataKey = beadmeta.LastFinalizeErrorMetadataKey
 
-// workflowFailedReason is the gc.failure_reason stamped on a domain parent
+// workflowFailedReason is the pc.failure_reason stamped on a domain parent
 // when a DAG failed but no single bead can be named as the culprit.
 const workflowFailedReason = "workflow_failed"
 
@@ -142,7 +142,7 @@ var ErrControlGraphMalformed = errors.New("workflow control graph malformed")
 // ProcessControl executes a graph.v2 control bead.
 //
 // The current graph.v2 runtime assumes a single controller processes a given
-// workflow root at a time. The gc.* spawning/spawned state machines provide
+// workflow root at a time. The pc.* spawning/spawned state machines provide
 // crash-recovery and idempotent resume, but they are not a compare-and-swap
 // guard for concurrent controllers executing the same control bead.
 func ProcessControl(store beads.Store, bead beads.Bead, opts ProcessOptions) (ControlResult, error) {
@@ -235,7 +235,7 @@ func closeOrphanedControl(store beads.Store, bead beads.Bead, opts ProcessOption
 		// (fanout child beads, retry attempts, drain expansion) under a run the
 		// operator canceled. This is the authoritative gate that makes
 		// POST /runs/{id}/cancel converge to stopped rather than merely racing
-		// the dispatcher, and is the consumer that gives gc.cancel_requested
+		// the dispatcher, and is the consumer that gives pc.cancel_requested
 		// teeth.
 		if rootCanceled(root) {
 			teardown, err := isTeardownTailControl(store, bead, rootID)
@@ -253,9 +253,9 @@ func closeOrphanedControl(store beads.Store, bead beads.Bead, opts ProcessOption
 		// open to retry, but that sweep is all-or-nothing: when it fails —
 		// store contention is the reported trigger — the finalizer returns
 		// early and every control under the now-terminal root stays open and
-		// keeps minting attempts. gastownhall/gascity#5389 measured a
+		// keeps minting attempts. honki12345/plasma-city#5389 measured a
 		// downstream step still retrying almost 5 hours after its root
-		// recorded gc.outcome=fail and closed_at, which understates the run's
+		// recorded pc.outcome=fail and closed_at, which understates the run's
 		// true wall-clock and cost for anything reading the root alone.
 		// Gating per control makes settlement converge incrementally instead
 		// of depending on one bulk write succeeding.
@@ -290,8 +290,8 @@ func closeOrphanedControl(store beads.Store, bead beads.Bead, opts ProcessOption
 }
 
 // rootCanceled reports whether a workflow root is a durable cancellation stop
-// signal: either closed with gc.outcome=canceled, or carrying the
-// gc.cancel_requested intent marker (which run cancel stamps atomically with the
+// signal: either closed with pc.outcome=canceled, or carrying the
+// pc.cancel_requested intent marker (which run cancel stamps atomically with the
 // root's own close). Control beads under such a root must not spawn or continue
 // work.
 func rootCanceled(root beads.Bead) bool {
@@ -302,7 +302,7 @@ func rootCanceled(root beads.Bead) bool {
 }
 
 // rootSettled reports whether a workflow root has reached a terminal state.
-// Closure is the signal, not any particular gc.outcome: the finalizer closes a
+// Closure is the signal, not any particular pc.outcome: the finalizer closes a
 // root with pass/fail/skipped, and an operator hand-close is just as terminal.
 // rootCanceled is checked first by the caller, so cancellation keeps its own
 // distinct close path.
@@ -320,8 +320,8 @@ func rootSettled(root beads.Bead) bool {
 //
 // The cheap arm answers for retry and ralph controls, which expandRetry /
 // expandRalph mint with cloneStep and so inherit the host step's
-// gc.scope_role; only the first attempt strips it. Fanout and scope-check
-// controls are stamped gc.scope_role=control instead and keep only gc.step_id
+// pc.scope_role; only the first attempt strips it. Fanout and scope-check
+// controls are stamped pc.scope_role=control instead and keep only pc.step_id
 // as their link back to a teardown step, so they need the subtree read. That
 // read happens only under an already-terminal root, at most once per control
 // before the gate closes it, never on the live dispatch path.
@@ -340,7 +340,7 @@ func isTeardownTailControl(store beads.Store, bead beads.Bead, rootID string) (b
 }
 
 // closeSettledControl closes a control bead whose workflow root has already
-// settled, stamping gc.outcome=skipped so the residue is indistinguishable from
+// settled, stamping pc.outcome=skipped so the residue is indistinguishable from
 // the residue the finalizer's own sweep closes. It is deliberately not a
 // failure: the control never ran to a verdict, and stamping fail would pollute
 // outcome aggregation with beads that never executed.
@@ -359,7 +359,7 @@ func closeSettledControl(store beads.Store, bead beads.Bead, opts ProcessOptions
 }
 
 // closeCanceledControl closes a control bead whose workflow root was canceled,
-// stamping gc.outcome=canceled so scope/outcome aggregation treats it as a
+// stamping pc.outcome=canceled so scope/outcome aggregation treats it as a
 // cancellation rather than a failure.
 func closeCanceledControl(store beads.Store, bead beads.Bead, opts ProcessOptions, rootID, rootStoreRef string) (ControlResult, bool, error) {
 	opts.tracef("process-control bead=%s kind=%s close reason=root_canceled root=%s store_ref=%s",
@@ -420,10 +420,10 @@ func processScopeCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 		return ControlResult{}, fmt.Errorf("%s: loading subject %s: %w", bead.ID, subjectID, err)
 	}
 	if rootID == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.root_bead_id", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.root_bead_id", bead.ID)
 	}
 	if scopeRef == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.scope_ref", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.scope_ref", bead.ID)
 	}
 	body, err := tracePhase(opts, bead.ID, "resolve-body", func() (beads.Bead, error) {
 		return resolveScopeBody(store, rootID, scopeRef, bead.ID, opts)
@@ -549,7 +549,7 @@ func loadScopeSnapshotForControl(store beads.Store, rootID, scopeRef string, bod
 // so every convergence observer closes a scope identically.
 func closeScopeAsPassed(store beads.Store, snapshot scopeSnapshot, subject beads.Bead, opts ProcessOptions, traceID string) error {
 	bodyID := snapshot.body.ID
-	// Propagate non-gc metadata from scope members to the scope body. This
+	// Propagate non-pc metadata from scope members to the scope body. This
 	// enables compositional metadata bubbling: attempt → retry → scope →
 	// ralph → parent scope, etc.
 	if err := tracePhaseErr(opts, traceID, "propagate-metadata", func() error {
@@ -640,7 +640,7 @@ func loadScopeSnapshotWithBody(store beads.Store, rootID, scopeRef string, body 
 }
 
 // listByWorkflowRootAndScope narrows beads.MembershipDirectRootID to one scope:
-// every bead carrying both gc.root_bead_id == rootID and gc.scope_ref ==
+// every bead carrying both pc.root_bead_id == rootID and pc.scope_ref ==
 // scopeRef, closed included. The root itself carries neither key, so unlike
 // beads.DirectMembers this returns members only.
 func listByWorkflowRootAndScope(store beads.Store, rootID, scopeRef string) ([]beads.Bead, error) {
@@ -917,17 +917,17 @@ func preserveScopeCheckForSubject(candidate beads.Bead, deps []beads.Dep, subjec
 
 // beadOutcomeFailed reports whether a closed bead counts as failed for
 // scope-abort and outcome-aggregation purposes. For beads that opted into
-// gc.on_fail=abort_scope, a retry-managed attempt subject is exempt no
-// matter what gc.outcome it closed with — including gc.outcome=fail — because
+// pc.on_fail=abort_scope, a retry-managed attempt subject is exempt no
+// matter what pc.outcome it closed with — including pc.outcome=fail — because
 // its contract violations are classified by retry-eval as transient retries,
-// not scope aborts; the retry controller itself carries gc.on_fail=abort_scope
+// not scope aborts; the retry controller itself carries pc.on_fail=abort_scope
 // and aborts the scope at the level that owns the retry budget if the retry
-// is ultimately exhausted. Outside that exemption, gc.outcome=fail is always
-// a failure. For beads that opted into gc.on_fail=abort_scope, the
+// is ultimately exhausted. Outside that exemption, pc.outcome=fail is always
+// a failure. For beads that opted into pc.on_fail=abort_scope, the
 // worker-result contract is fail-closed (mirroring the retry metadata
-// firewall in classifyRetryAttempt): a bare close with no gc.outcome, or an
-// unknown gc.outcome value, is treated as a failure rather than as success.
-// gc.outcome=canceled (a run canceled via POST /runs/{id}/cancel) is an
+// firewall in classifyRetryAttempt): a bare close with no pc.outcome, or an
+// unknown pc.outcome value, is treated as a failure rather than as success.
+// pc.outcome=canceled (a run canceled via POST /runs/{id}/cancel) is an
 // explicit terminal non-failure, so a canceled scope member does not drive the
 // abort-scope failure path.
 func beadOutcomeFailed(subject beads.Bead) bool {
@@ -954,13 +954,13 @@ func isRetryAttemptSubject(subject beads.Bead) bool {
 	if subject.Metadata[beadmeta.LogicalBeadIDMetadataKey] == "" {
 		return false
 	}
-	// v1 pattern: attempt beads have gc.kind "retry-run" or "retry-eval".
+	// v1 pattern: attempt beads have pc.kind "retry-run" or "retry-eval".
 	switch subject.Metadata[beadmeta.KindMetadataKey] {
 	case "retry-run", "retry-eval":
 		return true
 	}
-	// v2 pattern: attempt beads keep their original kind but carry gc.attempt
-	// (and, since the counter split, gc.retry_attempt).
+	// v2 pattern: attempt beads keep their original kind but carry pc.attempt
+	// (and, since the counter split, pc.retry_attempt).
 	if subject.Metadata[beadmeta.AttemptMetadataKey] != "" || subject.Metadata[beadmeta.RetryAttemptMetadataKey] != "" {
 		return true
 	}
@@ -970,7 +970,7 @@ func isRetryAttemptSubject(subject beads.Bead) bool {
 func processWorkflowFinalize(store beads.Store, bead beads.Bead, opts ProcessOptions) (ControlResult, error) {
 	rootID := bead.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.root_bead_id", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.root_bead_id", bead.ID)
 	}
 
 	outcome, err := resolveFinalizeOutcome(store, bead)
@@ -981,7 +981,7 @@ func processWorkflowFinalize(store beads.Store, bead beads.Bead, opts ProcessOpt
 		return ControlResult{}, fmt.Errorf("%s: resolving workflow outcome: %w", bead.ID, err)
 	}
 
-	// On success, propagate the closure across the gc.source_bead_id chain so
+	// On success, propagate the closure across the pc.source_bead_id chain so
 	// parent source beads in other stores (e.g. the city-scope "Adopt PR"
 	// request that spawned a rig-scope mol-adopt-pr-v2 workflow) don't accumulate
 	// as orphans. Failures intentionally leave parent sources open so a human
@@ -1005,7 +1005,7 @@ func processWorkflowFinalize(store beads.Store, bead beads.Bead, opts ProcessOpt
 		//
 		// The parent outlives every DAG launched from it, so the stamp is a
 		// whole-value contract rather than a set of independent keys: each
-		// stamp writes ALL of gc.failure_reason/class/subject (empty for what
+		// stamp writes ALL of pc.failure_reason/class/subject (empty for what
 		// the culprit did not supply) so a later, sparser failure cannot leave
 		// the previous DAG's class or subject standing beside it, and the
 		// PASS arm clears all three as it closes the parent
@@ -1079,7 +1079,7 @@ func preflightSourceBeadChain(rootStore beads.Store, rootID string, opts Process
 	return walkSourceBeadChain(rootStore, rootID, opts, false)
 }
 
-// closeSourceBeadChain walks gc.source_bead_id / gc.source_store_ref upward
+// closeSourceBeadChain walks pc.source_bead_id / pc.source_store_ref upward
 // from the just-finalized workflow root and closes every parent source bead
 // in its native store. A missing resolver for a cross-store ref, a deleted
 // parent, or a cycle stops the walk as a traced no-op.
@@ -1091,9 +1091,9 @@ func closeSourceBeadChain(rootStore beads.Store, rootID string, opts ProcessOpti
 }
 
 // annotateSourceBeadFailure stamps failure diagnostics onto the domain parent
-// of a failed workflow (the first gc.source_bead_id hop from the root),
-// resolving a cross-store gc.source_store_ref via opts.ResolveStoreRef. It
-// leaves the parent OPEN and redispatchable — no close, no gc.outcome. A
+// of a failed workflow (the first pc.source_bead_id hop from the root),
+// resolving a cross-store pc.source_store_ref via opts.ResolveStoreRef. It
+// leaves the parent OPEN and redispatchable — no close, no pc.outcome. A
 // cross-store ref with no resolver fails LOUD rather than silently narrowing:
 // the parent would otherwise never learn its DAG failed. An empty ref
 // (same-store parent), a missing root, or a deleted parent is a traced no-op.
@@ -1385,7 +1385,7 @@ func withoutSourceWorkflowRoot(roots []beads.Bead, rootID, rootSourceStoreRef st
 			out = append(out, root)
 			continue
 		}
-		// Legacy roots may not have gc.source_store_ref. In that case the
+		// Legacy roots may not have pc.source_store_ref. In that case the
 		// exclusion is ID-only and relies on bead IDs being unique across scanned
 		// stores; modern roots use the source-store ref check below.
 		if rootSourceStoreRef != "" && strings.TrimSpace(root.Metadata[sourceworkflow.SourceStoreRefMetadataKey]) != rootSourceStoreRef {
@@ -1431,10 +1431,10 @@ func closeSourceBeadPreservingOutcome(store beads.Store, bead beads.Bead) error 
 }
 
 // propagateSourceBeadTerminalMetadata carries the finished workflow's domain
-// (non-gc) metadata down to a source bead on the PASS path, and clears any
+// (non-pc) metadata down to a source bead on the PASS path, and clears any
 // failure stamp an earlier failed DAG left on that same parent. Source beads
 // outlive the DAGs launched from them, so a parent about to close
-// gc.outcome=pass must not still advertise the failure it just superseded —
+// pc.outcome=pass must not still advertise the failure it just superseded —
 // that reads as "passed, because postcondition_failed". A parent with nothing
 // to clear and no domain metadata to carry stays a pure no-op.
 func propagateSourceBeadTerminalMetadata(store beads.Store, target beads.Bead, metadata map[string]string) error {
@@ -1487,7 +1487,7 @@ func reconcileTerminalScopedMemberWithOptions(store beads.Store, bead beads.Bead
 	}
 	rootID := bead.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
-		return ControlResult{}, fmt.Errorf("%s: missing gc.root_bead_id", bead.ID)
+		return ControlResult{}, fmt.Errorf("%s: missing pc.root_bead_id", bead.ID)
 	}
 	body, err := resolveScopeBody(store, rootID, scopeRef, bead.ID, opts)
 	if err != nil {
@@ -1686,7 +1686,7 @@ func loadDownDepsForScopeSkip(store beads.Store, ids []string) (map[string][]bea
 // escape hatch for closes that do not assert completion — and a skip is exactly
 // that: this work will never run, as opposed to this work finished. CloseAll
 // also writes the metadata before closing (setMetadataBatchAll), so
-// gc.outcome=skipped survives, and it is on the Store interface, so every store
+// pc.outcome=skipped survives, and it is on the Store interface, so every store
 // takes the same path with no capability probing.
 func skipScopeMembers(store beads.Store, ids []string) (int, error) {
 	closed, err := store.CloseAll(ids, map[string]string{
@@ -1821,7 +1821,7 @@ func resolveFinalizeOutcome(store beads.Store, finalizer beads.Bead) (string, er
 // failed finalize and each names its own culprit:
 //
 //   - a failed direct blocker (resolveBlockedOutcome) — the root itself only
-//     carries gc.outcome=fail, the reason lives on the blocker;
+//     carries pc.outcome=fail, the reason lives on the blocker;
 //   - a terminal abort-scope member (terminalAbortScopeFailureMember) — every
 //     blocker passed, and the failing member is elsewhere in the DAG.
 //
@@ -1928,7 +1928,7 @@ func resolveBlockedOutcome(store beads.Store, beadID string) (string, error) {
 }
 
 // terminalAbortScopeFailureMember returns the direct member whose terminal
-// gc.on_fail=abort_scope failure fails the whole workflow, so callers can both
+// pc.on_fail=abort_scope failure fails the whole workflow, so callers can both
 // decide the outcome and name the culprit in the domain parent's failure stamp.
 func terminalAbortScopeFailureMember(store beads.Store, rootID, finalizerID string) (beads.Bead, bool, error) {
 	all, err := beads.DirectMembers(store, rootID)
@@ -1960,8 +1960,8 @@ func terminalAbortScopeFailure(bead beads.Bead) bool {
 		return false
 	}
 	// The hard and absent/unknown classes are terminal only when the bead is
-	// NOT a superseded attempt. A superseded attempt carries gc.attempt +
-	// gc.logical_bead_id, meaning a later attempt/iteration of the same logical
+	// NOT a superseded attempt. A superseded attempt carries pc.attempt +
+	// pc.logical_bead_id, meaning a later attempt/iteration of the same logical
 	// bead ran; its own failure must not outvote a passing later iteration at
 	// finalize (#4008). The logical bead's own final disposition is the
 	// authoritative signal. A genuinely terminal, non-superseded hard failure

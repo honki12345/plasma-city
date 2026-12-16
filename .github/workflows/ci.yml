@@ -83,12 +83,12 @@ jobs:
               - 'contrib/mail-scripts/**'
             docker:
               - 'internal/session/**'
-              - 'scripts/gc-session-docker'
+              - 'scripts/pc-session-docker'
               - 'scripts/test-docker-session'
               - 'contrib/session-scripts/**'
             k8s:
               - 'internal/session/**'
-              - 'contrib/session-scripts/gc-session-k8s*'
+              - 'contrib/session-scripts/pc-session-k8s*'
               - 'test/integration/session_k8s_test.go'
             beads:
               - 'go.mod'
@@ -96,29 +96,29 @@ jobs:
               - 'test/acceptance/beads_cli_contract_test.go'
               - 'deps.env'
               - '.github/scripts/install-bd-archive.sh'
-              - 'cmd/gc/init_provider_readiness.go'
+              - 'cmd/pc/init_provider_readiness.go'
             # Separate from `beads` on purpose: this gates the one job that runs
             # the bd/dolt-backed topology shapes for real, and those shapes turn
-            # on gc's own Dolt lifecycle code as much as on the beads adapter.
+            # on pc's own Dolt lifecycle code as much as on the beads adapter.
             #
-            # Deliberately broad. A curated list of cmd/gc files was tried and
+            # Deliberately broad. A curated list of cmd/pc files was tried and
             # was wrong within one commit: the ownership journal, the provider
-            # lifecycle, the bd env plumbing and the `gc init` transport flags
-            # all live in cmd/gc files that matched none of the globs, so a
+            # lifecycle, the bd env plumbing and the `pc init` transport flags
+            # all live in cmd/pc files that matched none of the globs, so a
             # change to the feature skipped its own acceptance job and
             # ci-required still went green (the skip is in allow_skipped). The
-            # matrix builds gc from ./cmd/gc and drives it through the bd script
+            # matrix builds pc from ./cmd/pc and drives it through the bd script
             # in examples/bd, so anything under either can change what the
             # shapes do. Over-running this job is cheap next to a silent gate.
             #
             # The curated internal/ list was wrong the same way one level out:
-            # internal/doltversion carries the Dolt floor `gc init` enforces,
+            # internal/doltversion carries the Dolt floor `pc init` enforces,
             # internal/doltauth places the proxied provider's auth scope,
             # internal/citylayout the pack state dir the bd script is handed,
             # and none of them matched. The list is therefore the dependency
             # graph itself, not a guess at which part of it matters:
             #
-            #   go list -deps ./test/acceptance/... ./cmd/gc
+            #   go list -deps ./test/acceptance/... ./cmd/pc
             #
             # answers with 139 of the repo's 166 internal packages; the 27 it
             # leaves out are test helpers (internal/*test, internal/testutil,
@@ -131,8 +131,8 @@ jobs:
               - 'deps.env'
               - '.github/scripts/install-bd-archive.sh'
               - '.github/scripts/install-dolt-archive.sh'
-              - '.github/actions/setup-gascity-ubuntu/**'
-              - 'cmd/gc/**'
+              - '.github/actions/setup-plasmacity-ubuntu/**'
+              - 'cmd/pc/**'
               - 'internal/**'
               - 'examples/bd/**'
               - 'test/acceptance/**'
@@ -141,7 +141,7 @@ jobs:
               - 'examples/gastown/**'
               - 'internal/config/pack.go'
               - 'internal/config/compose.go'
-              - 'cmd/gc/embed_builtin_packs.go'
+              - 'cmd/pc/embed_builtin_packs.go'
               - 'scripts/update-bundled-gastown-pack'
             worker:
               - 'go.mod'
@@ -153,8 +153,8 @@ jobs:
               - 'internal/modelwindow/**'
               - 'internal/runtime/**'
               - 'internal/config/**'
-              - 'cmd/gc/template_resolve*.go'
-              - 'cmd/gc/session_*'
+              - 'cmd/pc/template_resolve*.go'
+              - 'cmd/pc/session_*'
               - 'test/**worker**'
             worker_phase2:
               - 'go.mod'
@@ -166,13 +166,13 @@ jobs:
               - 'internal/modelwindow/**'
               - 'internal/runtime/**'
               - 'internal/config/**'
-              - 'cmd/gc/**'
+              - 'cmd/pc/**'
             cmd_gc_process:
               - 'go.mod'
               - 'go.sum'
               - '.github/workflows/**'
               - 'Makefile'
-              - 'cmd/gc/**'
+              - 'cmd/pc/**'
               - 'internal/**'
               - 'examples/gastown/**'
             credential_provider:
@@ -201,7 +201,7 @@ jobs:
             # universal persistence substrate, events the universal observation
             # substrate, config the universal activation mechanism; build,
             # dependency, and CI workflow/composite-action files affect every
-            # job. The setup-gascity-ubuntu composite action and the installer
+            # job. The setup-plasmacity-ubuntu composite action and the installer
             # scripts it invokes are shared by nearly every job, so a change to
             # them must re-run all path-gated suites.
             shared:
@@ -209,7 +209,7 @@ jobs:
               - 'go.sum'
               - 'Makefile'
               - '.github/workflows/**'
-              - '.github/actions/setup-gascity-ubuntu/**'
+              - '.github/actions/setup-plasmacity-ubuntu/**'
               - '.github/scripts/install-dolt-archive.sh'
               - '.github/scripts/install-bd-archive.sh'
               - '.github/scripts/install-claude-native.sh'
@@ -305,7 +305,7 @@ jobs:
   # Coverage reporting only matters on the main branch — codecov regression
   # info doesn't need to gate every PR, and the full ./... unit suite is
   # already covered by integration-shards, cmd-gc-process, and acceptance A.
-  # Split into two parallel push-only jobs to take the serial cmd/gc loop off
+  # Split into two parallel push-only jobs to take the serial cmd/pc loop off
   # the critical path (ga-29jlpr); Codecov merges uploads server-side.
   preflight-unit-cover-noncmdgc:
     name: Preflight / unit cover (noncmdgc)
@@ -318,14 +318,14 @@ jobs:
       BD_VERSION: "v1.3.2"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}
           install-claude-cli: "false"
       - name: Install tools
         run: make install-tools
-      - name: Unit cover (non-cmd/gc)
+      - name: Unit cover (non-cmd/pc)
         run: make test-cover-noncmdgc
       - name: Upload coverage to Codecov
         if: hashFiles('coverage.noncmdgc.txt') != ''
@@ -337,7 +337,7 @@ jobs:
           verbose: true
 
   preflight-unit-cover-cmdgc:
-    name: Preflight / unit cover (cmd/gc ${{ matrix.shard }} of 6)
+    name: Preflight / unit cover (cmd/pc ${{ matrix.shard }} of 6)
     needs:
       - runner-policy
     if: github.event_name == 'push'
@@ -351,14 +351,14 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}
           install-claude-cli: "false"
       - name: Install tools
         run: make install-tools
-      - name: Unit cover (cmd/gc shard ${{ matrix.shard }} of 6)
+      - name: Unit cover (cmd/pc shard ${{ matrix.shard }} of 6)
         run: make test-cover-cmdgc-shard CMD_GC_COVER_SHARD=${{ matrix.shard }} CMD_GC_COVER_TOTAL=6
       - name: Upload coverage to Codecov
         if: hashFiles(format('coverage.cmdgc.{0}.txt', matrix.shard)) != ''
@@ -415,7 +415,7 @@ jobs:
   # "prev" cell is contract-acceptance-previous above (the min-supported
   # release). This cell builds bd from gastownhall/beads source at
   # BD_CURRENT_REF (deps.env) — a commit, which need not be a tagged release —
-  # and runs the same focused CLI contract, so a bd change that breaks gc's
+  # and runs the same focused CLI contract, so a bd change that breaks pc's
   # decoder/classifier surface against the newer bd is caught before merge.
   # Path-gated on the beads filter; tolerated as a skip by the Check gate.
   contract-acceptance-current:
@@ -466,11 +466,11 @@ jobs:
       - name: bd conditional-release CAS contract (current)
         run: make test-bd-conditional-release-contract
 
-  # The beads topology shapes are the only evidence that `gc init` actually
+  # The beads topology shapes are the only evidence that `pc init` actually
   # produces the proxied/direct/external Dolt topologies it claims, and until
   # this job existed not one of them had ever run in CI: every job either had no
   # bd at all or had one without --proxied-server, so each test called t.Skip and
-  # a suite that executed nothing reported green. GC_REQUIRE_ACCEPTANCE_TOOLING
+  # a suite that executed nothing reported green. PC_REQUIRE_ACCEPTANCE_TOOLING
   # closes that hole — a runner that loses its bd or dolt now fails here instead
   # of quietly running zero tests.
   #
@@ -486,13 +486,13 @@ jobs:
   # than being quietly forgotten. M2, the external shapes (M3a, M3b, M4), M6
   # and M7 are left to a fuller scheduled run.
   #
-  # M5 and the two migration tests need a gc from before the ownership journal.
+  # M5 and the two migration tests need a pc from before the ownership journal.
   # Building one from the v1.4.1 tag was tried and does not work: the fixture
   # also needs a bd of that era, and the pinned bd refuses the workspace the old
-  # gc creates — "legacy Dolt server workspace detected; explicit migration is
+  # pc creates — "legacy Dolt server workspace detected; explicit migration is
   # required before this bd version can open or modify the workspace". Pairing a
-  # BD_PREV-era bd with the legacy gc is the real fix and is its own change, so
-  # for now these skip on their own GC_REQUIRE_ACCEPTANCE_LEGACY_GC switch
+  # BD_PREV-era bd with the legacy pc is the real fix and is its own change, so
+  # for now these skip on their own PC_REQUIRE_ACCEPTANCE_LEGACY_GC switch
   # rather than the tooling one, and the skip is named in the job summary so it
   # reads as a known gap instead of a pass.
   #
@@ -509,16 +509,16 @@ jobs:
     timeout-minutes: 110
     env:
       DOLT_VERSION: "2.6.0"
-      GC_REQUIRE_ACCEPTANCE_TOOLING: "1"
+      PC_REQUIRE_ACCEPTANCE_TOOLING: "1"
       # Tier A skips the matrix to stay a smoke tier. This is the job that runs
       # it, so this is the job that opts in.
-      GC_ACCEPTANCE_TOPOLOGY_MATRIX: "1"
+      PC_ACCEPTANCE_TOPOLOGY_MATRIX: "1"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
       # bd-version is empty: this job builds bd from BD_CURRENT_REF below,
       # exactly as contract-acceptance-current does, so the bd on PATH and the
       # beads library in go.mod reach the same upstream commit.
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ""
@@ -543,7 +543,7 @@ jobs:
           git -C "$src" checkout "${{ steps.bd.outputs.ref }}"
           mkdir -p "${HOME}/.local/bin"
           go -C "$src" build -tags gms_pure_go -o "${HOME}/.local/bin/bd" ./cmd/bd
-          echo "GC_ACCEPTANCE_BD_BIN=${HOME}/.local/bin/bd" >> "$GITHUB_ENV"
+          echo "PC_ACCEPTANCE_BD_BIN=${HOME}/.local/bin/bd" >> "$GITHUB_ENV"
           echo "${HOME}/.local/bin" >> "$GITHUB_PATH"
       # Fail here rather than inside a test: a bd that is missing or too old is
       # a broken job, and the tests below would otherwise be asked to decide it
@@ -600,9 +600,9 @@ jobs:
               echo "$skips"
               echo '```'
               echo
-              echo "GC_ACCEPTANCE_LEGACY_GC_BIN is unset: nothing builds a pre-journal gc yet,"
+              echo "PC_ACCEPTANCE_LEGACY_GC_BIN is unset: nothing builds a pre-journal pc yet,"
               echo "so M5 and the two migration tests cannot run. Every other skip reason is"
-              echo "fatal here under GC_REQUIRE_ACCEPTANCE_TOOLING."
+              echo "fatal here under PC_REQUIRE_ACCEPTANCE_TOOLING."
             else
               echo "None."
             fi
@@ -611,12 +611,12 @@ jobs:
   # NON-REQUIRED HEADxHEAD radar: builds bd from beads MAIN HEAD (live, not the
   # pinned BD_CURRENT_REF) and runs gc-HEAD's real bd CLI contract against it —
   # early warning when bd's bleeding edge diverges from what
-  # gc expects, before the next deliberate pin bump. Deliberately NOT wired into
-  # ci-required: a bd-main break must never block a gascity merge (that is the
+  # pc expects, before the next deliberate pin bump. Deliberately NOT wired into
+  # ci-required: a bd-main break must never block a plasmacity merge (that is the
   # cross-HEAD deadlock the pinned cells avoid). A red here is an advisory signal
   # to stage a coordinated change, not a gate. Path-gated on the beads filter.
   contract-radar-bd-head:
-    name: Contract radar (gc HEAD x bd main HEAD)
+    name: Contract radar (pc HEAD x bd main HEAD)
     needs:
       - runner-policy
       - changes
@@ -630,7 +630,7 @@ jobs:
       - name: Build bd from beads main HEAD
         # setup-go exports GOTOOLCHAIN=local; beads main's go.mod can require a
         # newer toolchain than ours, so let this one build fetch it (backport of
-        # main's #8647). The gc contract steps below keep the pinned toolchain.
+        # main's #8647). The pc contract steps below keep the pinned toolchain.
         env:
           GOTOOLCHAIN: auto
         run: |
@@ -653,7 +653,7 @@ jobs:
     env:
       # Make TestGeneratedClientInSync fatal on missing oapi-codegen so the
       # spec->client drift check can never silently skip in CI.
-      GC_REQUIRE_OAPI_CODEGEN: "1"
+      PC_REQUIRE_OAPI_CODEGEN: "1"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
       - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
@@ -748,7 +748,7 @@ jobs:
           args: check
 
   cmd-gc-process:
-    name: cmd/gc process / shard ${{ matrix.shard }} of 12
+    name: cmd/pc process / shard ${{ matrix.shard }} of 12
     needs:
       - runner-policy
       - changes
@@ -764,12 +764,12 @@ jobs:
       BD_VERSION: "v1.3.2"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}
           install-claude-cli: "false"
-      - name: Run cmd/gc process shard
+      - name: Run cmd/pc process shard
         env:
           GO_TEST_TIMING_FILE: ${{ runner.temp }}/cmd-gc-process-${{ matrix.shard }}-of-12.json
           GO_TEST_TIMING_NAME: cmd-gc-process-${{ matrix.shard }}-of-12
@@ -781,13 +781,13 @@ jobs:
           # test's temp dir, which t.Cleanup removes before any workflow step
           # could read it, so a red shard used to arrive with no evidence at
           # all. Failing tests copy the allowlisted logs here first.
-          GC_TEST_FAILURE_ARTIFACT_DIR: ${{ runner.temp }}/failure-artifacts/cmd-gc-process-${{ matrix.shard }}-of-12
+          PC_TEST_FAILURE_ARTIFACT_DIR: ${{ runner.temp }}/failure-artifacts/cmd-gc-process-${{ matrix.shard }}-of-12
           EXTRA_TEST_ENV: >-
             GO_TEST_TIMING_FILE="$${GO_TEST_TIMING_FILE}"
             GO_TEST_TIMING_NAME="$${GO_TEST_TIMING_NAME}"
             GO_TEST_TIMING_VARIANT="$${GO_TEST_TIMING_VARIANT}"
             GO_TEST_RUNNER_LABEL="$${GO_TEST_RUNNER_LABEL}"
-            GC_TEST_FAILURE_ARTIFACT_DIR="$${GC_TEST_FAILURE_ARTIFACT_DIR}"
+            PC_TEST_FAILURE_ARTIFACT_DIR="$${PC_TEST_FAILURE_ARTIFACT_DIR}"
             GITHUB_SHA="$${GITHUB_SHA}"
             GITHUB_WORKFLOW="$${GITHUB_WORKFLOW}"
             GITHUB_RUN_ID="$${GITHUB_RUN_ID}"
@@ -797,7 +797,7 @@ jobs:
             RUNNER_OS="$${RUNNER_OS}"
             RUNNER_ARCH="$${RUNNER_ARCH}"
         run: make test-cmd-gc-process-shard CMD_GC_PROCESS_SHARD=${{ matrix.shard }} CMD_GC_PROCESS_TOTAL=12 EXTRA_TEST_ENV="$EXTRA_TEST_ENV"
-      - name: Upload cmd/gc process failure diagnostics
+      - name: Upload cmd/pc process failure diagnostics
         if: ${{ failure() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -805,7 +805,7 @@ jobs:
           path: ${{ runner.temp }}/failure-artifacts/cmd-gc-process-${{ matrix.shard }}-of-12
           if-no-files-found: ignore
           retention-days: 7
-      - name: Upload cmd/gc process timing
+      - name: Upload cmd/pc process timing
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -815,7 +815,7 @@ jobs:
           retention-days: 7
 
   cmd-gc-productmetrics-testhook:
-    name: cmd/gc product metrics testhook
+    name: cmd/pc product metrics testhook
     needs:
       - runner-policy
       - changes
@@ -825,7 +825,7 @@ jobs:
     # in well under a second, but runner-policy resolves runner_32vcpu to
     # ubuntu-latest (4 vCPU) unless the calling workflow sets force_blacksmith
     # or the run is a PR from a .github/blacksmith-allowlist.txt author
-    # (pushes to main are downgraded too), so `go build ./cmd/gc` under -tags
+    # (pushes to main are downgraded too), so `go build ./cmd/pc` under -tags
     # productmetrics_testhook alone took 92-95% of the old budget on main, and
     # any go.sum change (cold actions/setup-go cache) pushed it over and
     # canceled the job with no failing test in the log (#6396).
@@ -942,7 +942,7 @@ jobs:
       BD_VERSION: "v1.3.2"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}
@@ -969,7 +969,7 @@ jobs:
       BD_VERSION: "v1.3.2"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}
@@ -996,7 +996,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore transcript/continuation conformance
         id: worker_core_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
       - name: Ensure WorkerCore reports
         if: ${{ always() && steps.worker_core_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core"
@@ -1030,7 +1030,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore transcript/continuation conformance
         id: worker_core_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
       - name: Ensure WorkerCore reports
         if: ${{ always() && steps.worker_core_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core"
@@ -1064,7 +1064,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore transcript/continuation conformance
         id: worker_core_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
       - name: Ensure WorkerCore reports
         if: ${{ always() && steps.worker_core_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core"
@@ -1098,7 +1098,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore transcript/continuation conformance
         id: worker_core_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core PROFILE="$PROFILE"
       - name: Ensure WorkerCore reports
         if: ${{ always() && steps.worker_core_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core"
@@ -1258,7 +1258,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore phase-2 conformance
         id: worker_core_phase2_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
       - name: Ensure WorkerCore phase-2 reports
         if: ${{ always() && steps.worker_core_phase2_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core-phase2"
@@ -1294,7 +1294,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore phase-2 conformance
         id: worker_core_phase2_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
       - name: Ensure WorkerCore phase-2 reports
         if: ${{ always() && steps.worker_core_phase2_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core-phase2"
@@ -1330,7 +1330,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore phase-2 conformance
         id: worker_core_phase2_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
       - name: Ensure WorkerCore phase-2 reports
         if: ${{ always() && steps.worker_core_phase2_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core-phase2"
@@ -1366,7 +1366,7 @@ jobs:
         run: mkdir -p "$WORKER_REPORT_DIR"
       - name: WorkerCore phase-2 conformance
         id: worker_core_phase2_tests
-        run: GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
+        run: PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"
       - name: Ensure WorkerCore phase-2 reports
         if: ${{ always() && steps.worker_core_phase2_tests.outcome != 'success' }}
         run: python3 .github/workflows/scripts/worker_report_stub.py "$WORKER_REPORT_DIR" "worker-core-phase2"
@@ -1530,7 +1530,7 @@ jobs:
       # such a drift, so this is the only automated guard.
       #
       # [release-only] This hotfix line ships v1.5.1's pack pins (gastown
-      # 0.1.10, gascity 0.1.6), so the check reads the registry as it stood at
+      # 0.1.10, plasmacity 0.1.6), so the check reads the registry as it stood at
       # GASCITY_PACKS_REGISTRY_REF -- the last registry commit before gastown
       # 0.1.11 -- instead of registry HEAD, which has moved on (0.1.13 /
       # 0.1.7) and would fail every go.mod-touching PR into this line. Same
@@ -1568,7 +1568,7 @@ jobs:
             sleep $((attempt * 10))
           done
         env:
-          GC_TEST_GASCITY_PACKS_REGISTRY: main
+          PC_TEST_GASCITY_PACKS_REGISTRY: main
 
   # Dashboard SPA typecheck + tests + build. Runs on every push/PR
   # so TS drift against the spec (e.g. a query param tightening from
@@ -1665,7 +1665,7 @@ jobs:
           if-no-files-found: ignore
 
   # openclaw-bridge Node test suite. The bridge ships its own npm tests
-  # (inbound at-least-once redelivery + gc client wire shapes); without this
+  # (inbound at-least-once redelivery + pc client wire shapes); without this
   # gate, regressions under contrib/openclaw-bridge/** could merge because the
   # only other npm job runs in internal/api/dashboardspa/web. Path-gated, so non-bridge
   # PRs skip it (and ci-required allows the skip).
@@ -1758,9 +1758,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y jq
 
       - name: K8s session tests
-        if: env.GC_K8S_AVAILABLE == 'true'
+        if: env.PC_K8S_AVAILABLE == 'true'
         env:
-          GC_K8S_AVAILABLE: ${{ secrets.GC_K8S_AVAILABLE }}
+          PC_K8S_AVAILABLE: ${{ secrets.PC_K8S_AVAILABLE }}
         run: make test-k8s
 
   ci-preflight:

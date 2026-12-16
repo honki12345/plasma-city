@@ -6,7 +6,7 @@ package api
 type MaintenanceRunBody struct {
 	StartedAt       string  `json:"started_at" doc:"RFC3339 timestamp when the run began."`
 	FinishedAt      string  `json:"finished_at" doc:"RFC3339 timestamp when the run completed."`
-	Stage           string  `json:"stage" doc:"Outcome stage: 'done' on success or 'backup'/'gc'/'smoke-test'/'prune' on failure."`
+	Stage           string  `json:"stage" doc:"Outcome stage: 'done' on success or 'backup'/'pc'/'smoke-test'/'prune' on failure."`
 	Err             string  `json:"err,omitempty" doc:"Error message when Stage names a failing phase; empty on success."`
 	BeforeBytes     int64   `json:"before_bytes" doc:"Store size in bytes before the run (0 when not measured)."`
 	AfterBytes      int64   `json:"after_bytes" doc:"Store size in bytes after the run (0 when not measured)."`

@@ -35,7 +35,7 @@ func TestParseCatalogNormalizesAttributionPermissively(t *testing.T) {
 [[pack]]
 name = "maintained"
 tier = "maintained"
-publisher = "  Gas City  "
+publisher = "  Plasma City  "
 description = "Maintained pack."
 source = "https://packages.example/maintained.git"
 source_kind = "git"
@@ -92,7 +92,7 @@ source_kind = "git"
 		got[pack.Name] = [2]string{pack.Tier, pack.Publisher}
 	}
 	want := map[string][2]string{
-		"maintained":              {CatalogTierMaintained, "Gas City"},
+		"maintained":              {CatalogTierMaintained, "Plasma City"},
 		"community":               {CatalogTierCommunity, "wespd"},
 		"missing":                 {CatalogTierCommunity, UnknownPublisher},
 		"invalid-tier":            {CatalogTierCommunity, "Impostor"},
@@ -444,7 +444,7 @@ func TestRefreshRegistryRejectsUnreadablePriorCache(t *testing.T) {
 }
 
 func TestFreshnessEnv(t *testing.T) {
-	t.Setenv("GC_REGISTRY_FRESHNESS", "2s")
+	t.Setenv("PC_REGISTRY_FRESHNESS", "2s")
 	d, err := FreshnessFromEnv(time.Hour)
 	if err != nil {
 		t.Fatalf("FreshnessFromEnv: %v", err)
@@ -453,7 +453,7 @@ func TestFreshnessEnv(t *testing.T) {
 		t.Fatalf("freshness = %v, want 2s", d)
 	}
 	for _, raw := range []string{"abc", "-1s", "0s"} {
-		t.Setenv("GC_REGISTRY_FRESHNESS", raw)
+		t.Setenv("PC_REGISTRY_FRESHNESS", raw)
 		if _, err := FreshnessFromEnv(time.Hour); err == nil {
 			t.Fatalf("FreshnessFromEnv(%q) succeeded, want error", raw)
 		}

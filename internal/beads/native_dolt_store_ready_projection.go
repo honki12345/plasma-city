@@ -24,7 +24,7 @@ var _ readyProjectionEnrichmentStore = (*NativeDoltStore)(nil)
 // set it, because beadslib's types.Issue carries no is_blocked field — and
 // cachedBeadReady then derives readiness from the bead's OWN direct
 // blocks/waits-for/conditional-blocks deps. That fallback is weaker than the
-// column in two ways that matter to gascity, which creates parent-child edges
+// column in two ways that matter to plasmacity, which creates parent-child edges
 // pervasively:
 //
 //   - is_blocked propagates transitively DOWN parent-child edges

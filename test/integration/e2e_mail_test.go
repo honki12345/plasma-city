@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestE2E_MailSend verifies that gc mail send creates a message bead.
+// TestE2E_MailSend verifies that pc mail send creates a message bead.
 func TestE2E_MailSend(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -18,14 +18,14 @@ func TestE2E_MailSend(t *testing.T) {
 
 	out, err := gc(cityDir, "mail", "send", "mailrecv", "hello from e2e test")
 	if err != nil {
-		t.Fatalf("gc mail send failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail send failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "Sent message") {
 		t.Errorf("expected 'Sent message' in output:\n%s", out)
 	}
 }
 
-// TestE2E_MailCheckInject verifies that gc mail check --inject wraps messages
+// TestE2E_MailCheckInject verifies that pc mail check --inject wraps messages
 // in system-reminder tags.
 func TestE2E_MailCheckInject(t *testing.T) {
 	city := e2eCity{
@@ -38,20 +38,20 @@ func TestE2E_MailCheckInject(t *testing.T) {
 	// Send a message.
 	out, err := gc(cityDir, "mail", "send", "injecter", "injected test")
 	if err != nil {
-		t.Fatalf("gc mail send failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail send failed: %v\noutput: %s", err, out)
 	}
 
 	// Check with --inject should wrap in system-reminder.
 	out, err = gc(cityDir, "mail", "check", "--inject", "injecter")
 	if err != nil {
-		t.Fatalf("gc mail check --inject failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail check --inject failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "<system-reminder>") {
 		t.Errorf("expected <system-reminder> in inject output:\n%s", out)
 	}
 }
 
-// TestE2E_MailInbox verifies that gc mail inbox lists unread messages.
+// TestE2E_MailInbox verifies that pc mail inbox lists unread messages.
 func TestE2E_MailInbox(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -64,14 +64,14 @@ func TestE2E_MailInbox(t *testing.T) {
 	for _, body := range []string{"first msg", "second msg"} {
 		out, err := gc(cityDir, "mail", "send", "inboxer", body)
 		if err != nil {
-			t.Fatalf("gc mail send %q failed: %v\noutput: %s", body, err, out)
+			t.Fatalf("pc mail send %q failed: %v\noutput: %s", body, err, out)
 		}
 	}
 
 	// Inbox should list both.
 	out, err := gc(cityDir, "mail", "inbox", "inboxer")
 	if err != nil {
-		t.Fatalf("gc mail inbox failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "first msg") {
 		t.Errorf("inbox missing 'first msg':\n%s", out)
@@ -81,7 +81,7 @@ func TestE2E_MailInbox(t *testing.T) {
 	}
 }
 
-// TestE2E_MailRead verifies that gc mail read displays and closes a message.
+// TestE2E_MailRead verifies that pc mail read displays and closes a message.
 func TestE2E_MailRead(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -93,20 +93,20 @@ func TestE2E_MailRead(t *testing.T) {
 	// Send a message.
 	out, err := gc(cityDir, "mail", "send", "reader", "read me please")
 	if err != nil {
-		t.Fatalf("gc mail send failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail send failed: %v\noutput: %s", err, out)
 	}
 
 	// Get the message ID from inbox.
 	out, err = gc(cityDir, "mail", "inbox", "reader")
 	if err != nil {
-		t.Fatalf("gc mail inbox failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox failed: %v\noutput: %s", err, out)
 	}
 	msgID := extractFirstBeadID(t, out)
 
 	// Read the message.
 	out, err = gc(cityDir, "mail", "read", msgID)
 	if err != nil {
-		t.Fatalf("gc mail read failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail read failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "read me please") {
 		t.Errorf("mail read output missing body:\n%s", out)
@@ -119,7 +119,7 @@ func TestE2E_MailRead(t *testing.T) {
 	}
 }
 
-// TestE2E_MailArchive verifies that gc mail archive closes a message
+// TestE2E_MailArchive verifies that pc mail archive closes a message
 // without displaying it.
 func TestE2E_MailArchive(t *testing.T) {
 	city := e2eCity{
@@ -132,20 +132,20 @@ func TestE2E_MailArchive(t *testing.T) {
 	// Send a message.
 	out, err := gc(cityDir, "mail", "send", "archiver", "archive me")
 	if err != nil {
-		t.Fatalf("gc mail send failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail send failed: %v\noutput: %s", err, out)
 	}
 
 	// Get message ID.
 	out, err = gc(cityDir, "mail", "inbox", "archiver")
 	if err != nil {
-		t.Fatalf("gc mail inbox failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox failed: %v\noutput: %s", err, out)
 	}
 	msgID := extractFirstBeadID(t, out)
 
 	// Archive without display.
 	out, err = gc(cityDir, "mail", "archive", msgID)
 	if err != nil {
-		t.Fatalf("gc mail archive failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail archive failed: %v\noutput: %s", err, out)
 	}
 
 	// After archiving, inbox should be empty.

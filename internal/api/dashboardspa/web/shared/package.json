@@ -10,9 +10,9 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./gc-supervisor": {
-      "types": "./dist/generated/gc-supervisor-client/index.d.ts",
-      "default": "./dist/generated/gc-supervisor-client/index.js"
+    "./pc-supervisor": {
+      "types": "./dist/generated/pc-supervisor-client/index.d.ts",
+      "default": "./dist/generated/pc-supervisor-client/index.js"
     },
     "./fixtures/test-city": {
       "types": "./dist/fixtures/test-city/index.d.ts",

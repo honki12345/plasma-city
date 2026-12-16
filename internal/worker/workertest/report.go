@@ -9,7 +9,7 @@ import (
 )
 
 // ReportSchemaVersion identifies the machine-readable conformance report schema.
-const ReportSchemaVersion = "gc.worker.conformance.v1"
+const ReportSchemaVersion = "pc.worker.conformance.v1"
 
 // RunReport is the minimal machine-readable worker-conformance run artifact.
 type RunReport struct {

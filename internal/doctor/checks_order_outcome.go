@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 const (
@@ -18,7 +18,7 @@ const (
 
 	// orderOutcomeInspectHintFmt mirrors the sibling check's
 	// orderFiringInspectHintFmt so the pair emits consistently-shaped hints.
-	orderOutcomeInspectHintFmt = "Inspect with: gc order check && gc order history %s"
+	orderOutcomeInspectHintFmt = "Inspect with: pc order check && pc order history %s"
 
 	// orderOutcomeFailureThreshold is the consecutive-failure count that flags an
 	// order. Three, not two: two in a row is a plausible transient for anything
@@ -26,7 +26,7 @@ const (
 	// is 30h before anything surfaces.
 	orderOutcomeFailureThreshold = 3
 
-	// orderOutcomeStartGrace covers gastownhall/gascity#3898 — for ~5 minutes
+	// orderOutcomeStartGrace covers honki12345/plasma-city#3898 — for ~5 minutes
 	// after a supervisor start, exec orders fail spuriously because dispatch
 	// begins before pack staging completes. 2x margin on the observed window.
 	orderOutcomeStartGrace = 10 * time.Minute
@@ -150,7 +150,7 @@ func NewOrderOutcomeHealthyCheck(cfg *config.City, cityPath string) *OrderOutcom
 	}
 }
 
-// Name returns the check identifier shown by gc doctor.
+// Name returns the check identifier shown by pc doctor.
 func (c *OrderOutcomeHealthyCheck) Name() string { return orderOutcomeHealthyName }
 
 // CanFix reports whether the check can repair a failing order. It cannot:
@@ -166,8 +166,8 @@ func (c *OrderOutcomeHealthyCheck) Fix(_ *CheckContext) error { return nil }
 // check wraps its work because the order-history resolver opens the beads/Dolt
 // store without accepting a context. This one reads only the event log.
 func (c *OrderOutcomeHealthyCheck) Run(ctx *CheckContext) *CheckResult {
-	// This check is advisory on every path: a failing order must not gate gc doctor.
-	// Blocking would fail gc doctor outright and gate every clean-doctor dependency
+	// This check is advisory on every path: a failing order must not gate pc doctor.
+	// Blocking would fail pc doctor outright and gate every clean-doctor dependency
 	// on transient order breakage, including during maintenance. SeverityAdvisory
 	// is the only source of truth, set here at construction.
 	result := &CheckResult{Name: c.Name(), Severity: SeverityAdvisory}
@@ -236,7 +236,7 @@ func (c *OrderOutcomeHealthyCheck) Run(ctx *CheckContext) *CheckResult {
 		if status != StatusOK {
 			failing++
 			if firstFailingHint == "" {
-				// gc order history takes a bare name positionally and filters
+				// pc order history takes a bare name positionally and filters
 				// on a.Name; the scoped form matches zero orders on the
 				// local-iterator path used when the supervisor API is
 				// unavailable — exactly when someone is debugging a broken

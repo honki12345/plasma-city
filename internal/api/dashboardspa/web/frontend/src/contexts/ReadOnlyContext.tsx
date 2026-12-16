@@ -2,7 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { StatusBadge } from '../components/StatusBadge';
 
 // Server-enforced read-only posture surfaced to the SPA
-// (gascity-dashboard-uzhr). Read-only is set when the supervisor binds a
+// (plasmacity-dashboard-uzhr). Read-only is set when the supervisor binds a
 // non-localhost address without `[supervisor].allow_mutations`; the supervisor
 // transport-proxy gate (z8n7) then 405s every mutation. The backend projects
 // this through `/config` -> `DashboardRuntimeConfig.readOnly`. Without a
@@ -38,7 +38,7 @@ export function useReadOnly(): boolean {
 /**
  * Resolve the SPA's read-only posture from the `/config` fetch state. Three
  * cases, because "config not yet decoded" is not the same as "config says
- * writable" (gascity-dashboard-uzhr):
+ * writable" (plasmacity-dashboard-uzhr):
  *   - config decoded   -> trust its `readOnly` flag.
  *   - config errored    -> fail CLOSED (read-only). A network failure, or a
  *     backend too old to emit `readOnly` (the edge decoder then throws), must

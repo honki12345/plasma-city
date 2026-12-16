@@ -2,7 +2,7 @@
 
 - Deploy bead: `ga-h4wdea`
 - Review bead: `ga-pxi49s`
-- Pull request: `https://github.com/gastownhall/gascity/pull/5357`
+- Pull request: `https://github.com/honki12345/plasma-city/pull/5357`
 - Reviewed commit: `c569ec80a827e336994883d90c281d2226ed1a32`
 - Base evaluated: `origin/main@9700d9a48fb35a2063e1fcb9ee49ab664df26de0`
 - Deploy mode: `remote`

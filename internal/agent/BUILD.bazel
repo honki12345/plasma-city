@@ -6,7 +6,7 @@ go_library(
         "hints.go",
         "session_name.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/agent",
+    importpath = "github.com/honki12345/plasma-city/internal/agent",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/runtime"],
 )

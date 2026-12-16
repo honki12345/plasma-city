@@ -143,13 +143,13 @@ func residencySetDifferences(what string, shell, gohalf []string) []string {
 // fail-never. A set comparison that silently degrades to comparing nothing is
 // the classic way a two-implementation guard drifts apart unnoticed.
 func TestResidencyHalvesAgreementControls(t *testing.T) {
-	const body = "\nscan_dirs=(cmd/gc internal/api)\n\nallowlist=(\n\tcmd/gc/one.go\n)\n"
+	const body = "\nscan_dirs=(cmd/pc internal/api)\n\nallowlist=(\n\tcmd/pc/one.go\n)\n"
 
 	t.Run("the array parser reads both shapes", func(t *testing.T) {
-		if got := residencyShellArray(t, body, "scan_dirs"); len(got) != 2 || got[0] != "cmd/gc" || got[1] != "internal/api" {
+		if got := residencyShellArray(t, body, "scan_dirs"); len(got) != 2 || got[0] != "cmd/pc" || got[1] != "internal/api" {
 			t.Fatalf("single-line array: %v", got)
 		}
-		if got := residencyShellArray(t, body, "allowlist"); len(got) != 1 || got[0] != "cmd/gc/one.go" {
+		if got := residencyShellArray(t, body, "allowlist"); len(got) != 1 || got[0] != "cmd/pc/one.go" {
 			t.Fatalf("multi-line array: %v", got)
 		}
 	})

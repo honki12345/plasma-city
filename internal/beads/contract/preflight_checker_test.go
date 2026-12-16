@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestPreflightBlocksNativeOnABackendGCDoesNotImplement pins the native-store
-// gate for the shape that replaced postgres: the metadata names a backend gc
+// gate for the shape that replaced postgres: the metadata names a backend pc
 // has no vocabulary for, and every check that can decide says so by name.
 //
 // The connection keys in the fixture are deliberate. They are the shape a
-// linked beads library reads and gc does not, and their presence must change
+// linked beads library reads and pc does not, and their presence must change
 // nothing here — the verdict comes from the backend name alone.
 func TestPreflightBlocksNativeOnABackendGCDoesNotImplement(t *testing.T) {
 	scope := "/city"
@@ -26,9 +26,9 @@ func TestPreflightBlocksNativeOnABackendGCDoesNotImplement(t *testing.T) {
 		"postgres_host": "db.example.com",
 		"postgres_port": "5432",
 		"postgres_user": "operator",
-		"postgres_database": "gascity",
-		"project_id": "gc-local"
-	}`), PreflightBDContext{Backend: "postgres"}, "gc-local")
+		"postgres_database": "plasmacity",
+		"project_id": "pc-local"
+	}`), PreflightBDContext{Backend: "postgres"}, "pc-local")
 
 	result, err := checker.Check(scope)
 	if err != nil {
@@ -55,7 +55,7 @@ func TestPreflightRedactsADSNDiagnostic(t *testing.T) {
 	details := PreflightDetails{
 		MetadataBackend: "postgres",
 		AdditionalDiagnostics: []PreflightDetailField{
-			{Key: "storage_dsn", Value: "postgres://operator:swordfish@db.example.com/gascity"},
+			{Key: "storage_dsn", Value: "postgres://operator:swordfish@db.example.com/plasmacity"},
 		},
 	}
 	check := NewPreflightCheckResult(PreflightCheckContractShape, PreflightCheckFail, "shape refused", details)
@@ -76,9 +76,9 @@ func TestPreflightBlocksNativeOnContextDisagreement(t *testing.T) {
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
-	}`), PreflightBDContext{Backend: "postgres"}, "gc-local")
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
+	}`), PreflightBDContext{Backend: "postgres"}, "pc-local")
 
 	result, err := checker.Check(scope)
 	if err != nil {
@@ -92,7 +92,7 @@ func TestPreflightBlocksNativeOnContextDisagreement(t *testing.T) {
 // An UNREACHABLE bd context (e.g. a non-git city root where `bd context` cannot
 // run) is not evidence of a backend disagreement — it only means the native
 // store's bd-context cross-checks cannot be verified. The bd-context-derived
-// checks report WARN, not FAIL. When gc has INDEPENDENTLY confirmed the dolt
+// checks report WARN, not FAIL. When pc has INDEPENDENTLY confirmed the dolt
 // backend by connecting to the server and matching project_id (identity_match
 // PASS), that direct verification is stronger evidence than bd context's
 // cross-check, so eligibility is upgraded to ELIGIBLE rather than falling back
@@ -105,8 +105,8 @@ func TestPreflightEligibleOnUnreachableBDContextWhenIdentityVerified(t *testing.
 	fs.Files[filepath.Join(scope, ".beads", "metadata.json")] = []byte(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -116,7 +116,7 @@ func TestPreflightEligibleOnUnreachableBDContextWhenIdentityVerified(t *testing.
 			return PreflightBDContext{}, errors.New("bd context unavailable: not a git repository")
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "gc-local", true, nil
+			return "pc-local", true, nil
 		},
 		BDVersion:             testBDVersionReader("1.0.4"),
 		DatabaseSchemaCursors: testSchemaCursorsAtCeiling,
@@ -144,7 +144,7 @@ func TestPreflightEligibleOnUnreachableBDContextWhenIdentityVerified(t *testing.
 }
 
 // Without independent identity proof, an unreachable bd context must stay
-// DEGRADED (per-call bd fallback): gc has no other evidence that the native
+// DEGRADED (per-call bd fallback): pc has no other evidence that the native
 // store would read the correct dolt backend.
 func TestPreflightDegradesOnUnreachableBDContextWithoutIdentityProof(t *testing.T) {
 	scope := "/city"
@@ -153,8 +153,8 @@ func TestPreflightDegradesOnUnreachableBDContextWithoutIdentityProof(t *testing.
 	fs.Files[filepath.Join(scope, ".beads", "metadata.json")] = []byte(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -190,7 +190,7 @@ func TestPreflightBlocksNativeOnIdentityMismatch(t *testing.T) {
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
+		"dolt_database": "plasmacity",
 		"project_id": "metadata-id"
 	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "database-id")
 
@@ -212,9 +212,9 @@ func TestPreflightPassesOnHealthyDolt(t *testing.T) {
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
-	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "gc-local")
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
+	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "pc-local")
 
 	result, err := checker.Check(scope)
 	if err != nil {
@@ -237,10 +237,10 @@ func TestPreflightAcceptsExecGcBeadsBdProviderPath(t *testing.T) {
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
-	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "gc-local")
-	checker.Provider = "exec:/tmp/gc-beads-bd.sh"
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
+	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "pc-local")
+	checker.Provider = "exec:/tmp/pc-beads-bd.sh"
 
 	result, err := checker.Check(scope)
 	if err != nil {
@@ -259,10 +259,10 @@ func TestProviderUsesBDContract(t *testing.T) {
 		{provider: "", want: true},
 		{provider: "bd", want: true},
 		{provider: " file ", want: false},
-		{provider: "exec:gc-beads-bd", want: true},
-		{provider: "exec:/tmp/gc-beads-bd", want: true},
-		{provider: "exec:/tmp/gc-beads-bd.sh", want: true},
-		{provider: "exec:/tmp/gc-beads-k8s", want: false},
+		{provider: "exec:pc-beads-bd", want: true},
+		{provider: "exec:/tmp/pc-beads-bd", want: true},
+		{provider: "exec:/tmp/pc-beads-bd.sh", want: true},
+		{provider: "exec:/tmp/pc-beads-k8s", want: false},
 		{provider: "exec:/tmp/custom", want: false},
 	}
 	for _, tt := range tests {
@@ -278,7 +278,7 @@ func TestPreflightRespectsSkipOverrideAsRecoveryOnly(t *testing.T) {
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
+		"dolt_database": "plasmacity",
 		"project_id": "metadata-id"
 	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "database-id")
 
@@ -296,7 +296,7 @@ func TestPreflightWarnsWhenDatabaseIdentityUnavailable(t *testing.T) {
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
+		"dolt_database": "plasmacity",
 		"project_id": "metadata-id"
 	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "")
 	checker.DatabaseProjectID = func(string) (string, bool, error) {
@@ -356,7 +356,7 @@ func TestPreflightExternalEndpointStillBlocksOnProbeMismatch(t *testing.T) {
 	checker := testPreflightChecker(preflightMetadataJSON(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
+		"dolt_database": "plasmacity",
 		"project_id": "metadata-id"
 	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "database-id")
 	checker.DeferIdentityToNativeOpen = func(string) bool { return true }
@@ -382,7 +382,7 @@ func TestPreflightUnreadableScopeReturnsError(t *testing.T) {
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.0.4", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "gc-local", true, nil
+			return "pc-local", true, nil
 		},
 	}
 
@@ -560,7 +560,7 @@ func TestCheckVersionCompatSourceBuild(t *testing.T) {
 // TestCheckVersionCompatSummariesAreStableWhereItAlreadyPassed pins the exact
 // wording of every outcome that existed before ga-40qh1. Widening the "unknown"
 // set must be invisible to the scopes the check already answered — a summary
-// drift here would change `gc doctor` output and the recorded fallback reason
+// drift here would change `pc doctor` output and the recorded fallback reason
 // for scopes that were never broken.
 func TestCheckVersionCompatSummariesAreStableWhereItAlreadyPassed(t *testing.T) {
 	validCtx := func(bdVersion string) PreflightBDContext {
@@ -598,14 +598,14 @@ func TestCheckVersionCompatSummariesAreStableWhereItAlreadyPassed(t *testing.T) 
 // a hardcoded false, so its complete-ready cache reads were permanently declined
 // (ga-tgpfm).
 func TestPreflightEligibleOnReplacedBeadsModuleWithReadableBDContext(t *testing.T) {
-	scope := "/city/rigs/gascity"
+	scope := "/city/rigs/plasmacity"
 	fs := fsys.NewFake()
 	fs.Dirs[filepath.Join(scope, ".beads")] = true
 	fs.Files[filepath.Join(scope, ".beads", "metadata.json")] = []byte(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                   fs,
@@ -616,7 +616,7 @@ func TestPreflightEligibleOnReplacedBeadsModuleWithReadableBDContext(t *testing.
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.1.0", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "gc-local", true, nil
+			return "pc-local", true, nil
 		},
 		BDVersion:                 testBDVersionReader("1.1.0"),
 		DatabaseSchemaCursors:     testSchemaCursorsAtCeiling,
@@ -646,14 +646,14 @@ func TestPreflightEligibleOnReplacedBeadsModuleWithReadableBDContext(t *testing.
 // and two comparable releases that disagree, the check must still block the
 // native store. Widening "unknown" must not widen "compatible".
 func TestPreflightBlocksOnRealVersionSkew(t *testing.T) {
-	scope := "/city/rigs/gascity"
+	scope := "/city/rigs/plasmacity"
 	fs := fsys.NewFake()
 	fs.Dirs[filepath.Join(scope, ".beads")] = true
 	fs.Files[filepath.Join(scope, ".beads", "metadata.json")] = []byte(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -663,7 +663,7 @@ func TestPreflightBlocksOnRealVersionSkew(t *testing.T) {
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.1.0", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "gc-local", true, nil
+			return "pc-local", true, nil
 		},
 		BDVersion:             testBDVersionReader("1.1.0"),
 		DatabaseSchemaCursors: testSchemaCursorsAtCeiling,
@@ -686,10 +686,10 @@ func TestPreflightBlocksOnRealVersionSkew(t *testing.T) {
 // TestCheckVersionCompatSemverCompatibleNewerBD verifies that a bd release
 // newer than the linked beads library — but semver-compatible with it (same
 // major version, not older) — passes instead of failing an exact-string
-// compare. This is the common Homebrew case: gascity's go.mod pins one beads
-// release, but the `gascity` formula's unversioned `depends_on "beads"`
+// compare. This is the common Homebrew case: plasmacity's go.mod pins one beads
+// release, but the `plasmacity` formula's unversioned `depends_on "beads"`
 // installs whatever is current, which drifts ahead over time
-// (gastownhall/gascity#5164). A differing major version, or an older bd, is
+// (honki12345/plasma-city#5164). A differing major version, or an older bd, is
 // still not assumed compatible.
 func TestCheckVersionCompatSemverCompatibleNewerBD(t *testing.T) {
 	validCtx := func(bdVersion string) PreflightBDContext {
@@ -721,7 +721,7 @@ func TestCheckVersionCompatSemverCompatibleNewerBD(t *testing.T) {
 }
 
 // TestCheckVersionCompatSamePrereleaseSeries pins the second widening, added
-// during the beads v1.3.0-rc.2 pin bump. gascity's own anchors are not split --
+// during the beads v1.3.0-rc.2 pin bump. plasmacity's own anchors are not split --
 // go.mod and deps.env BD_VERSION are both rc.2 -- so this does not gate the
 // shipped pairing. It gates the general case: an OLDER bd against a NEWER
 // library, which newerSemverCompatibleBD refuses by design.
@@ -765,20 +765,20 @@ func TestCheckVersionCompatSamePrereleaseSeries(t *testing.T) {
 }
 
 // TestPreflightEligibleOnSemverCompatibleNewerBD is the live shape from
-// gastownhall/gascity#5164: Homebrew's unversioned beads dependency installs
-// a newer bd release than gc's pinned go.mod version. Before this fix the
+// honki12345/plasma-city#5164: Homebrew's unversioned beads dependency installs
+// a newer bd release than pc's pinned go.mod version. Before this fix the
 // version compare was the only FAIL, dropping a healthy scope to the slow
 // per-op BdStore fallback (fork-per-op, degrading order-firing-current and
 // fork-rate) for a difference that was never actually incompatible.
 func TestPreflightEligibleOnSemverCompatibleNewerBD(t *testing.T) {
-	scope := "/city/rigs/gascity"
+	scope := "/city/rigs/plasmacity"
 	fs := fsys.NewFake()
 	fs.Dirs[filepath.Join(scope, ".beads")] = true
 	fs.Files[filepath.Join(scope, ".beads", "metadata.json")] = []byte(`{
 		"backend": "dolt",
 		"dolt_mode": "server",
-		"dolt_database": "gascity",
-		"project_id": "gc-local"
+		"dolt_database": "plasmacity",
+		"project_id": "pc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -788,7 +788,7 @@ func TestPreflightEligibleOnSemverCompatibleNewerBD(t *testing.T) {
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.1.2", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "gc-local", true, nil
+			return "pc-local", true, nil
 		},
 		BDVersion:             testBDVersionReader("1.1.2"),
 		DatabaseSchemaCursors: testSchemaCursorsAtCeiling,
@@ -828,7 +828,7 @@ func TestLinkedBeadsLibraryFromBuildInfo(t *testing.T) {
 		{"plain require", dep("v1.1.0", nil), beadsLibrary{Version: "v1.1.0"}},
 		{
 			"module replace records the replacement's version",
-			dep("v1.1.1-0.20260805093327-bf97b73749ac", &debug.Module{Path: "github.com/gascity/bd-enterprise", Version: "v0.0.0-20260810084121-1aa7bf160786"}),
+			dep("v1.1.1-0.20260805093327-bf97b73749ac", &debug.Module{Path: "github.com/plasmacity/bd-enterprise", Version: "v0.0.0-20260810084121-1aa7bf160786"}),
 			beadsLibrary{Version: "v0.0.0-20260810084121-1aa7bf160786", Replaced: true},
 		},
 		{

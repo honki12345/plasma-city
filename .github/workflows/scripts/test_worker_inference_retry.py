@@ -14,7 +14,7 @@ import worker_inference_retry as retry_script
 class WorkerInferenceRetryTests(unittest.TestCase):
     def make_report(self, suite: str, results: list[dict], status: str | None = None) -> dict:
         report = {
-            "schema_version": "gc.worker.conformance.v1",
+            "schema_version": "pc.worker.conformance.v1",
             "run_id": f"{suite}-codex-tmux-cli",
             "suite": suite,
             "metadata": {

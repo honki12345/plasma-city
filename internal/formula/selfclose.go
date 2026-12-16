@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // SelfClosingControlEdge is a compiled readiness edge whose blocker is the

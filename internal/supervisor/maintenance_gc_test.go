@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // fakeDoltOps is a scripted DoltOps for runDoltGC tests. Fields drive
@@ -28,7 +28,7 @@ type fakeDoltOps struct {
 func (f *fakeDoltOps) ExecGC(ctx context.Context) error {
 	f.gcCalls++
 	if f.calls != nil {
-		*f.calls = append(*f.calls, "gc.exec")
+		*f.calls = append(*f.calls, "pc.exec")
 	}
 	if f.execGCDelay > 0 {
 		select {
@@ -43,7 +43,7 @@ func (f *fakeDoltOps) ExecGC(ctx context.Context) error {
 func (f *fakeDoltOps) SmokeCount(ctx context.Context) (int, error) {
 	f.smokeCalls++
 	if f.calls != nil {
-		*f.calls = append(*f.calls, "gc.smoke")
+		*f.calls = append(*f.calls, "pc.smoke")
 	}
 	if err := ctx.Err(); err != nil {
 		return 0, err
@@ -103,11 +103,11 @@ func TestRunDoltGC_SQLErrorAtGC_ReturnsStageGC(t *testing.T) {
 	if !errors.As(err, &me) {
 		t.Fatalf("runDoltGC = %v; want *MaintenanceError", err)
 	}
-	if me.Stage != "gc" {
-		t.Errorf("Stage = %q; want %q", me.Stage, "gc")
+	if me.Stage != "pc" {
+		t.Errorf("Stage = %q; want %q", me.Stage, "pc")
 	}
 	if ops.smokeCalls != 0 {
-		t.Errorf("SmokeCount ran after gc failure (%d calls); want 0", ops.smokeCalls)
+		t.Errorf("SmokeCount ran after pc failure (%d calls); want 0", ops.smokeCalls)
 	}
 	if !ops.closed {
 		t.Errorf("ops.Close not called on failure path — connection would leak")
@@ -125,8 +125,8 @@ func TestRunDoltGC_GCDeadlineExceeded_ReturnsStageGC(t *testing.T) {
 	if !errors.As(err, &me) {
 		t.Fatalf("runDoltGC = %v; want *MaintenanceError", err)
 	}
-	if me.Stage != "gc" {
-		t.Errorf("Stage = %q; want %q", me.Stage, "gc")
+	if me.Stage != "pc" {
+		t.Errorf("Stage = %q; want %q", me.Stage, "pc")
 	}
 	if !errors.Is(me.Err, context.DeadlineExceeded) {
 		t.Errorf("wrapped err = %v; want context.DeadlineExceeded", me.Err)
@@ -203,8 +203,8 @@ func TestRunDoltGC_OpenError_ReturnsStageGC(t *testing.T) {
 	if !errors.As(err, &me) {
 		t.Fatalf("runDoltGC = %v; want *MaintenanceError", err)
 	}
-	if me.Stage != "gc" {
-		t.Errorf("Stage = %q; want %q", me.Stage, "gc")
+	if me.Stage != "pc" {
+		t.Errorf("Stage = %q; want %q", me.Stage, "pc")
 	}
 }
 

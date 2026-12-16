@@ -28,7 +28,7 @@ Status: PASS
 
 | Acceptance criterion | Evidence |
 |---------------------|----------|
-| `reaper.sh` defines `MAIL_ALERT_THRESHOLD` from `GC_REAPER_MAIL_ALERT_THRESHOLD` with default `0` and disabled note. | `reaper.sh:23` defines `MAIL_ALERT_THRESHOLD="${GC_REAPER_MAIL_ALERT_THRESHOLD:-0}"  # 0 = disabled`. |
+| `reaper.sh` defines `MAIL_ALERT_THRESHOLD` from `PC_REAPER_MAIL_ALERT_THRESHOLD` with default `0` and disabled note. | `reaper.sh:23` defines `MAIL_ALERT_THRESHOLD="${PC_REAPER_MAIL_ALERT_THRESHOLD:-0}"  # 0 = disabled`. |
 | Script initializes `TOTAL_MAIL_WISPS` alongside other counters. | `reaper.sh:118` initializes `TOTAL_MAIL_WISPS=0`. |
 | Step 5 splits reapable count using `issue_type NOT IN ('message')` and mail count using `issue_type = 'message'`. | `reaper.sh:499` filters non-message wisps; `reaper.sh:511` filters message wisps. |
 | Reapable anomalies keep existing wording: `open wisps (threshold: N)`. | `reaper.sh:504` keeps `open wisps (threshold: $ALERT_THRESHOLD)`. |
@@ -41,6 +41,6 @@ Status: PASS
 - `git diff --check origin/main...HEAD`: PASS
 - `bash -n examples/gastown/packs/maintenance/assets/scripts/reaper.sh`: PASS
 - `go test ./examples/gastown -run 'TestReaper(MessageWispsAboveAlertThresholdDoNotTriggerReapFailureAnomaly|NonMessageWispsAboveAlertThresholdStillTriggerReapFailureAnomaly|MailAlertThresholdPositiveBranchEmitsMailBacklogAnomaly|MailWispsSummaryFieldAlwaysPresent)' -count=1`: PASS
-- `go test ./examples/gastown -count=1`: PASS (`ok github.com/gastownhall/gascity/examples/gastown 25.392s`)
+- `go test ./examples/gastown -count=1`: PASS (`ok github.com/honki12345/plasma-city/examples/gastown 25.392s`)
 - `go vet ./...`: PASS
 - `make test`: PASS (`observable go test: PASS`)

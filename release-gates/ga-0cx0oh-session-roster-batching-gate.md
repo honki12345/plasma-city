@@ -25,7 +25,7 @@
 - `skip_justification: none (0 skipped jobs and no SKIP result in the union logs)`
 - `waiver_ref: ga-n3gt3w mayor adjudication dated 2026-08-21 for the named host tmux and bd-manifest failures; ga-lpfjhc mayor standing authorization dated 2026-08-18 for the exact gastownhall/beads#4566 dirty-schema signature`
 - Full-suite summary: `/var/tmp/ga-0cx0oh-test-local-full-parallel.log`
-- Per-job logs: `/var/tmp/gc-local-tests.Ewg2qW/`
+- Per-job logs: `/var/tmp/pc-local-tests.Ewg2qW/`
 
 ### Diff-owned tests
 
@@ -57,6 +57,6 @@ No raw failure is rewritten as green; the release criterion passes because each 
 - `go vet ./...` — **PASS**.
 - `go build ./...` — **PASS**.
 - `make dashboard-ci` — **PASS**. The change modifies handler implementation but no API schema, OpenAPI artifact, generated client, or dashboard asset; a preview smoke was therefore not required.
-- Git hooks are active through `/home/jaword/projects/gascity/.githooks`.
+- Git hooks are active through `/home/jaword/projects/plasmacity/.githooks`.
 
 The synthetic PR merge used base `3e686dace5151e510104087f7e867d21f421fa6c`, reviewed source `2dee413d26bea34915dd7c552e53eb283d6c50c5`, and tree `57fa64b7736565daa6bc38fba1c61fd9679356ae`. It was used only for base-aware static/policy evaluation; the deploy branch is cut from the authoritative reviewed source.

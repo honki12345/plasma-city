@@ -6,7 +6,7 @@
 - Base ref: `origin/main@8c73625b974ce8d3d68d54ab42062e6247c47036`
 - Deploy mode: remote
 - Evaluation date: 2026-08-19
-- Full-suite logs: `/var/tmp/gc-local-tests.U2ksqv`
+- Full-suite logs: `/var/tmp/pc-local-tests.U2ksqv`
 
 `docs/PROJECT_MANIFEST.md` is not present at the evaluated ref. This gate uses
 the canonical criteria in `mol-deployer-gate.formula.toml`, the current

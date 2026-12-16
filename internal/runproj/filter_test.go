@@ -3,12 +3,12 @@ package runproj
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestFilterRunBeads pins the projection-boundary filter policy: engineering
-// types, formula-v1 step beads and gc.kind=run roots are kept, while gc:-labeled
+// types, formula-v1 step beads and pc.kind=run roots are kept, while pc:-labeled
 // control beads and non-run bookkeeping types (message/session) are dropped. This
 // is the analog of the frontend runBeadFilter (summary.ts) that the live tailer
 // applies before the pure summary/detail builders.
@@ -18,10 +18,10 @@ func TestFilterRunBeads(t *testing.T) {
 		{ID: "task", Type: "task"},
 		{ID: "bug", Type: "bug"},
 		{ID: "step", Type: "step", ParentID: "root"},
-		{ID: "ctl", Type: "task", Labels: []string{"gc:control"}},
+		{ID: "ctl", Type: "task", Labels: []string{"pc:control"}},
 		{ID: "msg", Type: "message", Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "root"}},
 		{ID: "sess", Type: "session"},
-		{ID: "run-labeled", Type: "molecule", Labels: []string{"gc:workflow"}, Metadata: map[string]string{beadmeta.KindMetadataKey: "run"}},
+		{ID: "run-labeled", Type: "molecule", Labels: []string{"pc:workflow"}, Metadata: map[string]string{beadmeta.KindMetadataKey: "run"}},
 	}
 
 	got := FilterRunBeads(in)
@@ -38,7 +38,7 @@ func TestFilterRunBeads(t *testing.T) {
 	}
 	for _, id := range []string{"ctl", "msg", "sess", "run-labeled"} {
 		if gotIDs[id] {
-			t.Errorf("FilterRunBeads kept %q; a gc:-labeled or non-run bead must be dropped", id)
+			t.Errorf("FilterRunBeads kept %q; a pc:-labeled or non-run bead must be dropped", id)
 		}
 	}
 	if len(got) != len(want) {
@@ -49,23 +49,23 @@ func TestFilterRunBeads(t *testing.T) {
 // TestFilterRunBeadsKeepsFormulaV1Steps pins the run projection of a formula-v1
 // molecule. Instantiation types each untyped or "task"-typed non-root v1 step
 // "step" (so Ready skips formula scaffolding, #1039) and links it to the
-// molecule root by ParentID alone: a plain v1 step carries no gc.root_bead_id.
+// molecule root by ParentID alone: a plain v1 step carries no pc.root_bead_id.
 // Dropping the step type at the filter left such a run with a root and no
 // steps, so it read pending even while its steps were claimed and closed.
 func TestFilterRunBeadsKeepsFormulaV1Steps(t *testing.T) {
-	root := beads.Bead{ID: "gc-1", Title: "v1 run", Type: "molecule", Status: "open"}
+	root := beads.Bead{ID: "pc-1", Title: "v1 run", Type: "molecule", Status: "open"}
 	claimed := beads.Bead{
-		ID: "gc-2", Title: "Load context", Type: "step", Status: "in_progress", ParentID: root.ID,
+		ID: "pc-2", Title: "Load context", Type: "step", Status: "in_progress", ParentID: root.ID,
 		Metadata: beads.StringMap{beadmeta.StepRefMetadataKey: "mol-v1.load"},
 	}
 	queued := beads.Bead{
-		ID: "gc-3", Title: "Do the work", Type: "step", Status: "open", ParentID: root.ID,
+		ID: "pc-3", Title: "Do the work", Type: "step", Status: "open", ParentID: root.ID,
 		Metadata: beads.StringMap{beadmeta.StepRefMetadataKey: "mol-v1.work"},
 	}
 	// A step under a parent that is not a run: the filter keeps it, and the
 	// projection must still not make a run of it or of its parent.
-	epic := beads.Bead{ID: "gc-4", Title: "plain epic", Type: "epic", Status: "open"}
-	stray := beads.Bead{ID: "gc-5", Title: "stray step", Type: "step", Status: "in_progress", ParentID: epic.ID}
+	epic := beads.Bead{ID: "pc-4", Title: "plain epic", Type: "epic", Status: "open"}
+	stray := beads.Bead{ID: "pc-5", Title: "stray step", Type: "step", Status: "in_progress", ParentID: epic.ID}
 
 	filtered := FilterRunBeads([]beads.Bead{root, claimed, queued, epic, stray})
 	keptIDs := map[string]bool{}

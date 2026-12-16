@@ -2,7 +2,7 @@
 
 // Formula and events acceptance tests.
 //
-// These exercise gc formula (list, show) and gc events / gc event emit
+// These exercise pc formula (list, show) and pc events / pc event emit
 // as a black box. Formula tests use a gastown city which has formulas
 // from its packs. Event tests verify emit+query round-trip against the
 // file-backed event log.
@@ -14,10 +14,10 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// --- gc formula ---
+// --- pc formula ---
 
 func TestFormulaCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
@@ -26,7 +26,7 @@ func TestFormulaCommands(t *testing.T) {
 	t.Run("List_GastownCity_ShowsFormulas", func(t *testing.T) {
 		out, err := c.GC("formula", "list")
 		if err != nil {
-			t.Fatalf("gc formula list failed: %v\n%s", err, out)
+			t.Fatalf("pc formula list failed: %v\n%s", err, out)
 		}
 
 		// Gastown ships many formulas — verify at least one is discovered.
@@ -40,7 +40,7 @@ func TestFormulaCommands(t *testing.T) {
 		// advisories on stderr would otherwise land in lines[0].
 		listOut, err := c.GCStdout("formula", "list")
 		if err != nil {
-			t.Fatalf("gc formula list failed: %v\n%s", err, listOut)
+			t.Fatalf("pc formula list failed: %v\n%s", err, listOut)
 		}
 
 		// Pick the first formula.
@@ -52,7 +52,7 @@ func TestFormulaCommands(t *testing.T) {
 
 		out, err := c.GC("formula", "show", formulaName)
 		if err != nil {
-			t.Fatalf("gc formula show %s failed: %v\n%s", formulaName, err, out)
+			t.Fatalf("pc formula show %s failed: %v\n%s", formulaName, err, out)
 		}
 
 		if !strings.Contains(out, "Formula:") {
@@ -76,14 +76,14 @@ func TestFormulaCommands(t *testing.T) {
 
 		out, err := tc.GC("formula", "list")
 		if err != nil {
-			t.Fatalf("gc formula list failed: %v\n%s", err, out)
+			t.Fatalf("pc formula list failed: %v\n%s", err, out)
 		}
 		// Tutorial city may have system formulas. The command should not crash.
 		_ = out
 	})
 }
 
-// --- gc events ---
+// --- pc events ---
 
 func TestEventCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
@@ -96,13 +96,13 @@ func TestEventCommands(t *testing.T) {
 			"--message", "acceptance test event",
 			"--actor", "quinn")
 		if err != nil {
-			t.Fatalf("gc event emit failed: %v\n%s", err, out)
+			t.Fatalf("pc event emit failed: %v\n%s", err, out)
 		}
 
 		// Query the event log.
 		out, err = c.GC("events")
 		if err != nil {
-			t.Fatalf("gc events failed: %v\n%s", err, out)
+			t.Fatalf("pc events failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "test.acceptance") {
 			t.Errorf("event log should contain emitted event type 'test.acceptance', got:\n%s", out)
@@ -112,7 +112,7 @@ func TestEventCommands(t *testing.T) {
 	t.Run("Emit_AlwaysExitsZero", func(t *testing.T) {
 		out, err := c.GC("event", "emit", "test.bestEffort")
 		if err != nil {
-			t.Fatalf("gc event emit should always exit 0: %v\n%s", err, out)
+			t.Fatalf("pc event emit should always exit 0: %v\n%s", err, out)
 		}
 	})
 
@@ -124,7 +124,7 @@ func TestEventCommands(t *testing.T) {
 		// Filter to just alpha.
 		out, err := c.GC("events", "--type", "test.alpha")
 		if err != nil {
-			t.Fatalf("gc events --type filter failed: %v\n%s", err, out)
+			t.Fatalf("pc events --type filter failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "test.alpha") {
 			t.Errorf("filtered output should contain test.alpha, got:\n%s", out)
@@ -137,11 +137,11 @@ func TestEventCommands(t *testing.T) {
 	t.Run("Seq_PrintsNumber", func(t *testing.T) {
 		out, err := c.GC("events", "--seq")
 		if err != nil {
-			t.Fatalf("gc events --seq failed: %v\n%s", err, out)
+			t.Fatalf("pc events --seq failed: %v\n%s", err, out)
 		}
 		trimmed := strings.TrimSpace(out)
 		if trimmed == "" {
-			t.Error("gc events --seq output is empty")
+			t.Error("pc events --seq output is empty")
 		}
 	})
 
@@ -151,7 +151,7 @@ func TestEventCommands(t *testing.T) {
 
 		out, err := c.GC("events")
 		if err != nil {
-			t.Fatalf("gc events failed: %v\n%s", err, out)
+			t.Fatalf("pc events failed: %v\n%s", err, out)
 		}
 		trimmed := strings.TrimSpace(out)
 		if trimmed == "" {
@@ -160,7 +160,7 @@ func TestEventCommands(t *testing.T) {
 		for _, line := range strings.Split(trimmed, "\n") {
 			var item map[string]any
 			if err := json.Unmarshal([]byte(line), &item); err != nil {
-				t.Fatalf("gc events line is not valid JSON: %v\nline: %s", err, line)
+				t.Fatalf("pc events line is not valid JSON: %v\nline: %s", err, line)
 			}
 		}
 	})
@@ -168,7 +168,7 @@ func TestEventCommands(t *testing.T) {
 	t.Run("NoSubcommand_ReturnsError", func(t *testing.T) {
 		out, err := c.GC("event")
 		if err == nil {
-			t.Fatal("expected error for bare 'gc event', got success")
+			t.Fatal("expected error for bare 'pc event', got success")
 		}
 		if !strings.Contains(out, "missing subcommand") {
 			t.Errorf("expected 'missing subcommand' message, got:\n%s", out)

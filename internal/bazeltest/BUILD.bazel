@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "bazeltest",
     srcs = ["bazeltest.go"],
-    importpath = "github.com/gastownhall/gascity/internal/bazeltest",
+    importpath = "github.com/honki12345/plasma-city/internal/bazeltest",
     visibility = ["//:__subpackages__"],
 )
 

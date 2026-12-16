@@ -10,7 +10,7 @@ go_library(
         "rollback.go",
         "service.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/cityinit",
+    importpath = "github.com/honki12345/plasma-city/internal/cityinit",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/citylayout",

@@ -21,7 +21,7 @@ go_library(
         "theme.go",
         "tmux.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/runtime/tmux",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/tmux",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/citylayout",

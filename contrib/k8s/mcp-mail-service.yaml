@@ -7,7 +7,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mcp-mail
-  namespace: gc
+  namespace: pc
   labels:
     app: mcp-mail
     app.kubernetes.io/part-of: gas-city

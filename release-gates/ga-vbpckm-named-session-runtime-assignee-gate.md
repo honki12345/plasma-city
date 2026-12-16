@@ -16,15 +16,15 @@
 | 3 | Tests pass | PASS | Independent full-suite run used the isolation wrapper with rootless Podman, Ryuk disabled, and cached pinned Dolt 2.1.7: `make test-local-full-parallel`. Counts across the 40 captured job logs: 48,819 top-level PASS, 6 FAIL, 228 SKIP. All six failures are non-diff-owned and attributed below under criterion 3a. None of the skips is diff-owned; they are the suite's pre-existing platform, live-provider, opt-in persistence, root-only, helper-process, and resource-conditional skips. `test_cmd_scope: full-suite`; `waiver_ref: none`; `ci_lane_run: n/a (no CI configuration changed)`. |
 | 3a | Pre-existing failures may be attributed | PASS | Five external-`bd init` schema-migration refusals are tracked by predating tracker `ga-esyijp`; the stale Beads module-version assertion is tracked by predating tracker `ga-rnwg5u`. Both tracker sightings from this run were appended and read back. Full four-clause evidence is recorded below. |
 | 3b | Policy/lint lane | PASS | `make test-ci-policy` PASS; `LINT_BASE=origin/main make lint-new` PASS with 0 issues; `go vet ./...` PASS; `go build ./...` PASS; changed Go files are `gofmt` clean; `make check-hooks` confirms `.githooks` ownership. |
-| 3c | CI-config diff lane | PASS | Not applicable: the diff changes only `cmd/gc/build_desired_state.go` and its tests; no workflow, matrix, timeout, or required-check configuration changed. |
+| 3c | CI-config diff lane | PASS | Not applicable: the diff changes only `cmd/pc/build_desired_state.go` and its tests; no workflow, matrix, timeout, or required-check configuration changed. |
 | 4 | No high-severity review findings open | PASS | Reviewer recorded no style or security findings and no unresolved high-severity findings. |
 | 5 | Final branch is clean | PASS | `git status --porcelain` was empty at the exact reviewed commit before the gate record was added. |
 | 6 | Branch diverges cleanly from main | PASS | Preflight found no PR carrying the reviewed commit. `git merge-tree --write-tree origin/main fc781bf59d2548485139928ca0b73a04ac13374d` exited 0 and produced tree `1934e618eb56588e062d8d0a396027f3308b1272`; no self-rebase was needed. |
-| 7 | Single feature theme | PASS | Both commits and all three changed files belong to one `cmd/gc` desired-state feature: recovering on-demand named-session work recorded under the runtime-name assignee after a prior session closes. |
+| 7 | Single feature theme | PASS | Both commits and all three changed files belong to one `cmd/pc` desired-state feature: recovering on-demand named-session work recorded under the runtime-name assignee after a prior session closes. |
 
 ## Criterion 3 evidence
 
-- `test_cmd`: `/home/jaword/projects/gc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
+- `test_cmd`: `/home/jaword/projects/pc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
 - `test_cmd_scope`: `full-suite`
 - `test_environment`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`, `TESTCONTAINERS_RYUK_DISABLED=true`, cached `dolthub/dolt:2.1.7` and `dolthub/dolt-sql-server:2.1.7`
 - `test_counts`: 48,819 PASS / 6 FAIL / 228 SKIP across 40 job logs

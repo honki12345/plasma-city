@@ -1,6 +1,6 @@
 package api
 
-// Shared Huma input/output types for the Gas City API.
+// Shared Huma input/output types for the Plasma City API.
 //
 // These types define the API contract: wire format, validation, and OpenAPI
 // documentation. They are the source of truth for the auto-generated OpenAPI
@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/configedit"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/configedit"
 )
 
 // --- Shared input mixins ---
@@ -86,7 +86,7 @@ type WaitParam struct {
 // TailParam is an embeddable input mixin for transcript/agent-output
 // endpoints that use the sessionlog "tail N compaction segments" shape.
 // These API parameters intentionally retain compaction-segment semantics
-// even though the gc session logs CLI now counts displayed transcript
+// even though the pc session logs CLI now counts displayed transcript
 // entries instead.
 //
 // tail stays typed as a string on the wire so three request states are
@@ -101,7 +101,7 @@ type WaitParam struct {
 // Resolve method validates non-negative integer format and returns 422
 // for garbage.
 type TailParam struct {
-	Tail string `query:"tail" required:"false" doc:"Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N."`
+	Tail string `query:"tail" required:"false" doc:"Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N."`
 }
 
 // Resolve validates Tail. Huma calls this during binding.
@@ -180,7 +180,7 @@ type ListOutput[T any] struct {
 // GREATER of the CachingStore snapshot age and the age of the cached response
 // entry itself. Reporting only the snapshot age there would let a recently
 // lagging reconciler under-report true staleness and suppress the banner
-// `gc status` renders above cacheAgeBannerThresholdSeconds.
+// `pc status` renders above cacheAgeBannerThresholdSeconds.
 type IndexOutput[T any] struct {
 	Index     uint64  `header:"X-GC-Index" doc:"Latest event sequence number."`
 	CacheAgeS float64 `header:"X-GC-Cache-Age-S" doc:"Age in seconds of the CachingStore snapshot that served this response (0 if not applicable)."`

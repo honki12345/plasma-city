@@ -3,9 +3,9 @@
 //
 // Each in-progress bead carries an `assignee` that embeds the live session id:
 //
-//   bead gc-5rarj               assignee polecat-gc-335825          → gc-335825
-//   bead scix_experiments-4if7h assignee scix-worker-gc-335812      → gc-335812
-//   bead EnterpriseBench-mda    assignee enterprisebench-worker-gc-335808 → gc-335808
+//   bead pc-5rarj               assignee polecat-gc-335825          → pc-335825
+//   bead scix_experiments-4if7h assignee scix-worker-gc-335812      → pc-335812
+//   bead EnterpriseBench-mda    assignee enterprisebench-worker-gc-335808 → pc-335808
 //
 // Pattern: `<worker-role>-<session-id>` where the session id is the trailing
 // `gc-…` (or other 2/4-letter-prefixed) handle. The frontend derives the live
@@ -17,10 +17,10 @@
 /**
  * The trailing supervisor session-handle embedded in an assignee. Anchored to
  * the END of the string and preceded by a boundary (`-`, `_`, `/`, or start),
- * so `polecat-gc-335825` yields `gc-335825` and the role prefix is whatever
+ * so `polecat-gc-335825` yields `pc-335825` and the role prefix is whatever
  * comes before.
  *
- * The handle prefix is `gc`/`td`/`th` literally or any 4-letter city code —
+ * The handle prefix is `pc`/`td`/`th` literally or any 4-letter city code —
  * deliberately narrower than the supervisor's own session-id gate (runproj's
  * sessionIDRe), which is the only validator a session id must satisfy; this
  * parser only has to find a handle inside an assignee, not admit every id.
@@ -28,7 +28,7 @@
  * (no internal hyphen) so the match binds to the MINIMAL trailing handle:
  * without that, a role like `scix-worker` (whose `scix` is itself a 4-letter
  * token) would let the greedy body swallow `scix-worker-gc-335812` whole. Live
- * session ids are hyphen-free after the prefix dash (`gc-335825`, `td-9abc`),
+ * session ids are hyphen-free after the prefix dash (`pc-335825`, `td-9abc`),
  * so this loses nothing real.
  */
 // A bare session handle (the assignee IS a session id, no role prefix). Same
@@ -37,7 +37,7 @@
 // let a composite like `scix-worker-gc-335812` masquerade as one bare handle.
 //
 // The id body MUST contain at least one digit. Live session ids always carry a
-// numeric handle (`gc-335825`, `td-9abc`); a plain 4-letter-prefixed *role* like
+// numeric handle (`pc-335825`, `td-9abc`); a plain 4-letter-prefixed *role* like
 // `scix-worker` would otherwise match (`scix` prefix + `worker` body) and be
 // misparsed as a bare session id. Requiring a digit keeps roles out.
 function isBareSessionId(value: string): boolean {
@@ -46,14 +46,14 @@ function isBareSessionId(value: string): boolean {
   const prefix = value.slice(0, dash);
   const body = value.slice(dash + 1);
   if (!body || !/^[a-z0-9]+$/.test(body)) return false;
-  if (!(prefix === 'gc' || prefix === 'td' || prefix === 'th' || /^[a-z]{4}$/.test(prefix))) {
+  if (!(prefix === 'pc' || prefix === 'td' || prefix === 'th' || /^[a-z]{4}$/.test(prefix))) {
     return false;
   }
   return /[0-9]/.test(body);
 }
 
 export interface ParsedAssignee {
-  /** The extracted live session id (e.g. `gc-335825`), or undefined when the
+  /** The extracted live session id (e.g. `pc-335825`), or undefined when the
    *  assignee carries no recognizable session handle. */
   sessionId?: string;
   /** The worker-role prefix with the session-id suffix stripped
@@ -65,7 +65,7 @@ export interface ParsedAssignee {
 /**
  * Split a bead assignee into its worker role and embedded session id.
  *
- * `polecat-gc-335825` → `{ role: 'polecat', sessionId: 'gc-335825' }`.
+ * `polecat-gc-335825` → `{ role: 'polecat', sessionId: 'pc-335825' }`.
  * An assignee with no session handle (e.g. a bare alias) yields the whole
  * string as the role and no sessionId — the caller degrades gracefully.
  */

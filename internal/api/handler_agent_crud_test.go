@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestHandleAgentCreate(t *testing.T) {
@@ -112,7 +112,7 @@ func TestHandleAgentCreate_MakesImmediateSlingTargetVisible(t *testing.T) {
 		fakeMutatorState:       newFakeMutatorState(t),
 		publishAgentDuringWait: true,
 	}
-	fs.cfg.Rigs[0].Prefix = "gc"
+	fs.cfg.Rigs[0].Prefix = "pc"
 	srv := New(fs)
 	srv.SlingRunnerFunc = func(_ string, _ string, _ map[string]string) (string, error) {
 		return "", nil

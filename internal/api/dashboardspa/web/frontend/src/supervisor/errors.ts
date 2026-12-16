@@ -74,7 +74,7 @@ function codeFromUnknown(value: unknown): string | undefined {
 
 function messageFromUnknown(
   value: unknown,
-  defaultMessage = 'gc supervisor request failed',
+  defaultMessage = 'pc supervisor request failed',
 ): string {
   if (typeof value === 'string' && value.trim().length > 0) {
     return value.trim();

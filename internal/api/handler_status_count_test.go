@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // counterBeadStore is a Store + Counter fake for the status work-count path.
@@ -217,8 +217,8 @@ func TestHandleStatusReadyDeduplicatesAcrossStoresLikeCanonicalEndpoint(t *testi
 		if err != nil {
 			t.Fatalf("Create(%s): %v", name, err)
 		}
-		if created.ID != "gc-1" {
-			t.Fatalf("Create(%s) ID = %q, want shared fixture ID gc-1", name, created.ID)
+		if created.ID != "pc-1" {
+			t.Fatalf("Create(%s) ID = %q, want shared fixture ID pc-1", name, created.ID)
 		}
 	}
 	state.stores = map[string]beads.Store{"alpha": first, "beta": second}

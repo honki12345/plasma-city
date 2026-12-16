@@ -21,9 +21,9 @@ const (
 )
 
 // RunSetupCommand executes one session lifecycle shell command (pre_start,
-// session_setup, session_setup_script, session_live) host-side — "in gc's
+// session_setup, session_setup_script, session_live) host-side — "in pc's
 // process via sh -c", per the Config field contracts — with a per-command
-// timeout. The command's working directory is env["GC_DIR"] when set; env is
+// timeout. The command's working directory is env["PC_DIR"] when set; env is
 // appended to the inherited process environment (last wins). On failure, a
 // bounded tail of the command's stdout/stderr is folded into the returned
 // error so operators can see why a setup command failed without hunting for
@@ -31,12 +31,12 @@ const (
 //
 // Extracted from the tmux adapter as the shared core that host-side providers
 // (tmux, herdr) will delegate to, so lifecycle commands run with one set of
-// semantics: same GC_DIR cwd contract, same daemonizing-child tolerance, same
+// semantics: same PC_DIR cwd contract, same daemonizing-child tolerance, same
 // failure detail. As of this commit it has no callers — tmux
 // (internal/runtime/tmux/adapter.go) and herdr (internal/runtime/herdr/provider.go)
 // still run their own copies.
 //
-// PARITY REQUIRED BEFORE WIRING (tracked as gastownhall/gascity#5637): both current callers
+// PARITY REQUIRED BEFORE WIRING (tracked as honki12345/plasma-city#5637): both current callers
 // have since grown an execgrace layer this snapshot predates. Before either
 // delegates here, this runner must regain: execgrace.NewMonitor budgets under
 // [session] setup_max_timeout (this version has a single fixed deadline),
@@ -44,12 +44,12 @@ const (
 // run before SIGKILL (see adapter.go's note on stranded staged state), and
 // context.Cause in the failure wrap so the reported error names which budget
 // fired. Provider-specific behavior is also not covered here: tmux's
-// GC_TMUX_SOCKET injection and herdr's GC_DIR-exists-else-cityRoot fallback.
+// PC_TMUX_SOCKET injection and herdr's PC_DIR-exists-else-cityRoot fallback.
 func RunSetupCommand(ctx context.Context, command string, env map[string]string, timeout time.Duration) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	c := exec.CommandContext(ctx, "sh", "-c", command)
-	if workDir := strings.TrimSpace(env["GC_DIR"]); workDir != "" {
+	if workDir := strings.TrimSpace(env["PC_DIR"]); workDir != "" {
 		c.Dir = workDir
 	}
 	c.Env = os.Environ()

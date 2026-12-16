@@ -18,13 +18,13 @@ import (
 	"text/template"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func exampleDir() string {
@@ -84,7 +84,7 @@ func assertCurrentWispBurnsGuarded(t *testing.T, name, body string) {
 	t.Helper()
 	lines := strings.Split(body, "\n")
 	for i, line := range lines {
-		if strings.TrimSpace(line) != `gc bd mol burn "$CURRENT_WISP" --force` {
+		if strings.TrimSpace(line) != `pc bd mol burn "$CURRENT_WISP" --force` {
 			continue
 		}
 		prev := ""
@@ -161,7 +161,7 @@ func assertCurrentWispBurnsRequireSuccessor(t *testing.T, name, body string) {
 	t.Helper()
 	lines := strings.Split(body, "\n")
 	for i, line := range lines {
-		if strings.TrimSpace(line) != `gc bd mol burn "$CURRENT_WISP" --force` {
+		if strings.TrimSpace(line) != `pc bd mol burn "$CURRENT_WISP" --force` {
 			continue
 		}
 		start := i - 16
@@ -172,7 +172,7 @@ func assertCurrentWispBurnsRequireSuccessor(t *testing.T, name, body string) {
 		for _, want := range []string{
 			`jq -r '.new_epic_id // empty'`,
 			`if [ -z "$NEXT" ]; then`,
-			`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
+			`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
 			`if [ -n "$CURRENT_WISP" ]; then`,
 		} {
 			if !strings.Contains(block, want) {
@@ -208,7 +208,7 @@ func renderGastownPromptForPack(t *testing.T, rel, agentName, templateName, rigN
 				return name
 			},
 			"cmd": func() string {
-				return "gc"
+				return "pc"
 			},
 			"session": func(agentName string) string {
 				return agentName
@@ -240,7 +240,7 @@ func renderGastownPromptForPack(t *testing.T, rel, agentName, templateName, rigN
 
 	ctx := map[string]string{
 		"AgentName":               agentName,
-		"AssignedInProgressQuery": `bd list --include-ephemeral --status in_progress --assignee="$GC_SESSION_ID"; bd list --include-ephemeral --status in_progress --assignee="$GC_SESSION_NAME"; bd list --include-ephemeral --status in_progress --assignee="$GC_ALIAS"`,
+		"AssignedInProgressQuery": `bd list --include-ephemeral --status in_progress --assignee="$PC_SESSION_ID"; bd list --include-ephemeral --status in_progress --assignee="$PC_SESSION_NAME"; bd list --include-ephemeral --status in_progress --assignee="$PC_ALIAS"`,
 		"AssignedReadyQuery":      "bd ready --include-ephemeral --assignee=<session>",
 		"BindingName":             bindingName,
 		"BindingPrefix":           bindingPrefix,
@@ -249,8 +249,8 @@ func renderGastownPromptForPack(t *testing.T, rel, agentName, templateName, rigN
 		"IssuePrefix":             "demo",
 		"RigName":                 rigName,
 		"RigRoot":                 "/repos/" + rigName,
-		"RoutedPoolQuery":         "bd ready --metadata-field gc.routed_to=<canonical> --unassigned",
-		"SlingQuery":              "bd ready --metadata-field gc.routed_to=<canonical> --unassigned",
+		"RoutedPoolQuery":         "bd ready --metadata-field pc.routed_to=<canonical> --unassigned",
+		"SlingQuery":              "bd ready --metadata-field pc.routed_to=<canonical> --unassigned",
 		"TemplateName":            templateName,
 		"WorkDir":                 "/repos/" + rigName,
 		"WorkQuery":               "bd ready",
@@ -265,7 +265,7 @@ func renderGastownPromptForPack(t *testing.T, rel, agentName, templateName, rigN
 // loadExpanded loads city.toml with full pack expansion. The gastown
 // import is a pinned public source resolved from a hermetic repo cache
 // primed with the binary's embedded bytes, so composition runs offline
-// against exactly what gc ships.
+// against exactly what pc ships.
 func loadExpanded(t *testing.T) *config.City {
 	t.Helper()
 	primeBundledGastownCache(t)
@@ -516,15 +516,15 @@ func TestRefineryFormulaSupportsMergeStrategies(t *testing.T) {
 
 // TestRefineryFormulaChainsMergeMetadataWithClose guards against the
 // regression observed during concurrent fan-out (3 polecats, 3 work
-// beads, one refinery): when the formula presented `gc bd update
-// --set-metadata` and `gc bd close` as two separate commands in the
+// beads, one refinery): when the formula presented `pc bd update
+// --set-metadata` and `pc bd close` as two separate commands in the
 // same code block, the refinery agent skipped the metadata write and
 // jumped straight to the close, leaving `merged_sha` and
 // `merged_target` NULL on every closed bead. Forensic context tracing
 // a closed bead to its merge commit is then lost.
 //
 // The fix chains both commands with `&&` so a refinery agent cannot
-// honor `gc bd close` without also honoring the preceding metadata
+// honor `pc bd close` without also honoring the preceding metadata
 // write. Both the direct-merge path and the mr/pr handoff path use
 // the same chained shape.
 func TestRefineryFormulaChainsMergeMetadataWithClose(t *testing.T) {
@@ -542,13 +542,13 @@ func TestRefineryFormulaChainsMergeMetadataWithClose(t *testing.T) {
 
 	// Direct-merge path: metadata write must be chained into the close.
 	// --unset-metadata rejection_reason follows merged_target; the &&
-	// that gates gc bd close must appear after --unset-metadata.
+	// that gates pc bd close must appear after --unset-metadata.
 	assertContainsInOrder(t, body,
 		"--set-metadata merge_result=merged",
 		`--set-metadata merged_sha="$MERGED_SHA"`,
 		`--set-metadata merged_target="$TARGET"`,
 		"--unset-metadata rejection_reason &&",
-		`gc bd close "$WORK" --reason "Merged to $TARGET at $MERGED_SHORT"`,
+		`pc bd close "$WORK" --reason "Merged to $TARGET at $MERGED_SHORT"`,
 	)
 
 	// mr/pr handoff path: same chained shape, different metadata fields.
@@ -558,7 +558,7 @@ func TestRefineryFormulaChainsMergeMetadataWithClose(t *testing.T) {
 		`--set-metadata pr_number="$PR_NUMBER"`,
 		`--set-metadata merged_target="$TARGET"`,
 		"--unset-metadata rejection_reason &&",
-		`gc bd close $WORK --reason "Pull request ready: $PR_URL"`,
+		`pc bd close $WORK --reason "Pull request ready: $PR_URL"`,
 	)
 }
 
@@ -585,7 +585,7 @@ func TestRefineryFormulaDirectMergeUsesDetachedWorktree(t *testing.T) {
 	assertContainsInOrder(t, direct,
 		`branch_has_real_change "origin/$TARGET" temp ||`,
 		"set -e",
-		`MERGE_PARENT=$(mktemp -d "${TMPDIR:-/tmp}/gascity-refinery-merge.XXXXXX")`,
+		`MERGE_PARENT=$(mktemp -d "${TMPDIR:-/tmp}/plasmacity-refinery-merge.XXXXXX")`,
 		`git fetch origin "+refs/heads/${TARGET}:refs/remotes/origin/${TARGET}"`,
 		`TEMP_SHA=$(git rev-parse temp)`,
 		`git worktree add --detach "$MERGE_WT" "origin/$TARGET"`,
@@ -595,10 +595,10 @@ func TestRefineryFormulaDirectMergeUsesDetachedWorktree(t *testing.T) {
 		`REMOTE=$(git rev-parse "origin/$TARGET")`,
 		`if [ "$MERGED_SHA" != "$REMOTE" ]; then`,
 		"STOP. Do not mutate bead state.",
-		"gc runtime drain-ack",
+		"pc runtime drain-ack",
 		"exit 1",
 		"--set-metadata merge_result=merged",
-		`gc bd close "$WORK" --reason "Merged to $TARGET at $MERGED_SHORT"`,
+		`pc bd close "$WORK" --reason "Merged to $TARGET at $MERGED_SHORT"`,
 	)
 }
 
@@ -644,9 +644,9 @@ func TestRefineryFormulaRefusesZeroDiffMerge(t *testing.T) {
 		"halt_false_completion() {",
 		"--status=blocked",
 		`--set-metadata false_completion_suspected="branch $fc_branch no verified change vs $fc_base; refused merge-close"`,
-		"gc session nudge mayor",
+		"pc session nudge mayor",
 		"{{binding_prefix}}witness",
-		"gc runtime drain-ack",
+		"pc runtime drain-ack",
 	)
 
 	// Both terminal handoffs call the shared predicate before closing.
@@ -659,7 +659,7 @@ func TestRefineryFormulaRefusesZeroDiffMerge(t *testing.T) {
 		`**If MERGE_STRATEGY = "direct" (default):**`,
 		`branch_has_real_change "origin/$TARGET" temp ||`,
 		`git -C "$MERGE_WT" merge --ff-only "$TEMP_SHA"`,
-		`gc bd close "$WORK" --reason "Merged to $TARGET at $MERGED_SHORT"`,
+		`pc bd close "$WORK" --reason "Merged to $TARGET at $MERGED_SHORT"`,
 	)
 
 	// mr/pr publication path: guard precedes the push and the close.
@@ -667,7 +667,7 @@ func TestRefineryFormulaRefusesZeroDiffMerge(t *testing.T) {
 		`**If MERGE_STRATEGY = "mr":**`,
 		`branch_has_real_change "origin/$TARGET" temp ||`,
 		"git push origin HEAD:$BRANCH --force-with-lease",
-		`gc bd close $WORK --reason "Pull request ready: $PR_URL"`,
+		`pc bd close $WORK --reason "Pull request ready: $PR_URL"`,
 	)
 }
 
@@ -751,13 +751,13 @@ func TestRefineryBranchHasRealChangeExec(t *testing.T) {
 // TestRefineryPromptRejectionFlowEnforcesClearOnMerge guards against
 // the regression observed in L5c (2026-05-10): the refinery agent
 // merged a previously-rejected work bead and closed it, but never ran
-// `gc bd update --unset-metadata rejection_reason`. The closed bead
+// `pc bd update --unset-metadata rejection_reason`. The closed bead
 // retained the stale `rejection_reason` field, so downstream tooling
 // could not distinguish "rejected and resolved" from "rejected and
 // abandoned" by reading metadata.
 //
 // The formula's `merge-push` step chains `--unset-metadata
-// rejection_reason` into the terminal `gc bd update`, but the refinery
+// rejection_reason` into the terminal `pc bd update`, but the refinery
 // prompt's "Rejection Flow" section described only the set side of the
 // lifecycle — the LLM agent saw no closing-symmetry instruction in the
 // prompt and dropped the unset whenever it bypassed the formula's chained
@@ -765,7 +765,7 @@ func TestRefineryBranchHasRealChangeExec(t *testing.T) {
 //
 // The fix adds a closing-symmetry note to the Rejection Flow section
 // naming the obligation: on merging a previously-rejected bead, clear
-// `rejection_reason` before `gc bd close`.
+// `rejection_reason` before `pc bd close`.
 func TestRefineryPromptRejectionFlowEnforcesClearOnMerge(t *testing.T) {
 	path := filepath.Join(packRoot(), "packs", "gastown", "agents", "refinery", "prompt.template.md")
 	data, err := os.ReadFile(path)
@@ -776,7 +776,7 @@ func TestRefineryPromptRejectionFlowEnforcesClearOnMerge(t *testing.T) {
 
 	assertContainsInOrder(t, body,
 		"## Rejection Flow",
-		"clear `rejection_reason` before `gc bd close`",
+		"clear `rejection_reason` before `pc bd close`",
 		"--unset-metadata rejection_reason",
 	)
 }
@@ -834,36 +834,36 @@ func TestPolecatFormulaSignalsRefineryAfterReassign(t *testing.T) {
 		t.Fatalf("reading polecat formula: %v", err)
 	}
 	body := string(data)
-	refineryTarget := `REFINERY_TARGET="${GC_RIG:+$GC_RIG/}{{binding_prefix}}refinery"`
-	nudge := `gc session nudge "$REFINERY_TARGET" "Run 'gc prime' to check merge queue and begin processing." || true`
+	refineryTarget := `REFINERY_TARGET="${PC_RIG:+$PC_RIG/}{{binding_prefix}}refinery"`
+	nudge := `pc session nudge "$REFINERY_TARGET" "Run 'pc prime' to check merge queue and begin processing." || true`
 
 	assertContainsInOrder(t, body,
 		"**6. Reassign to refinery:**",
 		refineryTarget,
-		`gc bd update "$WORK_BEAD_ID" --status=open --assignee="$REFINERY_TARGET" --set-metadata gc.routed_to=""`,
+		`pc bd update "$WORK_BEAD_ID" --status=open --assignee="$REFINERY_TARGET" --set-metadata pc.routed_to=""`,
 		"**7. Signal refinery to check for work immediately",
 		refineryTarget,
-		`gc session wake "$REFINERY_TARGET" || true`,
+		`pc session wake "$REFINERY_TARGET" || true`,
 		nudge,
 		"**8. Signal reconciler and exit.**",
 	)
 
 	for _, bad := range []string{
-		`gc session wake "$REFINERY_TARGET" 2>/dev/null`,
-		`gc session nudge "$REFINERY_TARGET" 2>/dev/null`,
-		`gc session nudge "$REFINERY_TARGET" || true`,
+		`pc session wake "$REFINERY_TARGET" 2>/dev/null`,
+		`pc session nudge "$REFINERY_TARGET" 2>/dev/null`,
+		`pc session nudge "$REFINERY_TARGET" || true`,
 	} {
 		if strings.Contains(body, bad) {
 			t.Fatalf("polecat formula must preserve refinery handoff diagnostics and pass a nudge message; found %q", bad)
 		}
 	}
-	if strings.Contains(body, `--assignee="$REFINERY_TARGET" --set-metadata gc.routed_to="$REFINERY_TARGET"`) {
-		t.Fatal("polecat formula must clear gc.routed_to instead of routing to the refinery named session")
+	if strings.Contains(body, `--assignee="$REFINERY_TARGET" --set-metadata pc.routed_to="$REFINERY_TARGET"`) {
+		t.Fatal("polecat formula must clear pc.routed_to instead of routing to the refinery named session")
 	}
 }
 
 // TestPolecatFormulaSubmitHasBranchShapeGate is the regression test
-// for gastownhall/gascity#2082: the submit-and-exit step must include
+// for honki12345/plasma-city#2082: the submit-and-exit step must include
 // a fail-closed gate that refuses to reassign to refinery when the
 // current branch isn't `polecat/<bead-id>`. Without this gate, a
 // provider that skipped workspace-setup (observed with codex)
@@ -887,7 +887,7 @@ func TestPolecatFormulaSubmitHasBranchShapeGate(t *testing.T) {
 		`EXPECTED_BRANCH="polecat/$WORK_BEAD_ID"`,
 		`if [ "$CURRENT_BRANCH" != "$EXPECTED_BRANCH" ]; then`,
 		`BRANCH SHAPE GATE FAILED`,
-		`gc runtime drain-ack`,
+		`pc runtime drain-ack`,
 		`exit 1`,
 		"**2. Final clean-state verification (safeguard):**",
 		"**3. Push your branch:**",
@@ -898,8 +898,8 @@ func TestPolecatFormulaSubmitHasBranchShapeGate(t *testing.T) {
 	// workspace-setup step that ran but failed to record the branch
 	// is repaired before refinery handoff.
 	assertContainsInOrder(t, body,
-		`METADATA_BRANCH=$(gc bd show "$WORK_BEAD_ID" --json | jq -r '.[0].metadata.branch // empty')`,
-		`gc bd update "$WORK_BEAD_ID" --set-metadata branch="$EXPECTED_BRANCH"`,
+		`METADATA_BRANCH=$(pc bd show "$WORK_BEAD_ID" --json | jq -r '.[0].metadata.branch // empty')`,
+		`pc bd update "$WORK_BEAD_ID" --set-metadata branch="$EXPECTED_BRANCH"`,
 	)
 }
 
@@ -920,7 +920,7 @@ func TestPolecatPromptInlinesBranchConvention(t *testing.T) {
 		"`polecat/<bead-id>`",
 		"`metadata.branch`",
 		"handoff contract is broken",
-		"gastownhall/gascity#2082",
+		"honki12345/plasma-city#2082",
 	)
 }
 
@@ -987,16 +987,16 @@ func TestPolecatPromptDoneSequenceSignalsRefinery(t *testing.T) {
 
 	assertContainsInOrder(t, body,
 		"## FINAL REMINDER: RUN THE DONE SEQUENCE",
-		`REFINERY_TARGET="${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}refinery"`,
-		`gc bd update <work-bead> --status=open --assignee="$REFINERY_TARGET" --set-metadata gc.routed_to=""`,
-		`gc session wake "$REFINERY_TARGET" || true`,
-		`gc session nudge "$REFINERY_TARGET" "Run 'gc prime' to check merge queue and begin processing." || true`,
-		`gc runtime drain-ack`,
+		`REFINERY_TARGET="${PC_RIG:+$PC_RIG/}{{ .BindingPrefix }}refinery"`,
+		`pc bd update <work-bead> --status=open --assignee="$REFINERY_TARGET" --set-metadata pc.routed_to=""`,
+		`pc session wake "$REFINERY_TARGET" || true`,
+		`pc session nudge "$REFINERY_TARGET" "Run 'pc prime' to check merge queue and begin processing." || true`,
+		`pc runtime drain-ack`,
 	)
-	if strings.Contains(body, `--assignee="$REFINERY_TARGET" --set-metadata gc.routed_to="$REFINERY_TARGET"`) {
-		t.Fatal("polecat prompt must clear gc.routed_to instead of routing to the refinery named session")
+	if strings.Contains(body, `--assignee="$REFINERY_TARGET" --set-metadata pc.routed_to="$REFINERY_TARGET"`) {
+		t.Fatal("polecat prompt must clear pc.routed_to instead of routing to the refinery named session")
 	}
-	if !strings.Contains(body, "Done sequence (push, set metadata, reassign, wake refinery, nudge refinery, `gc runtime drain-ack`, exit)") {
+	if !strings.Contains(body, "Done sequence (push, set metadata, reassign, wake refinery, nudge refinery, `pc runtime drain-ack`, exit)") {
 		t.Fatalf("polecat quick reference must include the refinery wake+nudge handoff")
 	}
 }
@@ -1004,7 +1004,7 @@ func TestPolecatPromptDoneSequenceSignalsRefinery(t *testing.T) {
 // TestPolecatPromptHaltsOnAutoPushFalse asserts the done sequence respects
 // mol-pr-from-issue's auto_push=false halt-at-branch-ready contract. The
 // gate must run BEFORE `git push origin HEAD` so a false signal prevents
-// the push and refinery handoff entirely. Regression for gco-ded / gc-m3j:
+// the push and refinery handoff entirely. Regression for gco-ded / pc-m3j:
 // prompt's done sequence was structurally overriding the formula's
 // auto_push gate (BYPASS rate hit 75%).
 func TestPolecatPromptHaltsOnAutoPushFalse(t *testing.T) {
@@ -1017,26 +1017,26 @@ func TestPolecatPromptHaltsOnAutoPushFalse(t *testing.T) {
 
 	assertContainsInOrder(t, body,
 		"## FINAL REMINDER: RUN THE DONE SEQUENCE",
-		`AUTO_PUSH=$(gc bd show <work-bead> --json | jq -r '.[0].metadata | if has("auto_push") then (.auto_push | tostring) else "" end')`,
+		`AUTO_PUSH=$(pc bd show <work-bead> --json | jq -r '.[0].metadata | if has("auto_push") then (.auto_push | tostring) else "" end')`,
 		`if [ "$AUTO_PUSH" = "false" ]; then`,
 		`BRANCH=$(git branch --show-current)`,
-		`gc bd update <work-bead> \`,
+		`pc bd update <work-bead> \`,
 		`--status=open --assignee=""`,
 		`--set-metadata branch="$BRANCH"`,
 		`--set-metadata target={{ .DefaultBranch }}`,
 		`--set-metadata branch_ready=true`,
 		`--set-metadata halt_reason=auto_push_false`,
-		`--set-metadata gc.routed_to=""`,
-		`gc runtime drain-ack`,
+		`--set-metadata pc.routed_to=""`,
+		`pc runtime drain-ack`,
 		"exit 0",
 		"fi",
 		"git push origin HEAD",
 		`REMOTE_REF=$(git ls-remote origin "refs/heads/$BRANCH" 2>/dev/null | awk '{print $1}')`,
 		`LOCAL_HEAD=$(git rev-parse HEAD)`,
 		`PUSH VERIFICATION FAILED`,
-		`gc runtime drain-ack`,
+		`pc runtime drain-ack`,
 		"exit 1",
-		`gc bd update <work-bead> \`,
+		`pc bd update <work-bead> \`,
 	)
 }
 
@@ -1045,33 +1045,33 @@ func TestPolecatRenderedApprovalFallacyHaltsOnAutoPushFalse(t *testing.T) {
 		"packs/gastown/agents/polecat/prompt.template.md",
 		"polecat",
 		"polecat",
-		"gascity",
+		"plasmacity",
 		"gastown",
 		"gastown.",
 	)
 	doneSequence := sectionBetween(t, body, "### The Done Sequence", "This pushes your branch")
 
 	assertContainsInOrder(t, doneSequence,
-		`AUTO_PUSH=$(gc bd show <work-bead> --json | jq -r '.[0].metadata | if has("auto_push") then (.auto_push | tostring) else "" end')`,
+		`AUTO_PUSH=$(pc bd show <work-bead> --json | jq -r '.[0].metadata | if has("auto_push") then (.auto_push | tostring) else "" end')`,
 		`if [ "$AUTO_PUSH" = "false" ]; then`,
 		`BRANCH=$(git branch --show-current)`,
-		`gc bd update <work-bead> \`,
+		`pc bd update <work-bead> \`,
 		`--status=open --assignee=""`,
 		`--set-metadata branch="$BRANCH"`,
 		`--set-metadata target=main`,
 		`--set-metadata branch_ready=true`,
 		`--set-metadata halt_reason=auto_push_false`,
-		`--set-metadata gc.routed_to=""`,
-		`gc runtime drain-ack`,
+		`--set-metadata pc.routed_to=""`,
+		`pc runtime drain-ack`,
 		"exit 0",
 		"fi",
 		"git push origin HEAD",
 		`REMOTE_REF=$(git ls-remote origin "refs/heads/$BRANCH" 2>/dev/null | awk '{print $1}')`,
 		`LOCAL_HEAD=$(git rev-parse HEAD)`,
 		`PUSH VERIFICATION FAILED`,
-		`gc runtime drain-ack`,
+		`pc runtime drain-ack`,
 		"exit 1",
-		`gc bd update <work-bead> \`,
+		`pc bd update <work-bead> \`,
 	)
 }
 
@@ -1086,17 +1086,17 @@ func TestPolecatFormulaHaltsOnAutoPushFalse(t *testing.T) {
 
 	assertContainsInOrder(t, submit,
 		"Push your branch:",
-		`AUTO_PUSH=$(gc bd show "$WORK_BEAD_ID" --json | jq -r '.[0].metadata | if has("auto_push") then (.auto_push | tostring) else "" end')`,
+		`AUTO_PUSH=$(pc bd show "$WORK_BEAD_ID" --json | jq -r '.[0].metadata | if has("auto_push") then (.auto_push | tostring) else "" end')`,
 		`if [ "$AUTO_PUSH" = "false" ]; then`,
 		`BRANCH=$(git branch --show-current)`,
-		`gc bd update "$WORK_BEAD_ID" \`,
+		`pc bd update "$WORK_BEAD_ID" \`,
 		`--status=open --assignee=""`,
 		`--set-metadata branch="$BRANCH"`,
 		`--set-metadata target={{base_branch}}`,
 		`--set-metadata branch_ready=true`,
 		`--set-metadata halt_reason=auto_push_false`,
-		`--set-metadata gc.routed_to=""`,
-		`gc runtime drain-ack`,
+		`--set-metadata pc.routed_to=""`,
+		`pc runtime drain-ack`,
 		"exit 0",
 		"fi",
 		"git push origin HEAD",
@@ -1104,7 +1104,7 @@ func TestPolecatFormulaHaltsOnAutoPushFalse(t *testing.T) {
 		`REMOTE_REF=$(git ls-remote origin "refs/heads/$CURRENT_BRANCH" 2>/dev/null | awk '{print $1}')`,
 		`LOCAL_HEAD=$(git rev-parse HEAD)`,
 		`PUSH VERIFICATION FAILED`,
-		`gc runtime drain-ack`,
+		`pc runtime drain-ack`,
 		"exit 1",
 		"```",
 	)
@@ -1118,7 +1118,7 @@ func TestRefineryFormulaRespectsExistingPRMetadata(t *testing.T) {
 	}
 	body := string(data)
 	for _, want := range []string{
-		`EXISTING_PR=$(gc bd show $WORK --json | jq -r '.[0].metadata.existing_pr // empty')`,
+		`EXISTING_PR=$(pc bd show $WORK --json | jq -r '.[0].metadata.existing_pr // empty')`,
 		`if command -v gh >/dev/null 2>&1; then`,
 		`ORIGIN_REPO=$(gh repo view --json nameWithOwner -q '.nameWithOwner' 2>&1)`,
 		`ORIGIN_REPO_ERROR="gh repo view failed while resolving origin repository: $ORIGIN_REPO"`,
@@ -1127,14 +1127,14 @@ func TestRefineryFormulaRespectsExistingPRMetadata(t *testing.T) {
 		`metadata.existing_pr requires pull-request handoff; using merge_strategy=mr`,
 		`block_existing_pr()`,
 		`--assignee=""`,
-		`--set-metadata gc.routed_to=human`,
+		`--set-metadata pc.routed_to=human`,
 		`--set-metadata blocked_reason="$reason"`,
-		`gc mail send mayor/ -s "ESCALATION: invalid existing_pr for $WORK"`,
-		`NEXT=$(gc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{target_branch}} --var rig_name={{rig_name}} --var binding_prefix={{binding_prefix}} --json | jq -r '.new_epic_id // empty')`,
-		`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
-		`CURRENT_WISP=${GC_BEAD_ID:-}`,
+		`pc mail send mayor/ -s "ESCALATION: invalid existing_pr for $WORK"`,
+		`NEXT=$(pc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{target_branch}} --var rig_name={{rig_name}} --var binding_prefix={{binding_prefix}} --json | jq -r '.new_epic_id // empty')`,
+		`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
+		`CURRENT_WISP=${PC_BEAD_ID:-}`,
 		`if [ -n "$CURRENT_WISP" ]; then`,
-		`gc bd mol burn "$CURRENT_WISP" --force`,
+		`pc bd mol burn "$CURRENT_WISP" --force`,
 		`pr_lookup_missing()`,
 		`pr_lookup_repo_mismatch()`,
 		`resolve_github_token()`,
@@ -1183,7 +1183,7 @@ func TestRefineryFormulaRespectsExistingPRMetadata(t *testing.T) {
 		}
 	}
 	assertContainsInOrder(t, body,
-		`EXISTING_PR=$(gc bd show $WORK --json | jq -r '.[0].metadata.existing_pr // empty')`,
+		`EXISTING_PR=$(pc bd show $WORK --json | jq -r '.[0].metadata.existing_pr // empty')`,
 		`EXISTING_PR_INFO=$(lookup_pr_info "$EXISTING_PR" "$EXISTING_PR_ERR")`,
 		`git push origin HEAD:$BRANCH --force-with-lease`,
 		`gh pr create`,
@@ -1457,16 +1457,16 @@ func TestRefineryFormulaExistingPRNoGhCrossRepoEscalatesToHuman(t *testing.T) {
 		t.Fatalf("creating bin dir: %v", err)
 	}
 	linkTestCommands(t, binDir, "cat", "grep", "head", "jq", "mktemp", "rm", "sed")
-	gcPath := filepath.Join(binDir, "gc")
+	gcPath := filepath.Join(binDir, "pc")
 	gcStub := `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_LOG"
+printf '%s\n' "$*" >> "$PC_LOG"
 if [ "$1" = "bd" ] && [ "$2" = "mol" ] && [ "$3" = "wisp" ]; then
   printf '{"new_epic_id":"next-wisp"}\n'
 fi
 exit 0
 `
 	if err := os.WriteFile(gcPath, []byte(gcStub), 0o755); err != nil {
-		t.Fatalf("writing gc stub: %v", err)
+		t.Fatalf("writing pc stub: %v", err)
 	}
 	curlPath := filepath.Join(binDir, "curl")
 	if err := os.WriteFile(curlPath, []byte("#!/bin/sh\necho unexpected curl >&2\nexit 2\n"), 0o755); err != nil {
@@ -1482,8 +1482,8 @@ BRANCH="feature"
 MERGE_STRATEGY="mr"
 EXISTING_PR="https://github.com/other/repo/pull/42"
 WORK="ga-work"
-GC_AGENT="refinery-agent"
-GC_BEAD_ID="current-wisp"
+PC_AGENT="refinery-agent"
+PC_BEAD_ID="current-wisp"
 ` + helpers + `
 (
 ` + existingPRBlock + `
@@ -1493,13 +1493,13 @@ if [ "$status" -eq 0 ]; then
   echo "expected validation block to stop after human escalation"
   exit 1
 fi
-grep -q -- "--set-metadata gc.routed_to=human" "$GC_LOG" || exit 1
-grep -q -- "ESCALATION: invalid existing_pr" "$GC_LOG" || exit 1
-grep -q -- "runtime drain-ack" "$GC_LOG" || exit 1
+grep -q -- "--set-metadata pc.routed_to=human" "$PC_LOG" || exit 1
+grep -q -- "ESCALATION: invalid existing_pr" "$PC_LOG" || exit 1
+grep -q -- "runtime drain-ack" "$PC_LOG" || exit 1
 `
 	cmd := exec.Command("sh", "-c", script)
 	cmd.Dir = tmp
-	cmd.Env = []string{"PATH=" + binDir, "HOME=" + tmp, "GC_LOG=" + filepath.Join(tmp, "gc.log")}
+	cmd.Env = []string{"PATH=" + binDir, "HOME=" + tmp, "PC_LOG=" + filepath.Join(tmp, "pc.log")}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("cross-repo existing_pr should route to human on no-gh hosts: %v\n%s", err, out)
@@ -1524,7 +1524,7 @@ func TestWorktreeSetupKeepsIgnoresLocal(t *testing.T) {
 	runCmd(t, repo, "git", "add", ".")
 	runCmd(t, repo, "git", "commit", "-m", "init")
 
-	worktree := filepath.Join(city, ".gc", "worktrees", filepath.Base(repo), "polecat-a")
+	worktree := filepath.Join(city, ".pc", "worktrees", filepath.Base(repo), "polecat-a")
 	runCmd(t, tmp, "sh", script, repo, worktree, "polecat-a")
 
 	gitignorePath := filepath.Join(worktree, ".gitignore")
@@ -1546,7 +1546,7 @@ func TestWorktreeSetupKeepsIgnoresLocal(t *testing.T) {
 	}
 	exclude := string(excludeData)
 	for _, want := range []string{
-		"# Gas City worktree infrastructure (local excludes)",
+		"# Plasma City worktree infrastructure (local excludes)",
 		".beads/redirect",
 		".beads/hooks/",
 		".beads/formulas/",
@@ -1570,8 +1570,8 @@ func TestWorktreeSetupKeepsIgnoresLocal(t *testing.T) {
 		filepath.Join(worktree, ".claude", "commands", "review.md"):        "review\n",
 		filepath.Join(worktree, ".codex", "hooks.json"):                    "{}\n",
 		filepath.Join(worktree, ".gemini", "settings.json"):                "{}\n",
-		filepath.Join(worktree, ".opencode", "plugins", "gascity.js"):      "module.exports = {};\n",
-		filepath.Join(worktree, ".github", "hooks", "gascity.json"):        "{}\n",
+		filepath.Join(worktree, ".opencode", "plugins", "plasmacity.js"):      "module.exports = {};\n",
+		filepath.Join(worktree, ".github", "hooks", "plasmacity.json"):        "{}\n",
 		filepath.Join(worktree, ".github", "copilot-instructions.md"):      "copilot\n",
 		filepath.Join(worktree, ".logs", "session.log"):                    "log\n",
 		filepath.Join(worktree, "__pycache__", "module.cpython-313.pyc"):   "pyc\n",
@@ -1617,7 +1617,7 @@ func TestWorktreeSetupBootstrapsPrepopulatedTargetDir(t *testing.T) {
 	runCmd(t, repo, "git", "add", ".")
 	runCmd(t, repo, "git", "commit", "-m", "init")
 
-	worktree := filepath.Join(city, ".gc", "worktrees", filepath.Base(repo), "refinery")
+	worktree := filepath.Join(city, ".pc", "worktrees", filepath.Base(repo), "refinery")
 	stagedPath := filepath.Join(worktree, ".codex", "hooks.json")
 	if err := os.MkdirAll(filepath.Dir(stagedPath), 0o755); err != nil {
 		t.Fatalf("creating staged dir: %v", err)
@@ -1651,11 +1651,11 @@ func TestWorktreeSetupBootstrapsPrepopulatedNestedRuntimeTree(t *testing.T) {
 	runCmd(t, repo, "git", "add", ".")
 	runCmd(t, repo, "git", "commit", "-m", "init")
 
-	worktree := filepath.Join(city, ".gc", "worktrees", filepath.Base(repo), "polecat")
+	worktree := filepath.Join(city, ".pc", "worktrees", filepath.Base(repo), "polecat")
 	stagedFiles := map[string]string{
-		filepath.Join(worktree, ".gc", "scripts", "agent-menu.sh"): "#!/bin/sh\n",
-		filepath.Join(worktree, ".gc", "scripts", "bind-key.sh"):   "#!/bin/sh\n",
-		filepath.Join(worktree, ".gc", "settings.json"):            "{}\n",
+		filepath.Join(worktree, ".pc", "scripts", "agent-menu.sh"): "#!/bin/sh\n",
+		filepath.Join(worktree, ".pc", "scripts", "bind-key.sh"):   "#!/bin/sh\n",
+		filepath.Join(worktree, ".pc", "settings.json"):            "{}\n",
 	}
 	for path, contents := range stagedFiles {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -1676,7 +1676,7 @@ func TestWorktreeSetupBootstrapsPrepopulatedNestedRuntimeTree(t *testing.T) {
 			t.Fatalf("staged runtime file missing after bootstrap: %v", err)
 		}
 	}
-	stageGlobs, err := filepath.Glob(filepath.Join(filepath.Dir(worktree), ".gascity-worktree-stage.*"))
+	stageGlobs, err := filepath.Glob(filepath.Join(filepath.Dir(worktree), ".plasmacity-worktree-stage.*"))
 	if err != nil {
 		t.Fatalf("glob stage dirs: %v", err)
 	}
@@ -1703,7 +1703,7 @@ func TestWorktreeSetupPreservesTrackedFilesInPrepopulatedTargetDir(t *testing.T)
 	runCmd(t, repo, "git", "add", ".")
 	runCmd(t, repo, "git", "commit", "-m", "init")
 
-	worktree := filepath.Join(city, ".gc", "worktrees", filepath.Base(repo), "refinery")
+	worktree := filepath.Join(city, ".pc", "worktrees", filepath.Base(repo), "refinery")
 	stagedRuntime := filepath.Join(worktree, ".codex", "hooks.json")
 	if err := os.MkdirAll(filepath.Dir(stagedRuntime), 0o755); err != nil {
 		t.Fatalf("creating staged runtime dir: %v", err)
@@ -1749,7 +1749,7 @@ func TestWorktreeSetupSupportsLegacySignature(t *testing.T) {
 
 	runCmd(t, tmp, "sh", script, repo, "demo/refinery", city)
 
-	worktree := filepath.Join(city, ".gc", "worktrees", filepath.Base(repo), "demo", "refinery")
+	worktree := filepath.Join(city, ".pc", "worktrees", filepath.Base(repo), "demo", "refinery")
 	if got := runCmd(t, tmp, "git", "-C", worktree, "rev-parse", "--is-inside-work-tree"); got != "true" {
 		t.Fatalf("legacy signature did not produce a git worktree, got %q", got)
 	}
@@ -1770,14 +1770,14 @@ func TestWorktreeSetupReusesExistingAgentBranch(t *testing.T) {
 	runCmd(t, repo, "git", "add", ".")
 	runCmd(t, repo, "git", "commit", "-m", "init")
 
-	worktree := filepath.Join(city, ".gc", "worktrees", filepath.Base(repo), "refinery")
+	worktree := filepath.Join(city, ".pc", "worktrees", filepath.Base(repo), "refinery")
 
 	runCmd(t, tmp, "sh", script, repo, worktree, "refinery")
 	runCmd(t, tmp, "git", "-C", repo, "worktree", "remove", worktree, "--force")
 	runCmd(t, tmp, "sh", script, repo, worktree, "refinery")
 
-	if got := currentBranch(t, worktree); !strings.HasPrefix(got, "gc-refinery-") {
-		t.Fatalf("worktree reboot attached %q, want gc-refinery-*", got)
+	if got := currentBranch(t, worktree); !strings.HasPrefix(got, "pc-refinery-") {
+		t.Fatalf("worktree reboot attached %q, want pc-refinery-*", got)
 	}
 }
 
@@ -1797,19 +1797,19 @@ func TestWorktreeSetupNamespacesAgentBranchesByWorktreePath(t *testing.T) {
 	runCmd(t, repo, "git", "add", ".")
 	runCmd(t, repo, "git", "commit", "-m", "init")
 
-	worktreeA := filepath.Join(cityA, ".gc", "worktrees", filepath.Base(repo), "refinery")
-	worktreeB := filepath.Join(cityB, ".gc", "worktrees", filepath.Base(repo), "refinery")
+	worktreeA := filepath.Join(cityA, ".pc", "worktrees", filepath.Base(repo), "refinery")
+	worktreeB := filepath.Join(cityB, ".pc", "worktrees", filepath.Base(repo), "refinery")
 
 	runCmd(t, tmp, "sh", script, repo, worktreeA, "refinery")
 	runCmd(t, tmp, "sh", script, repo, worktreeB, "refinery")
 
 	branchA := currentBranch(t, worktreeA)
 	branchB := currentBranch(t, worktreeB)
-	if !strings.HasPrefix(branchA, "gc-refinery-") {
-		t.Fatalf("branchA = %q, want gc-refinery-*", branchA)
+	if !strings.HasPrefix(branchA, "pc-refinery-") {
+		t.Fatalf("branchA = %q, want pc-refinery-*", branchA)
 	}
-	if !strings.HasPrefix(branchB, "gc-refinery-") {
-		t.Fatalf("branchB = %q, want gc-refinery-*", branchB)
+	if !strings.HasPrefix(branchB, "pc-refinery-") {
+		t.Fatalf("branchB = %q, want pc-refinery-*", branchB)
 	}
 	if branchA == branchB {
 		t.Fatalf("branch names should differ across worktree paths, got %q", branchA)
@@ -1831,7 +1831,7 @@ func TestWorktreeSetupSyncSkipsMissingOrigin(t *testing.T) {
 	runCmd(t, repo, "git", "add", ".")
 	runCmd(t, repo, "git", "commit", "-m", "init")
 
-	worktree := filepath.Join(city, ".gc", "worktrees", filepath.Base(repo), "polecat-a")
+	worktree := filepath.Join(city, ".pc", "worktrees", filepath.Base(repo), "polecat-a")
 	runCmd(t, tmp, "sh", script, repo, worktree, "polecat-a", "--sync")
 	runCmd(t, tmp, "sh", script, repo, worktree, "polecat-a", "--sync")
 
@@ -1856,7 +1856,7 @@ func TestPromptGuidanceUsesConfiguredRigRootsAndNamespacedWorktrees(t *testing.T
 	if err != nil {
 		t.Fatalf("reading crew prompt: %v", err)
 	}
-	if !strings.Contains(string(crewPrompt), "{{ .CityRoot }}/.gc/worktrees/$TARGET_RIG/crew/") {
+	if !strings.Contains(string(crewPrompt), "{{ .CityRoot }}/.pc/worktrees/$TARGET_RIG/crew/") {
 		t.Fatalf("crew prompt missing namespaced worktree path:\n%s", crewPrompt)
 	}
 
@@ -1874,18 +1874,18 @@ func TestGastownRoutedToTargetsUseBindingPrefix(t *testing.T) {
 		rel  string
 		want string
 	}{
-		{"packs/gastown/formulas/mol-deacon-patrol.toml", `"gc.routed_to":"{{binding_prefix}}dog"`},
-		{"packs/gastown/formulas/mol-witness-patrol.toml", `"gc.routed_to":"{{binding_prefix}}dog"`},
-		{"packs/gastown/agents/boot/prompt.template.md", `"gc.routed_to":"{{ .BindingPrefix }}dog"`},
-		{"packs/gastown/agents/deacon/prompt.template.md", `"gc.routed_to":"{{ .BindingPrefix }}dog"`},
-		{"packs/gastown/agents/witness/prompt.template.md", `"gc.routed_to":"{{ .BindingPrefix }}dog"`},
-		{"packs/gastown/formulas/mol-polecat-work.toml", `${GC_RIG:+$GC_RIG/}{{binding_prefix}}refinery`},
-		{"packs/gastown/formulas/mol-refinery-patrol.toml", `${GC_RIG:+$GC_RIG/}{{binding_prefix}}polecat`},
-		{"packs/gastown/formulas/mol-idea-to-plan.toml", "$GC_RIG/{{binding_prefix}}polecat"},
+		{"packs/gastown/formulas/mol-deacon-patrol.toml", `"pc.routed_to":"{{binding_prefix}}dog"`},
+		{"packs/gastown/formulas/mol-witness-patrol.toml", `"pc.routed_to":"{{binding_prefix}}dog"`},
+		{"packs/gastown/agents/boot/prompt.template.md", `"pc.routed_to":"{{ .BindingPrefix }}dog"`},
+		{"packs/gastown/agents/deacon/prompt.template.md", `"pc.routed_to":"{{ .BindingPrefix }}dog"`},
+		{"packs/gastown/agents/witness/prompt.template.md", `"pc.routed_to":"{{ .BindingPrefix }}dog"`},
+		{"packs/gastown/formulas/mol-polecat-work.toml", `${PC_RIG:+$PC_RIG/}{{binding_prefix}}refinery`},
+		{"packs/gastown/formulas/mol-refinery-patrol.toml", `${PC_RIG:+$PC_RIG/}{{binding_prefix}}polecat`},
+		{"packs/gastown/formulas/mol-idea-to-plan.toml", "$PC_RIG/{{binding_prefix}}polecat"},
 		{"packs/gastown/agents/mayor/prompt.template.md", `${TARGET_RIG:+$TARGET_RIG/}{{ .BindingPrefix }}polecat`},
-		{"packs/gastown/agents/polecat/prompt.template.md", `${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}polecat`},
-		{"packs/gastown/agents/polecat/prompt.template.md", `${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}refinery`},
-		{"packs/gastown/template-fragments/approval-fallacy.template.md", `${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}refinery`},
+		{"packs/gastown/agents/polecat/prompt.template.md", `${PC_RIG:+$PC_RIG/}{{ .BindingPrefix }}polecat`},
+		{"packs/gastown/agents/polecat/prompt.template.md", `${PC_RIG:+$PC_RIG/}{{ .BindingPrefix }}refinery`},
+		{"packs/gastown/template-fragments/approval-fallacy.template.md", `${PC_RIG:+$PC_RIG/}{{ .BindingPrefix }}refinery`},
 	}
 	for _, check := range checks {
 		data, err := os.ReadFile(gastownRel(check.rel))
@@ -1897,13 +1897,13 @@ func TestGastownRoutedToTargetsUseBindingPrefix(t *testing.T) {
 			t.Errorf("%s missing %q", check.rel, check.want)
 		}
 		for _, bad := range []string{
-			"gc.routed_to=dog",
-			"gc.routed_to=<rig>/polecat",
-			"gc.routed_to=<rig>/refinery",
-			"gc.routed_to={{ .RigName }}/refinery",
-			"gc.routed_to={{rig_name}}/{{binding_prefix}}refinery",
-			"gc.routed_to={{rig_name}}/{{binding_prefix}}polecat",
-			"gc.routed_to={{ .RigName }}/{{ .BindingPrefix }}refinery",
+			"pc.routed_to=dog",
+			"pc.routed_to=<rig>/polecat",
+			"pc.routed_to=<rig>/refinery",
+			"pc.routed_to={{ .RigName }}/refinery",
+			"pc.routed_to={{rig_name}}/{{binding_prefix}}refinery",
+			"pc.routed_to={{rig_name}}/{{binding_prefix}}polecat",
+			"pc.routed_to={{ .RigName }}/{{ .BindingPrefix }}refinery",
 			"{{ .RigName }}/{{ .BindingPrefix }}polecat",
 		} {
 			if strings.Contains(body, bad) {
@@ -1948,7 +1948,7 @@ func TestGastownWarrantCreateCommandsUseCreateMetadata(t *testing.T) {
 func TestShutdownDanceUsesClaimedWarrantModel(t *testing.T) {
 	// Release 0.1.2 of the gastown pack moved mol-shutdown-dance off the
 	// vapor-wisp shape: dogs read warrant metadata from the claimed bead
-	// via $GC_BEAD_ID instead of poured template vars.
+	// via $PC_BEAD_ID instead of poured template vars.
 	path := gastownRel("packs/gastown/formulas/mol-shutdown-dance.toml")
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -1972,8 +1972,8 @@ func TestShutdownDanceUsesClaimedWarrantModel(t *testing.T) {
 	if _, ok := decoded.Vars["warrant_id"]; ok {
 		t.Error("mol-shutdown-dance must not declare a warrant_id var; the claimed bead is the warrant")
 	}
-	if !strings.Contains(body, "$GC_BEAD_ID") {
-		t.Error("mol-shutdown-dance must read warrant metadata from the claimed bead via $GC_BEAD_ID")
+	if !strings.Contains(body, "$PC_BEAD_ID") {
+		t.Error("mol-shutdown-dance must read warrant metadata from the claimed bead via $PC_BEAD_ID")
 	}
 	if strings.Contains(body, "formula_compiler") {
 		t.Error("mol-shutdown-dance must not require formula_compiler")
@@ -2019,8 +2019,8 @@ func TestDogAndDigestVaporFormulasHaveNoCompilerRequirement(t *testing.T) {
 		}
 		assertContainsInOrder(t, body,
 			"After claiming this vapor wisp",
-			"gc bd formula show "+check.formula+" --json",
-			"gc runtime drain-ack",
+			"pc bd formula show "+check.formula+" --json",
+			"pc runtime drain-ack",
 		)
 		if strings.Contains(body, "needs =") {
 			t.Errorf("%s vapor formula must not declare child-step needs edges", check.rel)
@@ -2062,10 +2062,10 @@ func TestDogStartupPromptUsesSplitClaimFirstQueries(t *testing.T) {
 				t.Errorf("%s missing split query placeholder %q", rel, want)
 			}
 		}
-		if strings.Contains(dogBody, `gc bd ready --assignee="$GC_SESSION_NAME"`) {
+		if strings.Contains(dogBody, `pc bd ready --assignee="$PC_SESSION_NAME"`) {
 			t.Errorf("%s hardcodes assigned-ready bd command instead of compatibility-aware placeholder", rel)
 		}
-		if strings.Contains(dogBody, `gc bd list --assignee="$GC_SESSION_NAME" --status=in_progress`) {
+		if strings.Contains(dogBody, `pc bd list --assignee="$PC_SESSION_NAME" --status=in_progress`) {
 			t.Errorf("%s hardcodes weak in-progress recovery instead of compatibility-aware placeholder", rel)
 		}
 		for _, want := range []string{
@@ -2088,8 +2088,8 @@ func TestDogStartupPromptUsesSplitClaimFirstQueries(t *testing.T) {
 	assertContainsInOrder(t, string(dogPrompt),
 		`{{ template "propulsion-dog" . }}`,
 		"{{ .WorkQuery }}",
-		"gc bd update <id> --claim",
-		"gc bd show <id> --json",
+		"pc bd update <id> --claim",
+		"pc bd show <id> --json",
 	)
 
 	renderedDogPrompt := renderGastownPromptForPack(t,
@@ -2104,16 +2104,16 @@ func TestDogStartupPromptUsesSplitClaimFirstQueries(t *testing.T) {
 	// fragment: split queries expand, claim precedes inspection, and the
 	// source-aware verification guidance survives rendering.
 	assertContainsInOrder(t, renderedDogPrompt,
-		`bd list --include-ephemeral --status in_progress --assignee="$GC_SESSION_ID"`,
-		`bd list --include-ephemeral --status in_progress --assignee="$GC_SESSION_NAME"`,
-		`bd list --include-ephemeral --status in_progress --assignee="$GC_ALIAS"`,
+		`bd list --include-ephemeral --status in_progress --assignee="$PC_SESSION_ID"`,
+		`bd list --include-ephemeral --status in_progress --assignee="$PC_SESSION_NAME"`,
+		`bd list --include-ephemeral --status in_progress --assignee="$PC_ALIAS"`,
 		"bd ready --include-ephemeral --assignee=<session>",
-		"bd ready --metadata-field gc.routed_to=<canonical> --unassigned",
-		"gc bd update <id> --claim",
+		"bd ready --metadata-field pc.routed_to=<canonical> --unassigned",
+		"pc bd update <id> --claim",
 		"For Step 1a/1b candidates",
 		"Assigned work may have no",
 		"For Step 1c candidates",
-		"`metadata.gc.routed_to` is `$GC_TEMPLATE`",
+		"`metadata.gc.routed_to` is `$PC_TEMPLATE`",
 	)
 	if strings.Contains(renderedDogPrompt, "{{ .AssignedReadyQuery }}") {
 		t.Fatal("rendered dog prompt still contains AssignedReadyQuery placeholder")
@@ -2129,8 +2129,8 @@ func TestDogStartupPromptUsesSplitClaimFirstQueries(t *testing.T) {
 func TestNonDogStartupPromptsUseCompatibilityAwareWorkLookup(t *testing.T) {
 	const (
 		assignedInProgressTemplate = "{{ .AssignedInProgressQuery }}"
-		assignedInProgressRendered = `bd list --include-ephemeral --status in_progress --assignee="$GC_SESSION_ID"`
-		hookClaimJSON              = "gc hook --claim --json"
+		assignedInProgressRendered = `bd list --include-ephemeral --status in_progress --assignee="$PC_SESSION_ID"`
+		hookClaimJSON              = "pc hook --claim --json"
 	)
 	checks := []struct {
 		rel            string
@@ -2151,84 +2151,84 @@ func TestNonDogStartupPromptsUseCompatibilityAwareWorkLookup(t *testing.T) {
 			start:  `{{ define "propulsion-mayor" }}`,
 			end:    `{{ define "propulsion-crew" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee="$GC_ALIAS" --status=in_progress`},
+			forbid: []string{`pc bd list --assignee="$PC_ALIAS" --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-crew" }}`,
 			end:    `{{ define "propulsion-deacon" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee="$GC_SESSION_NAME" --status=in_progress`},
+			forbid: []string{`pc bd list --assignee="$PC_SESSION_NAME" --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-deacon" }}`,
 			end:    `{{ define "propulsion-witness" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee="$GC_ALIAS" --status=in_progress`},
+			forbid: []string{`pc bd list --assignee="$PC_ALIAS" --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-witness" }}`,
 			end:    `{{ define "propulsion-polecat" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee="$GC_ALIAS" --status=in_progress`},
+			forbid: []string{`pc bd list --assignee="$PC_ALIAS" --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-polecat" }}`,
 			end:    `{{ define "propulsion-refinery" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee="$GC_SESSION_NAME" --status=in_progress`},
+			forbid: []string{`pc bd list --assignee="$PC_SESSION_NAME" --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-refinery" }}`,
 			end:    `{{ define "propulsion-dog" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee="$GC_ALIAS" --status=in_progress`},
+			forbid: []string{`pc bd list --assignee="$PC_ALIAS" --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-mayor" }}`,
 			end:    `{{ define "propulsion-crew" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee=$GC_AGENT --status=in_progress`},
+			forbid: []string{`pc bd list --assignee=$PC_AGENT --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-crew" }}`,
 			end:    `{{ define "propulsion-deacon" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee=$GC_AGENT --status=in_progress`},
+			forbid: []string{`pc bd list --assignee=$PC_AGENT --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-deacon" }}`,
 			end:    `{{ define "propulsion-witness" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee=$GC_AGENT --status=in_progress`},
+			forbid: []string{`pc bd list --assignee=$PC_AGENT --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-witness" }}`,
 			end:    `{{ define "propulsion-polecat" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee=$GC_AGENT --status=in_progress`},
+			forbid: []string{`pc bd list --assignee=$PC_AGENT --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-polecat" }}`,
 			end:    `{{ define "propulsion-refinery" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee=$GC_AGENT --status=in_progress`},
+			forbid: []string{`pc bd list --assignee=$PC_AGENT --status=in_progress`},
 		},
 		{
 			rel:    "packs/gastown/template-fragments/propulsion.template.md",
 			start:  `{{ define "propulsion-refinery" }}`,
 			end:    `{{ define "propulsion-dog" }}`,
 			want:   assignedInProgressTemplate,
-			forbid: []string{`gc bd list --assignee=$GC_AGENT --status=in_progress`},
+			forbid: []string{`pc bd list --assignee=$PC_AGENT --status=in_progress`},
 		},
 		{
 			rel:            "packs/gastown/agents/polecat/prompt.template.md",
@@ -2236,7 +2236,7 @@ func TestNonDogStartupPromptsUseCompatibilityAwareWorkLookup(t *testing.T) {
 			end:            "## Context Exhaustion",
 			want:           assignedInProgressTemplate,
 			alternateWants: []string{hookClaimJSON},
-			forbid:         []string{`gc bd list --assignee="$GC_SESSION_NAME" --status=in_progress`},
+			forbid:         []string{`pc bd list --assignee="$PC_SESSION_NAME" --status=in_progress`},
 			render:         true,
 			renderedWants:  []string{assignedInProgressRendered, hookClaimJSON},
 			agent:          "gastown/polecat",
@@ -2249,7 +2249,7 @@ func TestNonDogStartupPromptsUseCompatibilityAwareWorkLookup(t *testing.T) {
 			start:   "## Startup Protocol",
 			end:     "**Hook ->",
 			want:    assignedInProgressTemplate,
-			forbid:  []string{`gc bd list --assignee="$GC_ALIAS" --status=in_progress`},
+			forbid:  []string{`pc bd list --assignee="$PC_ALIAS" --status=in_progress`},
 			render:  true,
 			agent:   "gastown/deacon",
 			tmpl:    "deacon",
@@ -2258,7 +2258,7 @@ func TestNonDogStartupPromptsUseCompatibilityAwareWorkLookup(t *testing.T) {
 		},
 		// The witness Startup Protocol deliberately does NOT use the shared
 		// AssignedInProgressQuery: its patrol wisps live on the town ledger
-		// and must be found with `gc bd`, not the bare-bd shared query that
+		// and must be found with `pc bd`, not the bare-bd shared query that
 		// resolves to the rig ledger. Its startup/no-idle wisp reconciliation
 		// is covered by TestWitnessStartupAndNoIdleReconcileWisps.
 		{
@@ -2266,7 +2266,7 @@ func TestNonDogStartupPromptsUseCompatibilityAwareWorkLookup(t *testing.T) {
 			start:   "# Step 1: Check for an in-progress patrol wisp",
 			end:     "Then follow the formula.",
 			want:    assignedInProgressTemplate,
-			forbid:  []string{`gc bd list --assignee="$GC_AGENT" --status=in_progress`},
+			forbid:  []string{`pc bd list --assignee="$PC_AGENT" --status=in_progress`},
 			render:  true,
 			agent:   "gastown/refinery",
 			tmpl:    "refinery",
@@ -2316,7 +2316,7 @@ func TestPolecatStartupUsesHookClaim(t *testing.T) {
 	}
 	body := sectionBetween(t, string(data), "## Startup Protocol", "## Context Exhaustion")
 	for _, want := range []string{
-		"gc hook --claim --json",
+		"pc hook --claim --json",
 		"checks assigned work first",
 		"performs the atomic",
 		"claim before you inspect the bead",
@@ -2328,7 +2328,7 @@ func TestPolecatStartupUsesHookClaim(t *testing.T) {
 	for _, forbidden := range []string{
 		"{{ .AssignedInProgressQuery }}",
 		"{{ .WorkQuery }}",
-		`gc bd list --assignee="$GC_SESSION_NAME" --status=in_progress`,
+		`pc bd list --assignee="$PC_SESSION_NAME" --status=in_progress`,
 	} {
 		if strings.Contains(body, forbidden) {
 			t.Fatalf("%s Startup Protocol still contains stale direct query/claim %q", rel, forbidden)
@@ -2339,16 +2339,16 @@ func TestPolecatStartupUsesHookClaim(t *testing.T) {
 	if strings.Contains(rendered, "{{ .") {
 		t.Fatalf("%s rendered prompt still contains template placeholders: %q", rel, rendered)
 	}
-	if !strings.Contains(rendered, "gc hook --claim --json") {
+	if !strings.Contains(rendered, "pc hook --claim --json") {
 		t.Fatalf("%s rendered prompt missing hook claim: %q", rel, rendered)
 	}
 }
 
 // TestWitnessStartupAndNoIdleReconcileWisps is the regression guard for the
 // town-wide witness wisp leak (ga-7c6). The witness's patrol wisps are
-// ephemeral molecules on the town ledger, poured/assigned with `gc bd`. Its
+// ephemeral molecules on the town ledger, poured/assigned with `pc bd`. Its
 // startup work-check and no-idle guard must therefore (1) look them up with
-// `gc bd`, not the bare-bd shared query that resolves to the rig ledger and
+// `pc bd`, not the bare-bd shared query that resolves to the rig ledger and
 // never sees them; (2) filter `--type=molecule`, never the invalid
 // `--type=wisp` (not a valid bd issue type — the query errors and matches
 // nothing); and (3) reconcile duplicates to exactly one by burning the
@@ -2358,12 +2358,12 @@ func TestWitnessStartupAndNoIdleReconcileWisps(t *testing.T) {
 		"packs/gastown/agents/witness/prompt.template.md",
 		"gastown/witness", "witness", "demo", "gastown", "gastown.")
 
-	// Bug 2: no `gc bd` command may filter --type=wisp — it is not a valid bd
+	// Bug 2: no `pc bd` command may filter --type=wisp — it is not a valid bd
 	// issue type, so the query errors and matches nothing (prose warning
 	// against it is fine; an actual command is the bug).
 	for _, line := range strings.Split(rendered, "\n") {
-		if strings.Contains(line, "gc bd") && strings.Contains(line, "--type=wisp") {
-			t.Errorf("witness prompt runs a gc bd command with invalid --type=wisp (matches nothing -> duplicate wisps): %q", line)
+		if strings.Contains(line, "pc bd") && strings.Contains(line, "--type=wisp") {
+			t.Errorf("witness prompt runs a pc bd command with invalid --type=wisp (matches nothing -> duplicate wisps): %q", line)
 		}
 	}
 
@@ -2371,19 +2371,19 @@ func TestWitnessStartupAndNoIdleReconcileWisps(t *testing.T) {
 	startup := sectionBetween(t, rendered, "## Startup Protocol", "**Hook ->")
 	// Bug 1: must not run the bare-bd shared query (rig ledger) in startup.
 	for _, bare := range []string{
-		`bd list --include-ephemeral --status in_progress --assignee="$GC_SESSION_ID"`,
+		`bd list --include-ephemeral --status in_progress --assignee="$PC_SESSION_ID"`,
 		"{{ .AssignedInProgressQuery }}",
 	} {
 		if strings.Contains(startup, bare) {
-			t.Errorf("witness startup must not use the bare-bd shared query %q; patrol wisps live on the town ledger via gc bd", bare)
+			t.Errorf("witness startup must not use the bare-bd shared query %q; patrol wisps live on the town ledger via pc bd", bare)
 		}
 	}
-	// Must look up its own wisps on the town ledger with gc bd + --type=molecule,
+	// Must look up its own wisps on the town ledger with pc bd + --type=molecule,
 	// then reconcile to one by burning surplus.
 	for _, want := range []string{
-		`gc bd list --assignee="$GC_AGENT" --status=in_progress --type=molecule`,
-		`gc bd list --assignee="$GC_AGENT" --status=open --type=molecule`,
-		"gc bd mol burn",
+		`pc bd list --assignee="$PC_AGENT" --status=in_progress --type=molecule`,
+		`pc bd list --assignee="$PC_AGENT" --status=open --type=molecule`,
+		"pc bd mol burn",
 	} {
 		if !strings.Contains(startup, want) {
 			t.Errorf("witness startup missing %q", want)
@@ -2393,9 +2393,9 @@ func TestWitnessStartupAndNoIdleReconcileWisps(t *testing.T) {
 	// No-idle guard: between its heading and "## Context Exhaustion".
 	noIdle := sectionBetween(t, rendered, "## CRITICAL: No Idle State Between Cycles", "## Context Exhaustion")
 	for _, want := range []string{
-		`gc bd list --assignee="$GC_AGENT" --status=in_progress --type=molecule`,
-		`gc bd list --assignee="$GC_AGENT" --status=open --type=molecule`,
-		"gc bd mol burn",
+		`pc bd list --assignee="$PC_AGENT" --status=in_progress --type=molecule`,
+		`pc bd list --assignee="$PC_AGENT" --status=open --type=molecule`,
+		"pc bd mol burn",
 	} {
 		if !strings.Contains(noIdle, want) {
 			t.Errorf("witness no-idle guard missing %q", want)
@@ -2413,25 +2413,25 @@ func TestGastownRigTargetShellExpressionsRenderForRigAndHQ(t *testing.T) {
 	}{
 		{
 			name: "refinery hq no binding",
-			expr: `${GC_RIG:+$GC_RIG/}refinery`,
+			expr: `${PC_RIG:+$PC_RIG/}refinery`,
 			want: "refinery",
 		},
 		{
 			name:  "refinery rig with binding",
-			expr:  `${GC_RIG:+$GC_RIG/}review.refinery`,
-			gcRig: "gascity",
-			want:  "gascity/review.refinery",
+			expr:  `${PC_RIG:+$PC_RIG/}review.refinery`,
+			gcRig: "plasmacity",
+			want:  "plasmacity/review.refinery",
 		},
 		{
 			name: "polecat hq with binding",
-			expr: `${GC_RIG:+$GC_RIG/}review.polecat`,
+			expr: `${PC_RIG:+$PC_RIG/}review.polecat`,
 			want: "review.polecat",
 		},
 		{
 			name:  "polecat rig with binding",
-			expr:  `${GC_RIG:+$GC_RIG/}review.polecat`,
-			gcRig: "gascity",
-			want:  "gascity/review.polecat",
+			expr:  `${PC_RIG:+$PC_RIG/}review.polecat`,
+			gcRig: "plasmacity",
+			want:  "plasmacity/review.polecat",
 		},
 		{
 			name: "mayor polecat hq with binding",
@@ -2441,20 +2441,20 @@ func TestGastownRigTargetShellExpressionsRenderForRigAndHQ(t *testing.T) {
 		{
 			name:      "mayor polecat rig with binding",
 			expr:      `${TARGET_RIG:+$TARGET_RIG/}review.polecat`,
-			targetRig: "gascity",
-			want:      "gascity/review.polecat",
+			targetRig: "plasmacity",
+			want:      "plasmacity/review.polecat",
 		},
 		{
-			name:      "gc rig expression ignores target rig",
-			expr:      `${GC_RIG:+$GC_RIG/}review.refinery`,
-			gcRig:     "gascity",
+			name:      "pc rig expression ignores target rig",
+			expr:      `${PC_RIG:+$PC_RIG/}review.refinery`,
+			gcRig:     "plasmacity",
 			targetRig: "othercity",
-			want:      "gascity/review.refinery",
+			want:      "plasmacity/review.refinery",
 		},
 		{
-			name:      "target rig expression ignores gc rig",
+			name:      "target rig expression ignores pc rig",
 			expr:      `${TARGET_RIG:+$TARGET_RIG/}review.polecat`,
-			gcRig:     "gascity",
+			gcRig:     "plasmacity",
 			targetRig: "othercity",
 			want:      "othercity/review.polecat",
 		},
@@ -2462,7 +2462,7 @@ func TestGastownRigTargetShellExpressionsRenderForRigAndHQ(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cmd := exec.Command("sh", "-c", `printf '%s' "`+tt.expr+`"`)
-			cmd.Env = append(os.Environ(), "GC_RIG="+tt.gcRig, "TARGET_RIG="+tt.targetRig)
+			cmd.Env = append(os.Environ(), "PC_RIG="+tt.gcRig, "TARGET_RIG="+tt.targetRig)
 			out, err := cmd.Output()
 			if err != nil {
 				t.Fatalf("render target: %v", err)
@@ -2509,12 +2509,12 @@ func TestGastownRefineryPatrolRejectionCommandsReturnWorkToPolecatPool(t *testin
 			}
 			section := body[start : start+end]
 			for _, want := range []string{
-				"gc workflow delete-source $WORK --apply && gc workflow reopen-source $WORK",
-				"gc bd update $WORK",
+				"pc workflow delete-source $WORK --apply && pc workflow reopen-source $WORK",
+				"pc bd update $WORK",
 				"--status=open",
 				`--assignee=""`,
 				"--set-metadata rejection_reason=",
-				`--set-metadata gc.routed_to="${GC_RIG:+$GC_RIG/}{{binding_prefix}}polecat"`,
+				`--set-metadata pc.routed_to="${PC_RIG:+$PC_RIG/}{{binding_prefix}}polecat"`,
 			} {
 				if !strings.Contains(section, want) {
 					t.Errorf("%s missing %q:\n%s", check.name, want, section)
@@ -2539,18 +2539,18 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			agentName:    "gastown.boot",
 			templateName: "boot",
 			wants: []string{
-				"gc session peek gastown.deacon --lines 1",
-				"gc bd list --assignee=gastown.deacon --status=in_progress --json --limit=5",
-				"gc mail count gastown.deacon",
-				"gc session nudge gastown.deacon",
+				"pc session peek gastown.deacon --lines 1",
+				"pc bd list --assignee=gastown.deacon --status=in_progress --json --limit=5",
+				"pc mail count gastown.deacon",
+				"pc session nudge gastown.deacon",
 				`--title="Stuck: gastown.deacon"`,
 				`"target":"gastown.deacon"`,
 			},
 			bads: []string{
-				"gc session peek deacon",
+				"pc session peek deacon",
 				"--assignee=deacon",
-				"gc mail count deacon",
-				"gc session nudge deacon",
+				"pc mail count deacon",
+				"pc session nudge deacon",
 				`--title="Stuck: deacon"`,
 				`"target":"deacon"`,
 			},
@@ -2561,10 +2561,10 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			templateName: "boot",
 			unbound:      true,
 			wants: []string{
-				"gc session peek deacon --lines 1",
-				"gc bd list --assignee=deacon --status=in_progress --json --limit=5",
-				"gc mail count deacon",
-				"gc session nudge deacon",
+				"pc session peek deacon --lines 1",
+				"pc bd list --assignee=deacon --status=in_progress --json --limit=5",
+				"pc mail count deacon",
+				"pc session nudge deacon",
 				`--title="Stuck: deacon"`,
 				`"target":"deacon"`,
 			},
@@ -2577,12 +2577,12 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			agentName:    "gastown.mayor",
 			templateName: "mayor",
 			wants: []string{
-				"gc sling <rig>/gastown.polecat <bead>",
+				"pc sling <rig>/gastown.polecat <bead>",
 				"session nudge <rig>/gastown.refinery",
 			},
 			bads: []string{
 				"--label=pool:<rig>/polecat",
-				"gc nudge refinery",
+				"pc nudge refinery",
 			},
 		},
 		{
@@ -2591,11 +2591,11 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			templateName: "mayor",
 			unbound:      true,
 			wants: []string{
-				"gc sling <rig>/polecat <bead>",
+				"pc sling <rig>/polecat <bead>",
 				"session nudge <rig>/refinery",
 			},
 			bads: []string{
-				"gc sling <rig>/gastown.polecat <bead>",
+				"pc sling <rig>/gastown.polecat <bead>",
 				"session nudge <rig>/gastown.refinery",
 			},
 		},
@@ -2604,11 +2604,11 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			agentName:    "gastown.deacon",
 			templateName: "deacon",
 			wants: []string{
-				"gc mail send <rig>/gastown.witness",
+				"pc mail send <rig>/gastown.witness",
 				"Your mail address: gastown.deacon",
 			},
 			bads: []string{
-				"gc mail send <rig>/witness",
+				"pc mail send <rig>/witness",
 				"Your mail address: deacon/",
 			},
 		},
@@ -2618,11 +2618,11 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			templateName: "deacon",
 			unbound:      true,
 			wants: []string{
-				"gc mail send <rig>/witness",
+				"pc mail send <rig>/witness",
 				"Your mail address: deacon",
 			},
 			bads: []string{
-				"gc mail send <rig>/gastown.witness",
+				"pc mail send <rig>/gastown.witness",
 				"Your mail address: deacon/",
 			},
 		},
@@ -2636,7 +2636,7 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 				"Mail identity: demo/gastown.furiosa",
 			},
 			bads: []string{
-				"${GC_RIG:+$GC_RIG/}witness",
+				"${PC_RIG:+$PC_RIG/}witness",
 			},
 		},
 		{
@@ -2646,11 +2646,11 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			rigName:      "demo",
 			unbound:      true,
 			wants: []string{
-				"${GC_RIG:+$GC_RIG/}witness",
+				"${PC_RIG:+$PC_RIG/}witness",
 				"Mail identity: demo/furiosa",
 			},
 			bads: []string{
-				"${GC_RIG:+$GC_RIG/}gastown.witness",
+				"${PC_RIG:+$PC_RIG/}gastown.witness",
 				"Mail identity: demo/gastown.furiosa",
 			},
 		},
@@ -2660,12 +2660,12 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			templateName: "refinery",
 			rigName:      "demo",
 			wants: []string{
-				"gc session nudge demo/gastown.<polecat-suffix>",
+				"pc session nudge demo/gastown.<polecat-suffix>",
 				"Mail identity: demo/gastown.refinery",
 				"Use the bare polecat suffix",
 			},
 			bads: []string{
-				"gc session nudge demo/<polecat-name>",
+				"pc session nudge demo/<polecat-name>",
 				"Mail identity: demo/refinery",
 				"demo/gastown.<polecat-name>",
 			},
@@ -2677,12 +2677,12 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			rigName:      "demo",
 			unbound:      true,
 			wants: []string{
-				"gc session nudge demo/<polecat-suffix>",
+				"pc session nudge demo/<polecat-suffix>",
 				"Mail identity: demo/refinery",
 				"Use the bare polecat suffix",
 			},
 			bads: []string{
-				"gc session nudge demo/gastown.<polecat-suffix>",
+				"pc session nudge demo/gastown.<polecat-suffix>",
 				"Mail identity: demo/gastown.refinery",
 				"demo/gastown.<polecat-name>",
 			},
@@ -2699,9 +2699,9 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 				"Use the bare polecat suffix",
 			},
 			bads: []string{
-				"gc mail send demo/refinery",
-				"gc session nudge demo/<polecat-name>",
-				"gc session peek demo/<polecat-name>",
+				"pc mail send demo/refinery",
+				"pc session nudge demo/<polecat-name>",
+				"pc session peek demo/<polecat-name>",
 				"Your mail address: demo/witness",
 				"demo/gastown.<polecat-name>",
 			},
@@ -2719,9 +2719,9 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 				"Use the bare polecat suffix",
 			},
 			bads: []string{
-				"gc mail send demo/gastown.refinery",
-				"gc session nudge demo/gastown.<polecat-suffix>",
-				"gc session peek demo/gastown.<polecat-suffix>",
+				"pc mail send demo/gastown.refinery",
+				"pc session nudge demo/gastown.<polecat-suffix>",
+				"pc session peek demo/gastown.<polecat-suffix>",
 				"Your mail address: demo/gastown.witness",
 				"demo/gastown.<polecat-name>",
 			},
@@ -2733,17 +2733,17 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			rigName:      "demo",
 			wants: []string{
 				"demo/<binding>.<polecat-suffix>",
-				"gc sling <rig>/<binding>.polecat <bead>",
+				"pc sling <rig>/<binding>.polecat <bead>",
 				"e.g. `<rig>/gastown.witness`",
 				"Use the import binding plus the bare polecat suffix",
 			},
 			bads: []string{
-				"gc bd update --label=pool:<rig>/polecat",
-				"gc bd update <bead> --label=pool:<rig>/polecat",
-				"gc session nudge demo/<polecat-name>",
+				"pc bd update --label=pool:<rig>/polecat",
+				"pc bd update <bead> --label=pool:<rig>/polecat",
+				"pc session nudge demo/<polecat-name>",
 				"`<rig>/<agent>` for rig agents",
-				"gc.routed_to=demo/polecat",
-				"gc session nudge demo/polecat",
+				"pc.routed_to=demo/polecat",
+				"pc session nudge demo/polecat",
 				"demo/<polecat-suffix>",
 				"demo/gastown.<polecat-name>",
 			},
@@ -2756,16 +2756,16 @@ func TestGastownPromptPeerAddressesUseBindingPrefix(t *testing.T) {
 			unbound:      true,
 			wants: []string{
 				"demo/<binding>.<polecat-suffix>",
-				"gc sling <rig>/<binding>.polecat <bead>",
+				"pc sling <rig>/<binding>.polecat <bead>",
 				"Use the import binding plus the bare polecat suffix",
 			},
 			bads: []string{
-				"gc bd update --label=pool:<rig>/polecat",
-				"gc bd update <bead> --label=pool:<rig>/polecat",
-				"gc session nudge demo/<polecat-name>",
+				"pc bd update --label=pool:<rig>/polecat",
+				"pc bd update <bead> --label=pool:<rig>/polecat",
+				"pc session nudge demo/<polecat-name>",
 				"`<rig>/<agent>` for rig agents",
-				"gc.routed_to=demo/polecat",
-				"gc session nudge demo/polecat",
+				"pc.routed_to=demo/polecat",
+				"pc session nudge demo/polecat",
 				"demo/<polecat-suffix>",
 				"demo/gastown.<polecat-name>",
 			},
@@ -2835,7 +2835,7 @@ func TestGastownPatrolWispCommandsPropagateRoutingNamespace(t *testing.T) {
 			t.Fatalf("reading %s: %v", check.rel, err)
 		}
 		for lineNo, line := range strings.Split(string(data), "\n") {
-			if !strings.Contains(line, "gc bd mol wisp "+check.formula+" --root-only") {
+			if !strings.Contains(line, "pc bd mol wisp "+check.formula+" --root-only") {
 				continue
 			}
 			for _, want := range check.vars {
@@ -2848,7 +2848,7 @@ func TestGastownPatrolWispCommandsPropagateRoutingNamespace(t *testing.T) {
 
 	renderVars := map[string]string{
 		"binding_prefix": "gastown.",
-		"rig_name":       "gascity",
+		"rig_name":       "plasmacity",
 		"target_branch":  "main",
 	}
 	for _, rel := range []string{
@@ -2870,7 +2870,7 @@ func TestGastownPatrolWispCommandsPropagateRoutingNamespace(t *testing.T) {
 			for _, want := range []string{
 				"<rig>/gastown.<polecat-suffix>",
 				"--assignee=<rig>/gastown.refinery",
-				"gc session nudge <rig>/gastown.refinery",
+				"pc session nudge <rig>/gastown.refinery",
 			} {
 				if !strings.Contains(rendered, want) {
 					t.Errorf("%s rendered witness patrol missing %q", rel, want)
@@ -2879,7 +2879,7 @@ func TestGastownPatrolWispCommandsPropagateRoutingNamespace(t *testing.T) {
 			for _, bad := range []string{
 				"<rig>/polecats/<name>",
 				"--assignee=<rig>/refinery",
-				"gc session nudge <rig>/refinery",
+				"pc session nudge <rig>/refinery",
 			} {
 				if strings.Contains(rendered, bad) {
 					t.Errorf("%s rendered witness patrol still contains %q", rel, bad)
@@ -2899,66 +2899,66 @@ func TestGastownPatrolPromptFallbackPreservesLifecycle(t *testing.T) {
 	}{
 		{
 			rel:       "packs/gastown/agents/deacon/prompt.template.md",
-			agentName: "gascity/gastown.deacon",
+			agentName: "plasmacity/gastown.deacon",
 			template:  "deacon",
 			formula:   "mol-deacon-patrol",
 			wantOrder: []string{
-				`run ` + "`gc hook`" + ` immediately`,
-				`CURRENT_WISP=${GC_BEAD_ID:-}`,
+				`run ` + "`pc hook`" + ` immediately`,
+				`CURRENT_WISP=${PC_BEAD_ID:-}`,
 				`if [ -z "$CURRENT_WISP" ]; then`,
-				`CURRENT_WISP=$(gc bd list --assignee="$GC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
-				`ASSIGNED_WISP=$(gc bd list --assignee="$GC_AGENT" --status=open --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
+				`CURRENT_WISP=$(pc bd list --assignee="$PC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
+				`ASSIGNED_WISP=$(pc bd list --assignee="$PC_AGENT" --status=open --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
 				`if [ -n "$CURRENT_WISP" ] && [ -z "$ASSIGNED_WISP" ]; then`,
-				`NEXT=$(gc bd mol wisp mol-deacon-patrol --root-only --var binding_prefix=gastown. --json | jq -r '.new_epic_id // empty')`,
+				`NEXT=$(pc bd mol wisp mol-deacon-patrol --root-only --var binding_prefix=gastown. --json | jq -r '.new_epic_id // empty')`,
 				`if [ -z "$NEXT" ]; then`,
-				`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
-				`gc bd mol burn "$CURRENT_WISP" --force`,
+				`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
+				`pc bd mol burn "$CURRENT_WISP" --force`,
 				`elif [ -n "$CURRENT_WISP" ]; then`,
-				`gc bd mol burn "$CURRENT_WISP" --force`,
+				`pc bd mol burn "$CURRENT_WISP" --force`,
 				`elif [ -z "$ASSIGNED_WISP" ]; then`,
-				`NEXT=$(gc bd mol wisp mol-deacon-patrol --root-only --var binding_prefix=gastown. --json | jq -r '.new_epic_id // empty')`,
+				`NEXT=$(pc bd mol wisp mol-deacon-patrol --root-only --var binding_prefix=gastown. --json | jq -r '.new_epic_id // empty')`,
 				`if [ -z "$NEXT" ]; then`,
-				`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
-				`gc hook`,
+				`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
+				`pc hook`,
 			},
 		},
 		{
 			rel:       "packs/gastown/agents/witness/prompt.template.md",
-			agentName: "gascity/gastown.witness",
+			agentName: "plasmacity/gastown.witness",
 			template:  "witness",
 			formula:   "mol-witness-patrol",
 			// The witness no-idle guard finds its own patrol wisps with
 			// --type=molecule (never the invalid --type=wisp) and reconciles
 			// surplus open wisps to exactly one by burning extras (ga-7c6).
 			wantOrder: []string{
-				`run ` + "`gc hook`" + ` immediately`,
-				`CURRENT_WISP=${GC_BEAD_ID:-}`,
+				`run ` + "`pc hook`" + ` immediately`,
+				`CURRENT_WISP=${PC_BEAD_ID:-}`,
 				`if [ -z "$CURRENT_WISP" ]; then`,
-				`CURRENT_WISP=$(gc bd list --assignee="$GC_AGENT" --status=in_progress --type=molecule --limit=1 --json | jq -r '.[0].id // empty')`,
-				`OPEN_WISPS=$(gc bd list --assignee="$GC_AGENT" --status=open --type=molecule --limit=0 --json | jq -r '.[].id')`,
+				`CURRENT_WISP=$(pc bd list --assignee="$PC_AGENT" --status=in_progress --type=molecule --limit=1 --json | jq -r '.[0].id // empty')`,
+				`OPEN_WISPS=$(pc bd list --assignee="$PC_AGENT" --status=open --type=molecule --limit=0 --json | jq -r '.[].id')`,
 				`ASSIGNED_WISP=$(printf '%s\n' $OPEN_WISPS | sed -n '1p')`,
-				`gc bd mol burn "$extra" --force`,
+				`pc bd mol burn "$extra" --force`,
 				`if [ -n "$CURRENT_WISP" ] && [ -z "$ASSIGNED_WISP" ]; then`,
-				`NEXT=$(gc bd mol wisp mol-witness-patrol --root-only --var binding_prefix='gastown.' --json | jq -r '.new_epic_id // empty')`,
+				`NEXT=$(pc bd mol wisp mol-witness-patrol --root-only --var binding_prefix='gastown.' --json | jq -r '.new_epic_id // empty')`,
 				`if [ -z "$NEXT" ]; then`,
-				`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
-				`gc bd mol burn "$CURRENT_WISP" --force`,
+				`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
+				`pc bd mol burn "$CURRENT_WISP" --force`,
 				`elif [ -n "$CURRENT_WISP" ]; then`,
-				`gc bd mol burn "$CURRENT_WISP" --force`,
+				`pc bd mol burn "$CURRENT_WISP" --force`,
 				`elif [ -z "$ASSIGNED_WISP" ]; then`,
-				`NEXT=$(gc bd mol wisp mol-witness-patrol --root-only --var binding_prefix='gastown.' --json | jq -r '.new_epic_id // empty')`,
+				`NEXT=$(pc bd mol wisp mol-witness-patrol --root-only --var binding_prefix='gastown.' --json | jq -r '.new_epic_id // empty')`,
 				`if [ -z "$NEXT" ]; then`,
-				`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
-				`gc hook`,
+				`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
+				`pc hook`,
 			},
 		},
 	}
 
 	for _, check := range checks {
-		body := renderGastownPromptForPack(t, check.rel, check.agentName, check.template, "gascity", "gastown", "gastown.")
+		body := renderGastownPromptForPack(t, check.rel, check.agentName, check.template, "plasmacity", "gastown", "gastown.")
 		section := sectionBetween(t, body, "## CRITICAL: No Idle State Between Cycles", "## Context Exhaustion")
 		assertContainsInOrder(t, section, check.wantOrder...)
-		for _, bad := range []string{`--assignee="$GC_ALIAS"`, "sleep 5"} {
+		for _, bad := range []string{`--assignee="$PC_ALIAS"`, "sleep 5"} {
 			if strings.Contains(section, bad) {
 				t.Fatalf("%s no-idle fallback still contains %q", check.rel, bad)
 			}
@@ -2995,24 +2995,24 @@ func TestRefineryPatrolRestartGuidanceAssignsSuccessor(t *testing.T) {
 			name: "prompt",
 			body: promptRestart,
 			wantOrder: []string{
-				`CURRENT_WISP=${GC_BEAD_ID:-}`,
+				`CURRENT_WISP=${PC_BEAD_ID:-}`,
 				`if [ -z "$CURRENT_WISP" ]; then`,
-				`CURRENT_WISP=$(gc bd list --assignee="$GC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
+				`CURRENT_WISP=$(pc bd list --assignee="$PC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
 				`fi`,
-				`NEXT=$(gc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{ .DefaultBranch }} --var rig_name={{ .RigName }} --var binding_prefix={{ .BindingPrefix }} --json | jq -r '.new_epic_id // empty')`,
+				`NEXT=$(pc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{ .DefaultBranch }} --var rig_name={{ .RigName }} --var binding_prefix={{ .BindingPrefix }} --json | jq -r '.new_epic_id // empty')`,
 				`if [ -z "$NEXT" ]; then`,
 				`echo "Could not pour next refinery wisp; not requesting restart."`,
 				`exit 1`,
-				`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
+				`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
 				`echo "Could not assign next refinery wisp; not requesting restart."`,
 				`exit 1`,
 				`if [ -n "$CURRENT_WISP" ]; then`,
-				`gc bd mol burn "$CURRENT_WISP" --force`,
+				`pc bd mol burn "$CURRENT_WISP" --force`,
 				`else`,
 				`echo "Could not resolve current wisp; not requesting restart."`,
 				`exit 1`,
 				`fi`,
-				`gc runtime request-restart`,
+				`pc runtime request-restart`,
 				`RESTART_STATUS=$?`,
 				`exit "$RESTART_STATUS"`,
 			},
@@ -3021,24 +3021,24 @@ func TestRefineryPatrolRestartGuidanceAssignsSuccessor(t *testing.T) {
 			name: "formula",
 			body: formulaRestart,
 			wantOrder: []string{
-				`CURRENT_WISP=${GC_BEAD_ID:-}`,
+				`CURRENT_WISP=${PC_BEAD_ID:-}`,
 				`if [ -z "$CURRENT_WISP" ]; then`,
-				`CURRENT_WISP=$(gc bd list --assignee="$GC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
+				`CURRENT_WISP=$(pc bd list --assignee="$PC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
 				`fi`,
-				`NEXT=$(gc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{target_branch}} --var rig_name={{rig_name}} --var binding_prefix={{binding_prefix}} --json | jq -r '.new_epic_id // empty')`,
+				`NEXT=$(pc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{target_branch}} --var rig_name={{rig_name}} --var binding_prefix={{binding_prefix}} --json | jq -r '.new_epic_id // empty')`,
 				`if [ -z "$NEXT" ]; then`,
 				`echo "Could not pour next refinery wisp; not requesting restart."`,
 				`exit 1`,
-				`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
+				`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
 				`echo "Could not assign next refinery wisp; not requesting restart."`,
 				`exit 1`,
 				`if [ -n "$CURRENT_WISP" ]; then`,
-				`gc bd mol burn "$CURRENT_WISP" --force`,
+				`pc bd mol burn "$CURRENT_WISP" --force`,
 				`else`,
 				`echo "Could not resolve current wisp; not requesting restart."`,
 				`exit 1`,
 				`fi`,
-				`gc runtime request-restart`,
+				`pc runtime request-restart`,
 				`RESTART_STATUS=$?`,
 				`exit "$RESTART_STATUS"`,
 			},
@@ -3061,19 +3061,19 @@ func TestRefineryPatrolRestartGuidanceAssignsSuccessor(t *testing.T) {
 
 	patrolLifecycle := sectionBetween(t, promptBody, "### 1. ALWAYS pour the next wisp before burning the current one", "### 2. Request restart on heavy context")
 	assertContainsInOrder(t, patrolLifecycle,
-		`CURRENT_WISP=${GC_BEAD_ID:-}`,
+		`CURRENT_WISP=${PC_BEAD_ID:-}`,
 		`if [ -z "$CURRENT_WISP" ]; then`,
-		`CURRENT_WISP=$(gc bd list --assignee="$GC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
+		`CURRENT_WISP=$(pc bd list --assignee="$PC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
 		`fi`,
-		`NEXT=$(gc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{ .DefaultBranch }} --var rig_name={{ .RigName }} --var binding_prefix={{ .BindingPrefix }} --json | jq -r '.new_epic_id // empty')`,
+		`NEXT=$(pc bd mol wisp mol-refinery-patrol --root-only --var target_branch={{ .DefaultBranch }} --var rig_name={{ .RigName }} --var binding_prefix={{ .BindingPrefix }} --json | jq -r '.new_epic_id // empty')`,
 		`if [ -z "$NEXT" ]; then`,
 		`echo "Could not pour next refinery wisp; not burning."`,
 		`exit 1`,
-		`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
+		`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
 		`echo "Could not assign next refinery wisp; not burning."`,
 		`exit 1`,
 		`if [ -n "$CURRENT_WISP" ]; then`,
-		`gc bd mol burn "$CURRENT_WISP" --force`,
+		`pc bd mol burn "$CURRENT_WISP" --force`,
 		`else`,
 		`echo "Could not resolve current wisp; not burning."`,
 		`exit 1`,
@@ -3094,11 +3094,11 @@ func TestRefineryPatrolRestartGuidanceAssignsSuccessor(t *testing.T) {
 
 // TestGastownPromptRoutedToHandoffIsFullyQualifiedUnderBinding renders the
 // polecat, witness, and refinery prompt templates with a binding-aliased rig
-// (BindingPrefix="gastown.", GC_RIG="cashmaster") and shell-evaluates each
-// `gc.routed_to=` handoff expression they emit. It asserts every rendered
+// (BindingPrefix="gastown.", PC_RIG="cashmaster") and shell-evaluates each
+// `pc.routed_to=` handoff expression they emit. It asserts every rendered
 // route resolves to a fully-qualified `<rig>/gastown.<role>` value rather
 // than the bare `gastown.<role>` short-name that broke rejection drop-back
-// in cashmaster convoys (upstream gastownhall/gascity#1397).
+// in cashmaster convoys (upstream honki12345/plasma-city#1397).
 //
 // The chain has two layers — Go template rendering and POSIX shell expansion
 // — and a regression in either layer produces the same symptom. This test
@@ -3113,9 +3113,9 @@ func TestGastownPromptRoutedToHandoffIsFullyQualifiedUnderBinding(t *testing.T) 
 		rel          string
 		agentName    string
 		templateName string
-		// wantRoutes maps the literal rendered `gc.routed_to=...` expression
+		// wantRoutes maps the literal rendered `pc.routed_to=...` expression
 		// (after Go template rendering, before shell expansion) to the
-		// fully-qualified value it must shell-expand to with GC_RIG set.
+		// fully-qualified value it must shell-expand to with PC_RIG set.
 		wantRoutes map[string]string
 	}{
 		{
@@ -3143,16 +3143,16 @@ func TestGastownPromptRoutedToHandoffIsFullyQualifiedUnderBinding(t *testing.T) 
 		t.Run(filepath.Base(filepath.Dir(tc.rel)), func(t *testing.T) {
 			body := renderGastownPromptForPack(t, tc.rel, tc.agentName, tc.templateName, rigName, bindingName, bindingPrefix)
 
-			// Every rendered gc.routed_to reference must be either a shell
+			// Every rendered pc.routed_to reference must be either a shell
 			// variable expansion or an expression that contains the binding
-			// prefix. A bare `gc.routed_to=refinery` (no prefix) is the
+			// prefix. A bare `pc.routed_to=refinery` (no prefix) is the
 			// regression we are guarding against.
 			for _, line := range strings.Split(body, "\n") {
-				idx := strings.Index(line, "gc.routed_to")
+				idx := strings.Index(line, "pc.routed_to")
 				if idx < 0 {
 					continue
 				}
-				rest := line[idx+len("gc.routed_to"):]
+				rest := line[idx+len("pc.routed_to"):]
 				if rest == "" {
 					continue
 				}
@@ -3161,7 +3161,7 @@ func TestGastownPromptRoutedToHandoffIsFullyQualifiedUnderBinding(t *testing.T) 
 					continue
 				}
 				for _, role := range []string{"refinery", "polecat", "witness", "deacon", "dog", "mayor"} {
-					bad := "gc.routed_to=" + role
+					bad := "pc.routed_to=" + role
 					if strings.Contains(line, bad) && !strings.Contains(line, bindingPrefix+role) {
 						t.Errorf("%s rendered route lost binding prefix: %s", tc.rel, strings.TrimSpace(line))
 					}
@@ -3169,7 +3169,7 @@ func TestGastownPromptRoutedToHandoffIsFullyQualifiedUnderBinding(t *testing.T) 
 			}
 
 			// Cross-check the specific expressions in the bead handoff:
-			// shell-expand each declared route under GC_RIG=cashmaster and
+			// shell-expand each declared route under PC_RIG=cashmaster and
 			// assert the final value is fully-qualified.
 			for expr, want := range tc.wantRoutes {
 				if !strings.Contains(body, expr) {
@@ -3177,13 +3177,13 @@ func TestGastownPromptRoutedToHandoffIsFullyQualifiedUnderBinding(t *testing.T) 
 					continue
 				}
 				cmd := exec.Command("sh", "-c", `printf '%s' `+expr)
-				cmd.Env = append(os.Environ(), "GC_RIG="+rigName)
+				cmd.Env = append(os.Environ(), "PC_RIG="+rigName)
 				out, err := cmd.Output()
 				if err != nil {
 					t.Fatalf("%s: shell-expanding %q: %v", tc.rel, expr, err)
 				}
 				if got := string(out); got != want {
-					t.Errorf("%s: expression %q with GC_RIG=%s expanded to %q, want %q (fully-qualified)", tc.rel, expr, rigName, got, want)
+					t.Errorf("%s: expression %q with PC_RIG=%s expanded to %q, want %q (fully-qualified)", tc.rel, expr, rigName, got, want)
 				}
 			}
 		})
@@ -3287,10 +3287,10 @@ func TestIdeaToPlanFormulaUsesSupportedPrimitives(t *testing.T) {
 	body := string(data)
 	for _, want := range []string{
 		`formula = "mol-idea-to-plan"`,
-		`gc sling "$REVIEW_TARGET" "$LEG_BEAD" --on {{review_formula}}`,
-		`gc bd create`,
-		`gc mail send`,
-		`gc bd dep add`,
+		`pc sling "$REVIEW_TARGET" "$LEG_BEAD" --on {{review_formula}}`,
+		`pc bd create`,
+		`pc mail send`,
+		`pc bd dep add`,
 		`Do NOT use unsupported upstream shortcuts`,
 		`This is the only required human gate.`,
 	} {
@@ -3310,9 +3310,9 @@ func TestReviewLegFormulaPersistsReportAndNotifiesCoordinator(t *testing.T) {
 	for _, want := range []string{
 		`formula = "mol-review-leg"`,
 		`coordinator`,
-		`gc bd update "$WORK_BEAD_ID" --notes`,
-		`gc mail send "$COORD"`,
-		`gc bd update "$WORK_BEAD_ID" --status=closed`,
+		`pc bd update "$WORK_BEAD_ID" --notes`,
+		`pc mail send "$COORD"`,
+		`pc bd update "$WORK_BEAD_ID" --status=closed`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("review-leg formula missing %q", want)
@@ -3682,7 +3682,7 @@ func TestPackDirsPopulated(t *testing.T) {
 		t.Fatal("PackDirs is empty after expansion")
 	}
 	// Should have the gastown pack dir. Note: builtin packs (core, bd, dolt)
-	// compose via the explicit city.toml includes that gc init writes, so
+	// compose via the explicit city.toml includes that pc init writes, so
 	// they won't appear in this example's static expansion.
 	var hasGastown bool
 	for _, d := range cfg.PackDirs {
@@ -3829,13 +3829,13 @@ func TestCombinedPackParses(t *testing.T) {
 func TestPackUsesIsolatedWorkDirs(t *testing.T) {
 	agents := discoverPackAgents(t, filepath.Join("packs", "gastown"))
 	want := map[string]string{
-		"mayor":    ".gc/agents/mayor",
-		"deacon":   ".gc/agents/deacon",
-		"boot":     ".gc/agents/boot",
-		"dog":      ".gc/agents/dogs/{{.AgentBase}}",
-		"witness":  ".gc/agents/{{.Rig}}/witness",
-		"refinery": ".gc/worktrees/{{.Rig}}/refinery",
-		"polecat":  ".gc/worktrees/{{.Rig}}/polecats/{{.AgentBase}}",
+		"mayor":    ".pc/agents/mayor",
+		"deacon":   ".pc/agents/deacon",
+		"boot":     ".pc/agents/boot",
+		"dog":      ".pc/agents/dogs/{{.AgentBase}}",
+		"witness":  ".pc/agents/{{.Rig}}/witness",
+		"refinery": ".pc/worktrees/{{.Rig}}/refinery",
+		"polecat":  ".pc/worktrees/{{.Rig}}/polecats/{{.AgentBase}}",
 	}
 	for _, a := range agents {
 		if expected, ok := want[a.Name]; ok && a.WorkDir != expected {
@@ -3896,7 +3896,7 @@ func TestExpandedCityUsesGastownDog(t *testing.T) {
 	if dog == nil {
 		t.Fatal("expected explicit gastown-bound dog agent in expanded gastown config")
 	}
-	if dog.WorkDir != ".gc/agents/dogs/{{.AgentBase}}" {
+	if dog.WorkDir != ".pc/agents/dogs/{{.AgentBase}}" {
 		t.Errorf("dog work_dir = %q, want gastown themed work dir", dog.WorkDir)
 	}
 	wantPromptSuffix := filepath.Join("gastown", "agents", "dog", "prompt.template.md")
@@ -3955,10 +3955,10 @@ func TestDeaconPatrolDetectsQueueStarvation(t *testing.T) {
 		`id = "queue-starvation-check"`,
 		`needs = ["health-scan"]`,
 		"Cross-check assigned work against visible work signal",
-		"gc bd list --status=open --assignee=",
+		"pc bd list --status=open --assignee=",
 		"bead.updated_at",
 		"30min",
-		`"gc.routed_to":"{{binding_prefix}}dog"`,
+		`"pc.routed_to":"{{binding_prefix}}dog"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("deacon formula missing queue-starvation guidance %q", want)
@@ -3987,14 +3987,14 @@ func TestDeaconPatrolNextIterationBurnsCurrentBeforeIdleExit(t *testing.T) {
 	section := sectionBetween(t, body, `id = "next-iteration"`, "")
 
 	assertContainsInOrder(t, section,
-		`CURRENT_WISP=${GC_BEAD_ID:-}`,
+		`CURRENT_WISP=${PC_BEAD_ID:-}`,
 		`if [ -z "$CURRENT_WISP" ]; then`,
-		`CURRENT_WISP=$(gc bd list --assignee="$GC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
-		`NEXT=$(gc bd mol wisp mol-deacon-patrol --root-only --var binding_prefix='{{binding_prefix}}' --json | jq -r '.new_epic_id // empty')`,
+		`CURRENT_WISP=$(pc bd list --assignee="$PC_AGENT" --status=in_progress --type=wisp --limit=1 --json | jq -r '.[0].id // empty')`,
+		`NEXT=$(pc bd mol wisp mol-deacon-patrol --root-only --var binding_prefix='{{binding_prefix}}' --json | jq -r '.new_epic_id // empty')`,
 		`if [ -z "$NEXT" ]; then`,
-		`if ! gc bd update "$NEXT" --assignee="$GC_AGENT"; then`,
+		`if ! pc bd update "$NEXT" --assignee="$PC_AGENT"; then`,
 		`if [ -n "$CURRENT_WISP" ]; then`,
-		`gc bd mol burn "$CURRENT_WISP" --force`,
+		`pc bd mol burn "$CURRENT_WISP" --force`,
 		`IDLE: no work, exiting turn.`,
 	)
 	if strings.Contains(section, "<this-wisp-id>") {
@@ -4003,14 +4003,14 @@ func TestDeaconPatrolNextIterationBurnsCurrentBeforeIdleExit(t *testing.T) {
 	if strings.Contains(section, "sleep {{event_timeout}}") {
 		t.Fatal("next-iteration still contains sleep backoff — should use clean idle exit")
 	}
-	if strings.Contains(section, "gc hook") {
-		t.Fatal("next-iteration still calls gc hook — should use clean idle exit")
+	if strings.Contains(section, "pc hook") {
+		t.Fatal("next-iteration still calls pc hook — should use clean idle exit")
 	}
 }
 
 // TestRefineryPromptUsesCanonicalAgentIdentity verifies the refinery
-// prompt's wisp lookup and assignment commands use $GC_AGENT, which the
-// session harness guarantees (internal/session/lifecycle.go). $GC_ALIAS
+// prompt's wisp lookup and assignment commands use $PC_AGENT, which the
+// session harness guarantees (internal/session/lifecycle.go). $PC_ALIAS
 // can be empty or stale, which was the root cause of the stuck self-poll
 // reported in upstream #1833.
 func TestRefineryPromptUsesCanonicalAgentIdentity(t *testing.T) {
@@ -4022,19 +4022,19 @@ func TestRefineryPromptUsesCanonicalAgentIdentity(t *testing.T) {
 	body := string(data)
 
 	for _, want := range []string{
-		`gc bd list --assignee="$GC_AGENT" --status=in_progress`,
-		`gc bd update "$WISP" --assignee="$GC_AGENT"`,
-		`| Find assigned work | ` + "`" + `gc bd list ${GC_RIG:+--rig="$GC_RIG"} --assignee="$GC_AGENT" --status=open` + "`" + ` |`,
+		`pc bd list --assignee="$PC_AGENT" --status=in_progress`,
+		`pc bd update "$WISP" --assignee="$PC_AGENT"`,
+		`| Find assigned work | ` + "`" + `pc bd list ${PC_RIG:+--rig="$PC_RIG"} --assignee="$PC_AGENT" --status=open` + "`" + ` |`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("refinery prompt missing canonical $GC_AGENT usage %q", want)
+			t.Errorf("refinery prompt missing canonical $PC_AGENT usage %q", want)
 		}
 	}
 
-	// The refinery prompt must NOT rely on $GC_ALIAS for its own identity
-	// (it can be empty; the harness-guaranteed identity is $GC_AGENT).
-	if strings.Contains(body, `--assignee="$GC_ALIAS"`) {
-		t.Errorf("refinery prompt still uses $GC_ALIAS for its own identity; switch to $GC_AGENT")
+	// The refinery prompt must NOT rely on $PC_ALIAS for its own identity
+	// (it can be empty; the harness-guaranteed identity is $PC_AGENT).
+	if strings.Contains(body, `--assignee="$PC_ALIAS"`) {
+		t.Errorf("refinery prompt still uses $PC_ALIAS for its own identity; switch to $PC_AGENT")
 	}
 }
 
@@ -4063,22 +4063,22 @@ func TestRefineryAssignedWorkQueriesUsePortableRigScope(t *testing.T) {
 		{
 			name: "prompt orphan scan",
 			body: prompt,
-			want: `ORPHANS=$(gc bd list ${GC_RIG:+--rig="$GC_RIG"} --metadata-field gc.routed_to="${GC_RIG:+$GC_RIG/}{{ .BindingPrefix }}refinery" --status=open --json 2>/dev/null \`,
+			want: `ORPHANS=$(pc bd list ${PC_RIG:+--rig="$PC_RIG"} --metadata-field pc.routed_to="${PC_RIG:+$PC_RIG/}{{ .BindingPrefix }}refinery" --status=open --json 2>/dev/null \`,
 		},
 		{
 			name: "prompt quick reference",
 			body: prompt,
-			want: `| Find assigned work | ` + "`" + `gc bd list ${GC_RIG:+--rig="$GC_RIG"} --assignee="$GC_AGENT" --status=open` + "`" + ` |`,
+			want: `| Find assigned work | ` + "`" + `pc bd list ${PC_RIG:+--rig="$PC_RIG"} --assignee="$PC_AGENT" --status=open` + "`" + ` |`,
 		},
 		{
 			name: "formula find-work step",
 			body: formula,
-			want: `WORK=$(gc bd list ${GC_RIG:+--rig="$GC_RIG"} --assignee=$GC_AGENT --status=open \`,
+			want: `WORK=$(pc bd list ${PC_RIG:+--rig="$PC_RIG"} --assignee=$PC_AGENT --status=open \`,
 		},
 		{
 			name: "formula explanation",
 			body: formula,
-			want: "`${GC_RIG:+--rig=\"$GC_RIG\"}` scopes the query to this refinery's rig",
+			want: "`${PC_RIG:+--rig=\"$PC_RIG\"}` scopes the query to this refinery's rig",
 		},
 	} {
 		if !strings.Contains(check.body, check.want) {
@@ -4093,7 +4093,7 @@ func TestRefineryAssignedWorkQueriesUsePortableRigScope(t *testing.T) {
 		{name: "prompt", body: prompt},
 		{name: "formula", body: formula},
 	} {
-		splitFlag := `${GC_RIG:+--rig ` + `"$GC_RIG"` + `}`
+		splitFlag := `${PC_RIG:+--rig ` + `"$PC_RIG"` + `}`
 		if strings.Contains(check.body, splitFlag) {
 			t.Errorf("%s still uses shell-dependent split rig flag", check.name)
 		}
@@ -4101,7 +4101,7 @@ func TestRefineryAssignedWorkQueriesUsePortableRigScope(t *testing.T) {
 }
 
 // TestAttachedRigScopeShellToken verifies the refinery's conditional rig flag
-// expands to the single argv token parsed by gc bd in both sh and zsh.
+// expands to the single argv token parsed by pc bd in both sh and zsh.
 func TestAttachedRigScopeShellToken(t *testing.T) {
 	for _, shell := range []string{"sh", "zsh"} {
 		t.Run(shell, func(t *testing.T) {
@@ -4110,16 +4110,16 @@ func TestAttachedRigScopeShellToken(t *testing.T) {
 				t.Skipf("%s not installed", shell)
 			}
 
-			cmd := exec.Command(path, "-c", `GC_RIG=gascity; for arg in ${GC_RIG:+--rig="$GC_RIG"}; do printf '<%s>\n' "$arg"; done`)
+			cmd := exec.Command(path, "-c", `PC_RIG=plasmacity; for arg in ${PC_RIG:+--rig="$PC_RIG"}; do printf '<%s>\n' "$arg"; done`)
 			out, err := cmd.CombinedOutput()
 			if err != nil {
 				t.Fatalf("%s expansion failed: %v\n%s", shell, err, out)
 			}
-			if got, want := strings.TrimSpace(string(out)), "<--rig=gascity>"; got != want {
+			if got, want := strings.TrimSpace(string(out)), "<--rig=plasmacity>"; got != want {
 				t.Fatalf("%s non-empty expansion = %q, want %q", shell, got, want)
 			}
 
-			cmd = exec.Command(path, "-c", `unset GC_RIG; for arg in ${GC_RIG:+--rig="$GC_RIG"}; do printf '<%s>\n' "$arg"; done`)
+			cmd = exec.Command(path, "-c", `unset PC_RIG; for arg in ${PC_RIG:+--rig="$PC_RIG"}; do printf '<%s>\n' "$arg"; done`)
 			out, err = cmd.CombinedOutput()
 			if err != nil {
 				t.Fatalf("%s empty expansion failed: %v\n%s", shell, err, out)
@@ -4132,7 +4132,7 @@ func TestAttachedRigScopeShellToken(t *testing.T) {
 }
 
 // TestRefineryFormulaValidatesAgentIdentityAtStartup verifies the
-// refinery formula fails fast when $GC_AGENT is unset or empty, instead
+// refinery formula fails fast when $PC_AGENT is unset or empty, instead
 // of silently returning no results and looking healthy-idle.
 func TestRefineryFormulaValidatesAgentIdentityAtStartup(t *testing.T) {
 	path := filepath.Join(packRoot(), "packs", "gastown", "formulas", "mol-refinery-patrol.toml")
@@ -4143,12 +4143,12 @@ func TestRefineryFormulaValidatesAgentIdentityAtStartup(t *testing.T) {
 	body := string(data)
 
 	for _, want := range []string{
-		`if [ -z "${GC_AGENT:-}" ]; then`,
-		`GC_AGENT is empty`,
-		`gc runtime drain-ack`,
+		`if [ -z "${PC_AGENT:-}" ]; then`,
+		`PC_AGENT is empty`,
+		`pc runtime drain-ack`,
 	} {
 		if !strings.Contains(body, want) {
-			t.Errorf("refinery formula missing $GC_AGENT startup validation %q", want)
+			t.Errorf("refinery formula missing $PC_AGENT startup validation %q", want)
 		}
 	}
 }

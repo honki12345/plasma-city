@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // Regression test for ga-lurp5d: rewriting a city.toml that is a symlink
@@ -85,7 +85,7 @@ func TestWriteCityAndRigSiteBindingsForEditWritesThroughSymlink(t *testing.T) {
 	}
 }
 
-// Regression test for ga-lurp5d: a gc binary that does not recognize keys in
+// Regression test for ga-lurp5d: a pc binary that does not recognize keys in
 // the on-disk city.toml must refuse the rewrite instead of silently dropping
 // them (observed in prod: agent_defaults.provider and beads.bd_compatibility
 // eaten by an older binary's round-trip).
@@ -121,8 +121,8 @@ func TestWriteCityAndRigSiteBindingsForEditRefusesToDropUnknownKeys(t *testing.T
 
 // Regression for PR #3428 review: the byte-preserving append path must NOT
 // inherit the full-rewrite unknown-key refusal. Appending a [[rigs]] block
-// leaves the existing bytes untouched, so a city.toml carrying keys this gc
-// binary does not recognize (e.g. an older gc editing a newer gc's city) is
+// leaves the existing bytes untouched, so a city.toml carrying keys this pc
+// binary does not recognize (e.g. an older pc editing a newer pc's city) is
 // preserved verbatim instead of being rejected.
 func TestAppendRigAndWriteSiteBindingsForEditPreservesUnknownKeys(t *testing.T) {
 	dir := t.TempDir()
@@ -206,10 +206,10 @@ func TestWriteCityAndRigSiteBindingsForEditRestoresSymlinkOnBindingFailure(t *te
 	if err := os.Symlink(target, link); err != nil {
 		t.Fatal(err)
 	}
-	// Force persistRigSiteBindings to fail after the city.toml write: .gc
+	// Force persistRigSiteBindings to fail after the city.toml write: .pc
 	// exists but is read-only, so the site-binding temp file cannot be
 	// created there.
-	gcDir := filepath.Join(cityDir, ".gc")
+	gcDir := filepath.Join(cityDir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +246,7 @@ func TestWriteCityAndRigSiteBindingsForEditRestoresSymlinkOnBindingFailure(t *te
 	}
 }
 
-// The funnel's rollback must also preserve a symlinked .gc/site.toml: the
+// The funnel's rollback must also preserve a symlinked .pc/site.toml: the
 // snapshot records the resolved target persistSiteBinding writes to, so a
 // site-binding failure after the city.toml rewrite restores the target's
 // contents instead of renaming over (or removing) the link itself.
@@ -254,11 +254,11 @@ func TestWriteCityAndRigSiteBindingsForEditPreservesSiteTomlSymlinkOnBindingFail
 	originalCity := []byte("[workspace]\nname = \"test-city\"\n")
 
 	// setupCity creates a writable city dir with a regular city.toml and a
-	// writable .gc dir, and links .gc/site.toml to linkTarget.
+	// writable .pc dir, and links .pc/site.toml to linkTarget.
 	setupCity := func(t *testing.T, dir, linkTarget string) (cityPath, link string) {
 		t.Helper()
 		cityDir := filepath.Join(dir, "city")
-		gcDir := filepath.Join(cityDir, ".gc")
+		gcDir := filepath.Join(cityDir, ".pc")
 		if err := os.MkdirAll(gcDir, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -287,7 +287,7 @@ func TestWriteCityAndRigSiteBindingsForEditPreservesSiteTomlSymlinkOnBindingFail
 			t.Fatalf("Lstat link: %v", err)
 		}
 		if info.Mode()&os.ModeSymlink == 0 {
-			t.Fatalf(".gc/site.toml symlink was replaced by a %v entry; rollback must restore through the link", info.Mode())
+			t.Fatalf(".pc/site.toml symlink was replaced by a %v entry; rollback must restore through the link", info.Mode())
 		}
 		gotTarget, err := os.Readlink(link)
 		if err != nil {
@@ -317,7 +317,7 @@ func TestWriteCityAndRigSiteBindingsForEditPreservesSiteTomlSymlinkOnBindingFail
 			t.Fatal(err)
 		}
 		// The link target's directory is read-only, so the forward
-		// site-binding write fails there — while the link-side .gc stays
+		// site-binding write fails there — while the link-side .pc stays
 		// writable, which is exactly where a rollback at the unresolved
 		// path would "succeed" by renaming over the link.
 		if err := os.Chmod(checkoutDir, 0o555); err != nil {

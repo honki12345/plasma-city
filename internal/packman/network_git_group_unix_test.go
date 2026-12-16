@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/processgroup/processgrouptest"
+	"github.com/honki12345/plasma-city/internal/processgroup/processgrouptest"
 )
 
 // TestDefaultRunNetworkGitKillsDescendants pins that the deadline reaches git's

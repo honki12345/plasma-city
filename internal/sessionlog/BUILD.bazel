@@ -32,7 +32,7 @@ go_library(
         "tail_usage.go",
         "zcode_reader.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/sessionlog",
+    importpath = "github.com/honki12345/plasma-city/internal/sessionlog",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/fsys",

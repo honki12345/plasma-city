@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // mailPartialReadTestDeadline is load-tolerant (2s vs 5ms); 5ms fails under CI CPU saturation (ga-97aayp).
@@ -250,7 +250,7 @@ func TestMailLifecycle(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	// Send a message. Bare "worker" resolves to "myrig/worker" (the qualified name).
-	body := `{"from":"mayor","to":"worker","subject":"Review needed","body":"Please check gc-456"}`
+	body := `{"from":"mayor","to":"worker","subject":"Review needed","body":"Please check pc-456"}`
 	req := newPostRequest(cityURL(state, "/mail"), bytes.NewBufferString(body))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -375,8 +375,8 @@ func TestMailMarkUnread(t *testing.T) {
 // request, and the omitted body must round-trip as empty rather than being
 // silently backfilled from the subject.
 //
-// The point is cross-surface agreement: `gc mail send <to> -s "text"` stores
-// an empty body too (cmd/gc: TestMailSendSubjectOnlyStoresEmptyBody), so
+// The point is cross-surface agreement: `pc mail send <to> -s "text"` stores
+// an empty body too (cmd/pc: TestMailSendSubjectOnlyStoresEmptyBody), so
 // mail.Provider.Send behaves identically whichever surface issued it. A
 // backfill applied at one ingress and not the others is what makes the two
 // diverge. The rendering of a bodyless message is handled in the read paths,

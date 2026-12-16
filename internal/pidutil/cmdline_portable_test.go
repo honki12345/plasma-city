@@ -18,7 +18,7 @@ import (
 // to decide whether the PID in a poller pidfile is still *their* poller: on a
 // host with high PID churn, a recycled PID owned by an unrelated live process
 // then reads as "poller already running", and the caller returns success
-// without starting one — cmd/gc/cmd_nudge.go returns 0, internal/session's
+// without starting one — cmd/pc/cmd_nudge.go returns 0, internal/session's
 // submit path returns nil. Nudge and submit delivery stop for that target with
 // no error and nothing logged.
 //
@@ -168,7 +168,7 @@ func TestPSCmdlineIsBounded(t *testing.T) {
 		t.Fatalf("WriteFile(ps): %v", err)
 	}
 	t.Setenv("PATH", strings.Join([]string{binDir, os.Getenv("PATH")}, string(os.PathListSeparator)))
-	t.Setenv("GC_PIDUTIL_PS_TIMEOUT", "1s")
+	t.Setenv("PC_PIDUTIL_PS_TIMEOUT", "1s")
 
 	start := time.Now()
 	_, _ = psCmdline(os.Getpid())

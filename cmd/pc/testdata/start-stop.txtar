@@ -1,0 +1,75 @@
+# Session lifecycle tests with fake session provider.
+
+env PC_SESSION=fake
+env PC_BEADS=file
+env PC_DOLT=skip
+
+# pc init bootstraps a new city.
+exec pc init $WORK/my-city
+stdout 'Welcome to Plasma City!'
+stdout 'Initialized city'
+
+# pc start operates on an existing city.
+exec pc start $WORK/my-city
+stdout 'City started'
+
+# pc start is idempotent — no init message when city already exists.
+exec pc start $WORK/my-city
+! stdout 'Welcome to Plasma City!'
+stdout 'City started'
+
+# pc start with an agent that has start_command — actually exercises sessions.
+exec pc start $WORK/cmd-city
+stdout 'City started'
+
+# pc stop with path.
+exec pc stop $WORK/cmd-city
+stdout 'City stopped.'
+
+# pc start with path (city bootstrapped above, just starts).
+exec pc start $WORK/my-city
+stdout 'City started'
+
+# pc stop with path.
+exec pc stop $WORK/my-city
+stdout 'City stopped.'
+
+# rig add without git.
+cd $WORK/my-city
+exec pc rig add $WORK/no-git-project
+stdout 'Adding rig'
+stdout 'no-git-project'
+! stdout 'Detected git repo'
+
+# rig list shows the rig.
+exec pc rig list
+stdout 'no-git-project:'
+
+# rig add not a directory.
+! exec pc rig add $WORK/my-city/city.toml
+stderr 'is not a directory'
+
+# rig list when empty (new city).
+cd $WORK/empty-city
+exec pc rig list
+stdout 'Rigs in'
+
+-- no-git-project/README.md --
+# No git here
+-- cmd-city/.pc/.keep --
+-- cmd-city/rigs/.keep --
+-- cmd-city/city.toml --
+[workspace]
+name = "cmd-city"
+
+[[agent]]
+name = "mayor"
+start_command = "echo hello"
+-- empty-city/.pc/.keep --
+-- empty-city/rigs/.keep --
+-- empty-city/city.toml --
+[workspace]
+name = "empty-city"
+
+[[agent]]
+name = "mayor"

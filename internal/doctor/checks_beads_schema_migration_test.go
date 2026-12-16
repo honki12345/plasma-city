@@ -11,7 +11,7 @@ func runSchemaMigrationCheck(rep BeadsSchemaMigrationReport, err error) *CheckRe
 }
 
 func TestBeadsSchemaMigrationCheckRows(t *testing.T) {
-	guidance := "gc: bd 1.4.0 is installed, and these beads stores still use the bd 1.3 schema.\n\n" +
+	guidance := "pc: bd 1.4.0 is installed, and these beads stores still use the bd 1.3 schema.\n\n" +
 		"  city  /c   schema v66 -> v74   cd /c && bd migrate schema\n" +
 		"  rig frontend  /r/fe   schema v66 -> v74   cd /r/fe && bd migrate schema\n"
 	tests := []struct {
@@ -65,7 +65,7 @@ func TestBeadsSchemaMigrationCheckRows(t *testing.T) {
 			wantMessage: []string{"bd 1.3.4: no checked beads store is ahead of it"},
 		},
 		{
-			// A stopped bd 1.3 city is not a warning: gc start reads every
+			// A stopped bd 1.3 city is not a warning: pc start reads every
 			// store bd 1.3.x checks before it starts.
 			name: "bd 1.3 stopped store not checked",
 			rep: BeadsSchemaMigrationReport{BDVersion: "1.3.4", Probed: true, AheadOnly: true, Scopes: []BeadsSchemaScope{
@@ -80,15 +80,15 @@ func TestBeadsSchemaMigrationCheckRows(t *testing.T) {
 			// scope it skipped next to its own reason.
 			name: "bd 1.3 stores not checked for different reasons",
 			rep: BeadsSchemaMigrationReport{BDVersion: "1.3.4", Probed: true, AheadOnly: true, Scopes: []BeadsSchemaScope{
-				{Label: "city", State: "not_checked", Detail: StoreNotRunningMessage + " (gc-managed Dolt server; the city is stopped)"},
+				{Label: "city", State: "not_checked", Detail: StoreNotRunningMessage + " (pc-managed Dolt server; the city is stopped)"},
 				{Label: "frontend", State: "not_checked", Detail: StoreNotRunningMessage},
-				{Label: "backend", State: "not_checked", Detail: StoreNotRunningMessage + " (gc-managed Dolt server; the city is stopped)"},
+				{Label: "backend", State: "not_checked", Detail: StoreNotRunningMessage + " (pc-managed Dolt server; the city is stopped)"},
 				{Label: "docs", State: "current"},
 			}},
 			wantStatus: StatusOK,
 			wantMessage: []string{
 				"bd 1.3.4: no checked beads store is ahead of it",
-				"(city, rig backend: " + StoreNotRunningMessage + " (gc-managed Dolt server; the city is stopped); rig frontend: " + StoreNotRunningMessage + ")",
+				"(city, rig backend: " + StoreNotRunningMessage + " (pc-managed Dolt server; the city is stopped); rig frontend: " + StoreNotRunningMessage + ")",
 			},
 		},
 		{
@@ -102,14 +102,14 @@ func TestBeadsSchemaMigrationCheckRows(t *testing.T) {
 		},
 		{
 			// bd 1.3.x opens a proxied store a newer bd migrated, so an
-			// unread schema cursor is an error: gc start refuses it.
+			// unread schema cursor is an error: pc start refuses it.
 			name: "bd 1.3 proxied schema cursor unread",
 			rep: BeadsSchemaMigrationReport{BDVersion: "1.3.4", Probed: true, AheadOnly: true, Scopes: []BeadsSchemaScope{
 				{Label: "city", State: "current"},
 				{Label: "frontend", State: "unverified", Detail: "unreadable schema cursor: (0 rows)"},
 			}},
 			wantStatus:  StatusError,
-			wantMessage: []string{"could not read the schema of rig frontend", "gc start refuses"},
+			wantMessage: []string{"could not read the schema of rig frontend", "pc start refuses"},
 			wantDetail:  "frontend: unreadable schema cursor: (0 rows)",
 		},
 		{
@@ -119,7 +119,7 @@ func TestBeadsSchemaMigrationCheckRows(t *testing.T) {
 				{Label: "frontend", State: "not_checked", Detail: StoreNotRunningMessage},
 			}},
 			wantStatus:  StatusWarning,
-			wantMessage: []string{"not checked for city, rig frontend", StoreNotRunningMessage, "gc start"},
+			wantMessage: []string{"not checked for city, rig frontend", StoreNotRunningMessage, "pc start"},
 		},
 		{
 			name: "unreadable",
@@ -178,6 +178,6 @@ func TestBeadsSchemaMigrationCheckRows(t *testing.T) {
 func TestBeadsSchemaMigrationCheckNeverFixes(t *testing.T) {
 	c := NewBeadsSchemaMigrationCheck(nil)
 	if c.CanFix() || c.WarmupEligible() {
-		t.Fatal("gc never migrates a store, and the probe runs bd: not fixable, not warmup")
+		t.Fatal("pc never migrates a store, and the probe runs bd: not fixable, not warmup")
 	}
 }

@@ -2,14 +2,14 @@
 
 package integration
 
-// Integration suite for `gc start` supervisor binary-drift detection
+// Integration suite for `pc start` supervisor binary-drift detection
 // (ga-a3ry.1 phase 3). Phase 2's unit tests pinned the decision logic
 // and pure-data helpers; this suite exercises the production paths
 // that unit tests cannot reach: the real /proc/<pid>/exe lookup, the
 // real systemctl --user invocation, the real SIGTERM + spawn cycle,
 // and the real /health round-trip after restart.
 //
-// Each test isolates GC_HOME / XDG_RUNTIME_DIR so a failing run on a
+// Each test isolates PC_HOME / XDG_RUNTIME_DIR so a failing run on a
 // developer box does not corrupt the real supervisor; supervisors
 // started here listen on a per-test reserved loopback port.
 
@@ -33,7 +33,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 const (
@@ -46,7 +46,7 @@ const (
 
 // TestStartDrift_DirectLaunch_RestartsToNewBuildID exercises the direct
 // (non-systemd) supervisor restart path. After overwriting the
-// supervisor binary on disk, `gc start` from the new binary must:
+// supervisor binary on disk, `pc start` from the new binary must:
 //
 //   - print the always-on `Supervisor:` identity line first;
 //   - emit the `Drift detected:` block with both build hashes;
@@ -65,7 +65,7 @@ func TestStartDrift_DirectLaunch_RestartsToNewBuildID(t *testing.T) {
 
 	out, exitCode, _ := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir, "start", tc.cityDir)
 	if exitCode != 0 {
-		t.Fatalf("gc start exit = %d, want 0\noutput:\n%s", exitCode, out)
+		t.Fatalf("pc start exit = %d, want 0\noutput:\n%s", exitCode, out)
 	}
 
 	// First-line identity line must always be present and start with
@@ -107,9 +107,9 @@ func TestStartDrift_DirectLaunch_RestartsToNewBuildID(t *testing.T) {
 }
 
 // TestStartDrift_SystemdManaged_RestartsToNewBuildID is the systemd
-// counterpart. It installs a real gascity-supervisor unit pointing at
-// the test gc binary, starts it via `systemctl --user start`, swaps
-// the on-disk binary for the new build, and runs `gc start` from the
+// counterpart. It installs a real plasmacity-supervisor unit pointing at
+// the test pc binary, starts it via `systemctl --user start`, swaps
+// the on-disk binary for the new build, and runs `pc start` from the
 // new binary. The expected restart path takes the systemd branch:
 // `systemctl --user restart …` rather than kill+spawn.
 //
@@ -123,7 +123,7 @@ func TestStartDrift_SystemdManaged_RestartsToNewBuildID(t *testing.T) {
 
 	out, exitCode, _ := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir, "start", tc.cityDir)
 	if exitCode != 0 {
-		t.Fatalf("gc start exit = %d, want 0\noutput:\n%s", exitCode, out)
+		t.Fatalf("pc start exit = %d, want 0\noutput:\n%s", exitCode, out)
 	}
 
 	first := firstLine(out)
@@ -155,7 +155,7 @@ func TestStartDrift_SystemdManaged_RestartsToNewBuildID(t *testing.T) {
 
 // TestStartDrift_NoAutoRestart_ExitsNonZero pins the --no-auto-restart
 // behavior: drift is detected, reported, and the operator is told to
-// rerun `gc start` (or systemctl restart) — no restart happens. Exit
+// rerun `pc start` (or systemctl restart) — no restart happens. Exit
 // code 1 lets CI assert "supervisor matches the build I just produced".
 func TestStartDrift_NoAutoRestart_ExitsNonZero(t *testing.T) {
 	tc := setupDriftDirectScenario(t)
@@ -164,7 +164,7 @@ func TestStartDrift_NoAutoRestart_ExitsNonZero(t *testing.T) {
 	out, exitCode, _ := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir,
 		"start", "--no-auto-restart", tc.cityDir)
 	if exitCode != 1 {
-		t.Fatalf("gc start --no-auto-restart exit = %d, want 1\noutput:\n%s", exitCode, out)
+		t.Fatalf("pc start --no-auto-restart exit = %d, want 1\noutput:\n%s", exitCode, out)
 	}
 
 	for _, want := range []string{
@@ -201,7 +201,7 @@ func TestStartDrift_DryRun_ReportsButDoesNotRestart(t *testing.T) {
 	out, exitCode, _ := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir,
 		"start", "--dry-run", tc.cityDir)
 	if exitCode != 0 {
-		t.Fatalf("gc start --dry-run exit = %d, want 0\noutput:\n%s", exitCode, out)
+		t.Fatalf("pc start --dry-run exit = %d, want 0\noutput:\n%s", exitCode, out)
 	}
 
 	for _, want := range []string{
@@ -230,7 +230,7 @@ func TestStartDrift_DryRun_ReportsButDoesNotRestart(t *testing.T) {
 // TestStartDrift_KillSwitchInConfig_PreventsRestart pins the
 // `[daemon].auto_restart_on_drift = false` kill switch: the per-invocation
 // flag does NOT override it (production safety wins). Error message
-// must point operators at the config key, not at re-running gc start.
+// must point operators at the config key, not at re-running pc start.
 func TestStartDrift_KillSwitchInConfig_PreventsRestart(t *testing.T) {
 	tc := setupDriftDirectScenario(t)
 	writeKillSwitch(t, tc.cityDir, false)
@@ -239,7 +239,7 @@ func TestStartDrift_KillSwitchInConfig_PreventsRestart(t *testing.T) {
 	out, exitCode, _ := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir,
 		"start", tc.cityDir)
 	if exitCode != 1 {
-		t.Fatalf("gc start with kill-switch exit = %d, want 1\noutput:\n%s", exitCode, out)
+		t.Fatalf("pc start with kill-switch exit = %d, want 1\noutput:\n%s", exitCode, out)
 	}
 	for _, want := range []string{
 		"Drift detected:",
@@ -279,7 +279,7 @@ func TestStartDrift_PermissionDenied_DescriptiveError(t *testing.T) {
 	// when /proc/<pid>/exe is unreadable; the implementation must not
 	// silently fall back to exe=(unreadable) and proceed.
 	if exitCode == 0 {
-		t.Errorf("gc start under permission-denied returned exit 0; design requires non-zero so the operator notices")
+		t.Errorf("pc start under permission-denied returned exit 0; design requires non-zero so the operator notices")
 	}
 	if !strings.Contains(out, "different user") && !strings.Contains(out, "permission denied") {
 		t.Errorf("output does not surface the uid-mismatch cause; design requires a descriptive error.\noutput:\n%s", out)
@@ -291,16 +291,16 @@ func TestStartDrift_PermissionDenied_DescriptiveError(t *testing.T) {
 
 // TestStartDrift_RestartTimeout_ExitsNonZero pins the timeout path:
 // when the restart sequence completes (kill + spawn) but the new
-// supervisor never serves /health within the 5s budget, gc start must
+// supervisor never serves /health within the 5s budget, pc start must
 // surface a descriptive error and exit 1 — never hang.
 //
-// The relaunched supervisor runs the same gc binary as the invoking
-// `gc start`: an in-place upgrade, the only drift gc start auto-restarts.
-// A supervisor whose relaunch binary is a different file than this gc is
+// The relaunched supervisor runs the same pc binary as the invoking
+// `pc start`: an in-place upgrade, the only drift pc start auto-restarts.
+// A supervisor whose relaunch binary is a different file than this pc is
 // refused as a different installation before any restart, so the stuck
 // replacement cannot come from swapping the binary on disk. Instead the
 // replacement's single-instance lock is made unacquirable (see
-// blockSupervisorRelaunch), so its `gc supervisor run` exits at startup.
+// blockSupervisorRelaunch), so its `pc supervisor run` exits at startup.
 // The kill+spawn succeeds; PollReady cannot get a 200; the timeout fires.
 func TestStartDrift_RestartTimeout_ExitsNonZero(t *testing.T) {
 	requireLinuxProcExe(t)
@@ -311,7 +311,7 @@ func TestStartDrift_RestartTimeout_ExitsNonZero(t *testing.T) {
 	out, exitCode, elapsed := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir,
 		"start", tc.cityDir)
 	if exitCode != 1 {
-		t.Fatalf("gc start with stuck post-restart supervisor exit = %d, want 1\noutput:\n%s",
+		t.Fatalf("pc start with stuck post-restart supervisor exit = %d, want 1\noutput:\n%s",
 			exitCode, out)
 	}
 	if !strings.Contains(out, "supervisor restart timed out after") {
@@ -334,7 +334,7 @@ func TestStartDrift_RestartTimeout_ExitsNonZero(t *testing.T) {
 	// detection (~0.1s) + kill/spawn (~0.5s); pin a generous outer
 	// limit at 30s so a hang is loud.
 	if elapsed > 30*time.Second {
-		t.Errorf("gc start hung for %s (expected to fail-fast after ~5s)", elapsed)
+		t.Errorf("pc start hung for %s (expected to fail-fast after ~5s)", elapsed)
 	}
 }
 
@@ -342,7 +342,7 @@ func TestStartDrift_RestartTimeout_ExitsNonZero(t *testing.T) {
 // architect's 3-in-60s threshold. Four drift-and-restart cycles in a
 // row must result in the fourth being refused with the loop-detected
 // error. Persistent tracking of restart attempts (driftRestartHistoryFile)
-// keeps the guard honest across `gc start` invocations.
+// keeps the guard honest across `pc start` invocations.
 func TestStartDrift_RestartLoopGuard_RefusesFourthInWindow(t *testing.T) {
 	requireLinuxProcExe(t)
 	tc := setupDriftDirectScenario(t)
@@ -356,8 +356,8 @@ func TestStartDrift_RestartLoopGuard_RefusesFourthInWindow(t *testing.T) {
 			commit = driftHappyOldCommit
 			expectedPrev = driftHappyNewCommit
 		}
-		// Build the binary that gc start will run as (mimicking
-		// `go install` overwriting the on-disk gc).
+		// Build the binary that pc start will run as (mimicking
+		// `go install` overwriting the on-disk pc).
 		buildGCBinaryWithCommit(t, tc.newBinary, commit)
 
 		out, exitCode, _ := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir,
@@ -399,7 +399,7 @@ func TestStartDrift_RestartLoopGuard_RefusesFourthInWindow(t *testing.T) {
 // it managing the city. Before the fix, registerCityWithSupervisorNamed's
 // ensureNoStandaloneController call would see the new supervisor's PID
 // on the controller socket and misclassify it as a competing standalone
-// controller — failing `gc start` immediately after a successful binary
+// controller — failing `pc start` immediately after a successful binary
 // drift restart. The fix records the just-restarted PID so the check
 // short-circuits when the socket-holder matches our own new supervisor.
 //
@@ -413,10 +413,10 @@ func TestStartDrift_RestartDoesNotTriggerStandaloneControllerConflict(t *testing
 
 	out, exitCode, _ := runDriftCommand(t, tc.newBinary, tc.env, tc.cityDir, "start", tc.cityDir)
 	if exitCode != 0 {
-		t.Fatalf("gc start exit = %d, want 0\noutput:\n%s", exitCode, out)
+		t.Fatalf("pc start exit = %d, want 0\noutput:\n%s", exitCode, out)
 	}
 	if strings.Contains(out, "standalone controller already running") {
-		t.Fatalf("gc start surfaced a false-positive standalone-controller conflict\noutput:\n%s", out)
+		t.Fatalf("pc start surfaced a false-positive standalone-controller conflict\noutput:\n%s", out)
 	}
 	if !strings.Contains(out, "Restarting supervisor") {
 		t.Fatalf("expected restart path to run; output:\n%s", out)
@@ -433,13 +433,13 @@ type driftScenario struct {
 	env            []string
 	supervisorPort string
 	binaryPath     string // path of the running supervisor's binary on disk
-	newBinary      string // path of the gc binary used to invoke `gc start` (drifted)
+	newBinary      string // path of the pc binary used to invoke `pc start` (drifted)
 	supervisorPID  int
 }
 
-// setupDriftDirectScenario builds an old gc binary, starts it as a
+// setupDriftDirectScenario builds an old pc binary, starts it as a
 // direct (non-systemd) supervisor, bootstraps a city, and overlays a
-// new gc binary at the same path with a different commit. The caller
+// new pc binary at the same path with a different commit. The caller
 // receives a fully-armed scenario where running `<newBinary> start
 // <cityDir>` triggers binary-drift detection.
 func setupDriftDirectScenario(t *testing.T) *driftScenario {
@@ -452,7 +452,7 @@ func setupDriftDirectScenario(t *testing.T) *driftScenario {
 	if err := os.MkdirAll(binaryDir, 0o755); err != nil {
 		t.Fatalf("creating drift binary dir: %v", err)
 	}
-	binaryPath := filepath.Join(binaryDir, "gc-drift")
+	binaryPath := filepath.Join(binaryDir, "pc-drift")
 	// Registered before anything is launched so it runs LAST (t.Cleanup is
 	// LIFO): the per-PID stops get their chance first, then this sweeps up
 	// any supervisor the drift restart replaced them with.
@@ -484,13 +484,13 @@ func setupDriftDirectScenario(t *testing.T) *driftScenario {
 
 // setupDriftSystemdScenario is the systemd-managed counterpart of
 // setupDriftDirectScenario. It writes a real user-systemd unit file
-// pointing at the test gc binary and starts it via `systemctl --user
+// pointing at the test pc binary and starts it via `systemctl --user
 // start`. Cleanup stops + removes the unit.
 func setupDriftSystemdScenario(t *testing.T) *driftScenario {
 	t.Helper()
 
 	gcHome, runtimeDir, env := newDriftIsolatedEnvRoot(t)
-	// The gc subprocess needs the real XDG_RUNTIME_DIR to reach user
+	// The pc subprocess needs the real XDG_RUNTIME_DIR to reach user
 	// systemd via `systemctl --user`. Isolation is unnecessary here:
 	// supervisor.RuntimeDir() short-circuits to gcHome under
 	// UsesIsolatedGCHomeOverride, so XDG_RUNTIME_DIR is unused by the
@@ -508,7 +508,7 @@ func setupDriftSystemdScenario(t *testing.T) *driftScenario {
 	if err := os.MkdirAll(binaryDir, 0o755); err != nil {
 		t.Fatalf("creating drift binary dir: %v", err)
 	}
-	binaryPath := filepath.Join(binaryDir, "gc-drift-systemd")
+	binaryPath := filepath.Join(binaryDir, "pc-drift-systemd")
 	buildGCBinaryWithCommit(t, binaryPath, driftHappyOldCommit)
 
 	unit := writeSystemdUserUnit(t, binaryPath, gcHome, runtimeDir)
@@ -594,7 +594,7 @@ func setupDriftDirectScenarioWithoutLaunch(t *testing.T) *driftScenario {
 	// 0o755 on the file plus a world-executable directory so a
 	// secondary uid can exec the binary even though the test owns the
 	// parent dir.
-	binaryPath := filepath.Join(binaryDir, "gc-drift")
+	binaryPath := filepath.Join(binaryDir, "pc-drift")
 	t.Cleanup(func() { reapDriftSupervisors(binaryPath) })
 	buildGCBinaryWithCommit(t, binaryPath, driftHappyOldCommit)
 	if err := os.Chmod(binaryPath, 0o755); err != nil {
@@ -612,12 +612,12 @@ func setupDriftDirectScenarioWithoutLaunch(t *testing.T) *driftScenario {
 func newDriftIsolatedEnvRoot(t *testing.T) (string, string, []string) {
 	t.Helper()
 	gcHome, runtimeDir, env := newIsolatedEnvRoot(t, false)
-	env = replaceEnv(env, "GC_BEADS", "file")
-	env = replaceEnv(env, "GC_SESSION", "fake")
+	env = replaceEnv(env, "PC_BEADS", "file")
+	env = replaceEnv(env, "PC_SESSION", "fake")
 	return gcHome, runtimeDir, env
 }
 
-// buildGCBinaryWithCommit compiles the gc binary at outPath with
+// buildGCBinaryWithCommit compiles the pc binary at outPath with
 // `-X main.commit=commitID` so the supervisor's /health reports
 // build_id=commitID. Used to fabricate drift between the running
 // supervisor and the on-disk binary.
@@ -627,12 +627,12 @@ func buildGCBinaryWithCommit(t *testing.T, outPath, commitID string) {
 		"-buildvcs=false",
 		"-ldflags", "-X main.commit="+commitID,
 		"-o", outPath,
-		"./cmd/gc",
+		"./cmd/pc",
 	)
 	cmd.Dir = findModuleRoot()
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("building gc with commit=%s: %v\n%s", commitID, err, string(out))
+		t.Fatalf("building pc with commit=%s: %v\n%s", commitID, err, string(out))
 	}
 }
 
@@ -658,7 +658,7 @@ func launchDirectSupervisor(t *testing.T, binary string, env []string, gcHome st
 	}
 	pid := cmd.Process.Pid
 	// Register the stop BEFORE returning. Callers do fatal-capable setup
-	// work (health polls, `gc init`, a second `go build`) between this call
+	// work (health polls, `pc init`, a second `go build`) between this call
 	// and any cleanup they register themselves; a t.Fatalf in there runs the
 	// cleanups already registered and skips the rest, so a stop registered by
 	// the caller afterwards never exists and this supervisor survives the run
@@ -719,8 +719,8 @@ func supervisorPIDsFromBinary(binaryPath string) []int {
 //
 // A cleanup keyed on the launch-time PID is not sufficient: the
 // drift-restart path under test kills the running supervisor and spawns a
-// REPLACEMENT via spawnDetachedSupervisor (cmd/gc/cmd_start_drift.go),
-// which is deliberately detached so `gc start` can return without taking
+// REPLACEMENT via spawnDetachedSupervisor (cmd/pc/cmd_start_drift.go),
+// which is deliberately detached so `pc start` can return without taking
 // it down. The replacement has a new PID that no test ever learns, so
 // nothing reaped it and it outlived the run — 74 such supervisors,
 // 2.1GB RSS, were found alive after two days (ga-ccltia).
@@ -762,8 +762,8 @@ func TestSupervisorPIDsFromBinary_MatchesRunningProcess(t *testing.T) {
 	}
 }
 
-// bootstrapDriftCity runs `gc init` to scaffold a minimal city using
-// the supplied gc binary, returning the city dir.
+// bootstrapDriftCity runs `pc init` to scaffold a minimal city using
+// the supplied pc binary, returning the city dir.
 func bootstrapDriftCity(t *testing.T, binary string, env []string, gcHome string) string {
 	t.Helper()
 	cityName := "drift-" + filepath.Base(t.TempDir())
@@ -777,7 +777,7 @@ func bootstrapDriftCity(t *testing.T, binary string, env []string, gcHome string
 	cmd.Env = env
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		t.Fatalf("gc init: %v\n%s", err, string(out))
+		t.Fatalf("pc init: %v\n%s", err, string(out))
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(cityDir) })
 	return cityDir
@@ -786,7 +786,7 @@ func bootstrapDriftCity(t *testing.T, binary string, env []string, gcHome string
 // runDriftCommand runs `binary args...` capturing combined output,
 // exit code, and wall-clock duration. The default timeout is 60s,
 // generous enough for the restart-loop guard test (which runs four
-// `gc start` cycles).
+// `pc start` cycles).
 func runDriftCommand(t *testing.T, binary string, env []string, cwd string, args ...string) (string, int, time.Duration) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -867,11 +867,11 @@ func readBuildIDFromHealth(t *testing.T, port string) string {
 	return id
 }
 
-// readPidFromHealth uses the integration-test gc binary to discover
+// readPidFromHealth uses the integration-test pc binary to discover
 // the supervisor PID. /health does not surface it; we read the pid
 // from /proc by listening port owners is overkill, so just `pgrep` is
 // not portable. Instead we use a direct probe: the supervisor's
-// supervisor.lock file in GC_HOME would be authoritative, but the
+// supervisor.lock file in PC_HOME would be authoritative, but the
 // simplest portable approach is to track the PID we launched.
 //
 // For this suite we exposed cmd.Process.Pid in the scenario struct;
@@ -906,7 +906,7 @@ func pidOwningLoopbackPort(port string) (int, bool) {
 		if !strings.Contains(line, "users:") {
 			continue
 		}
-		// users:(("gascity-superv",pid=12345,fd=3))
+		// users:(("plasmacity-superv",pid=12345,fd=3))
 		i := strings.Index(line, "pid=")
 		if i < 0 {
 			continue
@@ -953,7 +953,7 @@ func fetchHealthField(port, field string) (string, error) {
 
 // firstLine returns the substring of s up to (and not including) the
 // first newline. Used to inspect the always-on `Supervisor:` identity
-// line emitted by gc start.
+// line emitted by pc start.
 func firstLine(s string) string {
 	if i := strings.Index(s, "\n"); i >= 0 {
 		return s[:i]
@@ -999,7 +999,7 @@ func parseReadyDuration(out string) (time.Duration, bool) {
 // writeKillSwitch sets `[daemon].auto_restart_on_drift` in the city's
 // city.toml. Used by the kill-switch test. Appends to the existing
 // file rather than rewriting from scratch so we preserve whatever
-// `gc init` wrote.
+// `pc init` wrote.
 func writeKillSwitch(t *testing.T, cityDir string, enabled bool) {
 	t.Helper()
 	tomlPath := filepath.Join(cityDir, "city.toml")
@@ -1050,7 +1050,7 @@ func setDaemonKeyForTest(src, key, value string) string {
 	return strings.Join(next, "")
 }
 
-// blockSupervisorRelaunch makes every `gc supervisor run` started after it
+// blockSupervisorRelaunch makes every `pc supervisor run` started after it
 // under gcHome exit at startup, before binding /health, while the supervisor
 // already running keeps serving. The running supervisor holds its
 // single-instance flock on the open lock-file inode, so moving that file
@@ -1136,16 +1136,16 @@ func secondaryUID(t *testing.T) uint32 {
 	return 65534
 }
 
-// expectedSupervisorSystemdUnit returns the systemd unit name the gc
+// expectedSupervisorSystemdUnit returns the systemd unit name the pc
 // binary will derive for a supervisor running under the supplied
-// GC_HOME. It mirrors supervisorSystemdServiceName() +
-// supervisorServiceSuffix() in cmd/gc/cmd_supervisor_lifecycle.go so
+// PC_HOME. It mirrors supervisorSystemdServiceName() +
+// supervisorServiceSuffix() in cmd/pc/cmd_supervisor_lifecycle.go so
 // the test installs the unit at the name the binary's
 // `systemctl --user is-active` probe will look for.
 //
 // Algorithm: normalize gcHome (symlink-resolve + abs), sanitize its
 // basename to [a-z0-9-], hash the normalized path with sha1[:8], and
-// concatenate as `gascity-supervisor-<base>-<hash>.service`. Empty
+// concatenate as `plasmacity-supervisor-<base>-<hash>.service`. Empty
 // basename falls back to `isolated-<hash>` per the binary.
 //
 // The two algorithms must stay in lockstep — when the binary changes
@@ -1155,15 +1155,15 @@ func secondaryUID(t *testing.T) uint32 {
 func expectedSupervisorSystemdUnit(gcHome string) string {
 	suffix := expectedSupervisorServiceSuffix(gcHome)
 	if suffix == "" {
-		return "gascity-supervisor.service"
+		return "plasmacity-supervisor.service"
 	}
-	return "gascity-supervisor-" + suffix + ".service"
+	return "plasmacity-supervisor-" + suffix + ".service"
 }
 
 // expectedSupervisorServiceSuffix replicates supervisorServiceSuffix()
-// from cmd/gc/cmd_supervisor_lifecycle.go. Returns "" for the
+// from cmd/pc/cmd_supervisor_lifecycle.go. Returns "" for the
 // non-isolated (empty / default-home) case — the test never hits that
-// branch because newIsolatedEnvRoot always sets an isolated GC_HOME,
+// branch because newIsolatedEnvRoot always sets an isolated PC_HOME,
 // but the empty arm is preserved so the helper stays a faithful
 // mirror of the production function.
 func expectedSupervisorServiceSuffix(gcHome string) string {
@@ -1181,7 +1181,7 @@ func expectedSupervisorServiceSuffix(gcHome string) string {
 }
 
 // sanitizeSupervisorServiceName mirrors sanitizeServiceName() from
-// cmd/gc/cmd_supervisor_lifecycle.go: lowercase, collapse non-alnum
+// cmd/pc/cmd_supervisor_lifecycle.go: lowercase, collapse non-alnum
 // runs to '-', trim leading/trailing '-'.
 func sanitizeSupervisorServiceName(name string) string {
 	name = strings.ToLower(name)
@@ -1192,7 +1192,7 @@ func sanitizeSupervisorServiceName(name string) string {
 
 // systemdUserUnitDir returns the directory where user-level systemd
 // units live for the current user. Tests write the supervisor unit
-// here directly rather than going through `gc supervisor install` so
+// here directly rather than going through `pc supervisor install` so
 // the test is self-contained.
 func systemdUserUnitDir() string {
 	if dir := os.Getenv("XDG_DATA_HOME"); dir != "" {
@@ -1207,8 +1207,8 @@ func systemdUserUnitDir() string {
 // environment. Returns the unit name (with .service suffix).
 //
 // The unit name is computed via expectedSupervisorSystemdUnit so it
-// matches what the gc binary's supervisorSystemdServiceName() will
-// resolve when invoked with the same GC_HOME. If the names diverge,
+// matches what the pc binary's supervisorSystemdServiceName() will
+// resolve when invoked with the same PC_HOME. If the names diverge,
 // the binary's `systemctl --user is-active <derived>` check returns
 // false even when this unit file is loaded under a different name,
 // and the restart path falls through to the 'direct' branch instead
@@ -1221,7 +1221,7 @@ func writeSystemdUserUnit(t *testing.T, binaryPath, gcHome, runtimeDir string) s
 	}
 	unitName := expectedSupervisorSystemdUnit(gcHome)
 	unit := fmt.Sprintf(`[Unit]
-Description=Gas City drift integration test supervisor
+Description=Plasma City drift integration test supervisor
 
 [Service]
 Type=simple
@@ -1229,11 +1229,11 @@ ExecStart=%s supervisor run
 Restart=no
 StandardOutput=append:%s/supervisor.log
 StandardError=append:%s/supervisor.log
-Environment=GC_HOME=%s
+Environment=PC_HOME=%s
 Environment=XDG_RUNTIME_DIR=%s
-Environment=GC_DOLT=skip
-Environment=GC_BEADS=file
-Environment=GC_SESSION=fake
+Environment=PC_DOLT=skip
+Environment=PC_BEADS=file
+Environment=PC_SESSION=fake
 
 [Install]
 WantedBy=default.target

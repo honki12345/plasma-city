@@ -13,13 +13,13 @@ import (
 
 // TestHTTPAdapterPublishSetsCSRFHeader pins that HTTPAdapter.Publish sets
 // X-GC-Request on the outbound request. When an adapter registers a
-// callback URL pointing at gc's own /svc/<service>/publish proxy
-// (proxy_process mode — the standard slack-pack registration shape), gc's
+// callback URL pointing at pc's own /svc/<service>/publish proxy
+// (proxy_process mode — the standard slack-pack registration shape), pc's
 // CSRF gate at internal/api/handler_services.go:serviceRequestAllowed
 // requires the header on private-service-proxy mutations and 403s the
 // request without it. Without the header, every Publish call silently
 // returns FailureKind=auth and the message never reaches the actual
-// adapter. See gastownhall/gascity#1817.
+// adapter. See honki12345/plasma-city#1817.
 func TestHTTPAdapterPublishSetsCSRFHeader(t *testing.T) {
 	t.Parallel()
 
@@ -69,8 +69,8 @@ func TestHTTPAdapterPublishSetsCSRFHeader(t *testing.T) {
 	case h := <-gotHeader:
 		if h != "true" {
 			t.Fatalf("expected %s=%q on outbound request, got %q. "+
-				"This header is required by gc's /svc-proxy CSRF gate when the "+
-				"adapter callback URL points at a gc-internal proxy.",
+				"This header is required by pc's /svc-proxy CSRF gate when the "+
+				"adapter callback URL points at a pc-internal proxy.",
 				csrfHeaderName, "true", h)
 		}
 	case <-time.After(2 * time.Second):

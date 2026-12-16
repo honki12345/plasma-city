@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // ReadGeminiFile reads a Gemini session JSON/JSONL file and converts it to the

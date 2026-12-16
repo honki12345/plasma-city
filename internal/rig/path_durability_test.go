@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/pathdurability"
+	"github.com/honki12345/plasma-city/internal/pathdurability"
 )
 
 // TestRigPathDurabilityFindingAcceptsDurablePaths is the regression direction:
@@ -61,7 +61,7 @@ func TestRigPathDurabilityFindingHonoursAllowEphemeral(t *testing.T) {
 }
 
 // TestRigPathDurabilityFindingWarnsButAcceptsOtherDevices covers a second
-// durable mount: gc cannot prove it survives, so it names the blind spot rather
+// durable mount: pc cannot prove it survives, so it names the blind spot rather
 // than refusing a legitimate second PVC, NFS share, or second disk.
 func TestRigPathDurabilityFindingWarnsButAcceptsOtherDevices(t *testing.T) {
 	res := pathdurability.Result{Class: pathdurability.OtherDevice, Probed: "/data/projects/rig"}
@@ -110,7 +110,7 @@ func TestCheckRigPathDurabilityJudgesRelativePathsAgainstTheCity(t *testing.T) {
 	// /dev/shm is tmpfs on Linux, which is what makes this discriminating. If it
 	// is absent or shares a device with the city, the test cannot tell the two
 	// behaviors apart, so skip loudly rather than pass for the wrong reason.
-	ephemeralDir, err := os.MkdirTemp("/dev/shm", "gc-rig-cwd-*")
+	ephemeralDir, err := os.MkdirTemp("/dev/shm", "pc-rig-cwd-*")
 	if err != nil {
 		t.Skipf("no usable tmpfs to run from: %v", err)
 	}

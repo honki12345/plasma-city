@@ -1,6 +1,6 @@
 ---
 title: Reconciler Debugging
-description: How to use gc trace when the session reconciler behaves unexpectedly.
+description: How to use pc trace when the session reconciler behaves unexpectedly.
 ---
 
 ## When To Use This
@@ -12,21 +12,21 @@ Use this workflow when the session reconciler does something unexpected:
 - a config change appears to be ignored
 - acceptance or integration tests fail in controller or lifecycle paths
 
-The trace stream is persisted locally under `.gc/runtime/session-reconciler-trace/`.
+The trace stream is persisted locally under `.pc/runtime/session-reconciler-trace/`.
 
-If you see `gc convoy control --serve` warning about a legacy control-dispatcher
-trace path at `${GC_CITY}/control-dispatcher-trace.log`, treat it as a rollout
+If you see `pc convoy control --serve` warning about a legacy control-dispatcher
+trace path at `${PC_CITY}/control-dispatcher-trace.log`, treat it as a rollout
 action item, not just a symptom: any long-lived control-dispatcher session that
-still carries that baked-in `GC_WORKFLOW_TRACE` must be restarted or recycled
+still carries that baked-in `PC_WORKFLOW_TRACE` must be restarted or recycled
 after the upgrade so it picks up the watcher-safe default under
-`.gc/runtime/control-dispatcher-trace.log`.
+`.pc/runtime/control-dispatcher-trace.log`.
 
 ## Fast Incident Workflow
 
 From the city root, start detail tracing on the exact normalized template:
 
 ```bash
-gc trace start --template repo/polecat --for 20m
+pc trace start --template repo/polecat --for 20m
 ```
 
 Arm the template even when you only suspect a pool is sitting correctly idle:
@@ -37,28 +37,28 @@ detail-tier, so it reaches the persisted trace only once the template is armed.
 If you want live visibility while reproducing:
 
 ```bash
-gc trace tail --template repo/polecat --since 5m
+pc trace tail --template repo/polecat --since 5m
 ```
 
 After the bug happens, collect the high-signal summary first:
 
 ```bash
-gc trace status
-gc trace reasons --template repo/polecat --since 20m
-gc trace show --template repo/polecat --since 20m --type cycle_result --json
+pc trace status
+pc trace reasons --template repo/polecat --since 20m
+pc trace show --template repo/polecat --since 20m --type cycle_result --json
 ```
 
 From the suspicious `cycle_result`, grab the `tick_id`, then dump the full cycle and the full time window:
 
 ```bash
-gc trace cycle --tick <tick_id> > /tmp/polecat-cycle.json
-gc trace show --template repo/polecat --since 20m --json > /tmp/polecat-trace.json
+pc trace cycle --tick <tick_id> > /tmp/polecat-cycle.json
+pc trace show --template repo/polecat --since 20m --json > /tmp/polecat-trace.json
 ```
 
 When you are done:
 
 ```bash
-gc trace stop --template repo/polecat
+pc trace stop --template repo/polecat
 ```
 
 ## What To Send An Agent
@@ -69,19 +69,19 @@ Point the next agent at these artifacts:
 - exact normalized template, for example `repo/polecat`
 - what you expected and what actually happened
 - approximate UTC time window
-- `gc trace reasons --template <template> --since <window>`
-- `/tmp/<template>-trace.json` from `gc trace show ... --json`
+- `pc trace reasons --template <template> --since <window>`
+- `/tmp/<template>-trace.json` from `pc trace show ... --json`
 - suspicious `tick_id`
-- `/tmp/<template>-cycle.json` from `gc trace cycle --tick ...`
+- `/tmp/<template>-cycle.json` from `pc trace cycle --tick ...`
 - controller stdout or stderr for the same window
-- `.gc/events.jsonl` for the same window
-- anything under `.gc/runtime/session-reconciler-trace/quarantine/` if it exists
+- `.pc/events.jsonl` for the same window
+- anything under `.pc/runtime/session-reconciler-trace/quarantine/` if it exists
 
 If a real session existed and the bug crossed into runtime behavior, also include the relevant session or provider logs.
 
 Drain-ack stop completion is event-first: newer controllers record
 `SessionStopped` with message `drain acknowledged by agent` instead of relying
-on the old `Stopped drain-acked session` stdout line. Use `.gc/events.jsonl`
+on the old `Stopped drain-acked session` stdout line. Use `.pc/events.jsonl`
 and the trace `operation` records as the durable signal, with stdout/stderr as
 supporting diagnostics only.
 
@@ -91,8 +91,8 @@ Before rolling back a release that has created rig-scoped convergence loops,
 stop active loops in each affected rig:
 
 ```bash
-gc --rig <rig-name> converge list
-gc --rig <rig-name> converge stop <bead-id>
+pc --rig <rig-name> converge list
+pc --rig <rig-name> converge stop <bead-id>
 ```
 
 Older controllers only watch the city/HQ convergence store. If rollback happens
@@ -117,20 +117,20 @@ For acceptance or integration failures, keep baseline tracing as-is and collect 
 On failure, collect at least:
 
 ```bash
-gc trace status
-gc trace reasons --since 15m
-gc trace show --since 15m --type cycle_result --json
-gc trace show --since 15m --json
+pc trace status
+pc trace reasons --since 15m
+pc trace show --since 15m --type cycle_result --json
+pc trace show --since 15m --json
 ```
 
 For tests that know the target template ahead of time, arm tracing in setup:
 
 ```bash
-gc trace start --template repo/polecat --for 15m
+pc trace start --template repo/polecat --for 15m
 ```
 
 Then dump the template-scoped window on failure:
 
 ```bash
-gc trace show --template repo/polecat --since 15m --json
+pc trace show --template repo/polecat --since 15m --json
 ```

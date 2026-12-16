@@ -15,7 +15,7 @@
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Review bead `ga-cois5f` records PASS for exact reviewed source `875b527ddfb6c02dc541c380155a98b1f08b116d`, with no blocking style, security, specification, or coverage finding. |
 | 2 | Acceptance criteria met | **PASS** | The prerequisite transactional lifecycle writes merged in PR #4232 on 2026-07-20. On 2026-09-14 the mayor explicitly reopened this bead because the requested 24-hour operational soak was long past. The remaining `maxRollbacksPerTick = 5` band-aid and its deferral path are removed; all six stale or mismatched creates in each regression fixture now roll back in one tick while an independent planned start still executes. The title's `staleCreatingStateTimeout=5m` wording is historical: main already used one minute before this candidate, and this diff does not change it. |
-| 3 | Tests pass | **PASS with two attributed raw failures** | The documented isolated 40-job full suite completed **38 PASS / 2 raw FAIL / 0 omitted jobs**. Both failures occurred during fixture `gc init` because a concurrent initializer exposed a partially migrated shared `hq` database and `bd` refused the remaining migrations; tracker `ga-e2z1zb` predates this run and contains the reproduced root cause. Both diff-owned reconciler tests passed explicitly by name. The same-package failure passed alone and coverage proves the changed reconciler function was not executed. |
+| 3 | Tests pass | **PASS with two attributed raw failures** | The documented isolated 40-job full suite completed **38 PASS / 2 raw FAIL / 0 omitted jobs**. Both failures occurred during fixture `pc init` because a concurrent initializer exposed a partially migrated shared `hq` database and `bd` refused the remaining migrations; tracker `ga-e2z1zb` predates this run and contains the reproduced root cause. Both diff-owned reconciler tests passed explicitly by name. The same-package failure passed alone and coverage proves the changed reconciler function was not executed. |
 | 4 | No high-severity review findings open | **PASS** | Review bead `ga-cois5f` reports no blocker, major, unresolved HIGH, or security finding. Removing `TraceOutcomeRollbackDeferred` is dead-code cleanup because the deferral outcome is no longer reachable. |
 | 5 | Final branch is clean | **PASS** | The exact reviewed source was evaluated in a clean detached worktree. `gofmt -l` on all three changed Go files and `git diff --check` produced no output before this checklist was added. |
 | 6 | Branch diverges cleanly from main | **PASS** | `origin/main` remains the recorded base. `git merge-tree --write-tree origin/main 875b527ddfb6c02dc541c380155a98b1f08b116d` exited 0 and produced tree `851f51254074693961ddf0bc6fada0a21e671c4e`; no self-rebase was needed. |
@@ -43,7 +43,7 @@
 - `skip_justification: none at job level`
 - `waiver_ref: none`
 - `ci_lane_run: n/a (no workflow, job, matrix, timeout, or required-check configuration changed)`
-- Full-suite logs: `/var/tmp/gc-local-tests.rjj6nT`
+- Full-suite logs: `/var/tmp/pc-local-tests.rjj6nT`
 - Same-package focused coverage: `/var/tmp/ga-2p71cy-fresh-managed.cover`
 
 ### Raw failure attribution
@@ -53,7 +53,7 @@ Both failures match the random-`vNN -> v66` concurrent-initializer condition rep
 | Raw failing test | Attribution |
 |---|---|
 | `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `failure_attribution: ... -> ga-e2z1zb | clause 3(c): COVERAGE — PASS`. The full shard failed during `initAndHookDir` when `hq` was observed at v50 and `bd` refused 16 pending migrations. The identical reviewed SHA passed the test alone in 7.55s. Its focused coverage reports `reconcileSessionBeadsTracedWithNamedDemand` at 0.0%, proving the modified production function was not entered. `clause-4-guard: same_package=yes proof=c added_test_load=no` — the candidate adds no test file or top-level test; it rewrites two existing tests and reduces the package by 37 lines. |
-| `TestPersonalWorkFormulaCompileAndRun` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. The fixture stopped during `gc init`, with `hq` at v41 and 25 migrations refused, before formula compilation or execution. The test is in `test/integration`; no failing path overlaps the candidate, and session reconciliation cannot execute before city initialization succeeds. |
+| `TestPersonalWorkFormulaCompileAndRun` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. The fixture stopped during `pc init`, with `hq` at v41 and 25 migrations refused, before formula compilation or execution. The test is in `test/integration`; no failing path overlaps the candidate, and session reconciliation cannot execute before city initialization succeeds. |
 
 The raw failures remain recorded as failures. Their attribution satisfies the predating-tracker, causal-disproof, and path/load guards without weakening the independent passing evidence for the changed behavior.
 

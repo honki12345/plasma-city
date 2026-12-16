@@ -28,10 +28,10 @@ func openRealNativeDoltStoreForMetadata(t *testing.T, actor string) (*NativeDolt
 			t.Errorf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc"), storage
+	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc"), storage
 }
 
 // seedRawMetadata writes a metadata document verbatim, bypassing the store's

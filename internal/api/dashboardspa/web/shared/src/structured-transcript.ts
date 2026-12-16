@@ -31,8 +31,8 @@ import type {
   SessionStructuredUsage,
   SessionStructuredUserPrompt,
   SessionTranscriptStructuredResponse,
-} from './generated/gc-supervisor-client/types.gen.js';
-import { zSessionStreamStructuredMessageEvent } from './generated/gc-supervisor-client/zod.gen.js';
+} from './generated/pc-supervisor-client/types.gen.js';
+import { zSessionStreamStructuredMessageEvent } from './generated/pc-supervisor-client/zod.gen.js';
 
 export type {
   SessionStreamStructuredMessageEvent,

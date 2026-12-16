@@ -14,7 +14,7 @@ import { useStaleness, type StalenessResult } from '../hooks/useStaleness';
 import { supervisorApi } from '../supervisor/client';
 import { loadSupervisorRunSummaryMountSource } from '../supervisor/runSummary';
 
-// gascity-dashboard-kb3 — the L0 ambient home at `/`. PRD §4 + §5.
+// plasmacity-dashboard-kb3 — the L0 ambient home at `/`. PRD §4 + §5.
 //
 // Composes:
 //   • PhaseCensus           — Line 1, the trust anchor pattern-match target.
@@ -119,7 +119,7 @@ interface BodyProps {
 
 function AmbientBody({ fresh, cityName, cycleKey, workInProgress }: BodyProps) {
   const { summary } = fresh;
-  // gascity-dashboard-4xcv: blocked lanes moved out of summary.lanes into
+  // plasmacity-dashboard-4xcv: blocked lanes moved out of summary.lanes into
   // blockedLanes. They are no longer "Active", but a blocked run is still an
   // operator concern, so the home attention math runs over both sets.
   const inFlightLanes = useMemo(
@@ -143,7 +143,7 @@ function AmbientBody({ fresh, cityName, cycleKey, workInProgress }: BodyProps) {
 
   useFaviconSignal({ failing, cycleKey });
 
-  // gascity-dashboard-aw75: surface the city-wide in-progress work count
+  // plasmacity-dashboard-aw75: surface the city-wide in-progress work count
   // (claimed beads the run-lane census never covers) alongside the active
   // run count. Shown whenever the work source RESOLVED — including a value of
   // 0. Zero is deliberately NOT suppressed: this bug was "in_progress never

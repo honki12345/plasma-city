@@ -10,7 +10,7 @@ package exec
 import (
 	"encoding/json"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // copyEntry is the JSON wire format for [runtime.CopyEntry].

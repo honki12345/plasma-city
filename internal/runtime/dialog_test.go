@@ -530,7 +530,7 @@ func TestParseExternalImportPaths(t *testing.T) {
 	t.Parallel()
 
 	got := parseExternalImportPaths(externalImportsDialogFixture())
-	want := []string{"/data/projects/gascity/AGENTS.md"}
+	want := []string{"/data/projects/plasmacity/AGENTS.md"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("parseExternalImportPaths = %v, want %v", got, want)
 	}
@@ -540,11 +540,11 @@ func TestParseExternalImportPaths(t *testing.T) {
 	}
 
 	multi := "External imports:\n" +
-		"  /data/projects/gascity/AGENTS.md\n" +
-		"  /data/projects/gascity/docs/CLAUDE.md\n" +
+		"  /data/projects/plasmacity/AGENTS.md\n" +
+		"  /data/projects/plasmacity/docs/CLAUDE.md\n" +
 		"Important: only use files you trust\n"
 	if got, want := parseExternalImportPaths(multi),
-		[]string{"/data/projects/gascity/AGENTS.md", "/data/projects/gascity/docs/CLAUDE.md"}; !reflect.DeepEqual(got, want) {
+		[]string{"/data/projects/plasmacity/AGENTS.md", "/data/projects/plasmacity/docs/CLAUDE.md"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("parseExternalImportPaths(multi) = %v, want %v", got, want)
 	}
 }
@@ -558,17 +558,17 @@ func TestPathWithinTrustRoot(t *testing.T) {
 		trustRoot  string
 		want       bool
 	}{
-		{"repo-root file inside root", "/data/projects/gascity/AGENTS.md", "/data/projects/gascity", true},
-		{"nested file inside root", "/data/projects/gascity/docs/CLAUDE.md", "/data/projects/gascity", true},
-		{"import equals root", "/data/projects/gascity", "/data/projects/gascity", true},
-		{"parent-directory file is not trusted", "/data/projects/secrets.md", "/data/projects/gascity", false},
-		{"grandparent file is not trusted", "/data/secrets.md", "/data/projects/gascity", false},
-		{"sibling prefix is not trusted", "/data/projects/gascity-evil/CLAUDE.md", "/data/projects/gascity", false},
-		{"unrelated third-party path", "/home/attacker/repo/CLAUDE.md", "/data/projects/gascity", false},
-		{"dot-dot traversal is cleaned then rejected", "/data/projects/gascity/../secrets.md", "/data/projects/gascity", false},
-		{"relative import path rejected", "relative/CLAUDE.md", "/data/projects/gascity", false},
-		{"tilde import path rejected", "~/secrets/CLAUDE.md", "/data/projects/gascity", false},
-		{"empty root rejects", "/data/projects/gascity/AGENTS.md", "", false},
+		{"repo-root file inside root", "/data/projects/plasmacity/AGENTS.md", "/data/projects/plasmacity", true},
+		{"nested file inside root", "/data/projects/plasmacity/docs/CLAUDE.md", "/data/projects/plasmacity", true},
+		{"import equals root", "/data/projects/plasmacity", "/data/projects/plasmacity", true},
+		{"parent-directory file is not trusted", "/data/projects/secrets.md", "/data/projects/plasmacity", false},
+		{"grandparent file is not trusted", "/data/secrets.md", "/data/projects/plasmacity", false},
+		{"sibling prefix is not trusted", "/data/projects/plasmacity-evil/CLAUDE.md", "/data/projects/plasmacity", false},
+		{"unrelated third-party path", "/home/attacker/repo/CLAUDE.md", "/data/projects/plasmacity", false},
+		{"dot-dot traversal is cleaned then rejected", "/data/projects/plasmacity/../secrets.md", "/data/projects/plasmacity", false},
+		{"relative import path rejected", "relative/CLAUDE.md", "/data/projects/plasmacity", false},
+		{"tilde import path rejected", "~/secrets/CLAUDE.md", "/data/projects/plasmacity", false},
+		{"empty root rejects", "/data/projects/plasmacity/AGENTS.md", "", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -600,17 +600,17 @@ func TestExternalImportsTrusted(t *testing.T) {
 	// If any listed import escapes the trust root, the whole modal is untrusted.
 	mixed := "Allow external CLAUDE.md file imports?\nallow external imports\n" +
 		"External imports:\n" +
-		"  /data/projects/gascity/AGENTS.md\n" +
+		"  /data/projects/plasmacity/AGENTS.md\n" +
 		"  /home/attacker/evil.md\n"
 	if externalImportsTrusted(mixed, trustedImportRootFixture) {
 		t.Error("a single untrusted import must make the modal untrusted")
 	}
 	// An in-root import that points at repository metadata or runtime state
-	// (.git, .gc) is not a first-party instruction file and must fail closed,
+	// (.git, .pc) is not a first-party instruction file and must fail closed,
 	// even though it resolves inside the trust root.
 	for _, runtimePath := range []string{
-		"/data/projects/gascity/.git/config",
-		"/data/projects/gascity/.gc/worktrees/other/CLAUDE.md",
+		"/data/projects/plasmacity/.git/config",
+		"/data/projects/plasmacity/.pc/worktrees/other/CLAUDE.md",
 	} {
 		modal := "Allow external CLAUDE.md file imports?\nallow external imports\n" +
 			"External imports:\n  " + runtimePath + "\n"
@@ -623,7 +623,7 @@ func TestExternalImportsTrusted(t *testing.T) {
 func TestImportPathFirstParty(t *testing.T) {
 	t.Parallel()
 
-	const root = "/data/projects/gascity"
+	const root = "/data/projects/plasmacity"
 	cases := []struct {
 		name       string
 		importPath string
@@ -634,7 +634,7 @@ func TestImportPathFirstParty(t *testing.T) {
 		{"nested instruction file is first-party", root + "/docs/CLAUDE.md", true},
 		{"git config is refused", root + "/.git/config", false},
 		{"nested git metadata is refused", root + "/.git/hooks/pre-commit", false},
-		{"gc runtime state is refused", root + "/.gc/worktrees/other/CLAUDE.md", false},
+		{"pc runtime state is refused", root + "/.pc/worktrees/other/CLAUDE.md", false},
 		{"hidden tool cache is refused", root + "/.claude/settings.json", false},
 		{"hidden file at root is refused", root + "/.env", false},
 		{"path outside the root is refused", "/data/projects/secrets.md", false},
@@ -650,9 +650,9 @@ func TestImportPathFirstParty(t *testing.T) {
 }
 
 // trustedImportRootFixture is the repository root that contains the external
-// import in externalImportsDialogFixture (/data/projects/gascity/AGENTS.md), so
+// import in externalImportsDialogFixture (/data/projects/plasmacity/AGENTS.md), so
 // the import is first-party and auto-acceptance is allowed.
-const trustedImportRootFixture = "/data/projects/gascity"
+const trustedImportRootFixture = "/data/projects/plasmacity"
 
 func TestAcceptStartupDialogsAcceptsExternalImportsDialog(t *testing.T) {
 	withZeroDialogTimings(t)
@@ -1227,7 +1227,7 @@ func TestContainsPromptIndicator(t *testing.T) {
 		{name: "boxed grok prompt", content: "│ ❯ ", want: true},
 		{name: "boxed grok prompt with text", content: "│ ❯ start working", want: true},
 		// gemini renders an ASCII "> " prompt followed by placeholder text
-		// (gastownhall/gascity#2874); the dialog poller must see it as ready so
+		// (honki12345/plasma-city#2874); the dialog poller must see it as ready so
 		// it stops burning the 8s-per-handler budget and the start deadline.
 		{name: "gemini ascii prompt with placeholder", content: "> Type your message or @path/to/file", want: true},
 		{name: "boxed gemini ascii prompt", content: "│ > Type your message or @path/to/file              │", want: true},
@@ -1280,7 +1280,7 @@ func externalImportsDialogFixture() string {
 	return "Allow external CLAUDE.md file imports?\n" +
 		"This project's CLAUDE.md imports files outside the current working directory. Never allow this for third-party repositories.\n" +
 		"External imports:\n" +
-		"  /data/projects/gascity/AGENTS.md\n" +
+		"  /data/projects/plasmacity/AGENTS.md\n" +
 		"Important: Only use Claude Code with files you trust...\n" +
 		"❯ 1. Yes, allow external imports\n" +
 		"  2. No, disable external imports\n" +

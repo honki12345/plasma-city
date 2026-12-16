@@ -169,7 +169,7 @@ func writeRawSeqLog(t *testing.T, seqs []uint64) string {
 	return path
 }
 
-// TestActiveScanStartNonMonotonicReversal pins the fix for gastownhall/gascity#5650:
+// TestActiveScanStartNonMonotonicReversal pins the fix for honki12345/plasma-city#5650:
 // a log whose tail seq sits below its head seq (the shape a stale
 // post-rotation file descriptor produces, per the issue's reachability
 // analysis) must not let activeScanStart's sort.Search fast path silently
@@ -217,7 +217,7 @@ func TestActiveScanStartNonMonotonicReversal(t *testing.T) {
 }
 
 // TestActiveScanStartInteriorSpikeResidualGap documents a known, accepted gap
-// left open by the gastownhall/gascity#5650 hardening: activeScanStart's
+// left open by the honki12345/plasma-city#5650 hardening: activeScanStart's
 // head/tail consistency check (see TestActiveScanStartNonMonotonicReversal)
 // can only detect non-monotonicity that is visible at the file's endpoints.
 // A single out-of-order record whose value falls strictly between the head

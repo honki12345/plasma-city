@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // Source abstracts how formula files are located and read. The default
@@ -17,7 +17,7 @@ import (
 // historical behavior). GitRefSource reads from a stable git ref, which
 // decouples formula resolution from in-flight code-edit branches.
 //
-// See gastownhall/gascity#2030 for the bug this abstraction fixes:
+// See honki12345/plasma-city#2030 for the bug this abstraction fixes:
 // without a ref-stable Source, a polecat working in a bd-managed
 // worktree on a `bd-<bead>` branch can produce formula edits that are
 // invisible to other sessions reading the same rig path.
@@ -166,7 +166,7 @@ func (g *GitRefSource) Stat(path string) bool {
 	}
 	// Verify the object exists AND is a blob (symlinks are blobs;
 	// directories are trees and must report false per the contract).
-	// --end-of-options guards against a GC_FORMULA_REF beginning with
+	// --end-of-options guards against a PC_FORMULA_REF beginning with
 	// '-' being parsed as an option.
 	cmd := exec.Command("git", "cat-file", "-t", "--end-of-options", g.ref+":"+rel)
 	cmd.Dir = top
@@ -184,7 +184,7 @@ func (g *GitRefSource) ReadFile(path string) ([]byte, error) {
 	if !ok {
 		return nil, fmt.Errorf("read %s @ %s: path is not inside a git repository", path, g.ref)
 	}
-	// --end-of-options guards against a GC_FORMULA_REF beginning with
+	// --end-of-options guards against a PC_FORMULA_REF beginning with
 	// '-' being parsed as an option.
 	cmd := exec.Command("git", "cat-file", "blob", "--end-of-options", g.ref+":"+rel)
 	cmd.Dir = top
@@ -217,7 +217,7 @@ func (g *GitRefSource) ListDir(dir string) ([]string, error) {
 	//   <mode> SP <type> SP <object> TAB <path> NUL
 	// We split on NUL, then parse the leading type field and keep only
 	// blob entries. --end-of-options blocks option-injection via a
-	// GC_FORMULA_REF that begins with '-'.
+	// PC_FORMULA_REF that begins with '-'.
 	cmd := exec.Command("git", "ls-tree", "-z", "--end-of-options", tree)
 	cmd.Dir = top
 	cmd.Env = git.SanitizedEnv()
@@ -258,7 +258,7 @@ func (g *GitRefSource) ListDir(dir string) ([]string, error) {
 //
 // The intended composition for #2030 is GitRefSource + FSSource: read
 // committed state from main, but allow callers that explicitly opt
-// out (e.g. an admin running `gc formula show` against a feature
+// out (e.g. an admin running `pc formula show` against a feature
 // branch) to drop down to working-tree resolution. Because the
 // fallback runs on every miss, callers that want strict ref-only
 // resolution should pass the GitRefSource directly without wrapping.
@@ -317,7 +317,7 @@ func (f FallbackSource) ListDir(dir string) ([]string, error) {
 // "committed state only" contract); paths OUTSIDE any git repository
 // fall back to FSSource so user-level formula layers
 // (e.g. ~/.beads/formulas) and ad-hoc test directories continue to
-// work under opt-in GC_FORMULA_REF. See gastownhall/gascity#2030
+// work under opt-in PC_FORMULA_REF. See honki12345/plasma-city#2030
 // (PR #2537 Copilot finding on FallbackSource weakening ref-stability).
 type gitRepoAwareFallback struct {
 	git *GitRefSource
@@ -351,7 +351,7 @@ func (g gitRepoAwareFallback) ListDir(dir string) ([]string, error) {
 	return g.fs.ListDir(dir)
 }
 
-// SourceFromEnv returns the Source implied by the GC_FORMULA_REF
+// SourceFromEnv returns the Source implied by the PC_FORMULA_REF
 // environment variable:
 //
 //   - unset, empty, "working-tree", or "HEAD" → FSSource (no
@@ -366,7 +366,7 @@ func (g gitRepoAwareFallback) ListDir(dir string) ([]string, error) {
 // want a hard-coded default ref regardless of env should construct
 // the Source directly.
 func SourceFromEnv() Source {
-	ref := strings.TrimSpace(os.Getenv("GC_FORMULA_REF"))
+	ref := strings.TrimSpace(os.Getenv("PC_FORMULA_REF"))
 	switch ref {
 	case "", "working-tree", "HEAD":
 		return FSSource{}

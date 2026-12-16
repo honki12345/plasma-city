@@ -1,6 +1,6 @@
-# Gas City Testing Policy
+# Plasma City Testing Policy
 
-This file is the canonical, normative source for how Gas City tests are
+This file is the canonical, normative source for how Plasma City tests are
 designed, placed, reviewed, and timed. If an older plan, audit, or contributor
 document conflicts with this policy, this file wins. Existing exceptions are
 debt, not precedent. In this document, an **owner** is a tracking bead with a
@@ -132,7 +132,7 @@ Core logic receives dependencies; outer constructors choose production
 implementations. Prefer an existing provider port. For one isolated side
 effect, inject a function value. Introduce a new interface only when it is a
 stable domain boundary **and** has at least two real implementations,
-consistent with Gas City's no-premature-abstraction rule.
+consistent with Plasma City's no-premature-abstraction rule.
 
 | Source of nondeterminism | Fast seam | Keep real coverage for |
 |---|---|---|
@@ -309,7 +309,7 @@ appear without a code change, so they are fatal in every mode and belong to
 whoever wrote them. The clock governs one thing: a date that passed while the
 code sat still.
 
-**Mode ownership.** `GC_WAIVER_CLOCK` selects `grace` or `strict`. Grace is the
+**Mode ownership.** `PC_WAIVER_CLOCK` selects `grace` or `strict`. Grace is the
 fleet mode: it is what pre-commit, pre-push, and PR CI run, and it is what an
 unset environment gets, so a lane that scrubs its environment fails safe instead
 of silently strict. Strict belongs only to scheduled lanes the owner is
@@ -333,7 +333,7 @@ failure message prints.
 
 **If the clock blocks you and you are not the owner.** The message names the
 owner, the fleet-fatal day, and the `bd show` that gives you context; reproduce
-it with `GC_WAIVER_CLOCK=strict`. Once a lapse is fleet-fatal, anyone may land
+it with `PC_WAIVER_CLOCK=strict`. Once a lapse is fleet-fatal, anyone may land
 the re-date — as its own commit, citing the owner bead, updating the open
 `source:waiver-clock-audit` alert. What is forbidden is folding the new date
 silently into an unrelated change. That is how an expiry moves with no reviewer
@@ -376,7 +376,7 @@ method and interface dispatch, package-level callback indirection, and
 resources absent from the catalog remain manual-review boundaries. In
 particular, `TestPrepareWaitWakeState_ResolvesRigDependencyBeads` and
 `TestDoSessionWake_PokesManagedControllerAfterStateChange` have reviewed
-hermetic bodies but still run as Medium because `cmd/gc` owns a process-mutating
+hermetic bodies but still run as Medium because `cmd/pc` owns a process-mutating
 `TestMain`. `TestDoSessionWait_RegistersReadyWaitForRigDependency` has the same
 reviewed-hermetic guarantee for the wait-registration use case.
 `TestCmdSessionWait_AllowsRigDependencyBeads` remains the singular
@@ -388,7 +388,7 @@ singular CLI/config/file-store/controller-socket composition proof for wake.
 `TestDoMailInbox_RendersMessagesFromReader` owns inbox rendering through the
 consumer's one-method reader port, while
 `TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox` remains
-the singular CLI/mail/canonical-`GC_BEADS`/real-Dolt store-factory composition
+the singular CLI/mail/canonical-`PC_BEADS`/real-Dolt store-factory composition
 proof. Full managed-city lifecycle and recovery stay with their focused
 provider-store owners instead of being repeated by each command consumer. Body
 review is not a reason to remove a retained boundary test.
@@ -425,7 +425,7 @@ helpers remain part of the separate shared-host resource tail. Direct
 
 The listener-helper catalog is an explicit function-identity proxy, not
 recursive call-graph inference. It recognizes same-package calls to the
-`cmd/gc` package `main` helpers `runSupervisor`, `startControllerSocket`,
+`cmd/pc` package `main` helpers `runSupervisor`, `startControllerSocket`,
 `runController`, `registryBrowserLogin`,
 `managedDoltPortAvailableForHost`, and `startNudgeWakeListener`; the
 `test/dashport` package `dashport_test` helper `newHarness`; and same-package
@@ -499,8 +499,8 @@ filename constraints use the portion before the first dot, matching Go's
 filename semantics. The code-owned platform set mirrors the Go standard
 library's [`internal/syslist.KnownOS` and `KnownArch`](https://go.dev/src/internal/syslist/syslist.go):
 the past, present, and future values Go owns for filename matching. Scanning
-does not invoke the Go tool or network. The `cmd/gc+untagged` scope additionally
-requires the source path to be beneath `cmd/gc/`.
+does not invoke the Go tool or network. The `cmd/pc+untagged` scope additionally
+requires the source path to be beneath `cmd/pc/`.
 
 Run the focused check with:
 
@@ -514,8 +514,8 @@ counted testing-receiver helpers such as `t.Setenv` and `t.Chdir` that the AST
 census deliberately excludes — which is why the historical environment and cwd
 needles now sit far above the live baselines. They can also be lower where the
 old needle covered only one spelling and the AST census now recognizes the full
-`os` families above. Historical `cmd/gc` needles also included
-build-tagged files; the live `cmd/gc+untagged` ratchets do not.
+`os` families above. Historical `cmd/pc` needles also included
+build-tagged files; the live `cmd/pc+untagged` ratchets do not.
 `internal/bdflags/freshness_test.go` is integration-tagged because it invokes
 the externally installed `bd` CLI; its process call remains visible in the
 all-source audit while staying outside untagged and Small debt.
@@ -526,11 +526,11 @@ all-source audit while staying outside untagged and Small debt.
 | Audit baseline | all tracked test source | fixed_sleep: 486 calls / 178 files (historical regex census: 447 / 157) | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
 | Audit baseline | all tracked test source | listener_helper: 59 calls / 24 files | ga-cp3hwi | all-source listener-helper call/file totals cannot drift without an explicit checked policy update; ga-cp3hwi owns this all-source audit; tagged calls stay Large and receive no Medium exemption | P0.4c-listener-helper | 2026-12-31 |
 | Audit baseline | all tracked test source | subprocess: 724 calls / 209 files (historical regex census: 495 / 135) | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
-| Medium owner | `cmd/gc` package `main` | TestGcBeadsBdProviderOwnedLifecycleUsesBdBoundary: subprocess | ga-p9iuv.30 | the provider-owned script boundary proof is a checked Medium subprocess owner; the test executes the copied provider script only with a test-owned BD executable and verifies its lifecycle delegation without a host service | GC6011 | 2026-12-31 |
-| Medium owner | `cmd/gc` package `main` | TestGcBeadsBdProviderOwnedRealLifecycleStopsOwnedProcesses: slow_process_gate, subprocess | ga-p9iuv.30 | the provider-owned BD lifecycle proof is a checked Medium process owner; the test runs the pinned real bd direct and proxied lifecycles under deadlines, records only provider-published identities, and stops its own scope before asserting those children are absent | GC6011 | 2026-12-31 |
-| Medium owner | `cmd/gc` package `main` | TestGcBeadsBdReadyScopeLifecycleReadsItsPersistedTopology: subprocess | ga-p9iuv.30 | the ready-scope topology boundary proof is a checked Medium subprocess owner; the test executes the shipped provider script once per init shape with a test-owned BD executable and a scope built from files alone, so no Dolt, no bd and no host service are involved | GC6011 | 2026-12-31 |
-| Medium owner | `cmd/gc` package `main` | TestMain: environment, tmux | ga-cp3hwi | cmd/gc TestMain is the checked package-level Medium owner for process environment and tmux namespace setup; only declared environment and tmux calls lexically inside TestMain leave Small debt | P0.4b/P0.4c-tmux | 2026-12-31 |
-| Medium owner | `cmd/gc` package `main` | TestPassthroughEnvWithholdsControllerTokenFromChildProcess: subprocess | ga-cp3hwi | the controller-token withholding proof is a checked Medium subprocess owner; the one /bin/sh subprocess is confined to TestPassthroughEnvWithholdsControllerTokenFromChildProcess, which exists to read a credential back out of a real child process: the session env is an overlay, so only a real child can prove GC_CONTROLLER_TOKEN is absent rather than merely missing from a map | P0.4b | 2026-12-31 |
+| Medium owner | `cmd/pc` package `main` | TestGcBeadsBdProviderOwnedLifecycleUsesBdBoundary: subprocess | ga-p9iuv.30 | the provider-owned script boundary proof is a checked Medium subprocess owner; the test executes the copied provider script only with a test-owned BD executable and verifies its lifecycle delegation without a host service | GC6011 | 2026-12-31 |
+| Medium owner | `cmd/pc` package `main` | TestGcBeadsBdProviderOwnedRealLifecycleStopsOwnedProcesses: slow_process_gate, subprocess | ga-p9iuv.30 | the provider-owned BD lifecycle proof is a checked Medium process owner; the test runs the pinned real bd direct and proxied lifecycles under deadlines, records only provider-published identities, and stops its own scope before asserting those children are absent | GC6011 | 2026-12-31 |
+| Medium owner | `cmd/pc` package `main` | TestGcBeadsBdReadyScopeLifecycleReadsItsPersistedTopology: subprocess | ga-p9iuv.30 | the ready-scope topology boundary proof is a checked Medium subprocess owner; the test executes the shipped provider script once per init shape with a test-owned BD executable and a scope built from files alone, so no Dolt, no bd and no host service are involved | GC6011 | 2026-12-31 |
+| Medium owner | `cmd/pc` package `main` | TestMain: environment, tmux | ga-cp3hwi | cmd/pc TestMain is the checked package-level Medium owner for process environment and tmux namespace setup; only declared environment and tmux calls lexically inside TestMain leave Small debt | P0.4b/P0.4c-tmux | 2026-12-31 |
+| Medium owner | `cmd/pc` package `main` | TestPassthroughEnvWithholdsControllerTokenFromChildProcess: subprocess | ga-cp3hwi | the controller-token withholding proof is a checked Medium subprocess owner; the one /bin/sh subprocess is confined to TestPassthroughEnvWithholdsControllerTokenFromChildProcess, which exists to read a credential back out of a real child process: the session env is an overlay, so only a real child can prove PC_CONTROLLER_TOKEN is absent rather than merely missing from a map | P0.4b | 2026-12-31 |
 | Medium owner | `internal/api` package `api` | TestEveryEmittedErrorCodeIsRegistered: subprocess | ga-cp3hwi | internal/api tracked-source error URN guard is a checked Medium owner; only the git ls-files call lexically inside TestEveryEmittedErrorCodeIsRegistered leaves Small debt | P0.4b | 2026-12-31 |
 | Medium owner | `internal/doctor` package `doctor` | TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint: subprocess | ga-cp3hwi | doctor custom-types configured-store targeting regression proof is a checked Medium owner; the bd subprocess is confined to TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint, which runs two disposable loopback Dolt servers and proves ambient endpoint variables cannot redirect detection or repair | P0.4b | 2026-12-31 |
 | Medium owner | `internal/doctor` package `doctor` | TestCustomTypesCheck_TableDrift: subprocess | ga-cp3hwi | doctor custom-types config-CSV-vs-table drift detect+heal proof is a checked Medium owner; the bd and dolt subprocesses are confined to TestCustomTypesCheck_TableDrift, which manufactures and heals real table drift against a throwaway store | P0.4b | 2026-12-31 |
@@ -542,9 +542,9 @@ all-source audit while staying outside untagged and Small debt.
 | Medium owner | `scripts` package `scripts_test` | TestAddTestenvImportSkipsNestedGitWorktrees: subprocess | ga-t00ejy | the nested-git-worktree walk-skip regression proof is a checked Medium subprocess owner; the one go run subprocess is confined to TestAddTestenvImportSkipsNestedGitWorktrees, which exists to exercise add-testenv-import.go end to end: the script is package main, so only a real subprocess run can prove its directory walk skips linked git worktrees | P0.4b | 2026-12-31 |
 | Medium owner | `scripts` package `scripts_test` | TestDockerSessionProtocol: subprocess | ga-cp3hwi | Docker session adapter protocol proof is a checked Medium owner; the one adapter subprocess is confined to TestDockerSessionProtocol and Docker itself is a strict PATH-injected fake | W6 | 2026-12-31 |
 | Medium owner | `scripts` package `scripts_test` | TestProviderOverridesAndSuiteContractsCrossMakeIsolation: subprocess | ga-cp3hwi | Make/provider and suite-contract proof is a checked Medium owner; the six isolated Make invocations are confined to TestProviderOverridesAndSuiteContractsCrossMakeIsolation | P0.1 | 2026-12-31 |
-| Small debt ratchet | `cmd/gc` untagged test source | cwd: 176 calls / 17 files (historical regex census: 284 / 43) | ga-cp3hwi | untagged Small cmd/gc cwd call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners restore or eliminate every cwd mutation | D5/D6 | 2026-12-31 |
-| Small debt ratchet | `cmd/gc` untagged test source | environment: 117 calls / 14 files (historical regex census: 4348 / 200) | ga-cp3hwi | untagged Small cmd/gc environment call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners restore or eliminate every process-environment mutation | D5/D6/E6 | 2026-12-31 |
-| Small debt ratchet | `cmd/gc` untagged test source | slow_process_gate: 58 calls / 24 files (historical regex census: 75 / 25) | ga-cp3hwi | untagged Small cmd/gc slow-process marker totals cannot grow; reductions must lower this baseline; each non-Medium marked caller retains an explicit process-suite migration owner | D5/D6/E6 | 2026-12-31 |
+| Small debt ratchet | `cmd/pc` untagged test source | cwd: 176 calls / 17 files (historical regex census: 284 / 43) | ga-cp3hwi | untagged Small cmd/pc cwd call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners restore or eliminate every cwd mutation | D5/D6 | 2026-12-31 |
+| Small debt ratchet | `cmd/pc` untagged test source | environment: 117 calls / 14 files (historical regex census: 4348 / 200) | ga-cp3hwi | untagged Small cmd/pc environment call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners restore or eliminate every process-environment mutation | D5/D6/E6 | 2026-12-31 |
+| Small debt ratchet | `cmd/pc` untagged test source | slow_process_gate: 58 calls / 24 files (historical regex census: 75 / 25) | ga-cp3hwi | untagged Small cmd/pc slow-process marker totals cannot grow; reductions must lower this baseline; each non-Medium marked caller retains an explicit process-suite migration owner | D5/D6/E6 | 2026-12-31 |
 | Small debt ratchet | all untagged test source | fixed_sleep: 317 calls / 121 files (historical regex census: 287 / 113) | ga-cp3hwi | untagged Small fixed-sleep call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace elapsed wall time with lifecycle signals | W1-W5 | 2026-12-31 |
 | Small debt ratchet | all untagged test source | http_test_server: 318 calls / 66 files (historical regex census: 300 / 66) | ga-cp3hwi | untagged Small HTTP test server call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners move server-backed tests to exact Medium ownership or replace the listener | P0.4c | 2026-12-31 |
 | Small debt ratchet | all untagged test source | listener_helper: 38 calls / 13 files | ga-cp3hwi | untagged Small listener-helper call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace helper-backed listeners or declare exact isolated ownership | P0.4c-listener-helper | 2026-12-31 |
@@ -554,9 +554,9 @@ all-source audit while staying outside untagged and Small debt.
 | Small debt ratchet | all untagged test source | subprocess: 466 calls / 131 files (historical regex census: 394 / 105) | ga-cp3hwi | untagged Small subprocess call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners remove or replace each process call site | D1/D2/D5/D6/E6 | 2026-12-31 |
 | Small debt ratchet | all untagged test source | syscall_listen: 1 calls / 1 files | ga-cp3hwi | untagged Small syscall.Listen call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners move syscall-backed listener tests to exact Medium ownership or replace the listener | P0.4c | 2026-12-31 |
 | Small debt ratchet | all untagged test source | tmux: 3 calls / 2 files (historical regex census: 1 / 1) | ga-cp3hwi | untagged Small tmux dependency call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace tmux with a fake executor or declare exact isolated ownership | P0.4c-tmux | 2026-12-31 |
-| Source debt ratchet | `cmd/gc` untagged test source | cwd: 176 calls / 17 files (historical regex census: 98 / 13) | ga-cp3hwi | untagged cmd/gc cwd call/file totals cannot grow; reductions must lower this baseline; cmd/gc callers restore or eliminate every recognized cwd mutation | D5/D6 | 2026-12-31 |
-| Source debt ratchet | `cmd/gc` untagged test source | environment: 122 calls / 14 files (historical regex census: 3960 / 184) | ga-cp3hwi | untagged cmd/gc environment call/file totals cannot grow; reductions must lower this baseline; cmd/gc callers restore or eliminate every recognized process-environment mutation | D5/D6/E6 | 2026-12-31 |
-| Source debt ratchet | `cmd/gc` untagged test source | slow_process_gate: 59 calls / 24 files (historical regex census: 78 / 27) | ga-cp3hwi | untagged cmd/gc slow-process marker totals cannot grow; reductions must lower this baseline; the helper definition and every marked caller retain an explicit process-suite migration owner | D5/D6/E6 | 2026-12-31 |
+| Source debt ratchet | `cmd/pc` untagged test source | cwd: 176 calls / 17 files (historical regex census: 98 / 13) | ga-cp3hwi | untagged cmd/pc cwd call/file totals cannot grow; reductions must lower this baseline; cmd/pc callers restore or eliminate every recognized cwd mutation | D5/D6 | 2026-12-31 |
+| Source debt ratchet | `cmd/pc` untagged test source | environment: 122 calls / 14 files (historical regex census: 3960 / 184) | ga-cp3hwi | untagged cmd/pc environment call/file totals cannot grow; reductions must lower this baseline; cmd/pc callers restore or eliminate every recognized process-environment mutation | D5/D6/E6 | 2026-12-31 |
+| Source debt ratchet | `cmd/pc` untagged test source | slow_process_gate: 59 calls / 24 files (historical regex census: 78 / 27) | ga-cp3hwi | untagged cmd/pc slow-process marker totals cannot grow; reductions must lower this baseline; the helper definition and every marked caller retain an explicit process-suite migration owner | D5/D6/E6 | 2026-12-31 |
 | Source debt ratchet | all untagged test source | fixed_sleep: 317 calls / 121 files (historical regex census: 295 / 114) | ga-cp3hwi | untagged fixed-sleep call/file totals cannot grow; reductions must lower this baseline; each owning test replaces elapsed wall time with its lifecycle signal | W1-W5 | 2026-12-31 |
 | Source debt ratchet | all untagged test source | http_test_server: 318 calls / 66 files (historical regex census: 255 / 56) | ga-cp3hwi | untagged HTTP test server call/file totals cannot grow; reductions must lower this baseline; each owning test closes its loopback server and removes duplicate server-backed coverage | P0.4c | 2026-12-31 |
 | Source debt ratchet | all untagged test source | listener_helper: 38 calls / 13 files | ga-cp3hwi | untagged listener-helper call/file totals cannot grow; reductions must lower this baseline; each owning test replaces helper-backed listeners or moves the retained boundary to exact Medium ownership | P0.4c-listener-helper | 2026-12-31 |
@@ -569,10 +569,10 @@ all-source audit while staying outside untagged and Small debt.
 
 | Reviewed hermetic body | Effective runnable size | Medium reason | Retained real composition owner |
 | --- | --- | --- | --- |
-| `cmd/gc` package `main` — TestDoMailInbox_RendersMessagesFromReader | medium | package TestMain mutates process state | `cmd/gc` package `main` — TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox |
-| `cmd/gc` package `main` — TestDoSessionWait_RegistersReadyWaitForRigDependency | medium | package TestMain mutates process state | `cmd/gc` package `main` — TestCmdSessionWait_AllowsRigDependencyBeads |
-| `cmd/gc` package `main` — TestDoSessionWake_PokesManagedControllerAfterStateChange | medium | package TestMain mutates process state | `cmd/gc` package `main` — TestCmdSessionWake_PokesManagedControllerAndRequestsSuspendedStart |
-| `cmd/gc` package `main` — TestPrepareWaitWakeState_ResolvesRigDependencyBeads | medium | package TestMain mutates process state | `cmd/gc` package `main` — TestCmdSessionWait_AllowsRigDependencyBeads |
+| `cmd/pc` package `main` — TestDoMailInbox_RendersMessagesFromReader | medium | package TestMain mutates process state | `cmd/pc` package `main` — TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox |
+| `cmd/pc` package `main` — TestDoSessionWait_RegistersReadyWaitForRigDependency | medium | package TestMain mutates process state | `cmd/pc` package `main` — TestCmdSessionWait_AllowsRigDependencyBeads |
+| `cmd/pc` package `main` — TestDoSessionWake_PokesManagedControllerAfterStateChange | medium | package TestMain mutates process state | `cmd/pc` package `main` — TestCmdSessionWake_PokesManagedControllerAndRequestsSuspendedStart |
+| `cmd/pc` package `main` — TestPrepareWaitWakeState_ResolvesRigDependencyBeads | medium | package TestMain mutates process state | `cmd/pc` package `main` — TestCmdSessionWait_AllowsRigDependencyBeads |
 <!-- END CHECKED TEST RESOURCE LEDGER -->
 
 ## Five test categories, clear boundaries
@@ -593,9 +593,9 @@ injection. These are fast and run everywhere.
 ```go
 func TestFileStoreOpenCorruptedJSON(t *testing.T) {
     f := fsys.NewFake()
-    f.Files["/city/.gc/beads.json"] = []byte("{not json!!!")
+    f.Files["/city/.pc/beads.json"] = []byte("{not json!!!")
 
-    _, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+    _, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
     require.Error(t, err)
     assert.ErrorContains(t, err, "opening file store")
 }
@@ -605,15 +605,15 @@ When to use: corrupted data, concurrent writes, specific error types,
 double-claim conflicts, rollback behavior, boundary conditions.
 
 `make test` and `make test-cover` now follow this boundary strictly: they
-run the fast unit loop only, with `GC_FAST_UNIT=1` gating slow `cmd/gc`
+run the fast unit loop only, with `PC_FAST_UNIT=1` gating slow `cmd/pc`
 process scenarios. Slow process-backed cases
 such as managed Dolt recovery, real `bd` lifecycle, tutorial regression
-scripts, and the large `gc-beads-bd` provider suite are routed out of the
+scripts, and the large `pc-beads-bd` provider suite are routed out of the
 default path so local `make check` and CI `Check` stay focused on quick
-feedback. If you need that full `cmd/gc` scenario coverage locally, run
+feedback. If you need that full `cmd/pc` scenario coverage locally, run
 `make test-cmd-gc-process`. In CI, the required non-short path is the
-dedicated Linux `cmd/gc process` job. The generic integration package
-shards keep `GC_FAST_UNIT=1` for `cmd/gc` unless explicitly overridden,
+dedicated Linux `cmd/pc process` job. The generic integration package
+shards keep `PC_FAST_UNIT=1` for `cmd/pc` unless explicitly overridden,
 so they exercise the fast package sweep without duplicating the slow
 process-backed suite. If you need the heavier package
 coverage sweep locally, use `make test-integration-packages-cover` or
@@ -626,16 +626,16 @@ Codecov flags.
 
 For broad local runs, prefer the repo's sharded wrappers over raw `go test`
 commands. They use the same buckets as CI, run under a scrubbed environment,
-and split single-package bottlenecks such as `cmd/gc` across multiple
+and split single-package bottlenecks such as `cmd/pc` across multiple
 processes.
 
 Use these as the default entry points:
 
 ```bash
-# Fast unit baseline, with cmd/gc split into shards.
+# Fast unit baseline, with cmd/pc split into shards.
 make test-fast-parallel
 
-# Full process-backed cmd/gc suite, sharded.
+# Full process-backed cmd/pc suite, sharded.
 make test-cmd-gc-process-parallel
 
 # Focused product-metrics testhook profile.
@@ -644,7 +644,7 @@ make test-productmetrics-testhook
 # CI integration buckets, sharded.
 make test-integration-shards-parallel
 
-# Fast + process-backed cmd/gc + integration shards.
+# Fast + process-backed cmd/pc + integration shards.
 make test-local-full-parallel
 ```
 
@@ -658,7 +658,7 @@ LOCAL_TEST_JOBS=48 CMD_GC_PROCESS_TOTAL=12 make test-local-full-parallel
 ```
 
 Both `go test` jobs in `make test-fast-parallel` — the `unit-core` package sweep
-and the `cmd/gc` shards — share one 20m per-package budget. A package's wall
+and the `cmd/pc` shards — share one 20m per-package budget. A package's wall
 time under the fan-out is well above its runtime in isolation, so with Go's
 built-in 10m default (which the unit sweep alone used to inherit) contention
 panicked six packages with `test timed out after 10m0s` while they were still
@@ -675,7 +675,7 @@ GO_TEST_TIMEOUT=30m make test-fast-parallel
 For one package, shard top-level Go tests directly:
 
 ```bash
-GO_TEST_COUNT=1 GO_TEST_TIMEOUT=20m ./scripts/test-go-test-shard ./cmd/gc 1 6
+GO_TEST_COUNT=1 GO_TEST_TIMEOUT=20m ./scripts/test-go-test-shard ./cmd/pc 1 6
 GO_TEST_TAGS=acceptance_b GO_TEST_TIMEOUT=10m ./scripts/test-go-test-shard ./test/acceptance/tier_b 2 3
 ```
 
@@ -687,11 +687,11 @@ For integration buckets, use the named shard runner:
 ./scripts/test-integration-shard rest-full-4-of-8
 ```
 
-To force the process-backed `cmd/gc` tests through the package shard for
+To force the process-backed `cmd/pc` tests through the package shard for
 diagnostics, override the default explicitly:
 
 ```bash
-GC_FAST_UNIT=0 ./scripts/test-integration-shard packages-cmd-gc-3-of-6
+PC_FAST_UNIT=0 ./scripts/test-integration-shard packages-cmd-gc-3-of-6
 ```
 
 Raw `go test` is still appropriate for a focused package or a single failing
@@ -700,7 +700,7 @@ exists.
 
 The `productmetrics_testhook` profile is a required, path-gated CI lane with
 six named owners, including the real CLI re-exec process contract. Its tagged
-process owner is intentionally absent from ordinary untagged `cmd/gc` shard
+process owner is intentionally absent from ordinary untagged `cmd/pc` shard
 enumeration. The serial `make test-cmd-gc-process` target runs the ordinary
 suite and then this profile; `make test-cmd-gc-process-parallel` and
 `make test-local-full-parallel` add one independent
@@ -951,7 +951,7 @@ runs the four version-sensitive `bd` CLI contracts under the dedicated
 minimum-supported, current, and main-HEAD `bd` versions without repeating the
 unrelated Tier A flows.
 
-#### Beads topology tests (`GC_ACCEPTANCE_BD_BIN`, `GC_ACCEPTANCE_LEGACY_GC_BIN`)
+#### Beads topology tests (`PC_ACCEPTANCE_BD_BIN`, `PC_ACCEPTANCE_LEGACY_GC_BIN`)
 
 Two Tier A tests drive a real `bd` and a real `dolt` instead of the hermetic
 providers: `TestBeadsProxiedDefault`, which proves the proxied-local default,
@@ -961,13 +961,13 @@ default `make test-acceptance` run is unaffected.
 
 | variable | selects | who needs it |
 | --- | --- | --- |
-| `GC_ACCEPTANCE_BD_BIN` | the `bd` binary under test; must have `--proxied-server`, so bd >= 1.3.0 | both tests, all shapes |
-| `GC_ACCEPTANCE_LEGACY_GC_BIN` | a `gc` built before the scope-ownership journal | the matrix's legacy GC-managed shape only |
-| `GC_ACCEPTANCE_TOPOLOGY_MATRIX` | opts a run in to the matrix; it is too slow for the Tier A smoke budget and skips without this | `TestBeadsInitTopologyMatrix` only |
-| `GC_ACCEPTANCE_PERF` | turns the proxied-native `gc status --json` wall-clock line (0.5s target, gated at 3x) from a log line into an assertion; the nightly `Beads / proxied-native perf lane` job sets it, and `make test-acceptance` passes it through as `ACCEPTANCE_PERF` | `TestBeadsProxiedDefault` only |
+| `PC_ACCEPTANCE_BD_BIN` | the `bd` binary under test; must have `--proxied-server`, so bd >= 1.3.0 | both tests, all shapes |
+| `PC_ACCEPTANCE_LEGACY_GC_BIN` | a `pc` built before the scope-ownership journal | the matrix's legacy GC-managed shape only |
+| `PC_ACCEPTANCE_TOPOLOGY_MATRIX` | opts a run in to the matrix; it is too slow for the Tier A smoke budget and skips without this | `TestBeadsInitTopologyMatrix` only |
+| `PC_ACCEPTANCE_PERF` | turns the proxied-native `pc status --json` wall-clock line (0.5s target, gated at 3x) from a log line into an assertion; the nightly `Beads / proxied-native perf lane` job sets it, and `make test-acceptance` passes it through as `ACCEPTANCE_PERF` | `TestBeadsProxiedDefault` only |
 
 `make test-beads-topology-matrix` sets the matrix opt-in and
-`GC_REQUIRE_ACCEPTANCE_TOOLING=1` itself, so a missing `bd` or `dolt` fails the
+`PC_REQUIRE_ACCEPTANCE_TOOLING=1` itself, so a missing `bd` or `dolt` fails the
 target instead of turning it into a green no-op. Through the general
 `make test-acceptance` seam you have to pass `ACCEPTANCE_TOPOLOGY_MATRIX=1`
 yourself — `TEST_ENV` is `env -i`, so exporting the variable in your shell is
@@ -975,14 +975,14 @@ not enough.
 
 The same switch covers a row's own precondition. The required
 `Beads / proxied-native acceptance` job runs `TestProxiedNativeLifecycle` and
-`TestProxiedNativeSafety` under `GC_REQUIRE_ACCEPTANCE_TOOLING=1`, and a row
+`TestProxiedNativeSafety` under `PC_REQUIRE_ACCEPTANCE_TOOLING=1`, and a row
 there whose precondition the `bd` under test does not produce (a database with
 no ignored-lane row to remove, a proxy record `bd` cleaned up after a SIGKILL)
 calls `helpers.MissingPrecondition`, which skips locally and fails in that job.
 Those files never call `t.Skip` in a row;
 `scripts/acceptance_run_selection_test.go` enforces it.
 
-The legacy shape needs its own binary because no `gc init` on this tree can
+The legacy shape needs its own binary because no `pc init` on this tree can
 produce it: every fresh scope is journaled provider-owned. Build one from a
 commit that predates the journal and point the variable at it; without it that
 one shape skips and the rest still run.
@@ -991,8 +991,8 @@ one shape skips and the rest still run.
 lifecycle back to back, which takes about an hour, so give it a timeout:
 
 ```bash
-GC_ACCEPTANCE_BD_BIN=/path/to/bd-1.3.0 \
-GC_ACCEPTANCE_LEGACY_GC_BIN=/path/to/gc-pre-journal \
+PC_ACCEPTANCE_BD_BIN=/path/to/bd-1.3.0 \
+PC_ACCEPTANCE_LEGACY_GC_BIN=/path/to/pc-pre-journal \
 TMPDIR=/data/tmp make test-beads-topology-matrix
 ```
 
@@ -1001,7 +1001,7 @@ test with a 90m timeout. To narrow further — one shape while iterating — use
 the same seam directly:
 
 ```bash
-GC_ACCEPTANCE_BD_BIN=... TMPDIR=/data/tmp make test-acceptance \
+PC_ACCEPTANCE_BD_BIN=... TMPDIR=/data/tmp make test-acceptance \
   ACCEPTANCE_TIMEOUT=20m \
   ACCEPTANCE_TOPOLOGY_MATRIX=1 \
   ACCEPTANCE_GO_TEST_FLAGS='-count=1 -v -run TestBeadsInitTopologyMatrix/M4'
@@ -1016,34 +1016,34 @@ Both legacy fixtures — the matrix's M5 shape and AC-X — initialise through o
 helper, `helpers.LegacyInitEnv`, which adds `BD_ALLOW_REMOTE_MIGRATE=1`: bd's
 documented scripted/CI consent for its shared-store schema gate.
 
-Without it the old-way `gc init` does not reliably complete. gc's bd pack
+Without it the old-way `pc init` does not reliably complete. pc's bd pack
 pre-creates the city's database and pre-seeds a metadata stub, so its `bd init`
 takes the `--force`/`--reinit-local` arm against an existing empty database —
 and **that arm bounds its schema migration at five seconds**. A full migration
 takes about thirty seconds on a loaded box, so it stops partway and the next
 open is refused by bd's own `#5920` gate with "This workspace was NOT created".
 The bound is why the same binaries were green on an idle box: the whole
-migration used to fit inside it. It reproduces without gc — `bd init --server`
+migration used to fit inside it. It reproduces without pc — `bd init --server`
 against a fresh database takes ~30s and reaches the current schema,
 `bd init --server --force` against an empty one is pinned at ~5.5s and does
 not.
 
-#### Resource isolation via gascity-test.slice
+#### Resource isolation via plasmacity-test.slice
 
-On hosts that provision a `gascity-test.slice` systemd user slice (resource
+On hosts that provision a `plasmacity-test.slice` systemd user slice (resource
 limits for test workloads), the test entrypoints — `scripts/go-test-observable`
 (behind `make test` and `make test-cmd-gc-process`), `scripts/test-go-test-shard`,
 `scripts/test-integration-shard`, and `scripts/test-local-parallel` — re-exec
 themselves inside that slice via
-`systemd-run --user --slice=gascity-test.slice --scope --collect --quiet --`.
+`systemd-run --user --slice=plasmacity-test.slice --scope --collect --quiet --`.
 
 Enrollment is automatic and strictly best-effort: it only happens when
 `systemd-run` exists, the user manager responds, the slice unit is present
-(`systemctl --user list-unit-files gascity-test.slice`), and a pre-flight
+(`systemctl --user list-unit-files plasmacity-test.slice`), and a pre-flight
 scope allocation succeeds. Everywhere else (CI runners, macOS, containers)
 the entrypoints run unchanged. Nested runners detect existing slice
 membership through `/proc/self/cgroup` and never double-wrap. Set
-`GC_TEST_NO_SLICE=1` to opt out explicitly. The decision matrix is covered
+`PC_TEST_NO_SLICE=1` to opt out explicitly. The decision matrix is covered
 by `scripts/test-slice-enroll-test` (run by `go test ./scripts`).
 
 Only the wrapped entrypoints listed above are enrolled. Makefile targets
@@ -1055,7 +1055,7 @@ unconfined even on slice-provisioned hosts.
 
 The three resource-control axes are orthogonal: (1) within-run job sizing
 (`LOCAL_TEST_JOBS`/`scripts/test-local-job-count`, above), (2) per-invocation
-resource isolation (`gascity-test.slice`, above), (3) cross-invocation
+resource isolation (`plasmacity-test.slice`, above), (3) cross-invocation
 concurrency bound — this section. Axes 1 and 2 both operate *within* a
 single `test-local-parallel` invocation; neither stops multiple invocations
 (a push, a direct `make`, and a CI job, say) from landing on the same host
@@ -1069,13 +1069,13 @@ from real regressions.
 `scripts/test-local-parallel` — the one place all four heavy targets
 (`fast`, `cmd-gc-process`, `integration`, `full`) funnel through — acquires
 one of `PUSH_GATE_MAX_CONCURRENT` (default 2) numbered `flock(1)` slots
-under `<city_root>/.gc/gate-slots` (or, outside a city, the repository's
+under `<city_root>/.pc/gate-slots` (or, outside a city, the repository's
 common git dir — `<repo>/.git/gate-slots` in a normal clone, and the one
 shared common dir for all of a repo's linked worktrees) before running any
 jobs, and holds it for the invocation's entire
 lifetime. The mechanism (`scripts/push-gate-lock-lib.sh`) is adapted from
 `packs/maintainer-pr-review/scripts/run-lock-lib.sh`'s
-`mpr_acquire_global_slot` in the gc-management meta-repo, with one
+`mpr_acquire_global_slot` in the pc-management meta-repo, with one
 deliberate difference: mpr's caller fails fast, but this gate's caller is
 synchronous and human/agent-facing, so on contention it polls with a
 bounded wait (`PUSH_GATE_MAX_WAIT_SECONDS`, default 600s; polling every
@@ -1099,7 +1099,7 @@ already lists as required; if it is absent the run proceeds uncapped with a
 warning rather than blocking. The run likewise proceeds uncapped, with a
 diagnostic, if no descriptor in `[PUSH_GATE_FD_BASE, PUSH_GATE_FD_BASE +
 PUSH_GATE_FD_SPAN)` is free — an environment defect is never misreported as
-contention. `GC_PUSH_GATE_NO_CAP=1` bypasses the cap entirely for one
+contention. `PC_PUSH_GATE_NO_CAP=1` bypasses the cap entirely for one
 invocation.
 
 The slot mechanics are covered by `scripts/test-push-gate-lock.sh`, run
@@ -1124,7 +1124,7 @@ are node-local and ephemeral, never committed to Dolt, so extending them
 here would be a no-op). The underlying claim-staleness concern this would
 have addressed is tracked separately under `ga-aw5356`, not here.
 
-### 2. Testscript (`.txtar` files in `cmd/gc/testdata/`)
+### 2. Testscript (`.txtar` files in `cmd/pc/testdata/`)
 
 Test what the USER sees. Exercise the real CLI entrypoint by re-executing the
 package test binary, then assert on stdout/stderr. These are tutorial regression
@@ -1132,25 +1132,25 @@ tests, not production-binary integration tests.
 
 - Uses `github.com/rogpeppe/go-internal/testscript`
 - Testscript defaults missing backend env vars to local fakes:
-  `GC_SESSION=fake`, `GC_BEADS=file`, `GC_DOLT=skip`
+  `PC_SESSION=fake`, `PC_BEADS=file`, `PC_DOLT=skip`
 - Fakes have at most three modes per dependency:
-  - `GC_SESSION=fake` — works, but in-memory
-  - `GC_SESSION=fail` — all operations return errors
-  - `GC_SESSION=tmux` — use real tmux explicitly
+  - `PC_SESSION=fake` — works, but in-memory
+  - `PC_SESSION=fail` — all operations return errors
+  - `PC_SESSION=tmux` — use real tmux explicitly
 - `!` prefix means command should fail
 - `stdout` / `stderr` assert on output
 - `-- filename --` blocks create test fixtures
 
 ```
-env GC_SESSION=fake
+env PC_SESSION=fake
 
-exec gc init $WORK/bright-lights
+exec pc init $WORK/bright-lights
 stdout 'City initialized'
 
-exec gc rig add $WORK/tower-of-hanoi
+exec pc rig add $WORK/tower-of-hanoi
 stdout 'Adding rig'
 
-exec gc bd create 'Build a Tower of Hanoi app'
+exec pc bd create 'Build a Tower of Hanoi app'
 stdout 'status: open'
 
 -- $WORK/tower-of-hanoi/.git/HEAD --
@@ -1191,16 +1191,16 @@ go test -tags integration -run '^TestHumaBinary$' ./test/integration/
 ```
 
 **Supervisor binary smoke test** (`test/integration/huma_binary_test.go`):
-builds `gc`, boots the supervisor against an isolated `GC_HOME`, waits
-for `/health`, fetches `/openapi.json`, and runs `gc cities` as a
+builds `pc`, boots the supervisor against an isolated `PC_HOME`, waits
+for `/health`, fetches `/openapi.json`, and runs `pc cities` as a
 subprocess. Proves the whole stack — build tags, Huma registration,
 listener bootstrap, socket paths — wires end-to-end through a real
 binary. Run with `make test-integration-huma` or
 `go test -tags integration -run TestHumaBinary ./test/integration/`.
 
-**Supervisor API contract tests** (`test/integration/gc_live_contract_test.go`
+**Supervisor API contract tests** (`test/integration/pc_live_contract_test.go`
 and focused cases in `test/integration/huma_binary_test.go`): build the real
-`gc` binary, start `gc supervisor run` against an isolated `GC_HOME` and
+`pc` binary, start `pc supervisor run` against an isolated `PC_HOME` and
 runtime dir, then exercise the HTTP API as a client would. These tests are
 not handler unit tests and are not CLI tutorial tests; they prove that the
 published API contract survives the full control plane: Huma registration,
@@ -1224,8 +1224,8 @@ The live API contract test has a few load-bearing rules:
   provider/agent/session, beads, mail, formulas, convoys, and order-history
   fixtures where practical, then clean them up through the API.
 - Keep the test hermetic. It must not depend on the developer's machine-wide
-  supervisor, personal `~/.gc`, default tmux server, or a pre-existing city.
-  Use isolated `GC_HOME`, runtime dir, ports, and process cleanup.
+  supervisor, personal `~/.pc`, default tmux server, or a pre-existing city.
+  Use isolated `PC_HOME`, runtime dir, ports, and process cleanup.
 - Lock compatibility surfaces explicitly. If generated clients rely on an
   operation ID, method, path template, status code, or response schema, add an
   assertion for that contract rather than relying only on incidental behavior.
@@ -1253,7 +1253,7 @@ here even when every request still returns 200.
 The anchor test (`TestAnchorRunProjection`) seeds one run two ways from a single
 `testdata/dashport/` corpus — as a store-resident graph.v2 molecule (the
 `/workflow/{id}` read) **and** as a `bead.*` event stream in
-`<cityPath>/.gc/events.jsonl` (the runproj-backed `/api/city/{c}/runs/summary`
+`<cityPath>/.pc/events.jsonl` (the runproj-backed `/api/city/{c}/runs/summary`
 and `/runs/{id}/detail` routes) — and asserts the run is present and non-empty on
 both paths. Responses decode into the generated Go wire types
 (`internal/api/genclient`) and the `internal/runproj` projection structs, never
@@ -1327,10 +1327,10 @@ Supported profiles are `claude/tmux-cli`, `codex/tmux-cli`,
 `cursor/tmux-cli`, `gemini/tmux-cli`, `kimi/tmux-cli`,
 `opencode/tmux-cli`, `mimocode/tmux-cli`, `pi/tmux-cli`, and
 `antigravity/tmux-cli`. Cursor requires a preinstalled `cursor-agent` binary;
-stage auth with `GC_WORKER_INFERENCE_CURSOR_API_KEY`,
-`GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE`, or `CURSOR_API_KEY`. OpenCode live
+stage auth with `PC_WORKER_INFERENCE_CURSOR_API_KEY`,
+`PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE`, or `CURSOR_API_KEY`. OpenCode live
 tests use Gemini via `--model google/gemini-2.5-flash` by default; set
-`GC_WORKER_INFERENCE_OPENCODE_MODEL` to override it and provide
+`PC_WORKER_INFERENCE_OPENCODE_MODEL` to override it and provide
 `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_API_KEY`, or `GOOGLE_API_KEY` for auth.
 The full profile matrix is not wired into nightly CI today. Nightly runs a
 separate focused Ollama Tier C subset; use the commands above for these live
@@ -1358,9 +1358,9 @@ go test ./test/docsync
 operations (NewSession, HasSession, KillSession) directly against the
 tmux library. Session names use the `gt-test-` prefix.
 
-**End-to-end** (`test/integration/`): build the real `gc` binary and
-run it against real tmux. Validates the tutorial experience: `gc init`,
-`gc start`, `gc stop`, bead CRUD.
+**End-to-end** (`test/integration/`): build the real `pc` binary and
+run it against real tmux. Validates the tutorial experience: `pc init`,
+`pc start`, `pc stop`, bead CRUD.
 
 **BdStore conformance** (`test/integration/bdstore_test.go`): runs the
 beads conformance suite against `BdStore` backed by a real dolt server.
@@ -1373,12 +1373,12 @@ or an explicit expiring waiver.
 #### Session safety for end-to-end tests
 
 Test cities use a **`gctest-<8hex>` naming prefix** so sessions are
-visually distinct from real gascity sessions (`gc-<cityname>-<agent>`).
+visually distinct from real plasmacity sessions (`gc-<cityname>-<agent>`).
 
 Three layers prevent orphan sessions:
 
 1. **Pre-sweep** (TestMain): `KillAllTestSessions()` kills all
-   `gc-gctest-*` sessions from prior crashed runs.
+   `pc-gctest-*` sessions from prior crashed runs.
 2. **Per-test** (`t.Cleanup`): the `tmuxtest.Guard` kills sessions
    matching its specific city prefix.
 3. **Post-sweep** (TestMain defer): final sweep after all tests.
@@ -1389,7 +1389,7 @@ Three layers prevent orphan sessions:
 guard := tmuxtest.NewGuard(t) // generates "gctest-a1b2c3d4", registers cleanup
 cityDir := setupRunningCity(t, guard)
 
-session := guard.SessionName("mayor") // "gc-gctest-a1b2c3d4-mayor"
+session := guard.SessionName("mayor") // "pc-gctest-a1b2c3d4-mayor"
 if !guard.HasSession(session) { ... }
 ```
 
@@ -1397,7 +1397,7 @@ if !guard.HasSession(session) { ... }
 - `RequireTmux(t)` — skips test if tmux not installed
 - `KillAllTestSessions(t)` — package-level sweep for TestMain
 
-### 5. Coordination tests (`cmd/gc/lifecycle_coordination_test.go`)
+### 5. Coordination tests (`cmd/pc/lifecycle_coordination_test.go`)
 
 Test that components are **called in the right order**. Conformance tests
 verify each component's contract in isolation; coordination tests verify
@@ -1415,7 +1415,7 @@ the wiring between components.
 **The `exec:<spy>` pattern:**
 
 ```go
-t.Setenv("GC_BEADS", "exec:"+spyScript)
+t.Setenv("PC_BEADS", "exec:"+spyScript)
 ```
 
 The spy script logs every operation (`ensure-ready`, `init <dir> <prefix>`,
@@ -1436,11 +1436,11 @@ if !strings.HasPrefix(ops[0], "ensure-ready") {
 | Question | Test type |
 |---|---|
 | Does `Store.Get` return `ErrNotFound` for a missing ID? | Conformance |
-| Does `gc start` call ensure-ready before init? | Coordination |
+| Does `pc start` call ensure-ready before init? | Coordination |
 | Does the mail provider deliver to the right inbox? | Conformance |
 | Do all three Effective* methods use the qualified name? | Coordination |
 | Does the session provider start a session correctly? | Conformance |
-| Does `gc stop` shut down beads after agents? | Coordination |
+| Does `pc stop` shut down beads after agents? | Coordination |
 
 **The overtesting line:** don't re-verify contracts that an executable
 constructor-bound conformance proof already covers. Coordination tests check
@@ -1472,7 +1472,7 @@ resolution/replacement, atomic-write composition, and operation-scoped fault
 and recording decorators remain follow-up contract slices; do not delete their
 OS-backed coverage based on the namespace suite alone.
 
-Builtin runtime production compositions are source-bound to `cmd/gc`'s
+Builtin runtime production compositions are source-bound to `cmd/pc`'s
 registry, their constructor-specific contract dispositions, and the table
 below. The auto composition lives outside that registry and is bound to the
 exact production function and `runtime/auto.New` result it returns. A waiver is
@@ -1508,7 +1508,7 @@ Other reusable-support boundaries remain explicit follow-up work:
 `beadstest.RecordingStore`, the events and mail fakes, `fsys.Fake`, and
 `clock.Fake` are not claimed by this table.
 
-The hybrid row deliberately chooses `cmd/gc.newHybridProvider` as its
+The hybrid row deliberately chooses `cmd/pc.newHybridProvider` as its
 construction boundary because that is the wrapper returned directly by the
 runtime registry. This ledger does not recursively claim the wrapper's internal
 tmux, K8s, or hybrid constructors.
@@ -1529,7 +1529,7 @@ for these packages, including legacy overlap that later consolidation may
 remove case by case. The default subprocess constructor remains a separate
 H5-owned gap because its reachable empty-city-path branch uses shared temporary
 state. The default ACP constructor is also an H5-owned gap because it always
-uses shared `os.TempDir()/gc-acp-<euid>` state. E1 (`ga-80po0c.6`) owns the Large
+uses shared `os.TempDir()/pc-acp-<euid>` state. E1 (`ga-80po0c.6`) owns the Large
 provider/E2E manifest and required lane/cadence execution; it does not own
 constructor-to-contract source binding.
 
@@ -1538,21 +1538,21 @@ This table is rendered from `internal/testutil/providerledger` and checked by `g
 
 | Provider path | Roles | Reusable type | Port | Constructor | Discovery | Contract | Status |
 |---|---|---|---|---|---|---|---|
-| `runtime.builtin.acp` | production_provider | — | `runtime.Provider` | `internal/runtime/acp.NewSeamBacked` | runtime.builtin/exact:acp | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-21: TestACPDefaultDirConformance (internal/runtime/acp/conformance_test.go) calls NewSeamBacked directly through runtimetest.RunProviderTests with no dir injection, reusing the fakeacp fixture; verified clean on Linux (single run, -count=3 repeated, -race, and two concurrent OS-process runs against the shared default euid-scoped directory). The one remaining proof capability is a clean Darwin-lane run: ga-csh74h (Mac CI fleet-wide broken — setup-gascity-macos's go-version default is stale against go.mod's `go 1.26.6` requirement, failing mac-quality and skipping every downstream job including the packages-core shard this test would run in) currently blocks that evidence. Promote to proved once ga-csh74h is fixed and a clean Darwin run of TestACPDefaultDirConformance is recorded. Renewed by owner decision 2026-10-05 to unblock gc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately. |
+| `runtime.builtin.acp` | production_provider | — | `runtime.Provider` | `internal/runtime/acp.NewSeamBacked` | runtime.builtin/exact:acp | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-21: TestACPDefaultDirConformance (internal/runtime/acp/conformance_test.go) calls NewSeamBacked directly through runtimetest.RunProviderTests with no dir injection, reusing the fakeacp fixture; verified clean on Linux (single run, -count=3 repeated, -race, and two concurrent OS-process runs against the shared default euid-scoped directory). The one remaining proof capability is a clean Darwin-lane run: ga-csh74h (Mac CI fleet-wide broken — setup-plasmacity-macos's go-version default is stale against go.mod's `go 1.26.6` requirement, failing mac-quality and skipping every downstream job including the packages-core shard this test would run in) currently blocks that evidence. Promote to proved once ga-csh74h is fixed and a clean Darwin run of TestACPDefaultDirConformance is recorded. Renewed by owner decision 2026-10-05 to unblock pc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately. |
 | `runtime.builtin.acp` | production_provider | — | `runtime.Provider` | `internal/runtime/acp.NewSeamBackedWithDir` | runtime.builtin/exact:acp | `runtime.Provider` | proved by internal/runtime/acp/conformance_test.go#TestACPConformance |
 | `runtime.builtin.exec` | production_provider | — | `runtime.Provider` | `internal/runtime/exec.NewSeamBacked` | runtime.builtin/prefix:exec: | `runtime.Provider` | proved by internal/runtime/exec/exec_test.go#TestExecConformance |
-| `runtime.builtin.exec` | production_provider | — | `runtime.Provider` | `internal/runtime/t3bridge.NewSeamBacked` | runtime.builtin/prefix:exec: | `runtime.Provider` | waived by ga-80po0c.3 through 2027-01-05: the legacy gc-session-t3 prefix branch selects the T3 bridge composition, which has no full shared runtime contract. Renewed by owner decision 2026-11-07, and again on 2026-12-09 for the v1.5.2 hotfix line (main closed this gap in #8652 instead of renewing it); the underlying test gap must be fixed separately. |
+| `runtime.builtin.exec` | production_provider | — | `runtime.Provider` | `internal/runtime/t3bridge.NewSeamBacked` | runtime.builtin/prefix:exec: | `runtime.Provider` | waived by ga-80po0c.3 through 2027-01-05: the legacy pc-session-t3 prefix branch selects the T3 bridge composition, which has no full shared runtime contract. Renewed by owner decision 2026-11-07, and again on 2026-12-09 for the v1.5.2 hotfix line (main closed this gap in #8652 instead of renewing it); the underlying test gap must be fixed separately. |
 | `runtime.builtin.fail` | production_provider, reusable_double | `internal/runtime.Fake` | `runtime.Provider` | `internal/runtime.NewFailFake` | runtime.builtin/exact:fail; reusable: internal/runtime/fake.go | `runtime.Provider` | not applicable: intentional faulting double: a successful lifecycle cannot be exercised, so the successful-provider contract is not applicable |
 | `runtime.builtin.fake` | production_provider, reusable_double | `internal/runtime.Fake` | `runtime.Provider` | `internal/runtime.NewFake` | runtime.builtin/exact:fake; reusable: internal/runtime/fake.go | `runtime.Provider` | proved by internal/runtime/fake_conformance_test.go#TestFakeConformance |
-| `runtime.builtin.herdr` | production_provider | — | `runtime.Provider` | `internal/runtime/herdr.New` | runtime.builtin/exact:herdr | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-31: the full conformance run is an opt-in live journey (make test-herdr-live, or GC_FAST_UNIT=0) and skips in the unit lane, in short mode, and when the herdr executable is absent |
-| `runtime.builtin.hybrid` | production_provider | — | `runtime.Provider` | `cmd/gc.newHybridProvider` | runtime.builtin/exact:hybrid | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-26: cmd/gc.newHybridProvider is the selected registry construction boundary; its internal tmux, K8s, and hybrid constructors are not claimed here, and the wrapper has no full shared runtime contract. Renewed by owner decision 2026-10-05 to unblock gc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately. |
+| `runtime.builtin.herdr` | production_provider | — | `runtime.Provider` | `internal/runtime/herdr.New` | runtime.builtin/exact:herdr | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-31: the full conformance run is an opt-in live journey (make test-herdr-live, or PC_FAST_UNIT=0) and skips in the unit lane, in short mode, and when the herdr executable is absent |
+| `runtime.builtin.hybrid` | production_provider | — | `runtime.Provider` | `cmd/pc.newHybridProvider` | runtime.builtin/exact:hybrid | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-26: cmd/pc.newHybridProvider is the selected registry construction boundary; its internal tmux, K8s, and hybrid constructors are not claimed here, and the wrapper has no full shared runtime contract. Renewed by owner decision 2026-10-05 to unblock pc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately. |
 | `runtime.builtin.k8s` | production_provider | — | `runtime.Provider` | `internal/runtime/k8s.NewSeamBacked` | runtime.builtin/exact:k8s | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-16: no runnable harness proves NewSeamBacked() against a live Kubernetes API plus pod exec lifecycle; every k8s package test drives newProviderWithOps(fake) instead of the real constructor, and no kind/integration-tagged harness exists in internal/runtime/k8s. Renewed by owner decision 2026-11-07; the underlying test gap must be fixed separately. |
 | `runtime.builtin.ssh` | production_provider | — | `runtime.Provider` | `internal/runtime/ssh.NewSeamBacked` | runtime.builtin/prefix:ssh: | `runtime.Provider` | proved by internal/runtime/ssh/conformance_integration_test.go#TestSSHConformance (hermetic ssh-client boundary; real-client transport behavior (exit-255 collapse, BatchMode/known_hosts, interactive attach) not covered) |
 | `runtime.builtin.subprocess` | production_provider | — | `runtime.Provider` | `internal/runtime/subprocess.NewSeamBacked` | runtime.builtin/exact:subprocess | `runtime.Provider` | proved by internal/runtime/subprocess/seam_conformance_test.go#TestSubprocessDefaultDirSeamConformance |
 | `runtime.builtin.subprocess` | production_provider | — | `runtime.Provider` | `internal/runtime/subprocess.NewSeamBackedWithDir` | runtime.builtin/exact:subprocess | `runtime.Provider` | proved by internal/runtime/subprocess/seam_conformance_test.go#TestSubprocessSeamConformance |
 | `runtime.builtin.t3bridge` | production_provider | — | `runtime.Provider` | `internal/runtime/t3bridge.NewSeamBacked` | runtime.builtin/exact:t3bridge | `runtime.Provider` | waived by ga-80po0c.3 through 2027-01-05: the production T3 bridge composition has focused tests but no full shared runtime contract. Renewed by owner decision 2026-11-07, and again on 2026-12-09 for the v1.5.2 hotfix line (main closed this gap in #8652 instead of renewing it); the underlying test gap must be fixed separately. |
 | `runtime.builtin.tmux` | production_provider | — | `runtime.Provider` | `internal/runtime/tmux.NewSeamBackedWithConfig` | runtime.builtin/exact:tmux | `runtime.Provider` | proved by internal/runtime/tmux/adapter_test.go#TestTmuxConformance |
-| `runtime.composition.auto` | production_provider | — | `runtime.Provider` | `internal/runtime/auto.New` | source: cmd/gc/providers.go#resolveSessionTransportProvider — conditional transport composition is outside the runtime registry | `runtime.Provider` | proved by internal/runtime/auto/conformance_test.go#TestAutoConformance (default-route conformance; ACP route covered by focused auto routing tests) |
+| `runtime.composition.auto` | production_provider | — | `runtime.Provider` | `internal/runtime/auto.New` | source: cmd/pc/providers.go#resolveSessionTransportProvider — conditional transport composition is outside the runtime registry | `runtime.Provider` | proved by internal/runtime/auto/conformance_test.go#TestAutoConformance (default-route conformance; ACP route covered by focused auto routing tests) |
 <!-- END CHECKED RUNTIME PROVIDER LEDGER -->
 
 Rows reading `waived by <bead> through <date>` are governed by "Waiver expiry
@@ -1581,7 +1581,7 @@ source of truth.
 | **Beads** (`beads.Store`) | See shared-suite callers above; production selection includes NativeDoltStore and BdStore | ensure-ready → init → hooks | `TestLifecycleCoordination_*` |
 | **Mail** (`mail.Provider`) | beadmail, exec, Fake | Depends on beads store | No — not a lifecycle seam; conformance sufficient |
 | **Events** (`events.Provider`) | FileRecorder, exec, Fake | None | No — provider conformance covers record, query, and watch behavior |
-| **Managed beads lifecycle** (`cmd/gc`) | `ensureBeadsProvider`, `shutdownBeadsProvider` | ensure → init, stop after agents | Covered by beads lifecycle (exec spy) |
+| **Managed beads lifecycle** (`cmd/pc`) | `ensureBeadsProvider`, `shutdownBeadsProvider` | ensure → init, stop after agents | Covered by beads lifecycle (exec spy) |
 
 **Adding a new provider:** When adding a new implementation of any seam:
 1. Run the conformance suite against it (mandatory)
@@ -1606,15 +1606,15 @@ test (e.g., testing that a function honours a 100ms deadline).
 deadline may be. They are not a target to set every wait to.
 
 Some packages additionally define a **hang budget**: the point at which the
-package gives up and declares a wait wedged. `cmd/gc` has one (`hangBudget` in
-`cmd/gc/hangbudget_test.go`), derived from `GoroutineRaceTimeout` rather than
+package gives up and declares a wait wedged. `cmd/pc` has one (`hangBudget` in
+`cmd/pc/hangbudget_test.go`), derived from `GoroutineRaceTimeout` rather than
 declared independently, so there is one source of truth. Which to reach for:
 
 - **Does any assertion depend on how long the wait took?** Keep an explicit
   deadline and comment which bound it asserts. This is the "subject under test"
   exception above.
 - **Is the wait purely a hang detector** — the real assertions come after it
-  returns? Use the package's hang budget (`awaitClose`/`awaitCond` in `cmd/gc`).
+  returns? Use the package's hang budget (`awaitClose`/`awaitCond` in `cmd/pc`).
   Sizing it is not a correctness knob: these helpers return the instant their
   condition is met, so raising the budget does not slow a passing run and
   lowering it does not make the suite stricter. It only changes how long a
@@ -1634,9 +1634,9 @@ Two things are never migrated to a hang budget:
 
 | Question you're testing | Tier |
 |---|---|
-| Does `gc bd create` print the right output? | Testscript |
-| Does `gc start` fail gracefully without tmux? | Testscript (`GC_SESSION=fail`) |
-| Does `gc rig add` fail for a missing path? | Testscript (real missing path) |
+| Does `pc bd create` print the right output? | Testscript |
+| Does `pc start` fail gracefully without tmux? | Testscript (`PC_SESSION=fail`) |
+| Does `pc rig add` fail for a missing path? | Testscript (real missing path) |
 | Does FileStore reject corrupted JSON? | Unit test |
 | Does FileStore roll back after a save failure? | Unit test |
 | Does concurrent bead creation avoid corruption? | Unit test |
@@ -1719,7 +1719,7 @@ proves behavioral parity by itself; the shared conformance suite does.
 
 Reusable provider fakes are exported types in the same package as their
 interface. This makes them importable by cross-package unit tests (for example,
-`cmd/gc` imports `runtime.NewFake()`). One-off stubs stay local to avoid growing
+`cmd/pc` imports `runtime.NewFake()`). One-off stubs stay local to avoid growing
 a global support API.
 
 ## The do*() function pattern
@@ -1739,7 +1739,7 @@ _, _ = mp.Send("alice", "worker-a", "Build complete", "Ready for review")
 code := doMailInbox(mp, "worker-a", &stdout, &stderr)
 ```
 
-Testscript tests call `gc foo` through the real command construction path. Do
+Testscript tests call `pc foo` through the real command construction path. Do
 not introduce a `do*()` wrapper mechanically when a smaller injected function
 or existing domain API is the clearer seam.
 
@@ -1748,8 +1748,8 @@ or existing domain API is the clearer seam.
 | I want to test... | Call |
 |---|---|
 | Pure logic with injected failures | `doFoo()` with a fake |
-| CLI output format, exit codes | `exec gc foo` in txtar |
-| That the factory wiring is correct | `exec gc foo` in txtar with `GC_SESSION=fake` |
+| CLI output format, exit codes | `exec pc foo` in txtar |
+| That the factory wiring is correct | `exec pc foo` in txtar with `PC_SESSION=fake` |
 
 ## The executor interface pattern
 
@@ -1780,9 +1780,9 @@ implementation.
 
 | Env var | Values | Factory | Used by |
 |---|---|---|---|
-| `GC_SESSION` | `fake`, `fail`, (absent) | `newSessionProvider()` in `cmd/gc/providers.go` | `cmd_start.go`, `cmd_stop.go`, `cmd_agent.go` |
-| `GC_BEADS` | `file`, `bd`, (absent) | `beadsProvider()` in `cmd/gc/providers.go` | bead commands, `cmd_init.go`, `cmd_start.go` |
-| `GC_DOLT` | `skip`, (absent) | N/A (checked inline) | dolt lifecycle in `cmd_init.go`, `cmd_start.go`, `cmd_stop.go` |
+| `PC_SESSION` | `fake`, `fail`, (absent) | `newSessionProvider()` in `cmd/pc/providers.go` | `cmd_start.go`, `cmd_stop.go`, `cmd_agent.go` |
+| `PC_BEADS` | `file`, `bd`, (absent) | `beadsProvider()` in `cmd/pc/providers.go` | bead commands, `cmd_init.go`, `cmd_start.go` |
+| `PC_DOLT` | `skip`, (absent) | N/A (checked inline) | dolt lifecycle in `cmd_init.go`, `cmd_start.go`, `cmd_stop.go` |
 
 **Design rules for env var fakes:**
 - The fake never reads env vars itself — the factory function does

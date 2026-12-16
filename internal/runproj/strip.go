@@ -6,7 +6,7 @@ import "regexp"
 // and Unicode bidi/RTL controls from operator-influenced strings. Faithful port
 // of TS stripNonPrintable (shared/src/strip-non-printable.ts). This is the
 // single sanitisation choke point for scope refs that enter the DTO
-// (gascity-dashboard-5e5v).
+// (plasmacity-dashboard-5e5v).
 var (
 	// OSC: ESC ] ... terminated by BEL or ESC \ ; the inner class excludes ESC.
 	oscRe = regexp.MustCompile("\x1b\\][^\x07\x1b]*(?:\x07|\x1b\\\\)")

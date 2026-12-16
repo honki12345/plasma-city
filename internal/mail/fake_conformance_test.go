@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/mail/mailtest"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/mail/mailtest"
 )
 
 var _ mail.Provider = (*mail.Fake)(nil)

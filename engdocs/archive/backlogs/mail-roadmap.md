@@ -14,10 +14,10 @@ Minimum viable mail. Human ↔ agent conversation, agents check inbox in loop.
 | Feature | Status |
 |---------|--------|
 | Mail = bead with type "message" | ✓ |
-| `gc mail send <to> -s "subject" -m "body"` | ✓ |
-| `gc mail inbox [agent]` | ✓ |
-| `gc mail read <id>` (marks read, keeps open) | ✓ |
-| `gc mail peek <id>` (view without marking read) | ✓ |
+| `pc mail send <to> -s "subject" -m "body"` | ✓ |
+| `pc mail inbox [agent]` | ✓ |
+| `pc mail read <id>` (marks read, keeps open) | ✓ |
+| `pc mail peek <id>` (view without marking read) | ✓ |
 | `from` / `to` fields | ✓ |
 | Unread tracking via "read" label | ✓ |
 | Implicit "human" sender/recipient | ✓ |
@@ -32,8 +32,8 @@ Minimum viable mail. Human ↔ agent conversation, agents check inbox in loop.
 | Agent → agent mail | ✓ |
 | `-s` / `--subject` flag | ✓ |
 | Reply-to / threading via labels | ✓ |
-| `gc mail reply <id> -s "..." -m "..."` | ✓ |
-| `gc mail thread <thread-id>` | ✓ |
+| `pc mail reply <id> -s "..." -m "..."` | ✓ |
+| `pc mail thread <thread-id>` | ✓ |
 
 ## Phase 3 — Message Lifecycle ✓
 
@@ -41,11 +41,11 @@ Minimum viable mail. Human ↔ agent conversation, agents check inbox in loop.
 
 | Feature | Status |
 |---------|--------|
-| `gc mail archive <id>` | ✓ |
-| `gc mail delete <id>` | ✓ |
-| `gc mail mark-read <id>` | ✓ |
-| `gc mail mark-unread <id>` | ✓ |
-| `gc mail count [agent]` | ✓ |
+| `pc mail archive <id>` | ✓ |
+| `pc mail delete <id>` | ✓ |
+| `pc mail mark-read <id>` | ✓ |
+| `pc mail mark-unread <id>` | ✓ |
+| `pc mail count [agent]` | ✓ |
 | Wisps (ephemeral, default) | Deferred — needs patrol/cleanup |
 | `--permanent` flag | Deferred — needs wisps first |
 | Pinned messages | Deferred — needs context cycling |
@@ -72,7 +72,7 @@ When multi-project and team packs exist.
 | Feature | Why deferred |
 |---------|-------------|
 | Queue messages (claiming) | Needs ephemeral worker pools |
-| `gc mail claim` / `gc mail release` | Queue consumer commands |
+| `pc mail claim` / `pc mail release` | Queue consumer commands |
 | Announce/channel (broadcast) | Needs subscriber concept |
 | @group expansion (@town, @rig) | Needs project scoping |
 | CC recipients CLI | CC field exists; CLI support deferred |
@@ -92,11 +92,11 @@ When reliability matters at scale.
 
 ## Gastown Features We May Never Need
 
-These exist in Gastown but may not apply to Gas City's model.
+These exist in Gastown but may not apply to Plasma City's model.
 
 | Feature | Reason |
 |---------|--------|
-| Legacy JSONL storage | Gas City is beads-only |
+| Legacy JSONL storage | Plasma City is beads-only |
 | Crew-specific inbox paths | No hardcoded roles |
 | `gt mail search` | Nice to have, not essential |
 | Message type field (task/scavenge/notification/reply) | May not need structured types |

@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // Store implements [beads.Store] by delegating each operation to a
@@ -43,16 +43,16 @@ func (s *Store) SetEnv(env map[string]string) {
 }
 
 // IDPrefix returns the bead ID prefix for this exec-backed scope, taken from
-// the projected GC_BEADS_PREFIX env. NewCachingStore uses this to key the
+// the projected PC_BEADS_PREFIX env. NewCachingStore uses this to key the
 // per-scope cache (owner metadata); without it an exec-backed rig store caches
 // as "(no-prefix)" and the reconciler's rig-scoped scale-check cannot associate
-// routed rig beads with the rig pool, so a direct `gc sling <rig>/<agent>` never
+// routed rig beads with the rig pool, so a direct `pc sling <rig>/<agent>` never
 // scales a worker.
 func (s *Store) IDPrefix() string {
 	if s == nil {
 		return ""
 	}
-	return strings.TrimSpace(s.env["GC_BEADS_PREFIX"])
+	return strings.TrimSpace(s.env["PC_BEADS_PREFIX"])
 }
 
 // NewStore returns a Store that delegates to the given script.
@@ -87,10 +87,10 @@ func execProcessEnv(overrides map[string]string) []string {
 
 func stripExecEnvKey(key string) bool {
 	switch key {
-	case "GC_BEADS_PREFIX", "GC_CITY", "GC_CITY_PATH", "GC_CITY_ROOT", "GC_CITY_RUNTIME_DIR", "GC_PROVIDER", "GC_RIG", "GC_RIG_ROOT", "GC_STORE_ROOT", "GC_STORE_SCOPE":
+	case "PC_BEADS_PREFIX", "PC_CITY", "PC_CITY_PATH", "PC_CITY_ROOT", "PC_CITY_RUNTIME_DIR", "PC_PROVIDER", "PC_RIG", "PC_RIG_ROOT", "PC_STORE_ROOT", "PC_STORE_SCOPE":
 		return true
 	}
-	return strings.HasPrefix(key, "BEADS_") || strings.HasPrefix(key, "GC_DOLT_")
+	return strings.HasPrefix(key, "BEADS_") || strings.HasPrefix(key, "PC_DOLT_")
 }
 
 // run executes the script with the given args, optionally piping stdinData
@@ -181,7 +181,7 @@ func parseBeadList(data string) ([]beads.Bead, error) {
 	return result, nil
 }
 
-// toBead converts the wire format to a Gas City Bead.
+// toBead converts the wire format to a Plasma City Bead.
 func (w *beadWire) toBead() beads.Bead {
 	var priority *int
 	if w.Priority != nil {
@@ -296,7 +296,7 @@ func (s *Store) Update(id string, opts beads.UpdateOpts) error {
 // Close sets a bead's status to "closed": script close <id>.
 //
 // This delegate stays bare (no --force). The exec: wrapper scripts
-// (contrib/beads-scripts/gc-beads-k8s, gc-beads-br) are the canonical place
+// (contrib/beads-scripts/pc-beads-k8s, pc-beads-br) are the canonical place
 // that injects --force for bd's cross-actor close guard
 // (gastownhall/beads#3734): they run under the pod/controller actor with
 // BEADS_ACTOR stripped while closing agent-owned beads, mirroring the SDK

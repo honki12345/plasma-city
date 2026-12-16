@@ -7,13 +7,13 @@ title: "Config System"
 
 > **PackV2 format source of truth:** The public PackV2 format and loader
 > semantics are specified in
-> [Gas City Pack Specification (2.0)](../../docs/reference/specs/pack-spec.md). This
+> [Plasma City Pack Specification (2.0)](../../docs/reference/specs/pack-spec.md). This
 > page describes config loading and should defer to that specification for
 > PackV2 file-format details.
 
 ## Summary
 
-The Config system is a Layer 0-1 primitive that serves as Gas City's
+The Config system is a Layer 0-1 primitive that serves as Plasma City's
 universal activation mechanism. It loads, composes, and resolves TOML
 configuration from `city.toml`, included fragments, PackV2 directories,
 and materialized import metadata into a single flat `City` struct that
@@ -53,7 +53,7 @@ agents without forking their packs.
 
 - **Provenance**: Every config element (agent, rig, workspace field) is
   tracked back to the source file that defined it. Built into the
-  composition API from the start -- enables `gc config show` diagnostics
+  composition API from the start -- enables `pc config show` diagnostics
   and collision warnings.
 
 - **Revision**: A deterministic SHA-256 hash computed from all config
@@ -69,7 +69,7 @@ agents without forking their packs.
 ## Architecture
 
 The config system is implemented entirely in `internal/config/`. It has
-no upward dependencies -- every other Gas City subsystem depends on
+no upward dependencies -- every other Plasma City subsystem depends on
 config, but config depends only on `internal/fsys` (filesystem
 abstraction) and `github.com/BurntSushi/toml`.
 
@@ -177,7 +177,7 @@ Provider resolution happens later, at agent startup time, via
   `ImportSpec` is the authored PackV2 import shape (`source`, optional
   `version`). `PackSource` remains as legacy/internal plumbing for
   cached or older pack references. Registry handles such as
-  `main:gascity` are command-time lookup handles and should not be
+  `main:plasmacity` are command-time lookup handles and should not be
   persisted in authored `pack.toml`.
 
 - **`PackMeta`** (`internal/config/config.go`): Metadata header from
@@ -233,7 +233,7 @@ Provider resolution happens later, at agent startup time, via
   `AgentOverride`. `TestAgentFieldSync` enforces this at the struct
   level via reflection. The corresponding apply functions
   (`applyAgentPatchFields`, `applyAgentOverride`) and the `poolAgents`
-  deep-copy in `cmd/gc/pool.go` must be checked manually when adding
+  deep-copy in `cmd/pc/pool.go` must be checked manually when adding
   fields.
 
 - **Revision determinism.** Given identical file contents, `Revision`
@@ -254,15 +254,15 @@ Provider resolution happens later, at agent startup time, via
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/controller.go` | Loads config via `LoadWithIncludes`, watches for changes via `WatchDirs`, detects reloads via `Revision` |
-| `cmd/gc/pool.go` | Reads `Agent.Pool` for scaling; deep-copies agent fields when spawning pool instances |
-| `cmd/gc/reconciler.go` | Reads resolved agent list and rig list to start/stop agents |
+| `cmd/pc/controller.go` | Loads config via `LoadWithIncludes`, watches for changes via `WatchDirs`, detects reloads via `Revision` |
+| `cmd/pc/pool.go` | Reads `Agent.Pool` for scaling; deep-copies agent fields when spawning pool instances |
+| `cmd/pc/reconciler.go` | Reads resolved agent list and rig list to start/stop agents |
 | `internal/city/` | Uses `Load` for basic config operations (init, add rig) |
 | `internal/hooks/` | Reads agent config for hook installation decisions via `ResolveInstallHooks` |
 | `internal/runtime/` | Receives `ResolvedProvider` output to determine runtime startup parameters |
 | `internal/orders/` | Reads `OrdersConfig` skip list and formula layers |
-| `cmd/gc/formula_resolve.go` | Uses `FormulaLayers` to resolve formula directory symlinks |
-| `cmd/gc/cmd_sling.go` | Reads `Agent.EffectiveSlingQuery` for bead routing |
+| `cmd/pc/formula_resolve.go` | Uses `FormulaLayers` to resolve formula directory symlinks |
+| `cmd/pc/cmd_sling.go` | Reads `Agent.EffectiveSlingQuery` for bead routing |
 
 ## Code Map
 
@@ -274,7 +274,7 @@ All implementation lives in `internal/config/`:
 | `internal/config/compose.go` | `LoadWithIncludes`: the main entry point. Fragment merging, path resolution, provenance tracking. Orchestrates the full load pipeline. |
 | `internal/config/patch.go` | `Patches`, `AgentPatch`, `RigPatch`, `ProviderPatch`, `PoolOverride` types. `ApplyPatches` and per-type apply functions. |
 | `internal/config/pack.go` | `ExpandPacks`, `ExpandCityPacks`, `ComputeFormulaLayers`. Pack loading, agent stamping, scope handling, override application, collision detection. |
-| `internal/config/pack_fetch.go` | Legacy V1 remote-pack fetch and lock helpers. Schema-2 import bootstrap/repair belongs to `gc import`; config load consumes already-materialized imports. |
+| `internal/config/pack_fetch.go` | Legacy V1 remote-pack fetch and lock helpers. Schema-2 import bootstrap/repair belongs to `pc import`; config load consumes already-materialized imports. |
 | `internal/config/provider.go` | `ProviderSpec`, `ResolvedProvider`, `BuiltinProviders`. Built-in provider presets for seven CLI agents. |
 | `internal/config/resolve.go` | `ResolveProvider`: the five-step provider resolution chain. `AgentHasHooks` for hook detection. Auto-detection via PATH scanning. |
 | `internal/config/revision.go` | `Revision`: deterministic SHA-256 config hashing. `WatchDirs`: filesystem watch targets for config change detection. |
@@ -359,7 +359,7 @@ Each source file has a companion `_test.go`:
 | `internal/config/field_sync_test.go` | TestAgentFieldSync: reflection-based struct field parity between Agent, AgentPatch, AgentOverride |
 
 All tests are unit tests using `t.TempDir()` and `fsys.MemFS` (no
-integration tags needed). See [TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md) for
+integration tags needed). See [TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md) for
 overall testing philosophy.
 
 ## Known Limitations
@@ -371,7 +371,7 @@ overall testing philosophy.
 
 - **Schema-2 import repair is out of band.** PackV2 load/start/config
   flows do not fetch imports. Missing import state must be repaired with
-  `gc import install`.
+  `pc import install`.
 
 - **Legacy V1 remote fetch requires git.** The older `FetchPacks` path
   shells out to `git clone`/`git fetch`. There is no fallback for
@@ -386,16 +386,16 @@ overall testing philosophy.
 - **`applyAgentPatchFields` and `applyAgentOverride` must be manually
   synced.** `TestAgentFieldSync` enforces struct-level field parity via
   reflection, but the apply functions and `poolAgents` deep-copy in
-  `cmd/gc/pool.go` cannot be checked automatically. Adding a field to
+  `cmd/pc/pool.go` cannot be checked automatically. Adding a field to
   `Agent` requires manual updates to all three locations.
 
 ## See Also
 
-- [Glossary](glossary.md) -- authoritative definitions of all Gas City
+- [Glossary](glossary.md) -- authoritative definitions of all Plasma City
   terms, including Config, Pack, Rig, and Provider
-- [CLAUDE.md](https://github.com/gastownhall/gascity/blob/main/CLAUDE.md) -- progressive capability model (Levels
+- [CLAUDE.md](https://github.com/honki12345/plasma-city/blob/main/CLAUDE.md) -- progressive capability model (Levels
   0-8), design principles (keep judgment out of Go; a primitive must
   become more useful as models improve), and the "Adding agent
   config fields" convention
-- [TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md) -- testing philosophy and tier
+- [TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md) -- testing philosophy and tier
   boundaries for config tests

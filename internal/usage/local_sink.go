@@ -109,7 +109,7 @@ func terminateTornTail(file *os.File) error {
 //
 // A malformed line — a torn mid-append, or a record a torn predecessor merged
 // into — is skipped rather than aborting the whole read, and reported in the
-// returned warnings slice. This keeps gc costs usable on a partially corrupt log
+// returned warnings slice. This keeps pc costs usable on a partially corrupt log
 // while honoring "never silently undercount": each skipped line is surfaced as
 // a line-numbered warning, not dropped in silence. The returned error is
 // reserved for I/O failures; a corrupt line is a warning, not an error. Returns

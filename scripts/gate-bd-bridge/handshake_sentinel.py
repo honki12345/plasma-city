@@ -48,7 +48,7 @@ Each TCP connection to a judged port is classified:
                             first but only after --silent-client-secs
                             (default 1s) of silence: a MySQL client
                             whose own budget is shorter than the
-                            proxy's 5s, e.g. gc doctor's 2s probe
+                            proxy's 5s, e.g. pc doctor's 2s probe
                             (proxyendpoint.ProbeSessionTimeout)
   tcp_probe                 no client payload, the client closed first
                             within --silent-client-secs (a bare
@@ -71,7 +71,7 @@ import struct
 import sys
 
 MAGIC = b"BDPROXY1 "
-# A bare liveness dial (gc's ProbeDialTimeout is 500ms) connects and closes at
+# A bare liveness dial (pc's ProbeDialTimeout is 500ms) connects and closes at
 # once; a client still silent after this long was waiting for a greeting.
 SILENT_CLIENT_SECS = 1.0
 # How far from the polls that saw a record its proxy may still hold its ports:

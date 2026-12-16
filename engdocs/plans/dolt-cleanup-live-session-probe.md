@@ -1,7 +1,7 @@
 # Plan: live-session SHOW PROCESSLIST probe + fail-closed (ga-nw4z6 slice 2/5)
 
 > **Status:** decomposing — 2026-05-11
-> **Parent architecture:** `ga-nw4z6` — P0 DATA LOSS: `gc dolt cleanup`
+> **Parent architecture:** `ga-nw4z6` — P0 DATA LOSS: `pc dolt cleanup`
 > marks the live `beads` DB as orphan.
 > **Designer spec:** `ga-lyv6d4` — pins SQL string verbatim, 2-second
 > deadline, `live-session` Skipped reason, `live-session-probe-failed`
@@ -9,7 +9,7 @@
 > `CleanupDoltClient`, `applyLiveSessionsToPlan` + `hasFatalForceBlocker`
 > helpers, `runDropStage` wiring, `--force` exit-1 rule.
 > **Branch:** `local/integration-2026-04-30` (rig root
-> `/home/jaword/projects/gascity`). Slice 1 (`ga-0txff0`, closed
+> `/home/jaword/projects/plasmacity`). Slice 1 (`ga-0txff0`, closed
 > 2026-05-11) already landed the Go runner on this branch.
 > **Sibling slices:** `ga-78stvc` (slice 3, bash forwarder),
 > `ga-endmgy` (slice 4, audit log), `ga-qg23tv` (slice 5, regression
@@ -18,7 +18,7 @@
 
 ## Context
 
-`gc dolt cleanup` today operates on a two-signal contract: stale
+`pc dolt cleanup` today operates on a two-signal contract: stale
 prefix match + rig-protection. Slice 2 introduces the **third**
 oracle — a `SHOW PROCESSLIST` cross-check against the live Dolt
 server. The probe runs once per cleanup, bounded by 2 s. Its job
@@ -52,7 +52,7 @@ The designer (ga-lyv6d4) pinned every literal string and signature:
 
 ## Why a single builder bead
 
-The work touches four files in `cmd/gc/` that share one test
+The work touches four files in `cmd/pc/` that share one test
 surface (`dolt_cleanup_drop_test.go`) and one interface
 (`CleanupDoltClient`). Splitting interface, implementation,
 helpers, and tests into separate beads would force one of them
@@ -66,7 +66,7 @@ five new tests, ~150 LOC net. One bead.
 
 | ID            | Title                                                                                  | Routing label    | Routes to         | Depends on |
 |---------------|----------------------------------------------------------------------------------------|------------------|-------------------|------------|
-| `ga-9h05hk`   | feat(dolt-cleanup): live-session SHOW PROCESSLIST probe + fail-closed (ga-nw4z6 slice 2/5) | `ready-to-build` | `gascity/builder` | (none; slice 1 closed) |
+| `ga-9h05hk`   | feat(dolt-cleanup): live-session SHOW PROCESSLIST probe + fail-closed (ga-nw4z6 slice 2/5) | `ready-to-build` | `plasmacity/builder` | (none; slice 1 closed) |
 
 ## Acceptance for the parent (ga-lyv6d4)
 
@@ -74,13 +74,13 @@ Met when `ga-9h05hk` closes and all of the following hold (these
 mirror the designer's §8 acceptance checklist):
 
 - [ ] `cleanupLiveSessionProbeQuery` constant in
-      `cmd/gc/dolt_cleanup_drop.go` byte-equals ga-lyv6d4 §2.1 SQL.
+      `cmd/pc/dolt_cleanup_drop.go` byte-equals ga-lyv6d4 §2.1 SQL.
 - [ ] `cleanupLiveSessionProbeTimeout = 2 * time.Second` in
-      `cmd/gc/dolt_cleanup_drop.go`.
+      `cmd/pc/dolt_cleanup_drop.go`.
 - [ ] `DropSkipReasonLiveSession = "live-session"` exported in
-      `cmd/gc/dolt_cleanup_drop_planner.go`.
+      `cmd/pc/dolt_cleanup_drop_planner.go`.
 - [ ] `cleanupErrorKindLiveSessionProbeFailed = "live-session-probe-failed"`
-      (unexported) in `cmd/gc/cmd_dolt_cleanup.go`.
+      (unexported) in `cmd/pc/cmd_dolt_cleanup.go`.
 - [ ] `CleanupDoltClient` gains
       `ProbeLiveSessions(ctx) (map[string]int, error)` between
       `PurgeDroppedDatabases` and `Close` per ga-lyv6d4 §4.1.
@@ -104,7 +104,7 @@ mirror the designer's §8 acceptance checklist):
 - [ ] All existing `TestRunDoltCleanup_*` tests pass without
       modification — the fake's empty-default `liveSessions`
       yields no live sessions, preserving existing semantics.
-- [ ] `go test ./cmd/gc/... -count=1` green; `go vet ./...` clean.
+- [ ] `go test ./cmd/pc/... -count=1` green; `go vet ./...` clean.
 - [ ] No `CleanupReport.LiveSessions []` field added (ga-lyv6d4 §3.3).
 
 ## Notes for the builder
@@ -152,14 +152,14 @@ this slice:
 
 ## Validation gates
 
-- `go test ./cmd/gc -run TestProbeLiveSessions -count=1` green.
-- `go test ./cmd/gc -count=1` green (all existing
+- `go test ./cmd/pc -run TestProbeLiveSessions -count=1` green.
+- `go test ./cmd/pc -count=1` green (all existing
   `TestRunDoltCleanup_*` keep passing without edits).
 - `go vet ./...` clean.
-- `git diff` confined to: `cmd/gc/dolt_cleanup_drop.go`,
-  `cmd/gc/dolt_cleanup_drop_planner.go`,
-  `cmd/gc/cmd_dolt_cleanup.go`,
-  `cmd/gc/dolt_cleanup_drop_test.go`. No other files modified.
+- `git diff` confined to: `cmd/pc/dolt_cleanup_drop.go`,
+  `cmd/pc/dolt_cleanup_drop_planner.go`,
+  `cmd/pc/cmd_dolt_cleanup.go`,
+  `cmd/pc/dolt_cleanup_drop_test.go`. No other files modified.
 - Typed wire: no `map[string]any` or `json.RawMessage` introduced
   on wire types (the `map[string]int` is internal to the probe
   return; it never crosses an HTTP/SSE boundary).

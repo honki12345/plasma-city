@@ -18,7 +18,7 @@ test --sandbox_writable_path=/tmp/bt
 
 # GOROOT is resolved hermetically from runfiles (@go_sdk//:srcs) by
 # internal/bazeltest; no client export is required.
-test --test_env=GC_TEST_REPO_ROOT
+test --test_env=PC_TEST_REPO_ROOT
 
 # HOME is not forwarded: rbe-west workers run as their own user, and the
 # runner's HOME (/home/runner) is read-only there, so every git, dolt, go and

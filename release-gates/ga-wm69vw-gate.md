@@ -14,7 +14,7 @@ Project manifest note: `docs/PROJECT_MANIFEST.md` is not present in this reposit
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `ga-wm69vw` notes contain reviewer verdict `PASS - routing to gascity/deployer`. Review findings are informational only. |
+| 1 | Review PASS present | PASS | `ga-wm69vw` notes contain reviewer verdict `PASS - routing to plasmacity/deployer`. Review findings are informational only. |
 | 2 | Acceptance criteria met | PASS | Source bead `ga-9h05hk` is closed. Pinned SQL, timeout value, skip reason, force-blocker kind, interface method, production probe, pure planner helper, fatal blocker helper, run-stage wiring, and all five test names are present. Documented deviations were reviewer-approved: timeout is a test-overridable `var`, two compile-only fake methods were added, and two `internal/api` lint fixes are included. |
 | 3 | Tests pass | PASS | Focused cleanup tests, `internal/api`, vet, build, dashboard check, and the sharded fast baseline passed. See test evidence below. |
 | 4 | No high-severity review findings open | PASS | Review notes list only `info` observations; no HIGH or request-changes findings are open. |
@@ -23,10 +23,10 @@ Project manifest note: `docs/PROJECT_MANIFEST.md` is not present in this reposit
 
 ## Acceptance Evidence
 
-- `cleanupLiveSessionProbeQuery` exists in `cmd/gc/dolt_cleanup_drop.go` and matches the pinned SQL string exactly.
+- `cleanupLiveSessionProbeQuery` exists in `cmd/pc/dolt_cleanup_drop.go` and matches the pinned SQL string exactly.
 - `cleanupLiveSessionProbeTimeout` is `2 * time.Second`; reviewer accepted `var` instead of `const` so the timeout test can run quickly.
-- `DropSkipReasonLiveSession = "live-session"` exists in `cmd/gc/dolt_cleanup_drop_planner.go`.
-- `cleanupErrorKindLiveSessionProbeFailed = "live-session-probe-failed"` exists in `cmd/gc/cmd_dolt_cleanup.go`.
+- `DropSkipReasonLiveSession = "live-session"` exists in `cmd/pc/dolt_cleanup_drop_planner.go`.
+- `cleanupErrorKindLiveSessionProbeFailed = "live-session-probe-failed"` exists in `cmd/pc/cmd_dolt_cleanup.go`.
 - `CleanupDoltClient` includes `ProbeLiveSessions(ctx context.Context) (map[string]int, error)`.
 - `*sqlCleanupDoltClient.ProbeLiveSessions` issues the pinned query and returns `map[string]int`.
 - `applyLiveSessionsToPlan` is pure and rewrites `ToDrop` into `Skipped[reason=live-session]` in input order.
@@ -44,24 +44,24 @@ Project manifest note: `docs/PROJECT_MANIFEST.md` is not present in this reposit
 
 | Command | Result | Notes |
 |---------|--------|-------|
-| `go test ./cmd/gc -run 'TestProbeLiveSessions|TestRunDoltCleanup|TestPlanDoltDrops' -count=1` | PASS | `ok github.com/gastownhall/gascity/cmd/gc 1.986s` |
+| `go test ./cmd/pc -run 'TestProbeLiveSessions|TestRunDoltCleanup|TestPlanDoltDrops' -count=1` | PASS | `ok github.com/honki12345/plasma-city/cmd/pc 1.986s` |
 | `go test ./internal/api/... -count=1` | PASS | `internal/api` and `internal/api/genclient` passed. |
 | `go vet ./...` | PASS | No output. |
 | `go build ./...` | PASS | No output. |
 | `make dashboard-check` | PASS | OpenAPI TS generation, Vite build, typecheck, and dashboard package tests passed; no generated-file drift. |
 | `make test-fast-parallel` | PASS | All fast jobs passed: `unit-core`, `unit-cmd-gc-1-of-6` through `unit-cmd-gc-6-of-6`, and `fsys-darwin-compile`. |
 
-Diagnostic note: a raw non-sharded `go test -timeout=240s ./cmd/gc/... ./internal/api/... -count=1` timed out in `TestCmdStopMarginExhaustion`. The isolated test passed immediately with `go test ./cmd/gc -run '^TestCmdStopMarginExhaustion$' -count=1 -v` (`PASS`, 1.59s). `TESTING.md` directs broad local sweeps to `make test-fast-parallel`, which passed.
+Diagnostic note: a raw non-sharded `go test -timeout=240s ./cmd/pc/... ./internal/api/... -count=1` timed out in `TestCmdStopMarginExhaustion`. The isolated test passed immediately with `go test ./cmd/pc -run '^TestCmdStopMarginExhaustion$' -count=1 -v` (`PASS`, 1.59s). `TESTING.md` directs broad local sweeps to `make test-fast-parallel`, which passed.
 
 ## Branch Evidence
 
 - `git diff --name-only origin/main...HEAD`:
-  - `cmd/gc/cmd_dolt_cleanup.go`
-  - `cmd/gc/dolt_cleanup_drop.go`
-  - `cmd/gc/dolt_cleanup_drop_planner.go`
-  - `cmd/gc/dolt_cleanup_drop_test.go`
-  - `cmd/gc/dolt_cleanup_human_test.go`
-  - `cmd/gc/dolt_cleanup_purge_test.go`
+  - `cmd/pc/cmd_dolt_cleanup.go`
+  - `cmd/pc/dolt_cleanup_drop.go`
+  - `cmd/pc/dolt_cleanup_drop_planner.go`
+  - `cmd/pc/dolt_cleanup_drop_test.go`
+  - `cmd/pc/dolt_cleanup_human_test.go`
+  - `cmd/pc/dolt_cleanup_purge_test.go`
   - `engdocs/plans/dolt-cleanup-live-session-probe.md`
   - `engdocs/plans/dolt-port-resolve-helper.md`
   - `internal/api/client.go`

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 // Verdict is the typed classification of one endpoint inspection. It is an enum
@@ -47,11 +47,11 @@ const (
 	VerdictForeignProcess
 	// VerdictBirthMismatch means argv still names bd's supervisor for this root
 	// but the process was born at a different time: bd restarted the proxy and
-	// gc did not observe it, so the record describes a generation gc never
+	// pc did not observe it, so the record describes a generation pc never
 	// admitted.
 	VerdictBirthMismatch
 	// VerdictUndetermined means a read the proof depends on failed — an argv
-	// gc could not obtain. It is not live and not dead, and a caller must not
+	// pc could not obtain. It is not live and not dead, and a caller must not
 	// dial on it.
 	VerdictUndetermined
 )
@@ -83,11 +83,11 @@ func (v Verdict) String() string {
 	}
 }
 
-// Live reports whether the verdict permits gc to treat the endpoint as bd's
+// Live reports whether the verdict permits pc to treat the endpoint as bd's
 // live proxy for this root. Exactly one verdict does.
 func (v Verdict) Live() bool { return v == VerdictLive }
 
-// Evidence names the strongest liveness proof gc obtained. It is reported
+// Evidence names the strongest liveness proof pc obtained. It is reported
 // alongside the verdict because the two are different questions: a live verdict
 // resting on argv alone is correct and weaker than one that also matched the
 // birth token, and an operator comparing two hosts needs to see which they got.
@@ -190,11 +190,11 @@ type Liveness struct {
 	Err error
 }
 
-// Endpoint is gc's complete, validated view of one proxy root.
+// Endpoint is pc's complete, validated view of one proxy root.
 type Endpoint struct {
 	// Root is the proxy root the record was read from.
 	Root string
-	// RootID is the identity gc computed for Root, empty when it could not be
+	// RootID is the identity pc computed for Root, empty when it could not be
 	// computed (a root that does not exist).
 	RootID string
 	// Record is the decoded record. It is the zero Record when there was none.
@@ -345,7 +345,7 @@ func ArgvNamesRoot(argv []string, root string) bool {
 // is this process serving", so it takes the value a flag parser would take — the
 // last occurrence. Protection asks "could killing this process kill bd's proxy
 // for this root", and for that any mention is enough: a repeated flag is a shape
-// bd 1.3.0 does not emit, so a process carrying one is a process gc cannot
+// bd 1.3.0 does not emit, so a process carrying one is a process pc cannot
 // explain, and an unexplained process that names this root must not be reaped.
 func ArgvMentionsRoot(argv []string, root string) bool {
 	root = pathutil.NormalizePathForCompare(root)

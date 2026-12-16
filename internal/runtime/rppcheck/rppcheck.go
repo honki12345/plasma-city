@@ -1,6 +1,6 @@
 // Package rppcheck validates an executable against the Runtime Provider
-// Protocol (RPP v0) — the engine behind `gc runtime check`, so a runtime
-// pack's CI can prove conformance with no Go imports from gascity
+// Protocol (RPP v0) — the engine behind `pc runtime check`, so a runtime
+// pack's CI can prove conformance with no Go imports from plasmacity
 // (RUNTIME-RPP-010 in internal/runtime/REQUIREMENTS.md).
 //
 // The contract being checked is docs/reference/exec-session-provider.md.
@@ -22,7 +22,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Status is the outcome of a single conformance check.
@@ -82,7 +82,7 @@ type Options struct {
 	// RequireNudge escalates the optional nudge probe (checkSessionOps)
 	// from an absence-tolerant SKIP to a hard FAIL: set by a caller that
 	// has independently determined nudge support is required, e.g.
-	// cmd/gc for a runtime declaring prompt_delivery = "nudge-fallback"
+	// cmd/pc for a runtime declaring prompt_delivery = "nudge-fallback"
 	// (FR5, ga-s5y62b.2). Default: false — today's SKIP-on-absence
 	// behavior, unchanged.
 	RequireNudge bool
@@ -90,7 +90,7 @@ type Options struct {
 
 func (o *Options) applyDefaults() {
 	if o.SessionName == "" {
-		o.SessionName = fmt.Sprintf("gc-rpp-check-%d", time.Now().UnixNano())
+		o.SessionName = fmt.Sprintf("pc-rpp-check-%d", time.Now().UnixNano())
 	}
 	if o.Command == "" {
 		o.Command = "sleep 300"
@@ -384,7 +384,7 @@ func (c *checker) checkSessionOps(ctx context.Context, name string) {
 
 // checkCapabilityOp runs the op a capability promises. Declared: exit 2
 // or unparseable output is a failure. Undeclared: probed as an optional
-// op for diagnostics — gc will not call it either way.
+// op for diagnostics — pc will not call it either way.
 func (c *checker) checkCapabilityOp(ctx context.Context, capability, name string, validate func(string) error) {
 	op := knownCapabilities[capability]
 	res := c.runOp(ctx, nil, op, name)
@@ -401,7 +401,7 @@ func (c *checker) checkCapabilityOp(ctx context.Context, capability, name string
 				c.record(check, StatusFail, err.Error())
 				return
 			}
-			c.record(check, StatusPass, fmt.Sprintf("implemented but not declared — gc ignores it without the %s capability", capability))
+			c.record(check, StatusPass, fmt.Sprintf("implemented but not declared — pc ignores it without the %s capability", capability))
 		}
 		return
 	}
@@ -487,13 +487,13 @@ func (c *checker) nudgeCheckName() string {
 
 // checkNudge probes the nudge op. Absence is tolerated (SKIP) by default,
 // like any other optional op — but a caller that has independently
-// determined nudge support is required (e.g. cmd/gc, for a runtime pack
+// determined nudge support is required (e.g. cmd/pc, for a runtime pack
 // declaring prompt_delivery = "nudge-fallback") sets RequireNudge, which
 // escalates an absent or broken nudge to a hard FAIL: self-verifying the
 // declaration is the point (FR5, ga-s5y62b.2), not trusting it unchecked.
 func (c *checker) checkNudge(ctx context.Context, name string) {
 	check := c.nudgeCheckName()
-	res := c.runOp(ctx, []byte("gc runtime check probe"), "nudge", name)
+	res := c.runOp(ctx, []byte("pc runtime check probe"), "nudge", name)
 	switch {
 	case res.unsupported:
 		if c.opts.RequireNudge {
@@ -510,12 +510,12 @@ func (c *checker) checkNudge(ctx context.Context, name string) {
 
 // checkMetadataRoundTrip validates set-meta/get-meta/remove-meta as one
 // unit: absent entirely is a skip, but a partial or lossy implementation
-// is a failure — gc's drain and lifecycle coordination depend on
+// is a failure — pc's drain and lifecycle coordination depend on
 // metadata round-tripping faithfully.
 func (c *checker) checkMetadataRoundTrip(ctx context.Context, name string) {
 	const (
 		check = "optional: metadata round-trip"
-		key   = "gc_rpp_check"
+		key   = "pc_rpp_check"
 		value = "rpp-check-value"
 	)
 

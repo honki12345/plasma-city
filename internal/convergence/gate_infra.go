@@ -13,9 +13,9 @@ import "strings"
 // verdict. No Go code inspects what the gate was checking.
 const GateInfraExitCode = 75
 
-// gateInfraMarkers are the failure strings Gas City's own tools print when a
+// gateInfraMarkers are the failure strings Plasma City's own tools print when a
 // read cannot see its infrastructure. They are a defense-in-depth layer under
-// GateInfraExitCode, for gate commands that simply propagate `gc`/`bd` output
+// GateInfraExitCode, for gate commands that simply propagate `pc`/`bd` output
 // and their bare nonzero exit status.
 //
 // Matching is case-insensitive against stderr only, and a match costs a full
@@ -35,19 +35,19 @@ const GateInfraExitCode = 75
 //     by openBdFallback, so in any native-ineligible deployment it prints on
 //     every store-open while the read succeeds. Treating it as blindness makes
 //     the first real gate failure in such a city burn the whole infra budget.
-//   - "gc import install" is a remediation substring, not an error: it is the
+//   - "pc import install" is a remediation substring, not an error: it is the
 //     generic RepairHint in internal/config/pack_include.go,
-//     internal/packman/check.go and cmd/gc/suggest.go, and it is also
-//     cmd/gc/cmd_import.go's own error prefix, so a genuine `gc import install`
+//     internal/packman/check.go and cmd/pc/suggest.go, and it is also
+//     cmd/pc/cmd_import.go's own error prefix, so a genuine `pc import install`
 //     failure matches it. The typed pack-cache blindness it was meant to cover
 //     is already covered by "locked but not cached" below.
 var gateInfraMarkers = []string{
 	// internal/config/pack_include.go: a locked remote import has no cache,
 	// so the pack (and every formula in it) is invisible to this process.
 	"locked but not cached",
-	// internal/config/implicit.go: no GC_HOME, so the repo cache root is
+	// internal/config/implicit.go: no PC_HOME, so the repo cache root is
 	// unresolvable.
-	"no gc_home available",
+	"no pc_home available",
 	// Dolt/MySQL error 1045: the store refused the connection because no
 	// usable credential reached it. This is the shape ga-pqlgh produces when
 	// the credentials file is invisible under the gate sandbox. Matching a

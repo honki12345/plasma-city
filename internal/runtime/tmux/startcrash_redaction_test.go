@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // The pane is whatever the agent printed before it died, which routinely
@@ -22,10 +22,10 @@ func TestStartupDeadSessionErrorRedactsPaneSecrets(t *testing.T) {
 
 	ops := newTmuxStartOps(tm, "", 0, runtime.Config{Env: map[string]string{
 		"ANTHROPIC_API_KEY": secret,
-		"GC_RIG":            "kernel",
+		"PC_RIG":            "kernel",
 	}}, true)
 
-	err := startupDeadSessionError(ops, "gc-test-crash")
+	err := startupDeadSessionError(ops, "pc-test-crash")
 	if err == nil {
 		t.Fatal("a dead startup session must produce an error")
 	}
@@ -52,7 +52,7 @@ func TestRecordStartCrashRedactsPaneSecrets(t *testing.T) {
 	tm.exec = &fakeExecutor{}
 	ops := newTmuxStartOps(tm, dir, 0, runtime.Config{Env: map[string]string{"ANTHROPIC_API_KEY": secret}}, true)
 
-	path := ops.recordStartCrash("gc-test-crash", "+ export ANTHROPIC_API_KEY="+secret+"\nboom\n")
+	path := ops.recordStartCrash("pc-test-crash", "+ export ANTHROPIC_API_KEY="+secret+"\nboom\n")
 	if path == "" {
 		t.Fatal("recordStartCrash returned no artifact path")
 	}
@@ -77,7 +77,7 @@ func TestRecordStartCrashWritesOwnerOnlyArtifact(t *testing.T) {
 	tm.exec = &fakeExecutor{}
 	ops := newTmuxStartOps(tm, dir, 0, runtime.Config{}, true)
 
-	path := ops.recordStartCrash("gc-test-crash", "boom\n")
+	path := ops.recordStartCrash("pc-test-crash", "boom\n")
 	if path == "" {
 		t.Fatal("recordStartCrash returned no artifact path")
 	}
@@ -107,7 +107,7 @@ func TestStartOpsCapturePaneJoinsWrappedLines(t *testing.T) {
 	tm.exec = exec
 	ops := newTmuxStartOps(tm, "", 0, runtime.Config{}, true)
 
-	if _, err := ops.capturePane("gc-test-crash", 80); err != nil {
+	if _, err := ops.capturePane("pc-test-crash", 80); err != nil {
 		t.Fatalf("capturePane: %v", err)
 	}
 	if len(exec.calls) == 0 {
@@ -118,7 +118,7 @@ func TestStartOpsCapturePaneJoinsWrappedLines(t *testing.T) {
 		t.Errorf("capture-pane args %q omit -J; wrapped credentials survive redaction", args)
 	}
 	// Control: the joined capture is still a capture of the right pane.
-	if !slices.Contains(args, "capture-pane") || !slices.Contains(args, "=gc-test-crash:") {
+	if !slices.Contains(args, "capture-pane") || !slices.Contains(args, "=pc-test-crash:") {
 		t.Errorf("capture-pane args %q lost the command or target", args)
 	}
 }

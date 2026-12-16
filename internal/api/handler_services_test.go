@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 type fakeServiceRegistry struct {
@@ -63,7 +63,7 @@ func TestHandleServicesListAndGet(t *testing.T) {
 			WorkflowContract: "pack.gc/review-intake.v1",
 			MountPath:        cityURL(state, "/svc/review-intake"),
 			PublishMode:      "private",
-			StateRoot:        ".gc/services/review-intake",
+			StateRoot:        ".pc/services/review-intake",
 			State:            "ready",
 			LocalState:       "ready",
 			PublicationState: "private",

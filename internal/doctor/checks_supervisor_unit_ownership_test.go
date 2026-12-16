@@ -29,7 +29,7 @@ func TestSupervisorUnitOwnershipCheck_WarmupEligible(t *testing.T) {
 
 // TestSupervisorUnitOwnershipCheckRun exercises
 // SupervisorUnitOwnershipCheck.Run, the doctor-facing half of ga-9pjtoy: it
-// must flag as an error a live supervisor that is not owned by gc's own
+// must flag as an error a live supervisor that is not owned by pc's own
 // installed systemd unit (unit inactive, or active with a mismatched
 // MainPID), while treating "no supervisor running" and "no unit installed"
 // as OK.
@@ -59,7 +59,7 @@ func TestSupervisorUnitOwnershipCheckRun(t *testing.T) {
 			supervisorRunning: true,
 			ownership: SupervisorUnitOwnership{
 				Status:     "owned",
-				Unit:       "gascity-supervisor.service",
+				Unit:       "plasmacity-supervisor.service",
 				UnitActive: true,
 				UnitPID:    livePID,
 			},
@@ -70,7 +70,7 @@ func TestSupervisorUnitOwnershipCheckRun(t *testing.T) {
 			supervisorRunning: true,
 			ownership: SupervisorUnitOwnership{
 				Status:     "outside_unit",
-				Unit:       "gascity-supervisor.service",
+				Unit:       "plasmacity-supervisor.service",
 				UnitActive: false,
 				UnitPID:    0,
 			},
@@ -81,7 +81,7 @@ func TestSupervisorUnitOwnershipCheckRun(t *testing.T) {
 			supervisorRunning: true,
 			ownership: SupervisorUnitOwnership{
 				Status:     "outside_unit",
-				Unit:       "gascity-supervisor.service",
+				Unit:       "plasmacity-supervisor.service",
 				UnitActive: true,
 				UnitPID:    9999,
 			},

@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Every Gas City reference page — generated docs, hand-maintained references, specifications, and internals.
+description: Every Plasma City reference page — generated docs, hand-maintained references, specifications, and internals.
 ---
 
 Reference material answers "what exactly is this?" — commands, config keys,
@@ -15,22 +15,22 @@ pages.
 
 | Page | Covers |
 |---|---|
-| [CLI Reference](/reference/cli) | Every `gc` command, flag, and example |
-| [Gas City Configuration](/reference/config) | The `city.toml` schema |
+| [CLI Reference](/reference/cli) | Every `pc` command, flag, and example |
+| [Plasma City Configuration](/reference/config) | The `city.toml` schema |
 | [Supervisor REST API](/reference/api) | The typed HTTP + SSE control plane |
-| [gc events Output Formats](/reference/events) | Exact output formats emitted by `gc events` |
+| [pc events Output Formats](/reference/events) | Exact output formats emitted by `pc events` |
 | [Schemas](/reference/schema) | Downloadable machine-readable schema artifacts (OpenAPI, events, city/pack schemas) |
 
 ## Hand-Maintained References
 
 | Page | Covers |
 |---|---|
-| [Gas Town → Gas City Command Map](/reference/gastown-command-map) | The closest `gc`/`bd` equivalent for each `gt` command |
-| [System Packs](/reference/system-packs) | Built-in packs bundled with `gc` |
+| [Gas Town → Plasma City Command Map](/reference/gastown-command-map) | The closest `pc`/`bd` equivalent for each `gt` command |
+| [System Packs](/reference/system-packs) | Built-in packs bundled with `pc` |
 | [Command Execution Trust Boundaries](/reference/trust-boundaries) | Which component runs what, and with whose authority |
 | [Exec Session Provider](/reference/exec-session-provider) | The `exec` session runtime provider contract |
 | [Exec Beads Provider](/reference/exec-beads-provider) | The `exec` beads backend contract |
-| [Tmux Agent Slice](/reference/tmux-agent-slice) | `GC_AGENT_SLICE` systemd scoping for tmux panes |
+| [Tmux Agent Slice](/reference/tmux-agent-slice) | `PC_AGENT_SLICE` systemd scoping for tmux panes |
 
 ## Sibling Sections
 

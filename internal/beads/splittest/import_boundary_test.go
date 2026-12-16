@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // selfImportPath is the package this guard fences off.
-const selfImportPath = "github.com/gastownhall/gascity/internal/beads/splittest"
+const selfImportPath = "github.com/honki12345/plasma-city/internal/beads/splittest"
 
 // TestSplittestIsNotImportedByProductionCode fences the kit into test builds.
 //
@@ -22,7 +22,7 @@ const selfImportPath = "github.com/gastownhall/gascity/internal/beads/splittest"
 // packages import them — yet they import "testing" and take a *testing.T. That
 // is the net/http/httptest shape and it is the right one for a cross-package
 // fixture, but it costs the compiler's natural boundary: nothing stops a
-// production file from importing this package, linking testing into the gc
+// production file from importing this package, linking testing into the pc
 // binary, and building a store whose failure mode is t.Fatalf. Worse, the kit's
 // whole job is to be STRICTER than production; a production path that ended up
 // on a strict leaf would reject writes the real backend accepts.

@@ -5,12 +5,12 @@ import type {
   ListBodyBead,
   ListBodySessionResponse,
   SessionResponse,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { resetSupervisorApiForTests, setSupervisorApiForTests, type SupervisorApi } from './client';
 import { loadSupervisorEntityLinks } from './entityLinks';
 
 const baseApi: SupervisorApi = {
-  baseUrl: '/gc-supervisor',
+  baseUrl: '/pc-supervisor',
   health: vi.fn(),
   cityHealth: vi.fn(),
   cityStatus: vi.fn(),
@@ -69,7 +69,7 @@ describe('loadSupervisorEntityLinks', () => {
           title: 'Child bead',
           status: 'in_progress',
           metadata: {
-            'gc.parent_bead_id': 'focus',
+            'pc.parent_bead_id': 'focus',
             session_id: 'session-1',
             session_name: 'session one',
           },
@@ -119,7 +119,7 @@ describe('loadSupervisorEntityLinks', () => {
           bead({
             id: 'child',
             title: 'Child bead',
-            metadata: { 'gc.parent_bead_id': 'focus' },
+            metadata: { 'pc.parent_bead_id': 'focus' },
           }),
         ]),
       ),

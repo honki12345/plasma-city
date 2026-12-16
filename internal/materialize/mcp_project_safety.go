@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // ensureNotSymlink rejects paths that resolve through a symlink, including any
@@ -46,10 +46,10 @@ func ensureNotSymlink(fs fsys.FS, p MCPProjection) error {
 }
 
 // snapshotExistingIfUnmanaged copies the existing provider-native MCP content
-// to an adoption backup before the first managed write. Gas City promises
+// to an adoption backup before the first managed write. Plasma City promises
 // non-destructive adoption: once we've taken ownership of a target we will
 // clobber it on every reconcile, but on the very first adoption the user's
-// pre-existing content is preserved under .gc/mcp-adopted/<provider>/ and a
+// pre-existing content is preserved under .pc/mcp-adopted/<provider>/ and a
 // one-time warning is emitted so operators can recover or diff.
 //
 // The snapshot is a no-op when the projection is already managed (marker
@@ -71,7 +71,7 @@ func snapshotExistingIfUnmanaged(fs fsys.FS, p MCPProjection, now func() time.Ti
 		now = time.Now
 	}
 	timestamp := now().UTC().Format("20060102T150405Z")
-	backupDir := filepath.Join(p.Root, ".gc", "mcp-adopted", p.Provider)
+	backupDir := filepath.Join(p.Root, ".pc", "mcp-adopted", p.Provider)
 	ext := filepath.Ext(p.Target)
 	if ext == "" {
 		ext = ".bak"
@@ -85,7 +85,7 @@ func snapshotExistingIfUnmanaged(fs fsys.FS, p MCPProjection, now func() time.Ti
 	}
 	if stderr != nil {
 		_, _ = fmt.Fprintf(stderr,
-			"gc: adopting provider-native MCP at %s; existing content snapshotted to %s\n",
+			"pc: adopting provider-native MCP at %s; existing content snapshotted to %s\n",
 			p.Target, backup,
 		)
 	}

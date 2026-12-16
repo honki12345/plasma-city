@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // ValidateOptionsSchema checks that every option default resolves to a declared choice.

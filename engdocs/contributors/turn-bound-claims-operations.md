@@ -1,6 +1,6 @@
 # Turn-bound claims — operator notes
 
-`gc hook --claim` refuses to mint a claim that no agent turn will consume. This
+`pc hook --claim` refuses to mint a claim that no agent turn will consume. This
 page covers the two knobs and the two failure shapes an operator sees as a
 result. Background and rationale: ga-fylee.
 
@@ -13,9 +13,9 @@ tool pipe, or the compare-and-swap landed after the window closed — is release
 again and reported as `bead.claim_released` (F-C). A session that acknowledges
 drain gives back any `in_progress` claim it is still holding (F-D).
 
-## `GC_HOOK_CLAIM_WINDOW` — the one tuning knob
+## `PC_HOOK_CLAIM_WINDOW` — the one tuning knob
 
-Default **45s**. It bounds the time from `gc hook --claim` starting to a claim
+Default **45s**. It bounds the time from `pc hook --claim` starting to a claim
 mutation being allowed to run. Past it the command exits 1, emits
 `execution.claim_window_expired`, and deliberately writes **no drain record** —
 a spent window is a dead invocation, not an idle store.
@@ -26,7 +26,7 @@ you to is `execution.claim_window_expired` volume: a steady stream of them with
 fix the store), while `parent_alive=false` means the claimer was orphaned by a
 dead provider tool call, which is the fence working as intended.
 
-Keep it **strictly below 90s** (`idleClaimNudgeGrace`, `cmd/gc/idle_nudge.go`).
+Keep it **strictly below 90s** (`idleClaimNudgeGrace`, `cmd/pc/idle_nudge.go`).
 At or above that, the idle-claim backstop can re-nudge a seat whose claim is
 still running, and two live claim attempts for one seat is the state the window
 exists to prevent. 90s itself is not a legal value — the bound is exclusive.
@@ -43,8 +43,8 @@ range races.
 
 ```toml
 [[patches.agent]]
-name = "gc.run-operator"
-env = { GC_HOOK_CLAIM_WINDOW = "75s" }
+name = "pc.run-operator"
+env = { PC_HOOK_CLAIM_WINDOW = "75s" }
 ```
 
 Repeat the stanza for each role agent of the same class — the override is
@@ -58,8 +58,8 @@ the class.
 
 ## Failure shape: a leaked marker fences the whole fleet
 
-F-A keys on environment markers gc sets on its own callback lanes:
-`GC_HOOK_CALLBACK_LANE`, `GC_MANAGED_SESSION_HOOK`, `GC_HOOK_EVENT_NAME`. They
+F-A keys on environment markers pc sets on its own callback lanes:
+`PC_HOOK_CALLBACK_LANE`, `PC_MANAGED_SESSION_HOOK`, `PC_HOOK_EVENT_NAME`. They
 are per-command prefixes on those lanes and are never part of a turn's
 environment.
 
@@ -72,12 +72,12 @@ city, not a broken one.
 The refusal names the offending variable on stderr:
 
 ```
-gc hook --claim: refusing to claim from a non-turn context (GC_HOOK_EVENT_NAME
+pc hook --claim: refusing to claim from a non-turn context (PC_HOOK_EVENT_NAME
 is set); a provider callback's result reaches no agent turn, so a claim minted
 here would be parked the instant it is won
 ```
 
-So the diagnosis is `env | grep -E 'GC_HOOK_CALLBACK_LANE|GC_MANAGED_SESSION_HOOK|GC_HOOK_EVENT_NAME'`
+So the diagnosis is `env | grep -E 'PC_HOOK_CALLBACK_LANE|PC_MANAGED_SESSION_HOOK|PC_HOOK_EVENT_NAME'`
 inside a stuck worker's session. Unset it there; do not add exceptions to the
 fence.
 
@@ -94,9 +94,9 @@ is never coming.
 
 - **Adoption** of work the session already holds. It mints no new obligation,
   and a re-woken holder must still be able to resume.
-- **`gc agent script`** deterministic executors. They claim through the raw `bd`
+- **`pc agent script`** deterministic executors. They claim through the raw `bd`
   binary and execute in the same process, so they have no turn to outlive.
-- **`gc bd update --claim`.** Worker-pull, and no shipped prompt uses it to
+- **`pc bd update --claim`.** Worker-pull, and no shipped prompt uses it to
   acquire work; a test pins that so it cannot silently become load-bearing
   while unfenced.
 
@@ -137,7 +137,7 @@ recording revisions; for those the reused-assignee guarantee does not hold.
 Reassigning a retired session's work to its successor always uses the legacy
 fence. On a split city, so does releasing work held in a relocated class store,
 whether by the controller or by a one-shot CLI command such as
-`gc session close`, even under `require`, with no refusal and no
+`pc session close`, even under `require`, with no refusal and no
 `beads.conditional_writes.degraded` event. The binding's engine is opened
 without the configured conditional-writes mode, and the CLI's event-emitting
 wrapper around it does not pass one through either. Backporting main's fixes

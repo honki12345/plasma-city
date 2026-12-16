@@ -7,7 +7,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestEnsureArtifactDir_Creates(t *testing.T) {
@@ -17,7 +17,7 @@ func TestEnsureArtifactDir_Creates(t *testing.T) {
 		t.Fatalf("EnsureArtifactDir: %v", err)
 	}
 
-	want := filepath.Join("/city", ".gc", "artifacts", "bead-1", "iter-2")
+	want := filepath.Join("/city", ".pc", "artifacts", "bead-1", "iter-2")
 	if dir != want {
 		t.Errorf("dir = %q, want %q", dir, want)
 	}
@@ -37,7 +37,7 @@ func TestEnsureArtifactDir_Creates(t *testing.T) {
 func TestEnsureArtifactDir_AlreadyExists(t *testing.T) {
 	fake := fsys.NewFake()
 	// Pre-populate the directory.
-	dir := filepath.Join("/city", ".gc", "artifacts", "bead-1", "iter-1")
+	dir := filepath.Join("/city", ".pc", "artifacts", "bead-1", "iter-1")
 	fake.Dirs[dir] = true
 
 	got, err := EnsureArtifactDir(fake, "/city", "bead-1", 1)
@@ -51,7 +51,7 @@ func TestEnsureArtifactDir_AlreadyExists(t *testing.T) {
 
 func TestEnsureArtifactDir_MkdirError(t *testing.T) {
 	fake := fsys.NewFake()
-	dir := filepath.Join("/city", ".gc", "artifacts", "bead-1", "iter-1")
+	dir := filepath.Join("/city", ".pc", "artifacts", "bead-1", "iter-1")
 	fake.Errors[dir] = os.ErrPermission
 
 	_, err := EnsureArtifactDir(fake, "/city", "bead-1", 1)

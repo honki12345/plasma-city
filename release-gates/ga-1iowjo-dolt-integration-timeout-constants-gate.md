@@ -45,7 +45,7 @@ Full command:
 LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 40 jobs selected: 36 PASS, 4 FAIL, 0 SKIP
 raw exit: 2 (attributed failures below)
-logs: /var/tmp/gc-local-tests.wfGUMn
+logs: /var/tmp/pc-local-tests.wfGUMn
 ```
 
 Focused candidate-owned command:

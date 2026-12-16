@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/beads/proxyendpoint"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/beads/proxyendpoint"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // proxiedScopeFixture writes the on-disk shape of one bd-owned proxied scope:
@@ -189,8 +189,8 @@ func TestBeadsStorePayloadOnAHealthyProxiedScope(t *testing.T) {
 }
 
 // TestBeadsStorePayloadNeverProbesAnUnprovenEndpoint is the safety property of
-// the whole payload: the port named by a record gc cannot vouch for belongs to
-// whatever happens to be listening there, and gc must not speak to it.
+// the whole payload: the port named by a record pc cannot vouch for belongs to
+// whatever happens to be listening there, and pc must not speak to it.
 func TestBeadsStorePayloadNeverProbesAnUnprovenEndpoint(t *testing.T) {
 	cases := []struct {
 		name        string
@@ -231,7 +231,7 @@ func TestBeadsStorePayloadNeverProbesAnUnprovenEndpoint(t *testing.T) {
 			wantVerdict: "foreign_process",
 		},
 		{
-			name: "a proxy bd restarted without gc seeing it",
+			name: "a proxy bd restarted without pc seeing it",
 			pid:  6004,
 			table: func(t *testing.T, f proxiedScopeFixture) {
 				stubProxyProcessTable(t, proxyendpoint.ProcessTable{
@@ -263,7 +263,7 @@ func TestBeadsStorePayloadNeverProbesAnUnprovenEndpoint(t *testing.T) {
 				t.Fatalf("verdict = %q, want %q (%s)", ep.Verdict, tc.wantVerdict, ep.Detail)
 			}
 			if probes != 0 {
-				t.Fatalf("gc probed a port it could not prove belongs to bd's proxy (%d probe(s))", probes)
+				t.Fatalf("pc probed a port it could not prove belongs to bd's proxy (%d probe(s))", probes)
 			}
 			if ep.Probe != "" {
 				t.Fatalf("probe = %q, want it absent when no probe ran", ep.Probe)
@@ -330,7 +330,7 @@ func TestBeadsStorePayloadIdleSourcesCrossed(t *testing.T) {
 		wantWindow string
 	}{
 		{
-			name:       "gc's own scope",
+			name:       "pc's own scope",
 			sidecar:    `{"root_path":"dolt","idle_timeout":-1}`,
 			idleFlag:   "-1ns",
 			wantPolicy: "never",
@@ -472,14 +472,14 @@ func TestBeadsStorePayloadMarshalsTheShapeAutomationReads(t *testing.T) {
 
 // --- proxied-idle-timeout ---
 
-// writeScopeOwnership records scopeRoot as gc-owned and settled in the city's
+// writeScopeOwnership records scopeRoot as pc-owned and settled in the city's
 // journal.
 func writeScopeOwnership(t *testing.T, cityPath string, scopes map[string]string) {
 	t.Helper()
 	writeScopeOwnershipInState(t, cityPath, scopes, "ready")
 }
 
-// writeScopeOwnershipInState records gc ownership of every scope in one chosen
+// writeScopeOwnershipInState records pc ownership of every scope in one chosen
 // journal state, so a test can drive the pending-initialisation lens.
 func writeScopeOwnershipInState(t *testing.T, cityPath string, scopes map[string]string, state string) {
 	t.Helper()
@@ -491,19 +491,19 @@ func writeScopeOwnershipInState(t *testing.T, cityPath string, scopes map[string
 }
 
 // scopeOwnershipRow is one journal entry: the scope's key, its path, and the
-// state gc last recorded for it.
+// state pc last recorded for it.
 type scopeOwnershipRow struct {
 	key   string
 	path  string
 	state string
 }
 
-// writeScopeOwnershipRows records gc ownership of several scopes in states that
+// writeScopeOwnershipRows records pc ownership of several scopes in states that
 // may differ, which is the shape the pending-initialisation lens is for: one
 // scope settled, another still being initialized.
 func writeScopeOwnershipRows(t *testing.T, cityPath string, rows ...scopeOwnershipRow) {
 	t.Helper()
-	gcDir := filepath.Join(cityPath, ".gc")
+	gcDir := filepath.Join(cityPath, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -525,10 +525,10 @@ func TestProxiedIdleTimeoutCheck(t *testing.T) {
 		wantIn     string
 	}{
 		{
-			// What gc's own `bd init` produces: the script passes
+			// What pc's own `bd init` produces: the script passes
 			// --proxied-server-idle-timeout 0, which bd maps to
 			// IdleTimeoutNever before persisting.
-			name:       "gc's own scope pins the proxy resident",
+			name:       "pc's own scope pins the proxy resident",
 			sidecar:    `{"root_path":"dolt","idle_timeout":-1}`,
 			wantStatus: StatusOK,
 			wantIn:     "pin their proxy resident",
@@ -569,7 +569,7 @@ func TestProxiedIdleTimeoutCheck(t *testing.T) {
 
 			check := NewProxiedIdleTimeoutCheckForConfig(city, &config.City{}, nil)
 			if check == nil {
-				t.Fatal("the check was not registered for a city with a gc-owned proxied scope")
+				t.Fatal("the check was not registered for a city with a pc-owned proxied scope")
 			}
 			got := check.Run(&CheckContext{CityPath: city})
 			if got.Status != tc.wantStatus {
@@ -579,7 +579,7 @@ func TestProxiedIdleTimeoutCheck(t *testing.T) {
 				t.Fatalf("message %q / details %v do not mention %q", got.Message, got.Details, tc.wantIn)
 			}
 			if got.Severity != SeverityAdvisory {
-				t.Errorf("severity = %v, want advisory — the scope works, it is only slower than gc's topology intends", got.Severity)
+				t.Errorf("severity = %v, want advisory — the scope works, it is only slower than pc's topology intends", got.Severity)
 			}
 			if got.Status != StatusOK && got.FixHint == "" {
 				t.Error("a warning with no fix hint")
@@ -649,7 +649,7 @@ func TestProxiedIdleTimeoutCheckUsesThePendingInitLens(t *testing.T) {
 			t.Fatalf("status/message = %v / %q, want the settled scope reported", got.Status, got.Message)
 		}
 		// The offender is counted alone: a scope mid-initialisation is not one.
-		if !strings.Contains(got.Message, "1 gc-owned proxied scope(s) do not pin") {
+		if !strings.Contains(got.Message, "1 pc-owned proxied scope(s) do not pin") {
 			t.Errorf("message %q counts the pending scope as an offender", got.Message)
 		}
 		// And the pending scope is still SAID, in a detail a reader can tell
@@ -665,7 +665,7 @@ func TestProxiedIdleTimeoutCheckUsesThePendingInitLens(t *testing.T) {
 
 // TestProxiedIdleTimeoutCheckRegistration pins that the check appears exactly
 // for the cities it has an opinion about. A line telling an operator their own
-// proxied workspace is misconfigured would be gc asserting a preference as a
+// proxied workspace is misconfigured would be pc asserting a preference as a
 // defect.
 func TestProxiedIdleTimeoutCheckRegistration(t *testing.T) {
 	t.Run("a direct city has no such scope", func(t *testing.T) {
@@ -684,11 +684,11 @@ func TestProxiedIdleTimeoutCheckRegistration(t *testing.T) {
 		}
 	})
 
-	t.Run("a proxied workspace gc does not own", func(t *testing.T) {
+	t.Run("a proxied workspace pc does not own", func(t *testing.T) {
 		city := t.TempDir()
 		writeProxiedScope(t, city, `{"root_path":"dolt"}`, 0, 0)
 		if c := NewProxiedIdleTimeoutCheckForConfig(city, &config.City{}, nil); c != nil {
-			t.Fatal("the check registered on a proxied workspace with no gc ownership journal")
+			t.Fatal("the check registered on a proxied workspace with no pc ownership journal")
 		}
 	})
 }

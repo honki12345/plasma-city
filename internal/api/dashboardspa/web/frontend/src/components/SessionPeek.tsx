@@ -1,6 +1,6 @@
 import { AnsiUp } from 'ansi_up';
 import { useMemo, type ReactNode } from 'react';
-import type { OutputTurn } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { OutputTurn } from 'gas-city-dashboard-shared/pc-supervisor';
 import { formatClockTime, formatRelative, formatShortDate } from '../hooks/time';
 import { PROMPT_INJECTION_NOTICE } from '../lib/constants';
 import { stripTerminalControls } from '../lib/stripTerminalControls';
@@ -14,7 +14,7 @@ import { TranscriptBox } from './TranscriptBox';
 //
 // Pure presentation — fetch + cadence decisions belong to the caller.
 
-// Bounded leading window for timestamp extraction. The gc prompt template
+// Bounded leading window for timestamp extraction. The pc prompt template
 // embeds an ISO timestamp in the first ~120 chars; large turn bodies past
 // this are treated as content, not metadata.
 const TIMESTAMP_SEARCH_WINDOW = 512;
@@ -35,9 +35,9 @@ const ISO_TIMESTAMP_RE =
  *
  * Caveat: timestamps without a timezone designator (e.g. `2026-05-20T10:53:10`
  * with no `Z` or `±HH:MM`) are parsed by `Date.parse` as LOCAL time. For
- * gascity-dashboard's single-operator same-host deployment this is fine —
- * gc and the browser share a clock. Cross-timezone access would shift
- * relative displays; if that ever becomes a concern the gc supervisor
+ * plasmacity-dashboard's single-operator same-host deployment this is fine —
+ * pc and the browser share a clock. Cross-timezone access would shift
+ * relative displays; if that ever becomes a concern the pc supervisor
  * should be patched to emit explicit zone-suffixed timestamps.
  *
  * Exported for tests.
@@ -102,7 +102,7 @@ export function SessionPeekContent({ loading, error, result, caption }: SessionP
         {result.truncated && (
           <p className="text-label uppercase tracking-wider text-fg-faint italic">
             Some turns truncated at the per-turn or total cap. Run{' '}
-            <code className="text-fg-muted">gc session peek</code> in a terminal for the full
+            <code className="text-fg-muted">pc session peek</code> in a terminal for the full
             transcript.
           </p>
         )}
@@ -141,7 +141,7 @@ function ansiToReactNodes(text: string): ReactNode[] {
   // Strip OSC / non-SGR CSI / lone-ESC / bare C1 control bytes before
   // ansi_up runs. ansi_up colorizes SGR but passes every other control
   // sequence through as visible text, leaking `^[`, `\x9c`, OSC titles, etc.
-  // into the peek (gascity-dashboard-5e5v / xl07). SGR is preserved here so
+  // into the peek (plasmacity-dashboard-5e5v / xl07). SGR is preserved here so
   // ansi_up can still render colour.
   const cleaned = stripTerminalControls(text);
   const renderer = new AnsiUp();

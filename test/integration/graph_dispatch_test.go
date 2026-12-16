@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 type graphBead struct {
@@ -63,12 +63,12 @@ func TestGraphWorkflowSuccessPath(t *testing.T) {
 	convoyID, workflowID := startScopedWorkflow(t, cityDir)
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, graphWorkflowCloseTimeout())
-	if got := metaValue(workflow, "gc.outcome"); got != "pass" {
+	if got := metaValue(workflow, "pc.outcome"); got != "pass" {
 		t.Fatalf("workflow outcome = %q, want pass", got)
 	}
 
 	body := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, ".body")
-	if got := metaValue(body, "gc.outcome"); got != "pass" {
+	if got := metaValue(body, "pc.outcome"); got != "pass" {
 		t.Fatalf("body outcome = %q, want pass", got)
 	}
 
@@ -108,12 +108,12 @@ func TestGraphWorkflowFailureRunsCleanup(t *testing.T) {
 	convoyID, workflowID := startScopedWorkflow(t, cityDir)
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, graphWorkflowCloseTimeout())
-	if got := metaValue(workflow, "gc.outcome"); got != "fail" {
+	if got := metaValue(workflow, "pc.outcome"); got != "fail" {
 		t.Fatalf("workflow outcome = %q, want fail", got)
 	}
 
 	body := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, ".body")
-	if got := metaValue(body, "gc.outcome"); got != "fail" {
+	if got := metaValue(body, "pc.outcome"); got != "fail" {
 		t.Fatalf("body outcome = %q, want fail", got)
 	}
 
@@ -130,7 +130,7 @@ func TestGraphWorkflowFailureRunsCleanup(t *testing.T) {
 		if bead.Status != "closed" {
 			t.Fatalf("%s status = %q, want closed", suffix, bead.Status)
 		}
-		if got := metaValue(bead, "gc.outcome"); got != "skipped" {
+		if got := metaValue(bead, "pc.outcome"); got != "skipped" {
 			t.Fatalf("%s outcome = %q, want skipped", suffix, got)
 		}
 	}
@@ -193,7 +193,7 @@ func setupGraphWorkflowCity(t *testing.T, mode string) string {
 	}
 	cityDir := filepath.Join(t.TempDir(), cityName)
 
-	startCommand := "GC_GRAPH_MODE=" + mode + " bash " + agentScript("graph-dispatch.sh")
+	startCommand := "PC_GRAPH_MODE=" + mode + " bash " + agentScript("graph-dispatch.sh")
 	cityToml := fmt.Sprintf(
 		"[workspace]\nname = %q\n\n[session]\nprovider = \"subprocess\"\n\n[daemon]\nformula_v2 = true\npatrol_interval = \"100ms\"\n\n[[agent]]\nname = \"worker\"\nmax_active_sessions = 1\nstart_command = %q\n\n[[named_session]]\ntemplate = \"worker\"\nmode = \"always\"\n",
 		cityName, startCommand,
@@ -205,7 +205,7 @@ func setupGraphWorkflowCity(t *testing.T, mode string) string {
 
 	out, err := runGCDoltWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 	if err != nil {
-		t.Fatalf("gc init --file failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc init --file failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 	t.Cleanup(func() {
@@ -256,7 +256,7 @@ func startScopedWorkflow(t *testing.T, cityDir string) (string, string) {
 
 	out, err = gcDolt(cityDir, "convoy", "create", "Run built-in scoped workflow", first.ID, second.ID, "--json")
 	if err != nil {
-		t.Fatalf("gc convoy create failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc convoy create failed: %v\noutput: %s", err, out)
 	}
 	var created graphConvoyCreateResult
 	if err := json.Unmarshal([]byte(strings.TrimSpace(extractJSONPayload(out))), &created); err != nil {
@@ -264,12 +264,12 @@ func startScopedWorkflow(t *testing.T, cityDir string) (string, string) {
 	}
 	convoyID := created.ConvoyID
 	if convoyID == "" {
-		t.Fatalf("gc convoy create returned empty convoy id\njson: %s", out)
+		t.Fatalf("pc convoy create returned empty convoy id\njson: %s", out)
 	}
 
 	out, err = gcDolt(cityDir, "sling", "worker", convoyID, "--on=mol-scoped-work")
 	if err != nil {
-		t.Fatalf("gc sling failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc sling failed: %v\noutput: %s", err, out)
 	}
 	slingOutput := out
 
@@ -313,10 +313,10 @@ func findGraphWorkflowRootForInputConvoy(cityDir, inputConvoyID string) (string,
 		}
 	}
 	for _, bead := range beads {
-		if metaValue(bead, "gc.kind") != "workflow" {
+		if metaValue(bead, "pc.kind") != "workflow" {
 			continue
 		}
-		if metaValue(bead, "gc.input_convoy_id") == inputConvoyID {
+		if metaValue(bead, "pc.input_convoy_id") == inputConvoyID {
 			return bead.ID, out, nil
 		}
 	}
@@ -350,11 +350,11 @@ func waitForBeadClosed(t *testing.T, cityDir, beadID string, timeout time.Durati
 	}
 	sessionListOut, sessionListErr := gcDolt(cityDir, "session", "list")
 	if sessionListErr != nil {
-		sessionListOut = fmt.Sprintf("gc session list failed: %v\noutput: %s", sessionListErr, sessionListOut)
+		sessionListOut = fmt.Sprintf("pc session list failed: %v\noutput: %s", sessionListErr, sessionListOut)
 	}
 	sessionPeekOut, sessionPeekErr := gcDolt(cityDir, "session", "peek", "worker")
 	if sessionPeekErr != nil {
-		sessionPeekOut = fmt.Sprintf("gc session peek worker failed: %v\noutput: %s", sessionPeekErr, sessionPeekOut)
+		sessionPeekOut = fmt.Sprintf("pc session peek worker failed: %v\noutput: %s", sessionPeekErr, sessionPeekOut)
 	}
 	traceOut := readOptionalFile(filepath.Join(cityDir, "graph-workflow-trace.log"))
 	workflowTraceOut := readGraphWorkflowTraceFiles(cityDir)
@@ -427,9 +427,9 @@ func mustFindWorkflowBeadByRefSuffix(t *testing.T, cityDir, workflowID, suffix s
 	for _, bead := range beads {
 		ref := bead.Ref
 		if ref == "" {
-			ref = metaValue(bead, "gc.step_ref")
+			ref = metaValue(bead, "pc.step_ref")
 		}
-		if metaValue(bead, "gc.root_bead_id") == workflowID && strings.HasSuffix(ref, suffix) {
+		if metaValue(bead, "pc.root_bead_id") == workflowID && strings.HasSuffix(ref, suffix) {
 			return bead
 		}
 	}

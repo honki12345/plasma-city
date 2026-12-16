@@ -15,7 +15,7 @@
 
 PASS on 2026-07-15 for deploy follow-up `ga-dfhdvu`.
 
-Evidence from `/var/tmp/gascity-deployer-ga-dfhdvu-gate-20260715051447`:
+Evidence from `/var/tmp/plasmacity-deployer-ga-dfhdvu-gate-20260715051447`:
 
 - `git rev-parse HEAD`: `5f3ee5e25f9f25ac46bcc49d9d639f3441a0310b`
 - `git rev-parse origin/main`: `081efc705c661905d7bf095052f30af6c7354e8e`
@@ -32,7 +32,7 @@ Evidence from `/var/tmp/gascity-deployer-ga-dfhdvu-gate-20260715051447`:
 
 ## Scope
 
-This PR ports the deployer's bounded self-rebase helper into the Gas City repo so deployer gate criterion 6 can self-heal provably trivial branch staleness. The change adds:
+This PR ports the deployer's bounded self-rebase helper into the Plasma City repo so deployer gate criterion 6 can self-heal provably trivial branch staleness. The change adds:
 
 - `scripts/rebase-resolve-lib.sh`
 - `scripts/test-rebase-resolve.sh`
@@ -58,7 +58,7 @@ Evidence:
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | `ga-ohb1ru` is closed with close reason `pass` and notes contain `Reviewer verdict: PASS`. |
-| 2 | Acceptance criteria met | PASS | Library port is byte-identical to `/home/jaword/projects/gc-management/packs/actual/deployer/scripts/rebase-resolve-lib.sh` (`cmp -s` exit 0). Shell test diff against the source pack is exactly the expected two-line path-layout adjustment from `PACK_DIR` + `LIB` to sibling `LIB="$TEST_DIR/rebase-resolve-lib.sh"`. The caller rationale was independently reviewed in `ga-ohb1ru`: deployer formula sources `scripts/rebase-resolve-lib.sh` from each target rig checkout. |
+| 2 | Acceptance criteria met | PASS | Library port is byte-identical to `/home/jaword/projects/pc-management/packs/actual/deployer/scripts/rebase-resolve-lib.sh` (`cmp -s` exit 0). Shell test diff against the source pack is exactly the expected two-line path-layout adjustment from `PACK_DIR` + `LIB` to sibling `LIB="$TEST_DIR/rebase-resolve-lib.sh"`. The caller rationale was independently reviewed in `ga-ohb1ru`: deployer formula sources `scripts/rebase-resolve-lib.sh` from each target rig checkout. |
 | 3 | Tests pass | PASS | `attempt_bounded_self_rebase` push triggered `.githooks/pre-push`; for this new Go-changing branch the hook runs `make test-fast-parallel`, and the push returned 0. Additional explicit checks: `bash scripts/test-rebase-resolve.sh` passed `pass=22 fail=0` with a valid `TMPDIR`; `go test ./scripts/... -run RebaseResolve -v` passed; `go test ./internal/testpolicy/resourcecensus/...` passed; `shellcheck scripts/rebase-resolve-lib.sh scripts/test-rebase-resolve.sh` passed; `gofmt -l scripts/rebase_resolve_lib_test.go` returned empty; `go vet ./...` passed; `go build ./...` passed. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes list exactly two LOW severity, non-blocking comment-only findings about stale path comments. No HIGH or CRITICAL findings are present in `ga-ohb1ru`. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` before writing this gate file showed no working-tree changes. After this gate file is committed, deployer will re-check a clean tree before push/PR. |
@@ -68,8 +68,8 @@ Evidence:
 ## Test Log Summary
 
 - `bash scripts/test-rebase-resolve.sh`: `pass=22 fail=0`
-- `go test ./scripts/... -run RebaseResolve -v`: `ok github.com/gastownhall/gascity/scripts`
-- `go test ./internal/testpolicy/resourcecensus/...`: `ok github.com/gastownhall/gascity/internal/testpolicy/resourcecensus`
+- `go test ./scripts/... -run RebaseResolve -v`: `ok github.com/honki12345/plasma-city/scripts`
+- `go test ./internal/testpolicy/resourcecensus/...`: `ok github.com/honki12345/plasma-city/internal/testpolicy/resourcecensus`
 - `shellcheck scripts/rebase-resolve-lib.sh scripts/test-rebase-resolve.sh`: clean
 - `gofmt -l scripts/rebase_resolve_lib_test.go`: no output
 - `go vet ./...`: clean

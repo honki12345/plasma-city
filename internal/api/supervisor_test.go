@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // fakeCityResolver implements CityResolver for testing.
@@ -460,8 +460,8 @@ func TestSupervisorHealth(t *testing.T) {
 }
 
 // TestSupervisorHealthIncludesBuildID asserts /health surfaces the
-// supervisor's build identity. Drift detection in `gc start` reads this
-// field to compare against the local gc binary's build hash; an empty
+// supervisor's build identity. Drift detection in `pc start` reads this
+// field to compare against the local pc binary's build hash; an empty
 // or missing field disables binary-drift detection.
 func TestSupervisorHealthIncludesBuildID(t *testing.T) {
 	const wantBuildID = "abc123ef"
@@ -528,16 +528,16 @@ func TestSupervisorEmptyCityName(t *testing.T) {
 // supervisor returned 404 for valid per-city event stream requests.
 func TestSupervisorPerCityEventStream(t *testing.T) {
 	s := newFakeState(t)
-	s.cityName = "gc-work"
+	s.cityName = "pc-work"
 
 	sm := newTestSupervisorMux(t, map[string]*fakeState{
-		"gc-work": s,
+		"pc-work": s,
 	})
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	req := httptest.NewRequest("GET", "/v0/city/gc-work/events/stream", nil).WithContext(ctx)
+	req := httptest.NewRequest("GET", "/v0/city/pc-work/events/stream", nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
 
 	done := make(chan struct{})
@@ -561,17 +561,17 @@ func TestSupervisorPerCityEventStream(t *testing.T) {
 
 func TestSupervisorEventStreamsFlushHeadersBeforeFirstEvent(t *testing.T) {
 	s := newFakeState(t)
-	s.cityName = "gc-work"
+	s.cityName = "pc-work"
 
 	sm := newTestSupervisorMux(t, map[string]*fakeState{
-		"gc-work": s,
+		"pc-work": s,
 	})
 	srv := httptest.NewServer(sm)
 	t.Cleanup(srv.Close)
 
 	for _, path := range []string{
 		"/v0/events/stream",
-		"/v0/city/gc-work/events/stream",
+		"/v0/city/pc-work/events/stream",
 	} {
 		t.Run(path, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -601,16 +601,16 @@ func TestSupervisorEventStreamsFlushHeadersBeforeFirstEvent(t *testing.T) {
 
 func TestSupervisorPerCityEventStreamEmitsTypedEnvelopePayloadObject(t *testing.T) {
 	s := newFakeState(t)
-	s.cityName = "gc-work"
+	s.cityName = "pc-work"
 
 	sm := newTestSupervisorMux(t, map[string]*fakeState{
-		"gc-work": s,
+		"pc-work": s,
 	})
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	req := httptest.NewRequest("GET", "/v0/city/gc-work/events/stream", nil).WithContext(ctx)
+	req := httptest.NewRequest("GET", "/v0/city/pc-work/events/stream", nil).WithContext(ctx)
 	rec := httptest.NewRecorder()
 
 	done := make(chan struct{})
@@ -657,13 +657,13 @@ func TestSupervisorPerCityEventStreamEmitsTypedEnvelopePayloadObject(t *testing.
 
 func TestSupervisorPerCityEventStreamEmitsNoPayloadObject(t *testing.T) {
 	s := newFakeState(t)
-	s.cityName = "gc-work"
+	s.cityName = "pc-work"
 
 	sm := newTestSupervisorMux(t, map[string]*fakeState{
-		"gc-work": s,
+		"pc-work": s,
 	})
 
-	frame := firstSSEFrameAfterRecord(t, sm, "/v0/city/gc-work/events/stream", "event", func() {
+	frame := firstSSEFrameAfterRecord(t, sm, "/v0/city/pc-work/events/stream", "event", func() {
 		s.eventProv.(*events.Fake).Record(events.Event{
 			Type:    events.SessionWoke,
 			Actor:   "tester",
@@ -682,15 +682,15 @@ func TestSupervisorPerCityEventStreamEmitsNoPayloadObject(t *testing.T) {
 
 func TestSupervisorPerCityEventStreamWithoutCursorStartsAtHead(t *testing.T) {
 	s := newFakeState(t)
-	s.cityName = "gc-work"
+	s.cityName = "pc-work"
 	ep := s.eventProv.(*events.Fake)
 	ep.Record(events.Event{Type: events.SessionWoke, Actor: "tester", Subject: "old"})
 
 	sm := newTestSupervisorMux(t, map[string]*fakeState{
-		"gc-work": s,
+		"pc-work": s,
 	})
 
-	frame := firstSSEFrameAfterRecord(t, sm, "/v0/city/gc-work/events/stream", "event", func() {
+	frame := firstSSEFrameAfterRecord(t, sm, "/v0/city/pc-work/events/stream", "event", func() {
 		ep.Record(events.Event{Type: events.SessionWoke, Actor: "tester", Subject: "new"})
 	})
 	if frame.ID != "2" {
@@ -862,7 +862,7 @@ func TestSupervisorEventListFilterIsEmptyMatchesEventsFilterZeroValue(t *testing
 	}{
 		{name: "type", filter: events.Filter{Type: events.BeadCreated}},
 		{name: "actor", filter: events.Filter{Actor: "human"}},
-		{name: "subject", filter: events.Filter{Subject: "gc-1"}},
+		{name: "subject", filter: events.Filter{Subject: "pc-1"}},
 		{name: "since", filter: events.Filter{Since: time.Unix(1, 0)}},
 		{name: "until", filter: events.Filter{Until: time.Unix(1, 0)}},
 		{name: "after_seq", filter: events.Filter{AfterSeq: 1}},
@@ -1342,10 +1342,10 @@ func TestSupervisorGlobalEventStreamProjectsWorkflowMetadata(t *testing.T) {
 		Title: "Workflow root",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":        "workflow",
-			"gc.workflow_id": "wf_123",
-			"gc.scope_kind":  "city",
-			"gc.scope_ref":   "alpha",
+			"pc.kind":        "workflow",
+			"pc.workflow_id": "wf_123",
+			"pc.scope_kind":  "city",
+			"pc.scope_ref":   "alpha",
 		},
 	})
 	if err != nil {

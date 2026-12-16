@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // End-to-end for the ../assets check-path feature: a formula authored with the
@@ -18,7 +18,7 @@ import (
 // absolute path of the highest-priority layer that ships the script, and
 // (2) that absolute path must pass the ralph check runner's trusted-roots gate
 // via FormulaSearchPaths and actually execute. This is the chain the brittle
-// ".gc/scripts/checks/..." references are migrating to.
+// ".pc/scripts/checks/..." references are migrating to.
 func TestRunRalphCheckAcceptsResolvedAssetPathFromFormulaLayer(t *testing.T) {
 	tmp := t.TempDir()
 	packFormulas := filepath.Join(tmp, "pack", "formulas")
@@ -79,8 +79,8 @@ path = "../assets/scripts/checks/review-approved.sh"
 		ID:   "check-asset-resolved",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    resolved,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    resolved,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-asset-resolved", Type: "task"}
@@ -100,8 +100,8 @@ path = "../assets/scripts/checks/review-approved.sh"
 
 func TestRunRalphCheckAcceptsMaterializedCheckAfterPackPinUpgrade(t *testing.T) {
 	tmp := t.TempDir()
-	gcHome := filepath.Join(tmp, "gc-home")
-	t.Setenv("GC_HOME", gcHome)
+	gcHome := filepath.Join(tmp, "pc-home")
+	t.Setenv("PC_HOME", gcHome)
 	cacheRoot := filepath.Join(gcHome, "cache", "repos")
 	historicalEntry := filepath.Join(cacheRoot, strings.Repeat("a", 64))
 	activeEntry := filepath.Join(cacheRoot, strings.Repeat("b", 64))
@@ -160,8 +160,8 @@ func TestRunRalphCheckAcceptsMaterializedCheckAfterPackPinUpgrade(t *testing.T) 
 
 func TestRalphCheckHistoricalFormulaRootsRejectsUnboundEvidence(t *testing.T) {
 	tmp := t.TempDir()
-	gcHome := filepath.Join(tmp, "gc-home")
-	t.Setenv("GC_HOME", gcHome)
+	gcHome := filepath.Join(tmp, "pc-home")
+	t.Setenv("PC_HOME", gcHome)
 	cacheRoot := filepath.Join(gcHome, "cache", "repos")
 	entryA := filepath.Join(cacheRoot, strings.Repeat("a", 64))
 	entryB := filepath.Join(cacheRoot, strings.Repeat("b", 64))
@@ -251,8 +251,8 @@ func TestRunRalphCheckRejectsAssetPathWhenLayerNotTrusted(t *testing.T) {
 		ID:   "check-untrusted",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    script,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    script,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-untrusted", Type: "task"}
@@ -271,7 +271,7 @@ func TestRunRalphCheckRejectsAssetPathWhenLayerNotTrusted(t *testing.T) {
 // authored with "../assets/scripts/checks/{target}.sh" is deferred at parse
 // time, then resolved when runtime fan-out (CompileExpansionFragment)
 // substitutes {target}. The materialized ralph control bead must carry the
-// ABSOLUTE highest-priority layer asset path in gc.check_path — not the relative
+// ABSOLUTE highest-priority layer asset path in pc.check_path — not the relative
 // "../assets/..." form the runtime would resolve against the store/work dir and
 // fail to find — and that absolute path must pass the ralph runner's
 // trusted-roots gate and actually execute.
@@ -331,13 +331,13 @@ path = "../assets/scripts/checks/{target}.sh"
 		}
 	}
 	if resolved == "" {
-		t.Fatal("no materialized step carried a gc.check_path")
+		t.Fatal("no materialized step carried a pc.check_path")
 	}
 	if !filepath.IsAbs(resolved) {
-		t.Fatalf("materialized gc.check_path = %q, want an absolute layer asset path", resolved)
+		t.Fatalf("materialized pc.check_path = %q, want an absolute layer asset path", resolved)
 	}
 	if want := filepath.Join(cityChecks, "build.sh"); resolved != want {
-		t.Fatalf("materialized gc.check_path = %q, want city shadow %q", resolved, want)
+		t.Fatalf("materialized pc.check_path = %q, want city shadow %q", resolved, want)
 	}
 
 	// The resolved absolute path must pass the runtime trusted-roots gate (via
@@ -356,8 +356,8 @@ path = "../assets/scripts/checks/{target}.sh"
 		ID:   "check-expanded-templated",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    resolved,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    resolved,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-expanded-templated", Type: "task"}
@@ -431,8 +431,8 @@ path = "../assets/scripts/checks/review-approved.sh"
 		ID:   "check-nonformulas-layer",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    resolved,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    resolved,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-nonformulas-layer", Type: "task"}

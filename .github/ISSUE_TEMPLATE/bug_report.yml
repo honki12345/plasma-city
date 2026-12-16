@@ -20,8 +20,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Gas City version
-      description: Include `gc version` output. If you built from `main`, also include `gc version --long` or the commit SHA.
+      label: Plasma City version
+      description: Include `pc version` output. If you built from `main`, also include `pc version --long` or the commit SHA.
       placeholder: 0.13.0 or main@b5d5cfbf
     validations:
       required: true

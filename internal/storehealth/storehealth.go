@@ -1,5 +1,5 @@
 // Package storehealth computes the Dolt bead store health summary used
-// by gc status and the /v0/status API. The summary is: store path on
+// by pc status and the /v0/status API. The summary is: store path on
 // disk, raw size in bytes, the retained row count of the city store
 // (including open and closed beads), a derived MB-per-row ratio, and a
 // warning flag when the ratio exceeds the configured threshold.
@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // DefaultThresholdMB is the MB-per-row threshold above which maintenance
@@ -30,7 +30,7 @@ const DefaultThresholdMB = 1.0
 // handful of live rows still carries Dolt's own baseline footprint
 // (oldgen archives, system tables) well into the hundreds of MB, which
 // would otherwise permanently trip the ratio threshold with nothing for
-// maintenance to reclaim -- gc dolt compact's own commit-count gate
+// maintenance to reclaim -- pc dolt compact's own commit-count gate
 // correctly finds nothing to do, but the warning can never clear (#3374).
 const MinWarnSizeBytes = 1_000_000_000 // 1 GB
 
@@ -158,7 +158,7 @@ const lastMaintenanceScanWindowBytes = 8 * 1024 * 1024
 // into a rotated .gz archive, is reported as absent. Every consumer of the
 // resulting LastGCAt renders it conditionally for display and none gates a
 // decision on it, so absent is a safe answer. Operators who need a durable
-// answer have `gc maintenance status`.
+// answer have `pc maintenance status`.
 func LastMaintenance(ep events.Provider) (time.Time, string) {
 	if ep == nil {
 		return time.Time{}, ""

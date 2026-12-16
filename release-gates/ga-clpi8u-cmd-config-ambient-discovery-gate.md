@@ -14,7 +14,7 @@ Outcome: **PASS**
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead `ga-wx2gub` is closed with close reason `pass` and an explicit `REVIEW VERDICT: PASS` for the reviewed commit. |
-| 2 | Acceptance criteria met | PASS | Each of the three affected tests sets `GC_CITY_PATH` to its temporary city immediately after changing directory. This selects the explicit-environment resolution path before ambient upward discovery, preserving the tests when the later test-binary ambient-discovery guard lands. |
+| 2 | Acceptance criteria met | PASS | Each of the three affected tests sets `PC_CITY_PATH` to its temporary city immediately after changing directory. This selects the explicit-environment resolution path before ambient upward discovery, preserving the tests when the later test-binary ambient-discovery guard lands. |
 | 3 | Tests pass | PASS | `make test-fast-parallel` passed all nine jobs. `go build ./...`, `go vet ./...`, and the focused run of all three changed tests passed. |
 | 4 | No high-severity review findings open | PASS | The review found no blockers, no production or security surface, and no coverage gap. Unresolved HIGH findings: 0. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` reported a clean detached checkout before this gate file was added. `gofmt` and `git diff --check` were clean. |
@@ -28,12 +28,12 @@ Outcome: **PASS**
 | `make test-fast-parallel` | PASS: all 9 fast jobs passed |
 | `go build ./...` | PASS |
 | `go vet ./...` | PASS |
-| `gofmt -l cmd/gc/cmd_config_test.go` | PASS: no output |
+| `gofmt -l cmd/pc/cmd_config_test.go` | PASS: no output |
 | `git diff --check origin/main...HEAD` | PASS |
-| `go test ./cmd/gc/... -run '^(TestDoConfigShowMissingRemoteImportSuggestsInstall\|TestConfigShowJSON\|TestConfigShowValidateJSONReturnsNonzeroForInvalidConfig)$' -count=1 -v` | PASS: all 3 tests |
+| `go test ./cmd/pc/... -run '^(TestDoConfigShowMissingRemoteImportSuggestsInstall\|TestConfigShowJSON\|TestConfigShowValidateJSONReturnsNonzeroForInvalidConfig)$' -count=1 -v` | PASS: all 3 tests |
 
 ## Diff Scope
 
 ```text
-cmd/gc/cmd_config_test.go
+cmd/pc/cmd_config_test.go
 ```

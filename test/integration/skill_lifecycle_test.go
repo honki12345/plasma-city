@@ -13,7 +13,7 @@
 //
 //   - Symlink lifecycle (here): add, edit the source, delete, rename —
 //     assert sink converges each pass.
-//   - Drain observation (unit): cmd/gc/skill_supervisor_test.go covers
+//   - Drain observation (unit): cmd/pc/skill_supervisor_test.go covers
 //     the per-agent materialization call that feeds FingerprintExtra.
 package integration
 
@@ -24,8 +24,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/materialize"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/materialize"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestSkillLifecycle_AddEditDeleteRename walks a city-pack skill
@@ -41,8 +41,8 @@ func TestSkillLifecycle_AddEditDeleteRename(t *testing.T) {
 	packSkills := filepath.Join(cityPath, "skills")
 
 	// Isolate bootstrap discovery so the test doesn't pick up the
-	// host's ~/.gc implicit-import state.
-	t.Setenv("GC_HOME", t.TempDir())
+	// host's ~/.pc implicit-import state.
+	t.Setenv("PC_HOME", t.TempDir())
 
 	// Step 1: Add "plan". Materialise, assert symlink points at the
 	// source, capture the initial content hash.
@@ -108,7 +108,7 @@ func TestSkillLifecycle_UserContentPreserved(t *testing.T) {
 	cityPath := t.TempDir()
 	sinkDir := filepath.Join(cityPath, ".claude", "skills")
 	packSkills := filepath.Join(cityPath, "skills")
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 
 	if err := os.MkdirAll(sinkDir, 0o755); err != nil {
 		t.Fatal(err)

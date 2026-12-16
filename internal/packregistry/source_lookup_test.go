@@ -9,11 +9,11 @@ import (
 )
 
 func TestPackSourceIdentityTreatsSpellingsAlike(t *testing.T) {
-	tree := "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+	tree := "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 	for _, other := range []string{
-		"https://github.com/gastownhall/gascity-packs.git//gascity",
-		"https://github.com/gastownhall/gascity-packs//gascity",
-		"https://github.com/gastownhall/gascity-packs/tree/release/gascity",
+		"https://github.com/gastownhall/gascity-packs.git//plasmacity",
+		"https://github.com/gastownhall/gascity-packs//plasmacity",
+		"https://github.com/gastownhall/gascity-packs/tree/release/plasmacity",
 	} {
 		if PackSourceIdentity(other) != PackSourceIdentity(tree) {
 			t.Errorf("PackSourceIdentity(%q) = %q, want %q", other, PackSourceIdentity(other), PackSourceIdentity(tree))
@@ -21,8 +21,8 @@ func TestPackSourceIdentityTreatsSpellingsAlike(t *testing.T) {
 	}
 	for _, different := range []string{
 		"https://github.com/gastownhall/gascity-packs/tree/main/gastown",
-		"https://github.com/gastownhall/gascity-packs/tree/main/gascity/roles",
-		"https://github.com/other/gascity-packs/tree/main/gascity",
+		"https://github.com/gastownhall/gascity-packs/tree/main/plasmacity/roles",
+		"https://github.com/other/gascity-packs/tree/main/plasmacity",
 	} {
 		if PackSourceIdentity(different) == PackSourceIdentity(tree) {
 			t.Errorf("PackSourceIdentity(%q) collides with %q", different, tree)

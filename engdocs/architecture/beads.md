@@ -6,7 +6,7 @@ title: "Bead Store"
 
 ## Summary
 
-The Bead Store is the universal persistence substrate for Gas City -- a
+The Bead Store is the universal persistence substrate for Plasma City -- a
 Layer 0-1 primitive that provides CRUD, parent-child relationships, labels,
 and molecule instantiation over work units called beads. Everything in Gas
 City is a bead: tasks, mail, molecules, convoys, and epics. The `Store`
@@ -24,7 +24,7 @@ storage backend.
 
 - **Store**: The persistence interface. Provides Create, Get, Update,
   Close, List, Ready, Children, ListByLabel, SetMetadata, and MolCook.
-  All domain persistence in Gas City flows through this interface. Defined
+  All domain persistence in Plasma City flows through this interface. Defined
   in `internal/beads/beads.go`.
 
 - **Container Type**: A bead type that groups child beads for batch
@@ -48,7 +48,7 @@ storage backend.
 ## Architecture
 
 The bead store is a single interface with four implementations, selected
-at startup by the `[beads].provider` config key or `GC_BEADS` env var.
+at startup by the `[beads].provider` config key or `PC_BEADS` env var.
 
 ```
                        beads.Store (interface)
@@ -63,9 +63,9 @@ at startup by the `[beads].provider` config key or `GC_BEADS` env var.
           (with telemetry)
 ```
 
-**Provider resolution** (in `cmd/gc/main.go:openCityStore`):
+**Provider resolution** (in `cmd/pc/main.go:openCityStore`):
 
-1. `GC_BEADS` env var (highest priority)
+1. `PC_BEADS` env var (highest priority)
 2. `[beads].provider` in `city.toml`
 3. Default: `"bd"`
 
@@ -182,8 +182,8 @@ enforced by the conformance suite in `internal/beads/beadstest/conformance.go`.
     `internal/beads/` (and `test/integration/`) directly invokes the bd
     binary.
 
-14. **BdStore maps backend statuses onto Gas City's three-state contract.**
-    bd uses open, in_progress, blocked, review, testing, closed. Gas City
+14. **BdStore maps backend statuses onto Plasma City's three-state contract.**
+    bd uses open, in_progress, blocked, review, testing, closed. Plasma City
     exposes open, in_progress, closed, so BdStore maps blocked/review/testing
     to open and normalizes an empty backend status to open.
 
@@ -203,7 +203,7 @@ enforced by the conformance suite in `internal/beads/beadstest/conformance.go`.
     Membership covers every namespace the binding holds, not just the mint
     one, is tested on the separator and on the id exactly as it will be
     stored, and folds case without rewriting the id. Mints,
-    `CreateWithForeignID` (the `gc storage migrate` copy path) and the ids a
+    `CreateWithForeignID` (the `pc storage migrate` copy path) and the ids a
     bead *refers* to are all outside the fence. A store configured with no
     namespaces is unfenced, which is how a binding serving the work class is
     opened -- work beads carry the operator's configured prefix.
@@ -242,17 +242,17 @@ enforced by the conformance suite in `internal/beads/beadstest/conformance.go`.
     invisible to CI because the only conformance run over a real bd is
     skipped (ga-e7z613). Tracked in ga-6od57.
 
-## Metadata vocabulary (gc.*)
+## Metadata vocabulary (pc.*)
 
-`bead.Metadata` is a `map[string]string`, and the `gc.` prefix is the
+`bead.Metadata` is a `map[string]string`, and the `pc.` prefix is the
 reserved namespace for engine-minted keys. The vocabulary of engine-owned
-keys -- every `gc.*` key read or written by non-test Go -- is declared once
+keys -- every `pc.*` key read or written by non-test Go -- is declared once
 in `internal/beadmeta` (`beadmeta.KnownMetadataKeys`), which is the
 authoritative contract for the workflow engine, role workers, CLI, and API.
 Non-test Go must reference the `beadmeta` constants rather than spelling
 out raw key literals; `TestNoUndeclaredMetadataKeys` in
 `internal/beadmeta/guard_test.go` enforces this by scanning source for
-whole `gc.*`-key-shaped string literals.
+whole `pc.*`-key-shaped string literals.
 
 Value vocabularies live alongside the keys: `values.go` declares the
 closed value domains (kind, outcome, failure class, scope role, drain /
@@ -267,18 +267,18 @@ tests pin the compositions and the equalities.
 
 The namespace is deliberately open-world at the edges:
 
-- **Dynamic keys.** Formula input vars are stamped as `gc.var.<name>`
+- **Dynamic keys.** Formula input vars are stamped as `pc.var.<name>`
   (`beadmeta.FormulaVarPrefix`); the suffix is user-authored and not
   enumerable.
-- **Pack-private keys.** Packs and prompts may mint `gc.*` keys the engine
-  never reads (e.g. `gc.reviewer_model`). These never appear as Go
+- **Pack-private keys.** Packs and prompts may mint `pc.*` keys the engine
+  never reads (e.g. `pc.reviewer_model`). These never appear as Go
   literals, so the guard does not constrain them and they are
   intentionally NOT declared in `beadmeta`.
-- **Sibling namespaces.** `gc.*` event-type names belong to
+- **Sibling namespaces.** `pc.*` event-type names belong to
   `events.KnownEventTypes`, telemetry metric names to
   `internal/telemetry`, and t3bridge UI thread-metadata keys to
   `internal/runtime/t3bridge` -- each a separate owner, none of them bead
-  metadata. The non-`gc.`-prefixed directory keys (`worker_dir`,
+  metadata. The non-`pc.`-prefixed directory keys (`worker_dir`,
   `artifact_dir`, legacy `work_dir`) are also declared in `beadmeta`, with
   their read/write helper behavior remaining in
   `internal/beads/contract/metadata.go`.
@@ -299,13 +299,13 @@ SQL JSON paths in `internal/api/convoy_sql.go` (via `beadmeta.JSONPath`).
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/` (CLI commands) | `openCityStore` creates the appropriate Store; used by convoy, sling, order, handoff, and hook commands |
+| `cmd/pc/` (CLI commands) | `openCityStore` creates the appropriate Store; used by convoy, sling, order, handoff, and hook commands |
 | `internal/mail/beadmail` | Implements mail.Provider backed by beads.Store -- mail messages are beads with type `"message"` |
 | Formula-aware backends | Molecule creation and step materialization are delegated to the configured store backend |
 | `internal/orders` | Order dispatch uses Store for cooldown tracking (`ListByLabel` with `order-run:` labels) and cursor-based event triggers |
 | `internal/doctor` | Health checks verify Store accessibility for both city-level and per-rig bead databases |
-| `cmd/gc/cmd_convoy.go` | Convoy operations (create, list, status, add, close, check, stranded) all operate through Store |
-| `cmd/gc/cmd_handoff.go` | Work handoff between agents reads and writes beads through Store |
+| `cmd/pc/cmd_convoy.go` | Convoy operations (create, list, status, add, close, check, stranded) all operate through Store |
+| `cmd/pc/cmd_handoff.go` | Work handoff between agents reads and writes beads through Store |
 
 ## Code Map
 
@@ -324,8 +324,8 @@ SQL JSON paths in `internal/api/convoy_sql.go` (via `beadmeta.JSONPath`).
 | `internal/beads/filestore_test.go` | FileStore tests including persistence, corruption, and fsys.Fake failure paths |
 | `internal/beads/exec/exec_test.go` | exec.Store tests including conformance suite, composed MolCook with resolver, timeout, and error handling |
 | `internal/beads/exec/br_test.go` | Integration test for beads_rust (br) provider via exec.Store |
-| `cmd/gc/main.go` | openCityStore: factory that selects and creates the appropriate Store |
-| `cmd/gc/providers.go` | beadsProvider: resolves provider name from GC_BEADS env var or city.toml |
+| `cmd/pc/main.go` | openCityStore: factory that selects and creates the appropriate Store |
+| `cmd/pc/providers.go` | beadsProvider: resolves provider name from PC_BEADS env var or city.toml |
 
 ## Configuration
 
@@ -336,12 +336,12 @@ The bead store backend is selected via the `[beads]` section in `city.toml`:
 provider = "bd"        # "bd" (default), "file", or "exec:/path/to/script"
 ```
 
-The `GC_BEADS` environment variable overrides the config file. Related
+The `PC_BEADS` environment variable overrides the config file. Related
 env vars:
 
-- `GC_DOLT=skip` -- bypasses dolt server lifecycle in init/start/stop
+- `PC_DOLT=skip` -- bypasses dolt server lifecycle in init/start/stop
   (used by tests)
-- `GC_LOG_BD_OUTPUT=true` -- includes bd stdout/stderr in telemetry log
+- `PC_LOG_BD_OUTPUT=true` -- includes bd stdout/stderr in telemetry log
   events
 
 BdStore-specific admin operations (not on the Store interface):
@@ -356,7 +356,7 @@ BdStore-specific admin operations (not on the Store interface):
 ## Testing
 
 The bead store has a layered testing strategy aligned with
-[TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md):
+[TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md):
 
 **Conformance suite** (`internal/beads/beadstest/conformance.go`):
 `RunStoreTests` runs 25+ subtests against any Store implementation,
@@ -419,10 +419,10 @@ beads_rust (br) binary as a real external provider (build tag:
   bead, molecule, convoy, label, and other terms used in this document
 - [Formula spec (v2)](../../docs/reference/specs/formula-spec-v2.md) -- formula file layout,
   layer resolution, and how stores instantiate molecules from formulas
-- [Beadmail provider](https://github.com/gastownhall/gascity/tree/main/internal/mail/beadmail/) -- how inter-agent
+- [Beadmail provider](https://github.com/honki12345/plasma-city/tree/main/internal/mail/beadmail/) -- how inter-agent
   messaging composes on top of bead store (mail = beads with type
   `"message"`)
-- [TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md) -- testing philosophy and tier
+- [TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md) -- testing philosophy and tier
   boundaries for the conformance suite approach
-- [CLAUDE.md](https://github.com/gastownhall/gascity/blob/main/CLAUDE.md) -- design principles including "Beads is
+- [CLAUDE.md](https://github.com/honki12345/plasma-city/blob/main/CLAUDE.md) -- design principles including "Beads is
   the universal persistence substrate" (layering invariant 2)

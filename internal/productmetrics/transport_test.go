@@ -52,7 +52,7 @@ func acceptedBody(eventIDs []string, action string) string {
 	for i, eventID := range eventIDs {
 		quoted[i] = `"` + eventID + `"`
 	}
-	return `{"schema_version":1,"app":"gascity","action":"` + action + `","event_ids":[` + strings.Join(quoted, ",") + `]}`
+	return `{"schema_version":1,"app":"plasmacity","action":"` + action + `","event_ids":[` + strings.Join(quoted, ",") + `]}`
 }
 
 func TestUploadTransportSendsExactOneShotRequest(t *testing.T) {

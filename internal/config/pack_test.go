@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // writeFile is a test helper that creates a file in dir.
@@ -319,7 +319,7 @@ name = "witness"
 // canonical identity is "rig/binding.name" (e.g., "proj/gs.refinery"),
 // and patches keyed by dir="rig" name="binding.name" must resolve to it.
 //
-// Regression for gco-dma / HQ gc-t2c: city-level patches were applied
+// Regression for gco-dma / HQ pc-t2c: city-level patches were applied
 // before rig pack expansion, so the target agent didn't exist in
 // cfg.Agents when ApplyPatches ran and every form of [[patches.agent]]
 // pointing at a rig pack agent failed with "not found in merged config".
@@ -1107,12 +1107,12 @@ func TestPackContentHashRecursiveIgnoresRuntimeDirs(t *testing.T) {
 	writeFile(t, dir, "state/triage/runs/audit.json", `{"status":"running"}`)
 	writeFile(t, dir, "tmp/scratch.txt", "scratch")
 	writeFile(t, dir, "__pycache__/helper.pyc", "compiled")
-	writeFile(t, dir, ".gc/runtime.json", `{"pid":123}`)
+	writeFile(t, dir, ".pc/runtime.json", `{"pid":123}`)
 	writeFile(t, dir, ".beads/db", "runtime state")
 	writeFile(t, dir, ".cache/tool/result.json", `{"cached":true}`)
 	writeFile(t, dir, ".git/HEAD", "ref: refs/heads/main")
 	writeFile(t, dir, "nested/__pycache__/helper.pyc", "compiled")
-	// gastownhall/gascity#2954: node_modules at any depth must be skipped.
+	// honki12345/plasma-city#2954: node_modules at any depth must be skipped.
 	// Packs anchored at monorepo roots previously dragged tens of thousands
 	// of node_modules files through the supervisor on every dirty reload.
 	writeFile(t, dir, "node_modules/.package-lock.json", `{"name":"x"}`)
@@ -1400,7 +1400,7 @@ func TestResolveNamedPacks_Basic(t *testing.T) {
 
 	resolveNamedPacks(cfg, "/city")
 
-	want := "/city/.gc/cache/packs/gastown"
+	want := "/city/.pc/cache/packs/gastown"
 	if cfg.Rigs[0].Includes[0] != want {
 		t.Errorf("Includes[0] = %q, want %q", cfg.Rigs[0].Includes[0], want)
 	}
@@ -1418,7 +1418,7 @@ func TestResolveNamedPacks_WithPath(t *testing.T) {
 
 	resolveNamedPacks(cfg, "/city")
 
-	want := "/city/.gc/cache/packs/mono/packages/topo"
+	want := "/city/.pc/cache/packs/mono/packages/topo"
 	if cfg.Rigs[0].Includes[0] != want {
 		t.Errorf("Includes[0] = %q, want %q", cfg.Rigs[0].Includes[0], want)
 	}
@@ -3173,7 +3173,7 @@ scope = "rig"
 
 	cfg := &City{
 		Rigs: []Rig{
-			{Name: "gascity", Path: "/tmp/gascity", Includes: []string{"packs/supervisor"}},
+			{Name: "plasmacity", Path: "/tmp/plasmacity", Includes: []string{"packs/supervisor"}},
 		},
 	}
 
@@ -3237,7 +3237,7 @@ scope = "rig"
 
 	cfg := &City{
 		Rigs: []Rig{
-			{Name: "gascity", Path: "/tmp/gascity", Includes: []string{"packs/supervisor"}},
+			{Name: "plasmacity", Path: "/tmp/plasmacity", Includes: []string{"packs/supervisor"}},
 			{Name: "mcdclient", Path: "/tmp/mcdclient", Includes: []string{"packs/supervisor"}},
 			{Name: "beads", Path: "/tmp/beads", Includes: []string{"packs/supervisor"}},
 			{Name: "wren", Path: "/tmp/wren", Includes: []string{"packs/supervisor"}},
@@ -3318,8 +3318,8 @@ name = "test"
 includes = ["packs/citysup"]
 
 [[rigs]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 includes = ["packs/rigsup"]
 `)
 
@@ -3377,8 +3377,8 @@ scope = "rig"
 name = "test"
 
 [[rigs]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 includes = ["packs/gastown"]
 `)
 
@@ -3397,7 +3397,7 @@ includes = ["packs/gastown"]
 				cfg.PackDirs, cfg.RigPackDirs)
 		}
 	}
-	if got := cfg.RigPackDirs["gascity"]; len(got) != 2 {
+	if got := cfg.RigPackDirs["plasmacity"]; len(got) != 2 {
 		t.Fatalf("rig pack graph dirs = %v, want gastown plus transitive maintenance", got)
 	}
 }
@@ -3415,17 +3415,17 @@ scope = "city"
 fallback = true
 `)
 
-	writeFile(t, dir, ".gc/cache/packs/maintenance/pack.toml", `
+	writeFile(t, dir, ".pc/cache/packs/maintenance/pack.toml", `
 [pack]
 name = "maintenance"
 schema = 2
 `)
-	writeFile(t, dir, ".gc/cache/packs/maintenance/agents/dog/agent.toml", `
+	writeFile(t, dir, ".pc/cache/packs/maintenance/agents/dog/agent.toml", `
 scope = "city"
 fallback = true
 `)
 
-	writeFile(t, dir, ".gc/cache/packs/gastown/pack.toml", `
+	writeFile(t, dir, ".pc/cache/packs/gastown/pack.toml", `
 [pack]
 name = "gastown"
 schema = 2
@@ -3433,7 +3433,7 @@ schema = 2
 [imports.maintenance]
 source = "../maintenance"
 `)
-	writeFile(t, dir, ".gc/cache/packs/gastown/agents/polecat/agent.toml", `
+	writeFile(t, dir, ".pc/cache/packs/gastown/agents/polecat/agent.toml", `
 scope = "rig"
 `)
 
@@ -3445,8 +3445,8 @@ name = "test"
 source = "https://example.com/gastown.git"
 
 [[rigs]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 includes = ["gastown"]
 `)
 
@@ -3465,7 +3465,7 @@ includes = ["gastown"]
 				cfg.PackDirs, cfg.RigPackDirs)
 		}
 	}
-	if got := cfg.RigPackDirs["gascity"]; len(got) != 2 {
+	if got := cfg.RigPackDirs["plasmacity"]; len(got) != 2 {
 		t.Fatalf("rig pack graph dirs = %v, want gastown plus transitive maintenance", got)
 	}
 }
@@ -5325,7 +5325,7 @@ depends_on = ["db"]
 // original failure rendered the same path twice in its "duplicate name
 // (from X and X)" message.
 func TestMergeHoistedCityAgents_DedupAcrossBindings(t *testing.T) {
-	const maintenanceDir = "/home/user/.gc/packs/maintenance"
+	const maintenanceDir = "/home/user/.pc/packs/maintenance"
 	agents := []Agent{
 		{Name: "dog", Dir: maintenanceDir, BindingName: "gastown", Scope: "city"},
 	}
@@ -5353,10 +5353,10 @@ func TestMergeHoistedCityAgents_DedupAcrossBindings(t *testing.T) {
 // collapses the key down to Name and silently drops a legitimate agent.
 func TestMergeHoistedCityAgents_SameNameDifferentDirPreserved(t *testing.T) {
 	agents := []Agent{
-		{Name: "dog", Dir: "/home/user/.gc/packs/maintenance", BindingName: "gastown", Scope: "city"},
+		{Name: "dog", Dir: "/home/user/.pc/packs/maintenance", BindingName: "gastown", Scope: "city"},
 	}
 	hoisted := []Agent{
-		{Name: "dog", Dir: "/home/user/.gc/packs/atlas", BindingName: "atlas", Scope: "city"},
+		{Name: "dog", Dir: "/home/user/.pc/packs/atlas", BindingName: "atlas", Scope: "city"},
 	}
 
 	merged := mergeHoistedCityAgents(agents, hoisted)

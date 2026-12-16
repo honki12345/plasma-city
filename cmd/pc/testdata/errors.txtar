@@ -1,0 +1,80 @@
+# Error paths for pc CLI.
+
+env PC_SESSION=fake
+env PC_BEADS=file
+env PC_DOLT=skip
+
+# No args shows help.
+exec pc
+stdout 'Available Commands'
+
+# Unknown command.
+! exec pc blorp
+stderr 'unknown command "blorp"'
+
+# pc init resumes an existing city.
+exec pc init $WORK/err-city
+exec pc init $WORK/err-city
+stdout 'resuming startup checks'
+
+# pc init --file with nonexistent file.
+! exec pc init --file bogus $WORK/file-city
+stderr 'reading'
+
+# pc rig with no subcommand.
+! exec pc rig
+stderr 'missing subcommand'
+
+# pc rig unknown subcommand.
+! exec pc rig blorp
+stderr 'unknown subcommand "blorp"'
+
+# pc rig add with no path (need a city first).
+cd $WORK/err-city
+! exec pc rig add
+stderr 'missing path'
+
+# pc rig add not a directory.
+! exec pc rig add $WORK/err-city/city.toml
+stderr 'is not a directory'
+
+# pc rig add outside a city.
+cd $WORK
+! exec pc rig add $WORK/err-city
+stderr 'not in a city directory'
+
+# pc rig list outside a city.
+! exec pc rig list
+stderr 'not in a city directory'
+
+# pc agent with no subcommand.
+! exec pc agent
+stderr 'missing subcommand'
+
+# pc agent unknown subcommand.
+! exec pc agent blorp
+stderr 'unknown subcommand "blorp"'
+
+# pc agent add without --name.
+cd $WORK/err-city
+! exec pc agent add
+stderr 'missing.*--name'
+
+# pc agent add duplicate.
+exec pc agent add --name dupe
+! exec pc agent add --name dupe
+stderr 'already exists'
+
+# pc stop not in city.
+cd $WORK
+! exec pc stop
+stderr 'not in a city directory'
+
+# pc stop with path not in city.
+! exec pc stop $WORK/nonexistent
+stderr 'not in a city directory'
+
+-- bare-city/.pc/.keep --
+-- bare-city/rigs/.keep --
+-- bare-city/city.toml --
+# bare config

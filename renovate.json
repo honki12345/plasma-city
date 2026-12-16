@@ -63,7 +63,7 @@
     {
       "customType": "regex",
       "fileMatch": [
-        "/^\\.github/actions/setup-gascity-(ubuntu|macos)/action\\.yml$/",
+        "/^\\.github/actions/setup-plasmacity-(ubuntu|macos)/action\\.yml$/",
         "/^contrib/k8s/Dockerfile\\.base$/",
         "/^scripts/worker_inference_setup\\.py$/"
       ],

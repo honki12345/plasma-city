@@ -10,7 +10,7 @@ import (
 
 // ExecOutcomeFileEnv names the env var through which the controller hands an
 // exec order a per-run file for its skipped/partial declaration.
-const ExecOutcomeFileEnv = "GC_ORDER_OUTCOME_FILE"
+const ExecOutcomeFileEnv = "PC_ORDER_OUTCOME_FILE"
 
 // ExecOutcomeKind is what an exec order that exited 0 declares about the work
 // it did not do.

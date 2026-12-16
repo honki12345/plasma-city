@@ -9,25 +9,25 @@
 #
 # It is a cooldown sweep (mechanical: list gates, compare timestamps, send
 # mail — no LLM judgment), mirroring gate-sweep. Each run enumerates open
-# gates across HQ and every rig via `gc bd gate list` (open-only by default),
+# gates across HQ and every rig via `pc bd gate list` (open-only by default),
 # keeps only `await_type == "human"` gates, and for each one older than the
 # staleness threshold whose last re-nudge is older than the re-nudge interval,
-# re-fetches the gate (`gc bd gate list` omits assignee/metadata), resolves the
-# addressee (assignee -> gc.deferred_assignee -> escalation recipient) and
-# re-notifies via `gc mail send --notify`.
+# re-fetches the gate (`pc bd gate list` omits assignee/metadata), resolves the
+# addressee (assignee -> pc.deferred_assignee -> escalation recipient) and
+# re-notifies via `pc mail send --notify`.
 #
-# `gc mail send --notify` mails the addressee and nudges them when they are a
+# `pc mail send --notify` mails the addressee and nudges them when they are a
 # real session — and deliberately skips the tmux-nudge for the "human"
 # recipient (humans have no session; cmd_mail.go to != "human"), the same
 # primitive notify-on-human-gate-creation rides. Undeliverable sends surface
 # loudly and are NOT recorded, so the next sweep retries them (loud-fail,
-# gastownhall/gascity#4543). Per-gate dedup state (last re-nudge time) bounds
+# honki12345/plasma-city#4543). Per-gate dedup state (last re-nudge time) bounds
 # the re-fire to once per interval. See
 # assets/scripts/renudge-stale-human-gates.sh.
 #
 # Interval is the SWEEP cadence, not the re-nudge cadence: the sweep runs
 # every 5m to detect threshold/interval crossings promptly, but any single
-# gate is re-nudged at most once per GC_STALE_GATE_RENUDGE_INTERVAL (default
+# gate is re-nudged at most once per PC_STALE_GATE_RENUDGE_INTERVAL (default
 # 1h). The controller runs it via exec — no agent context burned.
 [order]
 description = "Re-mail + re-nudge the addressee of a human gate left open past a staleness threshold"

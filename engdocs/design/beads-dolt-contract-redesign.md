@@ -7,12 +7,12 @@ title: "Beads And Dolt Contract Redesign"
 | Status | Accepted |
 | Date | 2026-04-11 |
 | Author(s) | Codex |
-| Issue | Historical input: [#245](https://github.com/gastownhall/gascity/issues/245), [#506](https://github.com/gastownhall/gascity/issues/506), [#525](https://github.com/gastownhall/gascity/issues/525), [#541](https://github.com/gastownhall/gascity/issues/541), [#560](https://github.com/gastownhall/gascity/issues/560), [#561](https://github.com/gastownhall/gascity/issues/561) |
+| Issue | Historical input: [#245](https://github.com/honki12345/plasma-city/issues/245), [#506](https://github.com/honki12345/plasma-city/issues/506), [#525](https://github.com/honki12345/plasma-city/issues/525), [#541](https://github.com/honki12345/plasma-city/issues/541), [#560](https://github.com/honki12345/plasma-city/issues/560), [#561](https://github.com/honki12345/plasma-city/issues/561) |
 | Supersedes | N/A |
 
 ## Summary
 
-Gas City's current `bd` plus Dolt integration has too many competing
+Plasma City's current `bd` plus Dolt integration has too many competing
 authorities. Runtime state, `.beads/metadata.json`, `.beads/config.yaml`,
 `.beads/dolt-server.port`, deprecated `city.toml` endpoint fields,
 process-global env mutation, and K8s-specific file patching all
@@ -36,7 +36,7 @@ The design also keeps non-`bd` providers first-class:
 
 The primary decisions frozen by this document are:
 
-1. Gas City owns the Dolt lifecycle for managed-local `bd` cities.
+1. Plasma City owns the Dolt lifecycle for managed-local `bd` cities.
 2. The default `bd` topology is one Dolt server per city and one logical
    Dolt database per scope on that server.
 3. City HQ defaults to database `hq`. New rig databases default from the
@@ -64,15 +64,15 @@ The primary decisions frozen by this document are:
 
 Today the same `bd` plus Dolt target is reconstructed in several places:
 
-- `cmd/gc/bd_env.go`
-- `cmd/gc/template_resolve.go`
-- `cmd/gc/beads_provider_lifecycle.go`
-- `cmd/gc/cmd_bd.go`
-- `cmd/gc/work_query_probe.go`
+- `cmd/pc/bd_env.go`
+- `cmd/pc/template_resolve.go`
+- `cmd/pc/beads_provider_lifecycle.go`
+- `cmd/pc/cmd_bd.go`
+- `cmd/pc/work_query_probe.go`
 - `internal/api/convoy_sql.go`
 - `internal/doctor/checks.go`
 - `internal/runtime/k8s/provider.go`
-- `cmd/gc/gc-beads-bd`
+- `cmd/pc/pc-beads-bd`
 
 Those paths do not all read the same sources or apply the same
 precedence rules. Several of them also mutate process-global env or
@@ -83,17 +83,17 @@ patch backend files in place.
 This redesign is explicitly grounded in the current GitHub failure
 history:
 
-- [#245](https://github.com/gastownhall/gascity/issues/245):
-  `GC_DOLT_PORT` versus `BEADS_DOLT_PORT` mismatch
-- [#506](https://github.com/gastownhall/gascity/issues/506):
-  `gc doctor` fails to propagate Dolt port to `bd` subprocesses
-- [#525](https://github.com/gastownhall/gascity/issues/525):
+- [#245](https://github.com/honki12345/plasma-city/issues/245):
+  `PC_DOLT_PORT` versus `BEADS_DOLT_PORT` mismatch
+- [#506](https://github.com/honki12345/plasma-city/issues/506):
+  `pc doctor` fails to propagate Dolt port to `bd` subprocesses
+- [#525](https://github.com/honki12345/plasma-city/issues/525):
   port drift and stale runtime state break `bd` connectivity
-- [#541](https://github.com/gastownhall/gascity/issues/541):
+- [#541](https://github.com/honki12345/plasma-city/issues/541):
   environment sanitization leaks stale `BEADS_*` state
-- [#560](https://github.com/gastownhall/gascity/issues/560):
+- [#560](https://github.com/honki12345/plasma-city/issues/560):
   duplicate lifecycle actions cause Dolt restart races
-- [#561](https://github.com/gastownhall/gascity/issues/561):
+- [#561](https://github.com/honki12345/plasma-city/issues/561):
   bootstrap sync leaves unusable `.beads` state in fresh worktrees
 
 These are all manifestations of the same root problem: multiple
@@ -129,7 +129,7 @@ and diverges in others.
 
 ### Aligned with upstream `gastown`
 
-Gas City follows upstream Gastown's logical topology:
+Plasma City follows upstream Gastown's logical topology:
 
 - one Dolt SQL server per town/city
 - one logical database per scope
@@ -143,13 +143,13 @@ Upstream references:
 
 ### Aligned with upstream `beads`
 
-Gas City keeps `.beads/metadata.json`, `.beads/config.yaml`, and
+Plasma City keeps `.beads/metadata.json`, `.beads/config.yaml`, and
 `.beads/.env` as the local `bd`-facing contract surfaces and keeps raw
 `bd` usable from a local scope.
 
 ### Intentional divergences
 
-Gas City intentionally does not let upstream beads lifecycle artifacts
+Plasma City intentionally does not let upstream beads lifecycle artifacts
 compete with its managed runtime publication:
 
 - `.beads/dolt-server.port` is compatibility-only, not canonical
@@ -164,7 +164,7 @@ authorities:
 
 | Concern | Current competing authorities |
 |---|---|
-| Managed runtime endpoint | `.gc/runtime/.../dolt-state.json`, `.beads/dolt-server.port`, `GC_DOLT_PORT`, `BEADS_DOLT_SERVER_PORT`, reachability heuristics |
+| Managed runtime endpoint | `.pc/runtime/.../dolt-state.json`, `.beads/dolt-server.port`, `PC_DOLT_PORT`, `BEADS_DOLT_SERVER_PORT`, reachability heuristics |
 | Database identity | `.beads/metadata.json`, derived prefix defaults, historical metadata preservation logic |
 | Endpoint ownership | city config, rig config, env overrides, K8s-specific file mutation |
 | Raw `bd` compatibility | `.beads/config.yaml`, env projection, process-global mutation |
@@ -307,10 +307,10 @@ separate from endpoint publication.
 Canonical local owner record:
 
 - directory: city-scoped GC runtime directory under
-  `.gc/runtime/packs/dolt/`
-- owner record path: `.gc/runtime/packs/dolt/dolt-owner.json`
-- publication path: `.gc/runtime/packs/dolt/dolt-state.json`
-- lifecycle lock path: `.gc/runtime/packs/dolt/dolt-owner.lock`
+  `.pc/runtime/packs/dolt/`
+- owner record path: `.pc/runtime/packs/dolt/dolt-owner.json`
+- publication path: `.pc/runtime/packs/dolt/dolt-state.json`
+- lifecycle lock path: `.pc/runtime/packs/dolt/dolt-owner.lock`
 - lock is separate from the controller lock and separate from the
   topology journal lock
 - record fields:
@@ -331,7 +331,7 @@ Owner record example:
 {
   "version": 1,
   "owner_kind": "controller",
-  "owner_id": "city-runtime:gascity",
+  "owner_id": "city-runtime:plasmacity",
   "owner_epoch": 42,
   "owner_pid": 81234,
   "owner_pid_birth": "2026-04-11T23:58:14.123456789Z",
@@ -359,10 +359,10 @@ Protocol:
   - adopt the existing server and republish under the new owner epoch,
     or
   - stop and restart it under the new owner epoch
-- non-owner flows such as `gc doctor` and `gc beads endpoint repair`
+- non-owner flows such as `pc doctor` and `pc beads endpoint repair`
   must delegate lifecycle mutations through the active owner or fail
   closed; they do not become independent recovery actors
-- ordinary startup and `gc doctor` may detect incomplete journals, but
+- ordinary startup and `pc doctor` may detect incomplete journals, but
   they do not become independent journal-completion writers; they must
   invoke the owning resume command or delegated owner path instead
 
@@ -421,8 +421,8 @@ These remain observable but are not authoritative:
 The only supported temporary overrides are auth-only execution-context
 overrides:
 
-- `GC_DOLT_USER`
-- `GC_DOLT_PASSWORD`
+- `PC_DOLT_USER`
+- `PC_DOLT_PASSWORD`
 - mirrored `BEADS_DOLT_SERVER_USER`
 - mirrored `BEADS_DOLT_PASSWORD`
 - `BEADS_CREDENTIALS_FILE`
@@ -445,7 +445,7 @@ Auth scope rules:
 
 Effective username precedence is fixed:
 
-1. temporary auth-only process override: `GC_DOLT_USER` or mirrored
+1. temporary auth-only process override: `PC_DOLT_USER` or mirrored
    `BEADS_DOLT_SERVER_USER`
 2. canonical `dolt.user` in the endpoint authority scope's
    `.beads/config.yaml`
@@ -453,7 +453,7 @@ Effective username precedence is fixed:
 
 Effective password precedence is fixed:
 
-1. temporary auth-only process override: `GC_DOLT_PASSWORD` or mirrored
+1. temporary auth-only process override: `PC_DOLT_PASSWORD` or mirrored
    `BEADS_DOLT_PASSWORD`
 2. `.beads/.env` in the endpoint authority scope
 3. beads credentials file selected by `BEADS_CREDENTIALS_FILE` or its
@@ -498,7 +498,7 @@ Rules:
 
 Per-scope local store artifact:
 
-- `scope_root/.gc/beads.json`
+- `scope_root/.pc/beads.json`
 
 The store file is persistence, not additional canonical topology.
 
@@ -542,7 +542,7 @@ defined.
 - `hq` is reserved for the city scope
 - system names such as `information_schema`, `mysql`,
   `performance_schema`, and `sys` are invalid as pinned scope databases
-- names use the current `gc-beads-bd` SQL-safe subset:
+- names use the current `pc-beads-bd` SQL-safe subset:
   alphanumeric, hyphen, underscore
 
 ## `bd` Canonical State Machine
@@ -570,7 +570,7 @@ Canonical status values:
 
 Rules:
 
-- `gc.endpoint_status` records last-known verification of the canonical
+- `pc.endpoint_status` records last-known verification of the canonical
   endpoint declaration; it is not live runtime health
 - `managed_city` is always `verified` because its topology is GC-owned
   and does not depend on external endpoint verification
@@ -586,7 +586,7 @@ Live health is reported separately:
 - managed-local live health comes from runtime publication plus
   reachability and ownership checks
 - external live health comes from endpoint verification results and
-  `gc doctor` output
+  `pc doctor` output
 - no persisted canonical field doubles as live availability state
 
 ### Rig inheritance semantics
@@ -621,7 +621,7 @@ values to scope-local truth.
 
 ### Legacy origin derivation
 
-When a legacy scope is missing `gc.endpoint_origin` but GC can still
+When a legacy scope is missing `pc.endpoint_origin` but GC can still
 derive topology deterministically, migration preflight derives origin in
 this order:
 
@@ -662,8 +662,8 @@ Canonical keys owned by GC:
 - `issue_prefix`
 - `dolt.auto-start`
 - `dolt.disable-event-flush` (serialized as `dolt: { disable-event-flush: ... }`)
-- `gc.endpoint_origin`
-- `gc.endpoint_status`
+- `pc.endpoint_origin`
+- `pc.endpoint_status`
 - external-only:
   - `dolt.host`
   - `dolt.port`
@@ -698,13 +698,13 @@ interoperability.
 `.beads/config.yaml`
 
 ```yaml
-issue_prefix: gc
-issue-prefix: gc
+issue_prefix: pc
+issue-prefix: pc
 dolt.auto-start: false
 dolt:
   disable-event-flush: true
-gc.endpoint_origin: managed_city
-gc.endpoint_status: verified
+pc.endpoint_origin: managed_city
+pc.endpoint_status: verified
 ```
 
 ### City external
@@ -723,13 +723,13 @@ gc.endpoint_status: verified
 `.beads/config.yaml`
 
 ```yaml
-issue_prefix: gc
-issue-prefix: gc
+issue_prefix: pc
+issue-prefix: pc
 dolt.auto-start: false
 dolt:
   disable-event-flush: true
-gc.endpoint_origin: city_canonical
-gc.endpoint_status: verified
+pc.endpoint_origin: city_canonical
+pc.endpoint_status: verified
 dolt.host: db.example.com
 dolt.port: 3307
 dolt.user: root
@@ -756,8 +756,8 @@ issue-prefix: fe
 dolt.auto-start: false
 dolt:
   disable-event-flush: true
-gc.endpoint_origin: inherited_city
-gc.endpoint_status: verified
+pc.endpoint_origin: inherited_city
+pc.endpoint_status: verified
 ```
 
 ### Rig inheriting external city
@@ -781,8 +781,8 @@ issue-prefix: fe
 dolt.auto-start: false
 dolt:
   disable-event-flush: true
-gc.endpoint_origin: inherited_city
-gc.endpoint_status: verified
+pc.endpoint_origin: inherited_city
+pc.endpoint_status: verified
 dolt.host: db.example.com
 dolt.port: 3307
 dolt.user: root
@@ -809,8 +809,8 @@ issue-prefix: fe
 dolt.auto-start: false
 dolt:
   disable-event-flush: true
-gc.endpoint_origin: explicit
-gc.endpoint_status: unverified
+pc.endpoint_origin: explicit
+pc.endpoint_status: unverified
 dolt.host: rig-db.example.com
 dolt.port: 3307
 dolt.user: agent
@@ -823,7 +823,7 @@ dolt.user: agent
   "database": "dolt",
   "backend": "dolt",
   "dolt_mode": "server",
-  "dolt_database": "gascity"
+  "dolt_database": "plasmacity"
 }
 ```
 
@@ -838,13 +838,13 @@ Every provider receives this finite, normative store-target contract:
 
 | Variable | City scope | Rig scope | Meaning |
 |---|---|---|---|
-| `GC_STORE_ROOT` | required | required | canonical scope root for persistence |
-| `GC_STORE_SCOPE` | `city` | `rig` | scope discriminator |
-| `GC_BEADS_PREFIX` | required | required | stable routing prefix, treated as opaque by non-`bd` providers |
-| `GC_CITY` | required | required | city name |
-| `GC_RIG` | unset | required | rig name |
-| `GC_RIG_ROOT` | unset | required | rig root path |
-| `GC_PROVIDER` | required | required | resolved provider name |
+| `PC_STORE_ROOT` | required | required | canonical scope root for persistence |
+| `PC_STORE_SCOPE` | `city` | `rig` | scope discriminator |
+| `PC_BEADS_PREFIX` | required | required | stable routing prefix, treated as opaque by non-`bd` providers |
+| `PC_CITY` | required | required | city name |
+| `PC_RIG` | unset | required | rig name |
+| `PC_RIG_ROOT` | unset | required | rig root path |
+| `PC_PROVIDER` | required | required | resolved provider name |
 
 No other provider-neutral vars are part of the contract.
 
@@ -856,10 +856,10 @@ provider-neutral contract above is the only guaranteed GC interface.
 
 GC-native `bd` consumers use:
 
-- `GC_DOLT_HOST`
-- `GC_DOLT_PORT`
-- `GC_DOLT_USER`
-- `GC_DOLT_PASSWORD`
+- `PC_DOLT_HOST`
+- `PC_DOLT_PORT`
+- `PC_DOLT_USER`
+- `PC_DOLT_PASSWORD`
 
 Non-`bd` providers receive only the universal store-target contract.
 
@@ -876,13 +876,13 @@ Guaranteed inputs:
 Forbidden legacy inputs:
 
 - `BEADS_*`
-- `GC_DOLT_*`
+- `PC_DOLT_*`
 - deprecated `city.toml` Dolt fields by env projection
 
 Conformance rules:
 
-- `exec:` scripts must isolate persistence by `GC_STORE_ROOT`
-- `GC_BEADS_PREFIX` is routing metadata, not a persistence root
+- `exec:` scripts must isolate persistence by `PC_STORE_ROOT`
+- `PC_BEADS_PREFIX` is routing metadata, not a persistence root
 - ambient shell env may exist, but `exec:` correctness may not depend on
   any env outside the finite GC-native contract and the script's own
   documented inputs
@@ -929,15 +929,15 @@ implementation:
 
 | Operation | Command shape | Notes |
 |---|---|---|
-| migrate legacy contract | `gc beads migrate-contract [--city] [--rig <rig>] [--all] [--dry-run]` | materializes canonical files and records migration progress |
-| city managed | `gc beads city use-managed [--dry-run]` | adopts or initializes managed-local city topology |
-| city external | `gc beads city use-external --host <host> --port <port> [--user <user>] [--adopt-unverified] [--dry-run]` | validates before write unless `--adopt-unverified` |
-| managed-local recovery | `gc beads city recover [--dry-run]` | the only operator-facing command that may request managed-local Dolt adopt or restart |
-| rig inherit | `gc rig set-endpoint <rig> --inherit [--dry-run]` | rewrites the rig into derived inherited shape |
-| rig explicit external | `gc rig set-endpoint <rig> --external --host <host> --port <port> [--user <user>] [--adopt-unverified] [--dry-run]` | validates before write unless `--adopt-unverified` |
-| endpoint repair | `gc beads endpoint repair (--city | --rig <rig>) [--create-missing-databases] [--dry-run]` | verify-only by default; explicit scope required; may create only when explicitly requested |
-| database migration | `gc beads database rename (--city | --rig <rig>) --to <database> [--dry-run]` | the only command that may rewrite `dolt_database`; explicit scope required |
-| resume interrupted operation | `gc beads resume --op <operation-id> [--dry-run]` | resumes a journaled migration or topology operation using the recorded pre-state hashes |
+| migrate legacy contract | `pc beads migrate-contract [--city] [--rig <rig>] [--all] [--dry-run]` | materializes canonical files and records migration progress |
+| city managed | `pc beads city use-managed [--dry-run]` | adopts or initializes managed-local city topology |
+| city external | `pc beads city use-external --host <host> --port <port> [--user <user>] [--adopt-unverified] [--dry-run]` | validates before write unless `--adopt-unverified` |
+| managed-local recovery | `pc beads city recover [--dry-run]` | the only operator-facing command that may request managed-local Dolt adopt or restart |
+| rig inherit | `pc rig set-endpoint <rig> --inherit [--dry-run]` | rewrites the rig into derived inherited shape |
+| rig explicit external | `pc rig set-endpoint <rig> --external --host <host> --port <port> [--user <user>] [--adopt-unverified] [--dry-run]` | validates before write unless `--adopt-unverified` |
+| endpoint repair | `pc beads endpoint repair (--city | --rig <rig>) [--create-missing-databases] [--dry-run]` | verify-only by default; explicit scope required; may create only when explicitly requested |
+| database migration | `pc beads database rename (--city | --rig <rig>) --to <database> [--dry-run]` | the only command that may rewrite `dolt_database`; explicit scope required |
+| resume interrupted operation | `pc beads resume --op <operation-id> [--dry-run]` | resumes a journaled migration or topology operation using the recorded pre-state hashes |
 
 CLI UX rules:
 
@@ -959,7 +959,7 @@ CLI UX rules:
   repair it
 - every topology or validation error must include detected state,
   expected state, and one exact owning command to reconcile
-- fanout operations such as `gc beads city use-external` must show in
+- fanout operations such as `pc beads city use-external` must show in
   `--dry-run`:
   - affected inherited rigs and count
   - blocked scopes with local conflicting edits
@@ -970,17 +970,17 @@ CLI UX rules:
   - auth source kind
   - scopes affected
   - verification skipped or failed
-  - persisted `gc.endpoint_status` value
+  - persisted `pc.endpoint_status` value
   - exact follow-up verify or repair command
 - successful `--adopt-unverified` writes must restate:
   - persisted endpoint origin and endpoint
   - affected scopes
-  - persisted `gc.endpoint_status`
+  - persisted `pc.endpoint_status`
   - exact follow-up command to verify or repair
 - interrupted journal states must always surface one exact resume
   command using the recorded operation id
 - managed-local endpoint failures without an incomplete journal always
-  surface `gc beads city recover` as the recovery command
+  surface `pc beads city recover` as the recovery command
 
 Example forced-adoption success output:
 
@@ -990,7 +990,7 @@ UPDATED: city endpoint recorded without live validation
   endpoint: db.example.com:3307 user=root
   scopes: city, rig fe, rig ml
   persisted endpoint_status: unverified
-  next: gc beads endpoint repair --city
+  next: pc beads endpoint repair --city
 ```
 
 Managed-local recovery output contract:
@@ -1005,8 +1005,8 @@ Managed-local recovery output contract:
 - failure output must include:
   - detected failure class
   - whether delegation was attempted
-  - exact next command, which is either `gc beads resume --op <id>` when
-    a journal blocks recovery or `gc beads city recover` when another
+  - exact next command, which is either `pc beads resume --op <id>` when
+    a journal blocks recovery or `pc beads city recover` when another
     retry is appropriate
 
 Example managed-local recovery success output:
@@ -1014,7 +1014,7 @@ Example managed-local recovery success output:
 ```text
 RECOVERED: managed city runtime restored
   action: restarted
-  owner: controller city-runtime:gascity epoch=43
+  owner: controller city-runtime:plasmacity epoch=43
   endpoint: 127.0.0.1:3311 user=root
   scopes: city, rig fe, rig ml
   next: none
@@ -1037,24 +1037,24 @@ Rules:
 - topology operations never rewrite `dolt_database` unless the operation
   is explicitly a database migration
 - external operations may support `--adopt-unverified`, which records
-  canonical state with `gc.endpoint_status: unverified`
+  canonical state with `pc.endpoint_status: unverified`
 
 City-origin flip rules:
 
-- `gc beads city use-external` is a real city-origin transition, not an
+- `pc beads city use-external` is a real city-origin transition, not an
   init-only command. When converting from `managed_city`, it acquires the
   topology lock, then the lifecycle lock, validates or adopts the target
   external endpoint, retires the managed runtime publication, writes the
   new city canonical files, rewrites inherited rig mirrors, and then
   releases managed lifecycle ownership.
-- `gc beads city use-managed` is also a real city-origin transition.
+- `pc beads city use-managed` is also a real city-origin transition.
   When converting from `city_canonical`, it acquires the topology lock,
   then the lifecycle lock, writes the owner record, starts or adopts the
   managed server, publishes managed runtime state, writes the new city
   canonical files, strips inherited external endpoint mirrors from rigs,
   and verifies required databases on the managed server.
-- if either city-origin flip is interrupted, `gc doctor` must surface
-  the recorded `gc beads resume --op <id>` command as the single first
+- if either city-origin flip is interrupted, `pc doctor` must surface
+  the recorded `pc beads resume --op <id>` command as the single first
   command, and managed-local recovery remains suppressed until the
   journal is resolved.
 
@@ -1072,7 +1072,7 @@ Rules:
   same topology lock and must fail closed while an incomplete
   topology/migration journal exists for the affected city
 - every canonical file write uses temp-write, fsync, and atomic rename
-- multi-file operations record a local operation journal under `.gc/`
+- multi-file operations record a local operation journal under `.pc/`
   before the first canonical write and clear it only after post-write
   verification succeeds
 - the journal records operation id, command, target city, affected
@@ -1081,14 +1081,14 @@ Rules:
   touched and for every provider-neutral GC config input that affects
   scope identity or routing, including city config, rig registry entry,
   scope roots, and pinned prefixes
-- startup and `gc doctor` must detect an incomplete journal and either:
+- startup and `pc doctor` must detect an incomplete journal and either:
   - stop with a named `migration_incomplete` or `topology_incomplete`
     error, or
   - delegate to the active owner only when that owner is already
     executing the same recorded operation
-- interrupted journals are resumed by `gc beads resume --op <id>`
+- interrupted journals are resumed by `pc beads resume --op <id>`
 - the journal itself records the operation id, owning command, and
-  resume command text so startup and `gc doctor` can print it verbatim
+  resume command text so startup and `pc doctor` can print it verbatim
 
 Write ordering:
 
@@ -1100,15 +1100,15 @@ Write ordering:
 
 Inherited-rig mirror rewrites are not independent topology changes.
 They are derived completion work for an already-authoritative city
-transition. Only the owning topology command or `gc beads resume --op
-<id>` may write those remaining rig mirrors. Startup and `gc doctor`
+transition. Only the owning topology command or `pc beads resume --op
+<id>` may write those remaining rig mirrors. Startup and `pc doctor`
 may report missing fan-out and print the exact resume or owning command,
 but they never finish the writes themselves.
 
 Migration cutoff rule:
 
 - once a scope has canonical `.beads/config.yaml` with
-  `gc.endpoint_origin` and `gc.endpoint_status`, deprecated endpoint
+  `pc.endpoint_origin` and `pc.endpoint_status`, deprecated endpoint
   authorities for that scope are ignored for normal resolution
 - deprecated surfaces may still be read only for diagnostics and
   migration reporting
@@ -1236,12 +1236,12 @@ Allowed startup writes must be:
 - preceded by a re-check that no incomplete topology or migration
   journal exists for the affected city
 - logged explicitly
-- surfaced in `gc doctor` when practical
+- surfaced in `pc doctor` when practical
 - left uncommitted in git
 
-## `gc doctor`
+## `pc doctor`
 
-`gc doctor` should report:
+`pc doctor` should report:
 
 - endpoint-origin drift
 - endpoint reachability failures
@@ -1254,7 +1254,7 @@ It should validate per-rig independent connection targets only for
 explicit external rigs. Inherited rigs are checked against the city
 endpoint plus their scope-local database identity.
 
-`gc doctor --fix` is explicitly out of scope for the `bd` topology and
+`pc doctor --fix` is explicitly out of scope for the `bd` topology and
 Dolt contract redesign. In the redesigned model it may remain only for
 non-`bd` hygiene checks such as worktree cleanup or cache
 re-materialization. It must never mutate:
@@ -1268,27 +1268,27 @@ re-materialization. It must never mutate:
 - pinned database identity
 
 For any `bd`/Dolt topology, endpoint, lifecycle, or database finding,
-`gc doctor` prints the exact owning command and does not mutate state
+`pc doctor` prints the exact owning command and does not mutate state
 itself.
 
-When `gc doctor --fix` is invoked while `bd`/Dolt findings are present,
+When `pc doctor --fix` is invoked while `bd`/Dolt findings are present,
 it may still run unrelated non-`bd` hygiene fixes, but it must print
 that all `bd`/Dolt findings were skipped and remain owned by their
 explicit commands.
 
 ### Command selection precedence
 
-When multiple findings coexist, `gc doctor`, startup, and owning command
+When multiple findings coexist, `pc doctor`, startup, and owning command
 preflight must select the same first command in this order:
 
 | Priority | Condition | First command | Notes |
 |---|---|---|---|
-| 1 | `topology_incomplete` or `migration_incomplete` journal exists | `gc beads resume --op <id>` | blocks all lower-priority fixes for scopes covered by the journal |
-| 2 | contradictory canonical topology or manual topology edit | owning topology command for the affected scope | examples: `gc beads city use-managed`, `gc beads city use-external ...`, `gc rig set-endpoint <rig> --inherit`, `gc rig set-endpoint <rig> --external ...` |
-| 3 | managed city unavailable and no incomplete journal exists | `gc beads city recover` | highest-priority managed-local runtime fix |
-| 4 | inherited-rig mirror drift with no journal and canonical city topology otherwise valid | `gc rig set-endpoint <rig> --inherit` | rewrites the rig back to derived inherited shape |
-| 5 | external endpoint unreachable, auth failure, or canonical external endpoint still `unverified` | `gc beads endpoint repair [--city | --rig <rig>]` | verifies endpoint and may guide follow-on repair |
-| 6 | endpoint reachable but pinned databases missing | `gc beads endpoint repair [--city | --rig <rig>] --create-missing-databases` | only after endpoint validation succeeds |
+| 1 | `topology_incomplete` or `migration_incomplete` journal exists | `pc beads resume --op <id>` | blocks all lower-priority fixes for scopes covered by the journal |
+| 2 | contradictory canonical topology or manual topology edit | owning topology command for the affected scope | examples: `pc beads city use-managed`, `pc beads city use-external ...`, `pc rig set-endpoint <rig> --inherit`, `pc rig set-endpoint <rig> --external ...` |
+| 3 | managed city unavailable and no incomplete journal exists | `pc beads city recover` | highest-priority managed-local runtime fix |
+| 4 | inherited-rig mirror drift with no journal and canonical city topology otherwise valid | `pc rig set-endpoint <rig> --inherit` | rewrites the rig back to derived inherited shape |
+| 5 | external endpoint unreachable, auth failure, or canonical external endpoint still `unverified` | `pc beads endpoint repair [--city | --rig <rig>]` | verifies endpoint and may guide follow-on repair |
+| 6 | endpoint reachable but pinned databases missing | `pc beads endpoint repair [--city | --rig <rig>] --create-missing-databases` | only after endpoint validation succeeds |
 | 7 | compatibility-only warnings | no owning repair command required | cleanup hints only |
 
 Precedence rules:
@@ -1309,7 +1309,7 @@ Precedence rules:
 
 ### Output contract
 
-`gc doctor` output must be structured, not ad hoc. At minimum it prints:
+`pc doctor` output must be structured, not ad hoc. At minimum it prints:
 
 1. topology drift findings
 2. endpoint-grouped reachability and auth findings
@@ -1317,7 +1317,7 @@ Precedence rules:
 4. compatibility and migration warnings
 5. last normalization summary when canonical files were auto-written
 
-Default `gc doctor` output is a stable human-readable contract. This
+Default `pc doctor` output is a stable human-readable contract. This
 design does not require scraping prose for automation; if machine-stable
 output is later added, it must ship behind an explicit structured mode
 such as `--json` rather than changing the human output contract.
@@ -1363,12 +1363,12 @@ Example shape:
 TOPOLOGY: rig fe is explicit but missing dolt.host
   detected: explicit without external endpoint defaults
   expected: explicit with host, port, and optional user
-  fix: gc rig set-endpoint fe --inherit
+  fix: pc rig set-endpoint fe --inherit
 
 ENDPOINT: db.example.com:3307 user=root [external, verified]
   reachability: ok
   missing databases: fe
-  repair: gc beads endpoint repair --rig fe --create-missing-databases
+  repair: pc beads endpoint repair --rig fe --create-missing-databases
 
 COMPAT: city.toml [dolt].host still present for city scope
   status: ignored because canonical .beads/config.yaml exists
@@ -1376,16 +1376,16 @@ COMPAT: city.toml [dolt].host still present for city scope
 
 TOPOLOGY: migration_incomplete operation=op-1234
   detected: interrupted city external adoption before rig mirror sync completed
-  resume: gc beads resume --op op-1234
+  resume: pc beads resume --op op-1234
   conflicts: none
 
 ENDPOINT: managed_city unavailable
   owner: missing or stale
   publication: stale runtime publication rejected
-  recover: gc beads city recover
+  recover: pc beads city recover
 ```
 
-`gc doctor --last-normalization` should print the last allowed startup
+`pc doctor --last-normalization` should print the last allowed startup
 normalization writes so operators can tell when canonical files changed
 without an explicit topology command.
 
@@ -1400,7 +1400,7 @@ ENDPOINT: managed_city unavailable
   owner: missing or stale
   publication: stale runtime publication rejected
   blocked scopes: city hq, rig fe, rig ml
-  recover: gc beads city recover
+  recover: pc beads city recover
 
 DATABASE: suppressed until managed city endpoint is recovered
 ```
@@ -1414,7 +1414,7 @@ TOPOLOGY: topology_incomplete operation=op-8821
   blocked scopes:
     - rig fe has conflicting local edits in .beads/config.yaml
     - rig ml pending inherited mirror write
-  resume: gc beads resume --op op-8821
+  resume: pc beads resume --op op-8821
 
 ENDPOINT: blocked by topology_incomplete
 DATABASE: blocked by topology_incomplete
@@ -1427,7 +1427,7 @@ publication retirement:
 TOPOLOGY: topology_incomplete operation=op-9910
   detected: city use-external interrupted after managed publication was retired
   transition: managed_city -> city_canonical
-  resume: gc beads resume --op op-9910
+  resume: pc beads resume --op op-9910
 
 ENDPOINT: managed-local recovery suppressed by topology_incomplete
 DATABASE: blocked by topology_incomplete
@@ -1513,7 +1513,7 @@ Minimum concrete fixtures:
 
 | Fixture | Operation | Assertions |
 |---|---|---|
-| city `managed_city` | resolve + project | managed runtime publication is the only live endpoint source; `.beads/dolt-server.port` ignored for resolution; `GC_DOLT_*` and `BEADS_*` agree |
+| city `managed_city` | resolve + project | managed runtime publication is the only live endpoint source; `.beads/dolt-server.port` ignored for resolution; `PC_DOLT_*` and `BEADS_*` agree |
 | city `city_canonical` verified | resolve + project | canonical external host, port, user emitted; no managed lifecycle owner |
 | city `city_canonical` unverified | resolve + startup validation | canonical endpoint retained; startup reports typed unverified failure or promotes to verified after success |
 | rig `inherited_city` under managed city | resolve + project | no tracked external endpoint defaults; database identity stays rig-local |
@@ -1528,7 +1528,7 @@ For every valid resolver fixture, assert:
 - resolved database identity
 - projected GC-native env when provider is `bd`
 - projected `bd` compatibility env when relevant
-- absence of `GC_DOLT_*` and `BEADS_*` for non-`bd` providers
+- absence of `PC_DOLT_*` and `BEADS_*` for non-`bd` providers
 
 ### Invalid-state matrix
 
@@ -1594,12 +1594,12 @@ Journaled operations must be interrupted and resumed at every boundary:
 
 Cover:
 
-- `file` per-scope `.gc/beads.json`
+- `file` per-scope `.pc/beads.json`
 - `exec:` multi-rig scope targeting via
-  `GC_STORE_ROOT`, `GC_STORE_SCOPE`, `GC_BEADS_PREFIX`
+  `PC_STORE_ROOT`, `PC_STORE_SCOPE`, `PC_BEADS_PREFIX`
 - `bd` adapter deriving `BEADS_DIR` from the GC-native contract
 - `ScopePrefix` treated as opaque routing metadata by non-`bd` providers
-- no `GC_DOLT_*` or `BEADS_*` projected to non-`bd` providers
+- no `PC_DOLT_*` or `BEADS_*` projected to non-`bd` providers
 
 ### Startup and doctor tests
 
@@ -1611,7 +1611,7 @@ Cover:
   cache grouping, and `bd` projection
 - inherited rig mirror rewrites after city topology change
 - refusal to auto-normalize ambiguous local edits
-- `gc doctor` command suggestions and grouped output contract
+- `pc doctor` command suggestions and grouped output contract
 - last-normalization reporting
 - cache separation by auth-source fingerprint
 - fanout dry-run previews and blocked-rig reporting
@@ -1640,12 +1640,12 @@ Cover:
 
 | Historical record | Caller classes | Required contract tests | Required assertion |
 |---|---|---|---|
-| [#245](https://github.com/gastownhall/gascity/issues/245) | `gc bd`, projected shells, K8s adapter | `TestProjectedEnvClearsAmbientDoltVars`, `TestGcBdUsesProjectionNotAmbientEnv`, `TestK8sProjectionUsesResolvedEnv` | one projection owner emits matching `GC_DOLT_*` and `BEADS_*`; stale parent env is cleared everywhere |
-| [#506](https://github.com/gastownhall/gascity/issues/506) | `gc doctor`, doctor subprocess env | `TestDoctorUsesResolvedManagedPort`, `TestDoctorSubprocessEnvUsesProjection` | doctor reports runtime-publication port only and never shells out with stale port-file authority |
-| [#525](https://github.com/gastownhall/gascity/issues/525) | resolver, startup validation, repair | `TestResolverRejectsStaleManagedPublication`, `TestManagedPortFileIgnoredForResolution`, `TestManagedUnavailablePointsToGCRepair` | resolver returns managed endpoint unavailable; no fallback to port file; repair path points to GC-owned recovery |
-| [#541](https://github.com/gastownhall/gascity/issues/541) | session env projection, startup helpers, controller and runtime helpers | `TestSanitizeAndPopulateProjection`, `TestStartupHelpersDoNotLeakAmbientBeadsEnv`, `TestControllerRuntimeHelpersUseProjection` | sanitize-and-populate removes unsupported keys and emits only resolved target values across all caller classes |
-| [#560](https://github.com/gastownhall/gascity/issues/560) | startup, doctor, repair, lifecycle owner | `TestSingleLifecycleOwnerFencesRecover`, `TestNonOwnerFlowsDelegateLifecycleMutation`, `TestOwnerEpochChangesAcrossAdoption` | only one lifecycle owner may start or recover Dolt; all other paths delegate or remain verify-only |
-| [#561](https://github.com/gastownhall/gascity/issues/561) | migration, bootstrap, startup resume | `TestExplicitMigrationCreatesCanonicalFiles`, `TestIncompleteJournalFailsClosed`, `TestResumeFromEachCrashBoundary` | canonical files are created through explicit migration or bootstrap with crash-safe journal; startup refuses partial state rather than half-repairing it |
+| [#245](https://github.com/honki12345/plasma-city/issues/245) | `pc bd`, projected shells, K8s adapter | `TestProjectedEnvClearsAmbientDoltVars`, `TestGcBdUsesProjectionNotAmbientEnv`, `TestK8sProjectionUsesResolvedEnv` | one projection owner emits matching `PC_DOLT_*` and `BEADS_*`; stale parent env is cleared everywhere |
+| [#506](https://github.com/honki12345/plasma-city/issues/506) | `pc doctor`, doctor subprocess env | `TestDoctorUsesResolvedManagedPort`, `TestDoctorSubprocessEnvUsesProjection` | doctor reports runtime-publication port only and never shells out with stale port-file authority |
+| [#525](https://github.com/honki12345/plasma-city/issues/525) | resolver, startup validation, repair | `TestResolverRejectsStaleManagedPublication`, `TestManagedPortFileIgnoredForResolution`, `TestManagedUnavailablePointsToGCRepair` | resolver returns managed endpoint unavailable; no fallback to port file; repair path points to GC-owned recovery |
+| [#541](https://github.com/honki12345/plasma-city/issues/541) | session env projection, startup helpers, controller and runtime helpers | `TestSanitizeAndPopulateProjection`, `TestStartupHelpersDoNotLeakAmbientBeadsEnv`, `TestControllerRuntimeHelpersUseProjection` | sanitize-and-populate removes unsupported keys and emits only resolved target values across all caller classes |
+| [#560](https://github.com/honki12345/plasma-city/issues/560) | startup, doctor, repair, lifecycle owner | `TestSingleLifecycleOwnerFencesRecover`, `TestNonOwnerFlowsDelegateLifecycleMutation`, `TestOwnerEpochChangesAcrossAdoption` | only one lifecycle owner may start or recover Dolt; all other paths delegate or remain verify-only |
+| [#561](https://github.com/honki12345/plasma-city/issues/561) | migration, bootstrap, startup resume | `TestExplicitMigrationCreatesCanonicalFiles`, `TestIncompleteJournalFailsClosed`, `TestResumeFromEachCrashBoundary` | canonical files are created through explicit migration or bootstrap with crash-safe journal; startup refuses partial state rather than half-repairing it |
 
 ## Primary Implementation Seams
 
@@ -1653,12 +1653,12 @@ The first implementation plan should center on these code boundaries:
 
 - resolver and projection layer
 - canonical file readers and writers
-- `cmd/gc/gc-beads-bd`
+- `cmd/pc/pc-beads-bd`
 - provider bootstrap and init flows
-- `gc doctor`
+- `pc doctor`
 - owning CLI operations
 - ancillary adapters:
-  - `gc bd`
+  - `pc bd`
   - work-query and sling env projection
   - K8s adapters
   - convoy SQL and other bead consumers
@@ -1698,8 +1698,8 @@ The first implementation plan should center on these code boundaries:
 Likely files:
 
 - new internal contract package
-- `cmd/gc/beads_provider_lifecycle.go`
-- `cmd/gc/gc-beads-bd`
+- `cmd/pc/beads_provider_lifecycle.go`
+- `cmd/pc/pc-beads-bd`
 - boundary tests around canonical-file access
 
 Verification:
@@ -1719,9 +1719,9 @@ Verification:
 
 Likely files:
 
-- `cmd/gc/beads_provider_lifecycle.go`
-- `cmd/gc/gc-beads-bd`
-- managed-state tests in `cmd/gc/beads_provider_lifecycle_test.go`
+- `cmd/pc/beads_provider_lifecycle.go`
+- `cmd/pc/pc-beads-bd`
+- managed-state tests in `cmd/pc/beads_provider_lifecycle_test.go`
 
 Verification:
 
@@ -1741,14 +1741,14 @@ Verification:
   - GC-native store-target env
   - GC-native Dolt env
   - `bd` compatibility env
-- Sanitize ambient `GC_DOLT_*` and `BEADS_*` before projection.
+- Sanitize ambient `PC_DOLT_*` and `BEADS_*` before projection.
 
 Likely files:
 
 - new resolver/projection package
-- `cmd/gc/bd_env.go`
-- `cmd/gc/template_resolve.go`
-- `cmd/gc/cmd_bd.go`
+- `cmd/pc/bd_env.go`
+- `cmd/pc/template_resolve.go`
+- `cmd/pc/cmd_bd.go`
 
 Verification:
 
@@ -1760,15 +1760,15 @@ Verification:
 
 - Implement or refactor owning commands so they are the only mutation
   surface for `bd` topology:
-  - `gc beads migrate-contract`
-  - `gc beads city use-managed`
-  - `gc beads city use-external`
-  - `gc rig set-endpoint --inherit`
-  - `gc rig set-endpoint --external`
-  - `gc beads city recover`
-  - `gc beads endpoint repair`
-  - `gc beads database rename`
-  - `gc beads resume`
+  - `pc beads migrate-contract`
+  - `pc beads city use-managed`
+  - `pc beads city use-external`
+  - `pc rig set-endpoint --inherit`
+  - `pc rig set-endpoint --external`
+  - `pc beads city recover`
+  - `pc beads endpoint repair`
+  - `pc beads database rename`
+  - `pc beads resume`
 - Make reruns idempotent verification when the authoritative target
   already matches.
 - Journal every multi-file or city fan-out operation and make `resume`
@@ -1776,25 +1776,25 @@ Verification:
 
 Likely files:
 
-- new or expanded CLI command files under `cmd/gc/`
-- `cmd/gc/cmd_rig.go`
-- `cmd/gc/cmd_doctor.go`
-- `cmd/gc/gc-beads-bd`
+- new or expanded CLI command files under `cmd/pc/`
+- `cmd/pc/cmd_rig.go`
+- `cmd/pc/cmd_doctor.go`
+- `cmd/pc/pc-beads-bd`
 
 Verification:
 
 - owning-operation tests pass for both city-origin directions
 - interrupted city fan-out resumes cleanly from every crash boundary
-- `gc beads city recover` success and failure output tests pass
+- `pc beads city recover` success and failure output tests pass
 
 ### Phase 5: Caller migration and doctor contract
 
 - Move all callers to the resolver/projector path and delete direct
   authority reconstruction.
-- Rebuild `gc doctor` around the new precedence table, grouped endpoint
+- Rebuild `pc doctor` around the new precedence table, grouped endpoint
   reporting, and `bd`/Dolt `--fix` restrictions.
 - Update ancillary adapters:
-  - `gc bd`
+  - `pc bd`
   - work-query and sling env projection
   - convoy SQL
   - K8s provider and pod setup
@@ -1802,12 +1802,12 @@ Verification:
 
 Likely files:
 
-- `cmd/gc/main.go`
-- `cmd/gc/cmd_doctor.go`
+- `cmd/pc/main.go`
+- `cmd/pc/cmd_doctor.go`
 - `internal/doctor/checks.go`
 - `internal/api/convoy_sql.go`
 - `internal/runtime/k8s/provider.go`
-- `cmd/gc/work_query_probe.go`
+- `cmd/pc/work_query_probe.go`
 
 Verification:
 
@@ -1817,7 +1817,7 @@ Verification:
 
 ### Phase 6: Provider conformance, deprecation cleanup, and rollout
 
-- Make `file` multi-rig aware with per-scope `.gc/beads.json`.
+- Make `file` multi-rig aware with per-scope `.pc/beads.json`.
 - Make `exec:` consume only the GC-native store-target contract.
 - Stop consulting deprecated `city.toml` Dolt endpoint fields after
   per-scope canonicalization.
@@ -1827,9 +1827,9 @@ Verification:
 
 Likely files:
 
-- `cmd/gc/main.go`
-- `cmd/gc/api_state.go`
-- `cmd/gc/city_runtime.go`
+- `cmd/pc/main.go`
+- `cmd/pc/api_state.go`
+- `cmd/pc/city_runtime.go`
 - `internal/beads/exec/*`
 - `.gitignore`
 - docs and troubleshooting references
@@ -1860,5 +1860,5 @@ open, not architecture-shaped ones:
   place once the redesign lands
 - the exact test file layout for the regression matrix and boundary
   enforcement suite
-- whether the topology journal should live under `.gc/runtime/` or a
+- whether the topology journal should live under `.pc/runtime/` or a
   sibling GC-owned local path

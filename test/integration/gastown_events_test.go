@@ -8,7 +8,7 @@ import (
 )
 
 // TestGastown_EventsBeadLifecycle validates that bead create/close
-// operations emit events visible via gc events.
+// operations emit events visible via pc events.
 func TestGastown_EventsBeadLifecycle(t *testing.T) {
 	agents := []gasTownAgent{
 		{Name: "mayor", StartCommand: "sleep 3600"},
@@ -39,7 +39,7 @@ func TestGastown_EventsMailLifecycle(t *testing.T) {
 	verifyEvents(t, cityDir, "mail.sent")
 }
 
-// TestGastown_EventsCustom validates gc event emit for custom events.
+// TestGastown_EventsCustom validates pc event emit for custom events.
 func TestGastown_EventsCustom(t *testing.T) {
 	agents := []gasTownAgent{
 		{Name: "mayor", StartCommand: "sleep 3600"},
@@ -48,7 +48,7 @@ func TestGastown_EventsCustom(t *testing.T) {
 
 	out, err := gc(cityDir, "event", "emit", "test.custom", "--message", "hello from test")
 	if err != nil {
-		t.Fatalf("gc event emit failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc event emit failed: %v\noutput: %s", err, out)
 	}
 
 	verifyEvents(t, cityDir, "test.custom")
@@ -68,7 +68,7 @@ func TestGastown_EventsFiltering(t *testing.T) {
 	// Filter by type — should only show matching events.
 	out, err := gc(cityDir, "events", "--type", "bead.created")
 	if err != nil {
-		t.Fatalf("gc events --type failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc events --type failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "bead.created") {
 		t.Errorf("expected bead.created events:\n%s", out)
@@ -80,7 +80,7 @@ func TestGastown_EventsFiltering(t *testing.T) {
 	// Unknown type should produce empty JSONL output.
 	out, err = gc(cityDir, "events", "--type", "does.not.exist")
 	if err != nil {
-		t.Fatalf("gc events for unknown type failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc events for unknown type failed: %v\noutput: %s", err, out)
 	}
 	if strings.TrimSpace(out) != "" {
 		t.Errorf("expected empty output for unknown type:\n%s", out)

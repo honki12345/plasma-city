@@ -4,10 +4,10 @@ coverage.txt
 coverage.integration-*.txt
 coverage.noncmdgc.txt
 coverage.cmdgc.*.txt
-cmd/gc/.runtime/
+cmd/pc/.runtime/
 /bin/
 /dist/
-/gc
+/pc
 
 # Dashboard e2e (Layer B) build + run artifacts. The fakesupervisor is a
 # compiled -tags integration binary; Playwright emits reports/results/browsers.
@@ -51,7 +51,7 @@ internal/api/dashboardspa/web/frontend/.playwright/
 
 # sync-project-agents writes local migration backups here; don't commit them.
 .agents/migration/
-.gc/
+.pc/
 
 # Seat home (IDENTITY, diary, laurels) — agent-local runtime memory, never committed.
 /seat/

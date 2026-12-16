@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestWorkflowStatus(t *testing.T) {
@@ -23,7 +23,7 @@ func TestWorkflowStatus(t *testing.T) {
 			bead: beads.Bead{
 				Status:   "open",
 				Assignee: "assigned-role",
-				Metadata: map[string]string{"gc.routed_to": "routed-role"},
+				Metadata: map[string]string{"pc.routed_to": "routed-role"},
 			},
 			want: "pending",
 		},
@@ -36,7 +36,7 @@ func TestWorkflowStatus(t *testing.T) {
 			name: "in_progress routed-only is pending",
 			bead: beads.Bead{
 				Status:   "in_progress",
-				Metadata: map[string]string{"gc.routed_to": "routed-role"},
+				Metadata: map[string]string{"pc.routed_to": "routed-role"},
 			},
 			want: "pending",
 		},
@@ -125,7 +125,7 @@ func TestWorkflowKind(t *testing.T) {
 		want string
 	}{
 		{
-			name: "gc.kind wins over Type",
+			name: "pc.kind wins over Type",
 			bead: beads.Bead{
 				Type:     "task",
 				Metadata: map[string]string{beadmeta.KindMetadataKey: "workflow"},
@@ -133,12 +133,12 @@ func TestWorkflowKind(t *testing.T) {
 			want: "workflow",
 		},
 		{
-			name: "falls back to Type when gc.kind absent",
+			name: "falls back to Type when pc.kind absent",
 			bead: beads.Bead{Type: "task"},
 			want: "task",
 		},
 		{
-			name: "falls back to Type when gc.kind blank",
+			name: "falls back to Type when pc.kind blank",
 			bead: beads.Bead{
 				Type:     "task",
 				Metadata: map[string]string{beadmeta.KindMetadataKey: "   "},
@@ -146,7 +146,7 @@ func TestWorkflowKind(t *testing.T) {
 			want: "task",
 		},
 		{
-			name: "trims padded gc.kind",
+			name: "trims padded pc.kind",
 			bead: beads.Bead{
 				Type:     "task",
 				Metadata: map[string]string{beadmeta.KindMetadataKey: "  workflow  "},
@@ -235,7 +235,7 @@ func TestWorkflowBeadFromBead_AllFields(t *testing.T) {
 			beadmeta.AttemptMetadataKey:       "  2  ",
 			beadmeta.StepRefMetadataKey:       "  iteration.1.review  ",
 			beadmeta.LogicalBeadIDMetadataKey: "  logical-9  ",
-			beadmeta.ScopeRefMetadataKey:      "  gascity  ",
+			beadmeta.ScopeRefMetadataKey:      "  plasmacity  ",
 		},
 	}
 
@@ -248,7 +248,7 @@ func TestWorkflowBeadFromBead_AllFields(t *testing.T) {
 		StepRef:       "iteration.1.review",
 		Attempt:       2,
 		LogicalBeadID: "logical-9",
-		ScopeRef:      "gascity",
+		ScopeRef:      "plasmacity",
 		Assignee:      "worker-1",
 		Metadata:      b.Metadata,
 	}

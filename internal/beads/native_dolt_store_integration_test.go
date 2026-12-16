@@ -36,10 +36,10 @@ func TestNativeDoltStoreRegularUpdateEventRecording(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "update-event-regression", "gc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "update-event-regression", "pc")
 
 	bead, err := store.Create(Bead{Title: "regular update event regression bead"})
 	if err != nil {
@@ -48,23 +48,23 @@ func TestNativeDoltStoreRegularUpdateEventRecording(t *testing.T) {
 	if bead.Ephemeral {
 		t.Fatalf("Ephemeral = true on regular bead, want false")
 	}
-	if err := store.SetMetadata(bead.ID, "gc.routed_to", "gascity/builder"); err != nil {
+	if err := store.SetMetadata(bead.ID, "pc.routed_to", "plasmacity/builder"); err != nil {
 		t.Fatalf("SetMetadata: %v", err)
 	}
 	got, err := store.Get(bead.ID)
 	if err != nil {
 		t.Fatalf("Get bead after SetMetadata: %v", err)
 	}
-	if got.Metadata["gc.routed_to"] != "gascity/builder" {
-		t.Fatalf("Metadata[gc.routed_to] = %q, want %q", got.Metadata["gc.routed_to"], "gascity/builder")
+	if got.Metadata["pc.routed_to"] != "plasmacity/builder" {
+		t.Fatalf("Metadata[pc.routed_to] = %q, want %q", got.Metadata["pc.routed_to"], "plasmacity/builder")
 	}
 }
 
 // TestNativeDoltStoreEphemeralMailSend verifies that creating an ephemeral message
-// bead (the gc mail send code path) succeeds through the upstream beads library.
+// bead (the pc mail send code path) succeeds through the upstream beads library.
 //
 // Regression tripwire for the 2026-06-11 P0 incident: a beads version-skew broke
-// gc mail send with "Field 'id' doesn't have a default value" because a newer
+// pc mail send with "Field 'id' doesn't have a default value" because a newer
 // schema migration dropped DEFAULT (UUID()) from wisp_events.id while the linked
 // beads code still omitted id on INSERT. Released beads v1.0.5 is coherent, so
 // this test PASSES today. It FAILS if a future go.mod upgrade ships a version
@@ -80,10 +80,10 @@ func TestNativeDoltStoreEphemeralMailSend(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "mail-wisp-regression", "gc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "mail-wisp-regression", "pc")
 
 	// Create an ephemeral message bead — the beadmail.Send() path.
 	// Ephemeral=true routes the INSERT to wisps + wisp_events tables.
@@ -155,7 +155,7 @@ func TestNativeDoltStoreOpenPreservesMissingIDDefaults(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
 	accessor, ok := storage.(testRawDBGetter)
@@ -189,7 +189,7 @@ func TestNativeDoltStoreOpenPreservesMissingIDDefaults(t *testing.T) {
 	if err := store.DepAdd(issue.ID, dependsOn.ID, "blocks"); err != nil {
 		t.Fatalf("DepAdd: %v", err)
 	}
-	if err := store.SetMetadata(issue.ID, "gc.routed_to", "gascity/builder"); err != nil {
+	if err := store.SetMetadata(issue.ID, "pc.routed_to", "plasmacity/builder"); err != nil {
 		t.Fatalf("SetMetadata (events write): %v", err)
 	}
 	if _, err := store.Create(Bead{
@@ -287,10 +287,10 @@ func TestNativeDoltStoreRealBackendCrossPrefixParent(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "gc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "pc")
 
 	// A graph-class molecule in another binding, named by a work-class step
 	// here. Nothing reconciles the two ledgers, and this store cannot see it.
@@ -341,7 +341,7 @@ func TestNativeDoltStoreRealBackendCrossPrefixParent(t *testing.T) {
 	// sequence — so the timing is pinned on the in-memory fixture, whose
 	// AddDependency validates nothing and therefore only refuses when this store
 	// does. What is pinned HERE is the library half the fixture cannot model.
-	dangling := "gc-999999"
+	dangling := "pc-999999"
 	if _, err := store.Create(Bead{Title: "step naming a missing parent in this ledger", ParentID: dangling}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Create(parent %q) = %v, want ErrNotFound", dangling, err)
 	}
@@ -368,10 +368,10 @@ func TestNativeDoltStoreRealBackendRoundTrip(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "gc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "pc")
 
 	parent, err := store.Create(Bead{Title: "real native parent"})
 	if err != nil {
@@ -407,7 +407,7 @@ func TestNativeDoltStoreRealBackendRoundTrip(t *testing.T) {
 	if closed.Status != "closed" {
 		t.Fatalf("Status = %q, want closed", closed.Status)
 	}
-	if _, err := store.Get("gc-missing"); !errors.Is(err, ErrNotFound) {
+	if _, err := store.Get("pc-missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Get missing error = %v, want ErrNotFound", err)
 	}
 }
@@ -416,7 +416,7 @@ func TestNativeDoltStoreRealBackendRoundTrip(t *testing.T) {
 // needs to satisfy beadsGraphEdgeMetadataReader.
 //
 // The dependencies table has carried a metadata column all along; nothing in
-// Gas City could ask for it, which is what let the infra-class migration copy
+// Plasma City could ask for it, which is what let the infra-class migration copy
 // edges and drop their payloads without noticing. The contract mirrors
 // SQLiteStore.DepMetadata exactly, including the two cases that are NOT errors:
 // an edge that does not exist and an edge whose payload is empty both answer
@@ -434,10 +434,10 @@ func TestNativeDoltStoreDepMetadata(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "dep-metadata", "gc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "dep-metadata", "pc")
 
 	source, err := store.Create(Bead{Title: "edge payload source"})
 	if err != nil {

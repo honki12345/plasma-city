@@ -8,18 +8,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-// A bd-owned server-mode scope — what `gc init --beads-transport direct
-// --beads-target local` produces — has no gc runtime state and never will. bd
+// A bd-owned server-mode scope — what `pc init --beads-transport direct
+// --beads-target local` produces — has no pc runtime state and never will. bd
 // starts the Dolt process and records it in the scope's own
 // .beads/dolt-server.pid and .port. Resolution has to read that record, or
 // every ordinary command on the documented escape hatch resolves to "dolt
-// runtime state unavailable" and `gc doctor` reports the store and the server
+// runtime state unavailable" and `pc doctor` reports the store and the server
 // as failed.
 //
-// gc's own managed lifecycle mirrors only the port, so the pid/port pair is
+// pc's own managed lifecycle mirrors only the port, so the pid/port pair is
 // what tells a live bd-owned server apart from a stale mirror left behind by a
 // stopped managed city — the case the second test pins.
 
@@ -43,7 +43,7 @@ func writeBdOwnedServerRecord(t *testing.T, fs fsys.FS, scopeRoot string, pid in
 }
 
 // writeBdTemplateConfig writes the .beads/config.yaml bd's own `init --server`
-// leaves behind: a prefix and nothing gc wrote. gc deliberately does not
+// leaves behind: a prefix and nothing pc wrote. pc deliberately does not
 // canonicalize a provider-owned scope, so this is the real on-disk shape.
 //
 //nolint:unparam // helper keeps FS explicit for symmetry with related helpers
@@ -60,7 +60,7 @@ func writeBdTemplateConfig(t *testing.T, fs fsys.FS, scopeRoot, prefix string) {
 func TestResolveDoltConnectionTargetReadsBdOwnedServerRecord(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
-	writeBdTemplateConfig(t, fs, city, "gc")
+	writeBdTemplateConfig(t, fs, city, "pc")
 	writeCanonicalMetadata(t, fs, city, "hq")
 	port := writeBdOwnedServerRecord(t, fs, city, os.Getpid())
 
@@ -82,7 +82,7 @@ func TestResolveDoltConnectionTargetReadsBdOwnedRigServerRecord(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	rig := filepath.Join(city, "rigs", "frontend")
-	writeBdTemplateConfig(t, fs, city, "gc")
+	writeBdTemplateConfig(t, fs, city, "pc")
 	writeCanonicalMetadata(t, fs, city, "hq")
 	cityPort := writeBdOwnedServerRecord(t, fs, city, os.Getpid())
 
@@ -102,7 +102,7 @@ func TestResolveDoltConnectionTargetReadsBdOwnedRigServerRecord(t *testing.T) {
 	}
 }
 
-// A stale port mirror is not a server. gc's managed lifecycle writes
+// A stale port mirror is not a server. pc's managed lifecycle writes
 // .beads/dolt-server.port and no pid file, so a stopped managed city must keep
 // reporting its runtime state as unavailable rather than resolving to a port
 // nothing is listening on.
@@ -110,7 +110,7 @@ func TestResolveDoltConnectionTargetIgnoresPortMirrorWithoutBdPID(t *testing.T) 
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -128,28 +128,28 @@ func TestResolveDoltConnectionTargetIgnoresPortMirrorWithoutBdPID(t *testing.T) 
 // "Live pid beside a reachable port" says bd started a server. It does not say
 // bd owns the scope: a bare `bd` run in a stopped GC-managed city auto-starts
 // exactly that server over the same .beads/dolt the managed city owns, which is
-// the standalone conflict `gc start` refuses. Adopting it would have gc read and
+// the standalone conflict `pc start` refuses. Adopting it would have pc read and
 // write through a process it will shortly tell the operator to kill, with doctor
 // reporting the city healthy in between.
 //
-// gc's own marker is the discriminator that holds: only gc writes
-// `gc.endpoint_origin: managed_city` into a config.yaml, and it never writes one
+// pc's own marker is the discriminator that holds: only pc writes
+// `pc.endpoint_origin: managed_city` into a config.yaml, and it never writes one
 // into a scope bd owns, so a scope that literally carries it fails closed.
 func TestResolveDoltConnectionTargetRefusesStandaloneBdServerInAGcManagedCity(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
 	writeCanonicalMetadata(t, fs, city, "hq")
-	// No gc runtime state: `gc stop` has run. A rogue bd then started its own
+	// No pc runtime state: `pc stop` has run. A rogue bd then started its own
 	// server and left a live pid beside a reachable port.
 	writeBdOwnedServerRecord(t, fs, city, os.Getpid())
 
 	if _, err := ResolveDoltConnectionTarget(fs, city, city); err == nil || !IsManagedRuntimeUnavailable(err) {
-		t.Fatalf("ResolveDoltConnectionTarget() error = %v, want managed runtime unavailable for a gc-canonical managed_city scope", err)
+		t.Fatalf("ResolveDoltConnectionTarget() error = %v, want managed runtime unavailable for a pc-canonical managed_city scope", err)
 	}
 }
 
@@ -159,7 +159,7 @@ func TestResolveDoltConnectionTargetIgnoresDeadBdServerRecord(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -171,14 +171,14 @@ func TestResolveDoltConnectionTargetIgnoresDeadBdServerRecord(t *testing.T) {
 	}
 }
 
-// gc's own runtime state still wins where it exists: a managed city whose
-// server gc started must keep resolving through it, so a leftover bd record
-// cannot redirect a scope gc owns.
+// pc's own runtime state still wins where it exists: a managed city whose
+// server pc started must keep resolving through it, so a leftover bd record
+// cannot redirect a scope pc owns.
 func TestResolveDoltConnectionTargetPrefersGcRuntimeStateOverBdRecord(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -194,7 +194,7 @@ func TestResolveDoltConnectionTargetPrefersGcRuntimeStateOverBdRecord(t *testing
 		t.Fatalf("ResolveDoltConnectionTarget(): %v", err)
 	}
 	if target.Port != managedPort {
-		t.Fatalf("target = %+v, want gc's own managed port %s", target, managedPort)
+		t.Fatalf("target = %+v, want pc's own managed port %s", target, managedPort)
 	}
 }
 
@@ -202,7 +202,7 @@ func TestResolveDoltConnectionTargetKeepsExternalEndpointOverBdRecord(t *testing
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "127.0.0.1",
@@ -225,7 +225,7 @@ func TestResolveDoltConnectionTargetRejectsUnparseableBdServerRecord(t *testing.
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})

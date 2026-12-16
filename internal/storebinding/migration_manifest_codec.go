@@ -3,7 +3,7 @@ package storebinding
 import (
 	"fmt"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // The durable manifest form is explicit. ClassSet and WorkScope keep their

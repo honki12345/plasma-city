@@ -29,8 +29,8 @@ func TestIsProviderCredentialEnvRejectsNearMisses(t *testing.T) {
 		"AWS_EXECUTION_ENV",
 		"AWS_PAGER",
 		"AWS_VAULT",
-		"GC_RIG",
-		"GC_SESSION_NAME",
+		"PC_RIG",
+		"PC_SESSION_NAME",
 		"CUSTOM_PROVIDER_TOKEN",
 	} {
 		if IsProviderCredentialEnv(key) {
@@ -135,18 +135,18 @@ func TestProviderProcessPassthroughEnvPinsControllerOnlyKeysEmpty(t *testing.T) 
 }
 
 // Pinning the keys is not enough on its own: config-authored values are expanded
-// against the controller process, so "$GC_CONTROLLER_TOKEN" would copy the token
+// against the controller process, so "$PC_CONTROLLER_TOKEN" would copy the token
 // into a session variable no key-level guard is watching.
 func TestExpandSessionEnvValueMasksControllerOnlyKeys(t *testing.T) {
-	t.Setenv("GC_CONTROLLER_TOKEN", "super-secret-controller-token")
-	t.Setenv("GC_CONTROLLER_TRACE", "on")
+	t.Setenv("PC_CONTROLLER_TOKEN", "super-secret-controller-token")
+	t.Setenv("PC_CONTROLLER_TRACE", "on")
 
 	for _, tc := range []struct{ in, want string }{
-		{"$GC_CONTROLLER_TOKEN", ""},
-		{"${GC_CONTROLLER_TOKEN}", ""},
-		{"Bearer $GC_CONTROLLER_TOKEN", "Bearer "},
-		{"$GC_CONTROLLER_TRACE", "on"},
-		{"trace=${GC_CONTROLLER_TRACE}", "trace=on"},
+		{"$PC_CONTROLLER_TOKEN", ""},
+		{"${PC_CONTROLLER_TOKEN}", ""},
+		{"Bearer $PC_CONTROLLER_TOKEN", "Bearer "},
+		{"$PC_CONTROLLER_TRACE", "on"},
+		{"trace=${PC_CONTROLLER_TRACE}", "trace=on"},
 	} {
 		if got := ExpandSessionEnvValue(tc.in); got != tc.want {
 			t.Errorf("ExpandSessionEnvValue(%q) = %q, want %q", tc.in, got, tc.want)
@@ -155,7 +155,7 @@ func TestExpandSessionEnvValueMasksControllerOnlyKeys(t *testing.T) {
 }
 
 // TZ passes through to spawned provider sessions so in-session time
-// reasoning (e.g. `gc order check`) agrees with the supervisor's wall clock
+// reasoning (e.g. `pc order check`) agrees with the supervisor's wall clock
 // instead of defaulting to UTC in the constructed env.
 func TestProviderProcessPassthroughEnvIncludesTZ(t *testing.T) {
 	t.Setenv("TZ", "America/New_York")

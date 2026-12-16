@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "pathutil",
     srcs = ["pathutil.go"],
-    importpath = "github.com/gastownhall/gascity/internal/pathutil",
+    importpath = "github.com/honki12345/plasma-city/internal/pathutil",
     visibility = ["//:__subpackages__"],
 )
 

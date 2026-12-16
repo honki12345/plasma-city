@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	workerpkg "github.com/gastownhall/gascity/internal/worker"
-	zcodeadapter "github.com/gastownhall/gascity/internal/worker/adapters/zcode"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
-	"github.com/gastownhall/gascity/test/dolttest"
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	workerpkg "github.com/honki12345/plasma-city/internal/worker"
+	zcodeadapter "github.com/honki12345/plasma-city/internal/worker/adapters/zcode"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/test/dolttest"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 var (
@@ -54,20 +54,20 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic("worker-inference: creating temp dir: " + err.Error())
 	}
-	if os.Getenv("GC_ACCEPTANCE_KEEP") != "1" {
+	if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
 		defer os.RemoveAll(tmpDir)
 	}
 
 	gcBinary := helpers.BuildGC(tmpDir)
-	gcHome := filepath.Join(tmpDir, "gc-home")
+	gcHome := filepath.Join(tmpDir, "pc-home")
 	runtimeDir := filepath.Join(tmpDir, "runtime")
 	for _, dir := range []string{gcHome, runtimeDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			panic("worker-inference: " + err.Error())
 		}
 	}
-	if err := os.Setenv("GC_HOME", gcHome); err != nil {
-		panic("worker-inference: setting GC_HOME: " + err.Error())
+	if err := os.Setenv("PC_HOME", gcHome); err != nil {
+		panic("worker-inference: setting PC_HOME: " + err.Error())
 	}
 	if err := tmuxtest.ConfigureProcessEnv(filepath.Join(runtimeDir, "tmux")); err != nil {
 		panic("worker-inference: configuring tmux test env: " + err.Error())
@@ -80,15 +80,15 @@ func TestMain(m *testing.M) {
 	if err := os.MkdirAll(doltCfgDir, 0o755); err != nil {
 		panic("worker-inference: " + err.Error())
 	}
-	doltCfg := `{"user.name":"gc-test","user.email":"gc-test@test.local"}`
+	doltCfg := `{"user.name":"pc-test","user.email":"pc-test@test.local"}`
 	if err := os.WriteFile(filepath.Join(doltCfgDir, "config_global.json"), []byte(doltCfg), 0o644); err != nil {
 		panic("worker-inference: " + err.Error())
 	}
 
 	liveEnv = helpers.NewEnv(gcBinary, gcHome, runtimeDir).
-		Without("GC_SESSION").
-		Without("GC_BEADS").
-		Without("GC_DOLT").
+		Without("PC_SESSION").
+		Without("PC_BEADS").
+		Without("PC_DOLT").
 		With("DOLT_ROOT_PATH", gcHome)
 	if bdPath := helpers.FindBD(); bdPath != "" {
 		bdShimDir := filepath.Join(tmpDir, "bd-bin")
@@ -227,17 +227,17 @@ func profileSearchPaths(gcHome string, profile workerpkg.Profile) []string {
 	case workerpkg.ProfileCodexTmuxCLI:
 		return []string{filepath.Join(gcHome, ".codex", "sessions")}
 	case workerpkg.ProfileCursorTmuxCLI:
-		return []string{filepath.Join(gcHome, ".local", "share", "gascity", "cursor-transcripts")}
+		return []string{filepath.Join(gcHome, ".local", "share", "plasmacity", "cursor-transcripts")}
 	case workerpkg.ProfileGeminiTmuxCLI:
 		return []string{filepath.Join(gcHome, ".gemini", "tmp")}
 	case workerpkg.ProfileKimiTmuxCLI:
 		return []string{filepath.Join(gcHome, ".kimi", "sessions")}
 	case workerpkg.ProfileOpenCodeTmuxCLI:
-		return []string{filepath.Join(gcHome, ".local", "share", "gascity", "opencode-transcripts")}
+		return []string{filepath.Join(gcHome, ".local", "share", "plasmacity", "opencode-transcripts")}
 	case workerpkg.ProfileMimoCodeTmuxCLI:
-		return []string{filepath.Join(gcHome, ".local", "share", "gascity", "mimocode-transcripts")}
+		return []string{filepath.Join(gcHome, ".local", "share", "plasmacity", "mimocode-transcripts")}
 	case workerpkg.ProfileZCodeTmuxCLI:
-		return []string{filepath.Join(gcHome, ".local", "share", "gascity", "zcode-transcripts")}
+		return []string{filepath.Join(gcHome, ".local", "share", "plasmacity", "zcode-transcripts")}
 	case workerpkg.ProfilePiTmuxCLI:
 		return []string{filepath.Join(gcHome, ".pi", "agent", "sessions")}
 	case workerpkg.ProfileAntigravityTmuxCLI:
@@ -275,14 +275,14 @@ func stageProviderAuth(gcHome string, env *helpers.Env, profile workerpkg.Profil
 }
 
 func stageCursorAuth(gcHome string, env *helpers.Env) (string, error) {
-	transcriptDir := filepath.Join(gcHome, ".local", "share", "gascity", "cursor-transcripts")
+	transcriptDir := filepath.Join(gcHome, ".local", "share", "plasmacity", "cursor-transcripts")
 	if err := os.MkdirAll(transcriptDir, 0o755); err != nil {
 		return "", err
 	}
 
 	stagedKey, keyFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_CURSOR_API_KEY",
-		"GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE",
+		"PC_WORKER_INFERENCE_CURSOR_API_KEY",
+		"PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("cursor auth unavailable: %w", err)
@@ -295,7 +295,7 @@ func stageCursorAuth(gcHome string, env *helpers.Env) (string, error) {
 		env.With("CURSOR_API_KEY", apiKey)
 		return "env:CURSOR_API_KEY", nil
 	}
-	return "", fmt.Errorf("cursor auth unavailable: set CURSOR_API_KEY or GC_WORKER_INFERENCE_CURSOR_API_KEY")
+	return "", fmt.Errorf("cursor auth unavailable: set CURSOR_API_KEY or PC_WORKER_INFERENCE_CURSOR_API_KEY")
 }
 
 func stageAntigravityAuth(gcHome string, env *helpers.Env) (string, error) {
@@ -307,8 +307,8 @@ func stageAntigravityAuth(gcHome string, env *helpers.Env) (string, error) {
 	}
 
 	token, tokenFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_ANTIGRAVITY_OAUTH_TOKEN",
-		"GC_WORKER_INFERENCE_ANTIGRAVITY_OAUTH_TOKEN_FILE",
+		"PC_WORKER_INFERENCE_ANTIGRAVITY_OAUTH_TOKEN",
+		"PC_WORKER_INFERENCE_ANTIGRAVITY_OAUTH_TOKEN_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("antigravity auth unavailable: %w", err)
@@ -323,11 +323,11 @@ func stageAntigravityAuth(gcHome string, env *helpers.Env) (string, error) {
 		return stagedSecretSource("antigravity", tokenFromFile), nil
 	}
 
-	if sourceHome := strings.TrimSpace(os.Getenv("GC_WORKER_INFERENCE_ANTIGRAVITY_HOME")); sourceHome != "" {
+	if sourceHome := strings.TrimSpace(os.Getenv("PC_WORKER_INFERENCE_ANTIGRAVITY_HOME")); sourceHome != "" {
 		if err := stageAntigravityHomeSource(sourceHome, gcHome); err != nil {
 			return "", fmt.Errorf("antigravity auth unavailable: %w", err)
 		}
-		return "env:GC_WORKER_INFERENCE_ANTIGRAVITY_HOME", nil
+		return "env:PC_WORKER_INFERENCE_ANTIGRAVITY_HOME", nil
 	}
 
 	home, err := os.UserHomeDir()
@@ -337,7 +337,7 @@ func stageAntigravityAuth(gcHome string, env *helpers.Env) (string, error) {
 	if err := stageAntigravityHomeSource(home, gcHome); err == nil {
 		return "host-home:antigravity", nil
 	}
-	return "", fmt.Errorf("antigravity auth unavailable: set GC_WORKER_INFERENCE_ANTIGRAVITY_HOME or GC_WORKER_INFERENCE_ANTIGRAVITY_OAUTH_TOKEN")
+	return "", fmt.Errorf("antigravity auth unavailable: set PC_WORKER_INFERENCE_ANTIGRAVITY_HOME or PC_WORKER_INFERENCE_ANTIGRAVITY_OAUTH_TOKEN")
 }
 
 func stageAntigravityHomeSource(sourceHome, gcHome string) error {
@@ -396,8 +396,8 @@ func stageKimiAuth(gcHome string, env *helpers.Env) (string, error) {
 		With("KIMI_CLI_NO_AUTO_UPDATE", "1")
 
 	config, configFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_KIMI_CONFIG_TOML",
-		"GC_WORKER_INFERENCE_KIMI_CONFIG_FILE",
+		"PC_WORKER_INFERENCE_KIMI_CONFIG_TOML",
+		"PC_WORKER_INFERENCE_KIMI_CONFIG_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("kimi auth unavailable: %w", err)
@@ -433,7 +433,7 @@ func stageKimiAuth(gcHome string, env *helpers.Env) (string, error) {
 	if fileExists(filepath.Join(kimiDir, "config.toml")) {
 		return "host-home:kimi", nil
 	}
-	return "", fmt.Errorf("kimi auth unavailable: set OLLAMA_API_KEY, KIMI_API_KEY, or GC_WORKER_INFERENCE_KIMI_CONFIG_TOML")
+	return "", fmt.Errorf("kimi auth unavailable: set OLLAMA_API_KEY, KIMI_API_KEY, or PC_WORKER_INFERENCE_KIMI_CONFIG_TOML")
 }
 
 func writeKimiOllamaConfig(path, apiKey string) error {
@@ -473,7 +473,7 @@ max_context_size = 262144
 }
 
 func liveKimiOllamaModel() string {
-	model := strings.TrimSpace(os.Getenv("GC_WORKER_INFERENCE_KIMI_MODEL"))
+	model := strings.TrimSpace(os.Getenv("PC_WORKER_INFERENCE_KIMI_MODEL"))
 	if model == "" {
 		return "kimi-k2.6"
 	}
@@ -483,22 +483,22 @@ func liveKimiOllamaModel() string {
 func stageClaudeAuth(gcHome string, env *helpers.Env) (string, error) {
 	claudeDir := filepath.Join(gcHome, ".claude")
 	stagedCreds, credsFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_CLAUDE_CREDENTIALS_JSON",
-		"GC_WORKER_INFERENCE_CLAUDE_CREDENTIALS_FILE",
+		"PC_WORKER_INFERENCE_CLAUDE_CREDENTIALS_JSON",
+		"PC_WORKER_INFERENCE_CLAUDE_CREDENTIALS_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("claude auth unavailable: %w", err)
 	}
 	stagedSettings, settingsFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_CLAUDE_SETTINGS_JSON",
-		"GC_WORKER_INFERENCE_CLAUDE_SETTINGS_FILE",
+		"PC_WORKER_INFERENCE_CLAUDE_SETTINGS_JSON",
+		"PC_WORKER_INFERENCE_CLAUDE_SETTINGS_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("claude auth unavailable: %w", err)
 	}
 	stagedLegacy, legacyFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_CLAUDE_LEGACY_CONFIG_JSON",
-		"GC_WORKER_INFERENCE_CLAUDE_LEGACY_CONFIG_FILE",
+		"PC_WORKER_INFERENCE_CLAUDE_LEGACY_CONFIG_JSON",
+		"PC_WORKER_INFERENCE_CLAUDE_LEGACY_CONFIG_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("claude auth unavailable: %w", err)
@@ -583,8 +583,8 @@ func stageCodexAuth(gcHome string, env *helpers.Env) (string, error) {
 	}
 	env.With("CODEX_HOME", codexDir)
 	stagedAuth, authFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_CODEX_AUTH_JSON",
-		"GC_WORKER_INFERENCE_CODEX_AUTH_FILE",
+		"PC_WORKER_INFERENCE_CODEX_AUTH_JSON",
+		"PC_WORKER_INFERENCE_CODEX_AUTH_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("codex auth unavailable: %w", err)
@@ -618,15 +618,15 @@ func stageGeminiAuth(gcHome string, env *helpers.Env) (string, error) {
 		return "", err
 	}
 	settings, settingsFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_GEMINI_SETTINGS_JSON",
-		"GC_WORKER_INFERENCE_GEMINI_SETTINGS_FILE",
+		"PC_WORKER_INFERENCE_GEMINI_SETTINGS_JSON",
+		"PC_WORKER_INFERENCE_GEMINI_SETTINGS_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("gemini auth unavailable: %w", err)
 	}
 	creds, credsFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_JSON",
-		"GC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_FILE",
+		"PC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_JSON",
+		"PC_WORKER_INFERENCE_GEMINI_OAUTH_CREDS_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("gemini auth unavailable: %w", err)
@@ -706,7 +706,7 @@ func stageOpenCodeGeminiAuth(gcHome string, env *helpers.Env) (string, error) {
 	xdgConfig := filepath.Join(gcHome, ".config")
 	xdgCache := filepath.Join(gcHome, ".cache")
 	xdgState := filepath.Join(gcHome, ".local", "state")
-	transcriptDir := filepath.Join(xdgData, "gascity", "opencode-transcripts")
+	transcriptDir := filepath.Join(xdgData, "plasmacity", "opencode-transcripts")
 	for _, dir := range []string{xdgData, xdgConfig, xdgCache, xdgState, transcriptDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return "", err
@@ -716,7 +716,7 @@ func stageOpenCodeGeminiAuth(gcHome string, env *helpers.Env) (string, error) {
 		With("XDG_CONFIG_HOME", xdgConfig).
 		With("XDG_CACHE_HOME", xdgCache).
 		With("XDG_STATE_HOME", xdgState).
-		With("GC_OPENCODE_TRANSCRIPT_DIR", transcriptDir)
+		With("PC_OPENCODE_TRANSCRIPT_DIR", transcriptDir)
 
 	if apiKey := strings.TrimSpace(os.Getenv("GOOGLE_GENERATIVE_AI_API_KEY")); apiKey != "" {
 		env.With("GOOGLE_GENERATIVE_AI_API_KEY", apiKey)
@@ -742,7 +742,7 @@ func stageMimoCodeAuth(gcHome string, env *helpers.Env) (string, error) {
 	xdgConfig := filepath.Join(gcHome, ".config")
 	xdgCache := filepath.Join(gcHome, ".cache")
 	xdgState := filepath.Join(gcHome, ".local", "state")
-	transcriptDir := filepath.Join(xdgData, "gascity", "mimocode-transcripts")
+	transcriptDir := filepath.Join(xdgData, "plasmacity", "mimocode-transcripts")
 	for _, dir := range []string{xdgData, xdgConfig, xdgCache, xdgState, transcriptDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return "", err
@@ -752,7 +752,7 @@ func stageMimoCodeAuth(gcHome string, env *helpers.Env) (string, error) {
 		With("XDG_CONFIG_HOME", xdgConfig).
 		With("XDG_CACHE_HOME", xdgCache).
 		With("XDG_STATE_HOME", xdgState).
-		With("GC_MIMOCODE_TRANSCRIPT_DIR", transcriptDir)
+		With("PC_MIMOCODE_TRANSCRIPT_DIR", transcriptDir)
 
 	if apiKey := strings.TrimSpace(os.Getenv("XIAOMI_API_KEY")); apiKey != "" {
 		env.With("XIAOMI_API_KEY", apiKey)
@@ -761,7 +761,7 @@ func stageMimoCodeAuth(gcHome string, env *helpers.Env) (string, error) {
 	return "", fmt.Errorf("mimocode auth unavailable: set XIAOMI_API_KEY")
 }
 
-// stageZCodeAuth isolates the ZCode adapter's state under the test gc home and
+// stageZCodeAuth isolates the ZCode adapter's state under the test pc home and
 // forwards the harness configuration the adapter and the CLI bundle read.
 //
 // The credential is passed through as an env var and never written to a file or
@@ -774,7 +774,7 @@ func stageZCodeAuth(gcHome string, env *helpers.Env) (string, error) {
 	xdgConfig := filepath.Join(gcHome, ".config")
 	xdgCache := filepath.Join(gcHome, ".cache")
 	xdgState := filepath.Join(gcHome, ".local", "state")
-	transcriptDir := filepath.Join(xdgData, "gascity", "zcode-transcripts")
+	transcriptDir := filepath.Join(xdgData, "plasmacity", "zcode-transcripts")
 	for _, dir := range []string{xdgData, xdgConfig, xdgCache, xdgState, transcriptDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return "", err
@@ -784,7 +784,7 @@ func stageZCodeAuth(gcHome string, env *helpers.Env) (string, error) {
 		With("XDG_CONFIG_HOME", xdgConfig).
 		With("XDG_CACHE_HOME", xdgCache).
 		With("XDG_STATE_HOME", xdgState).
-		With("GC_ZCODE_TRANSCRIPT_DIR", transcriptDir)
+		With("PC_ZCODE_TRANSCRIPT_DIR", transcriptDir)
 
 	bundle := strings.TrimSpace(os.Getenv("ZCODE_CJS"))
 	if bundle == "" {
@@ -810,7 +810,7 @@ func stagePiOllamaCloudAuth(gcHome string, env *helpers.Env) (string, error) {
 	piDir := filepath.Join(gcHome, ".pi", "agent")
 	sessionDir := filepath.Join(piDir, "sessions")
 	xdgData := filepath.Join(gcHome, ".local", "share")
-	transcriptDir := filepath.Join(xdgData, "gascity", "pi-transcripts")
+	transcriptDir := filepath.Join(xdgData, "plasmacity", "pi-transcripts")
 	for _, dir := range []string{piDir, sessionDir, transcriptDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return "", err
@@ -818,11 +818,11 @@ func stagePiOllamaCloudAuth(gcHome string, env *helpers.Env) (string, error) {
 	}
 	env.With("PI_CODING_AGENT_DIR", piDir).
 		With("PI_CODING_AGENT_SESSION_DIR", sessionDir).
-		With("GC_PI_TRANSCRIPT_DIR", transcriptDir)
+		With("PC_PI_TRANSCRIPT_DIR", transcriptDir)
 
 	stagedKey, keyFromFile, err := stagedValue(
-		"GC_WORKER_INFERENCE_PI_OLLAMA_API_KEY",
-		"GC_WORKER_INFERENCE_PI_OLLAMA_API_KEY_FILE",
+		"PC_WORKER_INFERENCE_PI_OLLAMA_API_KEY",
+		"PC_WORKER_INFERENCE_PI_OLLAMA_API_KEY_FILE",
 	)
 	if err != nil {
 		return "", fmt.Errorf("pi ollama cloud auth unavailable: %w", err)
@@ -841,7 +841,7 @@ func stagePiOllamaCloudAuth(gcHome string, env *helpers.Env) (string, error) {
 		env.Without("OLLAMA_API_KEY")
 		return "env:OLLAMA_API_KEY", nil
 	}
-	return "", fmt.Errorf("pi ollama cloud auth unavailable: set OLLAMA_API_KEY or stage GC_WORKER_INFERENCE_PI_OLLAMA_API_KEY")
+	return "", fmt.Errorf("pi ollama cloud auth unavailable: set OLLAMA_API_KEY or stage PC_WORKER_INFERENCE_PI_OLLAMA_API_KEY")
 }
 
 func writePiOllamaCloudAuth(piDir, apiKey string) error {
@@ -906,7 +906,7 @@ func sanitizeGeminiSettings(settings string) (string, error) {
 }
 
 func stageGoogleApplicationCredentials(gcHome string, env *helpers.Env) (string, error) {
-	adcJSON := strings.TrimSpace(os.Getenv("GC_WORKER_INFERENCE_GOOGLE_APPLICATION_CREDENTIALS_JSON"))
+	adcJSON := strings.TrimSpace(os.Getenv("PC_WORKER_INFERENCE_GOOGLE_APPLICATION_CREDENTIALS_JSON"))
 	if adcJSON == "" {
 		adcPath := strings.TrimSpace(os.Getenv("GOOGLE_APPLICATION_CREDENTIALS"))
 		if adcPath == "" {
@@ -1153,7 +1153,7 @@ func combineAuthSource(primary, secondary string) string {
 }
 
 func acceptanceTempRoot() (string, error) {
-	root := strings.TrimSpace(os.Getenv("GC_ACCEPTANCE_TMPDIR"))
+	root := strings.TrimSpace(os.Getenv("PC_ACCEPTANCE_TMPDIR"))
 	if root == "" {
 		root = filepath.Join("/tmp", "gcac")
 		if err := os.MkdirAll(root, 0o755); err != nil {

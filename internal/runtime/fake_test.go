@@ -122,7 +122,7 @@ func TestFake_CapturesAllConfigFields(t *testing.T) {
 		WorkDir:                "/proj",
 		Command:                "claude --dangerously-skip-permissions",
 		Lifecycle:              LifecycleOneShot,
-		Env:                    map[string]string{"GC_AGENT": "mayor", "HOME": "/home/user"},
+		Env:                    map[string]string{"PC_AGENT": "mayor", "HOME": "/home/user"},
 		ReadyPromptPrefix:      "❯ ",
 		ReadyDelayMs:           10000,
 		ProcessNames:           []string{"claude", "node"},
@@ -142,8 +142,8 @@ func TestFake_CapturesAllConfigFields(t *testing.T) {
 	if got.Lifecycle != LifecycleOneShot {
 		t.Errorf("Lifecycle = %q, want %q", got.Lifecycle, LifecycleOneShot)
 	}
-	if got.Env["GC_AGENT"] != "mayor" {
-		t.Errorf("Env[GC_AGENT] = %q, want %q", got.Env["GC_AGENT"], "mayor")
+	if got.Env["PC_AGENT"] != "mayor" {
+		t.Errorf("Env[PC_AGENT] = %q, want %q", got.Env["PC_AGENT"], "mayor")
 	}
 	if got.Env["HOME"] != "/home/user" {
 		t.Errorf("Env[HOME] = %q, want %q", got.Env["HOME"], "/home/user")
@@ -252,10 +252,10 @@ func TestFakeSetGetMeta(t *testing.T) {
 	f := NewFake()
 	_ = f.Start(context.Background(), "mayor", Config{})
 
-	if err := f.SetMeta("mayor", "GC_DRAIN", "123"); err != nil {
+	if err := f.SetMeta("mayor", "PC_DRAIN", "123"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
-	val, err := f.GetMeta("mayor", "GC_DRAIN")
+	val, err := f.GetMeta("mayor", "PC_DRAIN")
 	if err != nil {
 		t.Fatalf("GetMeta: %v", err)
 	}
@@ -266,7 +266,7 @@ func TestFakeSetGetMeta(t *testing.T) {
 
 func TestFakeGetMetaUnset(t *testing.T) {
 	f := NewFake()
-	val, err := f.GetMeta("mayor", "GC_DRAIN")
+	val, err := f.GetMeta("mayor", "PC_DRAIN")
 	if err != nil {
 		t.Fatalf("GetMeta: %v", err)
 	}
@@ -277,11 +277,11 @@ func TestFakeGetMetaUnset(t *testing.T) {
 
 func TestFakeRemoveMeta(t *testing.T) {
 	f := NewFake()
-	_ = f.SetMeta("mayor", "GC_DRAIN", "123")
-	if err := f.RemoveMeta("mayor", "GC_DRAIN"); err != nil {
+	_ = f.SetMeta("mayor", "PC_DRAIN", "123")
+	if err := f.RemoveMeta("mayor", "PC_DRAIN"); err != nil {
 		t.Fatalf("RemoveMeta: %v", err)
 	}
-	val, _ := f.GetMeta("mayor", "GC_DRAIN")
+	val, _ := f.GetMeta("mayor", "PC_DRAIN")
 	if val != "" {
 		t.Errorf("GetMeta after remove = %q, want empty", val)
 	}
@@ -289,13 +289,13 @@ func TestFakeRemoveMeta(t *testing.T) {
 
 func TestFakeRemoveMetaErrorForSessionKey(t *testing.T) {
 	f := NewFake()
-	_ = f.SetMeta("session-a", "GC_DRAIN", "123")
-	f.RemoveMetaErrors["session-a"] = map[string]error{"GC_DRAIN": errors.New("remove denied")}
+	_ = f.SetMeta("session-a", "PC_DRAIN", "123")
+	f.RemoveMetaErrors["session-a"] = map[string]error{"PC_DRAIN": errors.New("remove denied")}
 
-	if err := f.RemoveMeta("session-a", "GC_DRAIN"); err == nil {
+	if err := f.RemoveMeta("session-a", "PC_DRAIN"); err == nil {
 		t.Fatal("RemoveMeta error = nil, want configured error")
 	}
-	val, _ := f.GetMeta("session-a", "GC_DRAIN")
+	val, _ := f.GetMeta("session-a", "PC_DRAIN")
 	if val != "123" {
 		t.Errorf("GetMeta after failed remove = %q, want original value", val)
 	}
@@ -307,11 +307,11 @@ func TestFakeRemoveMetaErrorForSessionKey(t *testing.T) {
 
 func TestFakeListRunning(t *testing.T) {
 	f := NewFake()
-	_ = f.Start(context.Background(), "gc-city-mayor", Config{})
-	_ = f.Start(context.Background(), "gc-city-worker", Config{})
-	_ = f.Start(context.Background(), "gc-other-agent", Config{})
+	_ = f.Start(context.Background(), "pc-city-mayor", Config{})
+	_ = f.Start(context.Background(), "pc-city-worker", Config{})
+	_ = f.Start(context.Background(), "pc-other-agent", Config{})
 
-	names, err := f.ListRunning("gc-city-")
+	names, err := f.ListRunning("pc-city-")
 	if err != nil {
 		t.Fatalf("ListRunning: %v", err)
 	}
@@ -537,8 +537,8 @@ func TestFakeFindRuntimesBySessionID_EmptyIDReturnsAll(t *testing.T) {
 	f.OrphanedRuntimes["sid-a"] = LiveRuntime{SessionID: "sid-a", PID: 1}
 	f.OrphanedRuntimes["sid-b"] = LiveRuntime{PID: 2} // empty SessionID; map key is used
 	f.OrphanedRuntimes[""] = LiveRuntime{PID: 99}     // both key and SessionID empty; skipped
-	_ = f.Start(context.Background(), "provider-c", Config{Env: map[string]string{"GC_SESSION_ID": "sid-c"}})
-	_ = f.Start(context.Background(), "provider-d", Config{}) // no GC_SESSION_ID; skipped
+	_ = f.Start(context.Background(), "provider-c", Config{Env: map[string]string{"PC_SESSION_ID": "sid-c"}})
+	_ = f.Start(context.Background(), "provider-d", Config{}) // no PC_SESSION_ID; skipped
 
 	runtimes, err := f.FindRuntimesBySessionID("")
 	if err != nil {
@@ -553,8 +553,8 @@ func TestFakeFindRuntimesBySessionID_FiltersByID(t *testing.T) {
 	f := NewFake()
 	f.OrphanedRuntimes["sid-match"] = LiveRuntime{SessionID: "sid-match"}
 	f.OrphanedRuntimes["sid-other"] = LiveRuntime{SessionID: "sid-other"}
-	_ = f.Start(context.Background(), "provider-match", Config{Env: map[string]string{"GC_SESSION_ID": "sid-match"}})
-	_ = f.Start(context.Background(), "provider-other", Config{Env: map[string]string{"GC_SESSION_ID": "sid-other"}})
+	_ = f.Start(context.Background(), "provider-match", Config{Env: map[string]string{"PC_SESSION_ID": "sid-match"}})
+	_ = f.Start(context.Background(), "provider-other", Config{Env: map[string]string{"PC_SESSION_ID": "sid-other"}})
 
 	runtimes, err := f.FindRuntimesBySessionID("sid-match")
 	if err != nil {
@@ -576,7 +576,7 @@ func TestFakeFindRuntimesBySessionID_FiltersByID(t *testing.T) {
 func TestFakeFindRuntimesBySessionID_EmptySessionIDsSkipped(t *testing.T) {
 	f := NewFake()
 	f.OrphanedRuntimes[""] = LiveRuntime{PID: 1}                   // both key and SessionID empty; skipped
-	_ = f.Start(context.Background(), "provider-no-sid", Config{}) // no GC_SESSION_ID; skipped
+	_ = f.Start(context.Background(), "provider-no-sid", Config{}) // no PC_SESSION_ID; skipped
 
 	runtimes, err := f.FindRuntimesBySessionID("")
 	if err != nil {
@@ -605,7 +605,7 @@ func TestFakeFindRuntimesBySessionID_OrphanForcesIsTrackedFalse(t *testing.T) {
 
 func TestFakeFindRuntimesBySessionID_TrackedUsesProviderNameAndSessionID(t *testing.T) {
 	f := NewFake()
-	_ = f.Start(context.Background(), "my-provider", Config{Env: map[string]string{"GC_SESSION_ID": "sess-abc"}})
+	_ = f.Start(context.Background(), "my-provider", Config{Env: map[string]string{"PC_SESSION_ID": "sess-abc"}})
 
 	runtimes, err := f.FindRuntimesBySessionID("sess-abc")
 	if err != nil {
@@ -629,13 +629,13 @@ func TestFakeFindRuntimesBySessionID_TrackedUsesProviderNameAndSessionID(t *test
 func TestFakeFindRuntimesBySessionID_TrackedUsesCityFromEnv(t *testing.T) {
 	f := NewFake()
 	_ = f.Start(context.Background(), "path-city", Config{Env: map[string]string{
-		"GC_SESSION_ID": "sess-path",
-		"GC_CITY_PATH":  "/tmp/path-city",
-		"GC_CITY":       "/tmp/fallback-city",
+		"PC_SESSION_ID": "sess-path",
+		"PC_CITY_PATH":  "/tmp/path-city",
+		"PC_CITY":       "/tmp/fallback-city",
 	}})
 	_ = f.Start(context.Background(), "fallback-city", Config{Env: map[string]string{
-		"GC_SESSION_ID": "sess-fallback",
-		"GC_CITY":       "/tmp/fallback-city",
+		"PC_SESSION_ID": "sess-fallback",
+		"PC_CITY":       "/tmp/fallback-city",
 	}})
 
 	runtimes, err := f.FindRuntimesBySessionID("")
@@ -647,10 +647,10 @@ func TestFakeFindRuntimesBySessionID_TrackedUsesCityFromEnv(t *testing.T) {
 		cities[r.SessionID] = r.City
 	}
 	if cities["sess-path"] != "/tmp/path-city" {
-		t.Errorf("City for sess-path = %q, want GC_CITY_PATH value", cities["sess-path"])
+		t.Errorf("City for sess-path = %q, want PC_CITY_PATH value", cities["sess-path"])
 	}
 	if cities["sess-fallback"] != "/tmp/fallback-city" {
-		t.Errorf("City for sess-fallback = %q, want GC_CITY fallback value", cities["sess-fallback"])
+		t.Errorf("City for sess-fallback = %q, want PC_CITY fallback value", cities["sess-fallback"])
 	}
 }
 

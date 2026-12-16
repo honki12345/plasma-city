@@ -103,7 +103,7 @@ func TestInspectVerdictTable(t *testing.T) {
 			wantVerdict: VerdictForeignProcess,
 		},
 		{
-			// bd restarted the proxy and gc did not see it happen: the record on
+			// bd restarted the proxy and pc did not see it happen: the record on
 			// disk describes a generation that is no longer running, even though
 			// the PID and argv match.
 			name: "same argv, another birth",
@@ -363,7 +363,7 @@ func TestArgvNamesRoot(t *testing.T) {
 	}
 }
 
-// TestVerdictTokensAreStable pins the strings automation reads out of `gc doctor
+// TestVerdictTokensAreStable pins the strings automation reads out of `pc doctor
 // --json`. A rename here is a wire change, so it fails here first.
 func TestVerdictTokensAreStable(t *testing.T) {
 	want := map[Verdict]string{
@@ -421,7 +421,7 @@ func TestCheckLivenessWithoutAProcessTable(t *testing.T) {
 // A flag parser takes the last occurrence, and ArgvNamesRoot must agree with the
 // parser because it answers which root a process is serving. Protection answers
 // whether killing this process could kill bd's proxy for this root, and a
-// repeated --root is a shape bd does not emit — so it describes a process gc
+// repeated --root is a shape bd does not emit — so it describes a process pc
 // cannot explain, and an unexplained process naming this root must survive.
 func TestArgvMentionsRootAcceptsAnyOccurrence(t *testing.T) {
 	const root = "/srv/city/.beads/dolt"

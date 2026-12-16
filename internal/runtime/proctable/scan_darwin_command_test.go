@@ -10,7 +10,7 @@ func TestDarwinPSCommandIgnoresInlineTmuxEnv(t *testing.T) {
 		"123",
 		"45",
 		"/bin/bash",
-		"GC_SESSION_ID=ga-123",
+		"PC_SESSION_ID=ga-123",
 		"TMUX=/private/tmp/tmux-501/default,1,0",
 	}
 	if got := darwinPSCommand(fields); got != "/bin/bash" {
@@ -22,7 +22,7 @@ func TestDarwinPSCommandIgnoresInlineTmuxEnv(t *testing.T) {
 }
 
 func TestDarwinPSCommandStillIdentifiesTmuxExecutable(t *testing.T) {
-	fields := []string{"123", "1", "tmux: server", "GC_SESSION_ID=ga-123"}
+	fields := []string{"123", "1", "tmux: server", "PC_SESSION_ID=ga-123"}
 	if !isInfrastructureCommand(darwinPSCommand(fields)) {
 		t.Fatal("tmux executable was not classified as infrastructure")
 	}
@@ -58,7 +58,7 @@ func TestIsInfrastructureCommandThroughRealPSTokenization(t *testing.T) {
 			t.Errorf("ps line %q was not classified as infrastructure", line)
 		}
 	}
-	agent := "  102     1 /usr/local/bin/tmux-wrapper --serve GC_SESSION_ID=hq-session"
+	agent := "  102     1 /usr/local/bin/tmux-wrapper --serve PC_SESSION_ID=hq-session"
 	if isInfrastructureCommand(darwinPSCommand(strings.Fields(agent))) {
 		t.Errorf("ps line %q was classified as infrastructure; a tmux-* wrapper is a candidate agent root", agent)
 	}

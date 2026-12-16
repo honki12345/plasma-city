@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestPreStartScriptsCheck_NoCfg(t *testing.T) {
@@ -374,7 +374,7 @@ func TestResolvePreStartScript_TableDriven(t *testing.T) {
 			// Packs hand context to setup scripts as a leading env
 			// assignment; the script path still has to be validated.
 			name:      "leading env assignment skipped",
-			cmd:       "GC_DEFAULT_BRANCH='{{.DefaultBranch}}' {{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} --sync",
+			cmd:       "PC_DEFAULT_BRANCH='{{.DefaultBranch}}' {{.ConfigDir}}/assets/scripts/worktree-setup.sh {{.RigRoot}} --sync",
 			sourceDir: "/p/a",
 			cityPath:  "/c",
 			wantOK:    true,
@@ -382,7 +382,7 @@ func TestResolvePreStartScript_TableDriven(t *testing.T) {
 		},
 		{
 			name:      "multiple leading env assignments skipped",
-			cmd:       "A=1 GC_DEFAULT_BRANCH=main {{.ConfigDir}}/s.sh",
+			cmd:       "A=1 PC_DEFAULT_BRANCH=main {{.ConfigDir}}/s.sh",
 			sourceDir: "/p/a",
 			cityPath:  "/c",
 			wantOK:    true,
@@ -390,7 +390,7 @@ func TestResolvePreStartScript_TableDriven(t *testing.T) {
 		},
 		{
 			name:      "env assignment only still skipped",
-			cmd:       "GC_DEFAULT_BRANCH={{.ConfigDir}}",
+			cmd:       "PC_DEFAULT_BRANCH={{.ConfigDir}}",
 			sourceDir: "/p/a",
 			cityPath:  "/c",
 			wantOK:    false,

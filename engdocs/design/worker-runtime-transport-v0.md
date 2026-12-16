@@ -9,7 +9,7 @@ load-bearing — it shapes how we name products on top of the stack.
 
 - **"provider"** means three different things: the model vendor (aimux
   `resolve_upstream`), the session backend (`runtime.Provider`), and the remote
-  sandbox vendor (RPP `gc-runtime-<provider>` — Daytona/E2B/Morph/Runloop/Blaxel).
+  sandbox vendor (RPP `pc-runtime-<provider>` — Daytona/E2B/Morph/Runloop/Blaxel).
 - **"runtime"** means two: the tmux/CLI-driving layer, and the *where-it-runs*
   layer (RPP "Runtime Provider Protocol", the k8s `runtime.Provider`).
 
@@ -23,7 +23,7 @@ The root cause in code is that `runtime.Provider` (27 methods,
 
 This doc separates those two jobs and assigns every existing word exactly one
 meaning. **No new vocabulary is invented** — `Worker`, `Transport`, `Runtime`
-already exist in gascity; `Upstream`, `Harness` already exist in aimux. We are
+already exist in plasmacity; `Upstream`, `Harness` already exist in aimux. We are
 de-conflating, not renaming for novelty.
 
 ## 2. Canonical vocabulary
@@ -36,7 +36,7 @@ A **Worker** is the one handle callers talk to
 | What do I talk to? | **Worker** | — | (keep) |
 | Which brain? | **Model** | `opus-4.8`, `gpt-5.5` | — |
 | Who serves it? | **Upstream** | `anthropic`, `manifold`, `byok:acme` | "provider" (model sense) |
-| Which agent CLI? | **Harness** | `claude-code`, `codex` | gascity "builtin provider/profile" |
+| Which agent CLI? | **Harness** | `claude-code`, `codex` | plasmacity "builtin provider/profile" |
 | How is it driven? | **Transport** | `tmux`, `acp`, `subprocess` | "runtime" (the *how* half) |
 | Where does it run? | **Runtime** | `local`, `daytona`, `e2b`, … | "runtime" (the *where* half) |
 | Who supplies the remote runtime? | **Runtime Provider** (RPP) | `daytona`, `e2b`, `morph`, `runloop`, `blaxel`, `custom` | "provider" (compute sense) |
@@ -179,7 +179,7 @@ type Place interface {
 	Stage(ctx context.Context, files []CopyEntry) error            // RPP: env.workspace
 	IsRunning(ctx context.Context) (bool, error)                   // RPP: is-running
 	Teardown(ctx context.Context) error                            // RPP: stop (idempotent)
-	Env() map[string]string                                        // GC_*/upstream env (env.identity)
+	Env() map[string]string                                        // PC_*/upstream env (env.identity)
 }
 
 // StreamPlace is the OPTIONAL Place extension for Runtimes that can host a
@@ -241,7 +241,7 @@ type RuntimeCapabilities struct {
 }
 ```
 
-`exec.Provider` + a `gc-runtime-daytona` script collapses into a `Runtime` whose
+`exec.Provider` + a `pc-runtime-daytona` script collapses into a `Runtime` whose
 `Place.Exec` shells the RPP `exec` op. `local` and `k8s` are just two more
 Runtimes.
 
@@ -490,7 +490,7 @@ picks a Transport, `hybrid` picks a Runtime.
 
 - A formula instantiates a wisp; **each step's metadata resolves into a
   `WorkerSpec`**; the target pool hands out a `Worker` to execute it.
-- A step `{gc.provider="claude-code", gc.model="opus-4.8", gc.run_target="reviewer"}`
+- A step `{pc.provider="claude-code", pc.model="opus-4.8", pc.run_target="reviewer"}`
   becomes `WorkerSpec{Harness:"claude-code", Model:"opus-4.8", Upstream:<pool
   default>, Transport:<pool default>, Runtime:<pool default>}`.
 

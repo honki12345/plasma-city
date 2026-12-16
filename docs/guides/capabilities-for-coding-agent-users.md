@@ -1,14 +1,14 @@
 ---
 title: Coming from Coding Agents
-description: How context, state, skills, history, messaging, roles, and identity work in Gas City — mapped to what you already know from coding agents.
+description: How context, state, skills, history, messaging, roles, and identity work in Plasma City — mapped to what you already know from coding agents.
 ---
 
 You know these capabilities from coding agents (Claude Code, Codex, Gemini
-CLI, Cursor, …) as features of a single agent. In Gas City they are
+CLI, Cursor, …) as features of a single agent. In Plasma City they are
 infrastructure shared across many agents. Here is the quick map, ordered from
 the most basic to the most multi-agent.
 
-| Capability | Coding agents (Claude Code, Codex, …) | Gas City |
+| Capability | Coding agents (Claude Code, Codex, …) | Plasma City |
 |---|---|---|
 | Context | The window you fill: `CLAUDE.md`, open files, chat, … | An agent role, plus injected work items and mail (all beads) |
 | State | The context window; persist by hand to files | **Beads** — durable, queried live |
@@ -38,13 +38,13 @@ hand-assemble it.
 Durable state is first-class, not something you persist by hand.
 
 Everything is a [**bead**](/tutorials/06-beads): a stored work item with status,
-labels, relationships, and metadata, queried live (`bd`, `gc`) — never tracked
+labels, relationships, and metadata, queried live (`bd`, `pc`) — never tracked
 in status or lock files that go stale on a crash. Sessions come and go; the
 beads remain.
 
 ## Skills
 
-You author a skill once at a scope, and Gas City materializes it to every
+You author a skill once at a scope, and Plasma City materializes it to every
 eligible agent — no per-agent allow-lists, and the model decides when a skill
 applies.
 
@@ -54,16 +54,16 @@ applies.
   - `agents/<role>/skills/<name>/` at **role level** → only agents of that
     role (and all its pooled instances). On a name collision, the role-local
     skill wins.
-- At startup Gas City **symlinks** the pack level and role level skill directories into
+- At startup Plasma City **symlinks** the pack level and role level skill directories into
   each agent's provider-specific skill sink — `.claude/skills/`,
   `.agents/skills/` (codex), `.gemini/skills/`, `.opencode/skills/`. List with
-  `gc skill list`.
+  `pc skill list`.
 - It *places* the files into each provider's own convention; it doesn't
   translate them. Providers whose convention isn't confirmed (copilot, cursor,
   pi, omp) are skipped for now.
 - No framework *around* skills: no per-agent allow-lists. Within a scope every
   eligible agent gets every skill; the model decides when one applies.
-- MCP is list-only today (`gc mcp list` shows what's catalogued; you wire the
+- MCP is list-only today (`pc mcp list` shows what's catalogued; you wire the
   servers yourself).
 
 ## History
@@ -73,9 +73,9 @@ you manage yourself.
 
 | Layer | What it records | Read with |
 |---|---|---|
-| **Bead history** | Each work item's create → update → close trail, independent of any session — the durable memory of *what was done* | `bd`, `gc` |
-| **Session logs** | One agent's conversation: your prompts, the model's replies, its tool calls | `gc session logs <agent>` (`-f` to follow) |
-| **Event log** | An append-only, city-wide feed of system activity (sessions waking, mail sent, work created) | `gc events` |
+| **Bead history** | Each work item's create → update → close trail, independent of any session — the durable memory of *what was done* | `bd`, `pc` |
+| **Session logs** | One agent's conversation: your prompts, the model's replies, its tool calls | `pc session logs <agent>` (`-f` to follow) |
+| **Event log** | An append-only, city-wide feed of system activity (sessions waking, mail sent, work created) | `pc events` |
 
 ## Messaging
 
@@ -83,8 +83,8 @@ Agents that share no session still communicate, over two channels.
 
 | Channel | Durable? | What it is | Send with |
 |---|---|---|---|
-| **Mail** | Yes — a [bead](/tutorials/06-beads) (type `message`) | Sender, recipient, subject, body; threads and waits in an inbox until read. Agents typically pull new mail into context each turn via a hook | `gc mail` |
-| **Nudge** | No | A direct poke into a live session — text typed straight into a running agent to wake or redirect it now | `gc session nudge <agent> "msg"` |
+| **Mail** | Yes — a [bead](/tutorials/06-beads) (type `message`) | Sender, recipient, subject, body; threads and waits in an inbox until read. Agents typically pull new mail into context each turn via a hook | `pc mail` |
+| **Nudge** | No | A direct poke into a live session — text typed straight into a running agent to wake or redirect it now | `pc session nudge <agent> "msg"` |
 
 ## Roles
 
@@ -102,7 +102,7 @@ restarts.
   `hello-world/pack.worker_furiosa`), so you and other agents can message, wake,
   peek at, and resume exactly that one.
 - One role instantiates into many identities (a pool of `worker_furiosa`,
-  `worker_nux`, …). See them with `gc session list`.
+  `worker_nux`, …). See them with `pc session list`.
 - Role (the kind), identity (the running instance), and pool (the set) are all
   facets of the single **Agent** primitive — see
   [the six primitives](/getting-started/how-gas-city-works).

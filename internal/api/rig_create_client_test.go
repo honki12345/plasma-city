@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // writeRigFrame writes one typed SSE envelope frame (seq/type/payload) and

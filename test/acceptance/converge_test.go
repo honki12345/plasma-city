@@ -2,7 +2,7 @@
 
 // Converge command acceptance tests.
 //
-// These exercise gc converge as a black box. Convergence loops are
+// These exercise pc converge as a black box. Convergence loops are
 // bounded iterative refinement cycles (root bead + formula + gate).
 // Most mutating operations (create, approve, iterate, stop) require a
 // running controller, so Tier A tests focus on list, status, flag
@@ -14,19 +14,19 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestConvergeCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
 	c.InitNoStart("claude")
 
-	// --- gc converge list ---
+	// --- pc converge list ---
 
 	t.Run("List_EmptyCity_ShowsNone", func(t *testing.T) {
 		out, err := c.GC("converge", "list")
 		if err != nil {
-			t.Fatalf("gc converge list: %v\n%s", err, out)
+			t.Fatalf("pc converge list: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "No convergence loops found") {
 			t.Errorf("expected 'No convergence loops found' on empty city, got:\n%s", out)
@@ -36,24 +36,24 @@ func TestConvergeCommands(t *testing.T) {
 	t.Run("List_JSON_ReturnsEnvelope", func(t *testing.T) {
 		out, err := c.GC("converge", "list", "--json")
 		if err != nil {
-			t.Fatalf("gc converge list --json: %v\n%s", err, out)
+			t.Fatalf("pc converge list --json: %v\n%s", err, out)
 		}
 		var payload struct {
 			OK      bool  `json:"ok"`
 			Entries []any `json:"entries"`
 		}
 		if err := json.Unmarshal([]byte(out), &payload); err != nil {
-			t.Fatalf("gc converge list --json returned invalid JSON: %v\n%s", err, out)
+			t.Fatalf("pc converge list --json returned invalid JSON: %v\n%s", err, out)
 		}
 		if !payload.OK {
-			t.Fatalf("gc converge list --json ok = false, want true:\n%s", out)
+			t.Fatalf("pc converge list --json ok = false, want true:\n%s", out)
 		}
 		if len(payload.Entries) != 0 {
 			t.Errorf("expected empty entries array on fresh city, got:\n%s", out)
 		}
 	})
 
-	// --- gc converge create (flag validation) ---
+	// --- pc converge create (flag validation) ---
 
 	t.Run("Create_MissingFormula_ReturnsError", func(t *testing.T) {
 		// --formula and --target are required. Missing --formula triggers cobra error.
@@ -70,10 +70,10 @@ func TestConvergeCommands(t *testing.T) {
 		}
 	})
 
-	// --- gc converge status (error paths) ---
+	// --- pc converge status (error paths) ---
 
 	t.Run("Status_NonexistentBead_ReturnsError", func(t *testing.T) {
-		_, err := c.GC("converge", "status", "gc-99999")
+		_, err := c.GC("converge", "status", "pc-99999")
 		if err == nil {
 			t.Fatal("expected error for nonexistent bead, got success")
 		}
@@ -87,16 +87,16 @@ func TestConvergeCommands(t *testing.T) {
 		}
 	})
 
-	// --- gc converge test-gate (error paths) ---
+	// --- pc converge test-gate (error paths) ---
 
 	t.Run("TestGate_NonexistentBead_ReturnsError", func(t *testing.T) {
-		_, err := c.GC("converge", "test-gate", "gc-99999")
+		_, err := c.GC("converge", "test-gate", "pc-99999")
 		if err == nil {
 			t.Fatal("expected error for nonexistent bead, got success")
 		}
 	})
 
-	// --- gc converge approve/iterate/stop (missing args) ---
+	// --- pc converge approve/iterate/stop (missing args) ---
 
 	t.Run("Approve_MissingID_ReturnsError", func(t *testing.T) {
 		_, err := c.GC("converge", "approve")

@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 	"golang.org/x/sys/unix"
 )
 
@@ -4269,7 +4269,7 @@ func TestFixedQuotaEnvelopeCoversSixtyThreeTempCollisionsAtSharedCaps(t *testing
 }
 
 func TestSpoolSweepCapsSuccessfulPhysicalDirectoryOpenatCalls(t *testing.T) {
-	const helperModeEnv = "GC_PM_DIRECTORY_OPEN_HELPER"
+	const helperModeEnv = "PC_PM_DIRECTORY_OPEN_HELPER"
 	if mode := os.Getenv(helperModeEnv); mode != "" {
 		home, err := gchome.InspectProductUsageHome(gchome.ResolveReadOnly())
 		if err != nil {
@@ -4315,11 +4315,11 @@ func TestSpoolSweepCapsSuccessfulPhysicalDirectoryOpenatCalls(t *testing.T) {
 			os.Args[0], "-test.run=^TestSpoolSweepCapsSuccessfulPhysicalDirectoryOpenatCalls$", "-test.count=1")
 		command.Env = make([]string, 0, len(os.Environ())+2)
 		for _, value := range os.Environ() {
-			if !strings.HasPrefix(value, "GC_HOME=") && !strings.HasPrefix(value, helperModeEnv+"=") {
+			if !strings.HasPrefix(value, "PC_HOME=") && !strings.HasPrefix(value, helperModeEnv+"=") {
 				command.Env = append(command.Env, value)
 			}
 		}
-		command.Env = append(command.Env, helperModeEnv+"="+mode, "GC_HOME="+home.Home().Path(), "GC_TESTENV_PASSTHROUGH=GC_HOME")
+		command.Env = append(command.Env, helperModeEnv+"="+mode, "PC_HOME="+home.Home().Path(), "PC_TESTENV_PASSTHROUGH=PC_HOME")
 		output, err := command.CombinedOutput()
 		if err != nil {
 			t.Fatalf("trace %s helper: %v\n%s", mode, err, output)
@@ -8127,7 +8127,7 @@ func TestDualControlCleanupPreemptsDeepTreeStarvation(t *testing.T) {
 }
 
 func TestSpoolDeepPurgeConvergesUnderLowFileDescriptorLimit(t *testing.T) {
-	const helperEnvironment = "GC_PRODUCTMETRICS_LOW_NOFILE_HELPER"
+	const helperEnvironment = "PC_PRODUCTMETRICS_LOW_NOFILE_HELPER"
 	if os.Getenv(helperEnvironment) != "1" {
 		ctx, cancel := context.WithTimeout(context.Background(), 4*hangBudget)
 		defer cancel()
@@ -8205,7 +8205,7 @@ func TestSpoolDeepPurgeConvergesUnderLowFileDescriptorLimit(t *testing.T) {
 }
 
 func TestSpoolNestedPurgeConvergesAtMinimumDirectoryBudget(t *testing.T) {
-	const helperEnvironment = "GC_PRODUCTMETRICS_MIN_NOFILE_HELPER"
+	const helperEnvironment = "PC_PRODUCTMETRICS_MIN_NOFILE_HELPER"
 	if os.Getenv(helperEnvironment) != "1" {
 		ctx, cancel := context.WithTimeout(context.Background(), 4*hangBudget)
 		defer cancel()
@@ -11094,11 +11094,11 @@ func newMetricsBenchmarkHome(b *testing.B) gchome.ProductUsageHome {
 	if err := os.Chmod(privateAncestor, 0o700); err != nil {
 		b.Fatal(err)
 	}
-	homePath := filepath.Join(privateAncestor, ".gc")
+	homePath := filepath.Join(privateAncestor, ".pc")
 	if err := os.Mkdir(homePath, 0o700); err != nil {
 		b.Fatal(err)
 	}
-	b.Setenv("GC_HOME", homePath)
+	b.Setenv("PC_HOME", homePath)
 	home, err := gchome.InspectProductUsageHome(gchome.ResolveReadOnly())
 	if err != nil {
 		b.Fatal(err)

@@ -16,7 +16,7 @@ creating a competing canary.
 
 ## Preconditions
 
-- Record `CANDIDATE_REV` from the candidate binary's own `gc version --json`
+- Record `CANDIDATE_REV` from the candidate binary's own `pc version --json`
   `commit` field, and confirm it identifies the merge commit that landed
   `fix(beads): preserve storage policy through cache`.  The binary's checksum
   and `CANDIDATE_REV` must agree; a `-dirty` suffix fails the precondition.
@@ -31,7 +31,7 @@ creating a competing canary.
 
 ```sh
 BASELINE_UTC="$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)"
-CANDIDATE_REV="$(gc version --json | jq -r .commit)"
+CANDIDATE_REV="$(pc version --json | jq -r .commit)"
 CANARY_TAG="no-history-cache-$(date -u +%Y%m%dT%H%M%SZ)"
 printf '%s %s %s\n' "$BASELINE_UTC" "$CANARY_TAG" "$CANDIDATE_REV" \
   | tee no-history-cache-canary.receipt

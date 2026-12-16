@@ -19,15 +19,15 @@ import (
 	"text/template"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/fsys"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // TestGastownSmoke groups gastown pack smoke tests that share a single
-// initialized city, reducing redundant gc init calls.
+// initialized city, reducing redundant pc init calls.
 func TestGastownSmoke(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
 	c.InitFromNoStart(filepath.Join(helpers.ExamplesDir(), "gastown"))
@@ -124,7 +124,7 @@ func TestGastownSmoke(t *testing.T) {
 				}
 
 				placeholderFuncs := template.FuncMap{
-					"cmd":      func() string { return "gc" },
+					"cmd":      func() string { return "pc" },
 					"session":  func(string) string { return "test-session" },
 					"basename": func(s string) string { return s },
 				}
@@ -236,7 +236,7 @@ func TestGastownSmoke(t *testing.T) {
 	t.Run("ConfigValidates", func(t *testing.T) {
 		out, err := c.GC("config", "show", "--validate")
 		if err != nil {
-			t.Fatalf("gc config show --validate failed: %v\n%s", err, out)
+			t.Fatalf("pc config show --validate failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "valid") {
 			t.Errorf("expected validation success message in output:\n%s", out)
@@ -264,19 +264,19 @@ func TestGastownSmoke(t *testing.T) {
 
 // TestGastownSmoke_InitStatusStop exercises the standalone lifecycle:
 // init, verify status, and stop. The standalone controller started by
-// gc init --from responds to gc status and gc stop.
+// pc init --from responds to pc status and pc stop.
 //
-// NOTE: The supervisor restart path (stop standalone → gc start) is
-// blocked by a known bug: gc stop doesn't reliably kill standalone
+// NOTE: The supervisor restart path (stop standalone → pc start) is
+// blocked by a known bug: pc stop doesn't reliably kill standalone
 // controllers in all environments (notably CI without systemd).
 func TestGastownSmoke_InitStatusStop(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
 	c.InitFrom(filepath.Join(helpers.ExamplesDir(), "gastown"))
 
-	// Verify gc status succeeds and lists agents.
+	// Verify pc status succeeds and lists agents.
 	out, err := c.GC("status")
 	if err != nil {
-		t.Fatalf("gc status failed: %v\n%s", err, out)
+		t.Fatalf("pc status failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "mayor") {
 		t.Errorf("expected 'mayor' in status output:\n%s", out)

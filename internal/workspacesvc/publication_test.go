@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/supervisor"
 )
 
 func TestDerivePublishedURLRequiresAuthoritativeHostedMetadata(t *testing.T) {

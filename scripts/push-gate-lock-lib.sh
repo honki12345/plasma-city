@@ -20,7 +20,7 @@
 #
 # MECHANISM
 #   Adapted from packs/maintainer-pr-review/scripts/run-lock-lib.sh's
-#   mpr_acquire_global_slot in the gc-management meta-repo (numbered
+#   mpr_acquire_global_slot in the pc-management meta-repo (numbered
 #   flock(1) slot files under a slot directory; the kernel releases the
 #   lock when the last descriptor on the open-file-description is closed or
 #   unlocked, so a normal exit, a test failure, and a crash all free the
@@ -29,7 +29,7 @@
 #   FD inheritance is deliberately severed at the fan-out boundary in
 #   scripts/test-local-parallel: the slot FD is closed inside the subshell
 #   that spawns the job fan-out, so no test job — and no daemon a test job
-#   leaks (a tmux server, a dolt sql-server, an escaped `gc`) — ever holds a
+#   leaks (a tmux server, a dolt sql-server, an escaped `pc`) — ever holds a
 #   copy of it. The consequence for operators is worth stating plainly: a
 #   slot that is still locked when its gate process is gone is NOT a stale
 #   file the kernel forgot to clean up. It means some descendant inherited
@@ -56,10 +56,10 @@
 #     Slot files are never sourced or eval'd — display only.
 #   - This library is entirely bd/beads/claim-lease-agnostic. It is a
 #     generic, reusable mutex-semaphore primitive with no awareness of bead
-#     claims, mail, or any other Gas City concept. Do not add any
+#     claims, mail, or any other Plasma City concept. Do not add any
 #     bd-specific behavior here — layer that (if ever needed) in the
 #     caller, not this library.
-#   - GC_PUSH_GATE_NO_CAP=1 disables the cap entirely for one invocation
+#   - PC_PUSH_GATE_NO_CAP=1 disables the cap entirely for one invocation
 #     (escape hatch, FR9): acquire always succeeds immediately, nothing to
 #     release. A missing flock(1) degrades the same way — a warning plus an
 #     uncapped run — rather than blocking the caller for the full wait
@@ -81,20 +81,20 @@
 #
 # FUNCTIONS
 #   push_gate_city_root
-#       Print the resolved city root. Tries GC_CITY_PATH, GC_CITY,
-#       GC_CITY_ROOT in turn — each is validated (must contain city.toml or
-#       a legacy .gc/ runtime root) before being trusted, so a stray or
+#       Print the resolved city root. Tries PC_CITY_PATH, PC_CITY,
+#       PC_CITY_ROOT in turn — each is validated (must contain city.toml or
+#       a legacy .pc/ runtime root) before being trusted, so a stray or
 #       malicious env var can't redirect the lock directory anywhere
-#       arbitrary (mirrors cmd/gc/main.go's validateCityPath intent). Falls
+#       arbitrary (mirrors cmd/pc/main.go's validateCityPath intent). Falls
 #       back to a directory walk-up from $PWD looking for city.toml (or,
-#       failing that, the first ancestor with a legacy .gc/ root),
+#       failing that, the first ancestor with a legacy .pc/ root),
 #       ceiling-bounded at $HOME. Best-effort bash port of
-#       cmd/gc/city_discovery.go's findCityWithOptions — not a byte-for-
+#       cmd/pc/city_discovery.go's findCityWithOptions — not a byte-for-
 #       byte parity guarantee (this is NFR4's "degrade outside a city"
-#       fallback path, not the primary resolution mechanism real `gc`
+#       fallback path, not the primary resolution mechanism real `pc`
 #       sessions rely on via env vars). Returns 1 if nothing is found.
 #   push_gate_slots_dir
-#       Print the slot directory to use: <city_root>/.gc/gate-slots when
+#       Print the slot directory to use: <city_root>/.pc/gate-slots when
 #       push_gate_city_root resolves, else <git_common_dir>/gate-slots —
 #       still <repo_root>/.git/gate-slots in a normal clone, but sibling
 #       linked worktrees resolve to the one shared common dir instead of a
@@ -106,7 +106,7 @@
 #       PUSH_GATE_MAX_WAIT_SECONDS (default 600), PUSH_GATE_POLL_SECONDS
 #       (default 15); each is validated and falls back to its default on a
 #       malformed value. holder_label defaults to
-#       ${GC_SESSION_NAME:-${GC_AGENT:-${GC_TEMPLATE:-unknown}}}. If the slot
+#       ${PC_SESSION_NAME:-${PC_AGENT:-${PC_TEMPLATE:-unknown}}}. If the slot
 #       dir cannot be created (e.g. an unwritable parent), degrades the same
 #       way as a missing flock(1): diagnostic to stderr, empty fd, return 0
 #       — never conflated with a timeout. An acquire that finds no free
@@ -148,7 +148,7 @@
 # number made the acquire loop skip the slot without ever opening or flocking
 # its lock file, so a free slot was silently counted as busy and the caller
 # burned its whole wait bound (ga-rjj9lm; false FIX-IS-BAD push denial on
-# gastownhall/gascity#5783). Each acquire now takes the first FREE descriptor
+# honki12345/plasma-city#5783). Each acquire now takes the first FREE descriptor
 # at or above the base, so descriptor occupancy and slot occupancy are
 # independent facts.
 PUSH_GATE_FD_BASE=200
@@ -159,21 +159,21 @@ PUSH_GATE_FD_BASE=200
 PUSH_GATE_FD_SPAN=64
 
 # Resolve the city root, validating any env var before trusting it so a
-# stray GC_CITY_PATH can't redirect the lock directory arbitrarily.
+# stray PC_CITY_PATH can't redirect the lock directory arbitrarily.
 push_gate_city_root() {
     local _pgc_var _pgc_candidate _pgc_abs
-    for _pgc_var in GC_CITY_PATH GC_CITY GC_CITY_ROOT; do
+    for _pgc_var in PC_CITY_PATH PC_CITY PC_CITY_ROOT; do
         _pgc_candidate="${!_pgc_var:-}"
         [[ -n "$_pgc_candidate" ]] || continue
         _pgc_abs="$(cd "$_pgc_candidate" 2>/dev/null && pwd)" || continue
-        if [[ -f "$_pgc_abs/city.toml" || -d "$_pgc_abs/.gc" ]]; then
+        if [[ -f "$_pgc_abs/city.toml" || -d "$_pgc_abs/.pc" ]]; then
             printf '%s\n' "$_pgc_abs"
             return 0
         fi
     done
 
-    # Walk-up discovery: bash port of cmd/gc/city_discovery.go's
-    # findCityWithOptions. city.toml wins outright; a legacy .gc/-only
+    # Walk-up discovery: bash port of cmd/pc/city_discovery.go's
+    # findCityWithOptions. city.toml wins outright; a legacy .pc/-only
     # ancestor is remembered as a fallback but only used if no city.toml is
     # ever found before the ceiling.
     local _pgc_dir="$PWD" _pgc_home="${HOME:-}" _pgc_legacy="" _pgc_parent
@@ -182,7 +182,7 @@ push_gate_city_root() {
             printf '%s\n' "$_pgc_dir"
             return 0
         fi
-        if [[ -z "$_pgc_legacy" && -d "$_pgc_dir/.gc" ]]; then
+        if [[ -z "$_pgc_legacy" && -d "$_pgc_dir/.pc" ]]; then
             _pgc_legacy="$_pgc_dir"
         fi
         if [[ -n "$_pgc_home" && "$_pgc_dir" == "$_pgc_home" ]]; then
@@ -205,7 +205,7 @@ push_gate_city_root() {
 push_gate_slots_dir() {
     local _pgs_city_root
     if _pgs_city_root="$(push_gate_city_root)"; then
-        printf '%s/.gc/gate-slots\n' "$_pgs_city_root"
+        printf '%s/.pc/gate-slots\n' "$_pgs_city_root"
         return 0
     fi
     # --git-common-dir (Git 2.5+) may print a path relative to $PWD, so
@@ -277,10 +277,10 @@ push_gate_acquire_slot() {
     local _pgl_label="${3:-}"
 
     if [[ -z "$_pgl_label" ]]; then
-        _pgl_label="${GC_SESSION_NAME:-${GC_AGENT:-${GC_TEMPLATE:-unknown}}}"
+        _pgl_label="${PC_SESSION_NAME:-${PC_AGENT:-${PC_TEMPLATE:-unknown}}}"
     fi
 
-    if [[ "${GC_PUSH_GATE_NO_CAP:-}" == "1" ]]; then
+    if [[ "${PC_PUSH_GATE_NO_CAP:-}" == "1" ]]; then
         eval "$_pgl_fd_var="
         return 0
     fi

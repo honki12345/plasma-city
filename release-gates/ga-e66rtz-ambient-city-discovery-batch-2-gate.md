@@ -17,12 +17,12 @@ Criterion 6 was evaluated first as required.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Source review bead `ga-do76zk` is closed with `REVIEW VERDICT: PASS`. Its independent review covered the complete 17-line diff, build, vet, focused tests, security, coverage, and CI-integrity concerns. |
-| 2 | Acceptance criteria met | PASS | The patch adds `t.Setenv("GC_CITY_PATH", dir)` immediately after the existing `t.Chdir(dir)` at 17 sites in the four specified `cmd/gc` test files. The focused smoke passed all 17 affected tests. No production code changed. |
-| 3 | Tests pass | PASS | On gated commit `7868a0148`, `go build ./...` and `go vet ./...` passed; the 17 affected tests passed; and `make test-fast-parallel` passed all nine jobs (`unit-core`, six `unit-cmd-gc` shards, `fsys-darwin-compile`, and `push-gate-lock-selftest`). |
+| 2 | Acceptance criteria met | PASS | The patch adds `t.Setenv("PC_CITY_PATH", dir)` immediately after the existing `t.Chdir(dir)` at 17 sites in the four specified `cmd/pc` test files. The focused smoke passed all 17 affected tests. No production code changed. |
+| 3 | Tests pass | PASS | On gated commit `7868a0148`, `go build ./...` and `go vet ./...` passed; the 17 affected tests passed; and `make test-fast-parallel` passed all nine jobs (`unit-core`, six `unit-cmd-pc` shards, `fsys-darwin-compile`, and `push-gate-lock-selftest`). |
 | 4 | No high-severity review findings open | PASS | The source review records no security, coverage, CI-integrity, or other unresolved HIGH finding. Deployer inspection found no additional high-severity concern in this test-only change. |
 | 5 | Final branch is clean | PASS | Before this checklist was added, `git status --porcelain=v1` produced no output and `git diff --check origin/main...HEAD` passed. This checklist is committed as the isolated deploy branch tip. |
 | 6 | Branch diverges cleanly from main | PASS | The reviewed commit did not contain current main, so the canonical bounded helper replayed it from `0230167ae9` to `7868a01485` on `origin/main@9efcfb5411`. `git range-diff` reported the patch as identical, the lease-protected push to the isolated deploy branch succeeded, and `git ls-remote` verified the remote at `7868a0148515db3e59e635dd0e2ec5e909876386`. |
-| 7 | Single feature theme | PASS | The commit changes four `cmd/gc` test files only, with one repeated purpose: make city selection explicit instead of relying on ambient upward discovery. |
+| 7 | Single feature theme | PASS | The commit changes four `cmd/pc` test files only, with one repeated purpose: make city selection explicit instead of relying on ambient upward discovery. |
 
 ## Acceptance Checks
 
@@ -41,6 +41,6 @@ git range-diff 2c4c43b270d72365a0080530b0c3e3503f898e7d..0230167ae9cdec48254c84e
 git diff --check origin/main...HEAD
 go build ./...
 go vet ./...
-go test -count=1 ./cmd/gc -run '^(TestEventPayloadForEmitFallsBackToStoreBead|TestFormulaShowTutorialStepCountMatchesRenderedSteps|TestFormulaShowTutorialConditionUsesDefaultVars|TestFormulaShowDoesNotRejectRequiredVars|TestFormulaShowHighlightsRequiredVars|TestFormulaShowWithPartialVarsStillShowsRequiredVars|TestFormulaShowValidatesProvidedVarsWithoutRequiringMissingVars|TestFormulaVersionCheck_MatchExitsZero|TestFormulaVersionCheck_DivergeReturnsErrExit|TestFormulaVersionCheck_DivergeShowsFormulaPath|TestFormulaVersionCheck_JSONOutput|TestFormulaVersionCheck_MissingFormulaHashErrors|TestFormulaVersionCheck_MissingRefErrors|TestFormulaVersionCheck_BeadNotFoundErrors|TestFormulaVersionCheck_FormulaNotOnDiskErrors|TestCmdOrderShowIncludesOverrideDisabledOrder|TestCmdOrderHistoryIncludesOverrideDisabledOrder)$' -v
+go test -count=1 ./cmd/pc -run '^(TestEventPayloadForEmitFallsBackToStoreBead|TestFormulaShowTutorialStepCountMatchesRenderedSteps|TestFormulaShowTutorialConditionUsesDefaultVars|TestFormulaShowDoesNotRejectRequiredVars|TestFormulaShowHighlightsRequiredVars|TestFormulaShowWithPartialVarsStillShowsRequiredVars|TestFormulaShowValidatesProvidedVarsWithoutRequiringMissingVars|TestFormulaVersionCheck_MatchExitsZero|TestFormulaVersionCheck_DivergeReturnsErrExit|TestFormulaVersionCheck_DivergeShowsFormulaPath|TestFormulaVersionCheck_JSONOutput|TestFormulaVersionCheck_MissingFormulaHashErrors|TestFormulaVersionCheck_MissingRefErrors|TestFormulaVersionCheck_BeadNotFoundErrors|TestFormulaVersionCheck_FormulaNotOnDiskErrors|TestCmdOrderShowIncludesOverrideDisabledOrder|TestCmdOrderHistoryIncludesOverrideDisabledOrder)$' -v
 make test-fast-parallel
 ```

@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 func TestSpawnUploaderUsesAbsoluteExactSpecAndWaitsAsynchronously(t *testing.T) {
@@ -38,7 +38,7 @@ func TestSpawnUploaderUsesAbsoluteExactSpecAndWaitsAsynchronously(t *testing.T) 
 	var starts atomic.Int32
 	var captured privateUploaderProcessSpec
 	err := service.spawnUploader(context.Background(), spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return []string{"HOME=/home/alice", "SECRET=no"} },
 		start: func(spec privateUploaderProcessSpec) (func() error, error) {
 			starts.Add(1)
@@ -54,7 +54,7 @@ func TestSpawnUploaderUsesAbsoluteExactSpecAndWaitsAsynchronously(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if starts.Load() != 1 || captured.executable != "/opt/gascity/bin/gc" || captured.directory != "/" ||
+	if starts.Load() != 1 || captured.executable != "/opt/plasmacity/bin/pc" || captured.directory != "/" ||
 		!reflect.DeepEqual(captured.args, []string{privateUploaderSentinel, testSpawnTokenOne}) {
 		t.Fatalf("spawn spec = %#v, starts=%d", captured, starts.Load())
 	}
@@ -87,7 +87,7 @@ func TestSpawnUploaderEntropyFailureSkipsProcessOnly(t *testing.T) {
 	writeStateFixture(t, home, activeEnabledStateForSpawnTest())
 	started := false
 	err := service.spawnUploader(context.Background(), spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return nil },
 		start: func(privateUploaderProcessSpec) (func() error, error) {
 			started = true
@@ -141,10 +141,10 @@ func TestStartedPrivateUploaderIsReapedWhenParentDescriptorCloseFails(t *testing
 
 func TestPlatformPrivateUploaderCommandSnapshot(t *testing.T) {
 	spec := privateUploaderProcessSpec{
-		executable: "/opt/gascity/bin/gc",
+		executable: "/opt/plasmacity/bin/pc",
 		args:       []string{privateUploaderSentinel, testSpawnTokenOne},
 		environment: []string{
-			"GC_HOME=/home/alice/.gc",
+			"PC_HOME=/home/alice/.pc",
 			privateUploaderMarkerEnvironment + "=" + privateUploaderMarkerValue,
 			"LANG=C",
 		},
@@ -155,7 +155,7 @@ func TestPlatformPrivateUploaderCommandSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = null.Close() }()
-	wantArgs := []string{"/opt/gascity/bin/gc", privateUploaderSentinel, testSpawnTokenOne}
+	wantArgs := []string{"/opt/plasmacity/bin/pc", privateUploaderSentinel, testSpawnTokenOne}
 	if command.Path != spec.executable || !reflect.DeepEqual(command.Args, wantArgs) ||
 		!reflect.DeepEqual(command.Env, spec.environment) || command.Dir != "/" {
 		t.Fatalf("private uploader command = Path:%q Args:%q Env:%q Dir:%q", command.Path, command.Args, command.Env, command.Dir)
@@ -184,7 +184,7 @@ func TestRecordOnceReservesAndStartsAfterReleasingStateTransaction(t *testing.T)
 	startCalled := false
 	waitCalled := make(chan struct{})
 	deps.spawn = spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return []string{"HOME=/home/alice"} },
 		start: func(spec privateUploaderProcessSpec) (func() error, error) {
 			startCalled = true
@@ -236,7 +236,7 @@ func TestRecordOnceKeepsStoredEventWhenSpawnWindowExpires(t *testing.T) {
 	}
 	starts := 0
 	deps.spawn = spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return nil },
 		start: func(privateUploaderProcessSpec) (func() error, error) {
 			starts++
@@ -272,7 +272,7 @@ func TestRecordOnceRejectsRegeneratedPriorSpawnToken(t *testing.T) {
 	}
 	starts := 0
 	deps.spawn = spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return nil },
 		start: func(privateUploaderProcessSpec) (func() error, error) {
 			starts++
@@ -316,7 +316,7 @@ func TestRecordOnceDoesNotStartWhenRetainedThrottleLeaseCloseFails(t *testing.T)
 	}
 	starts := 0
 	deps.spawn = spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return []string{"HOME=/home/alice"} },
 		start: func(privateUploaderProcessSpec) (func() error, error) {
 			starts++
@@ -768,7 +768,7 @@ func TestSpawnUploaderDoesNotStartAfterReservationDirectorySyncFailure(t *testin
 	service := mustOpenTestService(t, deps)
 	started := false
 	err := service.spawnUploader(context.Background(), spawnDependencies{
-		executable: func() (string, error) { return "/opt/gascity/bin/gc", nil },
+		executable: func() (string, error) { return "/opt/plasmacity/bin/pc", nil },
 		environ:    func() []string { return nil },
 		start: func(privateUploaderProcessSpec) (func() error, error) {
 			started = true

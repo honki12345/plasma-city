@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // These tests pin the canonical `types.custom` contract that EnsureCanonicalConfig
-// now owns, moved out of gc-beads-bd.sh's former ensure_types_custom_in_yaml
-// shell function (gascity #2154 / PR #2315 review followup). The shell function
+// now owns, moved out of pc-beads-bd.sh's former ensure_types_custom_in_yaml
+// shell function (plasmacity #2154 / PR #2315 review followup). The shell function
 // and its four op_init call sites were deleted; these Go tests carry its
 // never-narrow merge + idempotency guarantees forward.
 
@@ -35,7 +35,7 @@ func TestEnsureCanonicalConfigMergesCustomTypesWithExisting(t *testing.T) {
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix: "gc",
+		IssuePrefix: "pc",
 		CustomTypes: []string{"alpha", "beta", "gamma"},
 	})
 	if err != nil {
@@ -70,12 +70,12 @@ func TestEnsureCanonicalConfigCustomTypesIdempotentWhenMatching(t *testing.T) {
 	path := filepath.Join(dir, "config.yaml")
 	baseline := []string{"alpha", "beta", "gamma"}
 	// Prime the file to the fully-canonical form so only types.custom is under test.
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: baseline}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: baseline}); err != nil {
 		t.Fatal(err)
 	}
 	before := readConfigFile(t, path)
 
-	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: baseline})
+	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: baseline})
 	if err != nil {
 		t.Fatalf("second EnsureCanonicalConfig() error = %v", err)
 	}
@@ -97,7 +97,7 @@ func TestEnsureCanonicalConfigCustomTypesPreservesExtensions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: []string{"alpha", "beta"}}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: []string{"alpha", "beta"}}); err != nil {
 		t.Fatalf("EnsureCanonicalConfig() error = %v", err)
 	}
 
@@ -119,7 +119,7 @@ func TestEnsureCanonicalConfigCustomTypesAddsMissingBaseline(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: []string{"alpha", "beta", "gamma"}}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: []string{"alpha", "beta", "gamma"}}); err != nil {
 		t.Fatalf("EnsureCanonicalConfig() error = %v", err)
 	}
 
@@ -141,7 +141,7 @@ func TestEnsureCanonicalConfigCustomTypesEmptyIsPassthrough(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc"}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc"}); err != nil {
 		t.Fatalf("EnsureCanonicalConfig() error = %v", err)
 	}
 

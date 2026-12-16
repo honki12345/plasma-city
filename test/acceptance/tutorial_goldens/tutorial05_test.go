@@ -20,22 +20,22 @@ func TestTutorial05Formulas(t *testing.T) {
 	mustMkdirAll(t, myProject)
 	mustMkdirAll(t, myAPI)
 
-	out, err := ws.runShell("gc init ~/my-city --provider claude --skip-provider-readiness", "")
+	out, err := ws.runShell("pc init ~/my-city --provider claude --skip-provider-readiness", "")
 	if err != nil {
 		t.Fatalf("seed city init: %v\n%s", err, out)
 	}
 	ws.setCWD(myCity)
-	for _, cmd := range []string{"gc rig add ~/my-project", "gc rig add ~/my-api"} {
+	for _, cmd := range []string{"pc rig add ~/my-project", "pc rig add ~/my-api"} {
 		if out, err := ws.runShell(cmd, ""); err != nil {
 			t.Fatalf("seed rig add %q: %v\n%s", cmd, err, out)
 		}
 	}
 	ws.noteWarning("tutorial 05 continuity workaround: the page assumes helper/reviewer agents and both rigs already exist, so the page driver seeds my-project, my-api, and those supporting agents before exercising the visible worker + formula commands")
-	if out, err := ws.runShell("gc agent add --name helper", ""); err != nil {
+	if out, err := ws.runShell("pc agent add --name helper", ""); err != nil {
 		t.Fatalf("seed helper scaffold: %v\n%s", err, out)
 	}
 	writeFile(t, filepath.Join(myCity, "agents", "helper", "prompt.template.md"), "# Helper Agent\nHandle supporting work.\n", 0o644)
-	if out, err := ws.runShell("gc agent add --name reviewer", ""); err != nil {
+	if out, err := ws.runShell("pc agent add --name reviewer", ""); err != nil {
 		t.Fatalf("seed reviewer scaffold: %v\n%s", err, out)
 	}
 	writeFile(t, filepath.Join(myCity, "agents", "reviewer", "agent.toml"), "dir = \"my-project\"\nprovider = \""+tutorialReviewerProvider()+"\"\n", 0o644)
@@ -123,10 +123,10 @@ title = "Try to deploy"
 		}
 	})
 
-	t.Run("gc formula list", func(t *testing.T) {
-		out, err := ws.runShell("gc formula list", "")
+	t.Run("pc formula list", func(t *testing.T) {
+		out, err := ws.runShell("pc formula list", "")
 		if err != nil {
-			t.Fatalf("gc formula list: %v\n%s", err, out)
+			t.Fatalf("pc formula list: %v\n%s", err, out)
 		}
 		for _, want := range []string{"pancakes", "greeting", "feature-work", "deploy-flow", "retry-deploy", "mol-polecat-report", "mol-prompt-synth", "mol-review-quorum"} {
 			if !strings.Contains(out, want) {
@@ -135,10 +135,10 @@ title = "Try to deploy"
 		}
 	})
 
-	t.Run("gc formula show pancakes", func(t *testing.T) {
-		out, err := ws.runShell("gc formula show pancakes", "")
+	t.Run("pc formula show pancakes", func(t *testing.T) {
+		out, err := ws.runShell("pc formula show pancakes", "")
 		if err != nil {
-			t.Fatalf("gc formula show pancakes: %v\n%s", err, out)
+			t.Fatalf("pc formula show pancakes: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Formula: pancakes") {
 			t.Fatalf("formula show missing header:\n%s", out)
@@ -148,43 +148,43 @@ title = "Try to deploy"
 		}
 	})
 
-	t.Run("gc agent add --name worker", func(t *testing.T) {
-		out, err := ws.runShell("gc agent add --name worker", "")
+	t.Run("pc agent add --name worker", func(t *testing.T) {
+		out, err := ws.runShell("pc agent add --name worker", "")
 		if err != nil {
-			t.Fatalf("gc agent add --name worker: %v\n%s", err, out)
+			t.Fatalf("pc agent add --name worker: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Scaffolded agent 'worker'") {
-			t.Fatalf("gc agent add output mismatch:\n%s", out)
+			t.Fatalf("pc agent add output mismatch:\n%s", out)
 		}
 	})
 
 	t.Run("cat > agents/worker/prompt.template.md << 'EOF'", func(t *testing.T) {
 		cmd := `cat > agents/worker/prompt.template.md << 'EOF'
 # Worker Agent
-You are a general-purpose Gas City worker. Execute assigned work carefully and report the result.
+You are a general-purpose Plasma City worker. Execute assigned work carefully and report the result.
 EOF`
 		if out, err := ws.runShell(cmd, ""); err != nil {
 			t.Fatalf("writing worker prompt: %v\n%s", err, out)
 		}
 	})
 
-	t.Run("gc sling mayor pancakes --formula", func(t *testing.T) {
-		out, err := ws.runShell("gc sling mayor pancakes --formula", "")
+	t.Run("pc sling mayor pancakes --formula", func(t *testing.T) {
+		out, err := ws.runShell("pc sling mayor pancakes --formula", "")
 		if err != nil {
-			t.Fatalf("gc sling mayor pancakes --formula: %v\n%s", err, out)
+			t.Fatalf("pc sling mayor pancakes --formula: %v\n%s", err, out)
 		}
 		if !strings.Contains(strings.ToLower(out), "started workflow") {
 			t.Fatalf("formula sling output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("gc formula cook pancakes", func(t *testing.T) {
-		// The page cooks in the city scope: gc sling refuses cross-store
+	t.Run("pc formula cook pancakes", func(t *testing.T) {
+		// The page cooks in the city scope: pc sling refuses cross-store
 		// routes, so the city-scoped worker can only take a city-cooked root.
 		ws.setCWD(myCity)
-		out, err := ws.runShell("gc formula cook pancakes", "")
+		out, err := ws.runShell("pc formula cook pancakes", "")
 		if err != nil {
-			t.Fatalf("gc formula cook pancakes: %v\n%s", err, out)
+			t.Fatalf("pc formula cook pancakes: %v\n%s", err, out)
 		}
 		// Parse the "Root: <id>" line rather than the first bead-shaped
 		// token: store WARN lines mention paths like .../my-city, which
@@ -200,74 +200,74 @@ EOF`
 		}
 	})
 
-	t.Run("gc sling worker mc-79s", func(t *testing.T) {
+	t.Run("pc sling worker mc-79s", func(t *testing.T) {
 		if pancakesRootID == "" {
 			t.Fatal("missing pancakes root id")
 		}
-		out, err := ws.runShell(fmt.Sprintf("gc sling worker %s", pancakesRootID), "")
+		out, err := ws.runShell(fmt.Sprintf("pc sling worker %s", pancakesRootID), "")
 		if err != nil {
-			t.Fatalf("gc sling worker %s: %v\n%s", pancakesRootID, err, out)
+			t.Fatalf("pc sling worker %s: %v\n%s", pancakesRootID, err, out)
 		}
 		if !strings.Contains(out, "Slung") {
-			t.Fatalf("gc sling worker output mismatch:\n%s", out)
+			t.Fatalf("pc sling worker output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run(`gc formula cook greeting --var name="Alice"`, func(t *testing.T) {
+	t.Run(`pc formula cook greeting --var name="Alice"`, func(t *testing.T) {
 		ws.setCWD(myCity)
-		out, err := ws.runShell(`gc formula cook greeting --var name="Alice"`, "")
+		out, err := ws.runShell(`pc formula cook greeting --var name="Alice"`, "")
 		if err != nil {
-			t.Fatalf("gc formula cook greeting --var name=Alice: %v\n%s", err, out)
+			t.Fatalf("pc formula cook greeting --var name=Alice: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "greeting.say-hello") {
 			t.Fatalf("cook greeting output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run("gc formula cook greeting", func(t *testing.T) {
-		out, err := ws.runShell("gc formula cook greeting", "")
+	t.Run("pc formula cook greeting", func(t *testing.T) {
+		out, err := ws.runShell("pc formula cook greeting", "")
 		if err != nil {
-			t.Fatalf("gc formula cook greeting: %v\n%s", err, out)
+			t.Fatalf("pc formula cook greeting: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "greeting.say-hello") {
 			t.Fatalf("cook greeting default output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run(`gc formula show greeting --var name="Alice"`, func(t *testing.T) {
-		out, err := ws.runShell(`gc formula show greeting --var name="Alice"`, "")
+	t.Run(`pc formula show greeting --var name="Alice"`, func(t *testing.T) {
+		out, err := ws.runShell(`pc formula show greeting --var name="Alice"`, "")
 		if err != nil {
-			t.Fatalf("gc formula show greeting: %v\n%s", err, out)
+			t.Fatalf("pc formula show greeting: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Say hello to Alice") {
 			t.Fatalf("show greeting should substitute Alice:\n%s", out)
 		}
 	})
 
-	t.Run(`gc formula cook feature-work --var title="Auth overhaul" --var branch="develop"`, func(t *testing.T) {
-		out, err := ws.runShell(`gc formula cook feature-work --var title="Auth overhaul" --var branch="develop"`, "")
+	t.Run(`pc formula cook feature-work --var title="Auth overhaul" --var branch="develop"`, func(t *testing.T) {
+		out, err := ws.runShell(`pc formula cook feature-work --var title="Auth overhaul" --var branch="develop"`, "")
 		if err != nil {
-			t.Fatalf("gc formula cook feature-work branch variant: %v\n%s", err, out)
+			t.Fatalf("pc formula cook feature-work branch variant: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "feature-work.implement") {
 			t.Fatalf("feature-work cook output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run(`gc formula cook feature-work --var title="Auth overhaul" --var priority="critical"`, func(t *testing.T) {
-		out, err := ws.runShell(`gc formula cook feature-work --var title="Auth overhaul" --var priority="critical"`, "")
+	t.Run(`pc formula cook feature-work --var title="Auth overhaul" --var priority="critical"`, func(t *testing.T) {
+		out, err := ws.runShell(`pc formula cook feature-work --var title="Auth overhaul" --var priority="critical"`, "")
 		if err != nil {
-			t.Fatalf("gc formula cook feature-work priority variant: %v\n%s", err, out)
+			t.Fatalf("pc formula cook feature-work priority variant: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "feature-work.implement") {
 			t.Fatalf("feature-work cook output mismatch:\n%s", out)
 		}
 	})
 
-	t.Run(`gc formula show feature-work --var title="Auth system"`, func(t *testing.T) {
-		out, err := ws.runShell(`gc formula show feature-work --var title="Auth system"`, "")
+	t.Run(`pc formula show feature-work --var title="Auth system"`, func(t *testing.T) {
+		out, err := ws.runShell(`pc formula show feature-work --var title="Auth system"`, "")
 		if err != nil {
-			t.Fatalf("gc formula show feature-work: %v\n%s", err, out)
+			t.Fatalf("pc formula show feature-work: %v\n%s", err, out)
 		}
 		for _, want := range []string{"Formula: feature-work", "Implement Auth system"} {
 			if !strings.Contains(out, want) {
@@ -276,30 +276,30 @@ EOF`
 		}
 	})
 
-	t.Run("gc formula show deploy-flow --var env=dev", func(t *testing.T) {
-		out, err := ws.runShell("gc formula show deploy-flow --var env=dev", "")
+	t.Run("pc formula show deploy-flow --var env=dev", func(t *testing.T) {
+		out, err := ws.runShell("pc formula show deploy-flow --var env=dev", "")
 		if err != nil {
-			t.Fatalf("gc formula show deploy-flow env=dev: %v\n%s", err, out)
+			t.Fatalf("pc formula show deploy-flow env=dev: %v\n%s", err, out)
 		}
 		if strings.Contains(out, "deploy-flow.deploy") {
 			t.Fatalf("deploy-flow env=dev should omit deploy step:\n%s", out)
 		}
 	})
 
-	t.Run("gc formula show deploy-flow --var env=staging", func(t *testing.T) {
-		out, err := ws.runShell("gc formula show deploy-flow --var env=staging", "")
+	t.Run("pc formula show deploy-flow --var env=staging", func(t *testing.T) {
+		out, err := ws.runShell("pc formula show deploy-flow --var env=staging", "")
 		if err != nil {
-			t.Fatalf("gc formula show deploy-flow env=staging: %v\n%s", err, out)
+			t.Fatalf("pc formula show deploy-flow env=staging: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "deploy-flow.deploy") {
 			t.Fatalf("deploy-flow env=staging should include deploy step:\n%s", out)
 		}
 	})
 
-	t.Run("gc formula show retry-deploy", func(t *testing.T) {
-		out, err := ws.runShell("gc formula show retry-deploy", "")
+	t.Run("pc formula show retry-deploy", func(t *testing.T) {
+		out, err := ws.runShell("pc formula show retry-deploy", "")
 		if err != nil {
-			t.Fatalf("gc formula show retry-deploy: %v\n%s", err, out)
+			t.Fatalf("pc formula show retry-deploy: %v\n%s", err, out)
 		}
 		for _, want := range []string{
 			"retry-deploy.retries.iter1.attempt",

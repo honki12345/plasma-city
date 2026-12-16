@@ -14,9 +14,9 @@ package api
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // The two halves of the residence-probe retirement condition, as this plane
@@ -31,7 +31,7 @@ import (
 // pins the default. "Not asked" is not "not known to hold relics", and neither
 // is the claim that retires a probe. An observed mint bit over an optimistic
 // relic bit would retire the probe on every converged city at boot, over
-// exactly the ids `gc storage migrate` preserved.
+// exactly the ids `pc storage migrate` preserved.
 func TestAPIBindingReportsBothHalvesOfTheRetirementCondition(t *testing.T) {
 	graphPrefix, ok := config.ReservedClassPrefix(config.BeadClassGraph)
 	if !ok {

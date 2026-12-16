@@ -10,8 +10,8 @@ import (
 	"slices"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 // ConfigSchema is the supported registries.toml schema version.
@@ -26,7 +26,7 @@ const (
 
 var registryNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// Config is the parsed registry configuration stored under the Gas City home.
+// Config is the parsed registry configuration stored under the Plasma City home.
 type Config struct {
 	Schema     int        `toml:"schema"`
 	Registry   []Registry `toml:"registry,omitempty"`
@@ -44,7 +44,7 @@ func DefaultRegistry() Registry {
 	return Registry{Name: DefaultRegistryName, Source: DefaultRegistrySource}
 }
 
-// ConfigPath returns the registries.toml path for a Gas City home.
+// ConfigPath returns the registries.toml path for a Plasma City home.
 func ConfigPath(home string) string {
 	return gchome.RegistriesPath(home)
 }
@@ -79,7 +79,7 @@ func LoadConfig(home string) (Config, error) {
 	return cfg, validateConfig(cfg)
 }
 
-// EnsureDefaultRegistryConfig writes the first-party registry config for a fresh Gas City home.
+// EnsureDefaultRegistryConfig writes the first-party registry config for a fresh Plasma City home.
 func EnsureDefaultRegistryConfig(home string) error {
 	return WithConfigLock(home, func() error {
 		path := ConfigPath(home)

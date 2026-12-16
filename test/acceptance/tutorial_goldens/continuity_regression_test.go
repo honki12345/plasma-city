@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestTutorialContinuity_HelloPyCarriesAcrossPages(t *testing.T) {
@@ -22,14 +22,14 @@ func TestTutorialContinuity_HelloPyCarriesAcrossPages(t *testing.T) {
 	page03Text := collectPageText(page03)
 
 	for _, want := range []string{
-		`gc sling my-project/claude "Write hello world in python to the file hello.py"`,
+		`pc sling my-project/claude "Write hello world in python to the file hello.py"`,
 		"$ ls\nhello.py",
 	} {
 		if !strings.Contains(page01Text, want) {
 			t.Fatalf("tutorial 01 is missing %q", want)
 		}
 	}
-	if !strings.Contains(page02Text, `gc sling my-project/reviewer "Review hello.py and write review.md with feedback"`) {
+	if !strings.Contains(page02Text, `pc sling my-project/reviewer "Review hello.py and write review.md with feedback"`) {
 		t.Fatal("tutorial 02 no longer reviews the hello.py artifact produced by tutorial 01")
 	}
 	if !strings.Contains(page03Text, `mp-p956, “Review hello.py and write review.md with feedback.”`) {
@@ -45,15 +45,15 @@ func TestTutorialContinuity_SessionLookupFlowIsExplicit(t *testing.T) {
 	for _, want := range []string{
 		"cat pack.toml",
 		"cat agents/reviewer/agent.toml",
-		"gc session list --template my-project/reviewer",
-		"gc session peek mc-8sfd",
+		"pc session list --template my-project/reviewer",
+		"pc session peek mc-8sfd",
 	} {
 		if !strings.Contains(page03Text, want) {
 			t.Fatalf("tutorial 03 is missing %q", want)
 		}
 	}
 	for _, unwanted := range []string{
-		"gc session peek reviewer",
+		"pc session peek reviewer",
 		"helper",
 	} {
 		if strings.Contains(page03Text, unwanted) {
@@ -67,10 +67,10 @@ func TestTutorialContinuity_CommunicationUsesVisibleWakeAndRigScopedReviewer(t *
 	page04 := snapshot.pages["docs/tutorials/04-communication.md"]
 	page04Text := collectPageText(page04)
 
-	if !strings.Contains(page04Text, `gc session nudge mayor "Check mail and hook status, then act accordingly"`) {
+	if !strings.Contains(page04Text, `pc session nudge mayor "Check mail and hook status, then act accordingly"`) {
 		t.Fatal("tutorial 04 no longer shows the explicit mayor wake-up step")
 	}
-	if !strings.Contains(page04Text, `gc sling my-project/reviewer "Review the auth module changes"`) {
+	if !strings.Contains(page04Text, `pc sling my-project/reviewer "Review the auth module changes"`) {
 		t.Fatal("tutorial 04 no longer shows the mayor routing work to the rig-scoped reviewer")
 	}
 }
@@ -79,14 +79,14 @@ func TestTutorialContinuity_FormulasIntroducesWorkerBeforeUse(t *testing.T) {
 	page05Text := readTutorialPageText(t, "05-formulas.md")
 
 	for _, want := range []string{
-		"gc agent add --name worker",
+		"pc agent add --name worker",
 		"agents/worker/prompt.template.md",
 	} {
 		if !strings.Contains(page05Text, want) {
 			t.Fatalf("tutorial 05 is missing the worker setup step %q", want)
 		}
 	}
-	if !strings.Contains(page05Text, `gc sling worker mc-79s`) {
+	if !strings.Contains(page05Text, `pc sling worker mc-79s`) {
 		t.Fatal("tutorial 05 slings work to worker without first establishing that agent in the prose")
 	}
 }

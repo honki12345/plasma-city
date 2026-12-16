@@ -7,7 +7,7 @@ import { setActiveCity } from '../api/cityBase';
 import { NowProvider } from '../contexts/NowContext';
 import { resetSupervisorApiForTests } from '../supervisor/client';
 import {
-  GC_EVENT_PREFIX,
+  PC_EVENT_PREFIX,
   type TranscriptResult,
   type TranscriptTurn,
   type FormulaRunDetail,
@@ -63,7 +63,7 @@ beforeEach(() => {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = requestUrl(input);
       fetchUrls.push(url);
-      if (url.startsWith('/api/city/test-city/runs/gc-adopt-pr-active')) {
+      if (url.startsWith('/api/city/test-city/runs/pc-adopt-pr-active')) {
         throw new Error(`old dashboard formula-run mirror should not be called: ${url}`);
       }
       const transcriptPrefix = '/v0/city/test-city/session/';
@@ -108,7 +108,7 @@ describe('FormulaRunDetailPage', () => {
 
   it('renders an optimistic stage-ladder skeleton from the snapshot lane while detail loads', async () => {
     // The first load of a run is bounded by the supervisor's all-store scan
-    // (gascity-dashboard-wqsk). When the operator arrives from /runs the
+    // (plasmacity-dashboard-wqsk). When the operator arrives from /runs the
     // run-summary cache already holds this run's lane, so the page shows its
     // title + phase stages instantly instead of a blank spinner. Here the
     // detail fetch hangs while the warm summary supplies the lane.
@@ -135,7 +135,7 @@ describe('FormulaRunDetailPage', () => {
     expect(screen.queryByRole('heading', { name: /adopt pr #42/i })).toBeNull();
   });
 
-  it('renders the optimistic skeleton for a BLOCKED run lane (gascity-dashboard-4xcv)', async () => {
+  it('renders the optimistic skeleton for a BLOCKED run lane (plasmacity-dashboard-4xcv)', async () => {
     // Blocked lanes moved out of summary.lanes into blockedLanes; a blocked
     // run is the most likely one the operator clicks into, so the skeleton
     // lookup must search both buckets.
@@ -159,7 +159,7 @@ describe('FormulaRunDetailPage', () => {
     expect(screen.queryByText(/^Loading formula run\.$/i)).toBeNull();
   });
 
-  it('fires NO run-summary mount read on a cold cache, consuming a warm hit only (gascity-dashboard-i60u)', async () => {
+  it('fires NO run-summary mount read on a cold cache, consuming a warm hit only (plasmacity-dashboard-i60u)', async () => {
     // i60u cold-load stopgap: a direct/refresh load arrives with the run-summary
     // cache cold. The detail page must NOT fire its own heavy molecule(all=true)
     // + city-feed scan just to paint an optimistic skeleton — that read saturates
@@ -214,7 +214,7 @@ describe('FormulaRunDetailPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: /adopt pr #42/i });
 
-    // gascity-dashboard-ud6j: the run-detail view surfaces the same phase
+    // plasmacity-dashboard-ud6j: the run-detail view surfaces the same phase
     // ladder the RunMap lane shows, computed by the backend from this run's
     // own beads. The ladder is a labelled list whose stage words read in
     // greyscale (DESIGN.md "States have words").
@@ -286,7 +286,7 @@ describe('FormulaRunDetailPage', () => {
   });
 
   it('clears query-driven selection when the node query is removed', async () => {
-    renderPage('/runs/gc-adopt-pr-active?node=review-pipeline', true);
+    renderPage('/runs/pc-adopt-pr-active?node=review-pipeline', true);
     await screen.findByRole('heading', { name: /adopt pr #42/i });
     await waitFor(() => expect(nodePressed(reviewPipelineName)).toBe('true'));
     openSessionTab();
@@ -299,7 +299,7 @@ describe('FormulaRunDetailPage', () => {
 
   it('applies query-driven selection when refresh materializes the requested node', async () => {
     currentDetail = withoutNode(detail, 'review-pipeline');
-    renderPage('/runs/gc-adopt-pr-active?node=review-pipeline');
+    renderPage('/runs/pc-adopt-pr-active?node=review-pipeline');
     await screen.findByRole('heading', { name: /adopt pr #42/i });
     expect(screen.queryByRole('button', { name: reviewPipelineName })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: /session/i }));
@@ -343,7 +343,7 @@ describe('FormulaRunDetailPage', () => {
     act(() => requireRunDetailStream().fail());
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(1);
 
-    cityStream.dispatch('event', { type: `${GC_EVENT_PREFIX.session}updated` });
+    cityStream.dispatch('event', { type: `${PC_EVENT_PREFIX.session}updated` });
     await Promise.resolve();
 
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(1);
@@ -366,7 +366,7 @@ describe('FormulaRunDetailPage', () => {
     act(() => requireRunDetailStream().fail());
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(1);
 
-    cityStream.dispatch('event', { type: `${GC_EVENT_PREFIX.session}updated` });
+    cityStream.dispatch('event', { type: `${PC_EVENT_PREFIX.session}updated` });
     await waitFor(() => expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(2));
   });
 
@@ -391,8 +391,8 @@ describe('FormulaRunDetailPage', () => {
 
     // Another run's event: no refresh.
     cityStream.dispatch('event', {
-      type: `${GC_EVENT_PREFIX.bead}updated`,
-      payload: { bead: { metadata: { 'gc.run_id': 'other-run' } } },
+      type: `${PC_EVENT_PREFIX.bead}updated`,
+      payload: { bead: { metadata: { 'pc.run_id': 'other-run' } } },
     });
     await Promise.resolve();
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(1);
@@ -400,8 +400,8 @@ describe('FormulaRunDetailPage', () => {
     // This run's event: the detail refresh fires even though no detail ever
     // loaded.
     cityStream.dispatch('event', {
-      type: `${GC_EVENT_PREFIX.bead}updated`,
-      payload: { bead: { metadata: { 'gc.run_id': 'gc-adopt-pr-active' } } },
+      type: `${PC_EVENT_PREFIX.bead}updated`,
+      payload: { bead: { metadata: { 'pc.run_id': 'pc-adopt-pr-active' } } },
     });
     await waitFor(() => expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(2));
 
@@ -410,7 +410,7 @@ describe('FormulaRunDetailPage', () => {
   });
 
   it('recovers a failed warming load when the run’s bead events later arrive (F4)', async () => {
-    // A deep link printed right after `gc sling` can exhaust even the long
+    // A deep link printed right after `pc sling` can exhaust even the long
     // warming budget before the controller's cache-reconcile emits the run's
     // bead events. Those eventual events must nudge the page out of the
     // failed state — the run's detail loads on the retriggered refresh.
@@ -425,8 +425,8 @@ describe('FormulaRunDetailPage', () => {
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(1);
 
     cityStream.dispatch('event', {
-      type: `${GC_EVENT_PREFIX.bead}updated`,
-      payload: { bead: { metadata: { 'gc.run_id': 'gc-adopt-pr-active' } } },
+      type: `${PC_EVENT_PREFIX.bead}updated`,
+      payload: { bead: { metadata: { 'pc.run_id': 'pc-adopt-pr-active' } } },
     });
 
     await screen.findByRole('heading', { name: /adopt pr #42/i });
@@ -472,23 +472,23 @@ describe('FormulaRunDetailPage', () => {
     expect(screen.queryByText(/may still be being recorded/i)).toBeNull();
   });
 
-  it('ignores city events whose gc metadata identifies another formula run', async () => {
+  it('ignores city events whose pc metadata identifies another formula run', async () => {
     renderPage();
     await screen.findByRole('heading', { name: /adopt pr #42/i });
     const cityStream = requireCityEventSource();
     // Detach the detail stream so a MATCHING event would refresh detail; an event
-    // whose gc metadata identifies a DIFFERENT run must be filtered out and leave
+    // whose pc metadata identifies a DIFFERENT run must be filtered out and leave
     // the detail unrefreshed.
     act(() => requireRunDetailStream().fail());
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledTimes(1);
 
     cityStream.dispatch('event', {
-      type: `${GC_EVENT_PREFIX.bead}updated`,
+      type: `${PC_EVENT_PREFIX.bead}updated`,
       payload: {
         bead: {
           metadata: {
-            'gc.run_id': 'other-run',
-            'gc.root_bead_id': 'other-root',
+            'pc.run_id': 'other-run',
+            'pc.root_bead_id': 'other-root',
           },
         },
       },
@@ -503,7 +503,7 @@ describe('FormulaRunDetailPage', () => {
     // Only scope_kind, no scope_ref. The backend rejects this as a 400, so the
     // frontend must fail closed too — silently dropping the scope would load the
     // WRONG (default city) run for a truncated deep link.
-    renderPage('/runs/gc-adopt-pr-active?scope_kind=city');
+    renderPage('/runs/pc-adopt-pr-active?scope_kind=city');
 
     await screen.findByRole('alert');
     expect(screen.getByText(/invalid run scope query/i)).toBeTruthy();
@@ -511,20 +511,20 @@ describe('FormulaRunDetailPage', () => {
   });
 
   it('passes complete scope query params when loading detail', async () => {
-    renderPage('/runs/gc-adopt-pr-active?scope_kind=city&scope_ref=racoon-city');
+    renderPage('/runs/pc-adopt-pr-active?scope_kind=city&scope_ref=racoon-city');
     await screen.findByRole('heading', { name: /adopt pr #42/i });
 
     // The detail loader is scope-independent now (the BFF projection derives the
     // run's scope from its own root bead). The second argument is the
     // warming-poll wiring (onWarming/keepPolling).
     expect(loadSupervisorFormulaRunDetail).toHaveBeenCalledWith(
-      'gc-adopt-pr-active',
+      'pc-adopt-pr-active',
       expect.anything(),
     );
   });
 
   it('surfaces malformed complete scope query params without loading the formula run', async () => {
-    renderPage('/runs/gc-adopt-pr-active?scope_kind=workspace&scope_ref=racoon-city');
+    renderPage('/runs/pc-adopt-pr-active?scope_kind=workspace&scope_ref=racoon-city');
 
     await screen.findByRole('alert');
     expect(screen.getByText(/invalid run scope query/i)).toBeTruthy();
@@ -532,7 +532,7 @@ describe('FormulaRunDetailPage', () => {
   });
 
   it('rejects duplicated scope query params without loading the formula run', async () => {
-    renderPage('/runs/gc-adopt-pr-active?scope_kind=city&scope_kind=rig&scope_ref=racoon-city');
+    renderPage('/runs/pc-adopt-pr-active?scope_kind=city&scope_kind=rig&scope_ref=racoon-city');
 
     await screen.findByRole('alert');
     expect(screen.getByText(/invalid run scope query/i)).toBeTruthy();
@@ -552,7 +552,7 @@ describe('FormulaRunDetailPage', () => {
   });
 
   it('keeps historical-only loop transcripts available without adding left-graph nodes', async () => {
-    renderPage('/runs/gc-adopt-pr-active?node=old-only-review');
+    renderPage('/runs/pc-adopt-pr-active?node=old-only-review');
     await screen.findByRole('heading', { name: /adopt pr #42/i });
 
     expect(screen.queryByRole('button', { name: /old-only review/i })).toBeNull();
@@ -608,7 +608,7 @@ describe('FormulaRunDetailPage', () => {
     stream?.open();
     await screen.findByText(/^live$/i);
     stream?.dispatch('turn', {
-      session_id: 'gc-session-review-i2',
+      session_id: 'pc-session-review-i2',
       template: 'runs.codex',
       provider: 'codex',
       format: 'conversation',
@@ -677,7 +677,7 @@ describe('FormulaRunDetailPage', () => {
     expect(sessionTab.getAttribute('aria-disabled')).toBeNull();
   });
 
-  it('renders an informative list-only message for a v1 / wisp (unsupported) run, not the generic failure (gascity-dashboard-9w3k)', async () => {
+  it('renders an informative list-only message for a v1 / wisp (unsupported) run, not the generic failure (plasmacity-dashboard-9w3k)', async () => {
     // A v1 / wisp run is clickable in the run list but has no graph.v2 detail
     // view: the BFF rejects it with 422 + reason 'not_run_view'. The page must
     // explain that clearly rather than show the opaque generic fallback.
@@ -697,7 +697,7 @@ describe('FormulaRunDetailPage', () => {
   });
 
   it('renders an honest not-found message for a raw 404 (ambiguous), not the v1 over-claim or the generic failure (Major 2)', async () => {
-    // gascity-dashboard (Major 2): a 404 (no run root in the projection) is
+    // plasmacity-dashboard (Major 2): a 404 (no run root in the projection) is
     // ambiguous — it can be a v1/wisp id, a completed run whose events rotated
     // out, a pruned run, or a stale/wrong derived scope. The page must NOT assert
     // it is definitively v1 (the 'unsupported' copy) and must NOT fall to the
@@ -802,7 +802,7 @@ describe('runDetailNudgeRefresh (P4 stream-vs-nudge division)', () => {
   });
 });
 
-function renderPage(initialEntry = '/runs/gc-adopt-pr-active', includeRouteControls = false) {
+function renderPage(initialEntry = '/runs/pc-adopt-pr-active', includeRouteControls = false) {
   return render(
     <MemoryRouter
       initialEntries={[initialEntry]}
@@ -826,7 +826,7 @@ function renderPage(initialEntry = '/runs/gc-adopt-pr-active', includeRouteContr
 function RouteControls() {
   const navigate = useNavigate();
   return (
-    <button type="button" onClick={() => navigate('/runs/gc-adopt-pr-active')}>
+    <button type="button" onClick={() => navigate('/runs/pc-adopt-pr-active')}>
       Clear node query
     </button>
   );
@@ -865,7 +865,7 @@ function runSummarySource(lanes: RunLane[] = []): SourceState<RunSummary> {
 // loads.
 function runSummarySourceWithActiveLane(): SourceState<RunSummary> {
   const lane: RunLane = {
-    id: 'gc-adopt-pr-active',
+    id: 'pc-adopt-pr-active',
     title: 'Pending adoption run',
     formula: { status: 'known', name: 'mol-adopt-pr-v2' },
     scope: {
@@ -931,7 +931,7 @@ function stripSameOrigin(url: string): string {
 }
 
 function sessionTranscriptFixtureId(id: string): string {
-  return id === 'gc-session-rebase-a1' || id === 'gc-session-rebase-a2' ? 'gc-session-rebase' : id;
+  return id === 'pc-session-rebase-a1' || id === 'pc-session-rebase-a2' ? 'pc-session-rebase' : id;
 }
 
 function toSupervisorTranscript(transcript: TranscriptResult) {
@@ -1017,12 +1017,12 @@ function detailWithRebaseAttempts(): FormulaRunDetail {
           badge: { kind: 'bounded', label: '2/3' },
           active: { kind: 'idle' },
         },
-        visibleExecutionInstanceId: 'gc-rebase-check-a2',
+        visibleExecutionInstanceId: 'pc-rebase-check-a2',
         executionInstances: [
           {
-            id: 'gc-rebase-check-a1',
+            id: 'pc-rebase-check-a1',
             semanticNodeId: 'rebase-check',
-            beadId: 'gc-rebase-check-a1',
+            beadId: 'pc-rebase-check-a1',
             iteration: { kind: 'base' },
             attempt: { kind: 'attempt', value: 1 },
             label: 'attempt 1',
@@ -1031,7 +1031,7 @@ function detailWithRebaseAttempts(): FormulaRunDetail {
               kind: 'attached',
               streamable: false,
               link: {
-                sessionId: 'gc-session-rebase-a1',
+                sessionId: 'pc-session-rebase-a1',
                 sessionName: 'rebase-attempt-1',
                 assignee: 'codex',
               },
@@ -1040,9 +1040,9 @@ function detailWithRebaseAttempts(): FormulaRunDetail {
             historical: false,
           },
           {
-            id: 'gc-rebase-check-a2',
+            id: 'pc-rebase-check-a2',
             semanticNodeId: 'rebase-check',
-            beadId: 'gc-rebase-check-a2',
+            beadId: 'pc-rebase-check-a2',
             iteration: { kind: 'base' },
             attempt: { kind: 'attempt', value: 2 },
             label: 'attempt 2',
@@ -1051,7 +1051,7 @@ function detailWithRebaseAttempts(): FormulaRunDetail {
               kind: 'attached',
               streamable: false,
               link: {
-                sessionId: 'gc-session-rebase-a2',
+                sessionId: 'pc-session-rebase-a2',
                 sessionName: 'rebase-attempt-2',
                 assignee: 'codex',
               },

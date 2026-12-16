@@ -19,37 +19,37 @@ class PathsMatchTests(unittest.TestCase):
         self.assertFalse(cov.paths_match(["internal/beadsx/store.go"], ["internal/beads/**"]))
 
     def test_suffix_glob_matches_any_go_file(self) -> None:
-        self.assertTrue(cov.paths_match(["cmd/gc/main.go"], ["**/*.go"]))
+        self.assertTrue(cov.paths_match(["cmd/pc/main.go"], ["**/*.go"]))
 
     def test_literal_path_matches_exactly(self) -> None:
         self.assertTrue(cov.paths_match(["go.mod"], ["go.mod"]))
         self.assertFalse(cov.paths_match(["go.sum"], ["go.mod"]))
 
     def test_trailing_wildcard_matches_within_segment(self) -> None:
-        # `cmd/gc/session_*` and `contrib/session-scripts/gc-session-k8s*`
-        self.assertTrue(cov.paths_match(["cmd/gc/session_pool.go"], ["cmd/gc/session_*"]))
+        # `cmd/pc/session_*` and `contrib/session-scripts/pc-session-k8s*`
+        self.assertTrue(cov.paths_match(["cmd/pc/session_pool.go"], ["cmd/pc/session_*"]))
         self.assertTrue(
             cov.paths_match(
-                ["contrib/session-scripts/gc-session-k8s-runner"],
-                ["contrib/session-scripts/gc-session-k8s*"],
+                ["contrib/session-scripts/pc-session-k8s-runner"],
+                ["contrib/session-scripts/pc-session-k8s*"],
             )
         )
 
     def test_trailing_wildcard_does_not_cross_slash(self) -> None:
         # `*` must not match a path separator, mirroring picomatch/dorny.
-        self.assertFalse(cov.paths_match(["cmd/gc/session_sub/extra.go"], ["cmd/gc/session_*"]))
+        self.assertFalse(cov.paths_match(["cmd/pc/session_sub/extra.go"], ["cmd/pc/session_*"]))
 
     def test_mid_path_wildcard_with_suffix(self) -> None:
-        # `cmd/gc/template_resolve*.go`
+        # `cmd/pc/template_resolve*.go`
         self.assertTrue(
             cov.paths_match(
-                ["cmd/gc/template_resolve_t3bridge.go"],
-                ["cmd/gc/template_resolve*.go"],
+                ["cmd/pc/template_resolve_t3bridge.go"],
+                ["cmd/pc/template_resolve*.go"],
             )
         )
         self.assertFalse(
             cov.paths_match(
-                ["cmd/gc/template_resolve_t3bridge.txt"], ["cmd/gc/template_resolve*.go"]
+                ["cmd/pc/template_resolve_t3bridge.txt"], ["cmd/pc/template_resolve*.go"]
             )
         )
 
@@ -66,10 +66,10 @@ class PathsMatchTests(unittest.TestCase):
 
     def test_matcher_handles_supported_single_star_shapes(self) -> None:
         samples = {
-            "cmd/gc/template_resolve*.go": "cmd/gc/template_resolve_t3bridge.go",
-            "cmd/gc/session_*": "cmd/gc/session_pool.go",
-            "contrib/session-scripts/gc-session-k8s*": (
-                "contrib/session-scripts/gc-session-k8s-runner"
+            "cmd/pc/template_resolve*.go": "cmd/pc/template_resolve_t3bridge.go",
+            "cmd/pc/session_*": "cmd/pc/session_pool.go",
+            "contrib/session-scripts/pc-session-k8s*": (
+                "contrib/session-scripts/pc-session-k8s-runner"
             ),
             "test/**worker**": "test/integration/session_worker_test.go",
         }

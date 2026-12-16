@@ -1,5 +1,5 @@
 // Package worktree is the transactional owner for agent workspace
-// worktrees, exposed through the gc worktree CLI so provisioning paths can
+// worktrees, exposed through the pc worktree CLI so provisioning paths can
 // route through Ensure/Verify instead of running ad hoc git commands. When
 // a path goes through this owner, the postconditions are uniform:
 //
@@ -27,8 +27,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // ErrWorktreeMissing reports that the spec path does not exist at all. It is
@@ -38,7 +38,7 @@ var ErrWorktreeMissing = errors.New("worktree path does not exist")
 
 const (
 	provenanceSchemaVersion = 1
-	provenanceFilename      = "gascity-worktree-provenance.json"
+	provenanceFilename      = "plasmacity-worktree-provenance.json"
 
 	// LifecycleActive is the initial lifecycle state of a usable workspace.
 	LifecycleActive = "active"
@@ -720,7 +720,7 @@ func RollbackAttempt(spec Spec, report Report) error {
 // deleted.
 // rollbackAfterFailedCreate undoes a failed create. Ensure holds the path
 // lock across the whole observe-then-create window, so a rival Ensure cannot
-// interleave; a git process outside gc still can, and this refuses to delete
+// interleave; a git process outside pc still can, and this refuses to delete
 // anything it cannot show is its own. The branch is removed only when it is
 // still at the base this attempt would have created it from, and only when
 // git agrees it is merged.

@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 type purgeCallResult struct {

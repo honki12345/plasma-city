@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 func TestSessionTranscriptRuntimeContainerDoesNotCustomizeJSON(t *testing.T) {

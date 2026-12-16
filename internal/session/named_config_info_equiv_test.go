@@ -3,8 +3,8 @@ package session
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // TestNamedSessionInfoEquivalence is the byte-identical oracle for migrating the

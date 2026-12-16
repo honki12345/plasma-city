@@ -12,7 +12,7 @@ title: "Dependency-Aware Bounded Parallel Lifecycle"
 
 ## Summary
 
-Gas City currently makes per-city session lifecycle decisions in a
+Plasma City currently makes per-city session lifecycle decisions in a
 single-threaded reconciler tick and also executes most lifecycle
 operations serially. That keeps the implementation simple, but it makes
 slow providers dominate startup and restart latency. This proposal keeps
@@ -32,9 +32,9 @@ in parallel.
 
 ### Pain today
 
-1. `gc init` and `gc start` spend tens of seconds waiting on provider
+1. `pc init` and `pc start` spend tens of seconds waiting on provider
    startup, even when several agents could be started concurrently.
-2. `gc stop` and `gc rig restart` kill sessions one-by-one, so a city
+2. `pc stop` and `pc rig restart` kill sessions one-by-one, so a city
    with several agents pays the full sum of stop latency.
 3. The reconciler already reasons about dependencies and wake budgets,
    but the execution path throws away that structure by calling
@@ -173,7 +173,7 @@ non-success results:
    contract.
 
 If a provider later makes a session visible after a timed-out start, the
-next tick resolves the ambiguity the same way Gas City resolves any
+next tick resolves the ambiguity the same way Plasma City resolves any
 out-of-band runtime state: provider liveness plus bead metadata healing
 determine the new truth.
 
@@ -184,8 +184,8 @@ Bulk stop operations should treat dependencies in reverse:
 - dependents first,
 - dependencies last.
 
-This matters most for force-stop phases (`gc stop`, controller shutdown,
-provider swap, `gc rig restart`). A reverse dependency order reduces the
+This matters most for force-stop phases (`pc stop`, controller shutdown,
+provider swap, `pc rig restart`). A reverse dependency order reduces the
 chance of tearing down a critical dependency while a dependent is still
 trying to exit cleanly.
 

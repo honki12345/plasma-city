@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/timingplan"
-	"github.com/gastownhall/gascity/internal/testpolicy/timingplancli"
-	"github.com/gastownhall/gascity/internal/testpolicy/timingsummary"
+	"github.com/honki12345/plasma-city/internal/testpolicy/timingplan"
+	"github.com/honki12345/plasma-city/internal/testpolicy/timingplancli"
+	"github.com/honki12345/plasma-city/internal/testpolicy/timingsummary"
 )
 
 type timingPlanInventoryDocument struct {

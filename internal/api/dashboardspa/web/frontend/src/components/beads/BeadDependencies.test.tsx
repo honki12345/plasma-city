@@ -4,7 +4,7 @@ import type { DashboardBead, BeadStatus } from 'gas-city-dashboard-shared';
 import { buildBeadGraph } from '../../lib/beadGraph';
 import { BeadDependencies } from './BeadDependencies';
 
-// gascity-dashboard-14s1: the needs/blocks dependency view moved off the
+// plasmacity-dashboard-14s1: the needs/blocks dependency view moved off the
 // cramped board row into the detail modal. These pin the navigation and
 // unresolved-edge behaviour that previously lived in BeadBoard.test.
 
@@ -51,7 +51,7 @@ describe('BeadDependencies', () => {
     expect(onOpenBead).toHaveBeenCalledWith('B');
   });
 
-  it('labels a typed downstream edge instead of collapsing it to plain "Blocks" (gascity#4365)', () => {
+  it('labels a typed downstream edge instead of collapsing it to plain "Blocks" (plasmacity#4365)', () => {
     // A tracks B (non-blocking relation); B's inverse edge must show the
     // 'tracks' label, not present a plain untyped blocker.
     const node = nodeFor('B', [

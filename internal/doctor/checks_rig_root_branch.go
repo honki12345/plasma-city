@@ -5,8 +5,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/git"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/git"
 )
 
 const defaultBranchFallback = "main"
@@ -26,7 +26,7 @@ func NewRigRootBranchCheck(rig config.Rig) *RigRootBranchCheck {
 // Name returns the check identifier.
 func (c *RigRootBranchCheck) Name() string { return "rig:" + c.rig.Name + ":root-branch" }
 
-// WarmupEligible returns true so this check runs during gc start warm-up.
+// WarmupEligible returns true so this check runs during pc start warm-up.
 func (c *RigRootBranchCheck) WarmupEligible() bool { return true }
 
 // CanFix returns false; branch switches require operator judgment.

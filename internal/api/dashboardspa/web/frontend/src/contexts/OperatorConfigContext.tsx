@@ -2,7 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import type { DashboardRuntimeConfig } from 'gas-city-dashboard-shared';
 
 // Operator identity surfaced to the SPA from `/config`
-// (gascity-dashboard-bhvn / zero-hardcoded-roles). The dashboard is a SHARED
+// (plasmacity-dashboard-bhvn / zero-hardcoded-roles). The dashboard is a SHARED
 // tool used by others, so it must NOT bake our operator into source. The
 // backend resolves the operator from its env-driven config and projects it onto
 // the wire (DashboardRuntimeConfig); the frontend reads it here instead of
@@ -18,7 +18,7 @@ import type { DashboardRuntimeConfig } from 'gas-city-dashboard-shared';
 export interface OperatorConfig {
   /** Display + bead-assignee identity (DASHBOARD_OPERATOR_ALIAS). */
   readonly operatorAlias: string;
-  /** gc mail-wire identity — mail is addressed to/from this, not the display name. */
+  /** pc mail-wire identity — mail is addressed to/from this, not the display name. */
   readonly operatorWireAlias: string;
   /** The mayor-decision-queue marker label (DASHBOARD_DECISION_LABEL). */
   readonly decisionLabel: string;

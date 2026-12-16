@@ -82,7 +82,7 @@ func TestSelectChecksReportsUnknownNamesInRequestOrder(t *testing.T) {
 		t.Errorf("unmatched = %v, want %v", unmatched, want)
 	}
 	// The matched half is still returned; refusing to run it is the caller's
-	// decision, and cmd/gc makes it. What matters here is that the caller is
+	// decision, and cmd/pc makes it. What matters here is that the caller is
 	// told, rather than handed a short list that reads as complete.
 	if got := namesOf(selected); !reflect.DeepEqual(got, []string{"controller"}) {
 		t.Errorf("selected = %v, want [controller]", got)

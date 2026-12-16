@@ -31,7 +31,7 @@ $ go vet ./...
 (clean)
 
 $ go test ./internal/mail/beadmail -run 'TestProviderCached_(RefreshSeesNewHistoricalAliasSession|RefreshRemovesClosedSessionFromLiveHistoricalMatch|ExpiredRefreshConcurrentAccessScansOnce|BroadSessionListCacheConcurrentAccess)$'
-ok  	github.com/gastownhall/gascity/internal/mail/beadmail	0.006s
+ok  	github.com/honki12345/plasma-city/internal/mail/beadmail	0.006s
 ```
 
 ## Commits In Scope

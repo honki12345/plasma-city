@@ -6,7 +6,7 @@
 - Reviewed source: `0f700a13c02772be58a5c3bb101dc5807edebc36`
 - Base evaluated: `origin/main@ac8f6c6cdf875feb72064caba3b1346ae93614d2`
 - Existing branch: `deploy/ga-2yq3p5-gate`
-- Existing pull request: [#5885](https://github.com/gastownhall/gascity/pull/5885)
+- Existing pull request: [#5885](https://github.com/honki12345/plasma-city/pull/5885)
 - Deploy mode: `remote`; push remote: `origin`
 - Overall verdict: **PASS with attributed non-diff-owned failures**
 
@@ -46,7 +46,7 @@ contract are authoritative.
 - Every waiver expires on `2026-09-21` and carries a non-empty durable-fix
   statement.
 - The E9 entries cover the remaining HIGH/CRITICAL findings from the prior
-  failing scan: x/mod for `gh`; gRPC for `gh`, `dolt`, `bd`, and `gc`; thrift
+  failing scan: x/mod for `gh`; gRPC for `gh`, `dolt`, `bd`, and `pc`; thrift
   for `dolt` and `bd`; Go standard-library findings for `kubectl`; and the
   purl-scoped util-linux and GitPython findings in the MCP mail image.
 - No Go standard-library waiver was added for the rebuilt `gh`, `dolt`, or
@@ -59,7 +59,7 @@ contract are authoritative.
   scripts/container_tool_security_test.go
   ```
 
-- The exact reviewed head passed [Container Scan run 34667459615](https://github.com/gastownhall/gascity/actions/runs/34667459615), including [Image vulnerabilities job 103482216324](https://github.com/gastownhall/gascity/actions/runs/34667459615/job/103482216324).
+- The exact reviewed head passed [Container Scan run 34667459615](https://github.com/honki12345/plasma-city/actions/runs/34667459615), including [Image vulnerabilities job 103482216324](https://github.com/honki12345/plasma-city/actions/runs/34667459615/job/103482216324).
 
 ## Full-suite evidence
 
@@ -67,7 +67,7 @@ contract are authoritative.
 - `test_cmd_scope`: `full-suite`
 - `test_counts`: **49,993 PASS / 6 attributed FAIL / 210 SKIP** top-level results
 - `shard_result`: **35/40 jobs PASS; 5/40 jobs contain the six attributed failures**
-- `shard_logs`: `/var/tmp/gc-local-tests.OC4cNi`
+- `shard_logs`: `/var/tmp/pc-local-tests.OC4cNi`
 - `diff_tests_executed`: all six listed below passed in both full-suite jobs that execute the scripts package
 - `waiver_ref`: none
 - `ci_lane_run`: n/a for CI configuration; the scanner-policy lane itself passed on the exact reviewed head
@@ -86,7 +86,7 @@ Diff-owned tests:
 - `TestTrivyIgnoreDropsStdlibWaiversForRebuiltTools`: **PASS**
 - `TestRebuiltToolsAssertPatchedGRPCArtifact`: **PASS**
 
-The exact reviewed head also passed [CI run 34667459547](https://github.com/gastownhall/gascity/actions/runs/34667459547), including [CI / integration](https://github.com/gastownhall/gascity/actions/runs/34667459547/job/103482754935) and [CI / required](https://github.com/gastownhall/gascity/actions/runs/34667459547/job/103482792108).
+The exact reviewed head also passed [CI run 34667459547](https://github.com/honki12345/plasma-city/actions/runs/34667459547), including [CI / integration](https://github.com/honki12345/plasma-city/actions/runs/34667459547/job/103482754935) and [CI / required](https://github.com/honki12345/plasma-city/actions/runs/34667459547/job/103482792108).
 
 ### Raw failure attribution
 
@@ -96,9 +96,9 @@ reach candidate production code because this candidate changes no production
 code.
 
 - `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` → `ga-vkhfnj`: bd init refused 18 pending shared-server migrations (`v48` → `v66`).
-- `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` → `ga-vkhfnj`: fixture gc init refused 11 pending shared-server migrations (`v55` → `v66`).
-- `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` → `ga-vkhfnj`: fixture gc init refused 2 pending shared-server migrations (`v64` → `v66`).
-- `TestCleanInstallTutorialPath` → `ga-vkhfnj`: fixture gc init refused 10 pending shared-server migrations (`v56` → `v66`).
+- `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` → `ga-vkhfnj`: fixture pc init refused 11 pending shared-server migrations (`v55` → `v66`).
+- `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` → `ga-vkhfnj`: fixture pc init refused 2 pending shared-server migrations (`v64` → `v66`).
+- `TestCleanInstallTutorialPath` → `ga-vkhfnj`: fixture pc init refused 10 pending shared-server migrations (`v56` → `v66`).
 - `TestGCLiveContract_BeadsAndEvents` → `ga-vkhfnj`: rig creation returned HTTP 500 because bd init refused 35 pending shared-server migrations (`v31` → `v66`).
 - `TestE2E_SuspendResume_City` → `ga-dc9utn`: exact tracked 95-second missing-`citysus.report` signature. The tracker contains a standalone reproduction and the proven reconciler suspend/wake mechanism; this candidate does not touch that path.
 

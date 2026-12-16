@@ -4,14 +4,14 @@ sidebarTitle: 05 - Formulas
 description: Capture how multi-step work should be done — steps, dependencies, variables, and control flow — in a reusable formula, then dispatch it to agents.
 ---
 
-So far you've slung work one piece at a time — `gc sling my-agent "do this
+So far you've slung work one piece at a time — `pc sling my-agent "do this
 thing"`. Real workflows have multiple steps with dependencies between them. A
 _formula_ captures that whole job as a unit and dispatches it as one.
 
 A formula is a TOML file that records _how_ a piece of work should be done — a
 collection of steps with dependencies, variables, and optional control flow. It
 isn't the work itself (that's a bead); it's the reusable method. Running a
-formula produces a **workflow**: a graph of step beads that Gas City's
+formula produces a **workflow**: a graph of step beads that Plasma City's
 orchestrator routes to agents, gates on dependencies, retries on failure, and
 drives to completion in the background. You write down the method once; the
 orchestrator coordinates the doing — fanning ready steps out to as many agents as
@@ -78,11 +78,11 @@ could run at any time — a messy kitchen, not a stack of pancakes.
 
 ## Inspecting formulas
 
-`gc formula list` enumerates the formulas your city can see.
+`pc formula list` enumerates the formulas your city can see.
 
 ```shell
 ~/my-city
-$ gc formula list
+$ pc formula list
 mol-do-work
 mol-dog-stale-db
 mol-polecat-base
@@ -94,8 +94,8 @@ mol-scoped-work
 pancakes
 ```
 
-The `mol-*` entries are built-ins from the explicit imports `gc init` wrote —
-the bundled `core` and `bd`/`dolt` system packs plus the default `gascity`
+The `mol-*` entries are built-ins from the explicit imports `pc init` wrote —
+the bundled `core` and `bd`/`dolt` system packs plus the default `plasmacity`
 methodology pack (worker scaffolds, Dolt maintenance, and planning or
 implementation workflows). The set may grow as pack releases change;
 `pancakes` is the one you just defined.
@@ -104,7 +104,7 @@ To see the compiled recipe for a specific formula:
 
 ```shell
 ~/my-city
-$ gc formula show pancakes
+$ pc formula show pancakes
 Formula: pancakes
 Description: Make pancakes from scratch
 
@@ -117,7 +117,7 @@ Steps (6):
   └── pancakes.workflow-finalize: Finalize workflow [needs: pancakes.serve]
 ```
 
-`gc formula show` compiles the formula — arranging steps and dependencies — and
+`pc formula show` compiles the formula — arranging steps and dependencies — and
 displays the result. You wrote five steps, but the recipe shows six: the
 compiler appends a `workflow-finalize` **control step** that depends on the last
 steps in your graph. Agents never work on it; the orchestrator completes it once
@@ -128,13 +128,13 @@ generic worker so you have a second execution target:
 
 ```shell
 ~/my-city
-$ gc agent add --name worker
+$ pc agent add --name worker
 Scaffolded agent 'worker'
 
 ~/my-city
 $ cat > agents/worker/prompt.template.md << 'EOF'
 # Worker Agent
-You are a general-purpose Gas City worker. Execute assigned work carefully and report the result.
+You are a general-purpose Plasma City worker. Execute assigned work carefully and report the result.
 EOF
 ```
 
@@ -154,7 +154,7 @@ session.](/diagrams/excalidraw-rendered/formula-apply-pipeline.svg)
 
 ```shell
 ~/my-city
-$ gc sling mayor pancakes --formula
+$ pc sling mayor pancakes --formula
 Started workflow mc-btj (formula "pancakes") → mayor
 ```
 
@@ -175,12 +175,12 @@ vocabulary in older formulas and messages; v2 formulas start workflows.
 </Accordion>
 
 To create the workflow's beads _without_ routing them — to inspect first, or
-route the work yourself — use `gc formula cook`: same compilation, same beads,
+route the work yourself — use `pc formula cook`: same compilation, same beads,
 no routing.
 
 ```shell
 ~/my-city
-$ gc formula cook pancakes
+$ pc formula cook pancakes
 Root: mc-79s
 Created: 7
 pancakes -> mc-79s
@@ -192,7 +192,7 @@ pancakes.wet -> mc-0ez
 pancakes.workflow-finalize -> mc-9vb
 
 ~/my-city
-$ gc sling worker mc-79s
+$ pc sling worker mc-79s
 Auto-convoy mc-ygc
 Slung mc-79s → worker
 ```
@@ -202,9 +202,9 @@ its own bead ID. Slinging the cooked root routes it like any other bead — and
 because that's a plain bead sling, you get an auto-convoy tracking it (the
 `--formula` path doesn't create one).
 
-Cook in the scope where the work belongs. Running `gc formula cook` inside a rig
+Cook in the scope where the work belongs. Running `pc formula cook` inside a rig
 directory creates the beads in that rig's store (`mp-` prefixes for
-`my-project`), and `gc sling` refuses to route a rig's bead to an agent that
+`my-project`), and `pc sling` refuses to route a rig's bead to an agent that
 reads a different store. We cooked in the city, so the city-scoped `worker` can
 take it.
 
@@ -233,7 +233,7 @@ title = "Say hello to {{name}}"
 
 ```shell
 ~/my-city
-$ gc formula cook greeting --var name="Alice"
+$ pc formula cook greeting --var name="Alice"
 Root: mc-tmf
 Created: 3
 greeting -> mc-tmf
@@ -241,7 +241,7 @@ greeting.say-hello -> mc-oyr
 greeting.workflow-finalize -> mc-5x2
 
 ~/my-city
-$ gc formula cook greeting
+$ pc formula cook greeting
 Root: mc-h2g
 Created: 3
 greeting -> mc-h2g
@@ -249,12 +249,12 @@ greeting.say-hello -> mc-9qb
 greeting.workflow-finalize -> mc-gxo
 ```
 
-`cook` doesn't echo the substituted titles. To preview the expansion, use `gc
+`cook` doesn't echo the substituted titles. To preview the expansion, use `pc
 formula show`:
 
 ```shell
 ~/my-city
-$ gc formula show greeting --var name="Alice"
+$ pc formula show greeting --var name="Alice"
 Formula: greeting
 
 Variables:
@@ -311,7 +311,7 @@ Pass variables with `--var`:
 
 ```shell
 ~/my-city
-$ gc formula cook feature-work --var title="Auth overhaul" --var branch="develop"
+$ pc formula cook feature-work --var title="Auth overhaul" --var branch="develop"
 Root: mc-qnf
 Created: 3
 feature-work -> mc-qnf
@@ -319,7 +319,7 @@ feature-work.implement -> mc-35h
 feature-work.workflow-finalize -> mc-2fp
 
 ~/my-city
-$ gc formula cook feature-work --var title="Auth overhaul" --var priority="critical"
+$ pc formula cook feature-work --var title="Auth overhaul" --var priority="critical"
 Root: mc-d1s
 Created: 3
 feature-work -> mc-d1s
@@ -327,12 +327,12 @@ feature-work.implement -> mc-ej5
 feature-work.workflow-finalize -> mc-6gi
 ```
 
-`gc formula show` previews the substituted recipe and the declared variables;
+`pc formula show` previews the substituted recipe and the declared variables;
 required ones get their own section:
 
 ```shell
 ~/my-city
-$ gc formula show feature-work --var title="Auth system"
+$ pc formula show feature-work --var title="Auth system"
 Formula: feature-work
 
 Required vars:
@@ -446,12 +446,12 @@ is empty, `false`, `0`, `no`, or `off`; `!{{var}}` inverts that. The variable is
 substituted first, then compared as a string. For richer branching, use multiple
 variables and conditions across steps.
 
-`gc formula show` shows conditions taking effect. `deploy-flow` is an
+`pc formula show` shows conditions taking effect. `deploy-flow` is an
 unconditional `build` step plus the conditional `deploy` above:
 
 ```shell
 ~/my-city
-$ gc formula show deploy-flow --var env=dev
+$ pc formula show deploy-flow --var env=dev
 Formula: deploy-flow
 
 Variables:
@@ -462,7 +462,7 @@ Steps (2):
   └── deploy-flow.workflow-finalize: Finalize workflow [needs: deploy-flow.build]
 
 ~/my-city
-$ gc formula show deploy-flow --var env=staging
+$ pc formula show deploy-flow --var env=staging
 Formula: deploy-flow
 
 Variables:
@@ -497,7 +497,7 @@ at cook time into three sequential iterations:
 
 ```shell
 ~/my-city
-$ gc formula show retry-deploy
+$ pc formula show retry-deploy
 Formula: retry-deploy
 
 Steps (4):
@@ -539,7 +539,7 @@ title = "Probe the endpoint"
 
 ```shell
 ~/my-city
-$ gc formula show poll-until
+$ pc formula show poll-until
 Formula: poll-until
 
 Steps (2):
@@ -588,7 +588,7 @@ error telling you to add it. The runtime loop shows up in the compiled recipe:
 
 ```shell
 ~/my-city
-$ gc formula show checked
+$ pc formula show checked
 Formula: checked
 
 Steps (4):
@@ -604,7 +604,7 @@ control step keeping the original `implement` ID. When an iteration closes, Gas
 City runs `scripts/verify.sh`; exit 0 means done, non-zero spawns another
 iteration — up to `max_attempts` total. If all attempts fail, the step fails.
 One nonzero exit is special: 75 says the script could not reach the
-infrastructure it needed to decide, so Gas City re-runs the check without
+infrastructure it needed to decide, so Plasma City re-runs the check without
 spending an attempt — see [Check](/reference/specs/formula-spec-v2#31-check)
 in the spec.
 

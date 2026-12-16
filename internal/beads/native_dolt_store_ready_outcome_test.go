@@ -96,15 +96,15 @@ func readyOutcomeEdge(from, to, depType string) *beadslib.Dependency {
 	return &beadslib.Dependency{IssueID: from, DependsOnID: to, Type: beadslib.DependencyType(depType)}
 }
 
-const readyOutcomeBlockedMeta = `{"gc.work_outcome":"blocked"}`
+const readyOutcomeBlockedMeta = `{"pc.work_outcome":"blocked"}`
 
 // Blocker metadata for the passed-step readiness override: only a formula
-// step bead (gc.step_ref) whose control-plane step passed stops its blocked
+// step bead (pc.step_ref) whose control-plane step passed stops its blocked
 // work outcome from withholding dependents.
 const (
-	readyOutcomePassedStepMeta = `{"gc.step_ref":"mol.review","gc.outcome":"pass","gc.work_outcome":"blocked"}`
-	readyOutcomePassedWorkMeta = `{"gc.outcome":"pass","gc.work_outcome":"blocked"}`
-	readyOutcomeFailedStepMeta = `{"gc.step_ref":"mol.review","gc.outcome":"fail","gc.work_outcome":"blocked"}`
+	readyOutcomePassedStepMeta = `{"pc.step_ref":"mol.review","pc.outcome":"pass","pc.work_outcome":"blocked"}`
+	readyOutcomePassedWorkMeta = `{"pc.outcome":"pass","pc.work_outcome":"blocked"}`
+	readyOutcomeFailedStepMeta = `{"pc.step_ref":"mol.review","pc.outcome":"fail","pc.work_outcome":"blocked"}`
 )
 
 // readyOutcomeShapedGraph builds the graph every shape of the veto rule sees:
@@ -119,56 +119,56 @@ const (
 func readyOutcomeShapedGraph() (*readyOutcomeBatchStorage, []Bead, map[string]bool) {
 	storage := &readyOutcomeBatchStorage{
 		edges: map[string][]*beadslib.Dependency{
-			"gc-vetoed":       {readyOutcomeEdge("gc-vetoed", "gc-gaveup", "blocks")},
-			"gc-closed-plain": {readyOutcomeEdge("gc-closed-plain", "gc-done", "blocks")},
-			"gc-open-blocked": {readyOutcomeEdge("gc-open-blocked", "gc-open-gaveup", "waits-for")},
-			"gc-nonblocking":  {readyOutcomeEdge("gc-nonblocking", "gc-gaveup", "related")},
-			"gc-mixed": {
-				readyOutcomeEdge("gc-mixed", "gc-done", "blocks"),
-				readyOutcomeEdge("gc-mixed", "gc-gaveup", "conditional-blocks"),
+			"pc-vetoed":       {readyOutcomeEdge("pc-vetoed", "pc-gaveup", "blocks")},
+			"pc-closed-plain": {readyOutcomeEdge("pc-closed-plain", "pc-done", "blocks")},
+			"pc-open-blocked": {readyOutcomeEdge("pc-open-blocked", "pc-open-gaveup", "waits-for")},
+			"pc-nonblocking":  {readyOutcomeEdge("pc-nonblocking", "pc-gaveup", "related")},
+			"pc-mixed": {
+				readyOutcomeEdge("pc-mixed", "pc-done", "blocks"),
+				readyOutcomeEdge("pc-mixed", "pc-gaveup", "conditional-blocks"),
 			},
-			"gc-dangling":          {readyOutcomeEdge("gc-dangling", "gc-missing", "blocks")},
-			"gc-nil-edge":          {nil, readyOutcomeEdge("gc-nil-edge", "gc-done", "blocks")},
-			"gc-nil-issue":         {readyOutcomeEdge("gc-nil-issue", "gc-nil-row", "blocks")},
-			"gc-after-passed-step": {readyOutcomeEdge("gc-after-passed-step", "gc-passed-step", "blocks")},
-			"gc-after-passed-work": {readyOutcomeEdge("gc-after-passed-work", "gc-passed-work", "blocks")},
-			"gc-after-failed-step": {readyOutcomeEdge("gc-after-failed-step", "gc-failed-step", "blocks")},
+			"pc-dangling":          {readyOutcomeEdge("pc-dangling", "pc-missing", "blocks")},
+			"pc-nil-edge":          {nil, readyOutcomeEdge("pc-nil-edge", "pc-done", "blocks")},
+			"pc-nil-issue":         {readyOutcomeEdge("pc-nil-issue", "pc-nil-row", "blocks")},
+			"pc-after-passed-step": {readyOutcomeEdge("pc-after-passed-step", "pc-passed-step", "blocks")},
+			"pc-after-passed-work": {readyOutcomeEdge("pc-after-passed-work", "pc-passed-work", "blocks")},
+			"pc-after-failed-step": {readyOutcomeEdge("pc-after-failed-step", "pc-failed-step", "blocks")},
 		},
 		issues: map[string]*beadslib.Issue{
-			"gc-gaveup":      readyOutcomeIssue("gc-gaveup", beadslib.StatusClosed, readyOutcomeBlockedMeta),
-			"gc-done":        readyOutcomeIssue("gc-done", beadslib.StatusClosed, ""),
-			"gc-open-gaveup": readyOutcomeIssue("gc-open-gaveup", beadslib.StatusOpen, readyOutcomeBlockedMeta),
-			"gc-nil-row":     nil,
-			"gc-passed-step": readyOutcomeIssue("gc-passed-step", beadslib.StatusClosed, readyOutcomePassedStepMeta),
-			"gc-passed-work": readyOutcomeIssue("gc-passed-work", beadslib.StatusClosed, readyOutcomePassedWorkMeta),
-			"gc-failed-step": readyOutcomeIssue("gc-failed-step", beadslib.StatusClosed, readyOutcomeFailedStepMeta),
+			"pc-gaveup":      readyOutcomeIssue("pc-gaveup", beadslib.StatusClosed, readyOutcomeBlockedMeta),
+			"pc-done":        readyOutcomeIssue("pc-done", beadslib.StatusClosed, ""),
+			"pc-open-gaveup": readyOutcomeIssue("pc-open-gaveup", beadslib.StatusOpen, readyOutcomeBlockedMeta),
+			"pc-nil-row":     nil,
+			"pc-passed-step": readyOutcomeIssue("pc-passed-step", beadslib.StatusClosed, readyOutcomePassedStepMeta),
+			"pc-passed-work": readyOutcomeIssue("pc-passed-work", beadslib.StatusClosed, readyOutcomePassedWorkMeta),
+			"pc-failed-step": readyOutcomeIssue("pc-failed-step", beadslib.StatusClosed, readyOutcomeFailedStepMeta),
 		},
 	}
 	candidates := []Bead{
-		{ID: "gc-none"},
-		{ID: "gc-vetoed"},
-		{ID: "gc-closed-plain"},
-		{ID: "gc-open-blocked"},
-		{ID: "gc-nonblocking"},
-		{ID: "gc-mixed"},
-		{ID: "gc-dangling"},
-		{ID: "gc-nil-edge"},
-		{ID: "gc-nil-issue"},
-		{ID: "gc-after-passed-step"},
-		{ID: "gc-after-passed-work"},
-		{ID: "gc-after-failed-step"},
+		{ID: "pc-none"},
+		{ID: "pc-vetoed"},
+		{ID: "pc-closed-plain"},
+		{ID: "pc-open-blocked"},
+		{ID: "pc-nonblocking"},
+		{ID: "pc-mixed"},
+		{ID: "pc-dangling"},
+		{ID: "pc-nil-edge"},
+		{ID: "pc-nil-issue"},
+		{ID: "pc-after-passed-step"},
+		{ID: "pc-after-passed-work"},
+		{ID: "pc-after-failed-step"},
 	}
 	for i := range 25 {
-		id := fmt.Sprintf("gc-bulk-%02d", i)
-		blocker := fmt.Sprintf("gc-bulk-blocker-%02d", i)
+		id := fmt.Sprintf("pc-bulk-%02d", i)
+		blocker := fmt.Sprintf("pc-bulk-blocker-%02d", i)
 		candidates = append(candidates, Bead{ID: id})
 		storage.edges[id] = []*beadslib.Dependency{
-			readyOutcomeEdge(id, "gc-done", "blocks"),
+			readyOutcomeEdge(id, "pc-done", "blocks"),
 			readyOutcomeEdge(id, blocker, "blocks"),
 		}
 		storage.issues[blocker] = readyOutcomeIssue(blocker, beadslib.StatusClosed, "")
 	}
-	return storage, candidates, map[string]bool{"gc-vetoed": true, "gc-mixed": true, "gc-after-passed-work": true, "gc-after-failed-step": true}
+	return storage, candidates, map[string]bool{"pc-vetoed": true, "pc-mixed": true, "pc-after-passed-work": true, "pc-after-failed-step": true}
 }
 
 func readyOutcomeIDs(beads []Bead) []string {
@@ -196,7 +196,7 @@ func assertReadyOutcomeFiltered(t *testing.T, got, candidates []Bead, removed ma
 }
 
 // TestNativeDoltStoreReadyWorkOutcomeFilterBatchesBlockerRead pins the cost
-// of the gc.work_outcome veto on a batch-capable storage: N candidates cost
+// of the pc.work_outcome veto on a batch-capable storage: N candidates cost
 // exactly one edge read and one issue read, not one storage API call per
 // candidate (#6491 — on a served store each call is a round trip, and one
 // per candidate exhausted the whole native read-retry budget every controller
@@ -249,19 +249,19 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterPathsAgree(t *testing.T) {
 // edges in. The batched edge read is store-sorted and the per-candidate read
 // is not, so an order-sensitive veto would let the two paths disagree.
 func TestNativeDoltStoreReadyWorkOutcomeFilterBatchIsEdgeOrderIndependent(t *testing.T) {
-	// gc-dep references a vetoing blocker and a malformed one; the error must
+	// pc-dep references a vetoing blocker and a malformed one; the error must
 	// win in both permutations, naming the same candidate and blocker.
-	// gc-two-bad references two malformed blockers; the lower id must be named
+	// pc-two-bad references two malformed blockers; the lower id must be named
 	// in both permutations.
-	vetoEdge := readyOutcomeEdge("gc-dep", "gc-gaveup", "blocks")
-	badEdge := readyOutcomeEdge("gc-dep", "gc-garbled", "blocks")
-	badA := readyOutcomeEdge("gc-two-bad", "gc-garbled-a", "blocks")
-	badB := readyOutcomeEdge("gc-two-bad", "gc-garbled-b", "blocks")
+	vetoEdge := readyOutcomeEdge("pc-dep", "pc-gaveup", "blocks")
+	badEdge := readyOutcomeEdge("pc-dep", "pc-garbled", "blocks")
+	badA := readyOutcomeEdge("pc-two-bad", "pc-garbled-a", "blocks")
+	badB := readyOutcomeEdge("pc-two-bad", "pc-garbled-b", "blocks")
 	issues := map[string]*beadslib.Issue{
-		"gc-gaveup":    readyOutcomeIssue("gc-gaveup", beadslib.StatusClosed, readyOutcomeBlockedMeta),
-		"gc-garbled":   readyOutcomeIssue("gc-garbled", beadslib.StatusClosed, `{not json`),
-		"gc-garbled-a": readyOutcomeIssue("gc-garbled-a", beadslib.StatusClosed, `{not json`),
-		"gc-garbled-b": readyOutcomeIssue("gc-garbled-b", beadslib.StatusClosed, `{not json`),
+		"pc-gaveup":    readyOutcomeIssue("pc-gaveup", beadslib.StatusClosed, readyOutcomeBlockedMeta),
+		"pc-garbled":   readyOutcomeIssue("pc-garbled", beadslib.StatusClosed, `{not json`),
+		"pc-garbled-a": readyOutcomeIssue("pc-garbled-a", beadslib.StatusClosed, `{not json`),
+		"pc-garbled-b": readyOutcomeIssue("pc-garbled-b", beadslib.StatusClosed, `{not json`),
 	}
 	tests := []struct {
 		name       string
@@ -271,27 +271,27 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterBatchIsEdgeOrderIndependent(t *tes
 	}{
 		{
 			name:       "veto before malformed",
-			edges:      map[string][]*beadslib.Dependency{"gc-dep": {vetoEdge, badEdge}},
-			candidates: []Bead{{ID: "gc-dep"}},
-			wantErr:    []string{"gc-dep", "gc-garbled"},
+			edges:      map[string][]*beadslib.Dependency{"pc-dep": {vetoEdge, badEdge}},
+			candidates: []Bead{{ID: "pc-dep"}},
+			wantErr:    []string{"pc-dep", "pc-garbled"},
 		},
 		{
 			name:       "malformed before veto",
-			edges:      map[string][]*beadslib.Dependency{"gc-dep": {badEdge, vetoEdge}},
-			candidates: []Bead{{ID: "gc-dep"}},
-			wantErr:    []string{"gc-dep", "gc-garbled"},
+			edges:      map[string][]*beadslib.Dependency{"pc-dep": {badEdge, vetoEdge}},
+			candidates: []Bead{{ID: "pc-dep"}},
+			wantErr:    []string{"pc-dep", "pc-garbled"},
 		},
 		{
 			name:       "two malformed, a first",
-			edges:      map[string][]*beadslib.Dependency{"gc-two-bad": {badA, badB}},
-			candidates: []Bead{{ID: "gc-two-bad"}},
-			wantErr:    []string{"gc-two-bad", "gc-garbled-a"},
+			edges:      map[string][]*beadslib.Dependency{"pc-two-bad": {badA, badB}},
+			candidates: []Bead{{ID: "pc-two-bad"}},
+			wantErr:    []string{"pc-two-bad", "pc-garbled-a"},
 		},
 		{
 			name:       "two malformed, b first",
-			edges:      map[string][]*beadslib.Dependency{"gc-two-bad": {badB, badA}},
-			candidates: []Bead{{ID: "gc-two-bad"}},
-			wantErr:    []string{"gc-two-bad", "gc-garbled-a"},
+			edges:      map[string][]*beadslib.Dependency{"pc-two-bad": {badB, badA}},
+			candidates: []Bead{{ID: "pc-two-bad"}},
+			wantErr:    []string{"pc-two-bad", "pc-garbled-a"},
 		},
 	}
 	for _, tt := range tests {
@@ -313,15 +313,15 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterBatchIsEdgeOrderIndependent(t *tes
 	// And with no malformed blocker in play, the verdict itself: a vetoing
 	// edge is found whether it sorts first or last among a candidate's edges.
 	for _, edges := range [][]*beadslib.Dependency{
-		{readyOutcomeEdge("gc-mixed", "gc-done", "blocks"), readyOutcomeEdge("gc-mixed", "gc-gaveup", "blocks")},
-		{readyOutcomeEdge("gc-mixed", "gc-gaveup", "blocks"), readyOutcomeEdge("gc-mixed", "gc-done", "blocks")},
+		{readyOutcomeEdge("pc-mixed", "pc-done", "blocks"), readyOutcomeEdge("pc-mixed", "pc-gaveup", "blocks")},
+		{readyOutcomeEdge("pc-mixed", "pc-gaveup", "blocks"), readyOutcomeEdge("pc-mixed", "pc-done", "blocks")},
 	} {
 		storage := &readyOutcomeBatchStorage{
-			edges:  map[string][]*beadslib.Dependency{"gc-mixed": edges},
-			issues: map[string]*beadslib.Issue{"gc-gaveup": issues["gc-gaveup"], "gc-done": readyOutcomeIssue("gc-done", beadslib.StatusClosed, "")},
+			edges:  map[string][]*beadslib.Dependency{"pc-mixed": edges},
+			issues: map[string]*beadslib.Issue{"pc-gaveup": issues["pc-gaveup"], "pc-done": readyOutcomeIssue("pc-done", beadslib.StatusClosed, "")},
 		}
 		store := newNativeDoltStoreForTest(storage)
-		got, err := store.filterReadyByWorkOutcome(context.Background(), storage, []Bead{{ID: "gc-mixed"}})
+		got, err := store.filterReadyByWorkOutcome(context.Background(), storage, []Bead{{ID: "pc-mixed"}})
 		if err != nil {
 			t.Fatalf("filterReadyByWorkOutcome: %v", err)
 		}
@@ -338,15 +338,15 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterBatchIsEdgeOrderIndependent(t *tes
 // candidate.
 func TestNativeDoltStoreReadyWorkOutcomeFilterBatchReportsBadBlockerMetadata(t *testing.T) {
 	storage := &readyOutcomeBatchStorage{
-		edges:  map[string][]*beadslib.Dependency{"gc-dep": {readyOutcomeEdge("gc-dep", "gc-garbled", "blocks")}},
-		issues: map[string]*beadslib.Issue{"gc-garbled": readyOutcomeIssue("gc-garbled", beadslib.StatusClosed, `{not json`)},
+		edges:  map[string][]*beadslib.Dependency{"pc-dep": {readyOutcomeEdge("pc-dep", "pc-garbled", "blocks")}},
+		issues: map[string]*beadslib.Issue{"pc-garbled": readyOutcomeIssue("pc-garbled", beadslib.StatusClosed, `{not json`)},
 	}
 	store := newNativeDoltStoreForTest(storage)
-	_, err := store.filterReadyByWorkOutcome(context.Background(), storage, []Bead{{ID: "gc-dep"}})
+	_, err := store.filterReadyByWorkOutcome(context.Background(), storage, []Bead{{ID: "pc-dep"}})
 	if err == nil {
 		t.Fatal("filterReadyByWorkOutcome: want an error for unparsable blocker metadata, got nil")
 	}
-	for _, want := range []string{"gc-dep", "gc-garbled"} {
+	for _, want := range []string{"pc-dep", "pc-garbled"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q does not name %q", err, want)
 		}
@@ -362,23 +362,23 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterFallsBackPerCandidate(t *testing.T
 	storage := &nativeDoltStorageSpy{
 		getDependenciesWithMetadata: func(_ context.Context, id string) ([]*beadslib.IssueWithDependencyMetadata, error) {
 			calls++
-			if id != "gc-vetoed" {
+			if id != "pc-vetoed" {
 				return nil, nil
 			}
 			return []*beadslib.IssueWithDependencyMetadata{
-				nativeReadyGateBlocker("gc-gaveup", beadslib.StatusClosed, beadslib.DependencyType("blocks"), readyOutcomeBlockedMeta),
+				nativeReadyGateBlocker("pc-gaveup", beadslib.StatusClosed, beadslib.DependencyType("blocks"), readyOutcomeBlockedMeta),
 			}, nil
 		},
 	}
 	store := newNativeDoltStoreForTest(storage)
-	got, err := store.filterReadyByWorkOutcome(context.Background(), storage, []Bead{{ID: "gc-kept"}, {ID: "gc-vetoed"}})
+	got, err := store.filterReadyByWorkOutcome(context.Background(), storage, []Bead{{ID: "pc-kept"}, {ID: "pc-vetoed"}})
 	if err != nil {
 		t.Fatalf("filterReadyByWorkOutcome: %v", err)
 	}
 	if calls != 2 {
 		t.Errorf("per-candidate storage API calls = %d, want 2 (one per candidate on a storage with no batch read)", calls)
 	}
-	if len(got) != 1 || got[0].ID != "gc-kept" {
-		t.Errorf("filtered = %+v, want [gc-kept]", got)
+	if len(got) != 1 || got[0].ID != "pc-kept" {
+		t.Errorf("filtered = %+v, want [pc-kept]", got)
 	}
 }

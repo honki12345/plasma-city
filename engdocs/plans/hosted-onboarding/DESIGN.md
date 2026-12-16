@@ -1,20 +1,20 @@
-# Hosted Gas City onboarding — feasibility + design
+# Hosted Plasma City onboarding — feasibility + design
 
 *Status: exploration/design. No code. Produced by an 11-agent Fable
 exploration→design→red-team pass (workflow `wf_4f5a1628-ce3`), grounded across
-OSS `gc` (this repo), the remote-gc worktree (PR #4053), and crucible.*
+OSS `pc` (this repo), the remote-pc worktree (PR #4053), and crucible.*
 
 ## 0. Verdict
 
 The vision is **feasible, elegant, and cleanly separable** from commercial code
 — but three truths shape everything:
 
-1. **OSS `gc` already contains a complete, commercial-free hosted-service
-   client.** It is trapped inside `gc pack registry login`
-   (`cmd/gc/cmd_registry_auth.go`): a browser-callback loopback flow, an
+1. **OSS `pc` already contains a complete, commercial-free hosted-service
+   client.** It is trapped inside `pc pack registry login`
+   (`cmd/pc/cmd_registry_auth.go`): a browser-callback loopback flow, an
    RFC-8628 device flow, a whoami probe, and an atomic-0600 per-URL token store
    — with `defaultRegistryPublishURL = "https://registry.gascity.com"`
-   (`cmd/gc/cmd_registry.go:25`) as a sanctioned default-URL constant. The
+   (`cmd/pc/cmd_registry.go:25`) as a sanctioned default-URL constant. The
    whole onboarding vision is **"generalize that"**: extract it, point it at
    `gascity.com`, add two resources (cities, runs). This is the git/github,
    docker/docker.io shape — a URL is configuration data, not commercial code.
@@ -31,8 +31,8 @@ The vision is **feasible, elegant, and cleanly separable** from commercial code
    LLM egress *first*.
 
 **Recommended path:** ship a *web playground* as the true zero-install first
-touch (Flow 0), sequence Flow 1 (`gc init --at`) as the first CLI onboarding,
-and treat Flow 2 (`gc run --at`) as the flagship that lands after its safety
+touch (Flow 0), sequence Flow 1 (`pc init --at`) as the first CLI onboarding,
+and treat Flow 2 (`pc run --at`) as the flagship that lands after its safety
 rails. All three ride **one** generic protocol with **zero** commercial logic
 in OSS.
 
@@ -40,7 +40,7 @@ in OSS.
 
 Every commercial thing the user sees arrives as an **opaque server-authored
 `message` string and `links` map** that the CLI prints verbatim. "You have $5
-of trial credits", "expires in 72h — run `gc login` to keep it" — none of that
+of trial credits", "expires in 72h — run `pc login` to keep it" — none of that
 wording, and none of the credit math, plan names, or expiry policy, lives in
 OSS. The CLI opens URLs the server returns, polls status the server reports,
 and prints strings the server authored. That single discipline is what keeps
@@ -57,48 +57,48 @@ endpoint and a public watch page. So the truly-instant first touch is a **"Run
 this" button on `gascity.com/demos/<name>`** that hits the *same* anonymous run
 endpoint and lands on the *same* watch page — ~10s to a live run, zero install.
 The CLI is the *second* touch, for users already convinced. The watch page's
-terminal state advertises the copy-paste CLI one-liner and `gc login` to claim.
+terminal state advertises the copy-paste CLI one-liner and `pc login` to claim.
 
-### Flow 1 — `gc init --at` → hosted wizard → provisioned city
+### Flow 1 — `pc init --at` → hosted wizard → provisioned city
 
-`gc init --at` (bare `--at` = `https://gascity.com`) ensures login (auto-runs
+`pc init --at` (bare `--at` = `https://gascity.com`) ensures login (auto-runs
 the browser flow), opens the server-rendered **city-configuration wizard**,
 polls provisioning to ready, prints the dashboard link, and (once PR #4053 is
-on main) writes a local `contexts.toml` pointer so subsequent `gc` commands
+on main) writes a local `contexts.toml` pointer so subsequent `pc` commands
 target the hosted city. All provisioning/trial/pack/workspace logic is
 server-side; the CLI opened one URL and polled a status.
 
 **Why cheap:** crucible's create-city pipeline is largely built — a real
 `cityControllerResolver` maps cityID→controller sandbox, `CityRecord` carries
 `ControllerSandboxID`, write-plane routes are registered, and the hosted
-controller runs *stock OSS `gc`*. Only the CLI-auth edge + wizard callback +
+controller runs *stock OSS `pc`*. Only the CLI-auth edge + wizard callback +
 status-translation edge are new.
 
-### Flow 2 — `gc run <formula> --at` → anonymous ephemeral run + watch link
+### Flow 2 — `pc run <formula> --at` → anonymous ephemeral run + watch link
 
-The hosted generalization of the local `gc run` one-shot. Instead of
-manufacturing a local transient city, `gc` **submits the formula** (+ vars +
-repo refs) to a public Run Service; the server executes **the stock OSS `gc run`
+The hosted generalization of the local `pc run` one-shot. Instead of
+manufacturing a local transient city, `pc` **submits the formula** (+ vars +
+repo refs) to a public Run Service; the server executes **the stock OSS `pc run`
 one-shot inside a warm sandbox with a platform-injected `--agent-cmd`** — the
 hosted run *is* the local run, with the platform supplying the one thing the
 anonymous user can't: the LLM. Returns a receipt `{run_id, watch_url,
-events_url, run_token, claim}`; the CLI streams SSE to `gc.outcome`, exits 0 on
+events_url, run_token, claim}`; the CLI streams SSE to `pc.outcome`, exits 0 on
 pass, and saves a receipt for later claiming.
 
 **Anonymous is already a supported client shape:** the remote client treats a
 nil TokenSource as "send no Authorization header" (PR #4053
 `client_remote.go:37-40`), so anonymous-first needs zero new auth machinery.
 
-### `gc login` / `gc link` — value-first, account-later
+### `pc login` / `pc link` — value-first, account-later
 
-`gc login` = the human browser/device flow (generalized registry login) that
-mints and stores an opaque bearer. **Best beat: `gc login` auto-claims any
-unclaimed run receipts on success**, so `gc link` never has to be typed (it
+`pc login` = the human browser/device flow (generalized registry login) that
+mints and stores an opaque bearer. **Best beat: `pc login` auto-claims any
+unclaimed run receipts on success**, so `pc link` never has to be typed (it
 remains as plumbing for explicit codes / cross-device paste). One verb to
 learn. Claiming an anonymous run — ownership transfer, credit attribution,
 retention — is 100% server policy.
 
-## 3. The one reconciled protocol (`gascity.dev/service/v0`)
+## 3. The one reconciled protocol (`plasmacity.dev/service/v0`)
 
 > The three designers produced three namespaces, three claim mechanisms, and
 > two receipt files. **These must be reconciled into ONE versioned spec before
@@ -106,45 +106,45 @@ retention — is 100% server policy.
 
 Published as `docs/reference/specs/service-protocol-v0.md` in OSS so any third
 party can implement a conforming server — the strongest proof of genericity.
-Version constant `serviceproto.Version = "gascity.dev/service/v0"` (sibling of
-the existing `gascity.dev/client-auth/v1`). All wire types are typed Go structs
+Version constant `serviceproto.Version = "plasmacity.dev/service/v0"` (sibling of
+the existing `plasmacity.dev/client-auth/v1`). All wire types are typed Go structs
 (no `map[string]any`), errors are `application/problem+json` over the existing
-`urn:gascity:error:*` apierr contract (PR #4103). Every request carries
+`urn:plasmacity:error:*` apierr contract (PR #4103). Every request carries
 `X-GC-Service-Version`.
 
 **Auth** (generalizes `cmd_registry_auth.go` verbatim; only paths change):
-- `GET {base}/gc/v0/auth/cli?redirect_uri&state&label` — server-rendered
+- `GET {base}/pc/v0/auth/cli?redirect_uri&state&label` — server-rendered
   sign-in/up page; callback forwards token to the CLI loopback `/token`.
-- `POST {base}/gc/v0/auth/device/code` / `.../token` — RFC-8628 device flow.
-- `GET {base}/gc/v0/me` → `{handle, display_name, message?, links?}`. **No
+- `POST {base}/pc/v0/auth/device/code` / `.../token` — RFC-8628 device flow.
+- `GET {base}/pc/v0/me` → `{handle, display_name, message?, links?}`. **No
   org/tenant field** — accounts are an opaque `handle` (keeps `check-core-boundary`
   trivially green). Token is an opaque bearer; STS/EIA/DPoP exchange is
   edge-internal, never in OSS.
 
 **Cities** (generalizes OSS `POST /v0/city`'s 202+request_id convention):
-- `POST {base}/gc/v0/cities` `{request_id, name?, template?}` → 202
+- `POST {base}/pc/v0/cities` `{request_id, name?, template?}` → 202
   `{city_id, phase, wizard_url?, status_url, message?}`.
-- `GET {base}/gc/v0/cities/{id}` → `{phase, message?, links{dashboard}, api?{base_url,city}, error?}`.
+- `GET {base}/pc/v0/cities/{id}` → `{phase, message?, links{dashboard}, api?{base_url,city}, error?}`.
   Phase enum = crucible's frozen `pending|provisioning|ready|error` plus an
   optional pre-crucible edge state `configuring` (keep crucible's `error`; do
   **not** invent `failed`). `api.*` is what the CLI writes into a context on ready.
 
 **Runs** (generalizes `run_execute.go`'s materialize→sling→watch→reap):
-- `POST {base}/gc/v0/runs` — **Authorization optional**. `{request_id, formula:{filename,body}, vars?, inputs?:[{name,kind:git|upload,url?,ref?}]}`
+- `POST {base}/pc/v0/runs` — **Authorization optional**. `{request_id, formula:{filename,body}, vars?, inputs?:[{name,kind:git|upload,url?,ref?}]}`
   → 201 `{run_id, phase, watch_url, status_url, events_url?, run_token?, claim?:{code,url,expires_at}, limits?, message?, expires_at?}`.
-- `GET {base}/gc/v0/runs/{id}` (Bearer account **or** run_token) → phase
+- `GET {base}/pc/v0/runs/{id}` (Bearer account **or** run_token) → phase
   `queued|provisioning|running|pass|fail|error|expired|canceled` mapping 1:1 to
-  local `gc.outcome`; exit 0 iff `pass`.
-- `GET {base}/gc/v0/runs/{id}/events` — SSE `run.phase|run.note|run.done`.
-- `POST {base}/gc/v0/runs/{id}/claim` (Bearer account) `{run_token}` → claim.
+  local `pc.outcome`; exit 0 iff `pass`.
+- `GET {base}/pc/v0/runs/{id}/events` — SSE `run.phase|run.note|run.done`.
+- `POST {base}/pc/v0/runs/{id}/claim` (Bearer account) `{run_token}` → claim.
 
 **Default endpoint config** — one CLI-visible host:
 ```go
-// cmd/gc/service_endpoints.go — URL strings are config data, not commercial code
+// cmd/pc/service_endpoints.go — URL strings are config data, not commercial code
 const defaultServiceURL = "https://gascity.com" // login, cities, AND runs
 ```
 Resolution ladder cloned from `resolveRegistryPublishBaseURL`
-(`cmd_registry.go:459-476`): flag → `GC_SERVICE_URL` → stored default →
+(`cmd_registry.go:459-476`): flag → `PC_SERVICE_URL` → stored default →
 constant. `work.gascity.com` becomes **server-side routing**, not a user
 concept (see §6).
 
@@ -152,12 +152,12 @@ concept (see §6).
 
 **OSS ships (all mechanical):**
 - `internal/serviceproto` — typed wire structs + thin net/http+SSE client +
-  version constant + receipt store `~/.gc/runs.json`.
+  version constant + receipt store `~/.pc/runs.json`.
 - `internal/cliauth` — login flows + shared credential store
-  `~/.gc/credentials.json`, extracted from `cmd_registry_auth.go` (registry
+  `~/.pc/credentials.json`, extracted from `cmd_registry_auth.go` (registry
   login refactors onto it, keeping `registry.json` read-compat).
-- Commands: `gc login`, `gc whoami`, `gc init --at`, `gc run --at`, `gc link`
-  (+ hidden `gc auth token-helper` implementing the existing client-auth exec
+- Commands: `pc login`, `pc whoami`, `pc init --at`, `pc run --at`, `pc link`
+  (+ hidden `pc auth token-helper` implementing the existing client-auth exec
   contract, bridging login → the #4053 context substrate).
 - The default-URL constant(s) and the public spec doc.
 
@@ -171,7 +171,7 @@ semantics, and **all human-readable policy copy** via `message`/`links`.
   v0 wire types carry no tenancy field; (c) no TenantSlug joins; (e)
   EvaluationContext untouched.
 - `check-eventexport-isolation.sh` — new brand URLs live in
-  `cmd/gc/service_endpoints.go`, **not** the four guarded files; its header
+  `cmd/pc/service_endpoints.go`, **not** the four guarded files; its header
   (lines 8-10) explicitly sanctions "registry defaults" as legitimate.
 
 **⚠ The guards are STRUCTURAL, not semantic.** A field like `TrialCreditsRemaining
@@ -182,7 +182,7 @@ opacity discipline. **Must ship in the FIRST serviceproto PR (same commit
 series), not later:**
 - **Check (f):** a commercial-semantics denylist
   (`trial|billing|credit|plan|invoice|subscription|quota`) scoped to
-  `internal/serviceproto`, `internal/cliauth`, and the new `cmd/gc` onboarding
+  `internal/serviceproto`, `internal/cliauth`, and the new `cmd/pc` onboarding
   files, with a `// boundary:allow` escape hatch.
 - A **serviceproto JSON golden test** pinning the wire field set (any new field
   is a reviewed, deliberate diff).
@@ -193,7 +193,7 @@ series), not later:**
 ## 5. Security — the anonymous-run exposure (gates Flow 2)
 
 The execution engine documents itself as unsafe for untrusted callers
-(`cmd/gc/cmd_run.go` Long help: *"gc run is local single-user only; do not
+(`cmd/pc/cmd_run.go` Long help: *"pc run is local single-user only; do not
 expose to untrusted callers without an authorization gate"*, *"--agent-cmd runs
 an arbitrary command AS YOU with your environment"*). The anonymous flow is
 exactly that exposure: a hostile formula is just a task phrased to a
@@ -203,7 +203,7 @@ shell-capable agent, and the attacker reads its output live via `watch_url`.
 run first, AGX warm-fork second" leak the platform LLM credential on day one —
 because the AGX **credential-less egress gateway** is the *only* control keeping
 a platform key out of a sandbox an anonymous formula can drive. `scrubbedEnv`
-(`run_execute.go:117-135`) scrubs `GC_*`/`BEADS_*` for *local* isolation, not
+(`run_execute.go:117-135`) scrubs `PC_*`/`BEADS_*` for *local* isolation, not
 hostile multi-tenant secret containment.
 
 **Hard pre-launch checklist (all server-side; none in OSS):**
@@ -237,50 +237,50 @@ loopback-bind + a prominent warning.
 - **Drop `--at` NoOptDefVal — it's a confirmed pflag landmine.** With
   NoOptDefVal, `--at <url>` (space form) does *not* bind the value — it silently
   targets the default and treats the URL as a stray positional (breaking the
-  designs' own transcripts and, under `gc run`'s `ExactArgs(1)`, erroring
+  designs' own transcripts and, under `pc run`'s `ExactArgs(1)`, erroring
   "accepts 1 arg, received 2"). Use **`--hosted` boolean** (implies the default
   endpoint) + **`--at <url>` value-required** for non-default servers:
-  `gc run hello.toml --hosted` is the demo line; `--at https://gc.corp` is the
+  `pc run hello.toml --hosted` is the demo line; `--at https://pc.corp` is the
   escape hatch.
 - **One CLI-visible host, one env var, one account verb** — `gascity.com` for
-  login/cities/runs (`work.gascity.com` = server-side routing); `GC_SERVICE_URL`
-  only; `gc login` auto-claims (so `gc link` is plumbing, absent from first-run
+  login/cities/runs (`work.gascity.com` = server-side routing); `PC_SERVICE_URL`
+  only; `pc login` auto-claims (so `pc link` is plumbing, absent from first-run
   copy).
-- **`gc run` accepts an `https://` formula argument** (fetch + validate TOML
+- **`pc run` accepts an `https://` formula argument** (fetch + validate TOML
   like a local path, then submit) so the whole post-install demo is one line.
-- **Capability-gate printed next-steps** — never print `gc sling`/`gc rig add`
+- **Capability-gate printed next-steps** — never print `pc sling`/`pc rig add`
   if the resolved binary+server pair can't execute them (crucible's cityproxy
   is still read-only/GET-only; the write plane needs #4053 + minter enablement).
   Default to the dashboard link alone.
 - **End on an artifact, not a phase stream.** Add server-authored
   `links.result`; every homepage demo formula must produce a visible, shareable
   thing (a rendered preview, a diff, a generated repo). The wow is the artifact.
-- **Handle the `gc` = `git commit --verbose` alias** (Oh My Zsh git plugin) —
+- **Handle the `pc` = `git commit --verbose` alias** (Oh My Zsh git plugin) —
   install script detects it and prints the fix; homepage snippets use
-  `command gc`; first-run banner repeats the hint.
+  `command pc`; first-run banner repeats the hint.
 - **A static, dependency-free binary for the hosted path.** The Homebrew
   formula pulls six runtime deps (tmux, jq, git, dolt, bd, flock) + a CGO ICU
-  dep — none needed for `gc run --at`/`gc login`. `curl …/install | sh`
-  installs only `gc`; dependency checks go lazy (local `gc run`/`gc init`
+  dep — none needed for `pc run --at`/`pc login`. `curl …/install | sh`
+  installs only `pc`; dependency checks go lazy (local `pc run`/`pc init`
   verify at need; hosted verbs never do).
 
 ## 7. Sequencing — the smallest first slice
 
 Both OSS foundations the design leans on are **not on main today**: the local
-`gc run` one-shot is branch-local (`feat/gc-run-oneshot`), and PR #4053
+`pc run` one-shot is branch-local (`feat/pc-run-oneshot`), and PR #4053
 (remote substrate) is open. The registry login machinery **is** on main.
 
 | # | Slice | Depends on | Commercial code in OSS |
 |---|-------|-----------|------------------------|
 | 0 | **Web playground** on `gascity.com/demos` → anonymous run endpoint + watch page | Flow-2 server (long pole) | none (no OSS at all) |
-| 1 | Land `feat/gc-run-oneshot` to main | — | none |
-| 2 | Extract `internal/cliauth`; ship `gc login` + `gc whoami` + check (f) + golden test + AGENTS.md rule | main only (registry machinery) | none |
-| 3 | `gc init --at` = login → open wizard URL → poll status edge → dashboard link (degraded ending: no context write until #4053) | crucible create-city edge + CLI-auth server | none |
-| 4 | `gc run --at` client (typed submit + SSE) | Run Service + full §5 checklist | none |
-| 5 | `gc login` auto-claim + `gc link` | claim/ownership server verbs | none |
+| 1 | Land `feat/pc-run-oneshot` to main | — | none |
+| 2 | Extract `internal/cliauth`; ship `pc login` + `pc whoami` + check (f) + golden test + AGENTS.md rule | main only (registry machinery) | none |
+| 3 | `pc init --at` = login → open wizard URL → poll status edge → dashboard link (degraded ending: no context write until #4053) | crucible create-city edge + CLI-auth server | none |
+| 4 | `pc run --at` client (typed submit + SSE) | Run Service + full §5 checklist | none |
+| 5 | `pc login` auto-claim + `pc link` | claim/ownership server verbs | none |
 
 **Slice 2 is the true unlock** — it depends only on code already on main and is
-shared by everything downstream. It ships visible value (top-level `gc login`)
+shared by everything downstream. It ships visible value (top-level `pc login`)
 with zero server dependencies beyond the CLI-auth edge (which is a small,
 portable lift from the existing registry app).
 
@@ -303,5 +303,5 @@ piece). **Do not gate Flow 1 or the login slice on any Flow-2 infrastructure.**
    go/no-go for the killer demo.
 5. **Trial-farming tolerance** — a deliberately-sized global-cap cost, with
    device/payment verification before credit *grant*?
-6. **Start with slice 1+2** (land `gc run`, extract `cliauth`, ship `gc login`)
+6. **Start with slice 1+2** (land `pc run`, extract `cliauth`, ship `pc login`)
    as the first shippable increment while the server-side Flow-1 edge is scoped?

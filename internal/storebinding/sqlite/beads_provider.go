@@ -28,9 +28,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 const (
@@ -43,7 +43,7 @@ const (
 	// physical component is the same file, but a consumer that pins the Graph
 	// contract is pinning a one-class binding and must not silently be handed
 	// a six-class one.
-	beadsContract = storebinding.ContractVersion("gascity-beads-v1")
+	beadsContract = storebinding.ContractVersion("plasmacity-beads-v1")
 
 	beadsFenceProjection = storebinding.FenceProjection("sqlite.beads.inspection")
 )

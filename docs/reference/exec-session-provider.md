@@ -2,20 +2,20 @@
 title: "Exec Session Provider"
 ---
 
-Gas City's exec session provider delegates each `runtime.Provider` operation
+Plasma City's exec session provider delegates each `runtime.Provider` operation
 to a user-supplied script. This allows any terminal multiplexer or process
 manager to be used as a session backend without writing Go code.
 
 ## Usage
 
-Set the `GC_SESSION` environment variable to `exec:<script>`:
+Set the `PC_SESSION` environment variable to `exec:<script>`:
 
 ```bash
 # Absolute path
-export GC_SESSION=exec:/path/to/gc-session-screen
+export PC_SESSION=exec:/path/to/pc-session-screen
 
 # PATH lookup
-export GC_SESSION=exec:gc-session-screen
+export PC_SESSION=exec:pc-session-screen
 ```
 
 ## Pack-Declared Runtimes
@@ -25,7 +25,7 @@ selection name in `pack.toml`:
 
 ```toml
 [runtimes.cloudflare]
-command = "scripts/gc-runtime-cloudflare"   # pack-relative, or PATH name
+command = "scripts/pc-runtime-cloudflare"   # pack-relative, or PATH name
 protocol = 0
 ```
 
@@ -53,7 +53,7 @@ Rules:
 - Config reload enforces the same registration rules, and rebuilds the
   session provider when the declaration behind the selected name changes
   (the executable binding is fixed at provider construction).
-- `gc runtime check <name>` and `gc runtime conformance <name>` both
+- `pc runtime check <name>` and `pc runtime conformance <name>` both
   resolve the declared name and run against the pack's executable:
   `check` is the smoke test, `conformance` the full requirement-coded
   suite.
@@ -76,7 +76,7 @@ No shell invocation — the script is exec'd directly.
 | 1 | Failure (stderr contains error message) |
 | 2 | Unknown operation (treated as success — forward compatible). From `start` and `provision` it is a failure; see below. |
 
-Exit code 2 is the forward-compatibility mechanism. When Gas City adds new
+Exit code 2 is the forward-compatibility mechanism. When Plasma City adds new
 operations in the future, old scripts return exit 2 and the provider treats
 it as a no-op success. Scripts only need to implement the operations they
 care about. `start` and `provision` cannot be unknown: every script starts
@@ -87,7 +87,7 @@ status escaping a `set -e` script) is a failure.
 ## Cancellation
 
 Each invocation runs in its own process group. When an operation is canceled
-(its timeout expires, or Gas City abandons the call), the script is stopped in
+(its timeout expires, or Plasma City abandons the call), the script is stopped in
 two steps:
 
 | Step | Signal | Sent to | What the script should do |
@@ -114,7 +114,7 @@ trap - EXIT TERM                           # startup succeeded; keep the session
 ```
 
 Each call has a deadline. `start` and `provision` get 120 seconds, `attach`
-none (it holds your terminal), and `watch-startup` runs only while gc clears
+none (it holds your terminal), and `watch-startup` runs only while pc clears
 startup dialogs. Every other operation gets 30 seconds, and a caller can
 cancel a call sooner. Two operations are stopped differently from the steps
 above: a canceled `exec` or `watch-startup` call is killed outright, with
@@ -158,10 +158,10 @@ gated by the `RPP-PROVISION-001` conformance requirement.
 dedicated driving ops, and any runtime that declares an `env.*` capability
 already implements it. It is **optional for now** — conformance verifies it
 only when present (the output reaches the caller and the op exit mirrors the
-command's exit code) — and becomes required as Gas City moves its own input
+command's exit code) — and becomes required as Plasma City moves its own input
 delivery and observation onto `exec`. The dedicated driving ops (`interrupt`,
 `nudge`, `peek`, `clear-scrollback`, `send-keys`) are reproducible over `exec`
-and are deliberately NOT conformance requirements: gc now drives input and reads
+and are deliberately NOT conformance requirements: pc now drives input and reads
 output **over `exec`** (via the tmux carrier) when a runtime implements it, and
 **falls back** to the dedicated driving ops when `exec` is unsupported
 (`RPP-CONN-001` answered exit 2). So a runtime that ships `exec` + tmux-in-box
@@ -181,7 +181,7 @@ the script speaks and which optional capabilities it implements:
 Scripts that do not implement `protocol` (exit 2) are treated as version 0
 with no optional capabilities — every pre-handshake script remains valid.
 Unknown capability strings are ignored, so scripts may declare
-capabilities for newer Gas City versions without breaking older ones.
+capabilities for newer Plasma City versions without breaking older ones.
 Malformed handshake JSON is an error: capability probes fall back to the
 no-capability behavior and the failure is reported by conformance and
 doctor checks.
@@ -192,7 +192,7 @@ Capabilities:
 |------------|--------|
 | `report-attachment` | `is-attached <name>` is called and trusted; without it, sessions always read as detached and `is-attached` is never invoked. |
 | `report-activity` | `get-last-activity <name>` results are treated as meaningful for idle/health decisions. |
-| `proc.exec` | The `exec` op's process exit code carries the in-box command's exit code, so an exec-op exit of 2 is read as the command's own exit 2 rather than the "unknown op" sentinel (`ErrExecUnsupported`). Lets the carrier drive input/output over `exec`; without it, gc uses the dedicated driving ops (the fallback path). |
+| `proc.exec` | The `exec` op's process exit code carries the in-box command's exit code, so an exec-op exit of 2 is read as the command's own exit 2 rather than the "unknown op" sentinel (`ErrExecUnsupported`). Lets the carrier drive input/output over `exec`; without it, pc uses the dedicated driving ops (the fallback path). |
 | `proc.provision` | The script implements the box-without-agent `provision` op (see Operations), so the controller provisions the box, then launches the agent over `exec` (the un-weld). Without it, `start` provisions and launches in one op. |
 | `proc.stream` | Reserved (connection-plane family, parallel to `env.*`): declares the persistent bidirectional `stream` connection op (ACP over a stream, tmux pipe-pane). Sets `CanStream`. The `stream` op and its capability-gated conformance entry land with the connection rewrite. |
 | `tty.attach` | Reserved: declares an interactive PTY `attach` connection op. Sets `CanAttachTTY`. |
@@ -207,7 +207,7 @@ The `start` and `provision` operations receive a JSON object on stdin:
 {
   "work_dir": "/path/to/working/directory",
   "command": "claude --dangerously-skip-permissions",
-  "env": {"GC_AGENT": "mayor", "GC_CITY": "/home/user/bright-lights"},
+  "env": {"PC_AGENT": "mayor", "PC_CITY": "/home/user/bright-lights"},
   "lifecycle": "one_shot",
   "process_names": ["claude", "node"],
   "nudge": "initial prompt text",
@@ -235,10 +235,10 @@ Every field is optional and omitted when empty. The complete set:
 | `overlay_dir` | The agent's overlay directory on the orchestrator host, copied into the work dir last |
 | `copy_files` | `{"src", "rel_dst"}` entries: a file or directory on the orchestrator host to stage at `rel_dst` under the work dir (the work dir itself when `rel_dst` is absent) |
 
-On a fresh start the agent's startup prompt is not in the start config: gc
+On a fresh start the agent's startup prompt is not in the start config: pc
 renders it as a command-line argument (`prompt_mode = "arg"`, the default) or
 flag (`"flag"`), and the exec provider passes neither to the script, so the
-agent starts without it. gc puts the prompt at the front of `nudge` instead in
+agent starts without it. pc puts the prompt at the front of `nudge` instead in
 three cases: with `prompt_mode = "none"`, on a start that resumes an existing
 conversation (any prompt mode), and for a prompt too large for a command line
 on a runtime whose `[runtimes.<name>]` entry sets
@@ -247,37 +247,37 @@ on a runtime whose `[runtimes.<name>]` entry sets
 
 ### Session environment
 
-`env` is what gc wants set in the session, to apply over the box's own
+`env` is what pc wants set in the session, to apply over the box's own
 environment. For a configured agent's session it holds:
 
 - `PATH`, `HOME`, `USER`, `LOGNAME`, `TZ`, the locale and XDG directory
-  variables, and a few Claude Code and telemetry settings, from gc's own
+  variables, and a few Claude Code and telemetry settings, from pc's own
   environment.
-- Every non-empty `GC_*` variable in gc's environment except
-  `GC_CONTROLLER_TOKEN`.
-- Provider credentials from gc's environment: every variable whose name starts
+- Every non-empty `PC_*` variable in pc's environment except
+  `PC_CONTROLLER_TOKEN`.
+- Provider credentials from pc's environment: every variable whose name starts
   with a provider prefix such as `ANTHROPIC_`, `OPENAI_`, `GEMINI_`, `GOOGLE_`,
   `AZURE_` or `XAI_`, and a fixed list of AWS variables (`AWS_ACCESS_KEY_ID`,
   `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_REGION`, `AWS_PROFILE`
   and others), not every `AWS_*` variable.
 - The city's `[workspace]` env, then the provider's, then the agent's, then
-  the session's own variables (`GC_AGENT`, `GC_ALIAS`, `GC_CITY`, `GC_DIR`,
-  `GC_SESSION_ID` and more), and last the agent's selected upstream's
-  variables and a few gc-owned settings, the empty `GC_CONTROLLER_TOKEN`
+  the session's own variables (`PC_AGENT`, `PC_ALIAS`, `PC_CITY`, `PC_DIR`,
+  `PC_SESSION_ID` and more), and last the agent's selected upstream's
+  variables and a few pc-owned settings, the empty `PC_CONTROLLER_TOKEN`
   among them.
 
-An empty value means the variable must be unset. gc sends some keys empty on
-purpose, `GC_CONTROLLER_TOKEN` among them, so that a value inherited from its
-own environment does not reach the agent. The script itself runs with gc's
+An empty value means the variable must be unset. pc sends some keys empty on
+purpose, `PC_CONTROLLER_TOKEN` among them, so that a value inherited from its
+own environment does not reach the agent. The script itself runs with pc's
 environment, so a script that starts the agent as its own child must apply
 those empty values too.
 
 Provider credentials in the supervisor's environment therefore reach every
-session. `GC_SUPERVISOR_OMIT_PROVIDER_CREDS=1` does not change that: it only
-keeps them out of the launchd plist or systemd unit that `gc` generates, and
-out of a `gc supervisor run` that `gc` forks. The bundled
-`contrib/session-scripts/gc-session-k8s` copies `env` into the pod spec as
-literal `env` values (it drops or rewrites a few `GC_*` keys), and Kubernetes
+session. `PC_SUPERVISOR_OMIT_PROVIDER_CREDS=1` does not change that: it only
+keeps them out of the launchd plist or systemd unit that `pc` generates, and
+out of a `pc supervisor run` that `pc` forks. The bundled
+`contrib/session-scripts/pc-session-k8s` copies `env` into the pod spec as
+literal `env` values (it drops or rewrites a few `PC_*` keys), and Kubernetes
 gives a literal `env` entry precedence over the same key from `envFrom`, so a
 credential in the supervisor's environment overrides one you supply through
 `envFrom`.
@@ -286,7 +286,7 @@ credential in the supervisor's environment overrides one you supply through
 
 The JSON config contains fields that the tmux provider uses for multi-step
 startup orchestration. The exec provider does not fire `start` and forget it.
-gc first runs `is-running` to learn whether a box already holds the name, then
+pc first runs `is-running` to learn whether a box already holds the name, then
 runs `start` and waits for it to exit. After a successful `start`, when the
 start config lists `process_names` or the provider declares a
 bypass-permissions dialog (a provider's `accept_startup_dialogs` setting
@@ -295,13 +295,13 @@ through `watch-startup`, `peek` and `send-keys` (`peek` and `send-keys` go
 over `exec` when the runtime implements it) before it counts the session
 started.
 
-If `start` fails or times out, or the dialog step after it fails, gc runs
+If `start` fails or times out, or the dialog step after it fails, pc runs
 `stop <name>` to tear down whatever the attempt created, then reports the
 start as failed. It skips that `stop` when the box belongs to a live session:
 when `is-running` printed `true` before the attempt, or when `start` exited
 non-zero on its own with stderr saying the name is taken (it contains
 `already exists` or `already running`). The stderr check does not apply to a
-`start` that gc canceled at its deadline. A runtime that declares both
+`start` that pc canceled at its deadline. A runtime that declares both
 `proc.provision` and `proc.exec` gets `provision` in place of that
 `is-running` and `start`: no `stop` follows a failed `provision`, and one
 always follows a failed agent launch after it.
@@ -319,10 +319,10 @@ Scripts may handle these hints or ignore them:
   a persistent post-start process for one-shot starts.
 
 - **`nudge`** — text that the tmux adapter types into the session after
-  the agent is ready. gc does not send it through the `nudge` operation
+  the agent is ready. pc does not send it through the `nudge` operation
   when `start` returns, so a script that wants the agent to receive it
   types it in itself, in `start`, once the agent is ready. Later nudges,
-  such as `gc session nudge`, go through the `nudge` operation, or over
+  such as `pc session nudge`, go through the `nudge` operation, or over
   `exec` when the runtime implements it.
 
 - **`pre_start`** — array of shell commands to run on the target
@@ -345,13 +345,13 @@ Scripts may handle these hints or ignore them:
   session (e.g. `kubectl exec -i -- sh < script`). For local providers,
   run directly via `sh -c`. Non-fatal like `session_setup`.
 
-Fields that are **not** included in the JSON (gc-internal, not part of
+Fields that are **not** included in the JSON (pc-internal, not part of
 the exec protocol):
 
 - `emits_permission_warning` — bypass-permissions dialog handling
 - `fingerprint_extra` — config change detection metadata
 
-`ready_prompt_prefix` and `ready_delay_ms` are sent, but gc does not wait
+`ready_prompt_prefix` and `ready_delay_ms` are sent, but pc does not wait
 for the agent to show the prompt, or wait out the delay, before it counts
 the start done. A script that must reach a ready agent before it returns
 (to type `nudge`, say) waits itself; otherwise it may ignore them. Session setup
@@ -373,15 +373,15 @@ filesystem, not the orchestrator.
 
 ## Writing Your Own Script
 
-1. Start with `contrib/session-scripts/gc-session-screen` as a template.
+1. Start with `contrib/session-scripts/pc-session-screen` as a template.
 2. Implement the operations your backend supports.
 3. Return exit 2 for operations you don't support.
-4. Validate with `gc runtime check ./your-script` — it runs the protocol
+4. Validate with `pc runtime check ./your-script` — it runs the protocol
    handshake, the required lifecycle round-trip (start, is-running, stop,
    idempotent stop), exercises every capability the handshake declares,
    and probes optional operations (absent ones are reported, not failed).
    It exits non-zero if any check fails, so CI can gate on it.
-5. Test with `GC_SESSION=exec:./your-script gc start <city>`.
+5. Test with `PC_SESSION=exec:./your-script pc start <city>`.
 
 ### Minimal script (start/stop/is-running only)
 
@@ -399,16 +399,16 @@ esac
 
 ## Environment Variables
 
-Scripts can use `GC_EXEC_STATE_DIR` (if set) as a directory for sidecar
+Scripts can use `PC_EXEC_STATE_DIR` (if set) as a directory for sidecar
 state files (metadata, wrappers). If not set, scripts should use a
 reasonable default under `$TMPDIR` or `/tmp`.
 
-A script runs with gc's own environment. The session's environment arrives
+A script runs with pc's own environment. The session's environment arrives
 in the start config's `env` (see [Session environment](#session-environment)).
 
 ## Shipped Scripts
 
 See `contrib/session-scripts/` for maintained implementations:
 
-- **gc-session-screen** — GNU screen backend. Dependencies: `screen`,
+- **pc-session-screen** — GNU screen backend. Dependencies: `screen`,
   `jq`, `bash`.

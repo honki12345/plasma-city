@@ -32,14 +32,14 @@ package storebinding
 // cannot hand the same item to both. The CAS is the gate; the metadata read
 // that follows only rejects an item that raced into the dead bucket.
 //
-// The queue's beads are its own family (label "gc:nudge-queue"), disjoint from
+// The queue's beads are its own family (label "pc:nudge-queue"), disjoint from
 // the nudge SHADOW beads that internal/nudgequeue projects over the same store
-// (label "gc:nudge"). Queue and shadow stay separate records here, unlike the
+// (label "pc:nudge"). Queue and shadow stay separate records here, unlike the
 // merged SQL port; the shadow front door is unchanged.
 //
 // Policy (lease, backoff, attempt ceiling, dead retention) mirrors the values
 // the deployed queue applies. They are duplicated rather than imported because
-// the authority lives in cmd/gc, a main package nothing can import; the copies
+// the authority lives in cmd/pc, a main package nothing can import; the copies
 // are pinned to it by a test that reads its source, which is the only place the
 // two may meet.
 
@@ -54,9 +54,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
 )
 
 const (
@@ -72,7 +72,7 @@ const (
 	nudgeQueueDeadRetention = time.Hour
 	// nudgeQueueTerminalRetention is how long a terminal record survives
 	// before the sweep deletes it. It is the ttl the deployed queue's
-	// retention sweeper runs with (cmd/gc's defaultQueuedNudgeTTL, also a
+	// retention sweeper runs with (cmd/pc's defaultQueuedNudgeTTL, also a
 	// queued nudge's deliver-by deadline).
 	nudgeQueueTerminalRetention = 24 * time.Hour
 	// nudgeQueueCASAttempts bounds one contended state transition. A caller
@@ -83,7 +83,7 @@ const (
 
 // Queue bead identity.
 const (
-	nudgeQueueLabel    = "gc:nudge-queue"
+	nudgeQueueLabel    = "pc:nudge-queue"
 	nudgeQueueBeadType = "chore"
 	// nudgeQueueIDPrefix is derived from config's reserved-prefix table rather
 	// than spelled again here. The two have to agree — that table is what routes
@@ -509,8 +509,8 @@ func (q *beadsNudgeQueue) maintain(now time.Time) error {
 // scan it adds is over exactly the records it is there to remove.
 //
 // Deleting a queue bead destroys no history. The queue's beads are its own
-// family (label "gc:nudge-queue"); the nudge SHADOW beads the audit trail is
-// read from carry "gc:nudge" and are untouched.
+// family (label "pc:nudge-queue"); the nudge SHADOW beads the audit trail is
+// read from carry "pc:nudge" and are untouched.
 //
 // Each delete is revision-fenced, so a record another writer has just moved is
 // left alone and collected on the next pass rather than removed out from under

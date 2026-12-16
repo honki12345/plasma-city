@@ -140,7 +140,7 @@ if [ "$parse_status" -ne 0 ]; then
 fi
 if version_lt "$ver_str" "$required"; then
     echo "dolt $ver_str is too old (need >= $required) — upgrade required"
-    echo "Reason: Gas City requires final Dolt >= $required for managed bd/Dolt; releases before 1.86.2 also have a GC/writer deadlock that hangs sql-server during dolt_backup sync under heavy commit load. See dolthub/dolt commit ccf7bde206."
+    echo "Reason: Plasma City requires final Dolt >= $required for managed bd/Dolt; releases before 1.86.2 also have a GC/writer deadlock that hangs sql-server during dolt_backup sync under heavy commit load. See dolthub/dolt commit ccf7bde206."
     echo "Install: https://github.com/dolthub/dolt/releases"
     exit 2
 fi

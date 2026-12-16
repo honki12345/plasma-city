@@ -9,7 +9,7 @@ import (
 )
 
 // StageProviderBinary materializes a provider executable in binDir.
-// If GC_ACCEPTANCE_PROVIDER_SHIM_<NAME> is set, that shell prefix is used as
+// If PC_ACCEPTANCE_PROVIDER_SHIM_<NAME> is set, that shell prefix is used as
 // a wrapper command. An explicitly empty env var disables any default shim.
 func StageProviderBinary(binDir, name, defaultShim string) error {
 	if err := os.MkdirAll(binDir, 0o755); err != nil {
@@ -46,7 +46,7 @@ func StageIdleProviderBinary(binDir, name string) error {
 }
 
 func providerShimCommand(name, defaultShim string) (string, bool) {
-	key := "GC_ACCEPTANCE_PROVIDER_SHIM_" + strings.ToUpper(strings.NewReplacer("-", "_", "/", "_", ".", "_").Replace(name))
+	key := "PC_ACCEPTANCE_PROVIDER_SHIM_" + strings.ToUpper(strings.NewReplacer("-", "_", "/", "_", ".", "_").Replace(name))
 	if value, ok := os.LookupEnv(key); ok {
 		shim := strings.TrimSpace(value)
 		if shim == "" {

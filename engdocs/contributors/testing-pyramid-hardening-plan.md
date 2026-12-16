@@ -8,12 +8,12 @@
 
 ## Executive verdict
 
-Gas City has unusually broad test coverage, good hermetic-fixture instincts, and
+Plasma City has unusually broad test coverage, good hermetic-fixture instincts, and
 several strong shared conformance suites. It does not have a weak-testing
 problem. It has an inverted-cost and unclear-ownership problem.
 
 The default checkout contains 1,548 Go test files and 735,331 lines of Go test
-code, 1.72 times the 428,161 lines of production Go. The `cmd/gc` package alone
+code, 1.72 times the 428,161 lines of production Go. The `cmd/pc` package alone
 contains 318,018 test lines, 43.2% of all test Go; it produces a 293 MB test
 binary, needs about 4.1 GB of memory to compile, and took 55 seconds merely to
 compile in a warm local measurement. Much of that package tests domain
@@ -40,9 +40,9 @@ deterministic, and parallel-safe. Production adapters and their doubles share
 the same executable contracts. Coordination tests prove only wiring and order.
 A small portfolio of journeys proves that the major boundaries compose.
 
-Merged PR [#4193](https://github.com/gastownhall/gascity/pull/4193) established
+Merged PR [#4193](https://github.com/honki12345/plasma-city/pull/4193) established
 the immediate latency baseline. Its exact-main Actions run
-[29220498625](https://github.com/gastownhall/gascity/actions/runs/29220498625)
+[29220498625](https://github.com/honki12345/plasma-city/actions/runs/29220498625)
 completed green in 4m59s workflow wall time, including queueing, and 4m15s from
 runner-policy start to `CI / required`. It removed repeated broad suites, used
 a hermetic provider executable, narrowed the external `bd` contract, shortened
@@ -60,9 +60,9 @@ architecture beneath it.
   contract.
 - Replace fixed sleeps and state polling with events, channels, process exit,
   readiness signals, or virtual time.
-- Reduce the compile and global-state cost of `cmd/gc` by extracting cohesive
+- Reduce the compile and global-state cost of `cmd/pc` by extracting cohesive
   production use cases, not by moving test text alone.
-- Keep a small, explicit set of end-to-end proofs for Gas City's major promises.
+- Keep a small, explicit set of end-to-end proofs for Plasma City's major promises.
 - Measure p50, p95, variance, and first-attempt reliability, not only one green
   run.
 - Keep the plan compatible with upstream by preferring small internal packages,
@@ -117,7 +117,7 @@ end of this document.
 | Untagged/default files, functions, LOC | 1,411 / 17,587 / 687,073 | 93.4% of test LOC enters the default package shape. |
 | `t.Run` calls | 2,132 | Table/subtest use is modest relative to test count. |
 | `t.Parallel` call sites | 780 in 65 files | Sparse usage is consistent with global-state constraints; nested calls mean this is not a percentage of top-level tests. |
-| `t.Setenv` calls | 5,055 | 3,960 are under `cmd/gc`. |
+| `t.Setenv` calls | 5,055 | 3,960 are under `cmd/pc`. |
 | `t.TempDir` calls | 8,677 | Good isolation habit, but many tests still mutate process globals. |
 | `time.Sleep` calls | 447 in 157 files | 295 calls across 114 files are in untagged tests. |
 | `exec.Command*` calls | 495 in 135 files | 380 calls across 98 files are in untagged tests. |
@@ -142,7 +142,7 @@ to reason about from names alone.
 
 | Direct package/directory | Test files | Test-prefixed functions | Test LOC |
 |---|---:|---:|---:|
-| `cmd/gc` | 447 | 7,457 | 318,018 |
+| `cmd/pc` | 447 | 7,457 | 318,018 |
 | `internal/api` | 141 | 1,401 | 52,625 |
 | `internal/config` | 63 | 1,390 | 41,508 |
 | `internal/beads` | 52 | 679 | 31,258 |
@@ -155,13 +155,13 @@ Largest files include:
 
 | File | LOC | Test-prefixed functions |
 |---|---:|---:|
-| `cmd/gc/beads_provider_lifecycle_test.go` | 11,882 | 211 |
-| `cmd/gc/build_desired_state_test.go` | 11,821 | 220 |
+| `cmd/pc/beads_provider_lifecycle_test.go` | 11,882 | 211 |
+| `cmd/pc/build_desired_state_test.go` | 11,821 | 220 |
 | `examples/gastown/maintenance_scripts_test.go` | 10,950 | 154 |
-| `cmd/gc/session_reconciler_test.go` | 10,881 | 215 |
+| `cmd/pc/session_reconciler_test.go` | 10,881 | 215 |
 | `internal/dispatch/runtime_test.go` | 9,932 | 144 |
-| `cmd/gc/order_dispatch_test.go` | 9,579 | 196 |
-| `cmd/gc/cmd_sling_test.go` | 8,792 | 237 |
+| `cmd/pc/order_dispatch_test.go` | 9,579 | 196 |
+| `cmd/pc/cmd_sling_test.go` | 8,792 | 237 |
 | `internal/config/config_test.go` | 8,147 | 405 |
 
 Pre-#4193 compile-only measurements make the structural cost visible. They were taken
@@ -172,7 +172,7 @@ reproducible performance SLO baseline:
 
 | Package | Wall time for `go test -c` | Max RSS | Test binary |
 |---|---:|---:|---:|
-| `./cmd/gc` | 55.44s | 4.10 GB | 293 MB |
+| `./cmd/pc` | 55.44s | 4.10 GB | 293 MB |
 | `./internal/config` | 11.40s | 1.55 GB | 163 MB |
 
 The Go compiler works at package granularity. Renaming or splitting a giant
@@ -181,10 +181,10 @@ production logic and its tests must leave the package.
 
 ### Process, global-state, and synchronization signals
 
-- `skipSlowCmdGCTest` appears in 78 markers across 27 `cmd/gc` files: 77 gated
+- `skipSlowCmdGCTest` appears in 78 markers across 27 `cmd/pc` files: 77 gated
   call sites plus the helper definition. Eighty-eight other untagged
   process-using files contain neither that gate nor a `testing.Short` guard.
-- `cmd/gc` contains only 113 `t.Parallel` call sites among 7,457 test-prefixed
+- `cmd/pc` contains only 113 `t.Parallel` call sites among 7,457 test-prefixed
   functions. Its `TestMain`, 3,960 `t.Setenv` calls, 98 direct `os.Chdir` calls,
   mutable package hooks, tmux roots, and provider factories make
   indiscriminate parallelization unsafe.
@@ -206,7 +206,7 @@ Concrete authored wait floors include:
   time.
 - Tier C has three fixed 15-second sleeps, a 45-second floor before work does
   anything useful.
-- `test/integration/gc_live_contract_test.go` contains 15 explicit 250/500 ms
+- `test/integration/pc_live_contract_test.go` contains 15 explicit 250/500 ms
   sleeps even though the API publishes typed request-result events over SSE.
 - `events.Fake` uses a single-consumer notify channel and a 50 ms polling
   fallback because concurrent watchers can steal one another's wakeup.
@@ -227,7 +227,7 @@ seconds. The original run's lane measurements were:
 | Lane | Duration |
 |---|---:|
 | Docker session | 219s |
-| Slow `cmd/gc` shards | 183-200s |
+| Slow `cmd/pc` shards | 183-200s |
 | Tier A | 176s |
 | Static checks | 170s |
 | Integration smoke | 99-146s |
@@ -264,13 +264,13 @@ The plan builds on those assets; it does not replace them.
 
 ## Principal findings
 
-### 1. `cmd/gc` is an architectural monolith disguised as a test bottleneck
+### 1. `cmd/pc` is an architectural monolith disguised as a test bottleneck
 
 The CLI package contains domain decisions, lifecycle coordination, environment
 resolution, process control, and presentation. Its tests therefore need broad
 fixtures and process-global setup. The sustainable fix is to extract one
 cohesive use case at a time behind consumer-owned ports, leaving Cobra parsing,
-wire formatting, and production construction in `cmd/gc`.
+wire formatting, and production construction in `cmd/pc`.
 
 The desired outcome is not more interfaces around every function. It is a thin
 command adapter calling ordinary Go services whose dependencies are explicit.
@@ -286,7 +286,7 @@ dashboard E2E as overlapping categories. These are useful *purposes*, but they
 are not sizes. A testscript can be hermetic and medium; a conformance suite can
 be small or large; a test named “unit” can still spawn a process.
 
-Gas City needs two orthogonal labels:
+Plasma City needs two orthogonal labels:
 
 1. **Purpose:** unit, contract, adapter, coordination, or journey.
 2. **Size:** small, medium, or large, determined by resources and isolation.
@@ -297,7 +297,7 @@ The most important gaps are:
 
 - Real `BdStore` conformance is unconditionally skipped by a stale June-era
   guard even though the default pin moved to `bd` v1.1.0 in
-  [PR #4007](https://github.com/gastownhall/gascity/pull/4007). Only the
+  [PR #4007](https://github.com/honki12345/plasma-city/pull/4007). Only the
   minimum-supported compatibility cell remains on v1.0.4. The NativeDoltStore
   adapter contract uses an in-process `beadslib.Storage` fixture; that is a
   valid adapter proof, but its name must distinguish it from live Dolt.
@@ -358,7 +358,7 @@ PR integration routing can run seven REST smoke tests and then roughly 150
 additional `rest-full` tests. Mail behavior appears in generic E2E, Gas Town,
 event, and shell-agent families. Events and lifecycle have similar overlap.
 `TestTutorial01` exposes 32 stable parallel txtar subtests through
-`testscript.Run`, but Gas City's top-level-only sharder treats the parent as one
+`testscript.Run`, but Plasma City's top-level-only sharder treats the parent as one
 unit. Two dedicated parents also rerun subsets already included by it.
 
 Each journey needs a named system promise, an owning subsystem, a unique
@@ -369,7 +369,7 @@ targeted/nightly lanes.
 ### 7. Some guardrails preserve implementation coupling and duplicated policy
 
 `scripts/check-routed-test-rows.sh`, wired into `make check`, requires every
-migrated `cmd/gc/cmd_*_test.go` containing one routed-read marker to contain all
+migrated `cmd/pc/cmd_*_test.go` containing one routed-read marker to contain all
 six markers: API success, cache-not-live, generic 500, 404, controller-down,
 and escape hatch. Ten command test files currently carry that matrix, and
 several repeat it for multiple list/show operations. The guard prevents
@@ -391,7 +391,7 @@ multiline calls, and remain separate from behavioral correctness proofs.
 | Current statement or pattern | Evidence of drift | Required correction |
 |---|---|---|
 | “Three tiers” | The document defines more than three overlapping purposes. | Separate purpose from resource size. |
-| Unit tests receive dependencies directly and do not use env vars. | 5,055 `t.Setenv` calls; 3,960 in `cmd/gc`. | Ban new env-controlled small tests; migrate through injected `Env`/config. |
+| Unit tests receive dependencies directly and do not use env vars. | 5,055 `t.Setenv` calls; 3,960 in `cmd/pc`. | Ban new env-controlled small tests; migrate through injected `Env`/config. |
 | Unit tests use testify `require`/`assert`. | Only 6 of 1,548 test files import testify; the suite overwhelmingly uses the standard library. | Remove the fictional mandate or adopt it through a deliberate, separately justified convention change; do not churn tests mechanically. |
 | Tests use the implementation package to access unexported symbols. | 130 external-package test files already provide useful black-box contracts; blanket same-package testing couples tests to private structure. | Use external packages for public/adapter contracts and same-package tests only when a private invariant is the actual subject. |
 | Integration tests are not in CI by default. | PR, macOS, nightly, and RC workflows run extensive integration matrices. | Document exact lane placement and path triggers. |
@@ -416,7 +416,7 @@ Size is a declaration about what a test consumes, not how important it is.
 |---|---|---|---|---:|
 | **Small** | One Go process; in-memory doubles; `testing/synctest`; a tiny `t.TempDir` only when filesystem semantics are the subject | Wall-clock sleeps, external processes, listeners, tmux, Dolt, Docker/K8s, host env/cwd mutation | Default local and every PR | Top-level p95 <=100ms; focused package p95 <=5s |
 | **Medium** | Hermetic repo-owned helper process, loopback listener, file watcher, rooted OSFS, generated HTTP server/client | External auth/network, shared host services, personal tmux, unbounded polling | Default or path-targeted PR shards | Test p95 <=5s; shard p95 <=60s |
-| **Large** | Real `gc` binary, tmux, `bd`/Dolt, browser, Docker/K8s, provider CLI/inference, chaos | Shared user state and unisolated resources remain forbidden | Small PR portfolio plus targeted/nightly/RC | PR journey <=90s; PR portfolio lane <=270s |
+| **Large** | Real `pc` binary, tmux, `bd`/Dolt, browser, Docker/K8s, provider CLI/inference, chaos | Shared user state and unisolated resources remain forbidden | Small PR portfolio plus targeted/nightly/RC | PR journey <=90s; PR portfolio lane <=270s |
 
 Exceptions must name the boundary being tested. For example, OSFS conformance
 uses a real temporary filesystem because OS behavior is the subject; ordinary
@@ -601,13 +601,13 @@ usually completes immediately.
 ### Four PR-blocking system promises
 
 The required PR path should own four whole-system journeys. They run in
-parallel-capable isolated jobs and use a real `gc` binary plus repo-owned
+parallel-capable isolated jobs and use a real `pc` binary plus repo-owned
 hermetic providers unless the external provider is the boundary under test.
 
 | ID | System promise | Unique boundary risk | Budget |
 |---|---|---|---:|
 | J1 | Pack bootstrap -> city initialization/start -> configured session ready -> clean stop | Pack/config materialization, controller startup, runtime construction, durable lifecycle, orphan cleanup | 60s |
-| J2 | Rig-scoped source bead in the rig store -> formula v2 materialization -> city-scoped orchestrator/control-dispatcher readiness -> scoped `gc bd` reads and writes -> cross-store fan-out/dependency gates -> completion and convoy drain | Different store tiers and ID prefixes; rig-store roots/dependencies; city-store worker/control state; store-aware readiness/dispatch | 90s |
+| J2 | Rig-scoped source bead in the rig store -> formula v2 materialization -> city-scoped orchestrator/control-dispatcher readiness -> scoped `pc bd` reads and writes -> cross-store fan-out/dependency gates -> completion and convoy drain | Different store tiers and ID prefixes; rig-store roots/dependencies; city-store worker/control state; store-aware readiness/dispatch | 90s |
 | J3 | Worker exits during an attempt -> persistent retry/recovery -> one durable terminal state with no duplicate active assignment or finalization | Session loss, persistent state, retry ownership, idempotent convergence; this does not promise exactly-once execution or external effects | 90s |
 | J4 | Typed HTTP `202` mutation -> correlated SSE result -> durable typed API read | Huma routing, async request correlation, event stream, storage, and generated Go wire types | 90s |
 
@@ -619,7 +619,7 @@ J2 must fail if dispatch readiness looks only in the city store or a worker
 resolves the rig root through ambient/default store state. It asserts durable
 terminal state in both stores and exercises a rig-scoped source/root with
 city-scoped orchestrator, worker, and control beads. The direct static owner
-for shipped prompts/scripts using `gc bd`, never ambient raw `bd`, is
+for shipped prompts/scripts using `pc bd`, never ambient raw `bd`, is
 `internal/bootstrap/packs/core/pack_assets_test.go` plus pack-specific asset
 contracts; J2 proves only that the scoped command composes correctly.
 
@@ -635,7 +635,7 @@ and run when their boundary changes, plus on nightly/RC:
 | Four external `bd` CLI compatibility tests against previous/current/HEAD | Path-targeted focused cells | RC compatibility matrix |
 | One real tmux start/nudge/stop/orphan-cleanup proof | Runtime-path targeted | Nightly platform matrix |
 | One subprocess/exec protocol lifecycle proof | Runtime-path targeted | Nightly provider canaries |
-| Gas City -> T3Bridge -> T3 Code using DoltLite-backed scoped bead/session state | Path-targeted protocol/identity/state contract against pinned T3 fixture | Real visible-thread/start/resume/stop composition on nightly/RC |
+| Plasma City -> T3Bridge -> T3 Code using DoltLite-backed scoped bead/session state | Path-targeted protocol/identity/state contract against pinned T3 fixture | Real visible-thread/start/resume/stop composition on nightly/RC |
 | Dashboard seeded projection and one browser interaction smoke | Dashboard-path targeted | Broader browser suite on push/RC |
 | Live provider auth/inference | Never generic PR | Nightly/explicit profile matrix |
 | Docker/K8s lifecycle | Path-targeted smoke if changed | Nightly/RC platform suite |
@@ -668,7 +668,7 @@ is never a deletion justification.
 |---|---:|
 | One focused small test's reported execution | p95 <=100ms |
 | Extracted small package edit-to-result | p95 <=5s |
-| `cmd/gc` incremental edit-to-result at program completion | p95 <=20s |
+| `cmd/pc` incremental edit-to-result at program completion | p95 <=20s |
 | Entire small-test local loop | p50 <=30s; p95 <=60s |
 | One medium shard | p95 <=60s |
 | Failed-test diagnostic availability | <=10s after shard exits |
@@ -727,16 +727,16 @@ from first-attempt test-system reliability.
 - No new test file above 2,000 lines. Existing oversized files must not grow
   and decline as production seams are extracted.
 - No package test binary may regress in compile time, RSS, or bytes without an
-  approved decomposition bead. Target `cmd/gc` below 150 MB and 1.5 GB RSS,
+  approved decomposition bead. Target `cmd/pc` below 150 MB and 1.5 GB RSS,
   with no individual extracted package above those limits.
 - Parallelism is enabled only after global env, cwd, ports, and mutable hooks
   are made instance-owned. `t.Parallel` count is not itself a quality metric.
 - Every large test is present in the checked E2E/provider manifest with owner,
   promise, resources, budget, lane, and last measured p50/p95.
 - Reclassification cannot cure debt. Freeze the initial ledgers at 78
-  `skipSlowCmdGCTest` markers, 98 direct `os.Chdir` calls in `cmd/gc` tests, 538
+  `skipSlowCmdGCTest` markers, 98 direct `os.Chdir` calls in `cmd/pc` tests, 538
   broad API `fakeState` constructions, 98 untagged process-using files, 3,960
-  `cmd/gc` `t.Setenv` calls, and 447 repository test sleeps. Changed code may
+  `cmd/pc` `t.Setenv` calls, and 447 repository test sleeps. Changed code may
   not grow its applicable category. Every extraction maps the moved invariants
   and reports category counts plus package runtime before and after. Approve
   burn-down milestones by owned invariant and measured impact; do not game
@@ -775,7 +775,7 @@ The dependency order is:
 
 Timing instrumentation and the demonstrated PR-latency work can proceed in
 parallel. Every task follows TDD, lands as a reviewable vertical slice, and
-keeps the installed `gc` dogfoodable. “Likely files” is a scope boundary, not
+keeps the installed `pc` dogfoodable. “Likely files” is a scope boundary, not
 permission for a broad mechanical rewrite; if a task needs more than five
 production/test files, split it by capability or caller.
 
@@ -787,8 +787,8 @@ ledger, then repeat. Their first schedulable slices and terminal censuses are:
 | Program | First bead-sized slice | Terminal census |
 |---|---|---|
 | H5 runtime contracts | Retain PR #4193's production-path tmux/subprocess deduplication, then handle one remaining constructor family per bead | Every production constructor has applicable contract/ledger rows; raw/seam duplicate full runs = 0 |
-| D5 desired state | Extract the pure fair-share/create-budget policy cluster and its tests before store/runtime effects | All desired-state policy branches live outside `cmd/gc`; command retains translation/coordination only |
-| D6 provider lifecycle | Extract ensure-ready -> init -> hook ordering and rollback through a narrow lifecycle port | Lifecycle branch matrix lives in the service; `cmd/gc` owns construction/presentation only |
+| D5 desired state | Extract the pure fair-share/create-budget policy cluster and its tests before store/runtime effects | All desired-state policy branches live outside `cmd/pc`; command retains translation/coordination only |
+| D6 provider lifecycle | Extract ensure-ready -> init -> hook ordering and rollback through a narrow lifecycle port | Lifecycle branch matrix lives in the service; `cmd/pc` owns construction/presentation only |
 | E3 integration split | Move the typed API live-contract family into a resource-specific package with its own minimal setup | No test pays a `TestMain` resource it does not use; old 162-test package is dissolved or journey-only |
 | E6 process markers | Migrate the readiness/timeout marker cluster first using context-blocking doubles and probes | `skipSlowCmdGCTest` call sites = 0 and the 12-way all-tests process lane is deleted |
 
@@ -876,7 +876,7 @@ owning invariant, intended size, resource owner, migration target, and expiry.
 E1 remains the sole owner of Large journey/provider entries.
 
 **Acceptance:** Every Medium test inherits a checked package default or has an
-exact top-level owner and resource list. `cmd/gc` records its `TestMain` cost in
+exact top-level owner and resource list. `cmd/pc` records its `TestMain` cost in
 one package row, not 7,456 copies; exact overrides name additional resources.
 Every known untagged Small violation is ledgered; new or growing debt fails a
 focused check; reclassification requires evidence rather than a label-only
@@ -901,7 +901,7 @@ required work and does not serialize the sub-five-minute graph.
 
 **Acceptance:** Events, runtime, session, worker, dispatch, workspacesvc, and
 new gated/broadcast doubles enter the required changed-package race lane.
-`cmd/gc` ledgers exact race-capable controller, reconciler, and provider-
+`cmd/pc` ledgers exact race-capable controller, reconciler, and provider-
 lifecycle test families rather than forcing its entire 4.1 GB package shape
 through every race PR; D5/D6/E6 migrate those families into extracted packages
 and the normal path-targeted lane. Nightly reports the broad package census;
@@ -988,7 +988,7 @@ contract proves that the Make target cannot silently drop that suite.
 
 **Owner/status:** `ga-80po0c.21`; active implementation slice. The measured
 baseline is PR #4336 Actions run
-[29483623514](https://github.com/gastownhall/gascity/actions/runs/29483623514):
+[29483623514](https://github.com/honki12345/plasma-city/actions/runs/29483623514):
 the static job took 257 seconds, including 120 seconds of full lint, 19 seconds
 of full formatting, and 13 seconds of standalone vet. Qualifying ordinary PRs
 therefore remove 152 seconds of broad static work from the critical path before
@@ -1144,7 +1144,7 @@ tmux/subprocess executions, and add a governed runtime skip ledger.
   machine.
 
 **Likely slice:** `internal/runtime/runtimetest`, one provider family at a time,
-`cmd/gc/runtime_registry.go`, and its production-constructor contract.
+`cmd/pc/runtime_registry.go`, and its production-constructor contract.
 
 **Verification:** focused provider package tests; real tmux/subprocess proofs
 run once in their targeted lane.
@@ -1225,7 +1225,7 @@ medium migration program.
 port for readiness and dispatch. The caller supplies the city coordination
 stores and the rig work store explicitly; point reads use ID-prefix ownership
 with hard-error preservation, while list/readiness queries declare which
-stores participate. Keep filesystem/config/provider construction in `cmd/gc`.
+stores participate. Keep filesystem/config/provider construction in `cmd/pc`.
 
 **Acceptance:** MemStore-backed tests use distinct city and rig stores with
 `gcg-*` and `ga-*`-shaped IDs. A rig-rooted review/formula step becomes ready
@@ -1236,7 +1236,7 @@ domain package opens a provider or derives scope from cwd/environment.
 
 **Likely slice:** `internal/storeref`, the readiness/dispatch consumer under
 `internal/dispatch` or `internal/convoy`, focused split-store tests, and the
-`cmd/gc` composition adapter. Migrate one read/list path at a time.
+`cmd/pc` composition adapter. Migrate one read/list path at a time.
 
 **Verification:** Small split-store contract tests under `-race -count=20`,
 the J2 hermetic journey, and the path-owned real store composition proof.
@@ -1305,7 +1305,7 @@ when wire surfaces are touched.
 **Dependencies:** P0.3; independent of other Phase 2 work. **Estimate:** medium
 per handler family.
 
-#### D5 — Extract the desired-state calculator from `cmd/gc`
+#### D5 — Extract the desired-state calculator from `cmd/pc`
 
 **Change:** Separate desired-state policy and immutable inputs/results from
 environment loading, stores, process calls, and session mutation. Place it in
@@ -1318,33 +1318,33 @@ adapter.
 - Policy branches from `build_desired_state_test.go` run in a small package
   without env, cwd, process, tmux, or real clock.
 - Adapter tests prove input translation and side effects once.
-- `cmd/gc` test binary LOC/bytes and compile RSS decrease measurably.
+- `cmd/pc` test binary LOC/bytes and compile RSS decrease measurably.
 
 **Likely slice:** new/existing internal calculator and tests,
-`cmd/gc/build_desired_state.go`, its adapter-focused test, and composition.
+`cmd/pc/build_desired_state.go`, its adapter-focused test, and composition.
 
-**Verification:** new package `-race -count=20`, focused `cmd/gc` adapter tests,
+**Verification:** new package `-race -count=20`, focused `cmd/pc` adapter tests,
 compile-size comparison.
 
 **Dependencies:** None for the first pure policy slice; later side-effect slices
 consume D1/D2 only where they actually need those capabilities. **Estimate:**
 large; split by one decision cluster at a time.
 
-#### D6 — Extract one provider-lifecycle use case from `cmd/gc`
+#### D6 — Extract one provider-lifecycle use case from `cmd/pc`
 
 **Change:** Move ensure-ready -> init -> hook -> shutdown orchestration into a
 cohesive service with narrow lifecycle ports. Keep command parsing and provider
-construction in `cmd/gc`; retain one coordination proof for ordering.
+construction in `cmd/pc`; retain one coordination proof for ordering.
 
 **Acceptance:** Failure/rollback branches no longer require env-selected exec
 spies; exact process argument construction stays in adapter tests; the 11,882
 line lifecycle test file shrinks as behavior moves to the owning package.
 
 **Likely slice:** lifecycle service and tests,
-`cmd/gc/beads_provider_lifecycle.go`, focused coordination tests, composition.
+`cmd/pc/beads_provider_lifecycle.go`, focused coordination tests, composition.
 
 **Verification:** service tests under race/repetition, focused real provider
-contract, `cmd/gc` compile metrics.
+contract, `cmd/pc` compile metrics.
 
 **Dependencies:** D1 and H3. **Estimate:** large, vertical slices.
 
@@ -1419,9 +1419,9 @@ read. Replace mutation polling and fixed sleeps in the live API contract.
 
 **Acceptance:** Critical HTTP `202` tests use `/v0/events/stream`; timeout
 errors include request ID, cursor, last event, and last durable state; the 15
-explicit settle sleeps in `gc_live_contract_test.go` are removed.
+explicit settle sleeps in `pc_live_contract_test.go` are removed.
 
-**Likely files:** live-contract helper, `gc_live_contract_test.go`, Huma binary
+**Likely files:** live-contract helper, `pc_live_contract_test.go`, Huma binary
 test, and at most two focused async test files.
 
 **Verification:** focused integration smoke repeated under contention; typed
@@ -1559,7 +1559,7 @@ tests. Stop rerunning migrate-v2 and pack-v2 import scenarios through both
 **Acceptance:** Every scenario runs once in the full manifest, can be sharded
 and timed independently, and remains linked to its tutorial/user contract.
 
-**Likely files:** `cmd/gc/main_test.go`, testscript manifest/helper, shard
+**Likely files:** `cmd/pc/main_test.go`, testscript manifest/helper, shard
 resolver, and tests.
 
 **Verification:** exact scenario census and a no-duplicate policy test.
@@ -1593,15 +1593,15 @@ cases to Small tests through injected ports. Move the few real boundary proofs
 into explicit process-contract packages/manifests. Delete the 12-way lane only
 when the marker census reaches zero, including removal of the helper.
 
-**Acceptance:** No test selection depends on running every `cmd/gc` test with
-`GC_FAST_UNIT=0`; each retained process proof names its boundary and budget;
+**Acceptance:** No test selection depends on running every `cmd/pc` test with
+`PC_FAST_UNIT=0`; each retained process proof names its boundary and budget;
 the default small loop does not change production behavior.
 
 **Likely slice:** one marker cluster and its production seam per change,
 followed by Make/workflow cleanup after zero.
 
 **Verification:** marker census, focused small/real proofs, full-union run,
-`cmd/gc` compile and duration comparison.
+`cmd/pc` compile and duration comparison.
 
 **Dependencies:** D5-D6, W1/W6 as applicable. **Estimate:** large,
 parallelizable clusters.
@@ -1626,7 +1626,7 @@ policy tests.
 
 #### E8 — Land the T3Bridge + T3 Code + DoltLite composition proof
 
-**Change:** Add one bounded cross-repository provider proof for Gas City ->
+**Change:** Add one bounded cross-repository provider proof for Plasma City ->
 T3Bridge -> T3 Code using DoltLite-backed scoped bead/session state. The
 hermetic PR form owns a repo-pinned T3 fixture/runtime double; the live form
 runs against the compatible T3 Code checkout on nightly/RC. Do not put T3 or
@@ -1636,11 +1636,11 @@ DoltLite assumptions into generic runtime/session packages.
 start/resume/stop protocol, stable session identity, scoped durable state, and
 cleanup against the pinned T3 protocol fixture. The nightly/RC real-checkout
 proof additionally proves visible thread creation and UI/runtime composition.
-Path triggers cover Gas City T3Bridge, DoltLite composition, and the pinned T3
+Path triggers cover Plasma City T3Bridge, DoltLite composition, and the pinned T3
 contract. A version mismatch fails with both repository SHAs.
 
 **Likely slice:** T3Bridge provider fixture, cross-repo contract manifest, one
-Gas City integration entrypoint, and the T3 Code-side fixture/compatibility
+Plasma City integration entrypoint, and the T3 Code-side fixture/compatibility
 hook owned in that repository.
 
 **Verification:** Hermetic path-targeted proof on relevant PRs; live
@@ -1689,7 +1689,7 @@ packages; fail regressions beyond a noise allowance. Add a no-growth guard for
 existing >2,000-line tests and a ban for new ones.
 
 **Acceptance:** After five stable samples establish per-runner noise, bytes are
-an exact no-growth ratchet and wall/RSS allow at most 10% noise. `cmd/gc`
+an exact no-growth ratchet and wall/RSS allow at most 10% noise. `cmd/pc`
 reaches <150 MB/<1.5 GB and p95 <=20s incremental edit-to-result on the named
 reference runner. Extraction PRs report before/after package cost; file
 splitting cannot be presented as a compile improvement without package
@@ -1774,7 +1774,7 @@ With P0.1 merged, start four bounded workstreams:
 | Workstream | First tasks | Why first |
 |---|---|---|
 | Contract truth | H1, H2, H3, H4 | Prevents false confidence before consolidation. |
-| Architectural extraction | D8 and D9, then D4 and D5/D6 | Removes duplicated route policy, makes split-store dispatch testable, then attacks the API and `cmd/gc` compile/global-state centers. |
+| Architectural extraction | D8 and D9, then D4 and D5/D6 | Removes duplicated route policy, makes split-store dispatch testable, then attacks the API and `cmd/pc` compile/global-state centers. |
 | Lifecycle signals | W1 and W3 | Replaces representative process and API polling with reusable patterns. |
 | Measurement/policy | P0.2-P0.6 and E1 | Makes runtime, size, race, static scope, skip, and E2E ownership enforceable. |
 
@@ -1793,7 +1793,7 @@ Recommended phase exit gates:
 |---|---|
 | 0 | Sub-five-minute topology retained; timing samples persist; provider/E2E ledger checked. |
 | 1 | OSFS/Fake and mail contracts agree; real beads smoke executes; events concurrency passes; production runtime contract inventory is truthful. |
-| 2 | Reusable decorators exist; split-store readiness/dispatch is explicit; first API and `cmd/gc` vertical slices leave the monolith; compile metrics improve; #4158's session fixture cutover remains at its permanent-zero guard. |
+| 2 | Reusable decorators exist; split-store readiness/dispatch is explicit; first API and `cmd/pc` vertical slices leave the monolith; compile metrics improve; #4158's session fixture cutover remains at its permanent-zero guard. |
 | 3 | Representative API, workspace, acceptance, Worker, and Dolt paths wake on signals; no fixed sleep remains in migrated small tests. |
 | 4 | J1-J4 are the only generic PR journeys; every other large test has a targeted cadence; process-marker and duplicate-family counts materially decline. |
 | 5 | Source/manifest ratchets block drift; `TESTING.md` is truthful; `CI / required` is protected after its p95 sample; releases require exact-SHA evidence. |
@@ -1848,14 +1848,14 @@ This plan is a companion, not a replacement, for:
   test waits after that ownership exists and consumes #4197's reopen seam
   rather than inventing another reconnect path; Tasks 7/8 need assigned child
   beads under `ga-80po0c` before that half is schedulable.
-- Merged PR [#4158](https://github.com/gastownhall/gascity/pull/4158)
+- Merged PR [#4158](https://github.com/honki12345/plasma-city/pull/4158)
   (`25d395fc0`), which completed the `sessiontest` fixture
   cutover and left a permanent-zero guard. This plan retains that boundary and
   does not schedule the archived ~498-site migration again.
-- Merged PR [#4193](https://github.com/gastownhall/gascity/pull/4193), which
+- Merged PR [#4193](https://github.com/honki12345/plasma-city/pull/4193), which
   establishes the immediate under-five-minute topology and removes several
   duplicate CI/provider paths. P0.1 prevents those gains from regressing.
-- Merged PR [#4197](https://github.com/gastownhall/gascity/pull/4197), which
+- Merged PR [#4197](https://github.com/honki12345/plasma-city/pull/4197), which
   owns NativeDoltStore reopen/retry lifecycle semantics and the path-targeted
   real hard-kill/port-rebind proof.
 
@@ -1882,7 +1882,7 @@ forking its production design inside a test helper.
 
 Only these decisions should remain open during execution:
 
-1. **Measured package thresholds:** the initial `cmd/gc` 150 MB/1.5 GB targets
+1. **Measured package thresholds:** the initial `cmd/pc` 150 MB/1.5 GB targets
    are directionally correct. Freeze enforcement thresholds after five stable
    samples on representative Blacksmith and developer hosts; never raise them
    to excuse growth without a bead.
@@ -1902,7 +1902,7 @@ This program is complete when:
   external processes, host env/cwd mutation, and shared resources;
 - every reusable double passes its applicable production contract;
 - required provider contracts execute with zero silent skips;
-- `cmd/gc` is a thin adapter over cohesive tested use cases and its test binary
+- `cmd/pc` is a thin adapter over cohesive tested use cases and its test binary
   is below the ratcheted size/RSS target with p95 <=20s incremental
   edit-to-result on the reference runner;
 - internal state transitions wake tests through events/channels/process exit,
@@ -1960,8 +1960,8 @@ rg -l -g '*_test.go' '\.Calls\b' | wc -l
 Compile measurements used:
 
 ```bash
-/usr/bin/time -v go test -c -o /tmp/gc-cmd.test ./cmd/gc
-/usr/bin/time -v go test -c -o /tmp/gc-config.test ./internal/config
+/usr/bin/time -v go test -c -o /tmp/pc-cmd.test ./cmd/pc
+/usr/bin/time -v go test -c -o /tmp/pc-config.test ./internal/config
 ```
 
 Do not run `go clean -cache` before a cold measurement. Use an isolated

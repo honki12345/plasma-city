@@ -114,7 +114,7 @@ func (r *execDoltBackupRunner) Sync(ctx context.Context, name string) error {
 //
 // Retention errors (prune failures) are logged to stderr but do not
 // regress a successful run — a failed prune must not roll back a
-// successful snapshot+gc cycle.
+// successful snapshot+pc cycle.
 //
 // When openDoltBackup is nil the method is a no-op returning
 // ("", nil). This matches runDoltGC's nil-factory convention and

@@ -1,0 +1,14 @@
+env PC_SESSION=fake
+env PC_BEADS=file
+env PC_DOLT=skip
+
+exec pc init $WORK/bright-lights
+cd $WORK/bright-lights
+
+exec pc agent add --name worker
+stdout 'Scaffolded agent'
+stdout 'worker'
+
+exec pc config show
+stdout 'mayor'
+stdout 'worker'

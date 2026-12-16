@@ -32,8 +32,8 @@ func TestCompactScriptRealDoltRemotePush(t *testing.T) {
 		t.Fatalf("mkdir remote dir: %v", err)
 	}
 
-	runDoltForCompactTest(t, doltPath, remoteDir, "init", "--name", "Gas City", "--email", "test@example.com")
-	runDoltForCompactTest(t, doltPath, dbDir, "init", "--name", "Gas City", "--email", "test@example.com")
+	runDoltForCompactTest(t, doltPath, remoteDir, "init", "--name", "Plasma City", "--email", "test@example.com")
+	runDoltForCompactTest(t, doltPath, dbDir, "init", "--name", "Plasma City", "--email", "test@example.com")
 	runDoltForCompactTest(t, doltPath, dbDir, "sql", "-q",
 		"CREATE TABLE beads (id int primary key, name varchar(20)); INSERT INTO beads VALUES (1, 'first');")
 	runDoltForCompactTest(t, doltPath, dbDir, "add", ".")
@@ -53,10 +53,10 @@ func TestCompactScriptRealDoltRemotePush(t *testing.T) {
 	waitForDoltServerQueryForCompactTest(t, doltPath, port)
 
 	out, err := runCompactScriptForRealDoltTest(t, doltPath, root, cityPath, dataDir, port, nil,
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS=1",
-		"GC_DOLT_COMPACT_ALLOW_FEDERATED=1",
-		"GC_DOLT_COMPACT_CALL_TIMEOUT_SECS=20",
-		"GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=20",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS=1",
+		"PC_DOLT_COMPACT_ALLOW_FEDERATED=1",
+		"PC_DOLT_COMPACT_CALL_TIMEOUT_SECS=20",
+		"PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=20",
 	)
 	if err != nil {
 		t.Fatalf("compact script failed: %v\n%s", err, out)
@@ -219,33 +219,33 @@ func runCompactScriptForRealDoltTest(t *testing.T, doltPath, root, cityPath, dat
 	cmd := exec.CommandContext(ctx, "sh", append([]string{filepath.Join(root, "commands", "compact", "run.sh")}, args...)...)
 	cmd.Env = append(filteredEnv(
 		"PATH",
-		"GC_CITY_PATH",
-		"GC_PACK_DIR",
-		"GC_DOLT_DATA_DIR",
-		"GC_DOLT_PORT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
-		"GC_DOLT_MANAGED_LOCAL",
-		"GC_DOLT_COMPACT_THRESHOLD_COMMITS",
-		"GC_DOLT_COMPACT_ALLOW_FEDERATED",
-		"GC_DOLT_COMPACT_DRY_RUN",
-		"GC_DOLT_COMPACT_BARE_GC",
-		"GC_DOLT_COMPACT_SKIP_FETCH",
-		"GC_DOLT_COMPACT_CALL_TIMEOUT_SECS",
-		"GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS",
+		"PC_CITY_PATH",
+		"PC_PACK_DIR",
+		"PC_DOLT_DATA_DIR",
+		"PC_DOLT_PORT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
+		"PC_DOLT_MANAGED_LOCAL",
+		"PC_DOLT_COMPACT_THRESHOLD_COMMITS",
+		"PC_DOLT_COMPACT_ALLOW_FEDERATED",
+		"PC_DOLT_COMPACT_DRY_RUN",
+		"PC_DOLT_COMPACT_BARE_GC",
+		"PC_DOLT_COMPACT_SKIP_FETCH",
+		"PC_DOLT_COMPACT_CALL_TIMEOUT_SECS",
+		"PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS",
 	),
 		"PATH="+filepath.Dir(doltPath)+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
-		"GC_DOLT_MANAGED_LOCAL=1",
-		"GC_DOLT_COMPACT_CALL_TIMEOUT_SECS=30",
-		"GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=30",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
+		"PC_DOLT_MANAGED_LOCAL=1",
+		"PC_DOLT_COMPACT_CALL_TIMEOUT_SECS=30",
+		"PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=30",
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	out, err := cmd.CombinedOutput()

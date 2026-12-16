@@ -1,5 +1,5 @@
 // Package commandcensus owns the strict, deterministic source format used to
-// generate Gas City's closed product-metrics command domain.
+// generate Plasma City's closed product-metrics command domain.
 package commandcensus
 
 import (
@@ -472,7 +472,7 @@ func validateCanonicalGroups(commands []Command) error {
 			if command.CanonicalTarget != "" || command.CanonicalIdentity {
 				return fmt.Errorf("command census: %q has unnecessary canonical metadata", command.Path)
 			}
-			wantWire := strings.ReplaceAll(strings.TrimPrefix(command.Path, "gc "), " ", "-")
+			wantWire := strings.ReplaceAll(strings.TrimPrefix(command.Path, "pc "), " ", "-")
 			if command.Classification != wantWire {
 				return fmt.Errorf("command census: %q classification = %q, want canonical wire %q", command.Path, command.Classification, wantWire)
 			}
@@ -565,10 +565,10 @@ func validateCanonicalPath(path string, synthetic bool) error {
 	if synthetic {
 		return nil
 	}
-	if path != "gc" && !strings.HasPrefix(path, "gc ") {
-		return fmt.Errorf("live path %q is outside gc", path)
+	if path != "pc" && !strings.HasPrefix(path, "pc ") {
+		return fmt.Errorf("live path %q is outside pc", path)
 	}
-	if strings.ContainsAny(path, "<>\t\r\n") || strings.HasPrefix(path, "gc __") {
+	if strings.ContainsAny(path, "<>\t\r\n") || strings.HasPrefix(path, "pc __") {
 		return fmt.Errorf("invalid live path %q", path)
 	}
 	return nil
@@ -623,9 +623,9 @@ func validateSyntheticRows(rows []Command) error {
 		return fmt.Errorf("command census: synthetic length = %d, want 3", len(rows))
 	}
 	want := []Command{
-		{Path: "gc <unknown>", Aliases: []string{}, ConditionalModes: []ConditionalMode{}, Shape: ShapeRunnable, Classification: "unknown", Mode: ModeStandard, NoticePolicy: NoticeEligible, RecordingPolicy: RecordingRecordable, Owner: OwnerDeferred, Resolver: "root-dispatch", ID: 3},
-		{Path: "gc <pack-command>", Aliases: []string{}, ConditionalModes: []ConditionalMode{}, Shape: ShapeRunnable, Classification: "pack-command", Mode: ModePackCommand, NoticePolicy: NoticeIneligible, RecordingPolicy: RecordingRecordable, Owner: OwnerDeferred, Resolver: "pack-dispatch", ID: 4},
-		{Path: "gc __complete", Aliases: []string{"__completeNoDesc"}, ConditionalModes: []ConditionalMode{}, Hidden: true, EffectiveHidden: true, DisableFlagParsing: true, Shape: ShapeRunnable, Classification: "excluded", Mode: ModePrivateCompletion, NoticePolicy: NoticeIneligible, RecordingPolicy: RecordingExcluded, Owner: OwnerExcluded, Exclusion: ExclusionPrivateCompletion},
+		{Path: "pc <unknown>", Aliases: []string{}, ConditionalModes: []ConditionalMode{}, Shape: ShapeRunnable, Classification: "unknown", Mode: ModeStandard, NoticePolicy: NoticeEligible, RecordingPolicy: RecordingRecordable, Owner: OwnerDeferred, Resolver: "root-dispatch", ID: 3},
+		{Path: "pc <pack-command>", Aliases: []string{}, ConditionalModes: []ConditionalMode{}, Shape: ShapeRunnable, Classification: "pack-command", Mode: ModePackCommand, NoticePolicy: NoticeIneligible, RecordingPolicy: RecordingRecordable, Owner: OwnerDeferred, Resolver: "pack-dispatch", ID: 4},
+		{Path: "pc __complete", Aliases: []string{"__completeNoDesc"}, ConditionalModes: []ConditionalMode{}, Hidden: true, EffectiveHidden: true, DisableFlagParsing: true, Shape: ShapeRunnable, Classification: "excluded", Mode: ModePrivateCompletion, NoticePolicy: NoticeIneligible, RecordingPolicy: RecordingExcluded, Owner: OwnerExcluded, Exclusion: ExclusionPrivateCompletion},
 	}
 	for index := range want {
 		if !commandsEqual(rows[index], want[index]) {

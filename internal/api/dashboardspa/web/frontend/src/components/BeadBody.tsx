@@ -5,17 +5,17 @@ import { beadStatusTone, StatusBadge } from './StatusBadge';
 
 // The read-only body of a single bead: kind banner, status grid, template
 // origin, labels, description. Extracted from BeadDetailModal so the Beads
-// board detail rail (gascity-dashboard-6frc) renders identical detail
+// board detail rail (plasmacity-dashboard-6frc) renders identical detail
 // without the Modal chrome. The modal and the rail are the two callers.
 
 // Gc has three bead shapes the body needs to distinguish, all clarified
 // by the mayor (and not by the wire shape, which calls every one "task"):
 //
-//   1. Formula template: metadata['gc.kind'] === 'run'. NOT actionable
+//   1. Formula template: metadata['pc.kind'] === 'run'. NOT actionable
 //      work — it's the recipe every wisp is instantiated from.
-//      `status=in_progress` is the gc-system convention for "this template
-//      is live and available". `gc.source_bead_id` is the historical
-//      authoring origin, NOT the work this bead tracks. `gc.run_target`
+//      `status=in_progress` is the pc-system convention for "this template
+//      is live and available". `pc.source_bead_id` is the historical
+//      authoring origin, NOT the work this bead tracks. `pc.run_target`
 //      may be stale. Leave it alone. It's plumbing.
 //
 //   2. Wisp / molecule instance: issue_type === 'molecule'. A single run
@@ -35,13 +35,13 @@ function readRunMeta(bead: SupervisorBead): RunMeta {
   const md = bead.metadata;
   if (!md) return {};
   const runMeta: RunMeta = {};
-  if (md['gc.kind']) runMeta.kind = md['gc.kind'];
-  if (md['gc.source_bead_id']) runMeta.originBeadId = md['gc.source_bead_id'];
-  if (md['gc.formula_contract']) {
-    runMeta.formulaContract = md['gc.formula_contract'];
+  if (md['pc.kind']) runMeta.kind = md['pc.kind'];
+  if (md['pc.source_bead_id']) runMeta.originBeadId = md['pc.source_bead_id'];
+  if (md['pc.formula_contract']) {
+    runMeta.formulaContract = md['pc.formula_contract'];
   }
-  if (md['gc.run_target']) runMeta.runTarget = md['gc.run_target'];
-  else if (md['gc.routed_to']) runMeta.runTarget = md['gc.routed_to'];
+  if (md['pc.run_target']) runMeta.runTarget = md['pc.run_target'];
+  else if (md['pc.routed_to']) runMeta.runTarget = md['pc.routed_to'];
   return runMeta;
 }
 
@@ -68,7 +68,7 @@ export function BeadBody({ bead }: { bead: SupervisorBead }) {
             This bead is a recipe, not actionable work. Every{' '}
             {bead.ref ? <code className="text-fg-muted">{bead.ref}</code> : 'wisp'} instance is
             instantiated from this template. The <span className="text-fg-muted">in_progress</span>{' '}
-            status is the gc-system convention for {'"'}available for instantiation{'"'} — do not
+            status is the pc-system convention for {'"'}available for instantiation{'"'} — do not
             act on it, nudge it, or close it.
           </p>
         </section>

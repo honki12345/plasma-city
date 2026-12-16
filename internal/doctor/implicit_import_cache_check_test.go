@@ -8,13 +8,13 @@ import (
 
 func TestImplicitImportCacheCheckNoopsWhenBootstrapImportsRetired(t *testing.T) {
 	gcHome := t.TempDir()
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 	implicitPath := filepath.Join(gcHome, "implicit-import.toml")
 	if err := os.WriteFile(implicitPath, []byte(`
 schema = 1
 
 [imports.import]
-source = "github.com/gastownhall/gc-import"
+source = "github.com/gastownhall/pc-import"
 version = "0.2.0"
 commit = "abc123"
 `), 0o644); err != nil {

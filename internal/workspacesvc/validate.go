@@ -3,7 +3,7 @@ package workspacesvc
 import (
 	"fmt"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ValidateRuntimeSupport rejects service configs that the current controller

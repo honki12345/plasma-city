@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCurrentResumeSettings(t *testing.T) {
@@ -21,15 +21,15 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 	t.Setenv("ANTHROPIC_BASE_URL", "https://process.example.test")
 	t.Setenv("OLLAMA_API_KEY", "api-resume-ollama-token")
 	t.Setenv("API_SESSION_WORKSPACE_VALUE", "expanded-workspace-value")
-	t.Setenv("GC_RIG", "caller-rig")
-	t.Setenv("GC_SESSION_NAME", "caller-session")
+	t.Setenv("PC_RIG", "caller-rig")
+	t.Setenv("PC_SESSION_NAME", "caller-session")
 
 	fs := newSessionFakeState(t)
 	fs.cfg.Workspace.Env = map[string]string{
 		"WORKSPACE_ONLY":         "$API_SESSION_WORKSPACE_VALUE",
 		"SESSION_ENV_PRECEDENCE": "workspace",
-		"GC_BIN":                 "/workspace/bin/gc",
-		"GC_CITY":                "/workspace/city",
+		"PC_BIN":                 "/workspace/bin/pc",
+		"PC_CITY":                "/workspace/city",
 		// PR #4577 review (security major): a controller token configured via
 		// workspace env must be scrubbed from the resumed session env.
 		convergence.TokenEnvVar: "workspace-controller-token",
@@ -47,8 +47,8 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 		Env: map[string]string{
 			"ANTHROPIC_BASE_URL":     "https://resolved.example.test",
 			"SESSION_ENV_PRECEDENCE": "provider",
-			"GC_BIN":                 "/provider/bin/gc",
-			"GC_CITY":                "/provider/city",
+			"PC_BIN":                 "/provider/bin/pc",
+			"PC_CITY":                "/provider/city",
 			// PR #4577 review (security major): a controller token configured via
 			// provider env must also be scrubbed from the resumed session env.
 			convergence.TokenEnvVar: "provider-controller-token",
@@ -101,18 +101,18 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 	if got, want := runtimeCfg.Hints.ReadyDelayMs, 321; got != want {
 		t.Fatalf("Hints.ReadyDelayMs = %d, want %d", got, want)
 	}
-	// Regression for upstream gastownhall/gascity#101 (re-opened): the
+	// Regression for upstream honki12345/plasma-city#101 (re-opened): the
 	// API resume resolver must seed the three city-anchor identity vars
 	// so the restarted shell can locate its city. Without this assertion
 	// the new reseed could silently regress without test coverage.
-	if got, want := runtimeCfg.SessionEnv["GC_CITY"], fs.cityPath; got != want {
-		t.Errorf("SessionEnv[GC_CITY] = %q, want %q", got, want)
+	if got, want := runtimeCfg.SessionEnv["PC_CITY"], fs.cityPath; got != want {
+		t.Errorf("SessionEnv[PC_CITY] = %q, want %q", got, want)
 	}
-	if got, want := runtimeCfg.SessionEnv["GC_CITY_PATH"], fs.cityPath; got != want {
-		t.Errorf("SessionEnv[GC_CITY_PATH] = %q, want %q", got, want)
+	if got, want := runtimeCfg.SessionEnv["PC_CITY_PATH"], fs.cityPath; got != want {
+		t.Errorf("SessionEnv[PC_CITY_PATH] = %q, want %q", got, want)
 	}
-	if runtimeCfg.SessionEnv["GC_CITY_RUNTIME_DIR"] == "" {
-		t.Error("SessionEnv[GC_CITY_RUNTIME_DIR] = empty, want set")
+	if runtimeCfg.SessionEnv["PC_CITY_RUNTIME_DIR"] == "" {
+		t.Error("SessionEnv[PC_CITY_RUNTIME_DIR] = empty, want set")
 	}
 	gcBin, err := os.Executable()
 	if err != nil {
@@ -121,7 +121,7 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 	for key, want := range map[string]string{
 		"WORKSPACE_ONLY":         "expanded-workspace-value",
 		"SESSION_ENV_PRECEDENCE": "provider",
-		"GC_BIN":                 gcBin,
+		"PC_BIN":                 gcBin,
 	} {
 		if got := runtimeCfg.SessionEnv[key]; got != want {
 			t.Errorf("SessionEnv[%s] = %q, want %q", key, got, want)
@@ -130,8 +130,8 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 			t.Errorf("Hints.Env[%s] = %q, want %q", key, got, want)
 		}
 	}
-	// PR #4577 review: the API resume path must (a) prepend the gc binary's dir
-	// to PATH so a bare `gc` in the resumed session resolves to this binary
+	// PR #4577 review: the API resume path must (a) prepend the pc binary's dir
+	// to PATH so a bare `pc` in the resumed session resolves to this binary
 	// (behavioral-correctness major), and (b) scrub the controller token from
 	// both workspace and provider env layers (security major).
 	wantPATHPrefix := filepath.Dir(gcBin)
@@ -141,7 +141,7 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 	} {
 		parts := strings.Split(env["PATH"], string(os.PathListSeparator))
 		if len(parts) == 0 || parts[0] != wantPATHPrefix {
-			t.Errorf("%s[PATH] = %q, want first entry %q (dir of GC_BIN)", name, env["PATH"], wantPATHPrefix)
+			t.Errorf("%s[PATH] = %q, want first entry %q (dir of PC_BIN)", name, env["PATH"], wantPATHPrefix)
 		}
 		// Scrubbed means present-and-empty: the resumed session inherits the
 		// controller's environment, so an absent key is an inherited key.
@@ -154,8 +154,8 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 	// Identity-only contract (per Copilot review): no dispatcher trace
 	// default — that must stay per-dispatcher-qualified, not reseeded
 	// to the city-uniform value here.
-	if got, present := runtimeCfg.SessionEnv["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
-		t.Errorf("SessionEnv[GC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
+	if got, present := runtimeCfg.SessionEnv["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
+		t.Errorf("SessionEnv[PC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
 	}
 	for key, want := range map[string]string{
 		"ANTHROPIC_AUTH_TOKEN": "api-resume-anthropic-token",
@@ -169,7 +169,7 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 			t.Errorf("Hints.Env[%s] = %q, want %q", key, got, want)
 		}
 	}
-	for _, key := range []string{"GC_RIG", "GC_SESSION_NAME"} {
+	for _, key := range []string{"PC_RIG", "PC_SESSION_NAME"} {
 		if got, present := runtimeCfg.SessionEnv[key]; present {
 			t.Errorf("SessionEnv[%s] = %q present, want absent caller context", key, got)
 		}
@@ -177,17 +177,17 @@ func TestResolveWorkerSessionRuntimePreservesStoredResolvedCommandAndBackfillsCu
 			t.Errorf("Hints.Env[%s] = %q present, want absent caller context", key, got)
 		}
 	}
-	if got, want := runtimeCfg.Hints.Env["GC_CITY"], fs.cityPath; got != want {
-		t.Errorf("Hints.Env[GC_CITY] = %q, want %q", got, want)
+	if got, want := runtimeCfg.Hints.Env["PC_CITY"], fs.cityPath; got != want {
+		t.Errorf("Hints.Env[PC_CITY] = %q, want %q", got, want)
 	}
-	if got, want := runtimeCfg.Hints.Env["GC_CITY_PATH"], fs.cityPath; got != want {
-		t.Errorf("Hints.Env[GC_CITY_PATH] = %q, want %q", got, want)
+	if got, want := runtimeCfg.Hints.Env["PC_CITY_PATH"], fs.cityPath; got != want {
+		t.Errorf("Hints.Env[PC_CITY_PATH] = %q, want %q", got, want)
 	}
-	if runtimeCfg.Hints.Env["GC_CITY_RUNTIME_DIR"] == "" {
-		t.Error("Hints.Env[GC_CITY_RUNTIME_DIR] = empty, want set")
+	if runtimeCfg.Hints.Env["PC_CITY_RUNTIME_DIR"] == "" {
+		t.Error("Hints.Env[PC_CITY_RUNTIME_DIR] = empty, want set")
 	}
-	if got, present := runtimeCfg.Hints.Env["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
-		t.Errorf("Hints.Env[GC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
+	if got, present := runtimeCfg.Hints.Env["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"]; present {
+		t.Errorf("Hints.Env[PC_CONTROL_DISPATCHER_TRACE_DEFAULT] = %q present, want absent (identity-only)", got)
 	}
 }
 
@@ -307,7 +307,7 @@ func TestResolveWorkerSessionRuntimeUsesStoredAgentNameForResumeMCPMaterializati
 		Dir:               "myrig",
 		Provider:          "resolved-worker",
 		Session:           "acp",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}}
@@ -331,7 +331,7 @@ args = ["{{.AgentName}}", "{{.WorkDir}}", "{{.TemplateName}}"]
 		t.Fatalf("WriteFile(mcp): %v", err)
 	}
 
-	workDir := filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "ants", "ant")
+	workDir := filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants", "ant")
 	srv := New(fs)
 	info := session.Info{
 		ID:        "sess-1",
@@ -370,7 +370,7 @@ func TestResolveWorkerSessionRuntimeFallsBackToStoredMCPServersWhenCatalogBreaks
 		Dir:               "myrig",
 		Provider:          "resolved-worker",
 		Session:           "acp",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}}
@@ -393,7 +393,7 @@ command = [broken
 		t.Fatalf("WriteFile(mcp): %v", err)
 	}
 
-	workDir := filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "ants", "ant")
+	workDir := filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants", "ant")
 	metadata, err := session.WithStoredMCPMetadata(nil, "myrig/ant-adhoc-123", []runtime.MCPServerConfig{{
 		Name:      "identity",
 		Transport: runtime.MCPTransportStdio,
@@ -442,7 +442,7 @@ func TestResolveWorkerSessionRuntimeFallsBackToRuntimeMCPServersSnapshotWhenCata
 		Dir:               "myrig",
 		Provider:          "resolved-worker",
 		Session:           "acp",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}}
@@ -493,7 +493,7 @@ command = [broken
 		Alias:     "ant",
 		AgentName: "myrig/ant-adhoc-123",
 		Transport: "acp",
-		WorkDir:   filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "ants", "ant"),
+		WorkDir:   filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants", "ant"),
 	}
 
 	runtimeCfg, err := srv.resolveWorkerSessionRuntimeWithMetadata(info, "", metadata)
@@ -524,7 +524,7 @@ func TestResolveWorkerSessionRuntimeFallsBackToSanitizedStoredMCPServersWhenRunt
 		Dir:               "myrig",
 		Provider:          "resolved-worker",
 		Session:           "acp",
-		WorkDir:           ".gc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
+		WorkDir:           ".pc/worktrees/{{.Rig}}/ants/{{.AgentBase}}",
 		MinActiveSessions: intPtr(0),
 		MaxActiveSessions: intPtr(4),
 	}}
@@ -571,7 +571,7 @@ command = [broken
 		Alias:     "ant",
 		AgentName: "myrig/ant-adhoc-123",
 		Transport: "acp",
-		WorkDir:   filepath.Join(fs.cityPath, ".gc", "worktrees", "myrig", "ants", "ant"),
+		WorkDir:   filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants", "ant"),
 	}
 
 	runtimeCfg, err := srv.resolveWorkerSessionRuntimeWithMetadata(info, "", metadata)
@@ -828,7 +828,7 @@ func TestResolveWorkerSessionRuntimeProviderNameCollisionUsesPersistedProvider(t
 	fs.cfg.Agents = []config.Agent{{
 		Name:     "codex",
 		Provider: "codex",
-		WorkDir:  ".gc/worktrees/agent-codex",
+		WorkDir:  ".pc/worktrees/agent-codex",
 	}}
 	fs.cfg.Providers["codex"] = config.ProviderSpec{
 		Command:   "/bin/echo",
@@ -865,7 +865,7 @@ func TestResolveWorkerSessionRuntimeLegacyProviderKindSkipsNameCollisionTemplate
 		Name:     "codex",
 		Provider: "codex",
 		Session:  "acp",
-		WorkDir:  ".gc/worktrees/agent-codex",
+		WorkDir:  ".pc/worktrees/agent-codex",
 	}}
 	fs.cfg.Providers["codex"] = config.ProviderSpec{
 		Command:    "/bin/echo",
@@ -1129,8 +1129,8 @@ func TestWorkerFactoryHandleForTargetUsesResolvedTemplateRuntimeForSessionMeta(t
 	if err != nil {
 		t.Fatalf("CreateBeadOnly: %v", err)
 	}
-	if err := fs.sp.SetMeta("legacy-runtime-name", "GC_SESSION_ID", info.ID); err != nil {
-		t.Fatalf("SetMeta(GC_SESSION_ID): %v", err)
+	if err := fs.sp.SetMeta("legacy-runtime-name", "PC_SESSION_ID", info.ID); err != nil {
+		t.Fatalf("SetMeta(PC_SESSION_ID): %v", err)
 	}
 
 	factory, err := srv.workerFactory(fs.cityBeadStore)

@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// TestE2E_EnvVars_CityScoped verifies that agents receive GC_AGENT, GC_CITY,
-// and GC_DIR env vars. Agents without rigs should NOT have GC_RIG.
+// TestE2E_EnvVars_CityScoped verifies that agents receive PC_AGENT, PC_CITY,
+// and PC_DIR env vars. Agents without rigs should NOT have PC_RIG.
 func TestE2E_EnvVars_CityScoped(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -21,24 +21,24 @@ func TestE2E_EnvVars_CityScoped(t *testing.T) {
 	cityDir := setupE2ECity(t, nil, city)
 	report := waitForReport(t, cityDir, "envtest", e2eDefaultTimeout())
 
-	// GC_AGENT must match agent name.
-	if !report.has("GC_AGENT", "envtest") {
-		t.Errorf("GC_AGENT: got %v, want [envtest]", report.getAll("GC_AGENT"))
+	// PC_AGENT must match agent name.
+	if !report.has("PC_AGENT", "envtest") {
+		t.Errorf("PC_AGENT: got %v, want [envtest]", report.getAll("PC_AGENT"))
 	}
 
-	// GC_CITY must be the city directory.
-	if !report.hasPath(t, "GC_CITY", cityDir) {
-		t.Errorf("GC_CITY: got %v, want [%s]", report.getAll("GC_CITY"), cityDir)
+	// PC_CITY must be the city directory.
+	if !report.hasPath(t, "PC_CITY", cityDir) {
+		t.Errorf("PC_CITY: got %v, want [%s]", report.getAll("PC_CITY"), cityDir)
 	}
 
-	// GC_DIR must be set (defaults to city dir when no dir configured).
-	if !report.hasKey("GC_DIR") {
-		t.Error("GC_DIR not found in report")
+	// PC_DIR must be set (defaults to city dir when no dir configured).
+	if !report.hasKey("PC_DIR") {
+		t.Error("PC_DIR not found in report")
 	}
 
-	// No GC_RIG for city-scoped agents.
-	if report.hasKey("GC_RIG") {
-		t.Errorf("unexpected GC_RIG in city-scoped agent: %v", report.getAll("GC_RIG"))
+	// No PC_RIG for city-scoped agents.
+	if report.hasKey("PC_RIG") {
+		t.Errorf("unexpected PC_RIG in city-scoped agent: %v", report.getAll("PC_RIG"))
 	}
 }
 
@@ -107,7 +107,7 @@ func TestE2E_Dir_Relative(t *testing.T) {
 	}
 }
 
-// TestE2E_Dir_GC_DIR verifies that GC_DIR env var is set to the resolved
+// TestE2E_Dir_GC_DIR verifies that PC_DIR env var is set to the resolved
 // working directory (not the city dir) when dir is configured.
 func TestE2E_Dir_GC_DIR(t *testing.T) {
 	city := e2eCity{
@@ -124,13 +124,13 @@ func TestE2E_Dir_GC_DIR(t *testing.T) {
 	report := waitForReport(t, cityDir, "subdir/direnv", e2eDefaultTimeout())
 
 	want := filepath.Join(cityDir, "subdir")
-	gcDir := report.get("GC_DIR")
+	gcDir := report.get("PC_DIR")
 	if !sameE2EPath(t, gcDir, want) {
-		t.Errorf("GC_DIR = %q, want %q", gcDir, want)
+		t.Errorf("PC_DIR = %q, want %q", gcDir, want)
 	}
-	// GC_CITY should still be the city root.
-	if !report.hasPath(t, "GC_CITY", cityDir) {
-		t.Errorf("GC_CITY = %v, want [%s]", report.getAll("GC_CITY"), cityDir)
+	// PC_CITY should still be the city root.
+	if !report.hasPath(t, "PC_CITY", cityDir) {
+		t.Errorf("PC_CITY = %v, want [%s]", report.getAll("PC_CITY"), cityDir)
 	}
 }
 
@@ -155,7 +155,7 @@ func TestE2E_Overlay(t *testing.T) {
 	// Start the city.
 	out, err := gc("", "start", cityDir)
 	if err != nil {
-		t.Fatalf("gc start failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc start failed: %v\noutput: %s", err, out)
 	}
 
 	report := waitForReport(t, cityDir, "overlay", e2eDefaultTimeout())
@@ -209,7 +209,7 @@ func TestE2E_Hooks_Gemini(t *testing.T) {
 }
 
 // TestE2E_Hooks_Claude verifies that install_agent_hooks=["claude"] creates
-// .gc/settings.json in the city directory.
+// .pc/settings.json in the city directory.
 func TestE2E_Hooks_Claude(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -223,9 +223,9 @@ func TestE2E_Hooks_Claude(t *testing.T) {
 	cityDir := setupE2ECity(t, nil, city)
 	report := waitForReport(t, cityDir, "claudehook", e2eDefaultTimeout())
 
-	// Claude hook is installed in cityDir/.gc/settings.json.
-	if !report.has("HOOK_PRESENT", ".gc/settings.json") {
-		t.Error("claude hook file (.gc/settings.json) not found")
+	// Claude hook is installed in cityDir/.pc/settings.json.
+	if !report.has("HOOK_PRESENT", ".pc/settings.json") {
+		t.Error("claude hook file (.pc/settings.json) not found")
 	}
 }
 
@@ -271,7 +271,7 @@ func TestE2E_Hooks_AgentOverride(t *testing.T) {
 		t.Error("workspace gemini hook should be replaced by agent claude hook")
 	}
 	// Claude hook should be present.
-	if !report.has("HOOK_PRESENT", ".gc/settings.json") {
+	if !report.has("HOOK_PRESENT", ".pc/settings.json") {
 		t.Error("agent-level claude hook not found")
 	}
 }

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // tmux takes session environment as `-e KEY=VALUE` arguments. Those arguments
@@ -29,7 +29,7 @@ import (
 const (
 	// stagedDirPrefix names the private directory each staged command file
 	// lives in. The directory, not just the file, is what the sweep collects.
-	stagedDirPrefix = "gc-tmux-session-"
+	stagedDirPrefix = "pc-tmux-session-"
 	stagedFileName  = "session.tmux"
 
 	// staleStagedDirAge is how long a staged directory must have gone untouched

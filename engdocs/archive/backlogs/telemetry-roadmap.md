@@ -4,61 +4,61 @@ title: "Telemetry Roadmap"
 
 Gas Town has a mature OTel integration providing dual-signal export
 (metrics + structured logs) via OTLP HTTP to VictoriaMetrics/VictoriaLogs.
-Gas City adds external observability — analogous to Prometheus + Loki.
+Plasma City adds external observability — analogous to Prometheus + Loki.
 
 The internal event bus (`internal/events/`) stays as-is: it serves
 coordination (Kubernetes Events). OTel serves operator dashboards
 (Prometheus + Loki). Same operations emit to both; different consumers.
 
-## Gas Town → Gas City instrument mapping
+## Gas Town → Plasma City instrument mapping
 
 ```
 GT Instrument                     GC Equivalent                       Phase
 ─────────────────────────────────────────────────────────────────────────────
 COUNTERS (16 in GT)
-gt.bd.calls.total                 gc.bd.calls.total                   1
-gt.session.starts.total           gc.agent.starts.total               1
-gt.session.stops.total            gc.agent.stops.total                1
-gt.prompt.sends.total             gc.session.nudges.total             1
-gt.pane.reads.total               (defer — low value in gc)           —
-gt.prime.total                    gc.prime.total                      2
-gt.agent.state_changes.total      (defer — gc uses beads not states)  —
-gt.polecat.spawns.total           gc.pool.spawns.total                2
-gt.polecat.removes.total          gc.pool.removes.total               2
-gt.sling.dispatches.total         gc.sling.dispatches.total           1
-gt.mail.operations.total          gc.mail.operations.total            2
-gt.nudge.total                    (same as gc.session.nudges.total)   1
+gt.bd.calls.total                 pc.bd.calls.total                   1
+gt.session.starts.total           pc.agent.starts.total               1
+gt.session.stops.total            pc.agent.stops.total                1
+gt.prompt.sends.total             pc.session.nudges.total             1
+gt.pane.reads.total               (defer — low value in pc)           —
+gt.prime.total                    pc.prime.total                      2
+gt.agent.state_changes.total      (defer — pc uses beads not states)  —
+gt.polecat.spawns.total           pc.pool.spawns.total                2
+gt.polecat.removes.total          pc.pool.removes.total               2
+gt.sling.dispatches.total         pc.sling.dispatches.total           1
+gt.mail.operations.total          pc.mail.operations.total            2
+gt.nudge.total                    (same as pc.session.nudges.total)   1
 gt.done.total                     (defer — done not built yet)        —
-gt.daemon.agent_restarts.total    gc.agent.crashes.total              1
-gt.formula.instantiations.total   gc.formula.resolves.total           2
+gt.daemon.agent_restarts.total    pc.agent.crashes.total              1
+gt.formula.instantiations.total   pc.formula.resolves.total           2
 gt.convoy.creates.total           (defer — convoys not built yet)     —
 
 HISTOGRAMS (1 in GT)
-gt.bd.duration_ms                 gc.bd.duration_ms                   1
+gt.bd.duration_ms                 pc.bd.duration_ms                   1
 
 DAEMON GAUGES (7 in GT)
-gt.daemon.heartbeat.total         gc.reconcile.cycles.total           1
-gt.daemon.restart.total           (covered by gc.agent.crashes.total) 1
-gt.dolt.connections               gc.dolt.healthy                     3
+gt.daemon.heartbeat.total         pc.reconcile.cycles.total           1
+gt.daemon.restart.total           (covered by pc.agent.crashes.total) 1
+gt.dolt.connections               pc.dolt.healthy                     3
 gt.dolt.max_connections           (defer — low value)                 —
 gt.dolt.query_latency_ms          (defer — low value)                 —
 gt.dolt.disk_usage_bytes          (defer — low value)                 —
-gt.dolt.healthy                   gc.dolt.healthy                     3
+gt.dolt.healthy                   pc.dolt.healthy                     3
 ```
 
-## New Gas City-specific signals (no GT equivalent)
+## New Plasma City-specific signals (no GT equivalent)
 
 ```
 Instrument                        Type       Why                     Phase
 ─────────────────────────────────────────────────────────────────────────────
-gc.agent.quarantines.total        Counter    Crash loop detection    1
-gc.agent.idle_kills.total         Counter    Idle timeout restarts   1
-gc.config.reloads.total           Counter    Live config reload      1
-gc.controller.lifecycle.total     Counter    Controller start/stop   1
-gc.worktree.creates.total         Counter    Git worktree ops        2
-gc.pool.check.duration_ms         Histogram  Scale check latency     2
-gc.hook.executions.total          Counter    Work query (gc hook)    2
-gc.drain.transitions.total        Counter    Agent drain lifecycle   2
+pc.agent.quarantines.total        Counter    Crash loop detection    1
+pc.agent.idle_kills.total         Counter    Idle timeout restarts   1
+pc.config.reloads.total           Counter    Live config reload      1
+pc.controller.lifecycle.total     Counter    Controller start/stop   1
+pc.worktree.creates.total         Counter    Git worktree ops        2
+pc.pool.check.duration_ms         Histogram  Scale check latency     2
+pc.hook.executions.total          Counter    Work query (pc hook)    2
+pc.drain.transitions.total        Counter    Agent drain lifecycle   2
 ```
 
 ## Phase definitions
@@ -74,11 +74,11 @@ gc.drain.transitions.total        Counter    Agent drain lifecycle   2
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│ gc binary                                            │
+│ pc binary                                            │
 │                                                      │
-│  cmd/gc/main.go    → telemetry.Init()                │
-│  cmd/gc/reconcile  → RecordAgent{Start,Stop,Crash}   │
-│  cmd/gc/controller → RecordControllerLifecycle       │
+│  cmd/pc/main.go    → telemetry.Init()                │
+│  cmd/pc/reconcile  → RecordAgent{Start,Stop,Crash}   │
+│  cmd/pc/controller → RecordControllerLifecycle       │
 │  internal/beads    → RecordBDCall                    │
 │                                                      │
 │  internal/telemetry/                                 │
@@ -96,9 +96,9 @@ gc.drain.transitions.total        Counter    Agent drain lifecycle   2
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GC_OTEL_METRICS_URL` | (none — opt-in) | VictoriaMetrics OTLP push endpoint |
-| `GC_OTEL_LOGS_URL` | (none — opt-in) | VictoriaLogs OTLP insert endpoint |
-| `GC_LOG_BD_OUTPUT` | `false` | Include bd stdout/stderr in OTel logs |
+| `PC_OTEL_METRICS_URL` | (none — opt-in) | VictoriaMetrics OTLP push endpoint |
+| `PC_OTEL_LOGS_URL` | (none — opt-in) | VictoriaLogs OTLP insert endpoint |
+| `PC_LOG_BD_OUTPUT` | `false` | Include bd stdout/stderr in OTel logs |
 
-When neither `GC_OTEL_METRICS_URL` nor `GC_OTEL_LOGS_URL` is set, all
+When neither `PC_OTEL_METRICS_URL` nor `PC_OTEL_LOGS_URL` is set, all
 telemetry is disabled and all `Record*` functions are no-ops.

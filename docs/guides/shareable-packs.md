@@ -1,18 +1,18 @@
 ---
 title: "Create and Share Packs"
-description: Create, import, and customize Gas City packs.
+description: Create, import, and customize Plasma City packs.
 ---
 
 A pack is a portable definition of behavior: agents, prompt templates,
 providers, formulas, orders, commands, doctor checks, overlays, skills, and
 other reusable assets. A city is the root pack plus a `city.toml` deployment
-file and machine-local `.gc/` bindings.
+file and machine-local `.pc/` bindings.
 
 Packs separate three concerns:
 
 - `pack.toml` and pack directories define what the system is.
 - `city.toml` defines how this deployment runs.
-- `.gc/` stores local site bindings and runtime state managed by `gc`.
+- `.pc/` stores local site bindings and runtime state managed by `pc`.
 
 Legacy include and pack registry fields may still load for migration
 compatibility, but new docs and new packs should use imports and
@@ -130,9 +130,9 @@ When you add a pack from a registry, `pack.toml` stores the resolved durable
 (the public `gascity-packs` catalog) is configured by default:
 
 ```text
-gc pack registry search gastown
-gc pack registry show main:gastown      # prints a paste-ready import command
-gc pack registry publish .              # submit a pack (after gc pack registry login)
+pc pack registry search gastown
+pc pack registry show main:gastown      # prints a paste-ready import command
+pc pack registry publish .              # submit a pack (after pc pack registry login)
 ```
 
 Registry pack names are scoped as `<github-owner>/<pack>`. Before you publish,
@@ -143,7 +143,7 @@ names are reserved — the registry accepts one only when it already holds a
 claim for it, which is what `--allow-unscoped-name` is for.
 
 See [Public Registry Packs](/guides/registry-showcase) for the first-party
-catalog and cache-freshness controls (`--refresh`, `GC_REGISTRY_FRESHNESS`), and
+catalog and cache-freshness controls (`--refresh`, `PC_REGISTRY_FRESHNESS`), and
 [Understanding Packs](/guides/understanding-packs#registries-handles-and-sources)
 for the handle-vs-source model.
 
@@ -181,10 +181,10 @@ source = "https://github.com/gastownhall/gascity-packs/tree/main/gastown"
 version = "sha:33d3a430a67d1782ad364556cb566bdb01d0afe3"
 ```
 
-Machine-local rig paths are site bindings managed by `gc`:
+Machine-local rig paths are site bindings managed by `pc`:
 
 ```bash
-gc rig add ~/src/backend --name backend
+pc rig add ~/src/backend --name backend
 ```
 
 ## Rig-Level Imports
@@ -207,9 +207,9 @@ source = "./assets/code-review"
 Rig-level imports create rig-scoped identities such as
 `backend/gastown.polecat` and `backend/review.reviewer`.
 
-Gas City's built-in packs are not implicit. `gc init` writes explicit
+Plasma City's built-in packs are not implicit. `pc init` writes explicit
 pinned imports into `pack.toml` (`core`, plus `bd` for bd-provider
-cities), and `gc doctor --fix` repairs
+cities), and `pc doctor --fix` repairs
 missing or stale entries. The former `maintenance` pack no longer exists; its
 housekeeping orders ship in the bundled `core` pack. See
 [System Packs](/reference/system-packs) for details.
@@ -244,7 +244,7 @@ provider = "codex"
 idle_timeout = "2h"
 
 [patches.agent.env]
-GC_MODE = "coordination"
+PC_MODE = "coordination"
 ```
 
 For rig-specific customization, patch under the rig:
@@ -288,11 +288,11 @@ The loader still exposes some V1 fields for migration and old city support:
 `[formulas].dir` is not among them: it does not load at all. A
 `[formulas].dir` declaration is a hard parse error in `city.toml`, in every
 config fragment, and in `pack.toml` (`[formulas].dir is no longer supported;
-use the well-known formulas/ directory`), and `gc doctor` reports any
+use the well-known formulas/ directory`), and `pc doctor` reports any
 remaining declaration through the fixable `v2-formulas-dir` check. Put
 formulas in the well-known `formulas/` directory.
 
-Treat the listed fields as migration surfaces for your own packs. `gc doctor
+Treat the listed fields as migration surfaces for your own packs. `pc doctor
 --fix` migrates root `pack.toml` legacy inline agent definitions into
 `agents/<name>/agent.toml`; legacy definitions inside config fragments still
 need a hand edit. New shareable packs should use `schema = 2`, `[imports.*]`,

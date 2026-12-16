@@ -22,11 +22,11 @@ import { StatusBadge, stateTone } from './StatusBadge';
 // doesn't reliably aggregate, while the worker SESSIONS stay active across that
 // churn. So the primary signal is the live worker sessions, grouped by rig:
 //
-//     8 workers active across gascity (3), scix-experiments (3), gascity-packs (2).
+//     8 workers active across plasmacity (3), scix-experiments (3), gascity-packs (2).
 //
 // Per-worker rows below the summary, most-recently-active first:
 //
-//     gascity · polecat · 2m              [→ gc-5rarj: fix the thing]
+//     plasmacity · polecat · 2m              [→ pc-5rarj: fix the thing]
 //
 // The bead is best-effort secondary context — attached only when an in-progress
 // bead's assignee embeds this session's id. The common case is no bead; the
@@ -122,7 +122,7 @@ function WorkerRow({
 }
 
 // A worker session is worth a live stream when it carries the running signal
-// (mirrors isSessionStreamable / isRunningAgent: process `running`, or gc state
+// (mirrors isSessionStreamable / isRunningAgent: process `running`, or pc state
 // `active`/`running`). Workers in this section are active by construction, but
 // a freshly-stuck worker may not be — gate the stream so a dead session shows a
 // snapshot instead of a perpetual "connecting" badge.

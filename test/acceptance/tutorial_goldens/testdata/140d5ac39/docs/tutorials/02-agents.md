@@ -36,10 +36,10 @@ default GC prompt if you don't provide one:
 
 ```shell
 ~/my-city
-$ gc prime
-# Gas City Agent
+$ pc prime
+# Plasma City Agent
 
-You are an agent in a Gas City workspace. Check for available work
+You are an agent in a Plasma City workspace. Check for available work
 and execute it.
 
 ## Your tools
@@ -56,7 +56,7 @@ and execute it.
 4. Check for more work. Repeat until the queue is empty.
 ```
 
-The `gc prime` command let's an agent running in GC how to behave, specially how
+The `pc prime` command let's an agent running in GC how to behave, specially how
 to look for work that's been assigned to it. In [tutorial
 01](/tutorials/01-cities-and-rigs), we learned that slinging work to an agent created a
 bead. Looking here at the default prompt, it should be clear how the agent can
@@ -70,7 +70,7 @@ reviewer prompt to look like the following:
 ~/my-city
 $ cat > prompts/reviewer.md << 'EOF'
 # Code Reviewer Agent
-You are an agent in a Gas City workspace. Check for available work and execute it.
+You are an agent in a Plasma City workspace. Check for available work and execute it.
 
 ## Your tools
 - `bd ready` — see available work items
@@ -86,13 +86,13 @@ You are an agent in a Gas City workspace. Check for available work and execute i
 ## Reviewing Code
 Read the code and provide feedback on bugs, security issues, and style.
 EOF
-$ gc prime reviewer
+$ pc prime reviewer
 # Code Reviewer Agent
-You are an agent in a Gas City workspace. Check for available work and execute it.
+You are an agent in a Plasma City workspace. Check for available work and execute it.
 ... # contents elided as identical to the above
 ```
 
-Notice that use of `gc prime <agent-name>` to get the contents of your custom
+Notice that use of `pc prime <agent-name>` to get the contents of your custom
 prompt for that agent. That's a handy way to check on how the built-in agents or
 your own custom agents are configured as you build out more of them over time.
 
@@ -113,13 +113,13 @@ Now that your agent is available, it's time to sling some work to it:
 ~/my-city
 $ cd ~/my-project
 ~/my-project
-$ gc sling reviewer "Review hello.py and write review.md with feedback"
+$ pc sling reviewer "Review hello.py and write review.md with feedback"
 Created mc-p956 — "Review hello.py and write review.md with feedback"
 Auto-convoy mc-4wdl
 Slung mc-p956 → reviewer
 ```
 
-Your new reviewer agent picks up the work automatically. Gas City started a
+Your new reviewer agent picks up the work automatically. Plasma City started a
 Codex session, loaded the prompt from `prompts/reviewer.md`, and delivered the
 task. You can watch progress with `bd show` as you already know. And when the
 work is done, you can check the file system for the review you requested:

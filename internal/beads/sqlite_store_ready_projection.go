@@ -10,7 +10,7 @@ import (
 // reports complete deps, so the cache serves Ready from its resident rows.
 // Without this column it falls back to the dependency-derived predicate, which
 // ignores an edge onto a row the cache does not hold — a missing or foreign
-// blocker, or a closed blocker carrying gc.work_outcome=blocked — all of which
+// blocker, or a closed blocker carrying pc.work_outcome=blocked — all of which
 // block in sqliteReadySQL. Losing this method silently reopens that gap.
 var _ readyProjectionEnrichmentStore = (*SQLiteStore)(nil)
 

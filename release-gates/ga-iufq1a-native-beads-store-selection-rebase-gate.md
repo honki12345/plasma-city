@@ -4,7 +4,7 @@
 - Deploy bead: ga-iufq1a
 - Source review bead: ga-ivom1s
 - Source build bead: ga-2lukb1
-- PR: https://github.com/gastownhall/gascity/pull/2640
+- PR: https://github.com/honki12345/plasma-city/pull/2640
 - Branch: builder/ga-l2souo-6-e2e
 - Evaluated head: f3c9b6a543d61e66004c5eac108ec69717adebfb
 - Release criteria source: deployer release-gate criteria. `docs/PROJECT_MANIFEST.md` is not present in this checkout.
@@ -26,7 +26,7 @@
 | Bead | Status | Verdict | Evidence |
 |------|--------|---------|----------|
 | ga-ivom1s | closed | PASS | Reviewer validated final rebased head f3c9b6a54, branch builder/ga-l2souo-6-e2e, PR #2640. Notes state all seven preflight gates, env race guard, secret redaction, and BeadDeleted event registration were verified. |
-| ga-2lukb1 | closed | builder verification | Builder rebased PR #2640 onto origin/main twice, resolved cmd/gc/bd_env.go conflict, pushed f3c9b6a54, and reran dashboard-check, native dependency surface guard, test-fast-parallel, go vet, diff check, pre-commit, and dashboard preview smoke. |
+| ga-2lukb1 | closed | builder verification | Builder rebased PR #2640 onto origin/main twice, resolved cmd/pc/bd_env.go conflict, pushed f3c9b6a54, and reran dashboard-check, native dependency surface guard, test-fast-parallel, go vet, diff check, pre-commit, and dashboard preview smoke. |
 
 ## Test Evidence
 
@@ -36,7 +36,7 @@
 | `GOTOOLCHAIN=auto make test-fast-parallel` | PASS: all fast jobs passed. |
 | `GOTOOLCHAIN=auto go vet ./...` | PASS |
 | `GOTOOLCHAIN=auto make check-native-dependency-surface` | PASS: modules=725, aws=25, azure=9, dolthub=14, googleapi=1, binary_bytes=238741536. |
-| `GOTOOLCHAIN=auto make dashboard-check` | PASS: OpenAPI client generation, Vite build, TypeScript typecheck, and `go test ./cmd/gc/dashboard/...` passed. |
+| `GOTOOLCHAIN=auto make dashboard-check` | PASS: OpenAPI client generation, Vite build, TypeScript typecheck, and `go test ./cmd/pc/dashboard/...` passed. |
 | `npm run preview -- --host 127.0.0.1 --port 4193 --strictPort` plus `curl -fsS http://127.0.0.1:4193/` | PASS: preview served 22,831 bytes; preview process was stopped after the smoke check. |
 
 ## GitHub Check Observation
@@ -54,7 +54,7 @@ checks as a binary criterion.
 - Native store selection remains gated by metadata, bd context, Dolt mode,
   identity, version compatibility, and hook-safety preflight checks.
 - Fallback remains available through the existing `BdStore` path and explicit
-  `GC_BEADS_FORCE_FALLBACK=1` behavior.
+  `PC_BEADS_FORCE_FALLBACK=1` behavior.
 - Status JSON and generated schemas expose beads diagnostics without raw
   credentials in preflight details.
 - `BeadDeleted` is registered and dispatched through the typed event path.

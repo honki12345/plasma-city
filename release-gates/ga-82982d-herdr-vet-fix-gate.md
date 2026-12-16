@@ -58,7 +58,7 @@ make test-local-full-parallel
 
 - full-suite result: 37 PASS jobs, 3 attributed raw FAIL jobs, 0 omitted jobs
 - full runner log: `/var/tmp/ga-82982d-full-suite.log`
-- per-job logs: `/var/tmp/gc-local-tests.pbVEDG`
+- per-job logs: `/var/tmp/pc-local-tests.pbVEDG`
 - exact-head counted run: `make test` — 44,869 PASS, 0 FAIL, 198 SKIP
 - counted event log: `/var/tmp/ga-82982d-make-test.jsonl`
 - Herdr package in the counted run: 211 PASS, 0 FAIL, 6 SKIP
@@ -114,6 +114,6 @@ TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix -> ga-vkhfnj
 
 **Gate PASS.** Cut `deploy/ga-82982d-gate` from the exact reviewed source,
 commit this checklist, push it to the configured fork, open a pull request
-against `gastownhall/gascity:main`, publish deploy clearance on the exact gated
+against `honki12345/plasma-city:main`, publish deploy clearance on the exact gated
 PR head, and route the merge request to the merge authority. The deployer does
 not merge.

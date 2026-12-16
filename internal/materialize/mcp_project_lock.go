@@ -10,7 +10,7 @@ import (
 )
 
 // withTargetLock serializes writers that target the same provider-native MCP
-// file. The lock sits under .gc/mcp-locks/<sha256(provider|target)>.lock and
+// file. The lock sits under .pc/mcp-locks/<sha256(provider|target)>.lock and
 // is acquired with flock(LOCK_EX) so supervisor ticks and stage-2 pre-start
 // commands cannot interleave read-modify-write against the same file.
 //
@@ -44,9 +44,9 @@ func withTargetLock(lockRoot, provider, target string, fn func() error) error {
 	return fn()
 }
 
-// lockRootForProjection returns the .gc/mcp-locks directory under the
+// lockRootForProjection returns the .pc/mcp-locks directory under the
 // projection's workspace root. Callers using the real OS filesystem pass
 // this into withTargetLock; in-memory tests pass an empty string.
 func lockRootForProjection(p MCPProjection) string {
-	return filepath.Join(p.Root, ".gc", "mcp-locks")
+	return filepath.Join(p.Root, ".pc", "mcp-locks")
 }

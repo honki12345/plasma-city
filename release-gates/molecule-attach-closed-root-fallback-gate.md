@@ -35,15 +35,15 @@
 
 - `test_cmd`: `make test-local-full-parallel`
 - `test_cmd_scope`: `full-suite`
-- isolation: `/home/jaword/projects/gc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
+- isolation: `/home/jaword/projects/pc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
 - container environment: rootless Podman at `unix:///run/user/1000/podman/podman.sock`; `TESTCONTAINERS_RYUK_DISABLED=true`
 - pinned images present: `dolthub/dolt-sql-server:1.32.4` (`sha256:b0400696666ab7f4743e15d28d9e934efebde99794a967fe14b3a3a13bfa0b3d`) and `dolthub/dolt:2.1.7` (`sha256:eba699ca1821847c2e8070475f8e504b476834ee425db4036f89c956cceaf472`)
 - result: 40 jobs started; 36 job PASS, 4 job FAIL
 - verbose markers across all shard logs: 90,473 PASS, 4 FAIL, 322 SKIP
 - `skip_justification`: the 322 markers (179 unique test names) are declared platform/provider-only, opt-in live-infrastructure, helper-process, or lane-handoff skips in the repository's full aggregate. None is the diff-owned regression test, and the process/integration lanes ran in this same command.
 - no isolation tripwire fired
-- aggregate log: `/var/tmp/gc-deploy-ga-rgujcq-full.log`
-- shard logs: `/var/tmp/gc-local-tests.eXEmHz/*.log`
+- aggregate log: `/var/tmp/pc-deploy-ga-rgujcq-full.log`
+- shard logs: `/var/tmp/pc-local-tests.eXEmHz/*.log`
 
 ### Diff-owned test
 
@@ -57,9 +57,9 @@ All four failures share the same root condition: a concurrent initializer observ
 
 | Failure | Tracker | Proof and path-overlap result |
 |---|---|---|
-| `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `ga-e2z1zb` | `gc init` refused hq v59→v66 in `cmd-gc-process-4-of-6`. Mechanism proof: the fixture stopped in beads initialization before molecule code; the same test/signature predates this run in `ga-lejnse`. No changed path overlaps `cmd/gc/cmd_bd_test.go` or initialization. |
-| `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` | `ga-e2z1zb` | `gc init` refused hq v38→v66 in `integration-review-formulas-retries-2-of-2`, before formula execution. No changed path overlaps the integration fixture or initialization. |
-| `TestCleanInstallTutorialPath` | `ga-e2z1zb` | `gc init` refused hq v60→v66 in `integration-rest-full-2-of-8`. The tracker record already names this exact test and random-cursor condition. No changed path overlaps the integration fixture or initialization. |
+| `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `ga-e2z1zb` | `pc init` refused hq v59→v66 in `cmd-gc-process-4-of-6`. Mechanism proof: the fixture stopped in beads initialization before molecule code; the same test/signature predates this run in `ga-lejnse`. No changed path overlaps `cmd/pc/cmd_bd_test.go` or initialization. |
+| `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` | `ga-e2z1zb` | `pc init` refused hq v38→v66 in `integration-review-formulas-retries-2-of-2`, before formula execution. No changed path overlaps the integration fixture or initialization. |
+| `TestCleanInstallTutorialPath` | `ga-e2z1zb` | `pc init` refused hq v60→v66 in `integration-rest-full-2-of-8`. The tracker record already names this exact test and random-cursor condition. No changed path overlaps the integration fixture or initialization. |
 | `TestHumaBinary_SessionMessageAsync` | `ga-e2z1zb` | Async city creation refused hq v39→v66 in `integration-rest-full-3-of-8`, before session-message or molecule behavior. No changed path overlaps the API fixture or initialization. |
 
 - `failure_attribution`: mappings above; each sighting was appended to `ga-e2z1zb` and read back successfully

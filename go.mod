@@ -1,4 +1,4 @@
-module github.com/gastownhall/gascity
+module github.com/honki12345/plasma-city
 
 go 1.26.11
 

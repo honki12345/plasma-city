@@ -18,7 +18,7 @@ See "Post-gate amendment" below: criterion 2's ownership premise is corrected.
 | 1 | Review PASS present | **PASS** | Closed review bead `ga-wadtbn` records `verdict: pass` for exact source `e10dcfcb7c84f725981ecd473b020e972983c495`. |
 | 2 | Acceptance criteria met | **PASS** | The generated runtime-provider ledger is in sync; the dead `ga-80po0c` owner is absent; `ga-uz5t3a` owns all eight runtime waivers; and each `waivedRuntime` call carries its own `time.Date(2026, September 7, ...)` literal rather than a shared expiry variable. Details below. |
 | 3 | Tests pass | **PASS with attributed failures** | Fresh full-scope CI-equivalent run completed 28/40 jobs PASS, 12/40 jobs FAIL, with 14 failing functions and 0 observed SKIP. Every raw failure is predating-tracked or covered by the signature-scoped `ga-6bnc42` standing authorization, has no diff path overlap, and cannot import or execute the isolated `internal/testutil/providerledger` package. The affected package independently passed 37 PASS, 0 FAIL, 0 SKIP. |
-| 3b | Policy/lint lane | **PASS with attributed baseline failure** | Policy, docs, build, vet, native-DoltLite, changed formatting, and affected lint all pass. The native dependency surface remains above its tracked host baseline (`270281232 > 270000000`, `ga-5flk3r`); providerledger is not imported by the `gc` binary and cannot affect its dependency graph. |
+| 3b | Policy/lint lane | **PASS with attributed baseline failure** | Policy, docs, build, vet, native-DoltLite, changed formatting, and affected lint all pass. The native dependency surface remains above its tracked host baseline (`270281232 > 270000000`, `ga-5flk3r`); providerledger is not imported by the `pc` binary and cannot affect its dependency graph. |
 | 4 | No unresolved HIGH review findings | **PASS** | Review bead `ga-wadtbn` records no style, security, spec, or HIGH-severity finding. |
 | 5 | Final branch clean | **PASS** | Exact reviewed source was clean before this gate record; `git diff --check origin/main...HEAD` passed. |
 | 6 | Branch diverges cleanly from main | **PASS** | `git merge-tree --write-tree --messages origin/main HEAD` returned zero conflicts and tree `b4ca93774562ea8ddddd99419d2b8d2c82d578c3`. The source is 7 commits behind and 1 ahead of current main. |
@@ -46,7 +46,7 @@ ANCESTRY_SCOPE=PASS
 - `test_counts: 28 PASS jobs, 12 FAIL jobs, 0 observed SKIP jobs`
 - `failing_test_functions: 14`
 - `full_log: /var/tmp/ga-rt0f61-full-suite-rerun2-20260825.log`
-- `shard_logs: /var/tmp/gc-local-tests.6k2JJM`
+- `shard_logs: /var/tmp/pc-local-tests.6k2JJM`
 - `affected_package_cmd: go test -count=1 -v ./internal/testutil/providerledger/...`
 - `affected_package_counts: 37 PASS, 0 FAIL, 0 SKIP`
 - `affected_package_log: /var/tmp/ga-rt0f61-providerledger-verbose-rerun2.log`
@@ -70,7 +70,7 @@ does not change resource-census baselines.
 | `TestGetKeyBinding_CapturesDefaultBinding`, `TestGetKeyBinding_CapturesDefaultBindingWithArgs` | `ga-afqddr` | Exact host-tmux empty-default-binding class; providerledger is unreachable. |
 | `TestRunSetupCommandActivityStreamingSurvivesIdleWindow` | `ga-886gn1` | Exact progress-producing command killed by idle timeout; providerledger is unreachable. |
 | `TestE2E_SuspendResume_City` | `ga-yc0e3a` | Exact missing `citysus.report` lifecycle signature; providerledger is unreachable. |
-| `TestAdoptPRFormulaCompileAndRun`, `TestPersonalWorkFormulaCompileAndRun`, `TestAdoptPRFormulaRetriesTransientReviewerStep`, `TestGraphWorkflowSuccessPath`, `TestCleanInstallTutorialPath` | `ga-lpfjhc`; standing authorization `ga-6bnc42` | Each failed during fixture `gc init` with the exact beads#4566 dirty-table schema-migration signature. Preserved as **FAIL-WAIVED**, not converted to green. Providerledger is unreachable. |
+| `TestAdoptPRFormulaCompileAndRun`, `TestPersonalWorkFormulaCompileAndRun`, `TestAdoptPRFormulaRetriesTransientReviewerStep`, `TestGraphWorkflowSuccessPath`, `TestCleanInstallTutorialPath` | `ga-lpfjhc`; standing authorization `ga-6bnc42` | Each failed during fixture `pc init` with the exact beads#4566 dirty-table schema-migration signature. Preserved as **FAIL-WAIVED**, not converted to green. Providerledger is unreachable. |
 
 `failure_attribution`: every non-waived row uses clause 3(a), structural
 mechanism/import reachability, with a tracker that predates the run. The

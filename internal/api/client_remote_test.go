@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
 )
 
 // writeServerCA writes an httptest TLS server's certificate to a PEM file and

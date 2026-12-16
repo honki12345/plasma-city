@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/runtimetest"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/runtimetest"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // fakeSSHScript stands in for the ssh(1) client. sshArgs always shell-quotes
@@ -122,6 +122,6 @@ func TestSSHConformance(t *testing.T) {
 		return NewSeamBacked(sshConformanceEndpoint(t)), runtime.Config{
 			Command: "sleep 300",
 			WorkDir: t.TempDir(),
-		}, fmt.Sprintf("gc-test-conform-%d", atomic.AddInt64(&counter, 1))
+		}, fmt.Sprintf("pc-test-conform-%d", atomic.AddInt64(&counter, 1))
 	})
 }

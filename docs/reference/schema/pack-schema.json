@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/gastownhall/gascity/internal/config/pack-config",
+  "$id": "https://github.com/honki12345/plasma-city/internal/config/pack-config",
   "$ref": "#/$defs/PackConfig",
   "$defs": {
     "Agent": {
@@ -23,7 +23,7 @@
         },
         "tmux_alias": {
           "type": "string",
-          "description": "TmuxAlias overrides the tmux session_name for pool and factory-created\nmanual sessions of this agent. When unset, sessions fall back to the\nuniversal derivation (\"s-\u003cbeadID\u003e\" for ad-hoc sessions,\n\"\u003cbasename\u003e-\u003cbeadID\u003e\" for pool sessions). When set, it is expanded as a\nGo text/template using the same PathContext fields as work_dir /\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch), sanitized for tmux, and validated as an explicit session name. For pool\nsessions, a live-name collision appends the bead ID as a deterministic\nsuffix. For manual `gc session new` sessions, tmux_alias becomes the\nexplicit session_name and takes precedence over --alias, which remains the\ncommand/mail alias; duplicate explicit names fail closed. Configured named\nsessions keep their named-session runtime name instead of using\ntmux_alias. When no --alias is supplied, work_dir templates that use\n{{.Agent}} see the resolved tmux_alias as the concrete session identity."
+          "description": "TmuxAlias overrides the tmux session_name for pool and factory-created\nmanual sessions of this agent. When unset, sessions fall back to the\nuniversal derivation (\"s-\u003cbeadID\u003e\" for ad-hoc sessions,\n\"\u003cbasename\u003e-\u003cbeadID\u003e\" for pool sessions). When set, it is expanded as a\nGo text/template using the same PathContext fields as work_dir /\nsession_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,\nDefaultBranch), sanitized for tmux, and validated as an explicit session name. For pool\nsessions, a live-name collision appends the bead ID as a deterministic\nsuffix. For manual `pc session new` sessions, tmux_alias becomes the\nexplicit session_name and takes precedence over --alias, which remains the\ncommand/mail alias; duplicate explicit names fail closed. Configured named\nsessions keep their named-session runtime name instead of using\ntmux_alias. When no --alias is supplied, work_dir templates that use\n{{.Agent}} see the resolved tmux_alias as the concrete session identity."
         },
         "scope": {
           "type": "string",
@@ -35,7 +35,7 @@
         },
         "suspended": {
           "type": "boolean",
-          "description": "Suspended prevents the reconciler from spawning this agent. Toggle with gc agent suspend/resume."
+          "description": "Suspended prevents the reconciler from spawning this agent. Toggle with pc agent suspend/resume."
         },
         "pre_start": {
           "items": {
@@ -50,7 +50,7 @@
         },
         "nudge": {
           "type": "string",
-          "description": "Nudge is text typed into the agent's session after startup.\nUsed for CLI agents that don't accept command-line prompts. For a known\npool session whose trigger remains unclaimed after the 90-second recovery\ngrace period, an empty or whitespace-only Nudge does not opt out: it sends\n\"Run gc hook --claim --drain-ack --json now; if it returns work, execute\nit immediately.\" This fallback applies only to the initial stalled-claim\nrecovery; continuation-claim recovery remains configured-only. Unknown\ntemplates receive no fallback."
+          "description": "Nudge is text typed into the agent's session after startup.\nUsed for CLI agents that don't accept command-line prompts. For a known\npool session whose trigger remains unclaimed after the 90-second recovery\ngrace period, an empty or whitespace-only Nudge does not opt out: it sends\n\"Run pc hook --claim --drain-ack --json now; if it returns work, execute\nit immediately.\" This fallback applies only to the initial stalled-claim\nrecovery; continuation-claim recovery remains configured-only. Unknown\ntemplates receive no fallback."
         },
         "session": {
           "type": "string",
@@ -143,7 +143,7 @@
         },
         "min_active_sessions": {
           "type": "integer",
-          "description": "MinActiveSessions is the minimum number of sessions to keep alive.\nAgent-level only. Counts against rig/workspace caps. Replaces pool.min.\nThis controls pool sessions independently of [[named_session]]\nmode=\"always\"; both produce sessions, and gc doctor reports accidental\ncombinations."
+          "description": "MinActiveSessions is the minimum number of sessions to keep alive.\nAgent-level only. Counts against rig/workspace caps. Replaces pool.min.\nThis controls pool sessions independently of [[named_session]]\nmode=\"always\"; both produce sessions, and pc doctor reports accidental\ncombinations."
         },
         "scale_check": {
           "type": "string",
@@ -156,11 +156,11 @@
         },
         "on_boot": {
           "type": "string",
-          "description": "OnBoot is a shell command template run once at controller startup for\nthis agent. If it contains Go template placeholders, gc expands them\nusing the same PathContext fields as work_dir and session_setup\n(Agent, AgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch)\nbefore running the command."
+          "description": "OnBoot is a shell command template run once at controller startup for\nthis agent. If it contains Go template placeholders, pc expands them\nusing the same PathContext fields as work_dir and session_setup\n(Agent, AgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch)\nbefore running the command."
         },
         "on_death": {
           "type": "string",
-          "description": "OnDeath is a shell command template run when a session dies unexpectedly.\nIf it contains Go template placeholders, gc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before running the\ncommand."
+          "description": "OnDeath is a shell command template run when a session dies unexpectedly.\nIf it contains Go template placeholders, pc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before running the\ncommand."
         },
         "namepool": {
           "type": "string",
@@ -168,11 +168,11 @@
         },
         "work_query": {
           "type": "string",
-          "description": "WorkQuery is the shell command template to find available work for this\nagent. If it contains Go template placeholders, gc expands them using\nthe same PathContext fields as work_dir and session_setup (Agent,\nAgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch) before\nprobe, hook, and prompt-context execution. Used by gc hook and available in prompt\ntemplates as {{.WorkQuery}}.\nIf unset, Gas City uses a three-tier default query:\n  1. in_progress work assigned to this session/alias (crash recovery)\n  2. ready work assigned to this session/alias (pre-assigned work)\n  3. ready unassigned work with gc.routed_to=\u003cqualified-name\u003e\nWhen the controller probes for demand without session context, only the\nrouted_to tier applies. Override to integrate with external task systems."
+          "description": "WorkQuery is the shell command template to find available work for this\nagent. If it contains Go template placeholders, pc expands them using\nthe same PathContext fields as work_dir and session_setup (Agent,\nAgentBase, Rig, RigRoot, CityRoot, CityName, DefaultBranch) before\nprobe, hook, and prompt-context execution. Used by pc hook and available in prompt\ntemplates as {{.WorkQuery}}.\nIf unset, Plasma City uses a three-tier default query:\n  1. in_progress work assigned to this session/alias (crash recovery)\n  2. ready work assigned to this session/alias (pre-assigned work)\n  3. ready unassigned work with pc.routed_to=\u003cqualified-name\u003e\nWhen the controller probes for demand without session context, only the\nrouted_to tier applies. Override to integrate with external task systems."
         },
         "sling_query": {
           "type": "string",
-          "description": "SlingQuery is the command template to route a bead to this session config.\nIf it contains Go template placeholders, gc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before replacing {}\nwith the bead ID. Used by gc sling to make a bead visible to the target's work_query.\nThe placeholder {} is replaced with the bead ID at runtime.\nDefault for all agents:\n\"bd update {} --set-metadata gc.routed_to=\u003cqualified-name\u003e\".\nRouting is metadata-based; sling stamps the target template and the\nreconciler/scale_check paths decide when sessions are created.\nCustom sling_query and work_query can be overridden independently."
+          "description": "SlingQuery is the command template to route a bead to this session config.\nIf it contains Go template placeholders, pc expands them using the same\nPathContext fields as work_dir and session_setup (Agent, AgentBase,\nRig, RigRoot, CityRoot, CityName, DefaultBranch) before replacing {}\nwith the bead ID. Used by pc sling to make a bead visible to the target's work_query.\nThe placeholder {} is replaced with the bead ID at runtime.\nDefault for all agents:\n\"bd update {} --set-metadata pc.routed_to=\u003cqualified-name\u003e\".\nRouting is metadata-based; sling stamps the target template and the\nreconciler/scale_check paths decide when sessions are created.\nCustom sling_query and work_query can be overridden independently."
         },
         "idle_timeout": {
           "type": "string",
@@ -196,7 +196,7 @@
         },
         "auto_reclaim_stale_claims": {
           "type": "boolean",
-          "description": "AutoReclaimStaleClaims opts this agent into gc hook --claim attempting\na scoped stale-lease reclaim (via `bd reclaim --id`) when a\nroute-matched candidate's only claim blocker is an existing assignee.\nOff by default; staleness is decided entirely by bd's own lease TTL."
+          "description": "AutoReclaimStaleClaims opts this agent into pc hook --claim attempting\na scoped stale-lease reclaim (via `bd reclaim --id`) when a\nroute-matched candidate's only claim blocker is an existing assignee.\nOff by default; staleness is decided entirely by bd's own lease TTL."
         },
         "install_agent_hooks": {
           "items": {
@@ -228,11 +228,11 @@
             "type": "string"
           },
           "type": "array",
-          "description": "SessionSetup is a list of shell commands run after session creation.\nEach command is a template string supporting placeholders:\n{{.Session}}, {{.Agent}}, {{.AgentBase}}, {{.Rig}}, {{.RigRoot}},\n{{.CityRoot}}, {{.CityName}}, {{.WorkDir}}, {{.DefaultBranch}}.\n{{.DefaultBranch}} is the rig's configured default_branch (empty for\ncity-scoped agents and rigs that record none); it is never probed from\ngit, so scripts should keep their own origin/HEAD fallback.\nCommands run in gc's process (not inside the agent session) via sh -c.\nOn failure, the last 4 KiB of the command's stdout/stderr is included\nin the error and may appear in controller and reconciler logs; avoid\nset -x or echoing secrets in setup commands."
+          "description": "SessionSetup is a list of shell commands run after session creation.\nEach command is a template string supporting placeholders:\n{{.Session}}, {{.Agent}}, {{.AgentBase}}, {{.Rig}}, {{.RigRoot}},\n{{.CityRoot}}, {{.CityName}}, {{.WorkDir}}, {{.DefaultBranch}}.\n{{.DefaultBranch}} is the rig's configured default_branch (empty for\ncity-scoped agents and rigs that record none); it is never probed from\ngit, so scripts should keep their own origin/HEAD fallback.\nCommands run in pc's process (not inside the agent session) via sh -c.\nOn failure, the last 4 KiB of the command's stdout/stderr is included\nin the error and may appear in controller and reconciler logs; avoid\nset -x or echoing secrets in setup commands."
         },
         "session_setup_script": {
           "type": "string",
-          "description": "SessionSetupScript is the path to a script run after session_setup commands.\nRelative paths resolve against the declaring config file's directory\n(pack-safe). Paths prefixed with \"//\" resolve against the city root.\nThe script receives context via environment variables (GC_SESSION plus\nexisting GC_* vars). On failure, the last 4 KiB of the script's\nstdout/stderr is included in the error and may appear in controller\nand reconciler logs; avoid set -x or echoing secrets in setup scripts."
+          "description": "SessionSetupScript is the path to a script run after session_setup commands.\nRelative paths resolve against the declaring config file's directory\n(pack-safe). Paths prefixed with \"//\" resolve against the city root.\nThe script receives context via environment variables (PC_SESSION plus\nexisting PC_* vars). On failure, the last 4 KiB of the script's\nstdout/stderr is included in the error and may appear in controller\nand reconciler logs; avoid set -x or echoing secrets in setup scripts."
         },
         "session_live": {
           "items": {
@@ -265,7 +265,7 @@
         },
         "inject_assigned_skills": {
           "type": "boolean",
-          "description": "InjectAssignedSkills controls whether gc appends an\n\"assigned skills\" appendix to the agent's rendered prompt. The\nappendix lists every skill visible to this agent, partitioned\ninto (assigned-to-you, shared-with-every-agent), so agents\nsharing a scope-root sink can tell which skills are their\nspecialization vs which are the city-wide set.\n\nPointer tri-state:\n  nil   -\u003e inherit: inject when the agent has a vendor sink\n  *true -\u003e explicitly inject (equivalent to the default)\n  *false -\u003e disable; the template is responsible for rendering\n            any skill guidance itself"
+          "description": "InjectAssignedSkills controls whether pc appends an\n\"assigned skills\" appendix to the agent's rendered prompt. The\nappendix lists every skill visible to this agent, partitioned\ninto (assigned-to-you, shared-with-every-agent), so agents\nsharing a scope-root sink can tell which skills are their\nspecialization vs which are the city-wide set.\n\nPointer tri-state:\n  nil   -\u003e inherit: inject when the agent has a vendor sink\n  *true -\u003e explicitly inject (equivalent to the default)\n  *false -\u003e disable; the template is responsible for rendering\n            any skill guidance itself"
         },
         "attach": {
           "type": "boolean",
@@ -783,7 +783,7 @@
             "on_demand",
             "always"
           ],
-          "description": "Mode controls when the controller ensures this named session is live.\n\"on_demand\" (default): reserve identity and materialize when work or\nan explicit reference requires it.\n\"always\": keep the canonical session controller-managed.\nNote: mode=\"always\" is independent of min_active_sessions; both produce\nsessions, and gc doctor reports accidental duplicate-pool combinations."
+          "description": "Mode controls when the controller ensures this named session is live.\n\"on_demand\" (default): reserve identity and materialize when work or\nan explicit reference requires it.\n\"always\": keep the canonical session controller-managed.\nNote: mode=\"always\" is independent of min_active_sessions; both produce\nsessions, and pc doctor reports accidental duplicate-pool combinations."
         }
       },
       "additionalProperties": false,
@@ -842,7 +842,7 @@
         },
         "long_description": {
           "type": "string",
-          "description": "LongDescription is a path (relative to pack dir) to a text file\nwith the full help text shown by gc \u003cpack\u003e \u003ccommand\u003e --help."
+          "description": "LongDescription is a path (relative to pack dir) to a text file\nwith the full help text shown by pc \u003cpack\u003e \u003ccommand\u003e --help."
         },
         "script": {
           "type": "string",
@@ -964,11 +964,11 @@
         },
         "fix": {
           "type": "string",
-          "description": "Fix is an optional path to a remediation script, relative to the pack\ndirectory. When set, the check opts into `gc doctor --fix`."
+          "description": "Fix is an optional path to a remediation script, relative to the pack\ndirectory. When set, the check opts into `pc doctor --fix`."
         },
         "warmup": {
           "type": "boolean",
-          "description": "Warmup, when true, includes this check in the `gc start` warm-up\nscan. Default false. The check still runs on demand via `gc doctor`\nregardless of this flag."
+          "description": "Warmup, when true, includes this check in the `pc start` warm-up\nscan. Default false. The check still runs on demand via `pc doctor`\nregardless of this flag."
         }
       },
       "additionalProperties": false,
@@ -1008,7 +1008,7 @@
         },
         "requires_gc": {
           "type": "string",
-          "description": "RequiresGC is an optional minimum gc version requirement."
+          "description": "RequiresGC is an optional minimum pc version requirement."
         },
         "description": {
           "type": "string",
@@ -1089,7 +1089,7 @@
           "enum": [
             "nudge-fallback"
           ],
-          "description": "PromptDelivery opts this runtime into a non-default oversized-prompt\ndelivery strategy (cmd/gc promptDeliverySupportFor). Unset (the zero\nvalue) keeps today's behavior: an oversized prompt hard-fails for any\nruntime this package cannot positively classify. The only other\naccepted value is \"nudge-fallback\", asserting the runtime has a\nworking post-start Nudge path an oversized prompt can reroute\nthrough. This is a pack-composition-time assertion, not something gc\nverifies against the runtime executable — see\ndocs/reference/specs/pack-spec.md sec 1.2.8."
+          "description": "PromptDelivery opts this runtime into a non-default oversized-prompt\ndelivery strategy (cmd/pc promptDeliverySupportFor). Unset (the zero\nvalue) keeps today's behavior: an oversized prompt hard-fails for any\nruntime this package cannot positively classify. The only other\naccepted value is \"nudge-fallback\", asserting the runtime has a\nworking post-start Nudge path an oversized prompt can reroute\nthrough. This is a pack-composition-time assertion, not something gc\nverifies against the runtime executable — see\ndocs/reference/specs/pack-spec.md sec 1.2.8."
         }
       },
       "additionalProperties": false,
@@ -1162,7 +1162,7 @@
             "type": "string"
           },
           "type": "array",
-          "description": "FlagTemplate makes this option OPEN: a value that is not one of Choices\nis still honored by substituting it for OptionValuePlaceholder in this\ntemplate. Options with no template are CLOSED — an undeclared value\ncannot be turned into flags at all.\n\nModel ids are an open, fast-moving set: every provider ships new ones\nbetween gc releases. Modeling them as a closed enum meant a pin the\ncatalog had not caught up to produced no FlagArgs and the launch path\nsilently omitted the flag, unpinning the agent onto whatever the CLI\ndefaulted to (ra-jbbv0 for claude-opus-5, ga-fyh for grok-4.6).\nChoices stay as the curated suggestion list for pickers; the template\nis what guarantees an explicit pin is never discarded.\n\njson:\"-\" for the same reason as OptionChoice.FlagArgs: CLI flag shapes\nare server-side only and must not reach the public API DTO."
+          "description": "FlagTemplate makes this option OPEN: a value that is not one of Choices\nis still honored by substituting it for OptionValuePlaceholder in this\ntemplate. Options with no template are CLOSED — an undeclared value\ncannot be turned into flags at all.\n\nModel ids are an open, fast-moving set: every provider ships new ones\nbetween pc releases. Modeling them as a closed enum meant a pin the\ncatalog had not caught up to produced no FlagArgs and the launch path\nsilently omitted the flag, unpinning the agent onto whatever the CLI\ndefaulted to (ra-jbbv0 for claude-opus-5, ga-fyh for grok-4.6).\nChoices stay as the curated suggestion list for pickers; the template\nis what guarantees an explicit pin is never discarded.\n\njson:\"-\" for the same reason as OptionChoice.FlagArgs: CLI flag shapes\nare server-side only and must not reach the public API DTO."
         },
         "omit": {
           "type": "boolean",
@@ -1214,7 +1214,7 @@
             "type": "string"
           },
           "type": "array",
-          "description": "Args are default command-line arguments passed to the provider. The\nbuilt-in Kiro provider defaults to\n[\"chat\", \"--no-interactive\", \"--agent\", \"gascity\", \"--trust-all-tools\"];\nremove or replace \"--trust-all-tools\" by defining [providers.kiro].args\nexplicitly in city.toml."
+          "description": "Args are default command-line arguments passed to the provider. The\nbuilt-in Kiro provider defaults to\n[\"chat\", \"--no-interactive\", \"--agent\", \"plasmacity\", \"--trust-all-tools\"];\nremove or replace \"--trust-all-tools\" by defining [providers.kiro].args\nexplicitly in city.toml."
         },
         "prompt_mode": {
           "type": "string",
@@ -1295,7 +1295,7 @@
         },
         "fork_flag": {
           "type": "string",
-          "description": "ForkFlag is the CLI flag that forks a resumed conversation into a new\nbranch (claude's \"--fork-session\"). With ResumeFlag + SessionIDFlag it\nforms the fork-launch command (resume a parent brain session, fork off it,\nbind gc's own session id). Empty means the provider has no fork verb, in\nwhich case a launch carrying a parent sid fails loud rather than silently\ndegrading to a fresh session."
+          "description": "ForkFlag is the CLI flag that forks a resumed conversation into a new\nbranch (claude's \"--fork-session\"). With ResumeFlag + SessionIDFlag it\nforms the fork-launch command (resume a parent brain session, fork off it,\nbind pc's own session id). Empty means the provider has no fork verb, in\nwhich case a launch carrying a parent sid fails loud rather than silently\ndegrading to a fresh session."
         },
         "permission_modes": {
           "additionalProperties": {
@@ -1373,7 +1373,7 @@
         },
         "state_root": {
           "type": "string",
-          "description": "StateRoot overrides the managed service state root. Defaults to\n.gc/services/{name}. The path must stay within .gc/services/."
+          "description": "StateRoot overrides the managed service state root. Defaults to\n.gc/services/{name}. The path must stay within .pc/services/."
         },
         "publication": {
           "$ref": "#/$defs/ServicePublicationConfig",
@@ -1684,6 +1684,6 @@
       "description": "WebhookVerify declares how an inbound delivery is authenticated."
     }
   },
-  "title": "Gas City Pack Manifest",
+  "title": "Plasma City Pack Manifest",
   "description": "Schema for pack.toml — the manifest that declares a pack's metadata, providers, services, commands, and import surface. Current agent authoring uses agents/\u003cname\u003e/agent.toml; inline [[agent]] tables remain schema-visible for migration compatibility. Cities and rigs compose packs via [imports.*]."
 }

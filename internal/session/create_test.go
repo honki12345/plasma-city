@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // failCreateStore wraps a store but errors on Create, to exercise the
@@ -112,8 +112,8 @@ func TestCreateSessionInfoErrorContract(t *testing.T) {
 
 // TestCreateSessionByteIdenticalConfiguredNamed proves CreateSession emits a
 // single Create whose bead is byte-identical to the raw store.Create the
-// configured-named create site in cmd/gc/session_beads.go performed: the same
-// Title, the session Type, the [gc:session, agent:<name>] label pair, and the
+// configured-named create site in cmd/pc/session_beads.go performed: the same
+// Title, the session Type, the [pc:session, agent:<name>] label pair, and the
 // caller-assembled metadata map verbatim, with no explicit ID.
 func TestCreateSessionByteIdenticalConfiguredNamed(t *testing.T) {
 	mem := beads.NewMemStore()
@@ -182,7 +182,7 @@ func TestCreateSessionByteIdenticalConfiguredNamed(t *testing.T) {
 // TestCreateSessionByteIdenticalPoolWithExplicitID proves CreateSession with an
 // explicit ID emits a Create byte-identical to the createPoolSessionBeadWithAlias
 // raw site: the explicit ID, the pool title, the session Type, the
-// [gc:session, agent:<name>] label pair, and the assembled pool metadata.
+// [pc:session, agent:<name>] label pair, and the assembled pool metadata.
 func TestCreateSessionByteIdenticalPoolWithExplicitID(t *testing.T) {
 	mem := beads.NewMemStore()
 	rec := beadstest.NewRecordingStore(mem)
@@ -246,9 +246,9 @@ func TestCreateSessionByteIdenticalPoolWithExplicitID(t *testing.T) {
 
 // TestCreateSessionByteIdenticalAdoptionBarrier proves CreateSession emits a
 // Create byte-identical to the raw store.Create the adoption barrier performed
-// in cmd/gc/adoption_barrier.go: no explicit ID (store-assigned), Title and
+// in cmd/pc/adoption_barrier.go: no explicit ID (store-assigned), Title and
 // AgentName both the adopted agent name, the session Type, the
-// [gc:session, agent:<name>] label pair, and the barrier-assembled metadata
+// [pc:session, agent:<name>] label pair, and the barrier-assembled metadata
 // (state:"active", instance_token, synced_at, no template/pending_create_claim)
 // passed verbatim.
 func TestCreateSessionByteIdenticalAdoptionBarrier(t *testing.T) {

@@ -11,8 +11,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/timingplan"
-	"github.com/gastownhall/gascity/internal/testpolicy/timingsummary"
+	"github.com/honki12345/plasma-city/internal/testpolicy/timingplan"
+	"github.com/honki12345/plasma-city/internal/testpolicy/timingsummary"
 )
 
 const (

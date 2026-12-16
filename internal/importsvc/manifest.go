@@ -1,6 +1,6 @@
 // Package importsvc holds the shared orchestration for adding and removing
-// pack imports. It is the single code path behind both the `gc import add` /
-// `gc import remove` CLI commands and the supervisor HTTP handlers, so it
+// pack imports. It is the single code path behind both the `pc import add` /
+// `pc import remove` CLI commands and the supervisor HTTP handlers, so it
 // operates on an injected [fsys.FS] plus a city path and carries no cobra,
 // io.Writer, or working-directory coupling. Callers map the typed errors it
 // returns to whatever surface they speak (exit codes or HTTP status).
@@ -8,11 +8,11 @@
 // KNOWN DUPLICATION (follow-up to converge): the manifest/scope helpers below
 // — loadCityPackManifest, writeCityPackManifest, loadImportScope,
 // CollectAllImports and their support funcs — were lifted verbatim from the
-// unimportable package-main copies in cmd/gc (cmd_import.go still keeps
+// unimportable package-main copies in cmd/pc (cmd_import.go still keeps
 // loadCityPackManifestFS/collectAllImportsFS/loadImportScopeFS, shared with the
-// other gc import subcommands). The two copies must stay byte-equivalent in
+// other pc import subcommands). The two copies must stay byte-equivalent in
 // behavior; a divergence in pack.toml round-trip rules would silently desync
-// the CLI and the HTTP path. The intended end state is for cmd/gc to delegate
+// the CLI and the HTTP path. The intended end state is for cmd/pc to delegate
 // these reads to importsvc too; until then, treat any edit here as needing the
 // mirror edit in cmd_import.go (and vice versa).
 package importsvc
@@ -27,11 +27,11 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/packman"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/packman"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pricing"
 )
 
 // Seam variables wrap the packman entry points the orchestration drives. They

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // InfoFromPersistedBead projects a persisted session bead onto session.Info
@@ -177,10 +177,10 @@ func (s *Store) ListByMetadataInfos(filters map[string]string, limit int) ([]Inf
 }
 
 // ListLabeledSessionInfosUnfiltered returns the Info projection of every OPEN bead
-// carrying the gc:session label, WITHOUT the IsSessionBeadOrRepairable narrowing that
+// carrying the pc:session label, WITHOUT the IsSessionBeadOrRepairable narrowing that
 // List applies. It is the label-only, closed-excluded, unfiltered lister the
 // city-stop sleep-reason sweep needs: that sweep marks possibly-damaged
-// gc:session-labeled beads whose type is a non-empty non-"session" value, which
+// pc:session-labeled beads whose type is a non-empty non-"session" value, which
 // List's IsSessionBeadOrRepairable filter would drop, and it must NOT widen to the
 // ListAll type+label union (which would also mark label-lost type-only beads — a
 // behavior change). ListByLabel already excludes closed beads by default; the

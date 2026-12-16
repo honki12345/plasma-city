@@ -2,7 +2,7 @@
 
 Bead: ga-ap2pa5
 Source review bead: ga-fj8xxj
-PR: https://github.com/gastownhall/gascity/pull/2995
+PR: https://github.com/honki12345/plasma-city/pull/2995
 Branch: builder/ga-vcky1k-heapinusepeak-doc-drift
 Commit under review: f24cb4ca9bcaecba836f57b078f12f193dbe9dcc
 
@@ -33,7 +33,7 @@ delta-based memory gate: `HeapInuseDeltaTarget` drives `MemPass`, while
 
 ```text
 $ go test ./internal/benchmarks/coordstore/ -run TestScore
-ok  	github.com/gastownhall/gascity/internal/benchmarks/coordstore	0.005s
+ok  	github.com/honki12345/plasma-city/internal/benchmarks/coordstore	0.005s
 
 $ go vet ./internal/benchmarks/coordstore/...
 <no output>

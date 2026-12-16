@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // --- DurationRangeCheck ---
@@ -236,7 +236,7 @@ func TestDurationRangeCheck_MultipleIssues(t *testing.T) {
 
 func TestEventLogSizeCheck_SmallFile(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +253,7 @@ func TestEventLogSizeCheck_SmallFile(t *testing.T) {
 
 func TestEventLogSizeCheck_LargeFile(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestEventLogSizeCheck_LargeFile(t *testing.T) {
 
 func TestEventLogSizeCheck_MissingFile(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -290,7 +290,7 @@ func TestEventLogSizeCheck_MissingFile(t *testing.T) {
 
 func TestEventLogSizeCheck_ExactlyAtThreshold(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -401,7 +401,7 @@ func fakeMeasure(sizes map[string]int64, errs map[string]error) func(string) (in
 
 func TestWorktreeDiskSizeCheck_NoWorktreesDir(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	c := NewWorktreeDiskSizeCheck(config.DoctorConfig{})
@@ -413,8 +413,8 @@ func TestWorktreeDiskSizeCheck_NoWorktreesDir(t *testing.T) {
 
 func TestWorktreeDiskSizeCheck_AllUnderThreshold(t *testing.T) {
 	dir := t.TempDir()
-	rigA := filepath.Join(dir, ".gc", "worktrees", "rig-a")
-	rigB := filepath.Join(dir, ".gc", "worktrees", "rig-b")
+	rigA := filepath.Join(dir, ".pc", "worktrees", "rig-a")
+	rigB := filepath.Join(dir, ".pc", "worktrees", "rig-b")
 	if err := os.MkdirAll(rigA, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -440,8 +440,8 @@ func TestWorktreeDiskSizeCheck_AllUnderThreshold(t *testing.T) {
 
 func TestWorktreeDiskSizeCheck_UnderThresholdWithMeasurementErrorReturnsWarning(t *testing.T) {
 	dir := t.TempDir()
-	rigOK := filepath.Join(dir, ".gc", "worktrees", "ok")
-	rigBroken := filepath.Join(dir, ".gc", "worktrees", "broken")
+	rigOK := filepath.Join(dir, ".pc", "worktrees", "ok")
+	rigBroken := filepath.Join(dir, ".pc", "worktrees", "broken")
 	for _, p := range []string{rigOK, rigBroken} {
 		if err := os.MkdirAll(p, 0o755); err != nil {
 			t.Fatal(err)
@@ -467,8 +467,8 @@ func TestWorktreeDiskSizeCheck_UnderThresholdWithMeasurementErrorReturnsWarning(
 
 func TestWorktreeDiskSizeCheck_OverWarnThreshold(t *testing.T) {
 	dir := t.TempDir()
-	rigA := filepath.Join(dir, ".gc", "worktrees", "rig-a")
-	rigB := filepath.Join(dir, ".gc", "worktrees", "rig-b")
+	rigA := filepath.Join(dir, ".pc", "worktrees", "rig-a")
+	rigB := filepath.Join(dir, ".pc", "worktrees", "rig-b")
 	if err := os.MkdirAll(rigA, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -503,7 +503,7 @@ func TestWorktreeDiskSizeCheck_OverWarnThreshold(t *testing.T) {
 
 func TestWorktreeDiskSizeCheck_OverErrorThreshold(t *testing.T) {
 	dir := t.TempDir()
-	rig := filepath.Join(dir, ".gc", "worktrees", "huge")
+	rig := filepath.Join(dir, ".pc", "worktrees", "huge")
 	if err := os.MkdirAll(rig, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -526,7 +526,7 @@ func TestWorktreeDiskSizeCheck_OverErrorThreshold(t *testing.T) {
 func TestWorktreeDiskSizeCheck_DetailsSortedDescending(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"small", "huge", "medium"} {
-		if err := os.MkdirAll(filepath.Join(dir, ".gc", "worktrees", name), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(dir, ".pc", "worktrees", name), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -534,9 +534,9 @@ func TestWorktreeDiskSizeCheck_DetailsSortedDescending(t *testing.T) {
 	c := &WorktreeDiskSizeCheck{
 		cfg: config.DoctorConfig{WorktreeRigWarnSize: "1GB", WorktreeRigErrorSize: "100GB"},
 		measureDir: fakeMeasure(map[string]int64{
-			filepath.Join(dir, ".gc", "worktrees", "small"):  500 * 1024 * 1024,
-			filepath.Join(dir, ".gc", "worktrees", "medium"): 5 * 1024 * 1024 * 1024,
-			filepath.Join(dir, ".gc", "worktrees", "huge"):   30 * 1024 * 1024 * 1024,
+			filepath.Join(dir, ".pc", "worktrees", "small"):  500 * 1024 * 1024,
+			filepath.Join(dir, ".pc", "worktrees", "medium"): 5 * 1024 * 1024 * 1024,
+			filepath.Join(dir, ".pc", "worktrees", "huge"):   30 * 1024 * 1024 * 1024,
 		}, nil),
 	}
 	r := c.Run(&CheckContext{CityPath: dir})
@@ -559,8 +559,8 @@ func TestWorktreeDiskSizeCheck_DetailsSortedDescending(t *testing.T) {
 // `len(details)` (which also includes measurement errors).
 func TestWorktreeDiskSizeCheck_CountExcludesMeasurementErrors(t *testing.T) {
 	dir := t.TempDir()
-	rigOver := filepath.Join(dir, ".gc", "worktrees", "over")
-	rigBroken := filepath.Join(dir, ".gc", "worktrees", "broken")
+	rigOver := filepath.Join(dir, ".pc", "worktrees", "over")
+	rigBroken := filepath.Join(dir, ".pc", "worktrees", "broken")
 	for _, p := range []string{rigOver, rigBroken} {
 		if err := os.MkdirAll(p, 0o755); err != nil {
 			t.Fatal(err)
@@ -591,8 +591,8 @@ func TestWorktreeDiskSizeCheck_AllMeasurementsFailedReturnsWarning(t *testing.T)
 	// fails to measure (e.g. permission denied), the check escalates
 	// to Warning and surfaces the errors — matches DoltNomsSize policy.
 	dir := t.TempDir()
-	rigA := filepath.Join(dir, ".gc", "worktrees", "broken-a")
-	rigB := filepath.Join(dir, ".gc", "worktrees", "broken-b")
+	rigA := filepath.Join(dir, ".pc", "worktrees", "broken-a")
+	rigB := filepath.Join(dir, ".pc", "worktrees", "broken-b")
 	if err := os.MkdirAll(rigA, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -680,7 +680,7 @@ func (f *fakeGitWorktree) WorktreeRemove(path string, _ bool) error {
 	return nil
 }
 
-// makeAgentHome creates dir/.gc/worktrees/rig-a/<agent>/ with a stub
+// makeAgentHome creates dir/.pc/worktrees/rig-a/<agent>/ with a stub
 // .git file so isGitWorktreePath returns true. Returns the agent home
 // path (canonicalized via pathutil.NormalizePathForCompare to match
 // what the check stores). The .git stub uses a shared gitdir so all
@@ -696,7 +696,7 @@ func makeAgentHome(t *testing.T, dir, agent string) string {
 // the gitdir admin root, so two homes can simulate distinct repos.
 func makeAgentHomeAdmin(t *testing.T, dir, rig, agent, adminRoot string) string {
 	t.Helper()
-	home := filepath.Join(dir, ".gc", "worktrees", rig, agent)
+	home := filepath.Join(dir, ".pc", "worktrees", rig, agent)
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		t.Fatal(err)
 	}

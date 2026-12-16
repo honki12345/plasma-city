@@ -25,8 +25,8 @@
 - `go test -count=1 ./internal/testpolicy/...` — PASS.
 - `make test-ci-policy` — PASS.
 - `go vet ./...` — PASS.
-- `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel` — 33/40 jobs PASS, 7/40 jobs FAIL, 0 tests SKIP. Logs: `/var/tmp/gc-local-tests.S1uNrx`.
-- Base comparison evidence at unchanged affected paths: `/var/tmp/gc-local-tests.9SMMVL` on `origin/main@4f4a37b28c9cfaa1ebe1c587576b69663a47f078`; main commits since that run do not touch `internal/bdflags`, `internal/runtime/tmux`, `internal/storebinding/sqlite`, or `test/integration`.
+- `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel` — 33/40 jobs PASS, 7/40 jobs FAIL, 0 tests SKIP. Logs: `/var/tmp/pc-local-tests.S1uNrx`.
+- Base comparison evidence at unchanged affected paths: `/var/tmp/pc-local-tests.9SMMVL` on `origin/main@4f4a37b28c9cfaa1ebe1c587576b69663a47f078`; main commits since that run do not touch `internal/bdflags`, `internal/runtime/tmux`, `internal/storebinding/sqlite`, or `test/integration`.
 
 `diff_tests_executed`:
 

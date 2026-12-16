@@ -6,7 +6,7 @@ go_library(
         "guard.go",
         "orphan_sweep.go",
     ],
-    importpath = "github.com/gastownhall/gascity/test/tmuxtest",
+    importpath = "github.com/honki12345/plasma-city/test/tmuxtest",
     visibility = ["//visibility:public"],
     deps = ["//internal/pidutil"],
 )

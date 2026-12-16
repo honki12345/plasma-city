@@ -3,16 +3,16 @@ package contract
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // Canonical bead-metadata keys for the worker-path / artifact-path split
-// (gastownhall/gascity#1251 Shift C, phase 1).
+// (honki12345/plasma-city#1251 Shift C, phase 1).
 //
 // The legacy `work_dir` key was overloaded: it meant "agent process cwd"
 // when written on session beads and "work artifact directory" when
 // written on task/molecule beads. resolveTaskWorkDir in
-// cmd/gc/session_reconciler.go silently bridged the two semantics. The
+// cmd/pc/session_reconciler.go silently bridged the two semantics. The
 // new keys split the meaning:
 //
 //	WorkerDirKey ("worker_dir")     — agent process cwd. Session beads.
@@ -63,7 +63,7 @@ func WorkerDirFromMetadata(meta map[string]string) string {
 // on a task or molecule bead. NO fallback to legacy work_dir on this
 // key path — task/molecule beads that wrote work_dir under the old
 // semantics were storing artifact paths, but the C1 rollout treats the
-// artifact-dir reading as new behavior driven by GC_ARTIFACT_DIR
+// artifact-dir reading as new behavior driven by PC_ARTIFACT_DIR
 // projection (#1169) rather than bead-stored convention. Migration of
 // existing task-bead work_dir values is out of scope for this phase.
 //
@@ -79,7 +79,7 @@ func ArtifactDirFromMetadata(meta map[string]string) string {
 // creating the map if nil. Returns the (possibly newly allocated) map
 // so call sites can use a fluent style:
 //
-//	meta = contract.SetWorkerDir(meta, "/home/ds/gascity")
+//	meta = contract.SetWorkerDir(meta, "/home/ds/plasmacity")
 //
 // Empty values are passed through (allowing callers to clear the key
 // by passing ""). Does not touch LegacyWorkDirKey — coexistence with

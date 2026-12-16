@@ -5,20 +5,20 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/mail"
 
 	// Blank import: emergency's init() registers emergency.Record as the payload
 	// type for EmergencySignaled and EmergencyAcked events.
-	_ "github.com/gastownhall/gascity/internal/emergency"
+	_ "github.com/honki12345/plasma-city/internal/emergency"
 
 	// Blank import: storebinding's init() registers one payload for the four
 	// storage.binding.* outcomes. The api package never names the type — the
 	// payload travels as JSON through events.Event.Payload — so the import
 	// exists solely to fire the registration before the registry-coverage
 	// tests run.
-	_ "github.com/gastownhall/gascity/internal/storebinding"
+	_ "github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // API-layer event payload types. Every API emitter takes one of these
@@ -325,9 +325,9 @@ type MoleculeResolvedPayload struct {
 	FromStatus  string    `json:"from_status" doc:"Root status captured before the close mutated it."`
 	ToStatus    string    `json:"to_status" doc:"Terminal status after resolution. Always \"closed\"."`
 	Actor       string    `json:"actor" doc:"Identity that triggered the close (eventActor)."`
-	SessionName string    `json:"session_name,omitempty" doc:"Resolving session name from gc.session_name. Empty if unstamped."`
-	SessionID   string    `json:"session_id,omitempty" doc:"Resolving session ID from gc.session_id. Empty if unstamped."`
-	WorkDir     string    `json:"work_dir,omitempty" doc:"Resolving session work dir from gc.work_dir. Empty if unstamped."`
+	SessionName string    `json:"session_name,omitempty" doc:"Resolving session name from pc.session_name. Empty if unstamped."`
+	SessionID   string    `json:"session_id,omitempty" doc:"Resolving session ID from pc.session_id. Empty if unstamped."`
+	WorkDir     string    `json:"work_dir,omitempty" doc:"Resolving session work dir from pc.work_dir. Empty if unstamped."`
 	CloseReason string    `json:"close_reason,omitempty" doc:"close_reason stamped on the root."`
 	Ts          time.Time `json:"ts" doc:"Resolution timestamp (UTC)."`
 }
@@ -466,7 +466,7 @@ type WorkerOperationEventPayload struct {
 	CostUSDEstimate float64 `json:"cost_usd_estimate,omitempty" doc:"Estimated invocation cost in USD (best-effort, currently always absent; see #1255 for pricing seam)."`
 	// RunID is the run-root identifier this operation belongs to, resolved
 	// per-operation from the work/session bead metadata chain (workflow_id ||
-	// molecule_id || gc.root_bead_id-or-self || bead id || session id for
+	// molecule_id || pc.root_bead_id-or-self || bead id || session id for
 	// manual chat). Wired: YES — resolved at finish() via beadmeta.ResolveRunID.
 	RunID string `json:"run_id,omitempty" doc:"Run-root identifier for rolling this operation up to a workflow/molecule/chat run (best-effort)."`
 	// Unpriced is a tri-state flag: absent = pricing not evaluated, true =
@@ -482,7 +482,7 @@ func (WorkerOperationEventPayload) IsEventPayload() {}
 // SessionDrainAckedWithAssignedWorkPayload carries the bead-side context for
 // a session that drain-acked while still holding the assignee on an open or
 // in-progress work bead. The reconciler emits this as a mechanism-only
-// signal (per gastownhall/gascity#2293) so pack-level subscribers can apply
+// signal (per honki12345/plasma-city#2293) so pack-level subscribers can apply
 // recovery policy without baking pack-specific knowledge into the SDK.
 type SessionDrainAckedWithAssignedWorkPayload struct {
 	SessionID  string `json:"session_id" doc:"Canonical session bead ID for the session that drain-acked."`
@@ -583,7 +583,7 @@ func SessionPoolSlotRetiredAtDrainDeadlinePayloadJSON(sessionID, sessionName, te
 type BeadDeadAssigneeReopenedPayload struct {
 	BeadID       string `json:"bead_id" doc:"ID of the reopened work bead (also the envelope Subject)."`
 	DeadAssignee string `json:"dead_assignee,omitempty" doc:"The assignee identity that resolved to no open session bead, cleared by the reopen."`
-	RoutedTo     string `json:"routed_to,omitempty" doc:"The gc.routed_to target the bead stays routed to after the reopen, when set."`
+	RoutedTo     string `json:"routed_to,omitempty" doc:"The pc.routed_to target the bead stays routed to after the reopen, when set."`
 }
 
 // IsEventPayload marks BeadDeadAssigneeReopenedPayload as an events.Payload variant.
@@ -742,11 +742,11 @@ func init() {
 	events.RegisterPayload(events.ProjectIdentityStamped, ProjectIdentityStampedPayload{})
 	events.RegisterPayload(events.MoleculeResolved, MoleculeResolvedPayload{})
 
-	// gc.store.maintenance.* — supervisor StoreMaintenanceLoop outcomes.
+	// pc.store.maintenance.* — supervisor StoreMaintenanceLoop outcomes.
 	events.RegisterPayload(events.StoreMaintenanceDone, events.StoreMaintenanceDonePayload{})
 	events.RegisterPayload(events.StoreMaintenanceFailed, events.StoreMaintenanceFailedPayload{})
 
-	// gc.store.disk_* — ENOSPC pre-flight events emitted before CALL DOLT_GC.
+	// pc.store.disk_* — ENOSPC pre-flight events emitted before CALL DOLT_GC.
 	events.RegisterPayload(events.StoreDiskWarn, events.StoreDiskWarnPayload{})
 	events.RegisterPayload(events.StoreDiskCritical, events.StoreDiskCriticalPayload{})
 }

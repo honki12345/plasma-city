@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunSummary, SourceState } from 'gas-city-dashboard-shared';
-import type { Bead } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import { invalidate } from '../api/cache';
 import { setActiveCity } from '../api/cityBase';
 import { BeadAttentionPanel } from '../components/beads/BeadAttentionPanel';
@@ -15,7 +15,7 @@ import {
   useLiveAttentionContributors,
 } from './liveContributors';
 
-// Operator identity the live hook reads from /config (gascity-dashboard-bhvn).
+// Operator identity the live hook reads from /config (plasmacity-dashboard-bhvn).
 const testOperator: OperatorConfig = {
   operatorAlias: 'stephanie',
   operatorWireAlias: 'human',
@@ -148,7 +148,7 @@ describe('useLiveAttentionContributors', () => {
       total: 1,
       items: [
         {
-          id: 'gc-2568',
+          id: 'pc-2568',
           session_name: 'reviewer',
           state: 'active',
           template: 'reviewer',
@@ -173,7 +173,7 @@ describe('useLiveAttentionContributors', () => {
       // one abnormally-blocked bead; the mayor-decision queue is empty here. The
       // unfiltered calls (general bead list + the runs summary loader) return no
       // engineering beads, so the Beads badge count is the lone escalation.
-      if (query?.label === 'gc:escalation') {
+      if (query?.label === 'pc:escalation') {
         return Promise.resolve({
           total: 1,
           items: [
@@ -184,7 +184,7 @@ describe('useLiveAttentionContributors', () => {
               priority: null,
               status: 'blocked',
               title: 'Escalated bead',
-              labels: ['gc:escalation'],
+              labels: ['pc:escalation'],
             },
           ],
         });
@@ -225,11 +225,11 @@ describe('useLiveAttentionContributors', () => {
           message: 'session crashed while applying patch',
           payload: {
             reason: 'panic',
-            session_id: 'gc-session-1',
+            session_id: 'pc-session-1',
             template: 'mayor',
           },
           seq: 42,
-          subject: 'gc-session-1',
+          subject: 'pc-session-1',
           ts: '2026-06-01T10:10:00.000Z',
           type: 'session.crashed',
         },
@@ -284,13 +284,13 @@ describe('useLiveAttentionContributors', () => {
 
     await waitFor(() => {
       const model = composeAttention(result.current);
-      // gascity-dashboard-2j8e.7: the Runs badge reads the shared run-summary
+      // plasmacity-dashboard-2j8e.7: the Runs badge reads the shared run-summary
       // subscription (passed in as the runsSource arg), not its own fan-out.
       // With no source here it contributes nothing; the blocked-counting logic
       // is covered in registry.test.ts and the source projection in
       // runsFactsFromSource below.
       expect(model.byDomain.runs.attention).toBe(0);
-      // gascity-dashboard-2j8e.4: the one agent ('reviewer') is both in a
+      // plasmacity-dashboard-2j8e.4: the one agent ('reviewer') is both in a
       // failure state AND awaiting an input decision; selectAgentsNeedingYou
       // counts it once with its highest-priority reason (awaiting-input), so
       // the badge is 1, not the old double-count of 2.
@@ -305,7 +305,7 @@ describe('useLiveAttentionContributors', () => {
 
     expect(mockSupervisorApi.listAgents).toHaveBeenCalledWith('test-city');
     expect(mockSupervisorApi.listSessions).toHaveBeenCalledWith('test-city');
-    expect(mockSupervisorApi.sessionPending).toHaveBeenCalledWith('test-city', 'gc-2568');
+    expect(mockSupervisorApi.sessionPending).toHaveBeenCalledWith('test-city', 'pc-2568');
     expect(mockSupervisorApi.listBeads).toHaveBeenCalledWith(
       'test-city',
       { limit: 1000 },
@@ -322,7 +322,7 @@ describe('useLiveAttentionContributors', () => {
     expect(mockSupervisorApi.listBeads).toHaveBeenCalledWith(
       'test-city',
       {
-        label: 'gc:escalation',
+        label: 'pc:escalation',
         status: 'open',
       },
       expect.any(AbortSignal),
@@ -572,7 +572,7 @@ describe('useLiveAttentionContributors', () => {
         const queue =
           query.label === testOperator.decisionLabel
             ? 'decisions'
-            : query.label === 'gc:escalation'
+            : query.label === 'pc:escalation'
               ? 'escalations'
               : 'all';
         requests.push({ path: `/v0/city/${city}/beads`, queue });
@@ -644,7 +644,7 @@ describe('useLiveAttentionContributors', () => {
             status: 'blocked',
             issue_type: 'bug',
             created_at: '2026-07-20T00:00:00.000Z',
-            labels: ['gc:escalation'],
+            labels: ['pc:escalation'],
           },
         ],
       });
@@ -689,7 +689,7 @@ describe('useLiveAttentionContributors', () => {
     expect(callsForCity('captured-city')).toHaveLength(4);
   });
 
-  it('projects the shared run-summary source onto the Runs badge facts (gascity-dashboard-2j8e.7)', () => {
+  it('projects the shared run-summary source onto the Runs badge facts (plasmacity-dashboard-2j8e.7)', () => {
     // The badge reads the SAME source object the /runs page renders, so a fresh
     // source carries its summary + status through, an error source carries the
     // message, and an absent source contributes nothing — by-construction parity

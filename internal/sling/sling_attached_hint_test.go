@@ -3,8 +3,8 @@ package sling
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 type fakeQuerier struct {
@@ -16,7 +16,7 @@ func (f fakeQuerier) Get(_ string) (beads.Bead, error) {
 }
 
 // TestAttachedHintSuppressedWhenIssueVarCarriesBead is the ga-tj5jbm RED
-// test: the legacy sling path always auto-stamps gc.var.issue = beadID
+// test: the legacy sling path always auto-stamps pc.var.issue = beadID
 // (BuildSlingFormulaVars), and every route-table formula resolves the bead
 // back via `bd show $ROOT_ID` (Route B). The advisory must not fire when
 // that route is live.
@@ -29,7 +29,7 @@ func TestAttachedHintSuppressedWhenIssueVarCarriesBead(t *testing.T) {
 	}
 	q := fakeQuerier{b: beads.Bead{ID: beadID, Description: "instructions the agent needs"}}
 	if hint := attachedBeadInstructionsDroppedHint(q, beadID, userVars); hint != "" {
-		t.Fatalf("FALSE POSITIVE: hint fired even though gc.var.issue carries the bead:\n  %s", hint)
+		t.Fatalf("FALSE POSITIVE: hint fired even though pc.var.issue carries the bead:\n  %s", hint)
 	}
 }
 

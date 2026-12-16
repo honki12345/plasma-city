@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 const (
@@ -30,7 +30,7 @@ func NormalizeBootstrapProfile(profile string) (string, error) {
 	}
 }
 
-// IsBuiltinProvider reports whether provider names one of Gas City's built-in
+// IsBuiltinProvider reports whether provider names one of Plasma City's built-in
 // provider presets.
 func IsBuiltinProvider(provider string) bool {
 	_, ok := config.BuiltinProviders()[provider]

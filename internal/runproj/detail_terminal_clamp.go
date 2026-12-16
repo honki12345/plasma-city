@@ -76,7 +76,7 @@ func ClampStepStatusForRun(run CanonicalRunStatus, step string) string {
 
 // apply clamps one step presentation status under a terminal root. Already-terminal
 // statuses are returned unchanged — they are real recorded outcomes, including the
-// gc.outcome-derived failed/skipped/canceled a closed step carries. A non-terminal
+// pc.outcome-derived failed/skipped/canceled a closed step carries. A non-terminal
 // pending step (never started) becomes "skipped"; every other non-terminal step
 // (active/running/ready/blocked) becomes the root's terminal target. An inactive
 // clamp returns the status unchanged.

@@ -6,7 +6,7 @@ go_library(
         "breaker.go",
         "registry.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/resilience",
+    importpath = "github.com/honki12345/plasma-city/internal/resilience",
     visibility = ["//:__subpackages__"],
 )
 

@@ -16,7 +16,7 @@ types, and docs regenerate from them. CI gates every form of drift.
 
 ## Architecture context
 
-Gas City has a typed core object model. The CLI (`cmd/gc/cmd_*.go`) and
+Plasma City has a typed core object model. The CLI (`cmd/pc/cmd_*.go`) and
 the HTTP/SSE API (`internal/api/handler_*.go`, `huma_handlers_*.go`) are
 both projections over it. This plan governs the HTTP/SSE API projection
 only.
@@ -30,7 +30,7 @@ CLI concern; the HTTP surface exists for non-Go consumers (the TS
 dashboard SPA, third-party tooling).
 
 The dashboard is a static TypeScript SPA served by a tiny Go binary
-(`cmd/gc/dashboard/`) whose only jobs are to embed the compiled bundle
+(`cmd/pc/dashboard/`) whose only jobs are to embed the compiled bundle
 and inject the supervisor URL into `index.html`. The SPA talks
 directly to the supervisor's typed OpenAPI endpoints from the browser
 — the dashboard server is NOT an API proxy. The dashboard server also
@@ -121,7 +121,7 @@ keys. Make it a struct.
 The single legitimate case for `json.RawMessage` on the wire is content
 authored outside our source tree that we forward verbatim and cannot
 enumerate statically. The canonical example is third-party provider
-session transcript frames: Gas City is an SDK, users plug in providers
+session transcript frames: Plasma City is an SDK, users plug in providers
 via config, and their frame shapes are not in our source tree.
 
 The rule for this case:
@@ -209,7 +209,7 @@ HTTP + SSE surface is Go code only. Tooling produces everything else.
    per-city scoped operations).
 3. Commit. Pre-commit regenerates `internal/api/openapi.json`,
    `docs/schema/openapi.json`, `internal/api/genclient/`, and the TS
-   types under `cmd/gc/dashboard/web/src/generated/`. Mintlify
+   types under `cmd/pc/dashboard/web/src/generated/`. Mintlify
    publishes the spec on the next docs build.
 
 ### Adding or changing an event type
@@ -261,7 +261,7 @@ method, asserting the decoded response shape. The generated client is
 not a product surface; it is a conformance probe proving the spec
 matches reality.
 
-**Layer 3 — binary integration.** Build the `gc` binary into a tempdir,
+**Layer 3 — binary integration.** Build the `pc` binary into a tempdir,
 run a real supervisor, run real CLI subcommands against it, assert
 exit codes and stdout shapes. Validates the whole stack wires
 end-to-end through a real process and a real socket. Build-tagged
@@ -289,7 +289,7 @@ open handles to the bead/mail/convoy stores. A second process (the
 CLI) cannot safely mutate that state concurrently by calling the core
 library directly — it would race the supervisor's writes.
 
-The coordination rule, implemented in `cmd/gc/apiroute.go:apiClient()`:
+The coordination rule, implemented in `cmd/pc/apiroute.go:apiClient()`:
 
 - No running local supervisor → CLI calls the core library directly
   against the on-disk stores.
@@ -354,8 +354,8 @@ fixes this, revisit.
   types from `internal/api/openapi.json` and `openapi-fetch`. SSE
   path templates are checked against the spec at compile time via
   `sseSupervisorEventsURL` / `sseCityEventsURL` / `sseSessionStreamURL`
-  in `cmd/gc/dashboard/web/src/api.ts`.
-- `gc events` (CLI) reflects the API's event-list and SSE-stream
+  in `cmd/pc/dashboard/web/src/api.ts`.
+- `pc events` (CLI) reflects the API's event-list and SSE-stream
   contracts exactly. The SSE `event:` field is a transport envelope
   (`event`, `tagged_event`, `heartbeat`); the semantic event type is
   the JSON payload's `type` field. This mapping is documented in

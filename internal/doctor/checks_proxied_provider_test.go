@@ -6,15 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func writeDoctorOwnershipJournal(t *testing.T, cityPath, body string) {
 	t.Helper()
-	dir := filepath.Join(cityPath, ".gc")
+	dir := filepath.Join(cityPath, ".pc")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestRigBeadsCheck_DirectScopeMessageUnchanged(t *testing.T) {
 	cityDir := t.TempDir()
 	rigDir := filepath.Join(cityDir, "demo")
 	fs := fsys.OSFS{}
-	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeDoctorCanonicalMetadata(t, fs, cityDir, "hq")
 	spy := &spyPingStore{pingFunc: func() error { return nil }}
 	c := NewRigBeadsCheck(cityDir, config.Rig{Name: "demo", Path: rigDir}, func(string) (beads.Store, error) { return spy, nil })
@@ -159,7 +159,7 @@ func TestBeadsStoreCheck_PendingScopeInitializationWarns(t *testing.T) {
 	if !strings.Contains(r.Message, "beads scope initialisation pending") {
 		t.Errorf("message = %q, want the pending-initialisation message", r.Message)
 	}
-	if !strings.Contains(r.Message, "gc start") {
+	if !strings.Contains(r.Message, "pc start") {
 		t.Errorf("message = %q, want it to name the repair command", r.Message)
 	}
 }

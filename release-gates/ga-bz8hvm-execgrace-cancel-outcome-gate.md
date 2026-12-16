@@ -36,11 +36,11 @@
 
 ## Criterion 3 evidence
 
-- `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true EXTRA_TEST_ENV='DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true' GO_TEST_TIMEOUT=30m LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GOFLAGS=-v LOCAL_TEST_LOG_DIR=/var/tmp/ga-bz8hvm-test.iq2tR4/jobs /home/jaword/projects/gc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
+- `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true EXTRA_TEST_ENV='DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true' GO_TEST_TIMEOUT=30m LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GOFLAGS=-v LOCAL_TEST_LOG_DIR=/var/tmp/ga-bz8hvm-test.iq2tR4/jobs /home/jaword/projects/pc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
 - `test_cmd_scope: full-suite`
 - `test_counts: 47,186 PASS / 5 raw FAIL / 227 SKIP`; job result `35 PASS / 5 raw FAIL / 0 omitted` out of 40.
-- `required_job_coverage`: the local union ran `unit-core`, all six local `cmd-gc-process` shards, `productmetrics-testhook`, all package-integration core/cmd-gc/tmux shards, review-formula basic/retry/recovery shards, bdstore, REST smoke, and all eight REST-full shards. This is the local sharding equivalent of the path-selected `cmd/gc process` and `Integration` CI jobs.
-- `worker_required_job_coverage`: because `internal/runtime/**` changed, all four exact CI profiles (`claude/tmux-cli`, `codex/tmux-cli`, `cursor/tmux-cli`, and `gemini/tmux-cli`) passed both `make test-worker-core` and `make test-worker-core-phase2-all`, including phase-2 real-transport coverage in `cmd/gc`.
+- `required_job_coverage`: the local union ran `unit-core`, all six local `cmd-gc-process` shards, `productmetrics-testhook`, all package-integration core/cmd-gc/tmux shards, review-formula basic/retry/recovery shards, bdstore, REST smoke, and all eight REST-full shards. This is the local sharding equivalent of the path-selected `cmd/pc process` and `Integration` CI jobs.
+- `worker_required_job_coverage`: because `internal/runtime/**` changed, all four exact CI profiles (`claude/tmux-cli`, `codex/tmux-cli`, `cursor/tmux-cli`, and `gemini/tmux-cli`) passed both `make test-worker-core` and `make test-worker-core-phase2-all`, including phase-2 real-transport coverage in `cmd/pc`.
 - `preflight_required_job_coverage`: `make test-acceptance`, generated dashboard/OpenAPI/reference-doc freshness, and `make test-bd-cli-contract` against the checksum-pinned minimum-supported bd `v1.0.4` all passed.
 - `diff_tests_executed: 10 PASS / 0 FAIL / 0 SKIP` — each of the five changed top-level tests passed once in `unit-core` and once in `integration-packages-core-3-of-4`:
   - `TestApplyLeaderSignaledOnlyWhenGetpgidFails`
@@ -63,9 +63,9 @@ The raw failures remain recorded as failures. Each tracker existed before this r
 | Raw failing test | Attribution |
 |---|---|
 | `TestProviderLiveClaudeKindPath` | `failure_attribution: ... -> ga-iepsvr | clause 3(a): MECHANISM — PASS`. External `herdr agent start` refused target pane `w1:p1` as `agent_pane_busy` before starting the provider. The concrete test configuration has no `PreStart`; the only herdr use of `execgrace.Apply` is in the unentered setup-command path. The candidate's new tests spawn only local `sleep` processes and cannot own a herdr/tmux pane. `clause-4-guard: same_package=no proof=a added_test_load=yes`. |
-| `TestAdoptPRFormulaCompileAndRun` | `failure_attribution: ... -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc init` stopped when bd refused 37 migrations from v29 to v66, before formula compilation or candidate cancellation code. The candidate creates no city, bd process, Dolt connection, or competing initializer. |
-| `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` | `failure_attribution: ... -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc init` stopped on the tracked concurrent-initializer signature, v45 to v66, before retry behavior or candidate cancellation code. The candidate cannot be either initializer. |
-| `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | `failure_attribution: ... -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc init` stopped on the same tracked condition, v65 to v66, before the recovery formula or runtime exec path ran. The candidate cannot be either initializer. |
+| `TestAdoptPRFormulaCompileAndRun` | `failure_attribution: ... -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc init` stopped when bd refused 37 migrations from v29 to v66, before formula compilation or candidate cancellation code. The candidate creates no city, bd process, Dolt connection, or competing initializer. |
+| `TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries` | `failure_attribution: ... -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc init` stopped on the tracked concurrent-initializer signature, v45 to v66, before retry behavior or candidate cancellation code. The candidate cannot be either initializer. |
+| `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | `failure_attribution: ... -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc init` stopped on the same tracked condition, v65 to v66, before the recovery formula or runtime exec path ran. The candidate cannot be either initializer. |
 | `TestGCLiveContract_BeadsAndEvents` | `failure_attribution: ... -> ga-lejnse / ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Rig creation returned 500 because external `bd init` refused v65 to v66 before the live contract reached candidate behavior. The candidate cannot create or migrate that database. |
 
 The four schema refusals match condition tracker `ga-lejnse`, whose notes identify reproduced root-cause/fix bead `ga-e2z1zb`: two concurrent initializers can expose a partially migrated database and trigger the shared-server safety refusal. The exact sightings above were appended to `ga-lejnse` and read back successfully. The herdr sighting was likewise appended to `ga-iepsvr` and verified.
@@ -83,7 +83,7 @@ The four schema refusals match condition tracker `ga-lejnse`, whose notes identi
 - `go vet ./...` — PASS.
 - `make check-hooks` — PASS; `.githooks` owns `core.hooksPath`.
 - `git diff --check origin/main...HEAD` — PASS.
-- `make build`, `./bin/gc version`, and `./bin/gc --help` — PASS; version reported `dev`.
+- `make build`, `./bin/pc version`, and `./bin/pc --help` — PASS; version reported `dev`.
 - `make dashboard-ci`, `make spec-ci`, and `./scripts/check-generated-docs-drift.sh` — PASS and left no drift.
 - The first `lint-affected` run replayed 72 diagnostics from the ambient golangci-lint cache, including 62 paths under nonexistent sibling worktree `/var/tmp/ga-82s3eo-eval`. The identical full affected-package selection with a fresh `GOLANGCI_LINT_CACHE` passed with `0 issues`. This is the pre-existing cross-worktree cache condition tracked by `ga-039od0`; this run's occurrence was appended and verified. Logs: `/var/tmp/ga-bz8hvm-test.iq2tR4/static-gates.log` and `/var/tmp/ga-bz8hvm-test.iq2tR4/lint-affected-clean-cache.log`.
 

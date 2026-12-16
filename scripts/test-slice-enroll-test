@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # test-slice-enroll-test — self-test for scripts/lib/test-slice.sh.
 #
-# Exercises the gascity-test.slice auto-enrollment decision matrix with fake
+# Exercises the plasmacity-test.slice auto-enrollment decision matrix with fake
 # systemd-run/systemctl binaries on a fully controlled PATH, including every
 # plain-execution fallback that must keep CI and non-systemd hosts unaffected.
 #
@@ -13,7 +13,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 lib="$repo_root/scripts/lib/test-slice.sh"
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/gc-test-slice-enroll.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/pc-test-slice-enroll.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 failures=0
@@ -46,14 +46,14 @@ else
 fi
 
 # The real test entrypoints must stay wired to the lib: each sources
-# test-slice.sh and re-execs through gc_test_slice_reexec.
+# test-slice.sh and re-execs through pc_test_slice_reexec.
 # test-docker-session and this suite are intentionally absent: Docker
 # workloads are confined by the Docker daemon's cgroups, not the user
-# slice, and this suite exercises gc_test_slice_reexec against fake
+# slice, and this suite exercises pc_test_slice_reexec against fake
 # toolboxes, so wrapping the suite itself would defeat its scenarios.
 for entrypoint in go-test-observable test-go-test-shard test-integration-shard test-local-parallel; do
   path="$repo_root/scripts/$entrypoint"
-  if ! grep -qF 'lib/test-slice.sh' "$path" || ! grep -qF 'gc_test_slice_reexec' "$path"; then
+  if ! grep -qF 'lib/test-slice.sh' "$path" || ! grep -qF 'pc_test_slice_reexec' "$path"; then
     fail "wiring: scripts/$entrypoint does not enroll via lib/test-slice.sh"
   fi
 done
@@ -64,18 +64,18 @@ cat >"$entry" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 source "$lib"
-gc_test_slice_reexec "\$0" "\$@"
+pc_test_slice_reexec "\$0" "\$@"
 echo "plain-run:\$*"
 EOF
 chmod +x "$entry"
 
-# cgroup fixtures: the lib reads GC_TEST_SLICE_CGROUP_FILE (defaulting to
+# cgroup fixtures: the lib reads PC_TEST_SLICE_CGROUP_FILE (defaulting to
 # /proc/self/cgroup) so this suite behaves identically whether or not it
-# already runs inside gascity-test.slice itself.
+# already runs inside plasmacity-test.slice itself.
 cgroup_outside="$work/cgroup-outside"
 printf '0::/user.slice/user-1000.slice/session-1.scope\n' >"$cgroup_outside"
 cgroup_inside="$work/cgroup-inside"
-printf '0::/user.slice/user-1000.slice/user@1000.service/gascity-test.slice/run-r0.scope\n' >"$cgroup_inside"
+printf '0::/user.slice/user-1000.slice/user@1000.service/plasmacity-test.slice/run-r0.scope\n' >"$cgroup_inside"
 
 # Fully controlled PATH per scenario: real bash/grep/true plus fakes, so the
 # host's systemd never leaks into a scenario.
@@ -97,7 +97,7 @@ write_fake_systemctl_ok() {
 set -euo pipefail
 printf '%s\n' "\$*" >>"$log"
 printf 'UNIT FILE          STATE  PRESET\n'
-printf 'gascity-test.slice static -\n'
+printf 'plasmacity-test.slice static -\n'
 printf '\n1 unit files listed.\n'
 FAKE
   chmod +x "$path"
@@ -171,10 +171,10 @@ new_scenario() {
 run_entry() {
   local name="$1" cgroup_file="$2"
   shift 2
-  if ! out="$(env -u GC_TEST_NO_SLICE -u GC_TEST_SLICE_ENROLLED \
-    -u GC_TEST_SLICE_TASKS_MAX \
+  if ! out="$(env -u PC_TEST_NO_SLICE -u PC_TEST_SLICE_ENROLLED \
+    -u PC_TEST_SLICE_TASKS_MAX \
     PATH="$scen_bin" \
-    GC_TEST_SLICE_CGROUP_FILE="$cgroup_file" \
+    PC_TEST_SLICE_CGROUP_FILE="$cgroup_file" \
     "$@" \
     "$entry" alpha beta)"; then
     fail "$name: entry exited non-zero"
@@ -193,13 +193,13 @@ expect_log_lines() {
   fi
 }
 
-probe_args="--user --slice=gascity-test.slice --scope --collect --quiet --property=TasksMax=8192 -- true"
+probe_args="--user --slice=plasmacity-test.slice --scope --collect --quiet --property=TasksMax=8192 -- true"
 
 # Scenario: explicit opt-out runs plain without touching systemd at all.
 new_scenario opt-out
 write_fake_systemctl_ok "$scen_bin/systemctl" "$sct_log"
 write_fake_systemd_run_ok "$scen_bin/systemd-run" "$sdr_log"
-run_entry opt-out "$cgroup_outside" GC_TEST_NO_SLICE=1
+run_entry opt-out "$cgroup_outside" PC_TEST_NO_SLICE=1
 expect_log_lines opt-out "$sdr_log" 0
 expect_log_lines opt-out "$sct_log" 0
 
@@ -246,7 +246,7 @@ expect_log_lines in-slice "$sdr_log" 0
 new_scenario enrolled-guard
 write_fake_systemctl_ok "$scen_bin/systemctl" "$sct_log"
 write_fake_systemd_run_ok "$scen_bin/systemd-run" "$sdr_log"
-run_entry enrolled-guard "$cgroup_outside" GC_TEST_SLICE_ENROLLED=1
+run_entry enrolled-guard "$cgroup_outside" PC_TEST_SLICE_ENROLLED=1
 expect_log_lines enrolled-guard "$sdr_log" 0
 
 # Scenario: all checks pass, so the entrypoint re-execs itself exactly once
@@ -259,12 +259,12 @@ expect_log_lines wrap "$sdr_log" 2
 if [[ "$(head -n1 "$sdr_log")" != "$probe_args" ]]; then
   fail "wrap: unexpected probe args: $(head -n1 "$sdr_log")"
 fi
-want_wrap_args="--user --slice=gascity-test.slice --scope --collect --quiet --property=TasksMax=8192 -- $entry alpha beta"
+want_wrap_args="--user --slice=plasmacity-test.slice --scope --collect --quiet --property=TasksMax=8192 -- $entry alpha beta"
 if [[ "$(sed -n 2p "$sdr_log")" != "$want_wrap_args" ]]; then
   fail "wrap: unexpected wrap args: $(sed -n 2p "$sdr_log")"
 fi
-if ! grep -qF -- "--user list-unit-files gascity-test.slice" "$sct_log"; then
-  fail "wrap: expected a '--user list-unit-files gascity-test.slice' systemctl probe: $(tr '\n' ';' <"$sct_log")"
+if ! grep -qF -- "--user list-unit-files plasmacity-test.slice" "$sct_log"; then
+  fail "wrap: expected a '--user list-unit-files plasmacity-test.slice' systemctl probe: $(tr '\n' ';' <"$sct_log")"
 fi
 
 if [[ "$failures" -ne 0 ]]; then

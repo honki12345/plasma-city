@@ -12,7 +12,7 @@ title: "Machine-Wide Supervisor"
 
 ## Summary
 
-The Gas City controller evolves from a per-city process into a
+The Plasma City controller evolves from a per-city process into a
 machine-wide supervisor that manages multiple cities from a single
 daemon. Today each city runs its own controller (lock, socket,
 reconciliation loop, API server). This proposal introduces a two-level
@@ -36,7 +36,7 @@ unchanged via a compatibility shim.
 1. **Operational overhead of N controllers.** A developer running 3
    cities (one per project) has 3 controller processes, 3 API ports, 3
    sets of tmux sessions to monitor. There is no single pane of glass.
-   `gc status` only shows the current city. Checking all cities requires
+   `pc status` only shows the current city. Checking all cities requires
    `cd`-ing into each directory.
 
 2. **No cross-city visibility.** The dashboard connects to one API URL.
@@ -48,24 +48,24 @@ unchanged via a compatibility shim.
    cities this is 5+ processes doing the same structural work
    independently.
 
-4. **Future multi-tenancy.** Hosting Gas City as a service (multiple
+4. **Future multi-tenancy.** Hosting Plasma City as a service (multiple
    customers on the same box) requires tenant isolation, resource limits,
    and a single management plane. The current architecture has no concept
    of "who owns this city."
 
 ### Erlang/OTP parallel
 
-Gas City already explicitly follows the Erlang/OTP supervision model
+Plasma City already explicitly follows the Erlang/OTP supervision model
 (documented in `engdocs/architecture/health-patrol.md`):
 
-| Erlang/OTP | Gas City today | Gas City proposed |
+| Erlang/OTP | Plasma City today | Plasma City proposed |
 |---|---|---|
 | Application | N/A | Tenant |
 | Top-level supervisor | N/A | Machine supervisor |
 | Supervisor | Controller per city | City supervisor (child of machine) |
 | Worker | Agent | Agent (unchanged) |
 | Child spec | `[[agent]]` in city.toml | `[[agent]]` (unchanged) |
-| Application controller | N/A | `~/.gc/supervisor.sock` |
+| Application controller | N/A | `~/.pc/supervisor.sock` |
 
 Today each city is an independent Erlang "node." This proposal connects
 them under one application controller -- the same pattern as Erlang's
@@ -95,12 +95,12 @@ them under one application controller -- the same pattern as Erlang's
 ```bash
 # From inside a city directory
 cd ~/bright-lights
-gc register          # adds this city to machine supervisor
+pc register          # adds this city to machine supervisor
 
 cd ~/dark-alleys
-gc register          # adds another city
+pc register          # adds another city
 
-gc cities            # list registered cities
+pc cities            # list registered cities
 # NAME            PATH                     STATUS
 # bright-lights   /home/user/bright-lights running
 # dark-alleys     /home/user/dark-alleys   running
@@ -110,23 +110,23 @@ gc cities            # list registered cities
 
 ```bash
 # Start the machine supervisor (manages all registered cities)
-gc supervisor start
+pc supervisor start
 
 # Register the current city and ensure it is running
-gc register
+pc register
 ```
 
 The supervisor is a single long-running daemon. It replaces the exposed
-per-city controller mode. `gc start` from inside a city directory
+per-city controller mode. `pc start` from inside a city directory
 auto-registers the city, ensures the machine supervisor is running, and
 triggers an immediate reconcile.
 
 ### Stopping
 
 ```bash
-gc supervisor stop    # stops ALL cities, then the supervisor
-gc unregister         # removes current city from supervisor
-gc stop               # unregisters and stops the current city
+pc supervisor stop    # stops ALL cities, then the supervisor
+pc unregister         # removes current city from supervisor
+pc stop               # unregisters and stops the current city
 ```
 
 ### API access
@@ -160,7 +160,7 @@ The dashboard connects to the single supervisor API. In v0 it queries
 the first registered city automatically -- no city selector yet:
 
 ```bash
-gc dashboard --api http://localhost:8080
+pc dashboard --api http://localhost:8080
 # Queries GET /v0/cities, picks the first one,
 # prefixes all API calls with /v0/city/{name}/...
 # City switcher is follow-on work.
@@ -168,7 +168,7 @@ gc dashboard --api http://localhost:8080
 
 ### Config
 
-The supervisor reads a global config at `~/.gc/supervisor.toml`:
+The supervisor reads a global config at `~/.pc/supervisor.toml`:
 
 ```toml
 [supervisor]
@@ -192,7 +192,7 @@ patrol_interval = "10s"
 # resource_limit = { max_agents = 50, max_cities = 5 }
 ```
 
-Cities are registered in `~/.gc/cities.toml`:
+Cities are registered in `~/.pc/cities.toml`:
 
 ```toml
 [[cities]]
@@ -208,8 +208,8 @@ path = "/home/user/dark-alleys"
 
 ```
 machine supervisor process (PID 1234)
-~/.gc/supervisor.lock (flock)
-~/.gc/supervisor.sock (unix socket)
+~/.pc/supervisor.lock (flock)
+~/.pc/supervisor.sock (unix socket)
 |
 +-- HTTP listener :8080
 |   +-- /v0/cities
@@ -229,12 +229,12 @@ machine supervisor process (PID 1234)
     +-- bright-lights/
     |   +-- cityState { cfg, sp, stores, events }
     |   +-- tmux -L bright-lights (own tmux server)
-    |   +-- .gc/events.jsonl (own event log)
+    |   +-- .pc/events.jsonl (own event log)
     |
     +-- dark-alleys/
         +-- cityState { cfg, sp, stores, events }
         +-- tmux -L dark-alleys (own tmux server)
-        +-- .gc/events.jsonl (own event log)
+        +-- .pc/events.jsonl (own event log)
 ```
 
 ### 2) New Types
@@ -243,7 +243,7 @@ machine supervisor process (PID 1234)
 // Package supervisor manages multiple cities from a single process.
 package supervisor
 
-// Registry tracks registered cities. Backed by ~/.gc/cities.toml.
+// Registry tracks registered cities. Backed by ~/.pc/cities.toml.
 type Registry struct {
     mu     sync.RWMutex
     cities map[string]CityEntry // keyed by city name
@@ -266,7 +266,7 @@ type Supervisor struct {
 
 // CityRuntime holds the running state for one city.
 // This is essentially today's controllerState + reconciliation loop,
-// extracted from cmd/gc/controller.go into a reusable unit.
+// extracted from cmd/pc/controller.go into a reusable unit.
 type CityRuntime struct {
     state    *controllerState  // existing type, unchanged
     cancel   context.CancelFunc
@@ -321,7 +321,7 @@ agent reconciliation):
 
 ```
 On each supervisor tick:
-  1. Read ~/.gc/cities.toml (desired state)
+  1. Read ~/.pc/cities.toml (desired state)
   2. Compare against running CityRuntime map (actual state)
   3. For new cities:  load config, create CityRuntime, start city loop
   4. For removed cities: cancel city loop, graceful agent shutdown
@@ -329,7 +329,7 @@ On each supervisor tick:
 ```
 
 City addition/removal is hot -- no supervisor restart needed. The
-supervisor watches `~/.gc/cities.toml` with fsnotify, same pattern as
+supervisor watches `~/.pc/cities.toml` with fsnotify, same pattern as
 per-city config watching.
 
 ### 5) Per-City Isolation (Unchanged)
@@ -340,13 +340,13 @@ Each city retains full isolation:
 |---|---|---|
 | Tmux sessions | Per-city socket (`tmux -L <cityName>`) | No |
 | Bead stores | Per-rig within city (`.beads/` or bd) | No |
-| Event log | Per-city `.gc/events.jsonl` | No |
+| Event log | Per-city `.pc/events.jsonl` | No |
 | Config | Per-city `city.toml` | No |
 | Session names | Per-city tmux server = no collision | No |
 
 The only thing that moves from per-city to machine-wide:
-- **Lock file:** `~/.gc/supervisor.lock` (replaces per-city `.gc/controller.lock`)
-- **Control socket:** `~/.gc/supervisor.sock` (replaces per-city `.gc/controller.sock`)
+- **Lock file:** `~/.pc/supervisor.lock` (replaces per-city `.pc/controller.lock`)
+- **Control socket:** `~/.pc/supervisor.sock` (replaces per-city `.pc/controller.sock`)
 - **API port:** Single port from `supervisor.toml` (replaces per-city `[api] port`)
 
 ### 6) Global Event Bus
@@ -386,11 +386,11 @@ Locking:
 
 | Scenario | Behavior |
 |---|---|
-| `gc start` in a city dir (no supervisor running) | Auto-registers city, starts supervisor |
-| `gc start` in a city dir (supervisor running) | Auto-registers city, supervisor picks it up |
-| `gc start --standalone` | Legacy mode: per-city controller, no supervisor |
-| `gc stop` in a city dir | Unregisters city from supervisor |
-| `gc supervisor stop` | Stops all cities, then supervisor |
+| `pc start` in a city dir (no supervisor running) | Auto-registers city, starts supervisor |
+| `pc start` in a city dir (supervisor running) | Auto-registers city, supervisor picks it up |
+| `pc start --standalone` | Legacy mode: per-city controller, no supervisor |
+| `pc stop` in a city dir | Unregisters city from supervisor |
+| `pc supervisor stop` | Stops all cities, then supervisor |
 | Existing `[api] port` in city.toml | Ignored when running under supervisor (warning logged) |
 | Single registered city, no city prefix in URL | Routes to sole city (backward compat) |
 
@@ -411,7 +411,7 @@ Tenant boundaries provide:
 - **Resource limits:** max agents, max cities, CPU/memory cgroups
 - **API authentication:** tenant API keys, JWT with tenant claim
 - **Network isolation:** per-tenant bind addresses or Unix sockets
-- **Data isolation:** per-tenant `~/.gc/tenants/{name}/cities.toml`
+- **Data isolation:** per-tenant `~/.pc/tenants/{name}/cities.toml`
 
 The city-level isolation (tmux socket, bead stores, event log) already
 provides process and data separation. Tenant-level adds authorization
@@ -436,7 +436,7 @@ Not applicable -- this proposal does not add a primitive or derived
 mechanism. It restructures the deployment topology of the existing
 controller (infrastructure concern). All five primitives and four
 derived mechanisms remain unchanged. The supervisor is a process
-management layer, not a Gas City concept.
+management layer, not a Plasma City concept.
 
 ## Drawbacks
 
@@ -460,16 +460,16 @@ management layer, not a Gas City concept.
    city prefixes. The single-city backward-compat shim buys time but
    doesn't eliminate the migration.
 
-5. **Lock file location.** `~/.gc/` is user-scoped. Running the
+5. **Lock file location.** `~/.pc/` is user-scoped. Running the
    supervisor as a system service (multiple users) requires a different
-   location (`/var/run/gc/`). Two code paths for lock location.
+   location (`/var/run/pc/`). Two code paths for lock location.
 
 ## Alternatives
 
 ### A. Do Nothing (Status Quo)
 
 Each city runs its own controller. Users manage multiple cities by
-running multiple `gc start` commands and tracking multiple API ports.
+running multiple `pc start` commands and tracking multiple API ports.
 
 **Advantages:** Simple. No new concepts. Each city is fully
 independent -- a crash affects only that city.
@@ -511,7 +511,7 @@ RBAC and multi-tenancy.
 
 **Why rejected:** Massive over-engineering for a local developer
 tool. Introduces a dependency on a central store. Violates the
-city-as-directory principle. Gas City's strength is filesystem
+city-as-directory principle. Plasma City's strength is filesystem
 simplicity; replacing it with a database contradicts the design
 philosophy.
 
@@ -533,9 +533,9 @@ queries. Also platform-specific and harder to test.
 
 Resolved during design review (2026-03-07):
 
-1. **Lock file location.** Use `$XDG_RUNTIME_DIR/gc/` with fallback to
-   `~/.gc/`. System service deployment is a future concern -- a
-   `GC_HOME` env var override covers that case when it arises.
+1. **Lock file location.** Use `$XDG_RUNTIME_DIR/pc/` with fallback to
+   `~/.pc/`. System service deployment is a future concern -- a
+   `PC_HOME` env var override covers that case when it arises.
 
 2. **City name uniqueness.** Path is the primary key in the registry
    (unique by definition). City name is the display label used in API
@@ -547,9 +547,9 @@ Resolved during design review (2026-03-07):
    at startup. Not an error -- just unused config the user can clean up
    at their pace.
 
-4. **`gc start` behavior change.** Option B: `gc start` auto-registers
+4. **`pc start` behavior change.** Option B: `pc start` auto-registers
    the city and starts the supervisor if not running. The supervisor
-   should just exist, not be thought about. `gc start --standalone` is
+   should just exist, not be thought about. `pc start --standalone` is
    the escape hatch for legacy per-city mode.
 
 5. **Goroutine isolation.** Wrap each city loop goroutine in
@@ -574,7 +574,7 @@ Resolved during design review (2026-03-07):
 
 ### Phase 0: Extract CityRuntime (small)
 
-Refactor `cmd/gc/controller.go` to separate city-specific state and
+Refactor `cmd/pc/controller.go` to separate city-specific state and
 reconciliation into a `CityRuntime` struct that can be instantiated
 multiple times. No behavior change -- the existing per-city controller
 constructs one `CityRuntime` and runs it. This is the prerequisite
@@ -585,14 +585,14 @@ Existing tests pass unchanged.
 
 ### Phase 1: Registry and Supervisor Daemon (medium)
 
-- Add `~/.gc/` global directory, `cities.toml` registry file.
-- `gc register` / `gc unregister` CLI commands.
-- `gc supervisor start` / `gc supervisor stop`.
-- `gc cities` list command.
+- Add `~/.pc/` global directory, `cities.toml` registry file.
+- `pc register` / `pc unregister` CLI commands.
+- `pc supervisor start` / `pc supervisor stop`.
+- `pc cities` list command.
 - Supervisor process: reads registry, starts one `CityRuntime` per city.
 - Single API port from `supervisor.toml`.
-- Backward compat: `gc start` still works (registers + starts supervisor).
-- `gc start --standalone` for legacy per-city mode.
+- Backward compat: `pc start` still works (registers + starts supervisor).
+- `pc start --standalone` for legacy per-city mode.
 
 **Delivers:** Machine-wide supervision. Single process for all cities.
 

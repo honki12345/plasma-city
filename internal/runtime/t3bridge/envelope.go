@@ -13,7 +13,7 @@ const (
 	AgentKindPool AgentKind = "pool"
 )
 
-// GCSection carries Gas City identity and placement for a session.
+// GCSection carries Plasma City identity and placement for a session.
 type GCSection struct {
 	CityPath    string `json:"cityPath"`
 	CityName    string `json:"cityName"`

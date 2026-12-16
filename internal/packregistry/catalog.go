@@ -18,8 +18,8 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 const (
@@ -454,16 +454,16 @@ func CatalogFresh(path string, now time.Time, maxAge time.Duration) (bool, error
 
 // FreshnessFromEnv returns the registry freshness duration configured in the environment.
 func FreshnessFromEnv(def time.Duration) (time.Duration, error) {
-	raw := strings.TrimSpace(os.Getenv("GC_REGISTRY_FRESHNESS"))
+	raw := strings.TrimSpace(os.Getenv("PC_REGISTRY_FRESHNESS"))
 	if raw == "" {
 		return def, nil
 	}
 	d, err := time.ParseDuration(raw)
 	if err != nil {
-		return 0, fmt.Errorf("invalid GC_REGISTRY_FRESHNESS %q: %w", raw, err)
+		return 0, fmt.Errorf("invalid PC_REGISTRY_FRESHNESS %q: %w", raw, err)
 	}
 	if d <= 0 {
-		return 0, fmt.Errorf("invalid GC_REGISTRY_FRESHNESS %q: must be positive", raw)
+		return 0, fmt.Errorf("invalid PC_REGISTRY_FRESHNESS %q: must be positive", raw)
 	}
 	return d, nil
 }

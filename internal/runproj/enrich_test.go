@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestEnrichRunSummaryGolden pins the Go EnrichRunSummary port to the TypeScript
@@ -77,7 +77,7 @@ func TestEnrichRunSummaryWarmingPathMarshalsArraysNotNull(t *testing.T) {
 	}
 }
 
-// TestDeriveRunHealthSessionUnavailability ports health.test.ts (gascity-dashboard
+// TestDeriveRunHealthSessionUnavailability ports health.test.ts (plasmacity-dashboard
 // 0gww): without the session list every lane's health collapses to unavailable;
 // with it available, health derives.
 func TestDeriveRunHealthSessionUnavailability(t *testing.T) {
@@ -113,7 +113,7 @@ func TestDeriveRunHealthSessionUnavailability(t *testing.T) {
 	})
 }
 
-// TestIsStaleSessionlessLatch ports liveness.test.ts (gascity-dashboard-s4rp):
+// TestIsStaleSessionlessLatch ports liveness.test.ts (plasmacity-dashboard-s4rp):
 // the sharp session-less demotion predicate.
 func TestIsStaleSessionlessLatch(t *testing.T) {
 	nowMs := mustMillis(t, "2026-06-07T00:00:00Z")
@@ -138,10 +138,10 @@ func TestIsStaleSessionlessLatch(t *testing.T) {
 			Session:           sess,
 		}}
 	}
-	// The gc-1920 baseline: approval-gate latch, unresolved session, no active
+	// The pc-1920 baseline: approval-gate latch, unresolved session, no active
 	// step, ~4 days stale.
 	base := RunLane{
-		ID:              "gc-1920",
+		ID:              "pc-1920",
 		Phase:           "approval",
 		ActiveAssignees: []string{},
 		UpdatedAt:       at(4 * 24 * 60 * 60 * 1000),
@@ -168,7 +168,7 @@ func TestIsStaleSessionlessLatch(t *testing.T) {
 		sessionsAvailable bool
 		want              bool
 	}{
-		{"demotes stale gc-1920 latch", base, true, true},
+		{"demotes stale pc-1920 latch", base, true, true},
 		{"keeps freshly-queued recent run", clone(func(l *RunLane) { l.Phase = "intake"; l.UpdatedAt = at(60_000) }), true, false},
 		{"keeps recent approval gate", clone(func(l *RunLane) { l.UpdatedAt = at(30 * 60_000) }), true, false},
 		{"keeps stale run with resolved session", clone(func(l *RunLane) { l.Health = health("resolved") }), true, false},

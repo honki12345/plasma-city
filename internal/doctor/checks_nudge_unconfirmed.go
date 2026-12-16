@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 )
 
 // nudgeUnconfirmedDiagnosticFiles are the diagnostic filenames written by
@@ -40,8 +40,8 @@ func (c *NudgeUnconfirmedCheck) Run(ctx *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 
 	// citylayout owns this path. Joining a literal onto a runtime helper here
-	// is how this check spent its whole life scanning .gc/runtime/sessions while
-	// the writers filled .gc/sessions.
+	// is how this check spent its whole life scanning .pc/runtime/sessions while
+	// the writers filled .pc/sessions.
 	sessionsDir := citylayout.SessionDiagnosticsDir(ctx.CityPath)
 	entries, err := os.ReadDir(sessionsDir)
 	if err != nil {
@@ -118,5 +118,5 @@ func (c *NudgeUnconfirmedCheck) CanFix() bool { return false }
 // Fix is a no-op; see CanFix.
 func (c *NudgeUnconfirmedCheck) Fix(_ *CheckContext) error { return nil }
 
-// WarmupEligible returns false; this check is on-demand only via `gc doctor`.
+// WarmupEligible returns false; this check is on-demand only via `pc doctor`.
 func (c *NudgeUnconfirmedCheck) WarmupEligible() bool { return false }

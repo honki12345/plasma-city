@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	worker "github.com/gastownhall/gascity/internal/worker"
+	worker "github.com/honki12345/plasma-city/internal/worker"
 )
 
 // StructuredCorpusRoot is the directory holding real, captured provider

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // fragmentSplitStorageCity is the authoring shape the design blesses: the
@@ -31,7 +31,7 @@ nudges = "infra"
 	fragmentSplitStorageFragment = `
 [storage.bindings.infra]
 provider = "sqlite-beads"
-path = ".gc/store"
+path = ".pc/store"
 `
 )
 
@@ -410,7 +410,7 @@ provider = "sqlite-beads"
 	fs.Files["/city/override.toml"] = []byte(`
 [storage.bindings.infra]
 provider = "sqlite-beads"
-path = ".gc/other"
+path = ".pc/other"
 `)
 
 	_, _, err := LoadWithIncludes(fs, "/city/city.toml")

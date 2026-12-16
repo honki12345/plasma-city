@@ -4,11 +4,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/runtime"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
 )
 
 // EffectiveMCPForSession loads, expands, and resolves the effective MCP

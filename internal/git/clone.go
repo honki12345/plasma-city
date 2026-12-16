@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/gitcred"
 )
 
 // Clone scheme-allowlist sentinels. Each is errors.Is-matchable so a caller
@@ -19,7 +19,7 @@ import (
 // local-file exfil) before git ever runs.
 var (
 	// ErrSchemeExt rejects the ext:: transport (and any other "<word>::"
-	// transport-helper form). ext::<cmd> runs an arbitrary command as the gc
+	// transport-helper form). ext::<cmd> runs an arbitrary command as the pc
 	// user — the highest-severity RCE primitive a clone URL can open.
 	ErrSchemeExt = errors.New("ext:: transport is not permitted")
 	// ErrSchemeFile rejects file:// sources, which would read server-local repos

@@ -2,14 +2,14 @@
 
 // Beads health acceptance tests.
 //
-// These exercise gc beads health as a black box. The beads provider
+// These exercise pc beads health as a black box. The beads provider
 // health check should succeed on any initialized city with file beads.
 package acceptance_test
 
 import (
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestBeadsHealthCommands(t *testing.T) {
@@ -19,12 +19,12 @@ func TestBeadsHealthCommands(t *testing.T) {
 	t.Run("HealthSucceeds", func(t *testing.T) {
 		out, err := c.GC("beads", "health")
 		if err != nil {
-			t.Fatalf("gc beads health failed: %v\n%s", err, out)
+			t.Fatalf("pc beads health failed: %v\n%s", err, out)
 		}
 	})
 
 	t.Run("BareCommand_ReturnsHelp", func(t *testing.T) {
-		// Bare "gc beads" may show help or require a subcommand.
+		// Bare "pc beads" may show help or require a subcommand.
 		out, _ := c.GC("beads")
 		_ = out
 	})

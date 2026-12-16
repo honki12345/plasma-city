@@ -12,7 +12,7 @@ const (
 	// CityConfigFile is the canonical marker file for a city root.
 	CityConfigFile = "city.toml"
 
-	RuntimeRoot = ".gc"
+	RuntimeRoot = ".pc"
 
 	PromptsRoot  = "prompts"
 	FormulasRoot = "formulas"
@@ -24,12 +24,12 @@ const (
 
 	ScriptsRoot = "scripts"
 
-	SystemRoot      = ".gc/system"
-	SystemPacksRoot = ".gc/system/packs"
+	SystemRoot      = ".pc/system"
+	SystemPacksRoot = ".pc/system/packs"
 
-	CacheRoot         = ".gc/cache"
-	CachePacksRoot    = ".gc/cache/packs"
-	CacheIncludesRoot = ".gc/cache/includes"
+	CacheRoot         = ".pc/cache"
+	CachePacksRoot    = ".pc/cache/packs"
+	CacheIncludesRoot = ".pc/cache/includes"
 )
 
 // HasCityConfig reports whether dir contains the canonical city marker file.
@@ -43,7 +43,7 @@ func HasCityConfig(dir string) bool {
 	return false
 }
 
-// HasRuntimeRoot reports whether dir contains the .gc/ runtime root.
+// HasRuntimeRoot reports whether dir contains the .pc/ runtime root.
 func HasRuntimeRoot(dir string) bool {
 	if dir == "" {
 		return false

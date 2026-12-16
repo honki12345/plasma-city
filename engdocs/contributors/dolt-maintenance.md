@@ -1,6 +1,6 @@
 # Runbook: Dolt store maintenance
 
-Periodic compaction (`CALL DOLT_GC()`) and pre-gc snapshotting
+Periodic compaction (`CALL DOLT_GC()`) and pre-pc snapshotting
 (`dolt backup sync`) for the city's `.beads/dolt/` store.
 
 The loop runs **inside the supervisor process** when opted in via
@@ -17,8 +17,8 @@ The supervisor logs `store-maintenance: enabled in observe-only mode
 (snapshot and DOLT_GC not yet wired)` at startup.
 
 Production wiring of the snapshot and GC factories will land in a
-follow-up. Until then, `gc maintenance status` and the events are
-meaningful for scheduling/alert testing, but a `gc.store.maintenance.done`
+follow-up. Until then, `pc maintenance status` and the events are
+meaningful for scheduling/alert testing, but a `pc.store.maintenance.done`
 event does **not** imply compaction occurred.
 
 ## What this runs
@@ -31,15 +31,15 @@ For each scheduled cycle the supervisor:
    `<city>/.beads/dolt-backups/current/`, then atomically rotates
    `current/` to `success/<timestamp>/` (see *Snapshot layout* below).
 3. **Compaction** — `CALL DOLT_GC()` against the managed Dolt server,
-   bounded by `gc_timeout` (default `10m`).
+   bounded by `pc_timeout` (default `10m`).
 4. **Smoke test** — `SELECT COUNT(*) FROM issues` (5 s timeout) to
    confirm the store is readable.
 5. **Prune** — keep the 3 newest successful snapshots and the most
    recent failed snapshot; older entries are removed. Prune errors
    are logged but do not regress a successful run.
-6. **Emit event** — `gc.store.maintenance.done` (with
+6. **Emit event** — `pc.store.maintenance.done` (with
    `duration_s`, `before_bytes`, `after_bytes`) on success, or
-   `gc.store.maintenance.failed` (with `stage`, `error_msg`,
+   `pc.store.maintenance.failed` (with `stage`, `error_msg`,
    `snapshot_path`) on failure.
 7. On failure, if `alert_to` is set, send one operator alert mail.
 
@@ -57,21 +57,21 @@ until they explicitly opt in.
    enabled = true
    # All other keys are optional; defaults shown:
    # interval   = "168h"   # weekly
-   # gc_timeout = "10m"
+   # pc_timeout = "10m"
    # alert_to   = ""       # no alert until set; see "Alerting" below
    ```
 
 2. Restart the controller so the loop picks up the new config:
 
    ```sh
-   gc stop && gc start
+   pc stop && pc start
    ```
 
-   `gc reload` does **not** start the maintenance loop; the loop
+   `pc reload` does **not** start the maintenance loop; the loop
    wires into supervisor bootstrap and only starts on (re)start.
 
 > **First-run warm-up.** The first cycle after enablement on a large
-> store may take **10–60 s** (chunk-pool walk during gc plus the
+> store may take **10–60 s** (chunk-pool walk during pc plus the
 > initial backup). Schedule the restart in an off-peak window, or
 > trigger it manually (see *Manual trigger*) so you can watch the
 > outcome.
@@ -80,22 +80,22 @@ until they explicitly opt in.
 
 When `alert_to` names a recipient, every failed run sends one mail:
 
-- **To:** the value of `alert_to` (e.g. `gascity/mayor`).
+- **To:** the value of `alert_to` (e.g. `plasmacity/mayor`).
 - **Subject:** `[ALERT] Dolt store maintenance failed: <stage>`
-  where `<stage>` is one of `backup`, `gc`, `smoke-test`, or `prune`.
+  where `<stage>` is one of `backup`, `pc`, `smoke-test`, or `prune`.
 - **Body:** the failing stage, error message, and snapshot path
   (when one was taken).
 
 Mail delivery is **best effort**: a mail send failure is logged but
 does not affect the maintenance run's recorded outcome. Failures with
 `alert_to = ""` skip the mail and are visible only via events and
-`gc maintenance status`.
+`pc maintenance status`.
 
 ## Observability
 
 Two surfaces report maintenance state:
 
-**`gc maintenance status [--json]`** — loop state and recent runs:
+**`pc maintenance status [--json]`** — loop state and recent runs:
 
 ```text
 Maintenance: enabled=yes interval=168h0m0s
@@ -104,14 +104,14 @@ Next scheduled: 2026-04-29T10:00:00Z
 History (3):
   2026-04-22T10:00:00Z  stage=done       duration=12.4s
   2026-04-15T10:00:00Z  stage=done       duration=11.8s
-  2026-04-08T10:00:00Z  stage=gc         duration=600.0s  err=context deadline exceeded
+  2026-04-08T10:00:00Z  stage=pc         duration=600.0s  err=context deadline exceeded
 ```
 
 The status command routes through the supervisor API; if the
 controller is down the command exits **2** with
-`gc maintenance status: supervisor not running (...)`.
+`pc maintenance status: supervisor not running (...)`.
 
-**`gc status` / `gc citystatus`** — appends a `Store health:` block:
+**`pc status` / `pc citystatus`** — appends a `Store health:` block:
 
 ```text
 Store health:
@@ -135,13 +135,13 @@ Store health:
 ```
 
 The `Ratio:` line is omitted entirely rather than printed as a
-misleading `0.0 MB/row`, and `gc status --json` sets
+misleading `0.0 MB/row`, and `pc status --json` sets
 `live_rows_unknown: true`. **That state means retry / investigate, not
 pass:** `live_rows`, `ratio_mb_per_row` and `warning` carry no meaning
 when the count is unknown, so a `0` row count or an absent warning there
 must never be read as a healthy store.
 
-`gc status` reaches that block by two paths and both carry the
+`pc status` reaches that block by two paths and both carry the
 qualifier. The local path builds it directly; the supervisor-managed
 path reads `store_health` from `GET /v0/status`, where the same property
 travels as `rows_measured`. It is spelled for the measured state on
@@ -153,17 +153,17 @@ reading `/v0/status` directly owes the same check, and must treat
 
 The `⚠ maintenance overdue` suffix appears when
 `size_bytes > 1.0 MB × live_rows`. The same data is available under
-`store_health` in `gc status --json`.
+`store_health` in `pc status --json`.
 
 **Events.** Every cycle emits exactly one event:
 
-- `gc.store.maintenance.done` — payload includes `duration_s`,
+- `pc.store.maintenance.done` — payload includes `duration_s`,
   `before_bytes`, `after_bytes`, `snapshot_path`.
-- `gc.store.maintenance.failed` — payload includes `stage`,
+- `pc.store.maintenance.failed` — payload includes `stage`,
   `error_msg`, `snapshot_path` (empty when the failure happened
   before any bytes were written).
 
-Tail with `gc events --type gc.store.maintenance.done` (or `.failed`).
+Tail with `pc events --type pc.store.maintenance.done` (or `.failed`).
 
 ## Manual trigger
 
@@ -172,13 +172,13 @@ verify a config change before waiting a week.
 
 ```sh
 # Fire and forget — returns as soon as the supervisor accepts the request.
-gc maintenance dolt-gc
+pc maintenance dolt-pc
 
 # Synchronous — block until the run completes; exits 1 on failure.
-gc maintenance dolt-gc --wait
+pc maintenance dolt-pc --wait
 
 # Machine-readable.
-gc maintenance dolt-gc --wait --json
+pc maintenance dolt-pc --wait --json
 ```
 
 Exit codes:
@@ -191,7 +191,7 @@ Exit codes:
 | 3    | A run is already in progress (manual or scheduled).      |
 
 A `--wait` run holds the lease for the duration of the cycle (up to
-`gc_timeout` for the gc stage); other manual triggers in that window
+`pc_timeout` for the pc stage); other manual triggers in that window
 get `3 / 409 Conflict` with the in-flight start time so you can tell
 whether the existing run is fresh or stuck.
 
@@ -225,7 +225,7 @@ not for restore.
 1. **Stop the controller:**
 
    ```sh
-   gc stop
+   pc stop
    ```
 
 2. **Move the broken store aside (do not delete — keep it for
@@ -250,8 +250,8 @@ not for restore.
 5. **Restart the controller and verify:**
 
    ```sh
-   gc start
-   gc maintenance status
+   pc start
+   pc maintenance status
    bd list --json --limit 1
    ```
 
@@ -273,19 +273,19 @@ To stop the loop without uninstalling:
 2. Restart the controller:
 
    ```sh
-   gc stop && gc start
+   pc stop && pc start
    ```
 
 Existing snapshots under `.beads/dolt-backups/` are not removed —
 prune them by hand if you want the disk back. Disabling does **not**
-purge event history; prior `gc.store.maintenance.{done,failed}`
-events remain visible via `gc events`.
+purge event history; prior `pc.store.maintenance.{done,failed}`
+events remain visible via `pc events`.
 
 ## References
 
 - Implementation:
   - `internal/supervisor/maintenance.go` (loop + lease)
   - `internal/supervisor/maintenance_snapshot.go` (backup + retention)
-  - `cmd/gc/cmd_maintenance.go` (CLI)
-  - `cmd/gc/store_health.go` (status block)
+  - `cmd/pc/cmd_maintenance.go` (CLI)
+  - `cmd/pc/store_health.go` (status block)
 - Dolt: `dolt gc`, `dolt backup`, `dolt clone`

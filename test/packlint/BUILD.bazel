@@ -5,8 +5,8 @@ go_test(
     srcs = [
         "bd_raw_mutation_actor_test.go",
         "bd_show_jq_test.go",
-        "gc_nudge_form_test.go",
-        "gc_session_peek_form_test.go",
+        "pc_nudge_form_test.go",
+        "pc_session_peek_form_test.go",
         "managed_prompt_hook_timeout_test.go",
         "no_dolt_3307_fallback_test.go",
         "testenv_import_test.go",

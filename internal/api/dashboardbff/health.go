@@ -328,7 +328,7 @@ func (p *Plane) localToolVersions(ctx context.Context) localToolVersions {
 	return c.val
 }
 
-// probeLocalTools probes the dolt, beads, and gc binaries concurrently through
+// probeLocalTools probes the dolt, beads, and pc binaries concurrently through
 // the shared exec runner (so each probe obeys the concurrency semaphore, clean
 // environment, and timeout). Each result is either {status:available,version,
 // source} or {status:unavailable,reason}; a probe never fabricates a version.
@@ -369,29 +369,29 @@ func (p *Plane) probeSemverTool(ctx context.Context, cmd, sub string) localToolV
 	return localToolVersion{Status: "available", Version: m[1], Source: path}
 }
 
-// gcVersionJSON is the shape of `gc version --json` output we read from.
+// gcVersionJSON is the shape of `pc version --json` output we read from.
 type gcVersionJSON struct {
 	Version string `json:"version"`
 }
 
-// probeGCVersion runs `gc version --json` and reads the version field verbatim
+// probeGCVersion runs `pc version --json` and reads the version field verbatim
 // so a local `dev` build surfaces as "dev" rather than collapsing to "no
 // recognizable version" (probeGcVersionJson in version-probe.ts).
 func (p *Plane) probeGCVersion(ctx context.Context) localToolVersion {
-	path, err := exec.LookPath("gc")
+	path, err := exec.LookPath("pc")
 	if err != nil {
-		return unavailable("gc not found on PATH")
+		return unavailable("pc not found on PATH")
 	}
-	stdout, code, err := p.runProbe(ctx, "gc", "version", "--json")
+	stdout, code, err := p.runProbe(ctx, "pc", "version", "--json")
 	if err != nil {
-		return unavailable("gc version probe failed: " + err.Error())
+		return unavailable("pc version probe failed: " + err.Error())
 	}
 	if code != 0 {
-		return unavailable("gc version exited " + strconv.Itoa(code))
+		return unavailable("pc version exited " + strconv.Itoa(code))
 	}
 	var parsed gcVersionJSON
 	if err := json.Unmarshal([]byte(strings.TrimSpace(stdout)), &parsed); err != nil || parsed.Version == "" {
-		return unavailable("gc version --json output had no version field")
+		return unavailable("pc version --json output had no version field")
 	}
 	return localToolVersion{Status: "available", Version: parsed.Version, Source: path}
 }

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // TestMigrateJournalFileMatchesPinnedBeads reads the name out of the pinned
@@ -177,7 +177,7 @@ func repositoryRoot(t *testing.T) string {
 	t.Helper()
 	if root := bazeltest.OverrideRoot(); root != "" {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-			t.Fatalf("GC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
+			t.Fatalf("PC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
 		}
 		return root
 	}

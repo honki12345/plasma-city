@@ -8,8 +8,8 @@ import (
 func TestEffectiveWorkQueryPrefersReadyStepOverAssignedGraphWorkflowRoot(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_NAME":   "worker-session",
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_NAME":   "worker-session",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, graphWorkflowAnchorFakeBD(true))
 
 	ids := workQueryOutputIDs(t, out)
@@ -30,8 +30,8 @@ func TestEffectiveWorkQueryPrefersReadyStepOverAssignedGraphWorkflowRoot(t *test
 func TestEffectiveWorkQueryKeepsAssignedGraphWorkflowRootAsFallback(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_NAME":   "worker-session",
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_NAME":   "worker-session",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, graphWorkflowAnchorFakeBD(false))
 
 	if !workQueryOutputIDs(t, out)["workflow-root"] {
@@ -42,7 +42,7 @@ func TestEffectiveWorkQueryKeepsAssignedGraphWorkflowRootAsFallback(t *testing.T
 func TestEffectiveWorkQueryKeepsOpenGraphWorkflowRootForInitialLaunch(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$1" in
@@ -51,8 +51,8 @@ case "$1" in
     ;;
   ready)
     case "$*" in
-      *"--metadata-field gc.routed_to=hello-world/worker"*)
-        printf '[{"id":"launch-root","status":"open","assignee":"","metadata":{"gc.kind":"workflow","gc.formula_contract":"graph.v2","gc.routed_to":"hello-world/worker"}}]'
+      *"--metadata-field pc.routed_to=hello-world/worker"*)
+        printf '[{"id":"launch-root","status":"open","assignee":"","metadata":{"pc.kind":"workflow","pc.formula_contract":"graph.v2","pc.routed_to":"hello-world/worker"}}]'
         ;;
       *)
         printf '[]'
@@ -73,7 +73,7 @@ esac
 func TestEffectiveWorkQueryPrefersExecutableDemandOverOpenGraphWorkflowRoot(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$1" in
@@ -82,8 +82,8 @@ case "$1" in
     ;;
   ready)
     case "$*" in
-      *"--metadata-field gc.routed_to=hello-world/worker"*)
-        printf '[{"id":"launch-root","status":"open","assignee":"","metadata":{"gc.kind":"workflow","gc.formula_contract":"graph.v2","gc.routed_to":"hello-world/worker"}},{"id":"ready-step","status":"open","assignee":"","metadata":{"gc.kind":"task","gc.root_bead_id":"launch-root","gc.routed_to":"hello-world/worker"}}]'
+      *"--metadata-field pc.routed_to=hello-world/worker"*)
+        printf '[{"id":"launch-root","status":"open","assignee":"","metadata":{"pc.kind":"workflow","pc.formula_contract":"graph.v2","pc.routed_to":"hello-world/worker"}},{"id":"ready-step","status":"open","assignee":"","metadata":{"pc.kind":"task","pc.root_bead_id":"launch-root","pc.routed_to":"hello-world/worker"}}]'
         ;;
       *)
         printf '[]'
@@ -105,19 +105,19 @@ esac
 func TestEffectiveWorkQueryKeepsOrdinaryInProgressRecoveryPriority(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_NAME":   "worker-session",
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_NAME":   "worker-session",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$1" in
   list)
-    printf '[{"id":"in-progress-step","status":"in_progress","assignee":"worker-session","metadata":{"gc.kind":"task","gc.routed_to":"hello-world/worker"}}]'
+    printf '[{"id":"in-progress-step","status":"in_progress","assignee":"worker-session","metadata":{"pc.kind":"task","pc.routed_to":"hello-world/worker"}}]'
     ;;
   show)
     printf '[{"id":"in-progress-step","dependencies":[]}]'
     ;;
   ready)
-    printf '[{"id":"unrelated-ready-step","status":"open","assignee":"","metadata":{"gc.routed_to":"hello-world/worker"}}]'
+    printf '[{"id":"unrelated-ready-step","status":"open","assignee":"","metadata":{"pc.routed_to":"hello-world/worker"}}]'
     ;;
   query)
     printf '[]'
@@ -140,19 +140,19 @@ esac
 func TestEffectiveWorkQueryPrefersOwnedInProgressStepWhenGraphRootSortsFirst(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_NAME":   "worker-session",
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_NAME":   "worker-session",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$1" in
   list)
-    printf '[{"id":"workflow-root","status":"in_progress","assignee":"worker-session","metadata":{"gc.kind":"workflow","gc.formula_contract":"graph.v2","gc.routed_to":"hello-world/worker"}},{"id":"in-progress-step","status":"in_progress","assignee":"worker-session","metadata":{"gc.kind":"task","gc.root_bead_id":"workflow-root","gc.routed_to":"hello-world/worker"}}]'
+    printf '[{"id":"workflow-root","status":"in_progress","assignee":"worker-session","metadata":{"pc.kind":"workflow","pc.formula_contract":"graph.v2","pc.routed_to":"hello-world/worker"}},{"id":"in-progress-step","status":"in_progress","assignee":"worker-session","metadata":{"pc.kind":"task","pc.root_bead_id":"workflow-root","pc.routed_to":"hello-world/worker"}}]'
     ;;
   show)
     printf '[{"id":"in-progress-step","dependencies":[]}]'
     ;;
   ready)
-    printf '[{"id":"unrelated-ready-step","status":"open","assignee":"","metadata":{"gc.routed_to":"hello-world/worker"}}]'
+    printf '[{"id":"unrelated-ready-step","status":"open","assignee":"","metadata":{"pc.routed_to":"hello-world/worker"}}]'
     ;;
   query)
     printf '[]'
@@ -176,11 +176,11 @@ func graphWorkflowAnchorFakeBD(withReadyStep bool) string {
 	ready := `printf '[]'`
 	if withReadyStep {
 		ready = `case "$*" in
-      *"--metadata-field gc.root_bead_id=workflow-root"*)
-        printf '[{"id":"ready-step","status":"open","assignee":"","metadata":{"gc.kind":"task","gc.root_bead_id":"workflow-root","gc.routed_to":"hello-world/worker"}}]'
+      *"--metadata-field pc.root_bead_id=workflow-root"*)
+        printf '[{"id":"ready-step","status":"open","assignee":"","metadata":{"pc.kind":"task","pc.root_bead_id":"workflow-root","pc.routed_to":"hello-world/worker"}}]'
         ;;
-      *"--metadata-field gc.routed_to=hello-world/worker"*)
-        printf '[{"id":"foreign-workflow-root","status":"open","assignee":"","metadata":{"gc.kind":"workflow","gc.formula_contract":"graph.v2","gc.routed_to":"hello-world/worker"}},{"id":"foreign-ready-step","status":"open","assignee":"","metadata":{"gc.kind":"task","gc.root_bead_id":"foreign-workflow-root","gc.routed_to":"hello-world/worker"}}]'
+      *"--metadata-field pc.routed_to=hello-world/worker"*)
+        printf '[{"id":"foreign-workflow-root","status":"open","assignee":"","metadata":{"pc.kind":"workflow","pc.formula_contract":"graph.v2","pc.routed_to":"hello-world/worker"}},{"id":"foreign-ready-step","status":"open","assignee":"","metadata":{"pc.kind":"task","pc.root_bead_id":"foreign-workflow-root","pc.routed_to":"hello-world/worker"}}]'
         ;;
       *)
         printf '[]'
@@ -191,7 +191,7 @@ func graphWorkflowAnchorFakeBD(withReadyStep bool) string {
 set -eu
 case "$1" in
   list)
-    printf '[{"id":"workflow-root","status":"in_progress","assignee":"worker-session","metadata":{"gc.kind":"workflow","gc.formula_contract":"graph.v2","gc.routed_to":"hello-world/worker"}}]'
+    printf '[{"id":"workflow-root","status":"in_progress","assignee":"worker-session","metadata":{"pc.kind":"workflow","pc.formula_contract":"graph.v2","pc.routed_to":"hello-world/worker"}}]'
     ;;
   show)
     printf '[{"id":"workflow-root","dependencies":[]}]'

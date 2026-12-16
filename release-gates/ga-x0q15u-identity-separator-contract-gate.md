@@ -43,7 +43,7 @@
   across 6 unique test names)
 - Runner result: all 40 documented jobs completed; 33 jobs were green and 7
   jobs were red. The command exited 2 because raw attributed failures remain
-  visible. Raw per-shard logs: `/var/tmp/gc-local-tests.vio2Ga`.
+  visible. Raw per-shard logs: `/var/tmp/pc-local-tests.vio2Ga`.
 - `diff_tests_executed`:
   - `TestIdentitySeparatorContractDocExists` — PASS in
     `unit-core` and `integration-packages-core-1-of-4`
@@ -89,7 +89,7 @@
 - `go vet ./...` — PASS.
 - `gofmt -d internal/agent/identity_separator_doc_test.go internal/agent/session_name.go` — no output.
 - `git diff --check origin/main...7255045800bde96caaed12c61b610f647d204bb9` — PASS.
-- `git config core.hooksPath` — `/home/jaword/projects/gascity/.githooks`.
+- `git config core.hooksPath` — `/home/jaword/projects/plasmacity/.githooks`.
 
 ## Disposition
 

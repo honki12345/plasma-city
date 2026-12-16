@@ -1,6 +1,6 @@
-// Package core embeds the core bootstrap pack for bundling into the gc
+// Package core embeds the core bootstrap pack for bundling into the pc
 // binary. The same content is also reachable through the bootstrap's global
-// packs/** embed, but exposing a dedicated PackFS lets cmd/gc's per-city
+// packs/** embed, but exposing a dedicated PackFS lets cmd/pc's per-city
 // MaterializeBuiltinPacks pipeline handle core uniformly with bd, dolt,
 // and gastown.
 package core

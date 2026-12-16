@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // AttemptRecord is the phase-typed durable saga record. intent derivation owns its shape and
@@ -937,7 +937,7 @@ func (m *ActiveManifest) AssignmentMap() map[coordclass.Class]BindingName {
 // satisfied by a different manifest.
 func (m *ActiveManifest) Digest() (string, error) {
 	var encoded canonicalDescriptorEncoding
-	encoded.string("gascity.storage-active-manifest.v1")
+	encoded.string("plasmacity.storage-active-manifest.v1")
 	encoded.uint16(m.Version)
 	encoded.uint64(uint64(m.Generation))
 	encoded.string(string(m.Attempt))

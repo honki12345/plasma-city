@@ -5,14 +5,14 @@ go_library(
     srcs = ["embed.go"],
     embedsrcs = [
         "assets/scripts/dolt-enospc.sh",
-        "assets/scripts/gc-beads-bd.sh",
+        "assets/scripts/pc-beads-bd.sh",
         "doctor/check-bd/doctor.toml",
         "doctor/check-bd/run.sh",
         "pack.toml",
         "template-fragments/bead-worktree.template.md",
         "//examples/bd/dolt:embed_files",
     ],
-    importpath = "github.com/gastownhall/gascity/examples/bd",
+    importpath = "github.com/honki12345/plasma-city/examples/bd",
     visibility = ["//visibility:public"],
 )
 

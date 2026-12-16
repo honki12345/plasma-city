@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// TestE2E_Drain_SetAndCheck verifies that gc runtime drain sets the GC_DRAIN
-// metadata flag and gc runtime drain-check returns exit 0.
+// TestE2E_Drain_SetAndCheck verifies that pc runtime drain sets the PC_DRAIN
+// metadata flag and pc runtime drain-check returns exit 0.
 func TestE2E_Drain_SetAndCheck(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -29,7 +29,7 @@ func TestE2E_Drain_SetAndCheck(t *testing.T) {
 	// Set drain.
 	out, err := gc(cityDir, "runtime", "drain", "drainee")
 	if err != nil {
-		t.Fatalf("gc runtime drain failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc runtime drain failed: %v\noutput: %s", err, out)
 	}
 
 	// After drain: drain-check should return 0.
@@ -39,7 +39,7 @@ func TestE2E_Drain_SetAndCheck(t *testing.T) {
 	}
 }
 
-// TestE2E_Drain_Ack verifies that gc runtime drain-ack sets the GC_DRAIN_ACK
+// TestE2E_Drain_Ack verifies that pc runtime drain-ack sets the PC_DRAIN_ACK
 // metadata flag. It is not a respawn-timing venue: there is no running
 // controller/reconciler here, so drain-ack's controller-socket poke (#2364)
 // has no listener and emits a best-effort "poke failed" WARN to stderr that
@@ -56,17 +56,17 @@ func TestE2E_Drain_Ack(t *testing.T) {
 	// Drain the agent.
 	out, err := gc(cityDir, "runtime", "drain", "acker")
 	if err != nil {
-		t.Fatalf("gc runtime drain failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc runtime drain failed: %v\noutput: %s", err, out)
 	}
 
 	// Ack the drain (simulating agent behavior).
 	out, err = gc(cityDir, "runtime", "drain-ack", "acker")
 	if err != nil {
-		t.Fatalf("gc runtime drain-ack failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc runtime drain-ack failed: %v\noutput: %s", err, out)
 	}
 }
 
-// TestE2E_Undrain verifies that gc runtime undrain clears drain flags.
+// TestE2E_Undrain verifies that pc runtime undrain clears drain flags.
 func TestE2E_Undrain(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -78,7 +78,7 @@ func TestE2E_Undrain(t *testing.T) {
 	// Set drain.
 	out, err := gc(cityDir, "runtime", "drain", "undrain")
 	if err != nil {
-		t.Fatalf("gc runtime drain failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc runtime drain failed: %v\noutput: %s", err, out)
 	}
 
 	// Verify drain is set.
@@ -90,7 +90,7 @@ func TestE2E_Undrain(t *testing.T) {
 	// Undrain.
 	out, err = gc(cityDir, "runtime", "undrain", "undrain")
 	if err != nil {
-		t.Fatalf("gc runtime undrain failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc runtime undrain failed: %v\noutput: %s", err, out)
 	}
 
 	// After undrain: drain-check should fail again.
@@ -100,8 +100,8 @@ func TestE2E_Undrain(t *testing.T) {
 	}
 }
 
-// TestE2E_RequestRestart verifies that gc runtime request-restart sets the
-// GC_RESTART_REQUESTED metadata. Since request-restart blocks, we run it
+// TestE2E_RequestRestart verifies that pc runtime request-restart sets the
+// PC_RESTART_REQUESTED metadata. Since request-restart blocks, we run it
 // with a short timeout.
 func TestE2E_RequestRestart(t *testing.T) {
 	city := e2eCity{
@@ -118,8 +118,8 @@ func TestE2E_RequestRestart(t *testing.T) {
 		defer close(done)
 		// Simulate running from within agent context by passing env.
 		gcWithEnv(cityDir, map[string]string{
-			"GC_AGENT": "restarter",
-			"GC_CITY":  cityDir,
+			"PC_AGENT": "restarter",
+			"PC_CITY":  cityDir,
 		}, "runtime", "request-restart")
 	}()
 
@@ -129,7 +129,7 @@ func TestE2E_RequestRestart(t *testing.T) {
 	// Verify metadata was set by checking session list.
 	out, err := gc(cityDir, "session", "list")
 	if err != nil {
-		t.Fatalf("gc session list failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session list failed: %v\noutput: %s", err, out)
 	}
 
 	// Kill the agent to unblock the goroutine.
@@ -141,7 +141,7 @@ func TestE2E_RequestRestart(t *testing.T) {
 	}
 }
 
-// TestE2E_Nudge verifies that gc session nudge delivers text to a tmux session.
+// TestE2E_Nudge verifies that pc session nudge delivers text to a tmux session.
 func TestE2E_Nudge(t *testing.T) {
 	if usingSubprocess() {
 		t.Skip("nudge requires tmux provider")
@@ -156,11 +156,11 @@ func TestE2E_Nudge(t *testing.T) {
 
 	out, err := gc(cityDir, "session", "nudge", "nudgee", "hello from test")
 	if err != nil {
-		t.Fatalf("gc session nudge failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session nudge failed: %v\noutput: %s", err, out)
 	}
 }
 
-// TestE2E_Peek verifies that gc session peek captures session output.
+// TestE2E_Peek verifies that pc session peek captures session output.
 func TestE2E_Peek(t *testing.T) {
 	if usingSubprocess() {
 		t.Skip("peek requires tmux provider")
@@ -181,7 +181,7 @@ func TestE2E_Peek(t *testing.T) {
 
 	out, err := gc(cityDir, "session", "peek", "peekee")
 	if err != nil {
-		t.Fatalf("gc session peek failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc session peek failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "peek-test-output") {
 		t.Errorf("peek output missing expected text:\n%s", out)
@@ -220,7 +220,7 @@ func TestE2E_ConfigDrift(t *testing.T) {
 
 	out, err := gc(cityDir, "reload", "--timeout", "45s")
 	if err != nil {
-		t.Fatalf("gc reload after config drift failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc reload after config drift failed: %v\noutput: %s", err, out)
 	}
 
 	// The controller is already running. Reloading city.toml should reconcile
@@ -233,7 +233,7 @@ func TestE2E_ConfigDrift(t *testing.T) {
 	}
 }
 
-// gcWithEnv runs the gc binary with extra environment variables.
+// gcWithEnv runs the pc binary with extra environment variables.
 func gcWithEnv(dir string, env map[string]string, args ...string) (string, error) {
 	cmd := gcCommand(args...)
 	if dir != "" {
@@ -247,7 +247,7 @@ func gcWithEnv(dir string, env map[string]string, args ...string) (string, error
 	return string(out), err
 }
 
-// gcCommand creates an exec.Cmd for the gc binary with standard env setup.
+// gcCommand creates an exec.Cmd for the pc binary with standard env setup.
 func gcCommand(args ...string) *exec.Cmd {
 	cmd := exec.Command(gcBinary, args...)
 	cmd.Env = integrationEnv()

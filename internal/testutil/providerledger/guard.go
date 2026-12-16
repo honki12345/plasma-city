@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 
 	pathpkg "path"
 )
@@ -61,7 +61,7 @@ func newBindingInfo(fset *token.FileSet, file *ast.File) *bindingInfo {
 		DisableUnusedImportCheck: true,
 		Error:                    func(error) {},
 	}
-	_, _ = config.Check(moduleImportPath+"/cmd/gc", fset, []*ast.File{file}, &bindings.Info)
+	_, _ = config.Check(moduleImportPath+"/cmd/pc", fset, []*ast.File{file}, &bindings.Info)
 	return bindings
 }
 
@@ -317,7 +317,7 @@ func (i *emptyPackageImporter) Import(importPath string) (*types.Package, error)
 
 // DiscoverRuntimeCatalog returns literal runtime registry keys and the exact
 // constructor symbols returned by their factories inside
-// cmd/gc.buildRuntimeRegistry. Dynamic per-city registrations are out of scope
+// cmd/pc.buildRuntimeRegistry. Dynamic per-city registrations are out of scope
 // by design. A fallback is accepted only when its constructor set is already
 // owned by one of the explicit registrations.
 func DiscoverRuntimeCatalog(source []byte) ([]RuntimeRegistration, error) {
@@ -517,7 +517,7 @@ func findRuntimeRegistryBinding(body *ast.BlockStmt, imports map[string]string, 
 		if !ok {
 			continue
 		}
-		ref, err := resolveCallSymbol(call, imports, moduleImportPath+"/cmd/gc", bindings)
+		ref, err := resolveCallSymbol(call, imports, moduleImportPath+"/cmd/pc", bindings)
 		if err != nil || ref != want {
 			continue
 		}
@@ -676,7 +676,7 @@ func discoverFactoryConstructors(fset *token.FileSet, factory *ast.FuncLit, impo
 			discoverErr = fmt.Errorf("provider return at %s must directly call its constructor", fset.Position(ret.Results[0].Pos()))
 			return false
 		}
-		ref, err := resolveCallSymbol(call, imports, moduleImportPath+"/cmd/gc", bindings)
+		ref, err := resolveCallSymbol(call, imports, moduleImportPath+"/cmd/pc", bindings)
 		if err != nil {
 			discoverErr = fmt.Errorf("constructor return at %s: %w", fset.Position(call.Pos()), err)
 			return false
@@ -940,7 +940,7 @@ func validateSourceRef(root string, constructors []SymbolRef, source SourceRef) 
 		if !ok {
 			return true
 		}
-		ref, err := resolveCallSymbol(call, imports, moduleImportPath+"/cmd/gc", bindings)
+		ref, err := resolveCallSymbol(call, imports, moduleImportPath+"/cmd/pc", bindings)
 		if err == nil && expectedPaths[ref.ImportPath] {
 			calls = append(calls, call)
 			discovered = append(discovered, ref)

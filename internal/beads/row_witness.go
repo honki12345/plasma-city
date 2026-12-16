@@ -9,7 +9,7 @@ package beads
 // pointed at — and they are indistinguishable from the number alone. That is
 // the whole subject of unread_store_notice.go, which diagnoses the shape at
 // the store layer and deliberately lets the empty read succeed, because
-// refusing there would fail a merely idle city closed across `gc ready`, `gc
+// refusing there would fail a merely idle city closed across `pc ready`, `pc
 // rig add` and the federation.
 //
 // A store that has already handed this process a row settles the ambiguity in

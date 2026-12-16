@@ -14,7 +14,7 @@ go_library(
         "sessions.go",
         "worktopology.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/storebinding/storebindingtest",
+    importpath = "github.com/honki12345/plasma-city/internal/storebinding/storebindingtest",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

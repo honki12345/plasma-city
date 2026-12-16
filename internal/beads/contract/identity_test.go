@@ -11,8 +11,8 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // expectedIdentityBody is the exact byte sequence WriteProjectIdentity must
@@ -20,7 +20,7 @@ import (
 // (designer §10) so diffs stay minimal and B1 / B9 can compare byte-for-byte.
 func expectedIdentityBody(id string) string {
 	return "# .beads/identity.toml — canonical, git-tracked.\n" +
-		"# Edited only at scope creation or by deliberate human/`gc` migration.\n" +
+		"# Edited only at scope creation or by deliberate human/`pc` migration.\n" +
 		"\n" +
 		"[project]\n" +
 		"id = \"" + id + "\"\n"
@@ -29,7 +29,7 @@ func expectedIdentityBody(id string) string {
 // inodeOf returns the inode number for path on unix-like systems. The
 // project does not target Windows (all production unix variants expose
 // *syscall.Stat_t through FileInfo.Sys), matching the existing pattern in
-// cmd/gc/beads_provider_lifecycle_test.go.
+// cmd/pc/beads_provider_lifecycle_test.go.
 func inodeOf(t *testing.T, path string) uint64 {
 	t.Helper()
 	info, err := os.Stat(path)
@@ -79,7 +79,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("A2_read_present_valid", func(t *testing.T) {
 		scope := t.TempDir()
-		want := "gc-local-9c41a000"
+		want := "pc-local-9c41a000"
 		writeIdentity(t, scope, "[project]\nid = \""+want+"\"\n")
 		id, ok, err := ReadProjectIdentity(fs, scope)
 		if err != nil {
@@ -96,7 +96,7 @@ func TestProjectIdentity(t *testing.T) {
 	t.Run("A3_read_trims_whitespace", func(t *testing.T) {
 		scope := t.TempDir()
 		// TOML strings carry their whitespace literally; we must trim.
-		writeIdentity(t, scope, "[project]\nid = \"   gc-local-pad   \"\n")
+		writeIdentity(t, scope, "[project]\nid = \"   pc-local-pad   \"\n")
 		id, ok, err := ReadProjectIdentity(fs, scope)
 		if err != nil {
 			t.Fatalf("err = %v, want nil", err)
@@ -104,8 +104,8 @@ func TestProjectIdentity(t *testing.T) {
 		if !ok {
 			t.Fatalf("ok = false, want true")
 		}
-		if id != "gc-local-pad" {
-			t.Fatalf("id = %q, want %q (trimmed)", id, "gc-local-pad")
+		if id != "pc-local-pad" {
+			t.Fatalf("id = %q, want %q (trimmed)", id, "pc-local-pad")
 		}
 	})
 
@@ -191,7 +191,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("A8_read_extra_top_level_key_errors", func(t *testing.T) {
 		scope := t.TempDir()
-		writeIdentity(t, scope, "version = 1\n[project]\nid = \"gc-local-x\"\n")
+		writeIdentity(t, scope, "version = 1\n[project]\nid = \"pc-local-x\"\n")
 		_, ok, err := ReadProjectIdentity(fs, scope)
 		if err == nil {
 			t.Fatalf("err = nil, want non-nil for extra top-level key")
@@ -206,7 +206,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("A9_read_extra_project_key_errors", func(t *testing.T) {
 		scope := t.TempDir()
-		writeIdentity(t, scope, "[project]\nid = \"gc-local-x\"\nname = \"unexpected\"\n")
+		writeIdentity(t, scope, "[project]\nid = \"pc-local-x\"\nname = \"unexpected\"\n")
 		_, ok, err := ReadProjectIdentity(fs, scope)
 		if err == nil {
 			t.Fatalf("err = nil, want non-nil for extra project key")
@@ -236,7 +236,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("A9c_read_nested_unknown_project_table_errors", func(t *testing.T) {
 		scope := t.TempDir()
-		writeIdentity(t, scope, "[project]\nid = \"gc-local-x\"\n[project.extra]\nvalue = \"unexpected\"\n")
+		writeIdentity(t, scope, "[project]\nid = \"pc-local-x\"\n[project.extra]\nvalue = \"unexpected\"\n")
 		_, ok, err := ReadProjectIdentity(fs, scope)
 		if err == nil {
 			t.Fatalf("err = nil, want non-nil for nested unknown project table")
@@ -254,7 +254,7 @@ func TestProjectIdentity(t *testing.T) {
 			t.Skip("root bypasses unix permission checks; cannot simulate read failure")
 		}
 		scope := t.TempDir()
-		path := writeIdentity(t, scope, "[project]\nid = \"gc-local-x\"\n")
+		path := writeIdentity(t, scope, "[project]\nid = \"pc-local-x\"\n")
 		if err := os.Chmod(path, 0); err != nil {
 			t.Fatalf("Chmod(0): %v", err)
 		}
@@ -279,7 +279,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("A11_read_with_comments_works", func(t *testing.T) {
 		scope := t.TempDir()
-		body := "# canonical identity for this scope\n# do not hand-edit\n\n[project]\nid = \"gc-local-cmt\"\n"
+		body := "# canonical identity for this scope\n# do not hand-edit\n\n[project]\nid = \"pc-local-cmt\"\n"
 		writeIdentity(t, scope, body)
 		id, ok, err := ReadProjectIdentity(fs, scope)
 		if err != nil {
@@ -288,14 +288,14 @@ func TestProjectIdentity(t *testing.T) {
 		if !ok {
 			t.Fatalf("ok = false, want true")
 		}
-		if id != "gc-local-cmt" {
-			t.Fatalf("id = %q, want %q", id, "gc-local-cmt")
+		if id != "pc-local-cmt" {
+			t.Fatalf("id = %q, want %q", id, "pc-local-cmt")
 		}
 	})
 
 	t.Run("A12_read_utf8_id_round_trips", func(t *testing.T) {
 		scope := t.TempDir()
-		want := "gc-local-é"
+		want := "pc-local-é"
 		writeIdentity(t, scope, "[project]\nid = \""+want+"\"\n")
 		id, ok, err := ReadProjectIdentity(fs, scope)
 		if err != nil {
@@ -329,7 +329,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("B1_write_creates_file_with_correct_body", func(t *testing.T) {
 		scope := t.TempDir()
-		id := "gc-local-write-b1"
+		id := "pc-local-write-b1"
 		if err := WriteProjectIdentity(fs, scope, id); err != nil {
 			t.Fatalf("WriteProjectIdentity: %v", err)
 		}
@@ -356,7 +356,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("B2_write_idempotent_no_inode_change", func(t *testing.T) {
 		scope := t.TempDir()
-		id := "gc-local-write-b2"
+		id := "pc-local-write-b2"
 		if err := WriteProjectIdentity(fs, scope, id); err != nil {
 			t.Fatalf("first WriteProjectIdentity: %v", err)
 		}
@@ -373,12 +373,12 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("B3_write_overwrite_changes_inode", func(t *testing.T) {
 		scope := t.TempDir()
-		if err := WriteProjectIdentity(fs, scope, "gc-local-write-b3-old"); err != nil {
+		if err := WriteProjectIdentity(fs, scope, "pc-local-write-b3-old"); err != nil {
 			t.Fatalf("first WriteProjectIdentity: %v", err)
 		}
 		path := ProjectIdentityPath(scope)
 		before := inodeOf(t, path)
-		if err := WriteProjectIdentity(fs, scope, "gc-local-write-b3-new"); err != nil {
+		if err := WriteProjectIdentity(fs, scope, "pc-local-write-b3-new"); err != nil {
 			t.Fatalf("second WriteProjectIdentity: %v", err)
 		}
 		after := inodeOf(t, path)
@@ -411,7 +411,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("B6_write_id_with_newline_returns_error", func(t *testing.T) {
 		scope := t.TempDir()
-		bad := "gc-local-\nfoo"
+		bad := "pc-local-\nfoo"
 		err := WriteProjectIdentity(fs, scope, bad)
 		if err == nil {
 			t.Fatalf("err = nil, want non-nil for id containing newline")
@@ -430,7 +430,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("B7_write_id_with_quote_returns_error", func(t *testing.T) {
 		scope := t.TempDir()
-		bad := "gc-local-\"foo"
+		bad := "pc-local-\"foo"
 		err := WriteProjectIdentity(fs, scope, bad)
 		if err == nil {
 			t.Fatalf("err = nil, want non-nil for id containing quote")
@@ -450,7 +450,7 @@ func TestProjectIdentity(t *testing.T) {
 		if _, err := os.Stat(dotBeads); !os.IsNotExist(err) {
 			t.Fatalf("precondition: .beads must not exist; stat err = %v", err)
 		}
-		if err := WriteProjectIdentity(fs, scope, "gc-local-write-b8"); err != nil {
+		if err := WriteProjectIdentity(fs, scope, "pc-local-write-b8"); err != nil {
 			t.Fatalf("WriteProjectIdentity: %v", err)
 		}
 		info, err := os.Stat(dotBeads)
@@ -467,7 +467,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("B9_write_round_trips_through_read", func(t *testing.T) {
 		scope := t.TempDir()
-		want := "gc-local-write-b9"
+		want := "pc-local-write-b9"
 		if err := WriteProjectIdentity(fs, scope, want); err != nil {
 			t.Fatalf("WriteProjectIdentity: %v", err)
 		}
@@ -485,7 +485,7 @@ func TestProjectIdentity(t *testing.T) {
 
 	t.Run("B10_write_concurrent_same_id_safe", func(t *testing.T) {
 		scope := t.TempDir()
-		id := "gc-local-write-b10"
+		id := "pc-local-write-b10"
 
 		var wg sync.WaitGroup
 		errs := make([]error, 2)
@@ -522,11 +522,11 @@ func TestProjectIdentity(t *testing.T) {
 // the file is ever moved without updating the offset.
 func identityRepoRoot(t *testing.T) string {
 	t.Helper()
-	// GC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
+	// PC_TEST_REPO_ROOT lets `bazel test` point whole-repo scan guards at a
 	// real checkout; runfiles trees cannot stand in for the repository.
 	if root := bazeltest.OverrideRoot(); root != "" {
 		if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-			t.Fatalf("GC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
+			t.Fatalf("PC_TEST_REPO_ROOT=%s has no go.mod: %v", root, err)
 		}
 		return root
 	}
@@ -580,14 +580,14 @@ func TestNoExternalIdentityWriters(t *testing.T) {
 	contractRel := filepath.Join("internal", "beads", "contract") + string(filepath.Separator)
 
 	// skipDirs are directory base names whose subtrees are not walked at all.
-	// vendor/.git/node_modules are required by the bead spec; .gc/.claude and
+	// vendor/.git/node_modules are required by the bead spec; .pc/.claude and
 	// nested git worktrees under worktrees/ are repo-local untracked trees
 	// outside the production source surface.
 	skipDirs := map[string]struct{}{
 		".git":         {},
 		"vendor":       {},
 		"node_modules": {},
-		".gc":          {},
+		".pc":          {},
 		".claude":      {},
 		"worktrees":    {},
 	}
@@ -599,7 +599,7 @@ func TestNoExternalIdentityWriters(t *testing.T) {
 	identityWriterAllowlist := map[string]string{
 		// gitignore.go writes .gitignore negation patterns so identity.toml is
 		// tracked; it never reads or writes the identity file itself.
-		filepath.Join("cmd", "gc", "gitignore.go"): "gitignore pattern",
+		filepath.Join("cmd", "pc", "gitignore.go"): "gitignore pattern",
 	}
 
 	needle := []byte("identity.toml")
@@ -614,7 +614,7 @@ func TestNoExternalIdentityWriters(t *testing.T) {
 				return filepath.SkipDir
 			}
 			// Skip git worktrees embedded in the repo (have a .git file, not
-			// dir) — but never apply this to root itself. gc agent sessions run
+			// dir) — but never apply this to root itself. pc agent sessions run
 			// from inside a worktree, so root legitimately has a .git file
 			// rather than a .git directory; skipping on that condition here
 			// would SkipDir the walk's very first entry and silently visit

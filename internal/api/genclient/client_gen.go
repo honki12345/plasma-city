@@ -1260,7 +1260,7 @@ type BeadDeadAssigneeReopenedPayload struct {
 	// DeadAssignee The assignee identity that resolved to no open session bead, cleared by the reopen.
 	DeadAssignee *string `json:"dead_assignee,omitempty"`
 
-	// RoutedTo The gc.routed_to target the bead stays routed to after the reopen, when set.
+	// RoutedTo The pc.routed_to target the bead stays routed to after the reopen, when set.
 	RoutedTo *string `json:"routed_to,omitempty"`
 }
 
@@ -1279,12 +1279,12 @@ type BeadGraphResponse struct {
 	Beads *[]Bead                `json:"beads"`
 	Deps  *[]WorkflowDepResponse `json:"deps"`
 
-	// Membership Rule that decided which beads are in Beads: the root, everything carrying gc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as gc.kind=spec sidecars.
+	// Membership Rule that decided which beads are in Beads: the root, everything carrying pc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as pc.kind=spec sidecars.
 	Membership BeadGraphResponseMembership `json:"membership"`
 	Root       Bead                        `json:"root"`
 }
 
-// BeadGraphResponseMembership Rule that decided which beads are in Beads: the root, everything carrying gc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as gc.kind=spec sidecars.
+// BeadGraphResponseMembership Rule that decided which beads are in Beads: the root, everything carrying pc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as pc.kind=spec sidecars.
 type BeadGraphResponseMembership string
 
 // BeadUpdateBody defines model for BeadUpdateBody.
@@ -2085,7 +2085,7 @@ type FormulaPreviewBody struct {
 	// ScopeRef Scope reference.
 	ScopeRef *string `json:"scope_ref,omitempty"`
 
-	// Target Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).
+	// Target Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).
 	Target string `json:"target"`
 
 	// Vars Variable name-to-value overrides applied to the compiled preview.
@@ -2594,7 +2594,7 @@ type MaintenanceRunBody struct {
 	// SnapshotPath Absolute path to the snapshot directory created for this run.
 	SnapshotPath *string `json:"snapshot_path,omitempty"`
 
-	// Stage Outcome stage: 'done' on success or 'backup'/'gc'/'smoke-test'/'prune' on failure.
+	// Stage Outcome stage: 'done' on success or 'backup'/'pc'/'smoke-test'/'prune' on failure.
 	Stage string `json:"stage"`
 
 	// StartedAt RFC3339 timestamp when the run began.
@@ -2663,10 +2663,10 @@ type MoleculeResolvedPayload struct {
 	// IssueId Molecule root bead ID that resolved.
 	IssueId string `json:"issue_id"`
 
-	// SessionId Resolving session ID from gc.session_id. Empty if unstamped.
+	// SessionId Resolving session ID from pc.session_id. Empty if unstamped.
 	SessionId *string `json:"session_id,omitempty"`
 
-	// SessionName Resolving session name from gc.session_name. Empty if unstamped.
+	// SessionName Resolving session name from pc.session_name. Empty if unstamped.
 	SessionName *string `json:"session_name,omitempty"`
 
 	// ToStatus Terminal status after resolution. Always "closed".
@@ -2675,7 +2675,7 @@ type MoleculeResolvedPayload struct {
 	// Ts Resolution timestamp (UTC).
 	Ts time.Time `json:"ts"`
 
-	// WorkDir Resolving session work dir from gc.work_dir. Empty if unstamped.
+	// WorkDir Resolving session work dir from pc.work_dir. Empty if unstamped.
 	WorkDir *string `json:"work_dir,omitempty"`
 }
 
@@ -2809,7 +2809,7 @@ type OrderResponse struct {
 
 // OrderRunInputBody defines model for OrderRunInputBody.
 type OrderRunInputBody struct {
-	// Vars Declared [order.params] as key/value dispatch args (parity with 'gc order run --var'). Namespaced into the exec env under GC_WEBHOOK_ARG_ before overlay (R4).
+	// Vars Declared [order.params] as key/value dispatch args (parity with 'pc order run --var'). Namespaced into the exec env under PC_WEBHOOK_ARG_ before overlay (R4).
 	Vars *map[string]string `json:"vars,omitempty"`
 }
 
@@ -3781,7 +3781,7 @@ type SessionPoolSlotRetiredAtDrainDeadlinePayload struct {
 	Template *string `json:"template,omitempty"`
 }
 
-// SessionRawMessageFrame Provider-native transcript frame. Gas City forwards the exact JSON the provider wrote to its session log, so the shape is provider-specific and can be any JSON value. The producing provider is identified by the Provider field on the enclosing envelope; consumers dispatch per-provider frame parsing keyed by that identifier.
+// SessionRawMessageFrame Provider-native transcript frame. Plasma City forwards the exact JSON the provider wrote to its session log, so the shape is provider-specific and can be any JSON value. The producing provider is identified by the Provider field on the enclosing envelope; consumers dispatch per-provider frame parsing keyed by that identifier.
 type SessionRawMessageFrame = interface{}
 
 // SessionRenameInputBody defines model for SessionRenameInputBody.
@@ -4052,7 +4052,7 @@ type SessionStructuredHistory struct {
 	Continuity            SessionStructuredContinuity    `json:"continuity"`
 	Cursor                SessionStructuredCursor        `json:"cursor"`
 	Diagnostics           *[]SessionStructuredDiagnostic `json:"diagnostics,omitempty"`
-	GcSessionId           *string                        `json:"gc_session_id,omitempty"`
+	GcSessionId           *string                        `json:"pc_session_id,omitempty"`
 	Generation            SessionStructuredGeneration    `json:"generation"`
 	LogicalConversationId *string                        `json:"logical_conversation_id,omitempty"`
 	ProviderSessionId     *string                        `json:"provider_session_id,omitempty"`
@@ -4872,16 +4872,16 @@ type SlingChildFailure struct {
 
 // SlingInputBody defines model for SlingInputBody.
 type SlingInputBody struct {
-	// AttachedBeadId Bead or convoy ID to attach formula to, in place of bead (gc sling --on).
+	// AttachedBeadId Bead or convoy ID to attach formula to, in place of bead (pc sling --on).
 	AttachedBeadId *string `json:"attached_bead_id,omitempty"`
 
-	// Bead Bead or convoy ID to sling, like gc sling <target> <bead>. The target's default formula is cooked onto the bead unless no_formula is set; a convoy's open children are routed one by one.
+	// Bead Bead or convoy ID to sling, like pc sling <target> <bead>. The target's default formula is cooked onto the bead unless no_formula is set; a convoy's open children are routed one by one.
 	Bead *string `json:"bead,omitempty"`
 
 	// Force Bypass cross-rig guards; for direct bead routes, also bypass missing-bead validation. Formula-backed graph routes may replace existing live workflow roots but still require the source bead to exist.
 	Force *bool `json:"force,omitempty"`
 
-	// Formula Formula name. Alone, it launches the formula standalone (gc sling --formula). With attached_bead_id, it is attached to that bead (gc sling <target> <bead> --on <formula>).
+	// Formula Formula name. Alone, it launches the formula standalone (pc sling --formula). With attached_bead_id, it is attached to that bead (pc sling <target> <bead> --on <formula>).
 	Formula *string `json:"formula,omitempty"`
 
 	// Merge Merge strategy: direct, mr, or local.
@@ -4890,7 +4890,7 @@ type SlingInputBody struct {
 	// NoConvoy Do not create an auto-convoy for the routed bead.
 	NoConvoy *bool `json:"no_convoy,omitempty"`
 
-	// NoFormula Suppress the target's default_sling_formula and route the raw bead (gc sling --no-formula).
+	// NoFormula Suppress the target's default_sling_formula and route the raw bead (pc sling --no-formula).
 	NoFormula *bool `json:"no_formula,omitempty"`
 
 	// Owned Mark the routed bead as owned by the target.
@@ -4911,10 +4911,10 @@ type SlingInputBody struct {
 	// Target Target agent or pool.
 	Target string `json:"target"`
 
-	// Title Workflow title (gc sling --title), for an explicit or default formula.
+	// Title Workflow title (pc sling --title), for an explicit or default formula.
 	Title *string `json:"title,omitempty"`
 
-	// Vars Formula variables (gc sling --var), for an explicit or default formula.
+	// Vars Formula variables (pc sling --var), for an explicit or default formula.
 	Vars *map[string]string `json:"vars,omitempty"`
 }
 
@@ -4924,7 +4924,7 @@ type SlingResponse struct {
 	Batch          *SlingBatchSummary `json:"batch,omitempty"`
 	Bead           *string            `json:"bead,omitempty"`
 
-	// ConvoyId Auto-convoy tracking the routed bead, when one was created or reused. Matches gc sling --json convoy_id.
+	// ConvoyId Auto-convoy tracking the routed bead, when one was created or reused. Matches pc sling --json convoy_id.
 	ConvoyId *string `json:"convoy_id,omitempty"`
 
 	// DashboardUrl Absolute dashboard deep link for the slung work: the run detail view when a graph workflow was launched, otherwise the runs list. Present only when the serving process also hosts the dashboard (the supervisor listener); the standalone controller API omits it.
@@ -4932,7 +4932,7 @@ type SlingResponse struct {
 	Formula      *string `json:"formula,omitempty"`
 	Mode         *string `json:"mode,omitempty"`
 
-	// MoleculeId Root of the formula wisp attached to the bead, when a non-graph (v1) formula was attached. Matches gc sling --json molecule_id.
+	// MoleculeId Root of the formula wisp attached to the bead, when a non-graph (v1) formula was attached. Matches pc sling --json molecule_id.
 	MoleculeId *string `json:"molecule_id,omitempty"`
 	RootBeadId *string `json:"root_bead_id,omitempty"`
 	Run        *RunRef `json:"run,omitempty"`
@@ -9304,7 +9304,7 @@ type PatchV0CityByCityNameAgentByBaseParams struct {
 
 // GetV0CityByCityNameAgentByBaseOutputParams defines parameters for GetV0CityByCityNameAgentByBaseOutput.
 type GetV0CityByCityNameAgentByBaseOutputParams struct {
-	// Tail Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N.
+	// Tail Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N.
 	Tail *string `form:"tail,omitempty" json:"tail,omitempty"`
 
 	// Before Message UUID cursor for loading older messages.
@@ -9334,7 +9334,7 @@ type PatchV0CityByCityNameAgentByDirByBaseParams struct {
 
 // GetV0CityByCityNameAgentByDirByBaseOutputParams defines parameters for GetV0CityByCityNameAgentByDirByBaseOutput.
 type GetV0CityByCityNameAgentByDirByBaseOutputParams struct {
-	// Tail Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N.
+	// Tail Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N.
 	Tail *string `form:"tail,omitempty" json:"tail,omitempty"`
 
 	// Before Message UUID cursor for loading older messages.
@@ -9697,7 +9697,7 @@ type GetV0CityByCityNameFormulaByNameParams struct {
 	// ScopeRef Scope reference.
 	ScopeRef *string `form:"scope_ref,omitempty" json:"scope_ref,omitempty"`
 
-	// Target Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).
+	// Target Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).
 	Target string `form:"target" json:"target"`
 }
 
@@ -9736,7 +9736,7 @@ type GetV0CityByCityNameFormulasByNameParams struct {
 	// ScopeRef Scope reference.
 	ScopeRef *string `form:"scope_ref,omitempty" json:"scope_ref,omitempty"`
 
-	// Target Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's gc.routed_to value).
+	// Target Preview target: a bead or convoy ID, or a configured agent identity (for example a workflow root's pc.routed_to value).
 	Target string `form:"target" json:"target"`
 }
 
@@ -10192,7 +10192,7 @@ type PostV0CityByCityNameSessionByIdSuspendParams struct {
 
 // GetV0CityByCityNameSessionByIdTranscriptParams defines parameters for GetV0CityByCityNameSessionByIdTranscript.
 type GetV0CityByCityNameSessionByIdTranscriptParams struct {
-	// Tail Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though gc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N.
+	// Tail Number of recent compaction segments to return. This API parameter keeps compaction-segment semantics even though pc session logs --tail counts displayed transcript entries. Omit for the endpoint default (usually 1); 0 returns all segments; N>0 returns the last N.
 	Tail *string `form:"tail,omitempty" json:"tail,omitempty"`
 
 	// Format Transcript format: conversation (default), raw, or structured.
@@ -10315,7 +10315,7 @@ type GetV0EventsParams struct {
 	// Since Filter to events within the last Go duration (e.g. "5m").
 	Since *string `form:"since,omitempty" json:"since,omitempty"`
 
-	// Limit Maximum number of trailing events to return. 0 = no limit. Used by 'gc events --seq' to compute the head cursor cheaply.
+	// Limit Maximum number of trailing events to return. 0 = no limit. Used by 'pc events --seq' to compute the head cursor cheaply.
 	Limit *int64 `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
@@ -14895,7 +14895,7 @@ func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreDiskCritical(
 
 // FromTypedEventStreamEnvelopeGcStoreDiskCritical overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreDiskCritical
 func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreDiskCritical(v TypedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "gc.store.disk_critical"
+	v.Type = "pc.store.disk_critical"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -14903,7 +14903,7 @@ func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreDiskCritic
 
 // MergeTypedEventStreamEnvelopeGcStoreDiskCritical performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreDiskCritical
 func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreDiskCritical(v TypedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "gc.store.disk_critical"
+	v.Type = "pc.store.disk_critical"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -14923,7 +14923,7 @@ func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreDiskWarn() (T
 
 // FromTypedEventStreamEnvelopeGcStoreDiskWarn overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreDiskWarn
 func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreDiskWarn(v TypedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "gc.store.disk_warn"
+	v.Type = "pc.store.disk_warn"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -14931,7 +14931,7 @@ func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreDiskWarn(v
 
 // MergeTypedEventStreamEnvelopeGcStoreDiskWarn performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreDiskWarn
 func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreDiskWarn(v TypedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "gc.store.disk_warn"
+	v.Type = "pc.store.disk_warn"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -14951,7 +14951,7 @@ func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreMaintenanceDo
 
 // FromTypedEventStreamEnvelopeGcStoreMaintenanceDone overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreMaintenanceDone
 func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "gc.store.maintenance.done"
+	v.Type = "pc.store.maintenance.done"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -14959,7 +14959,7 @@ func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreMaintenanc
 
 // MergeTypedEventStreamEnvelopeGcStoreMaintenanceDone performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreMaintenanceDone
 func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "gc.store.maintenance.done"
+	v.Type = "pc.store.maintenance.done"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -14979,7 +14979,7 @@ func (t TypedEventStreamEnvelope) AsTypedEventStreamEnvelopeGcStoreMaintenanceFa
 
 // FromTypedEventStreamEnvelopeGcStoreMaintenanceFailed overwrites any union data inside the TypedEventStreamEnvelope as the provided TypedEventStreamEnvelopeGcStoreMaintenanceFailed
 func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "gc.store.maintenance.failed"
+	v.Type = "pc.store.maintenance.failed"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -14987,7 +14987,7 @@ func (t *TypedEventStreamEnvelope) FromTypedEventStreamEnvelopeGcStoreMaintenanc
 
 // MergeTypedEventStreamEnvelopeGcStoreMaintenanceFailed performs a merge with any union data inside the TypedEventStreamEnvelope, using the provided TypedEventStreamEnvelopeGcStoreMaintenanceFailed
 func (t *TypedEventStreamEnvelope) MergeTypedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "gc.store.maintenance.failed"
+	v.Type = "pc.store.maintenance.failed"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -16722,13 +16722,13 @@ func (t TypedEventStreamEnvelope) ValueByDiscriminator() (interface{}, error) {
 		return t.AsTypedEventStreamEnvelopeExtmsgOutboundChannelMismatch()
 	case "extmsg.unbound":
 		return t.AsTypedEventStreamEnvelopeExtmsgUnbound()
-	case "gc.store.disk_critical":
+	case "pc.store.disk_critical":
 		return t.AsTypedEventStreamEnvelopeGcStoreDiskCritical()
-	case "gc.store.disk_warn":
+	case "pc.store.disk_warn":
 		return t.AsTypedEventStreamEnvelopeGcStoreDiskWarn()
-	case "gc.store.maintenance.done":
+	case "pc.store.maintenance.done":
 		return t.AsTypedEventStreamEnvelopeGcStoreMaintenanceDone()
-	case "gc.store.maintenance.failed":
+	case "pc.store.maintenance.failed":
 		return t.AsTypedEventStreamEnvelopeGcStoreMaintenanceFailed()
 	case "hook.claim.reclaimed_stale":
 		return t.AsTypedEventStreamEnvelopeHookClaimReclaimedStale()
@@ -18044,7 +18044,7 @@ func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreD
 
 // FromTypedTaggedEventStreamEnvelopeGcStoreDiskCritical overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreDiskCritical
 func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreDiskCritical(v TypedTaggedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "gc.store.disk_critical"
+	v.Type = "pc.store.disk_critical"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -18052,7 +18052,7 @@ func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcSto
 
 // MergeTypedTaggedEventStreamEnvelopeGcStoreDiskCritical performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreDiskCritical
 func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreDiskCritical(v TypedTaggedEventStreamEnvelopeGcStoreDiskCritical) error {
-	v.Type = "gc.store.disk_critical"
+	v.Type = "pc.store.disk_critical"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -18072,7 +18072,7 @@ func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreD
 
 // FromTypedTaggedEventStreamEnvelopeGcStoreDiskWarn overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreDiskWarn
 func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreDiskWarn(v TypedTaggedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "gc.store.disk_warn"
+	v.Type = "pc.store.disk_warn"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -18080,7 +18080,7 @@ func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcSto
 
 // MergeTypedTaggedEventStreamEnvelopeGcStoreDiskWarn performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreDiskWarn
 func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreDiskWarn(v TypedTaggedEventStreamEnvelopeGcStoreDiskWarn) error {
-	v.Type = "gc.store.disk_warn"
+	v.Type = "pc.store.disk_warn"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -18100,7 +18100,7 @@ func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreM
 
 // FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone
 func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "gc.store.maintenance.done"
+	v.Type = "pc.store.maintenance.done"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -18108,7 +18108,7 @@ func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcSto
 
 // MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone
 func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone) error {
-	v.Type = "gc.store.maintenance.done"
+	v.Type = "pc.store.maintenance.done"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -18128,7 +18128,7 @@ func (t TypedTaggedEventStreamEnvelope) AsTypedTaggedEventStreamEnvelopeGcStoreM
 
 // FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed overwrites any union data inside the TypedTaggedEventStreamEnvelope as the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed
 func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "gc.store.maintenance.failed"
+	v.Type = "pc.store.maintenance.failed"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -18136,7 +18136,7 @@ func (t *TypedTaggedEventStreamEnvelope) FromTypedTaggedEventStreamEnvelopeGcSto
 
 // MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed performs a merge with any union data inside the TypedTaggedEventStreamEnvelope, using the provided TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed
 func (t *TypedTaggedEventStreamEnvelope) MergeTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed(v TypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed) error {
-	v.Type = "gc.store.maintenance.failed"
+	v.Type = "pc.store.maintenance.failed"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -19871,13 +19871,13 @@ func (t TypedTaggedEventStreamEnvelope) ValueByDiscriminator() (interface{}, err
 		return t.AsTypedTaggedEventStreamEnvelopeExtmsgOutboundChannelMismatch()
 	case "extmsg.unbound":
 		return t.AsTypedTaggedEventStreamEnvelopeExtmsgUnbound()
-	case "gc.store.disk_critical":
+	case "pc.store.disk_critical":
 		return t.AsTypedTaggedEventStreamEnvelopeGcStoreDiskCritical()
-	case "gc.store.disk_warn":
+	case "pc.store.disk_warn":
 		return t.AsTypedTaggedEventStreamEnvelopeGcStoreDiskWarn()
-	case "gc.store.maintenance.done":
+	case "pc.store.maintenance.done":
 		return t.AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceDone()
-	case "gc.store.maintenance.failed":
+	case "pc.store.maintenance.failed":
 		return t.AsTypedTaggedEventStreamEnvelopeGcStoreMaintenanceFailed()
 	case "hook.claim.reclaimed_stale":
 		return t.AsTypedTaggedEventStreamEnvelopeHookClaimReclaimedStale()
@@ -28709,7 +28709,7 @@ func NewTriggerMaintenanceDoltGcRequest(server string, cityName string, params *
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/v0/city/%s/maintenance/dolt-gc", pathParam0)
+	operationPath := fmt.Sprintf("/v0/city/%s/maintenance/dolt-pc", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}

@@ -25,16 +25,16 @@ func TestE2E_Pool_InstanceNaming(t *testing.T) {
 	// which is how the members are discovered here. What they are NOT is public
 	// identity: an expanding-pool slot rebinds to a fresh session whenever a
 	// holder dies, so each member owns work under its own session bead ID and
-	// its GC_AGENT is that ID, not "worker-N".
+	// its PC_AGENT is that ID, not "worker-N".
 	reports := waitForPoolMemberReports(t, cityDir, "worker", []string{"worker-1", "worker-2"}, e2eDefaultTimeout())
 	for _, slot := range []string{"worker-1", "worker-2"} {
-		if agent := reports[slot].get("GC_AGENT"); agent == slot {
-			t.Errorf("%s GC_AGENT = %q: an expanding-pool member must not claim under its rebinding slot", slot, agent)
+		if agent := reports[slot].get("PC_AGENT"); agent == slot {
+			t.Errorf("%s PC_AGENT = %q: an expanding-pool member must not claim under its rebinding slot", slot, agent)
 		} else if agent == "" {
-			t.Errorf("%s has no GC_AGENT", slot)
+			t.Errorf("%s has no PC_AGENT", slot)
 		}
-		if got := reports[slot].get("GC_ALIAS"); got != "" {
-			t.Errorf("%s GC_ALIAS = %q, want empty for an unaliased pool slot", slot, got)
+		if got := reports[slot].get("PC_ALIAS"); got != "" {
+			t.Errorf("%s PC_ALIAS = %q, want empty for an unaliased pool slot", slot, got)
 		}
 	}
 }
@@ -55,18 +55,18 @@ func TestE2E_Pool_MaxOneUsesCanonicalIdentity(t *testing.T) {
 	cityDir := setupE2ECity(t, nil, city)
 
 	report := waitForReport(t, cityDir, "singleton", e2eDefaultTimeout())
-	if !report.has("GC_AGENT", "singleton") {
-		t.Errorf("singleton GC_AGENT: got %v, want [singleton]", report.getAll("GC_AGENT"))
+	if !report.has("PC_AGENT", "singleton") {
+		t.Errorf("singleton PC_AGENT: got %v, want [singleton]", report.getAll("PC_AGENT"))
 	}
 	// The canonical singleton identity never rebinds, so unlike an expanding
 	// pool slot it stays a public alias and keeps answering to its own name.
-	if got := report.get("GC_ALIAS"); got != "singleton" {
-		t.Errorf("singleton GC_ALIAS = %q, want \"singleton\": a non-rebinding identity keeps its alias", got)
+	if got := report.get("PC_ALIAS"); got != "singleton" {
+		t.Errorf("singleton PC_ALIAS = %q, want \"singleton\": a non-rebinding identity keeps its alias", got)
 	}
 }
 
 // TestE2E_Pool_WithDir verifies that pool agents with a dir get the
-// correct GC_DIR and working directory.
+// correct PC_DIR and working directory.
 func TestE2E_Pool_WithDir(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -121,7 +121,7 @@ func TestE2E_Pool_SharedDir(t *testing.T) {
 }
 
 // TestE2E_Pool_EnvPerInstance verifies that each pool instance gets its own
-// GC_AGENT env var with the correct instance name.
+// PC_AGENT env var with the correct instance name.
 func TestE2E_Pool_EnvPerInstance(t *testing.T) {
 	city := e2eCity{
 		Agents: []e2eAgent{
@@ -138,15 +138,15 @@ func TestE2E_Pool_EnvPerInstance(t *testing.T) {
 	reports := waitForPoolMemberReports(t, cityDir, "envpool", []string{"envpool-1", "envpool-2"}, e2eDefaultTimeout())
 	r1, r2 := reports["envpool-1"], reports["envpool-2"]
 
-	// Each instance still gets a UNIQUE GC_AGENT — it is now the member's own
+	// Each instance still gets a UNIQUE PC_AGENT — it is now the member's own
 	// session bead ID rather than its slot, which is the whole point: the identity
 	// a pool member claims under has to be one that dies with it.
-	a1, a2 := r1.get("GC_AGENT"), r2.get("GC_AGENT")
+	a1, a2 := r1.get("PC_AGENT"), r2.get("PC_AGENT")
 	if a1 == "" || a2 == "" {
-		t.Errorf("pool members missing GC_AGENT: %q / %q", a1, a2)
+		t.Errorf("pool members missing PC_AGENT: %q / %q", a1, a2)
 	}
 	if a1 == a2 {
-		t.Errorf("pool members share GC_AGENT %q, want distinct per-session identities", a1)
+		t.Errorf("pool members share PC_AGENT %q, want distinct per-session identities", a1)
 	}
 	if a1 == "envpool-1" || a2 == "envpool-2" {
 		t.Errorf("pool members claim under their rebinding slots: %q / %q", a1, a2)

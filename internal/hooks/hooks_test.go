@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bootstrap/packs/core"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/bootstrap/packs/core"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 func claudeHookCommand(t *testing.T, data []byte, event string) string {
@@ -111,27 +111,27 @@ func TestInstallClaude(t *testing.T) {
 		t.Fatalf("Install: %v", err)
 	}
 	// Post stale-mirror fix: hooks/claude.json is no longer seeded on
-	// fresh installs. The gc-managed .gc/settings.json is the sole
+	// fresh installs. The pc-managed .pc/settings.json is the sole
 	// Install output for a claude-only fresh install.
 	if _, ok := fs.Files["/city/hooks/claude.json"]; ok {
 		t.Fatal("hooks/claude.json should NOT be written on fresh install (stale-mirror risk)")
 	}
-	runtimeData, ok := fs.Files["/city/.gc/settings.json"]
+	runtimeData, ok := fs.Files["/city/.pc/settings.json"]
 	if !ok {
-		t.Fatal("expected /city/.gc/settings.json to be written")
+		t.Fatal("expected /city/.pc/settings.json to be written")
 	}
 	s := string(runtimeData)
 	if !strings.Contains(s, "SessionStart") {
 		t.Error("claude settings should contain SessionStart hook")
 	}
 	sessionStartCommand := claudeHookCommand(t, runtimeData, "SessionStart")
-	if !strings.Contains(sessionStartCommand, "gc prime --hook --hook-format codex") {
-		t.Error("claude SessionStart hook should contain gc prime --hook --hook-format codex")
+	if !strings.Contains(sessionStartCommand, "pc prime --hook --hook-format codex") {
+		t.Error("claude SessionStart hook should contain pc prime --hook --hook-format codex")
 	}
-	if !strings.Contains(sessionStartCommand, "GC_HOOK_EVENT_NAME=SessionStart") {
+	if !strings.Contains(sessionStartCommand, "PC_HOOK_EVENT_NAME=SessionStart") {
 		t.Error("claude SessionStart hook should mark managed hook event")
 	}
-	if !strings.Contains(sessionStartCommand, "GC_MANAGED_SESSION_HOOK=1") {
+	if !strings.Contains(sessionStartCommand, "PC_MANAGED_SESSION_HOOK=1") {
 		t.Error("claude SessionStart hook should mark managed hook invocation")
 	}
 	if entries := claudeHookEntries(t, runtimeData, "SessionStart"); len(entries) == 0 || entries[0].Matcher != "startup" {
@@ -142,17 +142,17 @@ func TestInstallClaude(t *testing.T) {
 			return entries[0].Matcher
 		}())
 	}
-	if !strings.Contains(claudeHookCommand(t, runtimeData, "PreCompact"), `gc handoff --auto "context cycle"`) {
-		t.Error("claude PreCompact hook should use gc handoff --auto (not gc prime or restart handoff) on compaction")
+	if !strings.Contains(claudeHookCommand(t, runtimeData, "PreCompact"), `pc handoff --auto "context cycle"`) {
+		t.Error("claude PreCompact hook should use pc handoff --auto (not pc prime or restart handoff) on compaction")
 	}
-	if !strings.Contains(s, "gc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject") {
-		t.Error("claude settings should run nudge drain through gc hook run")
+	if !strings.Contains(s, "pc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject") {
+		t.Error("claude settings should run nudge drain through pc hook run")
 	}
-	if !strings.Contains(s, "gc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject") {
-		t.Error("claude settings should run mail check through gc hook run")
+	if !strings.Contains(s, "pc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject") {
+		t.Error("claude settings should run mail check through pc hook run")
 	}
-	if strings.Contains(s, "gc hook --inject") {
-		t.Error("fresh claude settings should not install no-op gc hook --inject")
+	if strings.Contains(s, "pc hook --inject") {
+		t.Error("fresh claude settings should not install no-op pc hook --inject")
 	}
 	if !strings.Contains(s, `"skipDangerousModePermissionPrompt": true`) {
 		t.Error("claude settings should contain skipDangerousModePermissionPrompt")
@@ -180,21 +180,21 @@ func TestInstallClaudeUpgradesStaleGeneratedFile(t *testing.T) {
 	// Build a realistic stale fixture: the embedded file stores the command
 	// as JSON, so the literal bytes contain escaped quotes. Matching that
 	// shape is what claudeFileNeedsUpgrade expects.
-	stale := strings.Replace(string(current), `gc handoff --auto \"context cycle\"`, `gc prime --hook`, 1)
+	stale := strings.Replace(string(current), `pc handoff --auto \"context cycle\"`, `pc prime --hook`, 1)
 	if stale == string(current) {
 		t.Fatal("stale fixture did not diverge from current embedded config — check stale pattern")
 	}
 	fs.Files["/city/hooks/claude.json"] = []byte(stale)
-	fs.Files["/city/.gc/settings.json"] = []byte(stale)
+	fs.Files["/city/.pc/settings.json"] = []byte(stale)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	runtimeData := fs.Files["/city/.gc/settings.json"]
-	if !strings.Contains(claudeHookCommand(t, hookData, "PreCompact"), `gc handoff --auto "context cycle"`) {
-		t.Fatalf("upgraded claude hook missing gc handoff:\n%s", string(hookData))
+	runtimeData := fs.Files["/city/.pc/settings.json"]
+	if !strings.Contains(claudeHookCommand(t, hookData, "PreCompact"), `pc handoff --auto "context cycle"`) {
+		t.Fatalf("upgraded claude hook missing pc handoff:\n%s", string(hookData))
 	}
 	if string(runtimeData) != string(hookData) {
 		t.Fatalf("runtime Claude settings should mirror upgraded hook settings:\n%s", string(runtimeData))
@@ -207,20 +207,20 @@ func TestInstallClaudeUpgradesRestartingPreCompactHandoff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("readEmbedded: %v", err)
 	}
-	stale := strings.Replace(string(current), `gc handoff --auto \"context cycle\"`, `gc handoff \"context cycle\"`, 1)
+	stale := strings.Replace(string(current), `pc handoff --auto \"context cycle\"`, `pc handoff \"context cycle\"`, 1)
 	if stale == string(current) {
 		t.Fatal("stale fixture did not diverge from current embedded config — check stale pattern")
 	}
 	fs.Files["/city/hooks/claude.json"] = []byte(stale)
-	fs.Files["/city/.gc/settings.json"] = []byte(stale)
+	fs.Files["/city/.pc/settings.json"] = []byte(stale)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	if !strings.Contains(claudeHookCommand(t, hookData, "PreCompact"), `gc handoff --auto "context cycle"`) {
-		t.Fatalf("upgraded claude hook missing gc handoff --auto:\n%s", string(hookData))
+	if !strings.Contains(claudeHookCommand(t, hookData, "PreCompact"), `pc handoff --auto "context cycle"`) {
+		t.Fatalf("upgraded claude hook missing pc handoff --auto:\n%s", string(hookData))
 	}
 }
 
@@ -230,24 +230,24 @@ func TestInstallClaudeUpgradesGeneratedFileMissingManagedSessionMarkers(t *testi
 	if err != nil {
 		t.Fatalf("readEmbedded: %v", err)
 	}
-	stale := strings.Replace(string(current), `GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex`, `gc prime --hook`, 1)
+	stale := strings.Replace(string(current), `PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex`, `pc prime --hook`, 1)
 	if stale == string(current) {
 		t.Fatal("stale fixture did not diverge from current embedded config — check SessionStart marker pattern")
 	}
 	fs.Files["/city/hooks/claude.json"] = []byte(stale)
-	fs.Files["/city/.gc/settings.json"] = []byte(stale)
+	fs.Files["/city/.pc/settings.json"] = []byte(stale)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	runtimeData := fs.Files["/city/.gc/settings.json"]
+	runtimeData := fs.Files["/city/.pc/settings.json"]
 	sessionStartCommand := claudeHookCommand(t, hookData, "SessionStart")
-	if !strings.Contains(sessionStartCommand, "GC_HOOK_EVENT_NAME=SessionStart") {
+	if !strings.Contains(sessionStartCommand, "PC_HOOK_EVENT_NAME=SessionStart") {
 		t.Fatalf("upgraded SessionStart missing event marker: %s", sessionStartCommand)
 	}
-	if !strings.Contains(sessionStartCommand, "GC_MANAGED_SESSION_HOOK=1") {
+	if !strings.Contains(sessionStartCommand, "PC_MANAGED_SESSION_HOOK=1") {
 		t.Fatalf("upgraded SessionStart missing managed marker: %s", sessionStartCommand)
 	}
 	if string(runtimeData) != string(hookData) {
@@ -261,22 +261,22 @@ func TestInstallClaudeUpgradesPreviousCanonicalSessionStart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("readEmbedded: %v", err)
 	}
-	stale := strings.Replace(string(current), sessionStartCurrentFormBody("", "gc"), sessionStartPreviousManagedFormBody, 1)
+	stale := strings.Replace(string(current), sessionStartCurrentFormBody("", "pc"), sessionStartPreviousManagedFormBody, 1)
 	if stale == string(current) {
 		t.Fatal("stale fixture did not diverge from current embedded config — check previous SessionStart pattern")
 	}
 	fs.Files["/city/hooks/claude.json"] = []byte(stale)
-	fs.Files["/city/.gc/settings.json"] = []byte(stale)
+	fs.Files["/city/.pc/settings.json"] = []byte(stale)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	runtimeData := fs.Files["/city/.gc/settings.json"]
+	runtimeData := fs.Files["/city/.pc/settings.json"]
 	sessionStartCommand := claudeHookCommand(t, hookData, "SessionStart")
-	if got := commandBodyAfterCanonicalPrefix(sessionStartCommand); got != sessionStartCurrentFormBody("", "gc") {
-		t.Fatalf("upgraded SessionStart body = %q, want %q", got, sessionStartCurrentFormBody("", "gc"))
+	if got := commandBodyAfterCanonicalPrefix(sessionStartCommand); got != sessionStartCurrentFormBody("", "pc") {
+		t.Fatalf("upgraded SessionStart body = %q, want %q", got, sessionStartCurrentFormBody("", "pc"))
 	}
 	if string(runtimeData) != string(hookData) {
 		t.Fatalf("runtime Claude settings should mirror upgraded hook settings:\n%s", string(runtimeData))
@@ -294,14 +294,14 @@ func TestInstallClaudeUpgradesGeneratedFileSessionStartMatcher(t *testing.T) {
 		t.Fatal("stale fixture did not diverge from current embedded config — check SessionStart matcher pattern")
 	}
 	fs.Files["/city/hooks/claude.json"] = []byte(stale)
-	fs.Files["/city/.gc/settings.json"] = []byte(stale)
+	fs.Files["/city/.pc/settings.json"] = []byte(stale)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	runtimeData := fs.Files["/city/.gc/settings.json"]
+	runtimeData := fs.Files["/city/.pc/settings.json"]
 	if entries := claudeHookEntries(t, hookData, "SessionStart"); len(entries) == 0 || entries[0].Matcher != "startup" {
 		t.Fatalf("upgraded hook SessionStart matcher = %q, want startup", func() string {
 			if len(entries) == 0 {
@@ -322,7 +322,7 @@ func TestInstallCodexUpgradesGeneratedFileMissingHookFormat(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc prime --hook"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc prime --hook"
       }]
     }]
   }
@@ -336,16 +336,16 @@ func TestInstallCodexUpgradesGeneratedFileMissingHookFormat(t *testing.T) {
 	if !strings.Contains(got, "--hook-format codex") {
 		t.Errorf("upgraded codex hooks missing Codex hook output format:\n%s", got)
 	}
-	if !strings.Contains(got, "GC_MANAGED_SESSION_HOOK=1") {
+	if !strings.Contains(got, "PC_MANAGED_SESSION_HOOK=1") {
 		t.Errorf("upgraded codex hooks missing managed SessionStart marker:\n%s", got)
 	}
-	if !strings.Contains(got, "GC_HOOK_EVENT_NAME=SessionStart") {
+	if !strings.Contains(got, "PC_HOOK_EVENT_NAME=SessionStart") {
 		t.Errorf("upgraded codex hooks missing SessionStart event marker:\n%s", got)
 	}
 	if !strings.Contains(got, `"PreCompact"`) {
 		t.Errorf("upgraded codex hooks missing PreCompact:\n%s", got)
 	}
-	if !strings.Contains(got, `gc --city '/city' handoff --auto --hook-format codex \"context cycle\"`) {
+	if !strings.Contains(got, `pc --city '/city' handoff --auto --hook-format codex \"context cycle\"`) {
 		t.Errorf("upgraded codex PreCompact missing auto handoff command:\n%s", got)
 	}
 }
@@ -357,7 +357,7 @@ func TestInstallCodexUpgradesSessionStartMissingManagedMarker(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex"
       }]
     }]
   }
@@ -368,13 +368,13 @@ func TestInstallCodexUpgradesSessionStartMissingManagedMarker(t *testing.T) {
 	}
 
 	sessionStartCommand := codexHookCommand(t, fs.Files["/work/.codex/hooks.json"], "SessionStart")
-	if !strings.Contains(sessionStartCommand, "GC_MANAGED_SESSION_HOOK=1") {
+	if !strings.Contains(sessionStartCommand, "PC_MANAGED_SESSION_HOOK=1") {
 		t.Fatalf("upgraded codex SessionStart missing managed marker: %s", sessionStartCommand)
 	}
-	if !strings.Contains(sessionStartCommand, "GC_HOOK_EVENT_NAME=SessionStart") {
+	if !strings.Contains(sessionStartCommand, "PC_HOOK_EVENT_NAME=SessionStart") {
 		t.Fatalf("upgraded codex SessionStart missing event marker: %s", sessionStartCommand)
 	}
-	if !strings.Contains(sessionStartCommand, "gc --city '/city' prime --hook --hook-format codex") {
+	if !strings.Contains(sessionStartCommand, "pc --city '/city' prime --hook --hook-format codex") {
 		t.Fatalf("upgraded codex SessionStart missing hook format: %s", sessionStartCommand)
 	}
 }
@@ -387,29 +387,29 @@ func TestInstallCodexDedupesManagedSessionStartDrift(t *testing.T) {
       "matcher": "startup",
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex"
       }]
     }, {
       "matcher": "startup",
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex"
       }]
     }, {
       "matcher": "",
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc hook run --timeout 15s --timeout-exit-code 0 -- prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc hook run --timeout 15s --timeout-exit-code 0 -- prime --hook --hook-format codex"
       }]
     }],
     "UserPromptSubmit": [{
       "matcher": "",
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format codex"
       }, {
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex"
       }]
     }]
   }
@@ -427,10 +427,10 @@ func TestInstallCodexDedupesManagedSessionStartDrift(t *testing.T) {
 		t.Fatalf("SessionStart matcher = %q, want startup", entries[0].Matcher)
 	}
 	sessionStartCommand := codexHookCommand(t, fs.Files["/work/.codex/hooks.json"], "SessionStart")
-	if !strings.Contains(sessionStartCommand, "GC_MANAGED_SESSION_HOOK=1") {
+	if !strings.Contains(sessionStartCommand, "PC_MANAGED_SESSION_HOOK=1") {
 		t.Fatalf("SessionStart missing managed marker: %s", sessionStartCommand)
 	}
-	if strings.Contains(string(fs.Files["/work/.codex/hooks.json"]), "gc hook run --timeout 15s --timeout-exit-code 0 -- prime --hook") {
+	if strings.Contains(string(fs.Files["/work/.codex/hooks.json"]), "pc hook run --timeout 15s --timeout-exit-code 0 -- prime --hook") {
 		t.Fatalf("legacy hook-run prime SessionStart survived:\n%s", string(fs.Files["/work/.codex/hooks.json"]))
 	}
 }
@@ -442,13 +442,13 @@ func TestInstallCodexUpgradesManagedFileMissingPreCompact(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc prime --hook --hook-format codex"
       }]
     }],
     "UserPromptSubmit": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc mail check --inject --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc mail check --inject --hook-format codex"
       }]
     }]
   }
@@ -462,10 +462,10 @@ func TestInstallCodexUpgradesManagedFileMissingPreCompact(t *testing.T) {
 	if !strings.Contains(got, `"PreCompact"`) {
 		t.Errorf("upgraded codex hooks missing PreCompact:\n%s", got)
 	}
-	if !strings.Contains(got, `gc --city '/city' handoff --auto --hook-format codex \"context cycle\"`) {
+	if !strings.Contains(got, `pc --city '/city' handoff --auto --hook-format codex \"context cycle\"`) {
 		t.Errorf("upgraded codex PreCompact missing auto handoff command:\n%s", got)
 	}
-	if !strings.Contains(got, `gc --city '/city' hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex`) {
+	if !strings.Contains(got, `pc --city '/city' hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex`) {
 		t.Errorf("upgraded codex UserPromptSubmit missing bounded mail check command:\n%s", got)
 	}
 }
@@ -517,12 +517,12 @@ func TestInstallCodexIsByteStableAcrossRepeatedInstalls(t *testing.T) {
 }
 
 func TestCodexHooksMissingManagedPreCompact(t *testing.T) {
-	staleManaged := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"gc prime --hook --hook-format codex"}]}]}}`)
+	staleManaged := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"pc prime --hook --hook-format codex"}]}]}}`)
 	if !CodexHooksMissingManagedPreCompact(staleManaged) {
 		t.Fatal("managed Codex hooks without PreCompact were not reported stale")
 	}
 
-	currentManaged := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"gc prime --hook --hook-format codex"}]}],"PreCompact":[{"hooks":[{"type":"command","command":"gc handoff --auto --hook-format codex"}]}]}}`)
+	currentManaged := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"pc prime --hook --hook-format codex"}]}],"PreCompact":[{"hooks":[{"type":"command","command":"pc handoff --auto --hook-format codex"}]}]}}`)
 	if CodexHooksMissingManagedPreCompact(currentManaged) {
 		t.Fatal("managed Codex hooks with PreCompact were reported stale")
 	}
@@ -538,17 +538,17 @@ func TestCodexHooksMissingManagedPreCompact(t *testing.T) {
 }
 
 func TestCodexHooksNeedManagedUpgrade(t *testing.T) {
-	wrongCity := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc --city /old/city prime --hook --hook-format codex"}]}],"PreCompact":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc --city /old/city handoff --auto --hook-format codex \"context cycle\""}]}]}}`)
+	wrongCity := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc --city /old/city prime --hook --hook-format codex"}]}],"PreCompact":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc --city /old/city handoff --auto --hook-format codex \"context cycle\""}]}]}}`)
 	if !CodexHooksNeedManagedUpgrade(wrongCity, "/new city") {
 		t.Fatal("managed Codex hooks with stale city binding were not reported stale")
 	}
 
-	currentCity := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc --city '/old/city' prime --hook --hook-format codex"}]}],"PreCompact":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc --city '/old/city' handoff --auto --hook-format codex \"context cycle\""}]}]}}`)
+	currentCity := []byte(`{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc --city '/old/city' prime --hook --hook-format codex"}]}],"PreCompact":[{"hooks":[{"type":"command","command":"export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc --city '/old/city' handoff --auto --hook-format codex \"context cycle\""}]}]}}`)
 	if CodexHooksNeedManagedUpgrade(currentCity, "/old/city") {
 		t.Fatal("managed Codex hooks already bound to requested city were reported stale")
 	}
 
-	custom := []byte(`{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"FOO=1 gc mail check --inject --hook-format codex"}]}]}}`)
+	custom := []byte(`{"hooks":{"UserPromptSubmit":[{"hooks":[{"type":"command","command":"FOO=1 pc mail check --inject --hook-format codex"}]}]}}`)
 	if CodexHooksNeedManagedUpgrade(custom, "/city") {
 		t.Fatal("env-prefixed custom Codex hooks were reported stale")
 	}
@@ -575,7 +575,7 @@ func TestInstallCodexUpgradePreservesCustomHooks(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc prime --hook"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc prime --hook"
       }]
     }],
     "UserPromptSubmit": [{
@@ -595,7 +595,7 @@ func TestInstallCodexUpgradePreservesCustomHooks(t *testing.T) {
 	if !strings.Contains(got, "--hook-format codex") {
 		t.Errorf("upgraded codex hooks missing Codex hook output format:\n%s", got)
 	}
-	if !strings.Contains(got, `gc --city '/city' prime --hook --hook-format codex`) {
+	if !strings.Contains(got, `pc --city '/city' prime --hook --hook-format codex`) {
 		t.Errorf("upgraded codex hooks missing explicit city binding:\n%s", got)
 	}
 	if !strings.Contains(got, "printf custom-codex-hook") {
@@ -613,7 +613,7 @@ func TestInstallCodexRebindsManagedHooksAndAddsPreCompact(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc --city /old/city prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc --city /old/city prime --hook --hook-format codex"
       }]
     }]
   }
@@ -624,13 +624,13 @@ func TestInstallCodexRebindsManagedHooksAndAddsPreCompact(t *testing.T) {
 	}
 
 	got := string(fs.Files["/work/.codex/hooks.json"])
-	if !strings.Contains(got, `gc --city '/new city' prime --hook --hook-format codex`) {
+	if !strings.Contains(got, `pc --city '/new city' prime --hook --hook-format codex`) {
 		t.Fatalf("SessionStart not rebound to current city:\n%s", got)
 	}
 	if !strings.Contains(got, `"PreCompact"`) {
 		t.Fatalf("managed codex upgrade missing PreCompact:\n%s", got)
 	}
-	if !strings.Contains(got, `gc --city '/new city' handoff --auto --hook-format codex \"context cycle\"`) {
+	if !strings.Contains(got, `pc --city '/new city' handoff --auto --hook-format codex \"context cycle\"`) {
 		t.Fatalf("PreCompact not added for current city:\n%s", got)
 	}
 	if strings.Contains(got, "/old/city") {
@@ -645,13 +645,13 @@ func TestInstallCodexRebindsManagedHooksToCurrentCity(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc --city /old/city prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc --city /old/city prime --hook --hook-format codex"
       }]
     }],
     "PreCompact": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && gc --city /old/city handoff --auto --hook-format codex \"context cycle\""
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc --city /old/city handoff --auto --hook-format codex \"context cycle\""
       }]
     }]
   }
@@ -662,10 +662,10 @@ func TestInstallCodexRebindsManagedHooksToCurrentCity(t *testing.T) {
 	}
 
 	got := string(fs.Files["/work/.codex/hooks.json"])
-	if !strings.Contains(got, `gc --city '/new city' prime --hook --hook-format codex`) {
+	if !strings.Contains(got, `pc --city '/new city' prime --hook --hook-format codex`) {
 		t.Fatalf("SessionStart not rebound to current city:\n%s", got)
 	}
-	if !strings.Contains(got, `gc --city '/new city' handoff --auto --hook-format codex \"context cycle\"`) {
+	if !strings.Contains(got, `pc --city '/new city' handoff --auto --hook-format codex \"context cycle\"`) {
 		t.Fatalf("PreCompact not rebound to current city:\n%s", got)
 	}
 	if strings.Contains(got, "/old/city") {
@@ -703,7 +703,7 @@ func TestInstallCodexPreservesEnvPrefixedManagedLookingCustomHooks(t *testing.T)
     "UserPromptSubmit": [{
       "hooks": [{
         "type": "command",
-        "command": "FOO=1 gc mail check --inject --hook-format codex"
+        "command": "FOO=1 pc mail check --inject --hook-format codex"
       }]
     }]
   }
@@ -726,7 +726,7 @@ func TestInstallCodexPreservesExtraEnvOnManagedHooks(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && FOO=1 GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex"
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && FOO=1 PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex"
       }]
     }]
   }
@@ -737,7 +737,7 @@ func TestInstallCodexPreservesExtraEnvOnManagedHooks(t *testing.T) {
 	}
 
 	got := string(fs.Files["/work/.codex/hooks.json"])
-	if !strings.Contains(got, `FOO=1 GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc --city '/city' prime --hook --hook-format codex`) {
+	if !strings.Contains(got, `FOO=1 PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc --city '/city' prime --hook --hook-format codex`) {
 		t.Fatalf("managed codex hook lost extra env prefix:\n%s", got)
 	}
 	if !strings.Contains(got, `"PreCompact"`) {
@@ -751,7 +751,7 @@ func TestUpgradeCodexHooksSkipsWhenDesiredPreCompactUnavailable(t *testing.T) {
     "SessionStart": [{
       "hooks": [{
         "type": "command",
-        "command": "GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex"
+        "command": "PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex"
       }]
     }]
   }
@@ -781,14 +781,14 @@ func TestUpgradeCodexHooksPreservesLegacyShapeWhenAddingPreCompact(t *testing.T)
 		forbidSubstring string
 	}{
 		{
-			name:            "legacy prepend and bare gc",
-			sessionStart:    canonicalGCPathPrefix + `gc prime --hook --hook-format codex`,
+			name:            "legacy prepend and bare pc",
+			sessionStart:    canonicalGCPathPrefix + `pc prime --hook --hook-format codex`,
 			wantPrefix:      canonicalGCPathPrefix,
-			wantGCToken:     "gc",
-			forbidSubstring: "${GC_BIN",
+			wantGCToken:     "pc",
+			forbidSubstring: "${PC_BIN",
 		},
 		{
-			name:            "current append and GC_BIN",
+			name:            "current append and PC_BIN",
 			sessionStart:    canonicalGCPathPrefixAppend + managedGCBinInvocation + ` prime --hook --hook-format codex`,
 			wantPrefix:      canonicalGCPathPrefixAppend,
 			wantGCToken:     managedGCBinInvocation,
@@ -827,7 +827,7 @@ func TestUpgradeCodexHooksPreservesLegacyShapeWhenAddingPreCompact(t *testing.T)
 }
 
 func TestAddCodexPreCompactHookRejectsInvalidRoots(t *testing.T) {
-	desired := []byte(`{"hooks":{"PreCompact":[{"hooks":[{"type":"command","command":"gc handoff --auto"}]}]}}`)
+	desired := []byte(`{"hooks":{"PreCompact":[{"hooks":[{"type":"command","command":"pc handoff --auto"}]}]}}`)
 	for name, root := range map[string]any{
 		"non-map-root": []any{},
 		"custom-only": map[string]any{
@@ -838,12 +838,12 @@ func TestAddCodexPreCompactHookRejectsInvalidRoots(t *testing.T) {
 			},
 		},
 		"missing-hooks-map": map[string]any{
-			"other": []any{map[string]any{"command": "gc prime --hook"}},
+			"other": []any{map[string]any{"command": "pc prime --hook"}},
 		},
 		"already-has-precompact": map[string]any{
 			"hooks": map[string]any{
 				"SessionStart": []any{map[string]any{
-					"hooks": []any{map[string]any{"command": "gc prime --hook"}},
+					"hooks": []any{map[string]any{"command": "pc prime --hook"}},
 				}},
 				"PreCompact": []any{},
 			},
@@ -903,25 +903,25 @@ func TestInstallClaudeUpgradesGeneratedFileWithCombinedKnownDrift(t *testing.T) 
 	if err != nil {
 		t.Fatalf("readEmbedded: %v", err)
 	}
-	stale := strings.Replace(string(current), `GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex`, `gc prime --hook`, 1)
+	stale := strings.Replace(string(current), `PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex`, `pc prime --hook`, 1)
 	stale = strings.Replace(stale, `"matcher": "startup"`, `"matcher": ""`, 1)
 	if stale == string(current) {
 		t.Fatal("stale fixture did not diverge from current embedded config — check combined SessionStart drift pattern")
 	}
 	fs.Files["/city/hooks/claude.json"] = []byte(stale)
-	fs.Files["/city/.gc/settings.json"] = []byte(stale)
+	fs.Files["/city/.pc/settings.json"] = []byte(stale)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	runtimeData := fs.Files["/city/.gc/settings.json"]
+	runtimeData := fs.Files["/city/.pc/settings.json"]
 	sessionStartCommand := claudeHookCommand(t, hookData, "SessionStart")
-	if !strings.Contains(sessionStartCommand, "GC_HOOK_EVENT_NAME=SessionStart") {
+	if !strings.Contains(sessionStartCommand, "PC_HOOK_EVENT_NAME=SessionStart") {
 		t.Fatalf("upgraded combined-drift SessionStart missing event marker: %s", sessionStartCommand)
 	}
-	if !strings.Contains(sessionStartCommand, "GC_MANAGED_SESSION_HOOK=1") {
+	if !strings.Contains(sessionStartCommand, "PC_MANAGED_SESSION_HOOK=1") {
 		t.Fatalf("upgraded combined-drift SessionStart missing managed marker: %s", sessionStartCommand)
 	}
 	if entries := claudeHookEntries(t, hookData, "SessionStart"); len(entries) == 0 || entries[0].Matcher != "startup" {
@@ -943,26 +943,26 @@ func TestInstallClaudeUpgradesGeneratedFileWithAllKnownDrift(t *testing.T) {
 	if err != nil {
 		t.Fatalf("readEmbedded: %v", err)
 	}
-	stale := strings.Replace(string(current), `gc handoff --auto \"context cycle\"`, `gc prime --hook`, 1)
-	stale = strings.Replace(stale, `GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --hook-format codex`, `gc prime --hook --hook-format codex`, 1)
+	stale := strings.Replace(string(current), `pc handoff --auto \"context cycle\"`, `pc prime --hook`, 1)
+	stale = strings.Replace(stale, `PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --hook-format codex`, `pc prime --hook --hook-format codex`, 1)
 	stale = strings.Replace(stale, `"matcher": "startup"`, `"matcher": ""`, 1)
 	if stale == string(current) {
 		t.Fatal("stale fixture did not diverge from current embedded config — check all known Claude drift patterns")
 	}
 	fs.Files["/city/hooks/claude.json"] = []byte(stale)
-	fs.Files["/city/.gc/settings.json"] = []byte(stale)
+	fs.Files["/city/.pc/settings.json"] = []byte(stale)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	runtimeData := fs.Files["/city/.gc/settings.json"]
+	runtimeData := fs.Files["/city/.pc/settings.json"]
 	sessionStartCommand := claudeHookCommand(t, hookData, "SessionStart")
-	if !strings.Contains(sessionStartCommand, "GC_HOOK_EVENT_NAME=SessionStart") {
+	if !strings.Contains(sessionStartCommand, "PC_HOOK_EVENT_NAME=SessionStart") {
 		t.Fatalf("upgraded all-drift SessionStart missing event marker: %s", sessionStartCommand)
 	}
-	if !strings.Contains(sessionStartCommand, "GC_MANAGED_SESSION_HOOK=1") {
+	if !strings.Contains(sessionStartCommand, "PC_MANAGED_SESSION_HOOK=1") {
 		t.Fatalf("upgraded all-drift SessionStart missing managed marker: %s", sessionStartCommand)
 	}
 	if entries := claudeHookEntries(t, hookData, "SessionStart"); len(entries) == 0 || entries[0].Matcher != "startup" {
@@ -973,8 +973,8 @@ func TestInstallClaudeUpgradesGeneratedFileWithAllKnownDrift(t *testing.T) {
 			return entries[0].Matcher
 		}())
 	}
-	if !strings.Contains(claudeHookCommand(t, hookData, "PreCompact"), `gc handoff --auto "context cycle"`) {
-		t.Fatalf("upgraded all-drift PreCompact hook missing gc handoff:\n%s", string(hookData))
+	if !strings.Contains(claudeHookCommand(t, hookData, "PreCompact"), `pc handoff --auto "context cycle"`) {
+		t.Fatalf("upgraded all-drift PreCompact hook missing pc handoff:\n%s", string(hookData))
 	}
 	if string(runtimeData) != string(hookData) {
 		t.Fatalf("runtime Claude settings should mirror upgraded all-drift hook settings:\n%s", string(runtimeData))
@@ -1001,7 +1001,7 @@ func TestInstallClaudeUpgradesPreCompactPreservingCustomHookEvent(t *testing.T) 
 	// Start from the canonical embedded shape, downgrade PreCompact to the
 	// bare-handoff legacy form, and inject a custom Stop hook event that
 	// is not part of the managed set.
-	stale := strings.Replace(string(current), `gc handoff --auto \"context cycle\"`, `gc handoff \"context cycle\"`, 1)
+	stale := strings.Replace(string(current), `pc handoff --auto \"context cycle\"`, `pc handoff \"context cycle\"`, 1)
 	if stale == string(current) {
 		t.Fatal("PreCompact downgrade did not modify the fixture — check the legacy form pattern")
 	}
@@ -1019,7 +1019,7 @@ func TestInstallClaudeUpgradesPreCompactPreservingCustomHookEvent(t *testing.T) 
 			"hooks": []any{
 				map[string]any{
 					"type":    "command",
-					"command": `export PATH="$HOME/go/bin:$HOME/.local/bin:$PATH" && gc hook --inject`,
+					"command": `export PATH="$HOME/go/bin:$HOME/.local/bin:$PATH" && pc hook --inject`,
 				},
 			},
 		},
@@ -1028,24 +1028,24 @@ func TestInstallClaudeUpgradesPreCompactPreservingCustomHookEvent(t *testing.T) 
 	if err != nil {
 		t.Fatalf("re-marshaling stale fixture: %v", err)
 	}
-	fs.Files["/city/.gc/settings.json"] = staleWithCustom
+	fs.Files["/city/.pc/settings.json"] = staleWithCustom
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	runtime := fs.Files["/city/.gc/settings.json"]
+	runtime := fs.Files["/city/.pc/settings.json"]
 
 	// The managed PreCompact command must be upgraded to include --auto.
 	preCompactCmd := claudeHookCommand(t, runtime, "PreCompact")
-	if !strings.Contains(preCompactCmd, `gc handoff --auto "context cycle"`) {
+	if !strings.Contains(preCompactCmd, `pc handoff --auto "context cycle"`) {
 		t.Fatalf("PreCompact command not upgraded to include --auto:\n%s", preCompactCmd)
 	}
 
 	// The custom Stop hook must survive the upgrade verbatim.
 	stopCmd := claudeHookCommand(t, runtime, "Stop")
-	if !strings.Contains(stopCmd, `gc hook --inject`) {
-		t.Fatalf("custom Stop hook lost during upgrade — expected gc hook --inject in:\n%s", string(runtime))
+	if !strings.Contains(stopCmd, `pc hook --inject`) {
+		t.Fatalf("custom Stop hook lost during upgrade — expected pc hook --inject in:\n%s", string(runtime))
 	}
 
 	// Sanity: the canonical SessionStart and UserPromptSubmit managed hooks
@@ -1061,8 +1061,8 @@ func TestInstallClaudeUpgradesPreCompactPreservingCustomHookEvent(t *testing.T) 
 // TestInstallClaudeDoesNotClobberUserWrappedCommand is the regression test
 // for the heuristic-tightening fixup applied after PR #2072's adversarial
 // review surfaced two majors via Codex. The pre-fixup upgrade used bare
-// strings.Contains on "gc prime --hook", which would rewrite user-authored
-// wrapper variants like "my-wrapper gc prime --hook --foo" on every gc run.
+// strings.Contains on "pc prime --hook", which would rewrite user-authored
+// wrapper variants like "my-wrapper pc prime --hook --foo" on every pc run.
 // The token-anchored fixup blocks this.
 func TestInstallClaudeDoesNotClobberUserWrappedCommand(t *testing.T) {
 	fs := fsys.NewFake()
@@ -1074,7 +1074,7 @@ func TestInstallClaudeDoesNotClobberUserWrappedCommand(t *testing.T) {
         "hooks": [
           {
             "type": "command",
-            "command": "my-wrapper gc prime --hook --foo"
+            "command": "my-wrapper pc prime --hook --foo"
           }
         ]
       }
@@ -1082,15 +1082,15 @@ func TestInstallClaudeDoesNotClobberUserWrappedCommand(t *testing.T) {
   }
 }`
 	fs.Files["/city/hooks/claude.json"] = []byte(userOwned)
-	fs.Files["/city/.gc/settings.json"] = []byte(userOwned)
+	fs.Files["/city/.pc/settings.json"] = []byte(userOwned)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
 	hookData := fs.Files["/city/hooks/claude.json"]
-	if !strings.Contains(string(hookData), `my-wrapper gc prime --hook --foo`) {
-		t.Fatalf("user-wrapped SessionStart command was rewritten — gc must not touch wrapped variants:\n%s", string(hookData))
+	if !strings.Contains(string(hookData), `my-wrapper pc prime --hook --foo`) {
+		t.Fatalf("user-wrapped SessionStart command was rewritten — pc must not touch wrapped variants:\n%s", string(hookData))
 	}
 }
 
@@ -1117,13 +1117,13 @@ func TestInstallClaudeDoesNotNormalizeUserAuthoredEmptyMatcher(t *testing.T) {
     ]
   }
 }`
-	fs.Files["/city/.gc/settings.json"] = []byte(userOwned)
+	fs.Files["/city/.pc/settings.json"] = []byte(userOwned)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	runtime := fs.Files["/city/.gc/settings.json"]
+	runtime := fs.Files["/city/.pc/settings.json"]
 	entries := claudeHookEntries(t, runtime, "SessionStart")
 	// The user-authored SessionStart entry should survive with matcher
 	// unchanged; merge may add the managed entry separately but the
@@ -1136,7 +1136,7 @@ func TestInstallClaudeDoesNotNormalizeUserAuthoredEmptyMatcher(t *testing.T) {
 		}
 	}
 	if !foundUserOwned {
-		t.Fatalf("user-authored SessionStart entry with matcher:\"\" was rewritten — gc must not normalize matcher unless entry is identifiably GC-managed:\n%s", string(runtime))
+		t.Fatalf("user-authored SessionStart entry with matcher:\"\" was rewritten — pc must not normalize matcher unless entry is identifiably GC-managed:\n%s", string(runtime))
 	}
 }
 
@@ -1145,8 +1145,8 @@ func TestInstallClaudeDoesNotNormalizeUserAuthoredEmptyMatcher(t *testing.T) {
 // pass-2 review of PR #2072. The pass-1 fixup blocked wrapper prefixes
 // via token-anchored prefix matching, but accepted any whitespace-bounded
 // suffix after the legacy token — so user-authored commands like
-// "gc prime --hook --my-flag" still matched as managed and were rewritten
-// to "GC_MANAGED_SESSION_HOOK=1 ... gc prime --hook --my-flag" plus an
+// "pc prime --hook --my-flag" still matched as managed and were rewritten
+// to "PC_MANAGED_SESSION_HOOK=1 ... pc prime --hook --my-flag" plus an
 // unconditional matcher:"" → "startup" normalization. The exact-body
 // match fixup blocks the suffix-append class entirely.
 func TestInstallClaudeDoesNotClobberUserSuffixAppendedCommand(t *testing.T) {
@@ -1159,20 +1159,20 @@ func TestInstallClaudeDoesNotClobberUserSuffixAppendedCommand(t *testing.T) {
         "hooks": [
           {
             "type": "command",
-            "command": "gc prime --hook --my-flag"
+            "command": "pc prime --hook --my-flag"
           }
         ]
       }
     ]
   }
 }`
-	fs.Files["/city/.gc/settings.json"] = []byte(userOwned)
+	fs.Files["/city/.pc/settings.json"] = []byte(userOwned)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	runtime := fs.Files["/city/.gc/settings.json"]
+	runtime := fs.Files["/city/.pc/settings.json"]
 	entries := claudeHookEntries(t, runtime, "SessionStart")
 	foundUserOwned := false
 	for _, e := range entries {
@@ -1180,13 +1180,13 @@ func TestInstallClaudeDoesNotClobberUserSuffixAppendedCommand(t *testing.T) {
 			continue
 		}
 		for _, h := range e.Hooks {
-			if h.Command == "gc prime --hook --my-flag" {
+			if h.Command == "pc prime --hook --my-flag" {
 				foundUserOwned = true
 			}
 		}
 	}
 	if !foundUserOwned {
-		t.Fatalf("user-authored SessionStart command 'gc prime --hook --my-flag' was rewritten — gc must not mutate suffix-appended commands:\n%s", string(runtime))
+		t.Fatalf("user-authored SessionStart command 'pc prime --hook --my-flag' was rewritten — pc must not mutate suffix-appended commands:\n%s", string(runtime))
 	}
 }
 
@@ -1205,31 +1205,31 @@ func TestInstallClaudeDoesNotClobberUserChainedCommand(t *testing.T) {
         "hooks": [
           {
             "type": "command",
-            "command": "gc prime --hook && echo user-chained-step"
+            "command": "pc prime --hook && echo user-chained-step"
           }
         ]
       }
     ]
   }
 }`
-	fs.Files["/city/.gc/settings.json"] = []byte(userOwned)
+	fs.Files["/city/.pc/settings.json"] = []byte(userOwned)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	runtime := fs.Files["/city/.gc/settings.json"]
+	runtime := fs.Files["/city/.pc/settings.json"]
 	entries := claudeHookEntries(t, runtime, "PreCompact")
 	foundUserOwned := false
 	for _, e := range entries {
 		for _, h := range e.Hooks {
-			if h.Command == "gc prime --hook && echo user-chained-step" {
+			if h.Command == "pc prime --hook && echo user-chained-step" {
 				foundUserOwned = true
 			}
 		}
 	}
 	if !foundUserOwned {
-		t.Fatalf("user-authored PreCompact chained command was rewritten — gc must not mutate &&-chained commands:\n%s", string(runtime))
+		t.Fatalf("user-authored PreCompact chained command was rewritten — pc must not mutate &&-chained commands:\n%s", string(runtime))
 	}
 }
 
@@ -1251,20 +1251,20 @@ func TestInstallClaudeDoesNotClobberUserSuffixAppendedCurrentForm(t *testing.T) 
         "hooks": [
           {
             "type": "command",
-            "command": "GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --my-flag"
+            "command": "PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --my-flag"
           }
         ]
       }
     ]
   }
 }`
-	fs.Files["/city/.gc/settings.json"] = []byte(userOwned)
+	fs.Files["/city/.pc/settings.json"] = []byte(userOwned)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	runtime := fs.Files["/city/.gc/settings.json"]
+	runtime := fs.Files["/city/.pc/settings.json"]
 	entries := claudeHookEntries(t, runtime, "SessionStart")
 	foundUserOwned := false
 	for _, e := range entries {
@@ -1272,13 +1272,13 @@ func TestInstallClaudeDoesNotClobberUserSuffixAppendedCurrentForm(t *testing.T) 
 			continue
 		}
 		for _, h := range e.Hooks {
-			if h.Command == "GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook --my-flag" {
+			if h.Command == "PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook --my-flag" {
 				foundUserOwned = true
 			}
 		}
 	}
 	if !foundUserOwned {
-		t.Fatalf("user-authored current-form SessionStart command with trailing arg was rewritten or had its matcher normalized — gc must require exact-body match for current-form recognition:\n%s", string(runtime))
+		t.Fatalf("user-authored current-form SessionStart command with trailing arg was rewritten or had its matcher normalized — pc must require exact-body match for current-form recognition:\n%s", string(runtime))
 	}
 }
 
@@ -1292,12 +1292,12 @@ func TestInstallClaudeIdempotent(t *testing.T) {
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("first Install: %v", err)
 	}
-	first := append([]byte(nil), fs.Files["/city/.gc/settings.json"]...)
+	first := append([]byte(nil), fs.Files["/city/.pc/settings.json"]...)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("second Install: %v", err)
 	}
-	second := fs.Files["/city/.gc/settings.json"]
+	second := fs.Files["/city/.pc/settings.json"]
 
 	if string(first) != string(second) {
 		t.Fatalf("second Install produced different bytes — upgrade is not idempotent:\nfirst:\n%s\n\nsecond:\n%s", string(first), string(second))
@@ -1319,7 +1319,7 @@ func TestInstallClaudeMergesCityDotClaudeSettings(t *testing.T) {
 		t.Fatalf("Install: %v", err)
 	}
 
-	data := string(fs.Files["/city/.gc/settings.json"])
+	data := string(fs.Files["/city/.pc/settings.json"])
 	if !strings.Contains(data, `"custom": true`) {
 		t.Fatalf("runtime settings missing custom top-level key:\n%s", data)
 	}
@@ -1349,7 +1349,7 @@ func TestInstallClaudePrefersCityDotClaudeSettingsOverLegacyHookSource(t *testin
 		t.Fatalf("Install: %v", err)
 	}
 
-	data := string(fs.Files["/city/.gc/settings.json"])
+	data := string(fs.Files["/city/.pc/settings.json"])
 	if !strings.Contains(data, `"preferred": true`) {
 		t.Fatalf("runtime settings missing preferred city .claude override:\n%s", data)
 	}
@@ -1376,7 +1376,7 @@ func TestInstallClaudePreservesUserOwnedHookFile(t *testing.T) {
 	if got := string(fs.Files["/city/hooks/claude.json"]); got != string(userHook) {
 		t.Errorf("user-owned hooks/claude.json was clobbered:\n  want: %q\n  got:  %q", userHook, got)
 	}
-	runtime := string(fs.Files["/city/.gc/settings.json"])
+	runtime := string(fs.Files["/city/.pc/settings.json"])
 	if !strings.Contains(runtime, `"custom": true`) {
 		t.Errorf("runtime settings missing .claude override merge:\n%s", runtime)
 	}
@@ -1404,7 +1404,7 @@ func TestInstallClaudeTolerantToUnreadableLegacyCandidate(t *testing.T) {
 		t.Fatalf("Install must tolerate unreadable non-chosen legacy candidate: %v", err)
 	}
 
-	runtime := string(fs.Files["/city/.gc/settings.json"])
+	runtime := string(fs.Files["/city/.pc/settings.json"])
 	if !strings.Contains(runtime, `"custom": true`) {
 		t.Errorf("runtime settings missing .claude override:\n%s", runtime)
 	}
@@ -1412,9 +1412,9 @@ func TestInstallClaudeTolerantToUnreadableLegacyCandidate(t *testing.T) {
 
 // TestInstallClaudePinnedHookFileOutranksRuntime verifies that when a user
 // pins hooks/claude.json to content that happens to match the embedded
-// defaults byte-for-byte, it still wins over .gc/settings.json per the
+// defaults byte-for-byte, it still wins over .pc/settings.json per the
 // documented precedence. Earlier versions disqualified any
-// bytes-equal-base hook file, silently letting a stale .gc/settings.json
+// bytes-equal-base hook file, silently letting a stale .pc/settings.json
 // override the user's chosen source.
 func TestInstallClaudePinnedHookFileOutranksRuntime(t *testing.T) {
 	fs := fsys.NewFake()
@@ -1423,16 +1423,16 @@ func TestInstallClaudePinnedHookFileOutranksRuntime(t *testing.T) {
 		t.Fatalf("readEmbedded: %v", err)
 	}
 	// User has pinned their hook file to exactly the embedded defaults
-	// and separately has a stale .gc/settings.json with a custom key that
+	// and separately has a stale .pc/settings.json with a custom key that
 	// they intended to remove when they pinned the hook file.
 	fs.Files["/city/hooks/claude.json"] = base
-	fs.Files["/city/.gc/settings.json"] = []byte(`{"stale_override": true}`)
+	fs.Files["/city/.pc/settings.json"] = []byte(`{"stale_override": true}`)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	runtime := string(fs.Files["/city/.gc/settings.json"])
+	runtime := string(fs.Files["/city/.pc/settings.json"])
 	if strings.Contains(runtime, `"stale_override": true`) {
 		t.Errorf("runtime must reflect pinned hook source, not stale runtime override:\n%s", runtime)
 	}
@@ -1442,24 +1442,24 @@ func TestInstallClaudePinnedHookFileOutranksRuntime(t *testing.T) {
 }
 
 // TestInstallClaudeUnreadableHookBlocksRuntimeFallback verifies that when
-// hooks/claude.json exists-but-is-unreadable and .gc/settings.json exists
+// hooks/claude.json exists-but-is-unreadable and .pc/settings.json exists
 // with content, the tolerant-legacy path does NOT silently demote hook
 // precedence and let the runtime file become the source. Earlier versions
 // of the tolerant-read change skipped the unreadable hook file entirely,
-// which allowed a stale .gc/settings.json to override the user-owned but
+// which allowed a stale .pc/settings.json to override the user-owned but
 // currently-unreadable hook file — a precedence violation. The override
 // now resolves to "no source" (embedded base defaults) so Claude launches
 // with known-good settings instead.
 func TestInstallClaudeUnreadableHookBlocksRuntimeFallback(t *testing.T) {
 	fs := fsys.NewFake()
 	fs.Errors["/city/hooks/claude.json"] = errors.New("permission denied")
-	fs.Files["/city/.gc/settings.json"] = []byte(`{"stale_runtime_override": true}`)
+	fs.Files["/city/.pc/settings.json"] = []byte(`{"stale_runtime_override": true}`)
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	runtime := string(fs.Files["/city/.gc/settings.json"])
+	runtime := string(fs.Files["/city/.pc/settings.json"])
 	if strings.Contains(runtime, `"stale_runtime_override": true`) {
 		t.Errorf("unreadable hook must not let stale runtime override win:\n%s", runtime)
 	}
@@ -1469,8 +1469,8 @@ func TestInstallClaudeUnreadableHookBlocksRuntimeFallback(t *testing.T) {
 }
 
 // TestInstallClaudeUnreadableRuntimeDoesNotDemoteValidHook verifies that
-// when hooks/claude.json is readable and .gc/settings.json is unreadable,
-// the hook file still wins source selection — the runtime file is gc-owned,
+// when hooks/claude.json is readable and .pc/settings.json is unreadable,
+// the hook file still wins source selection — the runtime file is pc-owned,
 // not user-owned, so its unreadability must not demote a legitimate user
 // hook to "no source." A prior fixup blocked on either candidate being
 // unreadable, which inverted precedence for this case.
@@ -1478,30 +1478,30 @@ func TestInstallClaudeUnreadableRuntimeDoesNotDemoteValidHook(t *testing.T) {
 	fs := fsys.NewFake()
 	// User pins hooks/claude.json with a custom key (not stale, not base).
 	fs.Files["/city/hooks/claude.json"] = []byte(`{"user_hook": true}`)
-	// The gc-managed runtime file is present but unreadable.
-	fs.Errors["/city/.gc/settings.json"] = errors.New("permission denied")
+	// The pc-managed runtime file is present but unreadable.
+	fs.Errors["/city/.pc/settings.json"] = errors.New("permission denied")
 
 	if err := Install(fs, "/city", "/work", []string{"claude"}); err != nil {
 		// Install may surface an error from the force-overwrite write if
 		// the injected error also blocks WriteFile (it does, in the Fake).
 		// That's acceptable: a failed write surfaces loudly. What must NOT
 		// happen is silent success with the stale unreadable runtime kept.
-		if !strings.Contains(err.Error(), ".gc/settings.json") {
+		if !strings.Contains(err.Error(), ".pc/settings.json") {
 			t.Fatalf("unexpected error (expected a write failure surfacing the runtime path): %v", err)
 		}
 		return
 	}
 	// If Install succeeded, the runtime file must now contain the merged
 	// hook-source content (which includes the user_hook key).
-	runtime := string(fs.Files["/city/.gc/settings.json"])
+	runtime := string(fs.Files["/city/.pc/settings.json"])
 	if !strings.Contains(runtime, `"user_hook": true`) {
 		t.Errorf("runtime must reflect hook source even when prior runtime was unreadable:\n%s", runtime)
 	}
 }
 
 // TestInstallClaudeForceOverwritesUnreadableRuntimeOSFS verifies the
-// force-overwrite policy against a real filesystem. The gc-managed
-// .gc/settings.json is seeded write-only (mode 0o200): stat succeeds,
+// force-overwrite policy against a real filesystem. The pc-managed
+// .pc/settings.json is seeded write-only (mode 0o200): stat succeeds,
 // read fails, but WriteFile still succeeds. Under the old preserve
 // policy Install would silently return without writing; under the new
 // force-overwrite policy it attempts the write and succeeds. The Fake
@@ -1522,7 +1522,7 @@ func TestInstallClaudeForceOverwritesUnreadableRuntimeOSFS(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(claudeDir, "settings.json"), []byte(`{"custom": true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	gcDir := filepath.Join(cityDir, ".gc")
+	gcDir := filepath.Join(cityDir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1571,7 +1571,7 @@ func TestInstallClaudeForceOverwritesUnreadableRuntimeOSFS(t *testing.T) {
 }
 
 // TestInstallClaudePreservesTightenedRuntimeMode verifies that a user who
-// intentionally tightened .gc/settings.json permissions (e.g. 0o600 for
+// intentionally tightened .pc/settings.json permissions (e.g. 0o600 for
 // privacy) keeps that mode after Install rewrites the file. The
 // force-overwrite policy must only ADD owner-read when absent, never
 // widen existing permissions.
@@ -1589,7 +1589,7 @@ func TestInstallClaudePreservesTightenedRuntimeMode(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(claudeDir, "settings.json"), []byte(`{"custom": true}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	gcDir := filepath.Join(cityDir, ".gc")
+	gcDir := filepath.Join(cityDir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1641,7 +1641,7 @@ func TestInstallClaudeSurfacesEmptyPreferredOverride(t *testing.T) {
 // message must (a) name the offending path and (b) clearly identify the
 // file as having invalid JSON — previously this path surfaced a cryptic
 // "merging Claude settings from %s: invalid character ..." that obscured
-// the root cause. See gastownhall/gascity#2109.
+// the root cause. See honki12345/plasma-city#2109.
 func TestInstallClaudeSurfacesMalformedOverride(t *testing.T) {
 	fs := fsys.NewFake()
 	fs.Files["/city/.claude/settings.json"] = []byte(`{not valid json`)
@@ -1718,18 +1718,18 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 	for _, rel := range []string{
 		"/work/.codex/hooks.json",
 		"/work/.gemini/settings.json",
-		"/work/.opencode/plugins/gascity.js",
-		"/work/.mimocode/plugin/gascity.js",
-		"/work/.github/hooks/gascity.json",
+		"/work/.opencode/plugins/plasmacity.js",
+		"/work/.mimocode/plugin/plasmacity.js",
+		"/work/.github/hooks/plasmacity.json",
 		"/work/.github/copilot-instructions.md",
 		"/work/.cursor/hooks.json",
-		"/work/.kiro/agents/gascity.json",
+		"/work/.kiro/agents/plasmacity.json",
 		"/work/AGENTS.md",
-		"/work/.pi/extensions/gc-hooks.js",
-		"/work/.omp/hooks/gc-hook.ts",
+		"/work/.pi/extensions/pc-hooks.js",
+		"/work/.omp/hooks/pc-hook.ts",
 		"/work/.agents/hooks.json",
 		"/work/.kimi/config.toml",
-		"/work/.kimi/hooks/gascity-session-start.py",
+		"/work/.kimi/hooks/plasmacity-session-start.py",
 	} {
 		if _, ok := fs.Files[rel]; !ok {
 			t.Errorf("expected overlay-managed provider file %s to be written", rel)
@@ -1738,24 +1738,24 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 	codexHooks := fs.Files["/work/.codex/hooks.json"]
 	codexHooksText := string(codexHooks)
 	sessionStartCommand := codexHookCommand(t, codexHooks, "SessionStart")
-	if !strings.Contains(sessionStartCommand, `"${GC_BIN:-gc}" --city '/city' prime --hook --hook-format codex`) {
-		t.Fatalf("codex SessionStart hook command = %q, want city-bound gc prime --hook --hook-format codex", sessionStartCommand)
+	if !strings.Contains(sessionStartCommand, `"${PC_BIN:-gc}" --city '/city' prime --hook --hook-format codex`) {
+		t.Fatalf("codex SessionStart hook command = %q, want city-bound pc prime --hook --hook-format codex", sessionStartCommand)
 	}
-	if !strings.Contains(sessionStartCommand, "GC_HOOK_EVENT_NAME=SessionStart") {
-		t.Fatalf("codex SessionStart hook command = %q, want GC_HOOK_EVENT_NAME=SessionStart", sessionStartCommand)
+	if !strings.Contains(sessionStartCommand, "PC_HOOK_EVENT_NAME=SessionStart") {
+		t.Fatalf("codex SessionStart hook command = %q, want PC_HOOK_EVENT_NAME=SessionStart", sessionStartCommand)
 	}
-	if !strings.Contains(sessionStartCommand, "GC_MANAGED_SESSION_HOOK=1") {
-		t.Fatalf("codex SessionStart hook command = %q, want GC_MANAGED_SESSION_HOOK=1", sessionStartCommand)
+	if !strings.Contains(sessionStartCommand, "PC_MANAGED_SESSION_HOOK=1") {
+		t.Fatalf("codex SessionStart hook command = %q, want PC_MANAGED_SESSION_HOOK=1", sessionStartCommand)
 	}
 	if !strings.Contains(codexHooksText, `"PreCompact"`) {
 		t.Error("codex hooks should include PreCompact")
 	}
-	if !strings.Contains(codexHooksText, `\"${GC_BIN:-gc}\" --city '/city' handoff --auto --hook-format codex \"context cycle\"`) {
+	if !strings.Contains(codexHooksText, `\"${PC_BIN:-gc}\" --city '/city' handoff --auto --hook-format codex \"context cycle\"`) {
 		t.Error("codex PreCompact should use auto handoff with Codex hook output format")
 	}
 	for _, want := range []string{
-		`\"${GC_BIN:-gc}\" --city '/city' hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format codex`,
-		`\"${GC_BIN:-gc}\" --city '/city' hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex`,
+		`\"${PC_BIN:-gc}\" --city '/city' hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format codex`,
+		`\"${PC_BIN:-gc}\" --city '/city' hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex`,
 	} {
 		if !strings.Contains(codexHooksText, want) {
 			t.Errorf("codex prompt hooks missing bounded command %q:\n%s", want, codexHooksText)
@@ -1763,25 +1763,25 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 	}
 	geminiHooks := string(fs.Files["/work/.gemini/settings.json"])
 	for _, want := range []string{
-		`gc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format gemini`,
-		`gc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format gemini`,
+		`pc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format gemini`,
+		`pc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format gemini`,
 	} {
 		if !strings.Contains(geminiHooks, want) {
 			t.Errorf("gemini prompt hooks missing bounded command %q:\n%s", want, geminiHooks)
 		}
 	}
 	for path, wants := range map[string][]string{
-		"/work/.github/hooks/gascity.json": {
-			`\"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject`,
-			`\"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject`,
+		"/work/.github/hooks/plasmacity.json": {
+			`\"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject`,
+			`\"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject`,
 		},
 		"/work/.cursor/hooks.json": {
 			`hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject`,
 			`hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject`,
 		},
-		"/work/.kiro/agents/gascity.json": {
-			`gc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject`,
-			`gc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject`,
+		"/work/.kiro/agents/plasmacity.json": {
+			`pc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject`,
+			`pc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject`,
 		},
 	} {
 		data := string(fs.Files[path])
@@ -1792,8 +1792,8 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 		}
 	}
 	cursorHooks := string(fs.Files["/work/.cursor/hooks.json"])
-	if !strings.Contains(cursorHooks, `\"${GC_BIN:-gc}\" prime --hook`) {
-		t.Errorf("Cursor sessionStart hook must use GC_BIN before PATH fallback:\n%s", cursorHooks)
+	if !strings.Contains(cursorHooks, `\"${PC_BIN:-gc}\" prime --hook`) {
+		t.Errorf("Cursor sessionStart hook must use PC_BIN before PATH fallback:\n%s", cursorHooks)
 	}
 	if !strings.Contains(cursorHooks, `export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin\"`) {
 		t.Errorf("Cursor hooks must preserve the inherited workspace PATH ahead of user tool fallbacks:\n%s", cursorHooks)
@@ -1804,25 +1804,25 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 	if !strings.Contains(cursorHooks, `if [ -n \"${BD_BIN:-}\" ]; then export PATH=\"${BD_BIN%/*}:$PATH\"; fi`) {
 		t.Errorf("Cursor hooks must put the configured bd binary directory ahead of provider PATH entries:\n%s", cursorHooks)
 	}
-	if strings.Contains(cursorHooks, ` && gc `) {
-		t.Errorf("Cursor hooks must use GC_BIN so provider PATH changes cannot select another gc:\n%s", cursorHooks)
+	if strings.Contains(cursorHooks, ` && pc `) {
+		t.Errorf("Cursor hooks must use PC_BIN so provider PATH changes cannot select another pc:\n%s", cursorHooks)
 	}
 	// Copilot CLI documents preCompact (camelCase). The hook fires before
 	// context compaction starts so handoff can capture state; without it,
 	// long Copilot sessions silently lose context at compact boundaries.
-	// See gastownhall/gascity#672 gap 3.
-	copilotHooks := string(fs.Files["/work/.github/hooks/gascity.json"])
+	// See honki12345/plasma-city#672 gap 3.
+	copilotHooks := string(fs.Files["/work/.github/hooks/plasmacity.json"])
 	if !strings.Contains(copilotHooks, `"preCompact"`) {
 		t.Error("copilot hooks should include preCompact (closes #672 gap 3)")
 	}
-	if !strings.Contains(copilotHooks, `\"${GC_BIN:-gc}\" handoff --auto \"context cycle\"`) {
+	if !strings.Contains(copilotHooks, `\"${PC_BIN:-gc}\" handoff --auto \"context cycle\"`) {
 		t.Error("copilot preCompact should use auto handoff")
 	}
 	antigravityHooks := string(fs.Files["/work/.agents/hooks.json"])
 	for hookName, wantCommand := range map[string]string{
-		"gascity-prime":       `GC_PROVIDER_SESSION_ID_REQUIRED=antigravity GC_PROVIDER_SESSION_ID=\"${ANTIGRAVITY_CONVERSATION_ID:-}\" GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart \"${GC_BIN:-gc}\" prime --hook --hook-format antigravity`,
-		"gascity-nudge-drain": `\"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity`,
-		"gascity-mail-check":  `\"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity`,
+		"plasmacity-prime":       `PC_PROVIDER_SESSION_ID_REQUIRED=antigravity PC_PROVIDER_SESSION_ID=\"${ANTIGRAVITY_CONVERSATION_ID:-}\" PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart \"${PC_BIN:-gc}\" prime --hook --hook-format antigravity`,
+		"plasmacity-nudge-drain": `\"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity`,
+		"plasmacity-mail-check":  `\"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity`,
 	} {
 		if !strings.Contains(antigravityHooks, `"`+hookName+`"`) {
 			t.Errorf("Antigravity hooks missing hook %q:\n%s", hookName, antigravityHooks)
@@ -1834,11 +1834,11 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 	if strings.Contains(antigravityHooks, "PreCompact") {
 		t.Error("Antigravity hooks should not install unsupported compaction hooks")
 	}
-	opencodeHooks := string(fs.Files["/work/.opencode/plugins/gascity.js"])
+	opencodeHooks := string(fs.Files["/work/.opencode/plugins/plasmacity.js"])
 	for _, want := range []string{
-		"const GC_OPENCODE_HOOK_VERSION = 6",
+		"const PC_OPENCODE_HOOK_VERSION = 6",
 		"pending.child.stdin?.end();",
-		`process.env.GC_BIN || "gc"`,
+		`process.env.PC_BIN || "pc"`,
 		`/opt/homebrew/bin:/usr/local/bin:${process.env.HOME}/go/bin:${process.env.HOME}/.local/bin:`,
 		`"experimental.session.compacting"`,
 		`runWithWarning(directory, "handoff", "--auto", "context cycle")`,
@@ -1847,8 +1847,8 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 		"logRunStderr",
 		"mirrorTranscript(directory, client",
 		"providerSessionEnv(sessionID)",
-		"GC_PROVIDER_SESSION_ID",
-		"GC_PROVIDER_SESSION_ID_REQUIRED",
+		"PC_PROVIDER_SESSION_ID",
+		"PC_PROVIDER_SESSION_ID_REQUIRED",
 	} {
 		if !strings.Contains(opencodeHooks, want) {
 			t.Errorf("OpenCode plugin missing marker %q:\n%s", want, opencodeHooks)
@@ -1863,13 +1863,13 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 			t.Errorf("OpenCode plugin contains obsolete marker %q:\n%s", unwanted, opencodeHooks)
 		}
 	}
-	mimocodeHooks := string(fs.Files["/work/.mimocode/plugin/gascity.js"])
+	mimocodeHooks := string(fs.Files["/work/.mimocode/plugin/plasmacity.js"])
 	for _, want := range []string{
-		"Gas City hooks for MiMo Code.",
-		"const GC_MIMOCODE_HOOK_VERSION = 2",
-		`process.env.GC_BIN || "gc"`,
-		"process.env.GC_MIMOCODE_TRANSCRIPT_DIR || defaultTranscriptDir()",
-		`path.join(home, ".local", "share", "gascity", "mimocode-transcripts")`,
+		"Plasma City hooks for MiMo Code.",
+		"const PC_MIMOCODE_HOOK_VERSION = 2",
+		`process.env.PC_BIN || "pc"`,
+		"process.env.PC_MIMOCODE_TRANSCRIPT_DIR || defaultTranscriptDir()",
+		`path.join(home, ".local", "share", "plasmacity", "mimocode-transcripts")`,
 		`"experimental.session.compacting"`,
 		`runWithWarning(directory, "handoff", "--auto", "context cycle")`,
 		"output.context.push(handoff)",
@@ -1877,48 +1877,48 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 		"logRunStderr",
 		"mirrorTranscript(directory, client",
 		"providerSessionEnv(sessionID)",
-		"GC_PROVIDER_SESSION_ID",
-		`GC_PROVIDER_SESSION_ID_REQUIRED: "mimocode"`,
+		"PC_PROVIDER_SESSION_ID",
+		`PC_PROVIDER_SESSION_ID_REQUIRED: "mimocode"`,
 	} {
 		if !strings.Contains(mimocodeHooks, want) {
 			t.Errorf("MiMo Code plugin missing marker %q:\n%s", want, mimocodeHooks)
 		}
 	}
-	if strings.Contains(mimocodeHooks, "GC_OPENCODE_TRANSCRIPT_DIR") {
+	if strings.Contains(mimocodeHooks, "PC_OPENCODE_TRANSCRIPT_DIR") {
 		t.Errorf("MiMo Code plugin must not read the OpenCode transcript env var:\n%s", mimocodeHooks)
 	}
 	for _, rel := range []string{
 		"/work/.codex/hooks.json",
 		"/work/.gemini/settings.json",
-		"/work/.opencode/plugins/gascity.js",
-		"/work/.github/hooks/gascity.json",
+		"/work/.opencode/plugins/plasmacity.js",
+		"/work/.github/hooks/plasmacity.json",
 		"/work/.cursor/hooks.json",
-		"/work/.kiro/agents/gascity.json",
+		"/work/.kiro/agents/plasmacity.json",
 		"/work/AGENTS.md",
-		"/work/.omp/hooks/gc-hook.ts",
+		"/work/.omp/hooks/pc-hook.ts",
 		"/work/.agents/hooks.json",
 	} {
-		if strings.Contains(string(fs.Files[rel]), "gc hook --inject") {
-			t.Errorf("fresh overlay-managed provider file %s should not install no-op gc hook --inject", rel)
+		if strings.Contains(string(fs.Files[rel]), "pc hook --inject") {
+			t.Errorf("fresh overlay-managed provider file %s should not install no-op pc hook --inject", rel)
 		}
 	}
 	kimiConfig := string(fs.Files["/work/.kimi/config.toml"])
 	for _, want := range []string{
 		`event = "SessionStart"`,
-		`command = "python3 .kimi/hooks/gascity-session-start.py"`,
+		`command = "python3 .kimi/hooks/plasmacity-session-start.py"`,
 	} {
 		if !strings.Contains(kimiConfig, want) {
 			t.Errorf("Kimi config missing marker %q:\n%s", want, kimiConfig)
 		}
 	}
-	kimiHook := string(fs.Files["/work/.kimi/hooks/gascity-session-start.py"])
+	kimiHook := string(fs.Files["/work/.kimi/hooks/plasmacity-session-start.py"])
 	for _, want := range []string{
 		`payload.get("session_id")`,
-		`GC_PROVIDER_SESSION_ID`,
-		`GC_PROVIDER_SESSION_ID_REQUIRED`,
-		`GC_MANAGED_SESSION_HOOK`,
-		`GC_HOOK_EVENT_NAME`,
-		`gc", "prime", "--hook`,
+		`PC_PROVIDER_SESSION_ID`,
+		`PC_PROVIDER_SESSION_ID_REQUIRED`,
+		`PC_MANAGED_SESSION_HOOK`,
+		`PC_HOOK_EVENT_NAME`,
+		`pc", "prime", "--hook`,
 	} {
 		if !strings.Contains(kimiHook, want) {
 			t.Errorf("Kimi SessionStart hook missing marker %q:\n%s", want, kimiHook)
@@ -1931,11 +1931,11 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 			Command string `json:"command"`
 		} `json:"hooks"`
 	}
-	if err := json.Unmarshal(fs.Files["/work/.kiro/agents/gascity.json"], &kiroAgent); err != nil {
+	if err := json.Unmarshal(fs.Files["/work/.kiro/agents/plasmacity.json"], &kiroAgent); err != nil {
 		t.Fatalf("unmarshal Kiro agent config: %v", err)
 	}
-	if kiroAgent.Name != "gascity" {
-		t.Errorf("Kiro agent name = %q, want gascity", kiroAgent.Name)
+	if kiroAgent.Name != "plasmacity" {
+		t.Errorf("Kiro agent name = %q, want plasmacity", kiroAgent.Name)
 	}
 	switch {
 	case kiroAgent.Prompt == "":
@@ -1944,7 +1944,7 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 		t.Errorf("Kiro prompt = %q, want file:// URI", kiroAgent.Prompt)
 	default:
 		promptRel := strings.TrimPrefix(kiroAgent.Prompt, "file://")
-		promptPath := filepath.Clean(filepath.Join(filepath.Dir("/work/.kiro/agents/gascity.json"), promptRel))
+		promptPath := filepath.Clean(filepath.Join(filepath.Dir("/work/.kiro/agents/plasmacity.json"), promptRel))
 		if promptPath != "/work/AGENTS.md" {
 			t.Errorf("Kiro prompt resolves to %q, want /work/AGENTS.md", promptPath)
 		}
@@ -1964,7 +1964,7 @@ func TestInstallOverlayManagedProviders(t *testing.T) {
 			t.Errorf("Kiro agent config uses undocumented hook trigger %q", trigger)
 		}
 	}
-	if strings.Contains(string(fs.Files["/work/.kiro/agents/gascity.json"]), "gc handoff") {
+	if strings.Contains(string(fs.Files["/work/.kiro/agents/plasmacity.json"]), "pc handoff") {
 		t.Error("Kiro agent config should not install unsupported compaction handoff hooks")
 	}
 }
@@ -1991,10 +1991,10 @@ func TestInstallAntigravityMergesExistingHooks(t *testing.T) {
 	for _, want := range []string{
 		`"custom-reminder"`,
 		`"command": "echo custom"`,
-		`"gascity-prime"`,
-		`\"${GC_BIN:-gc}\" prime --hook --hook-format antigravity`,
-		`\"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity`,
-		`\"${GC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity`,
+		`"plasmacity-prime"`,
+		`\"${PC_BIN:-gc}\" prime --hook --hook-format antigravity`,
+		`\"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity`,
+		`\"${PC_BIN:-gc}\" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity`,
 	} {
 		if !strings.Contains(data, want) {
 			t.Errorf("merged Antigravity hooks missing %q:\n%s", want, data)
@@ -2007,7 +2007,7 @@ func TestInstallCerebrasUsesOpenCodeOverlay(t *testing.T) {
 	if err := Install(fs, "/city", "/work", []string{"cerebras"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if _, ok := fs.Files["/work/.opencode/plugins/gascity.js"]; !ok {
+	if _, ok := fs.Files["/work/.opencode/plugins/plasmacity.js"]; !ok {
 		t.Fatal("expected Cerebras provider to materialize the OpenCode hook plugin")
 	}
 }
@@ -2017,7 +2017,7 @@ func TestInstallGroqUsesOpenCodeOverlay(t *testing.T) {
 	if err := Install(fs, "/city", "/work", []string{"groq"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if _, ok := fs.Files["/work/.opencode/plugins/gascity.js"]; !ok {
+	if _, ok := fs.Files["/work/.opencode/plugins/plasmacity.js"]; !ok {
 		t.Fatal("expected Groq provider to materialize the OpenCode hook plugin")
 	}
 }
@@ -2028,27 +2028,27 @@ func TestInstallPiHookUsesCurrentExtensionAPI(t *testing.T) {
 		t.Fatalf("Install: %v", err)
 	}
 
-	data := string(fs.Files["/work/.pi/extensions/gc-hooks.js"])
+	data := string(fs.Files["/work/.pi/extensions/pc-hooks.js"])
 	for _, want := range []string{
 		"module.exports = function gascityPiExtension(pi)",
 		`pi.on("session_start"`,
 		`pi.on("session_compact"`,
 		`pi.on("before_agent_start"`,
-		"const GC_PI_HOOK_VERSION = 9",
-		"gc hook --inject",
+		"const PC_PI_HOOK_VERSION = 9",
+		"pc hook --inject",
 		`run(["prime", "--hook"], ctx.cwd, hookEnv(ctx, "SessionStart"))`,
 		`run(["prime", "--hook"], ctx.cwd, hookEnv(ctx, "PreCompact"))`,
-		"GC_MANAGED_SESSION_HOOK",
-		"GC_HOOK_EVENT_NAME",
+		"PC_MANAGED_SESSION_HOOK",
+		"PC_HOOK_EVENT_NAME",
 		"pendingPrimeContext",
-		"GC_PROVIDER_SESSION_ID",
-		"GC_PROVIDER_SESSION_ID_REQUIRED",
+		"PC_PROVIDER_SESSION_ID",
+		"PC_PROVIDER_SESSION_ID_REQUIRED",
 		`stdio: ["ignore", "pipe", "inherit"]`,
-		"gc handoff --auto",
+		"pc handoff --auto",
 		"mirrorTempCounter",
 		"fs.rmSync(tmp",
-		"gc-hooks run:",
-		"gc-hooks mirrorTranscript:",
+		"pc-hooks run:",
+		"pc-hooks mirrorTranscript:",
 	} {
 		if !strings.Contains(data, want) {
 			t.Errorf("Pi hook missing current extension API marker %q:\n%s", want, data)
@@ -2069,54 +2069,54 @@ func TestInstallPiHookUsesCurrentExtensionAPI(t *testing.T) {
 
 func TestInstallPiHookUpgradesLegacyObjectExport(t *testing.T) {
 	fs := fsys.NewFake()
-	legacy := []byte(`// Gas City hooks for Pi Coding Agent.
+	legacy := []byte(`// Plasma City hooks for Pi Coding Agent.
 module.exports = {
-  name: "gascity",
+  name: "plasmacity",
   events: { "session.created": () => "" },
   hooks: { "experimental.chat.system.transform": (system) => system },
 };
 `)
-	fs.Files["/work/.pi/extensions/gc-hooks.js"] = legacy
+	fs.Files["/work/.pi/extensions/pc-hooks.js"] = legacy
 
 	if err := Install(fs, "/city", "/work", []string{"pi"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	data := string(fs.Files["/work/.pi/extensions/gc-hooks.js"])
+	data := string(fs.Files["/work/.pi/extensions/pc-hooks.js"])
 	if data == string(legacy) {
 		t.Fatal("legacy Pi object-export hook was preserved; expected managed upgrade")
 	}
 	if !strings.Contains(data, `pi.on("session_start"`) {
 		t.Fatalf("upgraded Pi hook does not use current extension API:\n%s", data)
 	}
-	backup := string(fs.Files["/work/.pi/extensions/gc-hooks.js.bak"])
+	backup := string(fs.Files["/work/.pi/extensions/pc-hooks.js.bak"])
 	if backup != string(legacy) {
 		t.Fatalf("legacy Pi hook backup = %q, want original legacy content", backup)
 	}
 }
 
 func TestPiHookNeedsUpgradeComparesParsedVersion(t *testing.T) {
-	current := []byte(`// Gas City hooks for Pi Coding Agent.
-// gc prime --hook
-// gc hook --inject
-// gc handoff --auto
-const GC_PI_HOOK_VERSION = 9;
+	current := []byte(`// Plasma City hooks for Pi Coding Agent.
+// pc prime --hook
+// pc hook --inject
+// pc handoff --auto
+const PC_PI_HOOK_VERSION = 9;
 pendingPrimeContext = run(["prime", "--hook"], ctx.cwd, hookEnv(ctx, "SessionStart"));
 run(["hook", "--inject"], ctx.cwd);
 run(["handoff", "--auto", "context cycle"], ctx.cwd);
 let mirrorTempCounter = 0;
-GC_PROVIDER_SESSION_ID;
-GC_PROVIDER_SESSION_ID_REQUIRED;
-GC_MANAGED_SESSION_HOOK;
-GC_HOOK_EVENT_NAME;
+PC_PROVIDER_SESSION_ID;
+PC_PROVIDER_SESSION_ID_REQUIRED;
+PC_MANAGED_SESSION_HOOK;
+PC_HOOK_EVENT_NAME;
 stdio: ["ignore", "pipe", "inherit"];
 function providerSessionEnv(ctx) {}
 `)
-	stale := bytes.Replace(current, []byte("GC_PI_HOOK_VERSION = 9"), []byte("GC_PI_HOOK_VERSION = 8"), 1)
-	future := bytes.Replace(current, []byte("GC_PI_HOOK_VERSION = 9"), []byte("GC_PI_HOOK_VERSION = 10"), 1)
+	stale := bytes.Replace(current, []byte("PC_PI_HOOK_VERSION = 9"), []byte("PC_PI_HOOK_VERSION = 8"), 1)
+	future := bytes.Replace(current, []byte("PC_PI_HOOK_VERSION = 9"), []byte("PC_PI_HOOK_VERSION = 10"), 1)
 	missingStderrForward := bytes.Replace(current, []byte(`stdio: ["ignore", "pipe", "inherit"];
 `), nil, 1)
-	missingManagedHookMarkers := bytes.Replace(current, []byte(`GC_MANAGED_SESSION_HOOK;
+	missingManagedHookMarkers := bytes.Replace(current, []byte(`PC_MANAGED_SESSION_HOOK;
 `), nil, 1)
 	missingPendingPrimeContext := bytes.Replace(current, []byte("pendingPrimeContext = "), nil, 1)
 
@@ -2142,9 +2142,9 @@ function providerSessionEnv(ctx) {}
 
 func TestInstallOMPHookUpgradesLegacyObjectExport(t *testing.T) {
 	fs := fsys.NewFake()
-	legacy := []byte(`// Gas City hooks for Oh My Pi (OMP).
+	legacy := []byte(`// Plasma City hooks for Oh My Pi (OMP).
 export default {
-  name: "gascity",
+  name: "plasmacity",
   events: {
     "session.created": () => "",
     "session.compacted": () => "",
@@ -2154,24 +2154,24 @@ export default {
   },
 };
 `)
-	fs.Files["/work/.omp/hooks/gc-hook.ts"] = legacy
+	fs.Files["/work/.omp/hooks/pc-hook.ts"] = legacy
 
 	if err := Install(fs, "/city", "/work", []string{"omp"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	data := string(fs.Files["/work/.omp/hooks/gc-hook.ts"])
+	data := string(fs.Files["/work/.omp/hooks/pc-hook.ts"])
 	if data == string(legacy) {
 		t.Fatal("legacy OMP object-export hook was preserved; expected managed upgrade")
 	}
 	for _, want := range []string{
-		"const GC_OMP_HOOK_VERSION = 2",
+		"const PC_OMP_HOOK_VERSION = 2",
 		`export default function gascityOmpExtension(pi: ExtensionAPI)`,
 		`pi.on("session_start"`,
 		`pi.on("session_compact"`,
 		`pi.on("before_agent_start"`,
-		"GC_PROVIDER_SESSION_ID",
-		"GC_PROVIDER_SESSION_ID_REQUIRED",
+		"PC_PROVIDER_SESSION_ID",
+		"PC_PROVIDER_SESSION_ID_REQUIRED",
 		`stdio: ["ignore", "pipe", "inherit"]`,
 		"logRunFailure",
 	} {
@@ -2179,15 +2179,15 @@ export default {
 			t.Errorf("upgraded OMP hook missing marker %q:\n%s", want, data)
 		}
 	}
-	backup := string(fs.Files["/work/.omp/hooks/gc-hook.ts.bak"])
+	backup := string(fs.Files["/work/.omp/hooks/pc-hook.ts.bak"])
 	if backup != string(legacy) {
 		t.Fatalf("legacy OMP hook backup = %q, want original legacy content", backup)
 	}
 }
 
 func TestOMPHookNeedsUpgradeComparesParsedVersion(t *testing.T) {
-	current := []byte(`// Gas City hooks for Oh My Pi (OMP).
-const GC_OMP_HOOK_VERSION = 2;
+	current := []byte(`// Plasma City hooks for Oh My Pi (OMP).
+const PC_OMP_HOOK_VERSION = 2;
 function logRunFailure(args: string[], cwd: string | undefined, err: unknown) {}
 function providerSessionEnv(ctx: { sessionManager?: { getSessionId?: () => string } }): Record<string, string> {}
 export default function gascityOmpExtension(pi: ExtensionAPI) {
@@ -2195,13 +2195,13 @@ export default function gascityOmpExtension(pi: ExtensionAPI) {
   pi.on("session_compact", () => {});
   pi.on("before_agent_start", () => {});
 }
-GC_PROVIDER_SESSION_ID;
-GC_PROVIDER_SESSION_ID_REQUIRED;
+PC_PROVIDER_SESSION_ID;
+PC_PROVIDER_SESSION_ID_REQUIRED;
 stdio: ["ignore", "pipe", "inherit"];
 `)
-	stale := bytes.Replace(current, []byte("GC_OMP_HOOK_VERSION = 2"), []byte("GC_OMP_HOOK_VERSION = 1"), 1)
-	future := bytes.Replace(current, []byte("GC_OMP_HOOK_VERSION = 2"), []byte("GC_OMP_HOOK_VERSION = 3"), 1)
-	missingRequiredProvider := bytes.Replace(current, []byte("GC_PROVIDER_SESSION_ID_REQUIRED;\n"), nil, 1)
+	stale := bytes.Replace(current, []byte("PC_OMP_HOOK_VERSION = 2"), []byte("PC_OMP_HOOK_VERSION = 1"), 1)
+	future := bytes.Replace(current, []byte("PC_OMP_HOOK_VERSION = 2"), []byte("PC_OMP_HOOK_VERSION = 3"), 1)
+	missingRequiredProvider := bytes.Replace(current, []byte("PC_PROVIDER_SESSION_ID_REQUIRED;\n"), nil, 1)
 
 	if !ompHookNeedsUpgrade(stale) {
 		t.Fatal("stale OMP hook version did not request upgrade")
@@ -2223,22 +2223,22 @@ func TestInstallOMPHookPreservesUserAuthoredFile(t *testing.T) {
   pi.on("session_start", () => {});
 }
 `)
-	fs.Files["/work/.omp/hooks/gc-hook.ts"] = custom
+	fs.Files["/work/.omp/hooks/pc-hook.ts"] = custom
 
 	if err := Install(fs, "/city", "/work", []string{"omp"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if got := string(fs.Files["/work/.omp/hooks/gc-hook.ts"]); got != string(custom) {
+	if got := string(fs.Files["/work/.omp/hooks/pc-hook.ts"]); got != string(custom) {
 		t.Fatalf("user-authored OMP hook was overwritten:\n%s", got)
 	}
 }
 
 func TestInstallOpenCodeHookUpgradesStaleManagedPlugin(t *testing.T) {
 	fs := fsys.NewFake()
-	legacy := []byte(`// Gas City hooks for OpenCode.
+	legacy := []byte(`// Plasma City hooks for OpenCode.
 import { execFile } from "node:child_process";
 async function run(directory, ...args) {
-  const { stdout } = await execFileAsync("gc", args, { cwd: directory });
+  const { stdout } = await execFileAsync("pc", args, { cwd: directory });
   return stdout.trim();
 }
 export default async function gascityPlugin() {
@@ -2247,42 +2247,42 @@ export default async function gascityPlugin() {
   };
 }
 `)
-	fs.Files["/work/.opencode/plugins/gascity.js"] = legacy
+	fs.Files["/work/.opencode/plugins/plasmacity.js"] = legacy
 
 	if err := Install(fs, "/city", "/work", []string{"opencode"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	data := string(fs.Files["/work/.opencode/plugins/gascity.js"])
+	data := string(fs.Files["/work/.opencode/plugins/plasmacity.js"])
 	if data == string(legacy) {
 		t.Fatal("stale OpenCode managed plugin was preserved; expected managed upgrade")
 	}
 	for _, want := range []string{
-		"const GC_OPENCODE_HOOK_VERSION = 6",
+		"const PC_OPENCODE_HOOK_VERSION = 6",
 		"pending.child.stdin?.end();",
-		`process.env.GC_BIN || "gc"`,
+		`process.env.PC_BIN || "pc"`,
 		`/opt/homebrew/bin:/usr/local/bin:${process.env.HOME}/go/bin:${process.env.HOME}/.local/bin:`,
 		`"experimental.session.compacting"`,
 		`runWithWarning(directory, "handoff", "--auto", "context cycle")`,
 		"logRunFailure",
 		"logRunStderr",
-		"GC_PROVIDER_SESSION_ID",
-		"GC_PROVIDER_SESSION_ID_REQUIRED",
+		"PC_PROVIDER_SESSION_ID",
+		"PC_PROVIDER_SESSION_ID_REQUIRED",
 	} {
 		if !strings.Contains(data, want) {
 			t.Errorf("upgraded OpenCode plugin missing marker %q:\n%s", want, data)
 		}
 	}
-	backup := string(fs.Files["/work/.opencode/plugins/gascity.js.bak"])
+	backup := string(fs.Files["/work/.opencode/plugins/plasmacity.js.bak"])
 	if backup != string(legacy) {
 		t.Fatalf("legacy OpenCode plugin backup = %q, want original legacy content", backup)
 	}
 }
 
 func TestOpenCodeHookNeedsUpgradeComparesParsedVersion(t *testing.T) {
-	current := []byte(`// Gas City hooks for OpenCode.
-const GC_OPENCODE_HOOK_VERSION = 6;
-const GC_BIN = process.env.GC_BIN || "gc";
+	current := []byte(`// Plasma City hooks for OpenCode.
+const PC_OPENCODE_HOOK_VERSION = 6;
+const PC_BIN = process.env.PC_BIN || "pc";
 const PATH_PREFIX =
   "/opt/homebrew/bin:/usr/local/bin:${process.env.HOME}/go/bin:${process.env.HOME}/.local/bin:";
 function logRunFailure(args, directory, err) {}
@@ -2293,12 +2293,12 @@ function providerSessionEnv(sessionID) {}
 logRunStderr(stderr);
 runWithWarning(directory, "handoff", "--auto", "context cycle");
 output.context.push(handoff);
-GC_PROVIDER_SESSION_ID;
-GC_PROVIDER_SESSION_ID_REQUIRED;
+PC_PROVIDER_SESSION_ID;
+PC_PROVIDER_SESSION_ID_REQUIRED;
 pending.child.stdin?.end();
 `)
-	stale := bytes.Replace(current, []byte("GC_OPENCODE_HOOK_VERSION = 6"), []byte("GC_OPENCODE_HOOK_VERSION = 5"), 1)
-	future := bytes.Replace(current, []byte("GC_OPENCODE_HOOK_VERSION = 6"), []byte("GC_OPENCODE_HOOK_VERSION = 7"), 1)
+	stale := bytes.Replace(current, []byte("PC_OPENCODE_HOOK_VERSION = 6"), []byte("PC_OPENCODE_HOOK_VERSION = 5"), 1)
+	future := bytes.Replace(current, []byte("PC_OPENCODE_HOOK_VERSION = 6"), []byte("PC_OPENCODE_HOOK_VERSION = 7"), 1)
 	missingStderrLog := bytes.Replace(current, []byte("logRunStderr(stderr);\n"), nil, 1)
 	openStdin := bytes.Replace(current, []byte("pending.child.stdin?.end();\n"), nil, 1)
 
@@ -2327,26 +2327,26 @@ func TestInstallOpenCodeHookPreservesUserAuthoredPlugin(t *testing.T) {
   };
 }
 `)
-	fs.Files["/work/.opencode/plugins/gascity.js"] = custom
+	fs.Files["/work/.opencode/plugins/plasmacity.js"] = custom
 
 	if err := Install(fs, "/city", "/work", []string{"opencode"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if got := string(fs.Files["/work/.opencode/plugins/gascity.js"]); got != string(custom) {
+	if got := string(fs.Files["/work/.opencode/plugins/plasmacity.js"]); got != string(custom) {
 		t.Fatalf("user-authored OpenCode plugin was overwritten:\n%s", got)
 	}
 }
 
 func TestMimoCodeHookNeedsUpgradeComparesParsedVersion(t *testing.T) {
-	current := []byte(`// Gas City hooks for MiMo Code.
-const GC_MIMOCODE_HOOK_VERSION = 2;
-const GC_BIN = process.env.GC_BIN || "gc";
+	current := []byte(`// Plasma City hooks for MiMo Code.
+const PC_MIMOCODE_HOOK_VERSION = 2;
+const PC_BIN = process.env.PC_BIN || "pc";
 `)
-	versionless := []byte(`// Gas City hooks for MiMo Code.
-const GC_BIN = process.env.GC_BIN || "gc";
+	versionless := []byte(`// Plasma City hooks for MiMo Code.
+const PC_BIN = process.env.PC_BIN || "pc";
 `)
-	stale := bytes.Replace(current, []byte("GC_MIMOCODE_HOOK_VERSION = 2"), []byte("GC_MIMOCODE_HOOK_VERSION = 1"), 1)
-	future := bytes.Replace(current, []byte("GC_MIMOCODE_HOOK_VERSION = 2"), []byte("GC_MIMOCODE_HOOK_VERSION = 3"), 1)
+	stale := bytes.Replace(current, []byte("PC_MIMOCODE_HOOK_VERSION = 2"), []byte("PC_MIMOCODE_HOOK_VERSION = 1"), 1)
+	future := bytes.Replace(current, []byte("PC_MIMOCODE_HOOK_VERSION = 2"), []byte("PC_MIMOCODE_HOOK_VERSION = 3"), 1)
 
 	if !mimocodeHookNeedsUpgrade(versionless) {
 		t.Fatal("versionless managed MiMo Code hook did not request upgrade")
@@ -2364,25 +2364,25 @@ const GC_BIN = process.env.GC_BIN || "gc";
 
 func TestInstallMimoCodeHookUpgradesStaleManagedPlugin(t *testing.T) {
 	fs := fsys.NewFake()
-	legacy := []byte(`// Gas City hooks for MiMo Code.
+	legacy := []byte(`// Plasma City hooks for MiMo Code.
 export default async function gascityPlugin() {
   return {};
 }
 `)
-	fs.Files["/work/.mimocode/plugin/gascity.js"] = legacy
+	fs.Files["/work/.mimocode/plugin/plasmacity.js"] = legacy
 
 	if err := Install(fs, "/city", "/work", []string{"mimocode"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
 
-	data := string(fs.Files["/work/.mimocode/plugin/gascity.js"])
+	data := string(fs.Files["/work/.mimocode/plugin/plasmacity.js"])
 	if data == string(legacy) {
 		t.Fatal("stale MiMo Code managed plugin was preserved; expected managed upgrade")
 	}
-	if !strings.Contains(data, "const GC_MIMOCODE_HOOK_VERSION = 2") {
+	if !strings.Contains(data, "const PC_MIMOCODE_HOOK_VERSION = 2") {
 		t.Errorf("upgraded MiMo Code plugin missing version marker:\n%s", data)
 	}
-	backup := string(fs.Files["/work/.mimocode/plugin/gascity.js.bak"])
+	backup := string(fs.Files["/work/.mimocode/plugin/plasmacity.js.bak"])
 	if backup != string(legacy) {
 		t.Fatalf("legacy MiMo Code plugin backup = %q, want original legacy content", backup)
 	}
@@ -2394,19 +2394,19 @@ func TestInstallMimoCodeHookPreservesUserAuthoredPlugin(t *testing.T) {
   return {};
 }
 `)
-	fs.Files["/work/.mimocode/plugin/gascity.js"] = custom
+	fs.Files["/work/.mimocode/plugin/plasmacity.js"] = custom
 
 	if err := Install(fs, "/city", "/work", []string{"mimocode"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if got := string(fs.Files["/work/.mimocode/plugin/gascity.js"]); got != string(custom) {
+	if got := string(fs.Files["/work/.mimocode/plugin/plasmacity.js"]); got != string(custom) {
 		t.Fatalf("user-authored MiMo Code plugin was overwritten:\n%s", got)
 	}
 }
 
 func TestWriteEmbeddedManagedDoesNotClobberExistingBackup(t *testing.T) {
 	fs := fsys.NewFake()
-	dst := "/work/.pi/extensions/gc-hooks.js"
+	dst := "/work/.pi/extensions/pc-hooks.js"
 	firstBackup := []byte("first customized hook")
 	existing := []byte("second customized hook")
 	fs.Files[dst] = existing
@@ -2424,7 +2424,7 @@ func TestWriteEmbeddedManagedDoesNotClobberExistingBackup(t *testing.T) {
 }
 
 // TestInstallCursorHookUpgradesHistoricalManagedFile pins the most recently
-// released managed .cursor/hooks.json shape (#3457): bare gc commands with
+// released managed .cursor/hooks.json shape (#3457): bare pc commands with
 // provider tool paths prepended by &&. Documents released before #3457 differ
 // in the command body, so no transformation of today's document reproduces
 // them; they are intentionally left un-upgraded, which makes this the only
@@ -2449,7 +2449,7 @@ func TestInstallCursorHookUpgradesHistoricalManagedFile(t *testing.T) {
 	if err := Install(fs, "/city", "/work", []string{"cursor"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if got := string(fs.Files[dst]); !strings.Contains(got, `\"${GC_BIN:-gc}\" prime --hook`) {
+	if got := string(fs.Files[dst]); !strings.Contains(got, `\"${PC_BIN:-gc}\" prime --hook`) {
 		t.Fatalf("historical Cursor hook was not upgraded:\n%s", got)
 	}
 	if got := fs.Files[dst+".bak"]; !bytes.Equal(got, legacy) {
@@ -2472,7 +2472,7 @@ func TestInstallCursorHookPreservesUnreleasedIntermediateShapes(t *testing.T) {
 	)
 	unreleased := map[string][]byte{
 		"bare sessionStart with the pin clause": bytes.Replace(desired,
-			[]byte(`\"${GC_BIN:-gc}\" prime --hook`), []byte(`gc prime --hook`), 1),
+			[]byte(`\"${PC_BIN:-gc}\" prime --hook`), []byte(`pc prime --hook`), 1),
 		"ambient-first PATH with the pin clause": bytes.ReplaceAll(desired,
 			[]byte(workspaceFirst), []byte(ambientFirst)),
 	}
@@ -2514,12 +2514,12 @@ func TestInstallPiHookPreservesUserAuthoredFile(t *testing.T) {
   pi.on("session_start", () => {});
 };
 `)
-	fs.Files["/work/.pi/extensions/gc-hooks.js"] = custom
+	fs.Files["/work/.pi/extensions/pc-hooks.js"] = custom
 
 	if err := Install(fs, "/city", "/work", []string{"pi"}); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if got := string(fs.Files["/work/.pi/extensions/gc-hooks.js"]); got != string(custom) {
+	if got := string(fs.Files["/work/.pi/extensions/pc-hooks.js"]); got != string(custom) {
 		t.Fatalf("user-authored Pi hook was overwritten:\n%s", got)
 	}
 }
@@ -2534,14 +2534,14 @@ func TestInstallMultipleProviders(t *testing.T) {
 	}
 	// Post stale-mirror fix: hooks/claude.json is no longer written on
 	// fresh installs (only when the user explicitly uses it as the
-	// source). The gc-managed .gc/settings.json is what Install produces.
-	if _, ok := fs.Files["/city/.gc/settings.json"]; !ok {
+	// source). The pc-managed .pc/settings.json is what Install produces.
+	if _, ok := fs.Files["/city/.pc/settings.json"]; !ok {
 		t.Error("missing claude runtime settings")
 	}
 	for _, rel := range []string{
 		"/work/.codex/hooks.json",
 		"/work/.gemini/settings.json",
-		"/work/.github/hooks/gascity.json",
+		"/work/.github/hooks/plasmacity.json",
 	} {
 		if _, ok := fs.Files[rel]; !ok {
 			t.Errorf("expected overlay-managed provider file %s via Install", rel)
@@ -2560,7 +2560,7 @@ func TestInstallCodexWritesCanonicalJSON(t *testing.T) {
 	if bytes.Contains(data, []byte(`\u0026`)) {
 		t.Fatalf("codex hook escaped command operator:\n%s", data)
 	}
-	if !bytes.Contains(data, []byte(` && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart \"${GC_BIN:-gc}\" --city '/city' prime`)) {
+	if !bytes.Contains(data, []byte(` && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart \"${PC_BIN:-gc}\" --city '/city' prime`)) {
 		t.Fatalf("codex hook missing literal command operator:\n%s", data)
 	}
 	if !bytes.HasSuffix(data, []byte("\n")) {
@@ -2581,7 +2581,7 @@ func TestInstallIdempotent(t *testing.T) {
 	}
 
 	hookData := string(fs.Files["/city/hooks/claude.json"])
-	runtimeData := string(fs.Files["/city/.gc/settings.json"])
+	runtimeData := string(fs.Files["/city/.pc/settings.json"])
 	if !strings.Contains(hookData, `"custom": true`) {
 		t.Errorf("merge must preserve user-authored custom key in hook file:\n%s", hookData)
 	}
@@ -2600,7 +2600,7 @@ func TestInstallIdempotent(t *testing.T) {
 	if got := string(fs.Files["/city/hooks/claude.json"]); got != hookData {
 		t.Errorf("second Install changed hook file bytes:\n  before: %q\n  after:  %q", hookData, got)
 	}
-	if got := string(fs.Files["/city/.gc/settings.json"]); got != runtimeData {
+	if got := string(fs.Files["/city/.pc/settings.json"]); got != runtimeData {
 		t.Errorf("second Install changed runtime file bytes:\n  before: %q\n  after:  %q", runtimeData, got)
 	}
 }

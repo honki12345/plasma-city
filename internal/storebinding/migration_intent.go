@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 var (
@@ -1192,7 +1192,7 @@ func deriveParticipants(plan *StoragePlan, desired map[coordclass.Class]BindingN
 // and cannot silently adopt a record prepared for other identities.
 func deriveAttemptID(intent MigrationIntent) AttemptID {
 	var encoded canonicalDescriptorEncoding
-	encoded.string("gascity.storage-migration-attempt.v1")
+	encoded.string("plasmacity.storage-migration-attempt.v1")
 	encoded.uint64(uint64(intent.priorGeneration))
 	encoded.uint64(uint64(intent.desiredGeneration))
 	encoded.string(string(intent.configDigest))

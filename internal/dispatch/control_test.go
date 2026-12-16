@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/molecule"
 )
 
 // ---------------------------------------------------------------------------
@@ -27,32 +27,32 @@ func TestProcessRetryControlPass(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":                   "retry",
-			"gc.root_bead_id":           root.ID,
-			"gc.step_ref":               "mol-test.review",
-			"gc.step_id":                "review",
-			"gc.max_attempts":           "3",
-			"gc.on_exhausted":           "hard_fail",
-			"gc.source_step_spec":       `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":          "1",
-			"gc.controller_error":       "previous transient",
-			"gc.controller_error_class": "transient",
-			"gc.controller_retryable":   "true",
+			"pc.kind":                   "retry",
+			"pc.root_bead_id":           root.ID,
+			"pc.step_ref":               "mol-test.review",
+			"pc.step_id":                "review",
+			"pc.max_attempts":           "3",
+			"pc.on_exhausted":           "hard_fail",
+			"pc.source_step_spec":       `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":          "1",
+			"pc.controller_error":       "previous transient",
+			"pc.controller_error_class": "transient",
+			"pc.controller_retryable":   "true",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review.attempt.1",
-			"gc.attempt":      "1",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"ok":true}`,
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review.attempt.1",
+			"pc.attempt":      "1",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"ok":true}`,
 			"review.verdict":  "approved",
 		},
 	})
@@ -71,18 +71,18 @@ func TestProcessRetryControlPass(t *testing.T) {
 	if after.Status != "closed" {
 		t.Fatalf("control status = %q, want closed", after.Status)
 	}
-	if after.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("control outcome = %q, want pass", after.Metadata["gc.outcome"])
+	if after.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("control outcome = %q, want pass", after.Metadata["pc.outcome"])
 	}
-	if after.Metadata["gc.output_json"] != `{"ok":true}` {
-		t.Fatalf("control output_json = %q, want propagated", after.Metadata["gc.output_json"])
+	if after.Metadata["pc.output_json"] != `{"ok":true}` {
+		t.Fatalf("control output_json = %q, want propagated", after.Metadata["pc.output_json"])
 	}
 	if after.Metadata["review.verdict"] != "approved" {
 		t.Fatalf("control review.verdict = %q, want approved", after.Metadata["review.verdict"])
 	}
-	if after.Metadata["gc.controller_error"] != "" ||
-		after.Metadata["gc.controller_error_class"] != "" ||
-		after.Metadata["gc.controller_retryable"] != "" {
+	if after.Metadata["pc.controller_error"] != "" ||
+		after.Metadata["pc.controller_error_class"] != "" ||
+		after.Metadata["pc.controller_retryable"] != "" {
 		t.Fatalf("stale controller retry metadata was not cleared: %v", after.Metadata)
 	}
 }
@@ -92,30 +92,30 @@ func TestProcessRetryControlPass(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 // setupAttemptControl builds a retry-shaped control bead with a single closed
-// attempt whose gc.attempt is attemptNum, suitable for driving
+// attempt whose pc.attempt is attemptNum, suitable for driving
 // processAttemptControl with a scripted strategy.
 func setupAttemptControl(t *testing.T, store beads.Store, maxAttempts, attemptNum int) beads.Bead {
 	t.Helper()
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "control",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.control",
-			"gc.step_id":      "control",
-			"gc.max_attempts": strconv.Itoa(maxAttempts),
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.control",
+			"pc.step_id":      "control",
+			"pc.max_attempts": strconv.Itoa(maxAttempts),
 		},
 	})
 	attempt := mustCreate(t, store, beads.Bead{
 		Title: "attempt",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     fmt.Sprintf("mol-test.control.attempt.%d", attemptNum),
-			"gc.attempt":      strconv.Itoa(attemptNum),
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     fmt.Sprintf("mol-test.control.attempt.%d", attemptNum),
+			"pc.attempt":      strconv.Itoa(attemptNum),
 		},
 	})
 	mustClose(t, store, attempt.ID)
@@ -153,8 +153,8 @@ func TestProcessAttemptControlPassInvokesOnPass(t *testing.T) {
 		t.Fatal("onPass was not invoked on the pass path")
 	}
 	after := mustGet(t, store, control.ID)
-	if after.Status != "closed" || after.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("control = %q/%q, want closed/pass", after.Status, after.Metadata["gc.outcome"])
+	if after.Status != "closed" || after.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("control = %q/%q, want closed/pass", after.Status, after.Metadata["pc.outcome"])
 	}
 	if after.Metadata["fake.stamp"] != "yes" {
 		t.Fatalf("onPass metadata not persisted: %v", after.Metadata)
@@ -183,10 +183,10 @@ func TestProcessAttemptControlHardFailStampsTerminalMetadata(t *testing.T) {
 		t.Fatalf("action = %q, want hard-fail", result.Action)
 	}
 	after := mustGet(t, store, control.ID)
-	if after.Metadata["gc.outcome"] != "fail" ||
-		after.Metadata["gc.failure_class"] != beadmeta.FailureClassHard ||
-		after.Metadata["gc.failure_reason"] != "boom" ||
-		after.Metadata["gc.final_disposition"] != beadmeta.DispositionHardFail {
+	if after.Metadata["pc.outcome"] != "fail" ||
+		after.Metadata["pc.failure_class"] != beadmeta.FailureClassHard ||
+		after.Metadata["pc.failure_reason"] != "boom" ||
+		after.Metadata["pc.final_disposition"] != beadmeta.DispositionHardFail {
 		t.Fatalf("terminal metadata = %v, want hard-fail shape", after.Metadata)
 	}
 }
@@ -206,7 +206,7 @@ func TestProcessAttemptControlExhaustDelegatesToStrategy(t *testing.T) {
 		},
 		exhaust: func(store beads.Store, beadID string, _ int, reason, attemptLog string) (ControlResult, error) {
 			gotReason, gotLog = reason, attemptLog
-			if err := updateMetadataAndClose(store, beadID, map[string]string{"gc.outcome": "fail"}); err != nil {
+			if err := updateMetadataAndClose(store, beadID, map[string]string{"pc.outcome": "fail"}); err != nil {
 				return ControlResult{}, err
 			}
 			return ControlResult{Processed: true, Action: "exhausted-sentinel"}, nil
@@ -233,14 +233,14 @@ func TestProcessAttemptControlMissingAttemptUsesStrategyNouns(t *testing.T) {
 	store := beads.NewMemStore()
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "control",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.max_attempts": "3",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.max_attempts": "3",
 		},
 	})
 
@@ -269,29 +269,29 @@ func TestProcessRetryControlPassClosesWithSingleFinalMetadataUpdate(t *testing.T
 
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, base, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, base, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review.attempt.1",
-			"gc.attempt":      "1",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"ok":true}`,
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review.attempt.1",
+			"pc.attempt":      "1",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"ok":true}`,
 			"review.verdict":  "approved",
 		},
 	})
@@ -313,16 +313,16 @@ func TestProcessRetryControlPassClosesWithSingleFinalMetadataUpdate(t *testing.T
 		t.Fatalf("close update calls = %d, want 1", store.closeUpdateCalls)
 	}
 	for key, want := range map[string]string{
-		"gc.outcome":     "pass",
-		"gc.output_json": `{"ok":true}`,
+		"pc.outcome":     "pass",
+		"pc.output_json": `{"ok":true}`,
 		"review.verdict": "approved",
 	} {
 		if got := store.closeUpdateMetadata[key]; got != want {
 			t.Fatalf("close metadata %s = %q, want %q", key, got, want)
 		}
 	}
-	if store.closeUpdateMetadata["gc.attempt_log"] == "" {
-		t.Fatal("close metadata missing gc.attempt_log")
+	if store.closeUpdateMetadata["pc.attempt_log"] == "" {
+		t.Fatal("close metadata missing pc.attempt_log")
 	}
 }
 
@@ -341,32 +341,32 @@ func TestProcessRetryControlRetriesPassMissingRequiredArtifact(t *testing.T) {
 	root := mustCreate(t, store, beads.Bead{
 		Title: "workflow",
 		Metadata: map[string]string{
-			"gc.kind":            "workflow",
-			"gc.input_convoy_id": source.ID,
+			"pc.kind":            "workflow",
+			"pc.input_convoy_id": source.ID,
 		},
 	})
 	missingReview := filepath.Join(worktree, "codex-review.md")
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": fmt.Sprintf(`{"id":"review","title":"Review","type":"task","metadata":{"gc.required_artifact":%q},"retry":{"max_attempts":3}}`, missingReview),
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": fmt.Sprintf(`{"id":"review","title":"Review","type":"task","metadata":{"pc.required_artifact":%q},"retry":{"max_attempts":3}}`, missingReview),
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":      root.ID,
-			"gc.step_ref":          "mol-test.review.attempt.1",
-			"gc.attempt":           "1",
-			"gc.outcome":           "pass",
-			"gc.required_artifact": missingReview,
+			"pc.root_bead_id":      root.ID,
+			"pc.step_ref":          "mol-test.review.attempt.1",
+			"pc.attempt":           "1",
+			"pc.outcome":           "pass",
+			"pc.required_artifact": missingReview,
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -384,8 +384,8 @@ func TestProcessRetryControlRetriesPassMissingRequiredArtifact(t *testing.T) {
 	if after.Status != "open" {
 		t.Fatalf("control status = %q, want open", after.Status)
 	}
-	if !strings.Contains(after.Metadata["gc.attempt_log"], "missing_required_artifact") {
-		t.Fatalf("attempt log = %q, want missing_required_artifact", after.Metadata["gc.attempt_log"])
+	if !strings.Contains(after.Metadata["pc.attempt_log"], "missing_required_artifact") {
+		t.Fatalf("attempt log = %q, want missing_required_artifact", after.Metadata["pc.attempt_log"])
 	}
 
 	var attempt2 beads.Bead
@@ -394,7 +394,7 @@ func TestProcessRetryControlRetriesPassMissingRequiredArtifact(t *testing.T) {
 		t.Fatalf("ListOpen: %v", err)
 	}
 	for _, bead := range open {
-		if bead.Metadata["gc.step_ref"] == "mol-test.review.attempt.2" {
+		if bead.Metadata["pc.step_ref"] == "mol-test.review.attempt.2" {
 			attempt2 = bead
 			break
 		}
@@ -402,11 +402,11 @@ func TestProcessRetryControlRetriesPassMissingRequiredArtifact(t *testing.T) {
 	if attempt2.ID == "" {
 		t.Fatal("missing retry attempt 2")
 	}
-	if got := attempt2.Metadata["gc.required_artifact"]; got != missingReview {
-		t.Fatalf("attempt2 gc.required_artifact = %q, want %q", got, missingReview)
+	if got := attempt2.Metadata["pc.required_artifact"]; got != missingReview {
+		t.Fatalf("attempt2 pc.required_artifact = %q, want %q", got, missingReview)
 	}
 
-	if err := store.SetMetadata(attempt2.ID, "gc.outcome", "pass"); err != nil {
+	if err := store.SetMetadata(attempt2.ID, "pc.outcome", "pass"); err != nil {
 		t.Fatalf("set attempt2 outcome: %v", err)
 	}
 	mustClose(t, store, attempt2.ID)
@@ -425,7 +425,7 @@ func TestProcessRetryControlRetriesPassMissingRequiredArtifact(t *testing.T) {
 		t.Fatalf("ListOpen after attempt2: %v", err)
 	}
 	for _, bead := range open {
-		if bead.Metadata["gc.step_ref"] == "mol-test.review.attempt.3" {
+		if bead.Metadata["pc.step_ref"] == "mol-test.review.attempt.3" {
 			foundAttempt3 = true
 			break
 		}
@@ -441,30 +441,30 @@ func TestProcessRetryControlHardFail(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "hard",
-			"gc.failure_reason": "auth_error",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "hard",
+			"pc.failure_reason": "auth_error",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -479,11 +479,11 @@ func TestProcessRetryControlHardFail(t *testing.T) {
 	}
 
 	after := mustGet(t, store, control.ID)
-	if after.Status != "closed" || after.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("control = status %q outcome %q, want closed/fail", after.Status, after.Metadata["gc.outcome"])
+	if after.Status != "closed" || after.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("control = status %q outcome %q, want closed/fail", after.Status, after.Metadata["pc.outcome"])
 	}
-	if after.Metadata["gc.final_disposition"] != "hard_fail" {
-		t.Fatalf("disposition = %q, want hard_fail", after.Metadata["gc.final_disposition"])
+	if after.Metadata["pc.final_disposition"] != "hard_fail" {
+		t.Fatalf("disposition = %q, want hard_fail", after.Metadata["pc.final_disposition"])
 	}
 }
 
@@ -493,30 +493,30 @@ func TestProcessRetryControlTransientRetry(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "rate_limited",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "rate_limited",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -543,13 +543,13 @@ func TestProcessRetryControlTransientRetry(t *testing.T) {
 	}
 
 	// Epoch should have advanced.
-	if after.Metadata["gc.control_epoch"] != "2" {
-		t.Fatalf("epoch = %q, want 2", after.Metadata["gc.control_epoch"])
+	if after.Metadata["pc.control_epoch"] != "2" {
+		t.Fatalf("epoch = %q, want 2", after.Metadata["pc.control_epoch"])
 	}
 
 	// Attempt log should record the decision.
 	var log []map[string]string
-	if err := json.Unmarshal([]byte(after.Metadata["gc.attempt_log"]), &log); err != nil {
+	if err := json.Unmarshal([]byte(after.Metadata["pc.attempt_log"]), &log); err != nil {
 		t.Fatalf("unmarshal attempt_log: %v", err)
 	}
 	if len(log) != 1 || log[0]["outcome"] != "transient" {
@@ -563,30 +563,30 @@ func TestProcessRetryControlSoftFailOnExhaustion(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "1",
-			"gc.on_exhausted":     "soft_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":1,"on_exhausted":"soft_fail"}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "1",
+			"pc.on_exhausted":     "soft_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":1,"on_exhausted":"soft_fail"}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "rate_limited",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "rate_limited",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -601,11 +601,11 @@ func TestProcessRetryControlSoftFailOnExhaustion(t *testing.T) {
 	}
 
 	after := mustGet(t, store, control.ID)
-	if after.Status != "closed" || after.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("control = status %q outcome %q, want closed/pass (soft-fail closes as pass)", after.Status, after.Metadata["gc.outcome"])
+	if after.Status != "closed" || after.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("control = status %q outcome %q, want closed/pass (soft-fail closes as pass)", after.Status, after.Metadata["pc.outcome"])
 	}
-	if after.Metadata["gc.final_disposition"] != "soft_fail" {
-		t.Fatalf("disposition = %q, want soft_fail", after.Metadata["gc.final_disposition"])
+	if after.Metadata["pc.final_disposition"] != "soft_fail" {
+		t.Fatalf("disposition = %q, want soft_fail", after.Metadata["pc.final_disposition"])
 	}
 }
 
@@ -619,33 +619,33 @@ func TestProcessRetryControlRetriesInvalidWorkerResultContract(t *testing.T) {
 		{
 			name: "pass with failure metadata",
 			attemptMeta: map[string]string{
-				"gc.outcome":        "pass",
-				"gc.failure_class":  "transient",
-				"gc.failure_reason": "rate_limited",
+				"pc.outcome":        "pass",
+				"pc.failure_class":  "transient",
+				"pc.failure_reason": "rate_limited",
 			},
 			wantReason: "pass_with_failure_metadata",
 		},
 		{
 			name: "missing outcome",
 			attemptMeta: map[string]string{
-				"gc.failure_class":  "transient",
-				"gc.failure_reason": "rate_limited",
+				"pc.failure_class":  "transient",
+				"pc.failure_reason": "rate_limited",
 			},
 			wantReason: "missing_outcome",
 		},
 		{
 			name: "unknown failure class",
 			attemptMeta: map[string]string{
-				"gc.outcome":       "fail",
-				"gc.failure_class": "mystery",
+				"pc.outcome":       "fail",
+				"pc.failure_class": "mystery",
 			},
 			wantReason: "unknown_failure_class",
 		},
 		{
 			name: "invalid outcome value",
 			attemptMeta: map[string]string{
-				"gc.outcome":       "mystery",
-				"gc.failure_class": "transient",
+				"pc.outcome":       "mystery",
+				"pc.failure_class": "transient",
 			},
 			wantReason: "invalid_outcome_value",
 		},
@@ -657,25 +657,25 @@ func TestProcessRetryControlRetriesInvalidWorkerResultContract(t *testing.T) {
 
 			root := mustCreate(t, store, beads.Bead{
 				Title:    "workflow",
-				Metadata: map[string]string{"gc.kind": "workflow"},
+				Metadata: map[string]string{"pc.kind": "workflow"},
 			})
 			control := mustCreate(t, store, beads.Bead{
 				Title: "review",
 				Metadata: map[string]string{
-					"gc.kind":             "retry",
-					"gc.root_bead_id":     root.ID,
-					"gc.step_ref":         "mol-test.review",
-					"gc.step_id":          "review",
-					"gc.max_attempts":     "2",
-					"gc.on_exhausted":     "hard_fail",
-					"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":2}}`,
-					"gc.control_epoch":    "1",
+					"pc.kind":             "retry",
+					"pc.root_bead_id":     root.ID,
+					"pc.step_ref":         "mol-test.review",
+					"pc.step_id":          "review",
+					"pc.max_attempts":     "2",
+					"pc.on_exhausted":     "hard_fail",
+					"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":2}}`,
+					"pc.control_epoch":    "1",
 				},
 			})
 			attemptMeta := map[string]string{
-				"gc.root_bead_id": root.ID,
-				"gc.step_ref":     "mol-test.review.attempt.1",
-				"gc.attempt":      "1",
+				"pc.root_bead_id": root.ID,
+				"pc.step_ref":     "mol-test.review.attempt.1",
+				"pc.attempt":      "1",
 			}
 			for key, value := range tt.attemptMeta {
 				attemptMeta[key] = value
@@ -699,11 +699,11 @@ func TestProcessRetryControlRetriesInvalidWorkerResultContract(t *testing.T) {
 			if after.Status != "open" {
 				t.Fatalf("control status = %q, want open", after.Status)
 			}
-			if after.Metadata["gc.failure_reason"] != "" {
-				t.Fatalf("control gc.failure_reason = %q, want unset before exhaustion", after.Metadata["gc.failure_reason"])
+			if after.Metadata["pc.failure_reason"] != "" {
+				t.Fatalf("control pc.failure_reason = %q, want unset before exhaustion", after.Metadata["pc.failure_reason"])
 			}
 			var log []map[string]string
-			if err := json.Unmarshal([]byte(after.Metadata["gc.attempt_log"]), &log); err != nil {
+			if err := json.Unmarshal([]byte(after.Metadata["pc.attempt_log"]), &log); err != nil {
 				t.Fatalf("unmarshal attempt_log: %v", err)
 			}
 			if len(log) != 1 || log[0]["reason"] != tt.wantReason {
@@ -714,40 +714,40 @@ func TestProcessRetryControlRetriesInvalidWorkerResultContract(t *testing.T) {
 }
 
 // TestProcessRetryControlFoldsTypedCoordinatorOutcomeWithoutRetry reproduces
-// gc-e2xqk end to end: a typed deliverable close must not mint attempt 2.
+// pc-e2xqk end to end: a typed deliverable close must not mint attempt 2.
 func TestProcessRetryControlFoldsTypedCoordinatorOutcomeWithoutRetry(t *testing.T) {
 	t.Parallel()
 	store := beads.NewMemStore()
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review.attempt.1",
-			"gc.attempt":          "1",
-			"gc.outcome.producer": "formula-step",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review.attempt.1",
+			"pc.attempt":          "1",
+			"pc.outcome.producer": "formula-step",
 		},
 	})
-	// gc-outcome-close records work_id = the closed bead's own ID.
+	// pc-outcome-close records work_id = the closed bead's own ID.
 	disposition := fmt.Sprintf(`{"contract_version":1,"disposition":"deliverable","work_id":%q,"recorded_by":"formula-step","reason":"done","producer":"formula-step"}`, attempt1.ID)
-	if err := store.SetMetadata(attempt1.ID, "gc.coordinator_outcome.producer_disposition", disposition); err != nil {
+	if err := store.SetMetadata(attempt1.ID, "pc.coordinator_outcome.producer_disposition", disposition); err != nil {
 		t.Fatalf("set producer_disposition: %v", err)
 	}
 	mustClose(t, store, attempt1.ID)
@@ -761,8 +761,8 @@ func TestProcessRetryControlFoldsTypedCoordinatorOutcomeWithoutRetry(t *testing.
 		t.Fatalf("result = %+v, want processed pass (no spurious retry)", result)
 	}
 	after := mustGet(t, store, control.ID)
-	if after.Status != "closed" || after.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("control = status %q outcome %q, want closed/pass", after.Status, after.Metadata["gc.outcome"])
+	if after.Status != "closed" || after.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("control = status %q outcome %q, want closed/pass", after.Status, after.Metadata["pc.outcome"])
 	}
 }
 
@@ -772,51 +772,51 @@ func TestProcessRetryControlClosesEnclosingScopeOnFailure(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	scopeBody := mustCreate(t, store, beads.Bead{
 		Title: "review iteration",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.2",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.2",
+			"pc.scope_role":   "body",
 		},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "apply fixes",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review-loop.iteration.2.apply-fixes",
-			"gc.step_id":          "apply-fixes",
-			"gc.scope_ref":        "mol-test.review-loop.iteration.2",
-			"gc.scope_role":       "member",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"apply-fixes","title":"Apply fixes","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review-loop.iteration.2.apply-fixes",
+			"pc.step_id":          "apply-fixes",
+			"pc.scope_ref":        "mol-test.review-loop.iteration.2",
+			"pc.scope_role":       "member",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"apply-fixes","title":"Apply fixes","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	sibling := mustCreate(t, store, beads.Bead{
 		Title: "cleanup note",
 		Metadata: map[string]string{
-			"gc.kind":         "task",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.2.cleanup-note",
-			"gc.scope_ref":    "mol-test.review-loop.iteration.2",
-			"gc.scope_role":   "member",
+			"pc.kind":         "task",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.2.cleanup-note",
+			"pc.scope_ref":    "mol-test.review-loop.iteration.2",
+			"pc.scope_role":   "member",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "apply fixes attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review-loop.iteration.2.apply-fixes.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "hard",
-			"gc.failure_reason": "missing_review_artifact",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review-loop.iteration.2.apply-fixes.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "hard",
+			"pc.failure_reason": "missing_review_artifact",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -836,18 +836,18 @@ func TestProcessRetryControlClosesEnclosingScopeOnFailure(t *testing.T) {
 	}
 
 	controlAfter := mustGet(t, store, control.ID)
-	if controlAfter.Status != "closed" || controlAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("control = status %q outcome %q, want closed/fail", controlAfter.Status, controlAfter.Metadata["gc.outcome"])
+	if controlAfter.Status != "closed" || controlAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("control = status %q outcome %q, want closed/fail", controlAfter.Status, controlAfter.Metadata["pc.outcome"])
 	}
 
 	scopeAfter := mustGet(t, store, scopeBody.ID)
-	if scopeAfter.Status != "closed" || scopeAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("scope body = status %q outcome %q, want closed/fail", scopeAfter.Status, scopeAfter.Metadata["gc.outcome"])
+	if scopeAfter.Status != "closed" || scopeAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("scope body = status %q outcome %q, want closed/fail", scopeAfter.Status, scopeAfter.Metadata["pc.outcome"])
 	}
 
 	siblingAfter := mustGet(t, store, sibling.ID)
-	if siblingAfter.Status != "closed" || siblingAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("sibling = status %q outcome %q, want closed/skipped", siblingAfter.Status, siblingAfter.Metadata["gc.outcome"])
+	if siblingAfter.Status != "closed" || siblingAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("sibling = status %q outcome %q, want closed/skipped", siblingAfter.Status, siblingAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -857,40 +857,40 @@ func TestProcessRetryControlClosesEnclosingScopeOnPassAndPropagatesMetadata(t *t
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	scopeBody := mustCreate(t, store, beads.Bead{
 		Title: "review iteration",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.2",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.2",
+			"pc.scope_role":   "body",
 		},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "apply fixes",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review-loop.iteration.2.apply-fixes",
-			"gc.step_id":          "apply-fixes",
-			"gc.scope_ref":        "mol-test.review-loop.iteration.2",
-			"gc.scope_role":       "member",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"apply-fixes","title":"Apply fixes","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review-loop.iteration.2.apply-fixes",
+			"pc.step_id":          "apply-fixes",
+			"pc.scope_ref":        "mol-test.review-loop.iteration.2",
+			"pc.scope_role":       "member",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"apply-fixes","title":"Apply fixes","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "apply fixes attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.2.apply-fixes.attempt.1",
-			"gc.attempt":      "1",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"verdict":"done"}`,
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.2.apply-fixes.attempt.1",
+			"pc.attempt":      "1",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"verdict":"done"}`,
 			"review.verdict":  "done",
 			"review.summary":  "artifact restored",
 		},
@@ -908,16 +908,16 @@ func TestProcessRetryControlClosesEnclosingScopeOnPassAndPropagatesMetadata(t *t
 	}
 
 	controlAfter := mustGet(t, store, control.ID)
-	if controlAfter.Status != "closed" || controlAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("control = status %q outcome %q, want closed/pass", controlAfter.Status, controlAfter.Metadata["gc.outcome"])
+	if controlAfter.Status != "closed" || controlAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("control = status %q outcome %q, want closed/pass", controlAfter.Status, controlAfter.Metadata["pc.outcome"])
 	}
 
 	scopeAfter := mustGet(t, store, scopeBody.ID)
-	if scopeAfter.Status != "closed" || scopeAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("scope body = status %q outcome %q, want closed/pass", scopeAfter.Status, scopeAfter.Metadata["gc.outcome"])
+	if scopeAfter.Status != "closed" || scopeAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("scope body = status %q outcome %q, want closed/pass", scopeAfter.Status, scopeAfter.Metadata["pc.outcome"])
 	}
-	if scopeAfter.Metadata["gc.output_json"] != `{"verdict":"done"}` {
-		t.Fatalf("scope body gc.output_json = %q, want propagated output", scopeAfter.Metadata["gc.output_json"])
+	if scopeAfter.Metadata["pc.output_json"] != `{"verdict":"done"}` {
+		t.Fatalf("scope body pc.output_json = %q, want propagated output", scopeAfter.Metadata["pc.output_json"])
 	}
 	if scopeAfter.Metadata["review.verdict"] != "done" {
 		t.Fatalf("scope body review.verdict = %q, want done", scopeAfter.Metadata["review.verdict"])
@@ -933,27 +933,27 @@ func TestProcessRetryControlInvariantViolation(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task"}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task"}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	// Attempt is still open -- control should not be processing.
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
@@ -970,21 +970,21 @@ func TestProcessRetryControlMissingAttemptIsGraphMalformed(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	// A retry control whose attempt sub-DAG is absent. Waiting cannot make
 	// an attempt appear, so the condition must classify as a malformed
 	// control graph so the dispatcher quarantines the bead instead of
-	// crash-looping the serve loop. See gastownhall/gascity#2798.
+	// crash-looping the serve loop. See honki12345/plasma-city#2798.
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":          "retry",
-			"gc.root_bead_id":  root.ID,
-			"gc.step_ref":      "mol-test.review",
-			"gc.step_id":       "review",
-			"gc.max_attempts":  "3",
-			"gc.control_epoch": "1",
+			"pc.kind":          "retry",
+			"pc.root_bead_id":  root.ID,
+			"pc.step_ref":      "mol-test.review",
+			"pc.step_id":       "review",
+			"pc.max_attempts":  "3",
+			"pc.control_epoch": "1",
 		},
 	})
 
@@ -1000,23 +1000,23 @@ func TestProcessRalphControlMissingIterationIsGraphMalformed(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	// A ralph control whose first iteration was never seeded — the
 	// pre-seed-fix re-spawn gap, manual bead surgery, or a seed attach
 	// marked molecule_failed. Waiting cannot make an iteration appear, so
 	// the condition must classify as a malformed control graph for the
 	// dispatcher quarantine rather than fatal out of the serve loop.
-	// Regression for gastownhall/gascity#2798.
+	// Regression for honki12345/plasma-city#2798.
 	control := mustCreate(t, store, beads.Bead{
 		Title: "inner loop",
 		Metadata: map[string]string{
-			"gc.kind":          "ralph",
-			"gc.root_bead_id":  root.ID,
-			"gc.step_ref":      "mol-test.outer.iteration.2.inner",
-			"gc.step_id":       "inner",
-			"gc.max_attempts":  "3",
-			"gc.control_epoch": "1",
+			"pc.kind":          "ralph",
+			"pc.root_bead_id":  root.ID,
+			"pc.step_ref":      "mol-test.outer.iteration.2.inner",
+			"pc.step_id":       "inner",
+			"pc.max_attempts":  "3",
+			"pc.control_epoch": "1",
 		},
 	})
 
@@ -1045,26 +1045,26 @@ func TestProcessRetryControlPendingAttemptAddsBlockingDep(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task"}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task"}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 
@@ -1097,42 +1097,42 @@ func TestProcessRetryControlControllerError(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	// Control with bad source_step_spec (invalid JSON).
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.scope_ref":        "review-scope",
-			"gc.scope_role":       "member",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{not valid json`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.scope_ref":        "review-scope",
+			"pc.scope_role":       "member",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{not valid json`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	body := mustCreate(t, store, beads.Bead{
 		Title: "review scope",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    "review-scope",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    "review-scope",
+			"pc.scope_role":   "body",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "rate_limited",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "rate_limited",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -1155,21 +1155,21 @@ func TestProcessRetryControlControllerError(t *testing.T) {
 	if after.Status != "closed" {
 		t.Fatalf("control status = %q, want closed (controller_error)", after.Status)
 	}
-	if after.Metadata["gc.final_disposition"] != "controller_error" {
-		t.Fatalf("disposition = %q, want controller_error", after.Metadata["gc.final_disposition"])
+	if after.Metadata["pc.final_disposition"] != "controller_error" {
+		t.Fatalf("disposition = %q, want controller_error", after.Metadata["pc.final_disposition"])
 	}
-	if after.Metadata["gc.controller_error"] == "" {
-		t.Fatal("gc.controller_error should be set")
+	if after.Metadata["pc.controller_error"] == "" {
+		t.Fatal("pc.controller_error should be set")
 	}
-	if after.Metadata["gc.controller_error_class"] != "hard" {
-		t.Fatalf("gc.controller_error_class = %q, want hard", after.Metadata["gc.controller_error_class"])
+	if after.Metadata["pc.controller_error_class"] != "hard" {
+		t.Fatalf("pc.controller_error_class = %q, want hard", after.Metadata["pc.controller_error_class"])
 	}
-	if after.Metadata["gc.controller_retryable"] == "true" {
-		t.Fatalf("gc.controller_retryable = %q, want not retryable", after.Metadata["gc.controller_retryable"])
+	if after.Metadata["pc.controller_retryable"] == "true" {
+		t.Fatalf("pc.controller_retryable = %q, want not retryable", after.Metadata["pc.controller_retryable"])
 	}
 	bodyAfter := mustGet(t, store, body.ID)
-	if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("scope body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+	if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("scope body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 	}
 	if !sawTrace {
 		t.Fatal("expected hard controller-error reconciliation to use ProcessOptions trace")
@@ -1182,30 +1182,30 @@ func TestProcessRetryControlTransientControllerErrorStaysOpenForRetry(t *testing
 
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, base, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, base, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "rate_limited",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "rate_limited",
 		},
 	})
 	mustClose(t, base, attempt1.ID)
@@ -1224,13 +1224,13 @@ func TestProcessRetryControlTransientControllerErrorStaysOpenForRetry(t *testing
 	if afterFailure.Status != "open" {
 		t.Fatalf("control status after transient controller error = %q, want open", afterFailure.Status)
 	}
-	if afterFailure.Metadata["gc.controller_error_class"] != "transient" {
-		t.Fatalf("controller error class = %q, want transient", afterFailure.Metadata["gc.controller_error_class"])
+	if afterFailure.Metadata["pc.controller_error_class"] != "transient" {
+		t.Fatalf("controller error class = %q, want transient", afterFailure.Metadata["pc.controller_error_class"])
 	}
-	if afterFailure.Metadata["gc.controller_retryable"] != "true" {
-		t.Fatalf("controller retryable = %q, want true", afterFailure.Metadata["gc.controller_retryable"])
+	if afterFailure.Metadata["pc.controller_retryable"] != "true" {
+		t.Fatalf("controller retryable = %q, want true", afterFailure.Metadata["pc.controller_retryable"])
 	}
-	if afterFailure.Metadata["gc.final_disposition"] != "" || afterFailure.Metadata["gc.outcome"] != "" {
+	if afterFailure.Metadata["pc.final_disposition"] != "" || afterFailure.Metadata["pc.outcome"] != "" {
 		t.Fatalf("transient controller error should not set terminal metadata: %v", afterFailure.Metadata)
 	}
 
@@ -1263,30 +1263,30 @@ func TestProcessRetryControlTransientAttemptLogErrorStaysOpenForRetry(t *testing
 
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, base, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, base, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "rate_limited",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "rate_limited",
 		},
 	})
 	mustClose(t, base, attempt1.ID)
@@ -1294,7 +1294,7 @@ func TestProcessRetryControlTransientAttemptLogErrorStaysOpenForRetry(t *testing
 
 	store := &failOnceMetadataKeyStore{
 		Store: base,
-		key:   "gc.attempt_log",
+		key:   "pc.attempt_log",
 		err:   errors.New("failed to update metadata: invalid connection: i/o timeout"),
 	}
 	_, err := processRetryControl(store, mustGet(t, store, control.ID), ProcessOptions{})
@@ -1306,7 +1306,7 @@ func TestProcessRetryControlTransientAttemptLogErrorStaysOpenForRetry(t *testing
 	if after.Status != "open" {
 		t.Fatalf("control status = %q, want open", after.Status)
 	}
-	if after.Metadata["gc.controller_error_class"] != "transient" || after.Metadata["gc.controller_retryable"] != "true" {
+	if after.Metadata["pc.controller_error_class"] != "transient" || after.Metadata["pc.controller_retryable"] != "true" {
 		t.Fatalf("controller retry metadata = %v, want transient retryable", after.Metadata)
 	}
 }
@@ -1317,30 +1317,30 @@ func TestProcessRetryControlPreRootTransientSpawnDoesNotDuplicateAttemptLog(t *t
 
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, base, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review",
-			"gc.step_id":          "review",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review",
+			"pc.step_id":          "review",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt1 := mustCreate(t, base, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "rate_limited",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "rate_limited",
 		},
 	})
 	mustClose(t, base, attempt1.ID)
@@ -1361,8 +1361,8 @@ func TestProcessRetryControlPreRootTransientSpawnDoesNotDuplicateAttemptLog(t *t
 
 	after := mustGet(t, store, control.ID)
 	var entries []map[string]string
-	if err := json.Unmarshal([]byte(after.Metadata["gc.attempt_log"]), &entries); err != nil {
-		t.Fatalf("unmarshal attempt log %q: %v", after.Metadata["gc.attempt_log"], err)
+	if err := json.Unmarshal([]byte(after.Metadata["pc.attempt_log"]), &entries); err != nil {
+		t.Fatalf("unmarshal attempt log %q: %v", after.Metadata["pc.attempt_log"], err)
 	}
 	if len(entries) != 1 {
 		t.Fatalf("attempt log entries = %d (%v), want one idempotent retry entry", len(entries), entries)
@@ -1381,33 +1381,33 @@ func TestProcessRetryControlSuccessfulSpawnClearsTransientControllerError(t *tes
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review",
 		Metadata: map[string]string{
-			"gc.kind":                   "retry",
-			"gc.root_bead_id":           root.ID,
-			"gc.step_ref":               "mol-test.review",
-			"gc.step_id":                "review",
-			"gc.max_attempts":           "3",
-			"gc.on_exhausted":           "hard_fail",
-			"gc.source_step_spec":       `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
-			"gc.control_epoch":          "1",
-			"gc.controller_error":       "previous invalid connection: i/o timeout",
-			"gc.controller_error_class": "transient",
-			"gc.controller_retryable":   "true",
+			"pc.kind":                   "retry",
+			"pc.root_bead_id":           root.ID,
+			"pc.step_ref":               "mol-test.review",
+			"pc.step_id":                "review",
+			"pc.max_attempts":           "3",
+			"pc.on_exhausted":           "hard_fail",
+			"pc.source_step_spec":       `{"id":"review","title":"Review","type":"task","retry":{"max_attempts":3}}`,
+			"pc.control_epoch":          "1",
+			"pc.controller_error":       "previous invalid connection: i/o timeout",
+			"pc.controller_error_class": "transient",
+			"pc.controller_retryable":   "true",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "review attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   root.ID,
-			"gc.step_ref":       "mol-test.review.attempt.1",
-			"gc.attempt":        "1",
-			"gc.outcome":        "fail",
-			"gc.failure_class":  "transient",
-			"gc.failure_reason": "rate_limited",
+			"pc.root_bead_id":   root.ID,
+			"pc.step_ref":       "mol-test.review.attempt.1",
+			"pc.attempt":        "1",
+			"pc.outcome":        "fail",
+			"pc.failure_class":  "transient",
+			"pc.failure_reason": "rate_limited",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -1422,9 +1422,9 @@ func TestProcessRetryControlSuccessfulSpawnClearsTransientControllerError(t *tes
 	}
 
 	after := mustGet(t, store, control.ID)
-	if after.Metadata["gc.controller_error"] != "" ||
-		after.Metadata["gc.controller_error_class"] != "" ||
-		after.Metadata["gc.controller_retryable"] != "" {
+	if after.Metadata["pc.controller_error"] != "" ||
+		after.Metadata["pc.controller_error_class"] != "" ||
+		after.Metadata["pc.controller_retryable"] != "" {
 		t.Fatalf("stale controller retry metadata was not cleared: %v", after.Metadata)
 	}
 }
@@ -1435,31 +1435,31 @@ func TestProcessRalphControlSuccessfulSpawnClearsTransientControllerError(t *tes
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":                   "ralph",
-			"gc.root_bead_id":           root.ID,
-			"gc.step_ref":               "mol-test.review-loop",
-			"gc.step_id":                "review-loop",
-			"gc.max_attempts":           "3",
-			"gc.source_step_spec":       `{"id":"review-loop","title":"Review loop","type":"task","ralph":{"max_attempts":3,"check":{"mode":"exec","path":"unused.sh"}}}`,
-			"gc.control_epoch":          "1",
-			"gc.controller_error":       "previous invalid connection: i/o timeout",
-			"gc.controller_error_class": "transient",
-			"gc.controller_retryable":   "true",
+			"pc.kind":                   "ralph",
+			"pc.root_bead_id":           root.ID,
+			"pc.step_ref":               "mol-test.review-loop",
+			"pc.step_id":                "review-loop",
+			"pc.max_attempts":           "3",
+			"pc.source_step_spec":       `{"id":"review-loop","title":"Review loop","type":"task","ralph":{"max_attempts":3,"check":{"mode":"exec","path":"unused.sh"}}}`,
+			"pc.control_epoch":          "1",
+			"pc.controller_error":       "previous invalid connection: i/o timeout",
+			"pc.controller_error_class": "transient",
+			"pc.controller_retryable":   "true",
 		},
 	})
 	iteration1 := mustCreate(t, store, beads.Bead{
 		Title: "review loop iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.1",
-			"gc.attempt":      "1",
-			"gc.outcome":      "fail",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.1",
+			"pc.attempt":      "1",
+			"pc.outcome":      "fail",
 		},
 	})
 	mustClose(t, store, iteration1.ID)
@@ -1474,9 +1474,9 @@ func TestProcessRalphControlSuccessfulSpawnClearsTransientControllerError(t *tes
 	}
 
 	after := mustGet(t, store, control.ID)
-	if after.Metadata["gc.controller_error"] != "" ||
-		after.Metadata["gc.controller_error_class"] != "" ||
-		after.Metadata["gc.controller_retryable"] != "" {
+	if after.Metadata["pc.controller_error"] != "" ||
+		after.Metadata["pc.controller_error_class"] != "" ||
+		after.Metadata["pc.controller_retryable"] != "" {
 		t.Fatalf("stale controller retry metadata was not cleared: %v", after.Metadata)
 	}
 }
@@ -1487,28 +1487,28 @@ func TestProcessRalphControlTransientControllerErrorStaysOpenForRetry(t *testing
 
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, base, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":             "ralph",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.review-loop",
-			"gc.step_id":          "review-loop",
-			"gc.max_attempts":     "3",
-			"gc.source_step_spec": `{"id":"review-loop","title":"Review loop","type":"task","ralph":{"max_attempts":3,"check":{"mode":"exec","path":"unused.sh"}}}`,
-			"gc.control_epoch":    "1",
+			"pc.kind":             "ralph",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.review-loop",
+			"pc.step_id":          "review-loop",
+			"pc.max_attempts":     "3",
+			"pc.source_step_spec": `{"id":"review-loop","title":"Review loop","type":"task","ralph":{"max_attempts":3,"check":{"mode":"exec","path":"unused.sh"}}}`,
+			"pc.control_epoch":    "1",
 		},
 	})
 	iteration1 := mustCreate(t, base, beads.Bead{
 		Title: "review loop iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.1",
-			"gc.attempt":      "1",
-			"gc.outcome":      "fail",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.1",
+			"pc.attempt":      "1",
+			"pc.outcome":      "fail",
 		},
 	})
 	mustClose(t, base, iteration1.ID)
@@ -1527,8 +1527,8 @@ func TestProcessRalphControlTransientControllerErrorStaysOpenForRetry(t *testing
 	if afterFailure.Status != "open" {
 		t.Fatalf("ralph control status after transient controller error = %q, want open", afterFailure.Status)
 	}
-	if afterFailure.Metadata["gc.controller_error_class"] != "transient" {
-		t.Fatalf("controller error class = %q, want transient", afterFailure.Metadata["gc.controller_error_class"])
+	if afterFailure.Metadata["pc.controller_error_class"] != "transient" {
+		t.Fatalf("controller error class = %q, want transient", afterFailure.Metadata["pc.controller_error_class"])
 	}
 
 	result, err := processRalphControl(store, mustGet(t, store, control.ID), ProcessOptions{})
@@ -1546,17 +1546,17 @@ func TestProcessRalphControlPartialInstantiateTransientFailureClosesHard(t *test
 
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, base, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop",
-			"gc.step_id":      "review-loop",
-			"gc.max_attempts": "3",
-			"gc.source_step_spec": `{
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop",
+			"pc.step_id":      "review-loop",
+			"pc.max_attempts": "3",
+			"pc.source_step_spec": `{
 				"id":"review-loop",
 				"title":"Review loop",
 				"type":"task",
@@ -1566,17 +1566,17 @@ func TestProcessRalphControlPartialInstantiateTransientFailureClosesHard(t *test
 					{"id":"fix","title":"Fix","type":"task","needs":["review"]}
 				]
 			}`,
-			"gc.control_epoch": "1",
+			"pc.control_epoch": "1",
 		},
 	})
 	iteration1 := mustCreate(t, base, beads.Bead{
 		Title: "review loop iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.1",
-			"gc.attempt":      "1",
-			"gc.outcome":      "fail",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.1",
+			"pc.attempt":      "1",
+			"pc.outcome":      "fail",
 		},
 	})
 	mustClose(t, base, iteration1.ID)
@@ -1598,13 +1598,13 @@ func TestProcessRalphControlPartialInstantiateTransientFailureClosesHard(t *test
 	if afterFailure.Status != "closed" {
 		t.Fatalf("ralph control status after partial instantiate error = %q, want closed", afterFailure.Status)
 	}
-	if afterFailure.Metadata["gc.controller_error_class"] != "hard" {
-		t.Fatalf("controller error class = %q, want hard", afterFailure.Metadata["gc.controller_error_class"])
+	if afterFailure.Metadata["pc.controller_error_class"] != "hard" {
+		t.Fatalf("controller error class = %q, want hard", afterFailure.Metadata["pc.controller_error_class"])
 	}
-	if afterFailure.Metadata["gc.final_disposition"] != "controller_error" {
-		t.Fatalf("final disposition = %q, want controller_error", afterFailure.Metadata["gc.final_disposition"])
+	if afterFailure.Metadata["pc.final_disposition"] != "controller_error" {
+		t.Fatalf("final disposition = %q, want controller_error", afterFailure.Metadata["pc.final_disposition"])
 	}
-	if afterFailure.Metadata["gc.controller_retryable"] == "true" {
+	if afterFailure.Metadata["pc.controller_retryable"] == "true" {
 		t.Fatalf("partial instantiate failure should not be retryable: %v", afterFailure.Metadata)
 	}
 }
@@ -1617,17 +1617,17 @@ func TestProcessRalphControlClosesNestedSpecBeadsAfterRecoveredGraphAttachDepFai
 	base := beads.NewMemStore()
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, base, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop",
-			"gc.step_id":      "review-loop",
-			"gc.max_attempts": "3",
-			"gc.source_step_spec": `{
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop",
+			"pc.step_id":      "review-loop",
+			"pc.max_attempts": "3",
+			"pc.source_step_spec": `{
 				"id":"review-loop",
 				"title":"Review loop",
 				"type":"task",
@@ -1636,17 +1636,17 @@ func TestProcessRalphControlClosesNestedSpecBeadsAfterRecoveredGraphAttachDepFai
 					{"id":"review","title":"Review","type":"task","retry":{"max_attempts":2}}
 				]
 			}`,
-			"gc.control_epoch": "1",
+			"pc.control_epoch": "1",
 		},
 	})
 	iteration1 := mustCreate(t, base, beads.Bead{
 		Title: "review loop iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.1",
-			"gc.attempt":      "1",
-			"gc.outcome":      "fail",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.1",
+			"pc.attempt":      "1",
+			"pc.outcome":      "fail",
 		},
 	})
 	mustClose(t, base, iteration1.ID)
@@ -1670,11 +1670,11 @@ func TestProcessRalphControlClosesNestedSpecBeadsAfterRecoveredGraphAttachDepFai
 		t.Fatalf("second processRalphControl error = %v, want %v", err, ErrControlPending)
 	}
 	specAfter := mustGet(t, store, spec.ID)
-	if specAfter.Status != "closed" || specAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("spec after recovery = status %q outcome %q, want closed/pass", specAfter.Status, specAfter.Metadata["gc.outcome"])
+	if specAfter.Status != "closed" || specAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("spec after recovery = status %q outcome %q, want closed/pass", specAfter.Status, specAfter.Metadata["pc.outcome"])
 	}
-	if after := mustGet(t, store, control.ID); after.Metadata["gc.control_epoch"] != "2" {
-		t.Fatalf("control epoch after recovery = %q, want 2", after.Metadata["gc.control_epoch"])
+	if after := mustGet(t, store, control.ID); after.Metadata["pc.control_epoch"] != "2" {
+		t.Fatalf("control epoch after recovery = %q, want 2", after.Metadata["pc.control_epoch"])
 	}
 }
 
@@ -1720,25 +1720,25 @@ func TestFindLatestAttemptDirectRef(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review retry",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review",
-			"gc.step_id":      "review",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review",
+			"pc.step_id":      "review",
 		},
 	})
 
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -1758,25 +1758,25 @@ func TestFindLatestAttemptMultipleAttempts(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review retry",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review",
-			"gc.step_id":      "review",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review",
+			"pc.step_id":      "review",
 		},
 	})
 
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
@@ -1784,9 +1784,9 @@ func TestFindLatestAttemptMultipleAttempts(t *testing.T) {
 	attempt2 := mustCreate(t, store, beads.Bead{
 		Title: "attempt 2",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review.attempt.2",
-			"gc.attempt":      "2",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review.attempt.2",
+			"pc.attempt":      "2",
 		},
 	})
 	mustClose(t, store, attempt2.ID)
@@ -1806,25 +1806,25 @@ func TestFindLatestAttemptFallsBackToDependenciesWhenRootScanFails(t *testing.T)
 
 	root := mustCreate(t, base, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 
 	control := mustCreate(t, base, beads.Bead{
 		Title: "rebase retry",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.rebase-check",
-			"gc.step_id":      "rebase-check",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.rebase-check",
+			"pc.step_id":      "rebase-check",
 		},
 	})
 
 	attempt := mustCreate(t, base, beads.Bead{
 		Title: "rebase attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.rebase-check.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.rebase-check.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, base, attempt.ID)
@@ -1849,32 +1849,32 @@ func TestFindLatestAttemptSkipsMoleculeFailedPartialRoot(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review retry",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review",
-			"gc.step_id":      "review",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review",
+			"pc.step_id":      "review",
 		},
 	})
 	attempt1 := mustCreate(t, store, beads.Bead{
 		Title: "attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, store, attempt1.ID)
 	mustCreate(t, store, beads.Bead{
 		Title: "failed partial attempt 2",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review.attempt.2",
-			"gc.attempt":      "2",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review.attempt.2",
+			"pc.attempt":      "2",
 			"molecule_failed": "true",
 		},
 	})
@@ -1894,17 +1894,17 @@ func TestFindLatestAttemptNestedRetryInsideRalph(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 
 	// Retry control inside a ralph iteration -- step_ref is fully namespaced.
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review-own-code retry",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-demo.self-review.iteration.1.review-own-code",
-			"gc.step_id":      "self-review",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-demo.self-review.iteration.1.review-own-code",
+			"pc.step_id":      "self-review",
 		},
 	})
 
@@ -1912,20 +1912,20 @@ func TestFindLatestAttemptNestedRetryInsideRalph(t *testing.T) {
 	attempt := mustCreate(t, store, beads.Bead{
 		Title: "review-own-code attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "review-own-code.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "review-own-code.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, store, attempt.ID)
 
-	// Scope-check with gc.attempt set -- should be skipped by findLatestAttempt.
+	// Scope-check with pc.attempt set -- should be skipped by findLatestAttempt.
 	scopeCheck := mustCreate(t, store, beads.Bead{
 		Title: "scope-check for attempt",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.attempt":      "1",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, store, scopeCheck.ID)
@@ -1946,25 +1946,25 @@ func TestFindLatestAttemptFallsBackToDirectDependencyWhenRootIsScoped(t *testing
 
 	workflow := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	scope := mustCreate(t, store, beads.Bead{
 		Title: "review-loop iteration 2",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol-adopt-pr-v2.review-loop.iteration.2",
-			"gc.attempt":      "2",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol-adopt-pr-v2.review-loop.iteration.2",
+			"pc.attempt":      "2",
 		},
 	})
 
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review-codex retry",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": scope.ID,
-			"gc.step_ref":     "mol-adopt-pr-v2.review-loop.iteration.2.review-pipeline.review-codex",
-			"gc.step_id":      "review-pipeline.review-codex",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": scope.ID,
+			"pc.step_ref":     "mol-adopt-pr-v2.review-loop.iteration.2.review-pipeline.review-codex",
+			"pc.step_id":      "review-pipeline.review-codex",
 		},
 	})
 
@@ -1974,9 +1974,9 @@ func TestFindLatestAttemptFallsBackToDirectDependencyWhenRootIsScoped(t *testing
 	attempt := mustCreate(t, store, beads.Bead{
 		Title: "review-codex attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol-adopt-pr-v2.review-loop.iteration.2.review-pipeline.review-codex.attempt.1",
-			"gc.attempt":      "2",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol-adopt-pr-v2.review-loop.iteration.2.review-pipeline.review-codex.attempt.1",
+			"pc.attempt":      "2",
 		},
 	})
 	mustClose(t, store, attempt.ID)
@@ -1997,26 +1997,26 @@ func TestFindLatestAttemptRalphIteration(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 
 	control := mustCreate(t, store, beads.Bead{
 		Title: "self-review ralph",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-demo.self-review",
-			"gc.step_id":      "self-review",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-demo.self-review",
+			"pc.step_id":      "self-review",
 		},
 	})
 
 	iteration := mustCreate(t, store, beads.Bead{
 		Title: "self-review iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-demo.self-review.iteration.1",
-			"gc.attempt":      "1",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-demo.self-review.iteration.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, store, iteration.ID)
@@ -2036,28 +2036,28 @@ func TestFindLatestAttemptScopeCheckNotMatched(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review retry",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review",
-			"gc.step_id":      "review",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review",
+			"pc.step_id":      "review",
 		},
 	})
 
-	// A scope-check bead with gc.attempt set. Even though it has gc.attempt,
-	// its gc.kind=scope-check should cause it to be skipped.
+	// A scope-check bead with pc.attempt set. Even though it has pc.attempt,
+	// its pc.kind=scope-check should cause it to be skipped.
 	mustCreate(t, store, beads.Bead{
 		Title: "scope-check bead",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review.attempt.1",
-			"gc.attempt":      "1",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 
@@ -2065,9 +2065,9 @@ func TestFindLatestAttemptScopeCheckNotMatched(t *testing.T) {
 	realAttempt := mustCreate(t, store, beads.Bead{
 		Title: "real attempt 1",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-feature.review.attempt.1",
-			"gc.attempt":      "1",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-feature.review.attempt.1",
+			"pc.attempt":      "1",
 		},
 	})
 	mustClose(t, store, realAttempt.ID)
@@ -2087,38 +2087,38 @@ func TestProcessRalphControlClosesEnclosingScopeOnIterationFailure(t *testing.T)
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	scopeBody := mustCreate(t, store, beads.Bead{
 		Title: "outer scope",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.outer-scope",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.outer-scope",
+			"pc.scope_role":   "body",
 		},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop",
-			"gc.step_id":      "review-loop",
-			"gc.scope_ref":    "mol-test.outer-scope",
-			"gc.scope_role":   "member",
-			"gc.max_attempts": "1",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop",
+			"pc.step_id":      "review-loop",
+			"pc.scope_ref":    "mol-test.outer-scope",
+			"pc.scope_role":   "member",
+			"pc.max_attempts": "1",
 		},
 	})
 	iteration := mustCreate(t, store, beads.Bead{
 		Title: "review loop iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.1",
-			"gc.scope_role":   "body",
-			"gc.attempt":      "1",
-			"gc.outcome":      "fail",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.1",
+			"pc.scope_role":   "body",
+			"pc.attempt":      "1",
+			"pc.outcome":      "fail",
 		},
 	})
 	mustClose(t, store, iteration.ID)
@@ -2134,13 +2134,13 @@ func TestProcessRalphControlClosesEnclosingScopeOnIterationFailure(t *testing.T)
 	}
 
 	controlAfter := mustGet(t, store, control.ID)
-	if controlAfter.Status != "closed" || controlAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("control = status %q outcome %q, want closed/fail", controlAfter.Status, controlAfter.Metadata["gc.outcome"])
+	if controlAfter.Status != "closed" || controlAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("control = status %q outcome %q, want closed/fail", controlAfter.Status, controlAfter.Metadata["pc.outcome"])
 	}
 
 	scopeAfter := mustGet(t, store, scopeBody.ID)
-	if scopeAfter.Status != "closed" || scopeAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("scope body = status %q outcome %q, want closed/fail", scopeAfter.Status, scopeAfter.Metadata["gc.outcome"])
+	if scopeAfter.Status != "closed" || scopeAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("scope body = status %q outcome %q, want closed/fail", scopeAfter.Status, scopeAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -2150,26 +2150,26 @@ func TestProcessRalphControlReturnsPendingForOpenIteration(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop",
-			"gc.step_id":      "review-loop",
-			"gc.max_attempts": "2",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop",
+			"pc.step_id":      "review-loop",
+			"pc.max_attempts": "2",
 		},
 	})
 	iteration := mustCreate(t, store, beads.Bead{
 		Title: "review loop iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.1",
-			"gc.scope_role":   "body",
-			"gc.attempt":      "1",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.1",
+			"pc.scope_role":   "body",
+			"pc.attempt":      "1",
 		},
 	})
 	mustDep(t, store, control.ID, iteration.ID, "blocks")
@@ -2186,26 +2186,26 @@ func TestProcessRalphControlPendingIterationAddsBlockingDep(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop",
-			"gc.step_id":      "review-loop",
-			"gc.max_attempts": "2",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop",
+			"pc.step_id":      "review-loop",
+			"pc.max_attempts": "2",
 		},
 	})
 	iteration := mustCreate(t, store, beads.Bead{
 		Title: "review loop iteration 1",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop.iteration.1",
-			"gc.scope_role":   "body",
-			"gc.attempt":      "1",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop.iteration.1",
+			"pc.scope_role":   "body",
+			"pc.attempt":      "1",
 		},
 	})
 
@@ -2234,7 +2234,7 @@ func TestProcessRalphControlPendingIterationAddsBlockingDep(t *testing.T) {
 
 // TestReconcileClosedScopeMemberRalphPass covers the pass-side symmetry of
 // TestProcessRalphControlClosesEnclosingScopeOnIterationFailure: when a scoped
-// ralph control closes with gc.outcome=pass, reconcileClosedScopeMember must
+// ralph control closes with pc.outcome=pass, reconcileClosedScopeMember must
 // auto-close the enclosing scope body with outcome=pass. Exercises the wiring
 // on control.go:176-183 without running the full check pipeline (which would
 // require an executable check script).
@@ -2244,27 +2244,27 @@ func TestReconcileClosedScopeMemberRalphPass(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	scopeBody := mustCreate(t, store, beads.Bead{
 		Title: "outer scope",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.outer-scope",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.outer-scope",
+			"pc.scope_role":   "body",
 		},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "mol-test.review-loop",
-			"gc.step_id":      "review-loop",
-			"gc.scope_ref":    "mol-test.outer-scope",
-			"gc.scope_role":   "member",
-			"gc.max_attempts": "3",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "mol-test.review-loop",
+			"pc.step_id":      "review-loop",
+			"pc.scope_ref":    "mol-test.outer-scope",
+			"pc.scope_role":   "member",
+			"pc.max_attempts": "3",
 		},
 	})
 	mustDep(t, store, scopeBody.ID, control.ID, "blocks")
@@ -2280,8 +2280,8 @@ func TestReconcileClosedScopeMemberRalphPass(t *testing.T) {
 	}
 
 	scopeAfter := mustGet(t, store, scopeBody.ID)
-	if scopeAfter.Status != "closed" || scopeAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("scope body = status %q outcome %q, want closed/pass", scopeAfter.Status, scopeAfter.Metadata["gc.outcome"])
+	if scopeAfter.Status != "closed" || scopeAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("scope body = status %q outcome %q, want closed/pass", scopeAfter.Status, scopeAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -2400,10 +2400,10 @@ func TestBuildAttemptRecipeSimpleRetry(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "gc-1",
+		ID: "pc-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "review",
-			"gc.step_ref": "mol-test.review",
+			"pc.step_id":  "review",
+			"pc.step_ref": "mol-test.review",
 		},
 	}
 
@@ -2422,21 +2422,21 @@ func TestBuildAttemptRecipeSimpleRetry(t *testing.T) {
 	if rootStep.ID != "mol-test.review.attempt.2" {
 		t.Errorf("step ID = %q, want mol-test.review.attempt.2", rootStep.ID)
 	}
-	if rootStep.Metadata["gc.attempt"] != "2" {
-		t.Errorf("gc.attempt = %q, want 2", rootStep.Metadata["gc.attempt"])
+	if rootStep.Metadata["pc.attempt"] != "2" {
+		t.Errorf("pc.attempt = %q, want 2", rootStep.Metadata["pc.attempt"])
 	}
-	if rootStep.Metadata["gc.step_ref"] != "mol-test.review.attempt.2" {
-		t.Errorf("gc.step_ref = %q, want mol-test.review.attempt.2", rootStep.Metadata["gc.step_ref"])
+	if rootStep.Metadata["pc.step_ref"] != "mol-test.review.attempt.2" {
+		t.Errorf("pc.step_ref = %q, want mol-test.review.attempt.2", rootStep.Metadata["pc.step_ref"])
 	}
-	if rootStep.Metadata["gc.step_id"] != "review" {
-		t.Errorf("gc.step_id = %q, want review", rootStep.Metadata["gc.step_id"])
+	if rootStep.Metadata["pc.step_id"] != "review" {
+		t.Errorf("pc.step_id = %q, want review", rootStep.Metadata["pc.step_id"])
 	}
 	if !rootStep.IsRoot {
 		t.Error("root step should have IsRoot=true")
 	}
 }
 
-// TestBuildAttemptRecipePreservesStepDescription pins gastownhall/gascity#4861:
+// TestBuildAttemptRecipePreservesStepDescription pins honki12345/plasma-city#4861:
 // ralph-loop attempt beads created for later iterations lost the task
 // description, making fresh-session execution fail with "missing_task_input"
 // while a warm session could mask the defect through context carryover.
@@ -2460,10 +2460,10 @@ func TestBuildAttemptRecipePreservesStepDescription(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "gc-1",
+		ID: "pc-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "converge",
-			"gc.step_ref": "mol-test.converge",
+			"pc.step_id":  "converge",
+			"pc.step_ref": "mol-test.converge",
 		},
 	}
 
@@ -2494,10 +2494,10 @@ func TestBuildAttemptRecipeRalphWithChildren(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "gc-1",
+		ID: "pc-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "converge",
-			"gc.step_ref": "mol-test.converge",
+			"pc.step_id":  "converge",
+			"pc.step_ref": "mol-test.converge",
 		},
 	}
 
@@ -2515,47 +2515,47 @@ func TestBuildAttemptRecipeRalphWithChildren(t *testing.T) {
 	if recipe.Steps[0].ID != "mol-test.converge.iteration.3" {
 		t.Errorf("root ID = %q, want mol-test.converge.iteration.3", recipe.Steps[0].ID)
 	}
-	if recipe.Steps[0].Metadata["gc.kind"] != "scope" {
-		t.Errorf("root gc.kind = %q, want scope", recipe.Steps[0].Metadata["gc.kind"])
+	if recipe.Steps[0].Metadata["pc.kind"] != "scope" {
+		t.Errorf("root pc.kind = %q, want scope", recipe.Steps[0].Metadata["pc.kind"])
 	}
-	if recipe.Steps[0].Metadata["gc.step_ref"] != "mol-test.converge.iteration.3" {
-		t.Errorf("root gc.step_ref = %q, want mol-test.converge.iteration.3", recipe.Steps[0].Metadata["gc.step_ref"])
+	if recipe.Steps[0].Metadata["pc.step_ref"] != "mol-test.converge.iteration.3" {
+		t.Errorf("root pc.step_ref = %q, want mol-test.converge.iteration.3", recipe.Steps[0].Metadata["pc.step_ref"])
 	}
 
 	applyStep := recipe.StepByID("mol-test.converge.iteration.3.apply")
 	if applyStep == nil {
 		t.Fatal("missing apply step")
 	}
-	if applyStep.Metadata["gc.step_ref"] != "mol-test.converge.iteration.3.apply" {
-		t.Errorf("apply gc.step_ref = %q, want mol-test.converge.iteration.3.apply", applyStep.Metadata["gc.step_ref"])
+	if applyStep.Metadata["pc.step_ref"] != "mol-test.converge.iteration.3.apply" {
+		t.Errorf("apply pc.step_ref = %q, want mol-test.converge.iteration.3.apply", applyStep.Metadata["pc.step_ref"])
 	}
-	if applyStep.Metadata["gc.attempt"] != "3" {
-		t.Errorf("apply gc.attempt = %q, want 3", applyStep.Metadata["gc.attempt"])
+	if applyStep.Metadata["pc.attempt"] != "3" {
+		t.Errorf("apply pc.attempt = %q, want 3", applyStep.Metadata["pc.attempt"])
 	}
-	// gastownhall/gascity#5246: a plain child (no Retry/Ralph/Drain) must still
-	// get a default gc.kind, mirroring the root's unconditional stamp above —
-	// otherwise it matches isWorkRecordGatedBead's (Type=="task" && gc.kind=="")
+	// honki12345/plasma-city#5246: a plain child (no Retry/Ralph/Drain) must still
+	// get a default pc.kind, mirroring the root's unconditional stamp above —
+	// otherwise it matches isWorkRecordGatedBead's (Type=="task" && pc.kind=="")
 	// test and gets wrongly swept into the ADR-0009 work-record close gate.
-	if applyStep.Metadata["gc.kind"] != "task" {
-		t.Errorf("apply gc.kind = %q, want task", applyStep.Metadata["gc.kind"])
+	if applyStep.Metadata["pc.kind"] != "task" {
+		t.Errorf("apply pc.kind = %q, want task", applyStep.Metadata["pc.kind"])
 	}
 
 	verifyStep := recipe.StepByID("mol-test.converge.iteration.3.verify")
 	if verifyStep == nil {
 		t.Fatal("missing verify step")
 	}
-	if verifyStep.Metadata["gc.kind"] != "task" {
-		t.Errorf("verify gc.kind = %q, want task", verifyStep.Metadata["gc.kind"])
+	if verifyStep.Metadata["pc.kind"] != "task" {
+		t.Errorf("verify pc.kind = %q, want task", verifyStep.Metadata["pc.kind"])
 	}
 	applyScopeCheck := recipe.StepByID("mol-test.converge.iteration.3.apply-scope-check")
 	if applyScopeCheck == nil {
 		t.Fatal("missing apply scope-check")
 	}
-	if applyScopeCheck.Metadata["gc.kind"] != "scope-check" {
-		t.Errorf("apply scope-check gc.kind = %q, want scope-check", applyScopeCheck.Metadata["gc.kind"])
+	if applyScopeCheck.Metadata["pc.kind"] != "scope-check" {
+		t.Errorf("apply scope-check pc.kind = %q, want scope-check", applyScopeCheck.Metadata["pc.kind"])
 	}
-	if applyScopeCheck.Metadata["gc.control_for"] != "mol-test.converge.iteration.3.apply" {
-		t.Errorf("apply scope-check gc.control_for = %q, want mol-test.converge.iteration.3.apply", applyScopeCheck.Metadata["gc.control_for"])
+	if applyScopeCheck.Metadata["pc.control_for"] != "mol-test.converge.iteration.3.apply" {
+		t.Errorf("apply scope-check pc.control_for = %q, want mol-test.converge.iteration.3.apply", applyScopeCheck.Metadata["pc.control_for"])
 	}
 	verifyScopeCheck := recipe.StepByID("mol-test.converge.iteration.3.verify-scope-check")
 	if verifyScopeCheck == nil {
@@ -2599,7 +2599,7 @@ func TestBuildAttemptRecipeRalphWithChildren(t *testing.T) {
 
 	// Children should NOT have parent-child deps to the scope root —
 	// parent-child creates a deadlock (scope waits for children, children
-	// wait for scope). Containment is expressed via gc.scope_ref metadata.
+	// wait for scope). Containment is expressed via pc.scope_ref metadata.
 	for _, dep := range recipe.Deps {
 		if dep.Type == "parent-child" {
 			t.Errorf("unexpected parent-child dep: %s -> %s (causes deadlock)", dep.StepID, dep.DependsOnID)
@@ -2615,7 +2615,7 @@ func TestBuildAttemptRecipeSeedsNestedRalphFirstIteration(t *testing.T) {
 	// iteration, mirroring compile-time expandNestedRalph. Without the seed,
 	// processRalphControl's findLatestAttempt returns empty and fatals
 	// ("no iteration found"), crash-looping all dispatch.
-	// Regression for gastownhall/gascity#2798.
+	// Regression for honki12345/plasma-city#2798.
 	inner := &formula.Step{
 		ID:    "inner-loop",
 		Title: "Inner loop",
@@ -2636,10 +2636,10 @@ func TestBuildAttemptRecipeSeedsNestedRalphFirstIteration(t *testing.T) {
 		Children: []*formula.Step{inner},
 	}
 	control := beads.Bead{
-		ID: "gc-outer",
+		ID: "pc-outer",
 		Metadata: map[string]string{
-			"gc.step_id":  "outer-loop",
-			"gc.step_ref": "mol-test.outer-loop",
+			"pc.step_id":  "outer-loop",
+			"pc.step_ref": "mol-test.outer-loop",
 		},
 	}
 
@@ -2656,19 +2656,19 @@ func TestBuildAttemptRecipeSeedsNestedRalphFirstIteration(t *testing.T) {
 	if seed == nil {
 		t.Fatalf("inner ralph first iteration %q not seeded; deps=%+v", innerIterationID, recipe.Deps)
 	}
-	if got := seed.Metadata["gc.attempt"]; got != "1" {
-		t.Errorf("seed gc.attempt = %q, want 1", got)
+	if got := seed.Metadata["pc.attempt"]; got != "1" {
+		t.Errorf("seed pc.attempt = %q, want 1", got)
 	}
-	if got := seed.Metadata["gc.step_ref"]; got != innerIterationID {
-		t.Errorf("seed gc.step_ref = %q, want %q", got, innerIterationID)
+	if got := seed.Metadata["pc.step_ref"]; got != innerIterationID {
+		t.Errorf("seed pc.step_ref = %q, want %q", got, innerIterationID)
 	}
-	if got := seed.Metadata["gc.step_id"]; got != "inner-loop" {
-		t.Errorf("seed gc.step_id = %q, want inner-loop", got)
+	if got := seed.Metadata["pc.step_id"]; got != "inner-loop" {
+		t.Errorf("seed pc.step_id = %q, want inner-loop", got)
 	}
 	// The seed is merged into the outer attempt recipe, which already owns its
 	// root. molecule.Attach maps ANY IsRoot step to the attach root, so the
 	// seed must not carry IsRoot or it corrupts the iteration bead and breaks
-	// wiring. Regression guard for gastownhall/gascity#2798.
+	// wiring. Regression guard for honki12345/plasma-city#2798.
 	if seed.IsRoot {
 		t.Error("inner ralph seed iteration must have IsRoot=false")
 	}
@@ -2693,7 +2693,7 @@ func TestBuildAttemptRecipeSeedsNestedRalphWithChildren(t *testing.T) {
 	// The realistic ralph-in-ralph shape: an outer review/iterate loop whose body
 	// contains an inner bounded fix loop that itself has a body (apply + verify).
 	// On outer re-spawn the inner ralph's first iteration must be seeded as a
-	// scope wrapping its members. Regression for gastownhall/gascity#2798.
+	// scope wrapping its members. Regression for honki12345/plasma-city#2798.
 	inner := &formula.Step{
 		ID:    "fix-loop",
 		Title: "Fix loop",
@@ -2718,10 +2718,10 @@ func TestBuildAttemptRecipeSeedsNestedRalphWithChildren(t *testing.T) {
 		Children: []*formula.Step{inner},
 	}
 	control := beads.Bead{
-		ID: "gc-review",
+		ID: "pc-review",
 		Metadata: map[string]string{
-			"gc.step_id":  "review-loop",
-			"gc.step_ref": "mol-test.review-loop",
+			"pc.step_id":  "review-loop",
+			"pc.step_ref": "mol-test.review-loop",
 		},
 	}
 
@@ -2734,12 +2734,12 @@ func TestBuildAttemptRecipeSeedsNestedRalphWithChildren(t *testing.T) {
 	if scope == nil {
 		t.Fatalf("inner ralph first iteration %q not seeded", innerIterationID)
 	}
-	if got := scope.Metadata["gc.kind"]; got != "scope" {
-		t.Errorf("inner iteration gc.kind = %q, want scope", got)
+	if got := scope.Metadata["pc.kind"]; got != "scope" {
+		t.Errorf("inner iteration pc.kind = %q, want scope", got)
 	}
 	// Merged into the outer recipe, the seed scope must not be IsRoot —
 	// molecule.Attach maps any IsRoot step to the attach root, which would
-	// corrupt the iteration bead. Regression guard for gastownhall/gascity#2798.
+	// corrupt the iteration bead. Regression guard for honki12345/plasma-city#2798.
 	if scope.IsRoot {
 		t.Error("inner ralph seed iteration scope must have IsRoot=false")
 	}
@@ -2751,8 +2751,8 @@ func TestBuildAttemptRecipeSeedsNestedRalphWithChildren(t *testing.T) {
 		if m == nil {
 			t.Fatalf("missing inner iteration member %q", memberID)
 		}
-		if got := m.Metadata["gc.scope_ref"]; got != innerIterationID {
-			t.Errorf("member %q gc.scope_ref = %q, want %q", member, got, innerIterationID)
+		if got := m.Metadata["pc.scope_ref"]; got != innerIterationID {
+			t.Errorf("member %q pc.scope_ref = %q, want %q", member, got, innerIterationID)
 		}
 	}
 
@@ -2771,8 +2771,8 @@ func TestBuildAttemptRecipeSeedsNestedRalphWithChildren(t *testing.T) {
 func TestBuildAttemptRecipeUsesFullyNamespacedStepRef(t *testing.T) {
 	t.Parallel()
 
-	// When gc.step_ref is set on the control, the recipe should use it
-	// as the prefix, not the bare gc.step_id.
+	// When pc.step_ref is set on the control, the recipe should use it
+	// as the prefix, not the bare pc.step_id.
 	step := &formula.Step{
 		ID:    "lint",
 		Title: "Lint",
@@ -2781,10 +2781,10 @@ func TestBuildAttemptRecipeUsesFullyNamespacedStepRef(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "gc-99",
+		ID: "pc-99",
 		Metadata: map[string]string{
-			"gc.step_id":  "lint",
-			"gc.step_ref": "mol-big-workflow.phase-1.lint",
+			"pc.step_id":  "lint",
+			"pc.step_ref": "mol-big-workflow.phase-1.lint",
 		},
 	}
 
@@ -2817,7 +2817,7 @@ func TestAttemptLogMultipleEntries(t *testing.T) {
 
 	after, _ := store.Get(bead.ID)
 	var log []map[string]string
-	if err := json.Unmarshal([]byte(after.Metadata["gc.attempt_log"]), &log); err != nil {
+	if err := json.Unmarshal([]byte(after.Metadata["pc.attempt_log"]), &log); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
 	if len(log) != 2 {
@@ -2842,7 +2842,7 @@ func TestAttemptLogJSONRoundTrips(t *testing.T) {
 	}
 
 	after, _ := store.Get(bead.ID)
-	raw := after.Metadata["gc.attempt_log"]
+	raw := after.Metadata["pc.attempt_log"]
 
 	// Verify it's valid JSON.
 	var parsed []map[string]string
@@ -2872,7 +2872,7 @@ func TestAttemptLogJSONRoundTrips(t *testing.T) {
 }
 
 // TestAppendAttemptLogValueCorruptHistoryTracesReset proves the corrupt-log
-// fix: a malformed existing gc.attempt_log is no longer silently discarded — it
+// fix: a malformed existing pc.attempt_log is no longer silently discarded — it
 // is traced and a valid fresh entry is written.
 func TestAppendAttemptLogValueCorruptHistoryTracesReset(t *testing.T) {
 	t.Parallel()
@@ -3171,7 +3171,7 @@ func findOpenSpecByRef(t *testing.T, store beads.Store, rootID, stepRef string) 
 		t.Fatalf("list workflow beads: %v", err)
 	}
 	for _, bead := range all {
-		if bead.Status == "open" && bead.Metadata["gc.kind"] == "spec" && bead.Metadata["gc.step_ref"] == stepRef {
+		if bead.Status == "open" && bead.Metadata["pc.kind"] == "spec" && bead.Metadata["pc.step_ref"] == stepRef {
 			return bead
 		}
 	}
@@ -3202,8 +3202,8 @@ func TestBuildAttemptRecipeScopeBlocksOnAllChildren(t *testing.T) {
 	control := beads.Bead{
 		ID: "ctrl-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "review-loop",
-			"gc.step_ref": "mol.review-loop",
+			"pc.step_id":  "review-loop",
+			"pc.step_ref": "mol.review-loop",
 		},
 	}
 
@@ -3256,7 +3256,7 @@ func TestBuildAttemptRecipeNoParentChildDeps(t *testing.T) {
 
 	control := beads.Bead{
 		ID:       "ctrl-2",
-		Metadata: map[string]string{"gc.step_id": "loop", "gc.step_ref": "mol.loop"},
+		Metadata: map[string]string{"pc.step_id": "loop", "pc.step_ref": "mol.loop"},
 	}
 
 	recipe := buildAttemptRecipe(step, control, 1)
@@ -3307,8 +3307,8 @@ func TestBuildAttemptRecipeComposeExpandFanout(t *testing.T) {
 	control := beads.Bead{
 		ID: "ctrl-3",
 		Metadata: map[string]string{
-			"gc.step_id":  "review-loop",
-			"gc.step_ref": "mol-adopt-pr-v2.review-loop",
+			"pc.step_id":  "review-loop",
+			"pc.step_ref": "mol-adopt-pr-v2.review-loop",
 		},
 	}
 
@@ -3372,20 +3372,20 @@ func TestBuildAttemptRecipeComposeExpandFanout(t *testing.T) {
 		t.Errorf("apply-fixes missing blocks dep on synthesize scope-check")
 	}
 
-	// Children with retry should have gc.kind=retry in metadata.
+	// Children with retry should have pc.kind=retry in metadata.
 	foundRetryStep := false
 	foundSpecBead := false
 	for _, s := range recipe.Steps {
 		if s.ID == scopeID+".review-pipeline.review-claude" {
 			foundRetryStep = true
-			if s.Metadata["gc.kind"] != "retry" {
-				t.Errorf("review-claude gc.kind = %q, want retry", s.Metadata["gc.kind"])
+			if s.Metadata["pc.kind"] != "retry" {
+				t.Errorf("review-claude pc.kind = %q, want retry", s.Metadata["pc.kind"])
 			}
 		}
 		if s.ID == scopeID+".review-pipeline.review-claude.spec" {
 			foundSpecBead = true
-			if s.Metadata["gc.kind"] != "spec" {
-				t.Errorf("review-claude spec gc.kind = %q, want spec", s.Metadata["gc.kind"])
+			if s.Metadata["pc.kind"] != "spec" {
+				t.Errorf("review-claude spec pc.kind = %q, want spec", s.Metadata["pc.kind"])
 			}
 		}
 	}
@@ -3424,8 +3424,8 @@ func TestBuildAttemptRecipeRalphChildOnCompleteCreatesScopedFanout(t *testing.T)
 	control := beads.Bead{
 		ID: "ctrl-fanout",
 		Metadata: map[string]string{
-			"gc.step_id":  "review-loop",
-			"gc.step_ref": "mol-review.review-loop",
+			"pc.step_id":  "review-loop",
+			"pc.step_ref": "mol-review.review-loop",
 		},
 	}
 
@@ -3435,40 +3435,40 @@ func TestBuildAttemptRecipeRalphChildOnCompleteCreatesScopedFanout(t *testing.T)
 	if source == nil {
 		t.Fatal("missing dc-members source step")
 	}
-	if got := source.Metadata["gc.output_json_required"]; got != "true" {
-		t.Fatalf("source gc.output_json_required = %q, want true", got)
+	if got := source.Metadata["pc.output_json_required"]; got != "true" {
+		t.Fatalf("source pc.output_json_required = %q, want true", got)
 	}
 
 	fanout := recipe.StepByID(sourceID + "-fanout")
 	if fanout == nil {
 		t.Fatal("missing dc-members fanout control")
 	}
-	if got := fanout.Metadata["gc.kind"]; got != "fanout" {
-		t.Fatalf("fanout gc.kind = %q, want fanout", got)
+	if got := fanout.Metadata["pc.kind"]; got != "fanout" {
+		t.Fatalf("fanout pc.kind = %q, want fanout", got)
 	}
-	if got := fanout.Metadata["gc.control_for"]; got != sourceID {
-		t.Fatalf("fanout gc.control_for = %q, want %s", got, sourceID)
+	if got := fanout.Metadata["pc.control_for"]; got != sourceID {
+		t.Fatalf("fanout pc.control_for = %q, want %s", got, sourceID)
 	}
-	if got := fanout.Metadata["gc.scope_ref"]; got != "mol-review.review-loop.iteration.2" {
-		t.Fatalf("fanout gc.scope_ref = %q, want mol-review.review-loop.iteration.2", got)
+	if got := fanout.Metadata["pc.scope_ref"]; got != "mol-review.review-loop.iteration.2" {
+		t.Fatalf("fanout pc.scope_ref = %q, want mol-review.review-loop.iteration.2", got)
 	}
-	if got := fanout.Metadata["gc.scope_role"]; got != beadmeta.ScopeRoleControl {
-		t.Fatalf("fanout gc.scope_role = %q, want control (control infrastructure must not inherit the member role)", got)
+	if got := fanout.Metadata["pc.scope_role"]; got != beadmeta.ScopeRoleControl {
+		t.Fatalf("fanout pc.scope_role = %q, want control (control infrastructure must not inherit the member role)", got)
 	}
-	if got := fanout.Metadata["gc.attempt"]; got != "2" {
-		t.Fatalf("fanout gc.attempt = %q, want 2", got)
+	if got := fanout.Metadata["pc.attempt"]; got != "2" {
+		t.Fatalf("fanout pc.attempt = %q, want 2", got)
 	}
-	if got := fanout.Metadata["gc.for_each"]; got != "output.members" {
-		t.Fatalf("fanout gc.for_each = %q, want output.members", got)
+	if got := fanout.Metadata["pc.for_each"]; got != "output.members" {
+		t.Fatalf("fanout pc.for_each = %q, want output.members", got)
 	}
-	if got := fanout.Metadata["gc.bond"]; got != "review-member" {
-		t.Fatalf("fanout gc.bond = %q, want review-member", got)
+	if got := fanout.Metadata["pc.bond"]; got != "review-member" {
+		t.Fatalf("fanout pc.bond = %q, want review-member", got)
 	}
-	if got := fanout.Metadata["gc.fanout_mode"]; got != "sequential" {
-		t.Fatalf("fanout gc.fanout_mode = %q, want sequential", got)
+	if got := fanout.Metadata["pc.fanout_mode"]; got != "sequential" {
+		t.Fatalf("fanout pc.fanout_mode = %q, want sequential", got)
 	}
-	if got := fanout.Metadata["gc.bond_vars"]; got != `{"member":"{item.name}"}` {
-		t.Fatalf("fanout gc.bond_vars = %q, want member binding", got)
+	if got := fanout.Metadata["pc.bond_vars"]; got != `{"member":"{item.name}"}` {
+		t.Fatalf("fanout pc.bond_vars = %q, want member binding", got)
 	}
 
 	foundFanoutDep := false
@@ -3486,9 +3486,9 @@ func TestBuildAttemptRecipeRalphChildOnCompleteCreatesScopedFanout(t *testing.T)
 func TestBuildAttemptRecipeRalphChildDrainKeepsDrainControl(t *testing.T) {
 	t.Parallel()
 
-	// A drain child inside a ralph body must keep its gc.kind=drain control
+	// A drain child inside a ralph body must keep its pc.kind=drain control
 	// contract on re-spawned iterations, mirroring the compile-time
-	// metadata from flattenSteps (gc.drain_* keys with compiler defaults).
+	// metadata from flattenSteps (pc.drain_* keys with compiler defaults).
 	maxUnits := 5
 	step := &formula.Step{
 		ID:    "process-loop",
@@ -3509,8 +3509,8 @@ func TestBuildAttemptRecipeRalphChildDrainKeepsDrainControl(t *testing.T) {
 	control := beads.Bead{
 		ID: "ctrl-drain",
 		Metadata: map[string]string{
-			"gc.step_id":  "process-loop",
-			"gc.step_ref": "mol-batch.process-loop",
+			"pc.step_id":  "process-loop",
+			"pc.step_ref": "mol-batch.process-loop",
 		},
 	}
 
@@ -3522,30 +3522,30 @@ func TestBuildAttemptRecipeRalphChildDrainKeepsDrainControl(t *testing.T) {
 	if drain == nil {
 		t.Fatalf("missing drain child step; steps = %+v", stepIDsOf(recipe))
 	}
-	if got := drain.Metadata["gc.kind"]; got != "drain" {
-		t.Errorf("drain gc.kind = %q, want drain", got)
+	if got := drain.Metadata["pc.kind"]; got != "drain" {
+		t.Errorf("drain pc.kind = %q, want drain", got)
 	}
-	if got := drain.Metadata["gc.drain_formula"]; got != "item-formula" {
-		t.Errorf("gc.drain_formula = %q, want item-formula", got)
+	if got := drain.Metadata["pc.drain_formula"]; got != "item-formula" {
+		t.Errorf("pc.drain_formula = %q, want item-formula", got)
 	}
-	if got := drain.Metadata["gc.drain_context"]; got != "separate" {
-		t.Errorf("gc.drain_context = %q, want separate", got)
+	if got := drain.Metadata["pc.drain_context"]; got != "separate" {
+		t.Errorf("pc.drain_context = %q, want separate", got)
 	}
-	if got := drain.Metadata["gc.drain_member_access"]; got != "read" {
-		t.Errorf("gc.drain_member_access = %q, want read (compiler default)", got)
+	if got := drain.Metadata["pc.drain_member_access"]; got != "read" {
+		t.Errorf("pc.drain_member_access = %q, want read (compiler default)", got)
 	}
-	if got := drain.Metadata["gc.drain_max_units"]; got != "5" {
-		t.Errorf("gc.drain_max_units = %q, want 5", got)
+	if got := drain.Metadata["pc.drain_max_units"]; got != "5" {
+		t.Errorf("pc.drain_max_units = %q, want 5", got)
 	}
-	if got := drain.Metadata["gc.drain_on_item_failure"]; got != "continue" {
-		t.Errorf("gc.drain_on_item_failure = %q, want continue (separate-context default)", got)
+	if got := drain.Metadata["pc.drain_on_item_failure"]; got != "continue" {
+		t.Errorf("pc.drain_on_item_failure = %q, want continue (separate-context default)", got)
 	}
 	// Scope membership metadata is preserved alongside the drain contract.
-	if got := drain.Metadata["gc.scope_ref"]; got != scopeID {
-		t.Errorf("drain gc.scope_ref = %q, want %s", got, scopeID)
+	if got := drain.Metadata["pc.scope_ref"]; got != scopeID {
+		t.Errorf("drain pc.scope_ref = %q, want %s", got, scopeID)
 	}
-	if got := drain.Metadata["gc.scope_role"]; got != "member" {
-		t.Errorf("drain gc.scope_role = %q, want member", got)
+	if got := drain.Metadata["pc.scope_role"]; got != "member" {
+		t.Errorf("drain pc.scope_role = %q, want member", got)
 	}
 
 	// Compile-time needsScopeCheck excludes kind=drain: no scope-check is
@@ -3593,23 +3593,23 @@ func TestBuildAttemptRecipeScopeMetadataAndStepRef(t *testing.T) {
 
 	control := beads.Bead{
 		ID:       "ctrl-4",
-		Metadata: map[string]string{"gc.step_id": "loop", "gc.step_ref": "mol.loop"},
+		Metadata: map[string]string{"pc.step_id": "loop", "pc.step_ref": "mol.loop"},
 	}
 
 	recipe := buildAttemptRecipe(step, control, 2)
 	scope := recipe.Steps[0]
 
-	if scope.Metadata["gc.kind"] != "scope" {
-		t.Errorf("scope gc.kind = %q, want scope", scope.Metadata["gc.kind"])
+	if scope.Metadata["pc.kind"] != "scope" {
+		t.Errorf("scope pc.kind = %q, want scope", scope.Metadata["pc.kind"])
 	}
-	if scope.Metadata["gc.scope_role"] != "body" {
-		t.Errorf("scope gc.scope_role = %q, want body", scope.Metadata["gc.scope_role"])
+	if scope.Metadata["pc.scope_role"] != "body" {
+		t.Errorf("scope pc.scope_role = %q, want body", scope.Metadata["pc.scope_role"])
 	}
-	if scope.Metadata["gc.attempt"] != "2" {
-		t.Errorf("scope gc.attempt = %q, want 2", scope.Metadata["gc.attempt"])
+	if scope.Metadata["pc.attempt"] != "2" {
+		t.Errorf("scope pc.attempt = %q, want 2", scope.Metadata["pc.attempt"])
 	}
-	if scope.Metadata["gc.step_ref"] != "mol.loop.iteration.2" {
-		t.Errorf("scope gc.step_ref = %q, want mol.loop.iteration.2", scope.Metadata["gc.step_ref"])
+	if scope.Metadata["pc.step_ref"] != "mol.loop.iteration.2" {
+		t.Errorf("scope pc.step_ref = %q, want mol.loop.iteration.2", scope.Metadata["pc.step_ref"])
 	}
 }
 
@@ -3647,39 +3647,39 @@ func TestFindSpecBeadPrefersRefOverStepID(t *testing.T) {
 	root := mustCreate(t, store, beads.Bead{
 		Title: "workflow root",
 		Metadata: map[string]string{
-			"gc.kind": "workflow",
+			"pc.kind": "workflow",
 		},
 	})
 
-	// Two spec beads under the same root with the same gc.spec_for (logical
-	// step ID) but different gc.spec_for_ref (namespaced). This happens when
+	// Two spec beads under the same root with the same pc.spec_for (logical
+	// step ID) but different pc.spec_for_ref (namespaced). This happens when
 	// a formula is instantiated multiple times in the same workflow.
 	_ = mustCreate(t, store, beads.Bead{
 		Title: "spec-old",
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.spec_for":     "work",
-			"gc.spec_for_ref": "mol.iteration.1.work",
-			"gc.root_bead_id": root.ID,
+			"pc.kind":         "spec",
+			"pc.spec_for":     "work",
+			"pc.spec_for_ref": "mol.iteration.1.work",
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	wantSpec := mustCreate(t, store, beads.Bead{
 		Title: "spec-new",
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.spec_for":     "work",
-			"gc.spec_for_ref": "mol.iteration.2.work",
-			"gc.root_bead_id": root.ID,
+			"pc.kind":         "spec",
+			"pc.spec_for":     "work",
+			"pc.spec_for_ref": "mol.iteration.2.work",
+			"pc.root_bead_id": root.ID,
 		},
 	})
 
 	control := mustCreate(t, store, beads.Bead{
 		Title: "retry control",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.step_id":      "work",
-			"gc.step_ref":     "mol.iteration.2.work",
-			"gc.root_bead_id": root.ID,
+			"pc.kind":         "retry",
+			"pc.step_id":      "work",
+			"pc.step_ref":     "mol.iteration.2.work",
+			"pc.root_bead_id": root.ID,
 		},
 	})
 

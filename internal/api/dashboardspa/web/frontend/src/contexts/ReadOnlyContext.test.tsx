@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveReadOnly } from './ReadOnlyContext';
 
-// The read-only posture is security-relevant (gascity-dashboard-uzhr): it must
+// The read-only posture is security-relevant (plasmacity-dashboard-uzhr): it must
 // fail CLOSED when the dashboard cannot confirm the backend's mode, so a click
 // never 405s into an unhandled error — the regression the affordance removes.
 describe('resolveReadOnly', () => {

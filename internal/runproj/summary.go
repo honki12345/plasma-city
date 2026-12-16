@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // recentChangesCap caps the recentChanges list. Port of TS RECENT_CHANGES_CAP.
@@ -62,7 +62,7 @@ func buildRunSummary(beadList []beads.Bead, opts ...BuildOption) (RunSummary, []
 
 	sortedLanes, laneIssues := buildAllRunLanes(beadList, cfg.feedScopes)
 
-	// gascity-dashboard-4xcv: blocked lanes are split out of Active.
+	// plasmacity-dashboard-4xcv: blocked lanes are split out of Active.
 	activeLanes := make([]RunLane, 0)
 	completedLanes := make([]RunLane, 0)
 	blockedLanes := make([]RunLane, 0)
@@ -367,7 +367,7 @@ func runScope(rootID string, issues []runIssue, feedScopes map[string]RunFeedSco
 	rootStoreRef := metadataString(ordered, beadmeta.RootStoreRefMetadataKey)
 
 	// Build the metadata map fromRootMetadataScope consumes: root metadata,
-	// then overlay gc.root_store_ref and the resolved gc.scope_ref.
+	// then overlay pc.root_store_ref and the resolved pc.scope_ref.
 	scopeMeta := map[string]string{}
 	if hasRoot {
 		for k, v := range root.metadata {
@@ -401,7 +401,7 @@ func runScope(rootID string, issues []runIssue, feedScopes map[string]RunFeedSco
 	return RunLaneScope{Status: "unavailable", Error: "run scope metadata unavailable"}
 }
 
-// availableScope is the single edge that sanitizes scope refs (gascity-dashboard-5e5v).
+// availableScope is the single edge that sanitizes scope refs (plasmacity-dashboard-5e5v).
 // Port of TS availableScope.
 func availableScope(kind, ref, rootStoreRef string) RunLaneScope {
 	return RunLaneScope{
@@ -633,7 +633,7 @@ func runHealthUnavailable() RunLaneHealthState {
 // live callers apply it at the projection boundary via FilterRunBeads.)
 func RunBeadFilter(b beads.Bead) bool {
 	for _, l := range b.Labels {
-		if strings.HasPrefix(l, "gc:") {
+		if strings.HasPrefix(l, "pc:") {
 			return false
 		}
 	}
@@ -648,7 +648,7 @@ func RunBeadFilter(b beads.Bead) bool {
 // frontend runBeadFilter (summary.ts): BuildRunSummary and BuildRunDetail
 // are faithful ports of buildRunSummary/buildRunDetail, which receive
 // already-filtered beads, so a live caller that folds the raw event log — which
-// also carries message, session, and gc:-labeled control beads that can share a
+// also carries message, session, and pc:-labeled control beads that can share a
 // run root — must apply this before building. Dropping those unrelated beads
 // keeps them from distorting lane status, counts, recent changes, and detail
 // nodes.
@@ -707,7 +707,7 @@ func runStepAttempt(issues []runIssue, stepID string) RunLaneStepAttempt {
 // fromBead maps a beads.Bead to the phase classifier's runIssue, mirroring the
 // TS fromDashboardBead adapter (phaseMapping.ts:369). The verified field
 // mapping: Type→issue_type, ParentID→parent (falling back to the legacy
-// gc.parent_bead_id marker), a zero UpdatedAt falling back to CreatedAt.
+// pc.parent_bead_id marker), a zero UpdatedAt falling back to CreatedAt.
 func fromBead(b beads.Bead) runIssue {
 	parent := b.ParentID
 	if parent == "" {

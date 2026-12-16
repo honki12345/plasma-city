@@ -16,13 +16,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/clock"
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/clock"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
 )
 
 // State represents the runtime state of a chat session.
@@ -66,7 +66,7 @@ const (
 const BeadType = "session"
 
 // LabelSession is the label applied to all session beads for filtering.
-const LabelSession = "gc:session"
+const LabelSession = "pc:session"
 
 // MetadataLastNudgeDeliveredAt is the session-bead metadata key that records
 // the wall-clock time of the most recent successful queued-nudge delivery.
@@ -76,7 +76,7 @@ const MetadataLastNudgeDeliveredAt = "last_nudge_delivered_at"
 type Info struct {
 	ID string
 	// Type is the raw bead type (BeadType for a proper session bead, or empty
-	// for a crash/migration-damaged bead that still carries the gc:session
+	// for a crash/migration-damaged bead that still carries the pc:session
 	// label). IsSessionBeadOrRepairableInfo reads it to classify repairable
 	// beads without touching the raw bead. Additive, internal-only (absent from
 	// the HTTP wire).
@@ -101,7 +101,7 @@ type Info struct {
 	// LastNudgeDeliveredAt records the wall-clock time of the most recent
 	// successful nudge delivery to this session. Zero when no nudge has
 	// been delivered yet (or the metadata predates the stamping path).
-	// Surfaced in `gc session list` so operators can spot warm sessions
+	// Surfaced in `pc session list` so operators can spot warm sessions
 	// whose delivery loop has stalled.
 	LastNudgeDeliveredAt time.Time
 	Attached             bool
@@ -132,7 +132,7 @@ type Info struct {
 	SessionOrigin           string // session_origin (raw; resolved origin is a method)
 	DependencyOnly          bool   // dependency_only == "true"
 	// DependencyOnlyMetadata is the RAW dependency_only metadata, verbatim and
-	// UNTRIMMED. The pin-awake wake-reason display path (cmd/gc) compares it
+	// UNTRIMMED. The pin-awake wake-reason display path (cmd/pc) compares it
 	// exactly (== "true") WITHOUT trimming, a distinction the trimmed
 	// DependencyOnly bool cannot reproduce on whitespace-padded input; the mirror
 	// keeps the raw value so that read stays byte-identical. Additive,
@@ -145,11 +145,11 @@ type Info struct {
 	ManualSessionMetadata string
 	// PoolAliasConflict / PoolAliasConflictCount / PoolAliasConflictAt are the RAW
 	// pool_alias_conflict{,_count,_at} metadata mirrors. The singleton-pool
-	// normalization lane (normalizeNonExpandingPoolSessionInfo in cmd/gc) reads
+	// normalization lane (normalizeNonExpandingPoolSessionInfo in cmd/pc) reads
 	// pool_alias_conflict as the deferred canonical alias, increments the count on
 	// each deferral, and clears all three once the canonical alias is (re)acquired;
 	// the Info form of that lane needs the raw values to stay byte-identical. These
-	// keys are cmd/gc constants (session_beads.go poolAliasConflict*MetadataKey); the
+	// keys are cmd/pc constants (session_beads.go poolAliasConflict*MetadataKey); the
 	// literals here mirror them. Additive, internal-only (absent from the HTTP wire).
 	PoolAliasConflict      string   // pool_alias_conflict (raw; deferred canonical alias)
 	PoolAliasConflictCount string   // pool_alias_conflict_count (raw)
@@ -206,27 +206,27 @@ type Info struct {
 	// --- trigger / brain-parent cluster (controller read surface) ---
 	//
 	// poolNewDemandRequests stamps these onto the new-tier SessionRequest it
-	// emits for a pool-managed creating session. Raw mirrors of the gc.* keys.
+	// emits for a pool-managed creating session. Raw mirrors of the pc.* keys.
 	// Additive, internal-only (absent from the HTTP wire).
-	TriggerBeadID       string // gc.trigger_bead_id (raw)
-	TriggerBeadStoreRef string // gc.trigger_bead_store_ref (raw)
-	BrainParentSID      string // gc.brain_parent_sid (raw)
-	Pack                string // gc.pack (raw); resolveTemplateForSessionBead threads it into GC_PACKER_PACK
-	// PackWorkspace is the RAW gc.pack_workspace metadata (beadmeta.PackWorkspaceMetadataKey),
-	// the pack workspace slug bindPoolSessionTriggerBead stamps alongside gc.pack.
+	TriggerBeadID       string // pc.trigger_bead_id (raw)
+	TriggerBeadStoreRef string // pc.trigger_bead_store_ref (raw)
+	BrainParentSID      string // pc.brain_parent_sid (raw)
+	Pack                string // pc.pack (raw); resolveTemplateForSessionBead threads it into PC_PACKER_PACK
+	// PackWorkspace is the RAW pc.pack_workspace metadata (beadmeta.PackWorkspaceMetadataKey),
+	// the pack workspace slug bindPoolSessionTriggerBead stamps alongside pc.pack.
 	// The pool-trigger binding diff compares it (trimmed) against the request's
 	// workspace slug, so the mirror keeps the raw value. Additive, internal-only
 	// (absent from the HTTP wire).
-	PackWorkspace string // gc.pack_workspace (raw)
-	// WorkDirCanonical is the RAW gc.work_dir metadata (beadmeta.WorkDirMetadataKey),
+	PackWorkspace string // pc.pack_workspace (raw)
+	// WorkDirCanonical is the RAW pc.work_dir metadata (beadmeta.WorkDirMetadataKey),
 	// the canonical work-dir key distinct from the legacy "work_dir" key that
 	// Info.WorkDir already mirrors. bindPoolSessionTriggerBead diffs BOTH keys
 	// independently, so the Info form needs a mirror for each; this one carries the
 	// canonical value verbatim. Additive, internal-only (absent from the HTTP wire).
-	WorkDirCanonical string // gc.work_dir (raw)
+	WorkDirCanonical string // pc.work_dir (raw)
 	// WorkerDir is the RAW worker_dir metadata (beadmeta.WorkerDirMetadataKey),
 	// the canonical agent-process-cwd key. It is DISTINCT from both Info.WorkDir
-	// (the legacy "work_dir" key) and Info.WorkDirCanonical (the "gc.work_dir"
+	// (the legacy "work_dir" key) and Info.WorkDirCanonical (the "pc.work_dir"
 	// key). WorkerDirFromInfo reads this canonical value first and falls back to
 	// the legacy Info.WorkDir, mirroring contract.WorkerDirFromMetadata's
 	// canonical→legacy precedence. Additive, internal-only (absent from the HTTP
@@ -320,7 +320,7 @@ type Info struct {
 	// Generation is the RAW generation metadata, verbatim. The drain/wake
 	// staleness checks read it BOTH as strconv.Atoi (numeric compare against the
 	// in-memory drain generation) AND strings.TrimSpace (string compare against
-	// the persisted GC_DRAIN_GENERATION ack). A parsed int would lose the
+	// the persisted PC_DRAIN_GENERATION ack). A parsed int would lose the
 	// whitespace fidelity the TrimSpace path relies on, so the mirror keeps the
 	// raw string. Additive, internal-only (absent from the HTTP wire).
 	Generation string // generation (raw)
@@ -449,7 +449,7 @@ type Info struct {
 	// reflects the in-memory value; Step 6 handles the Get-cutover intra-tick carrier.
 	RestartRequested string // restart_requested (raw)
 	// SessionIDFlag is the RAW session_id_flag metadata. freshRestartSessionKey
-	// (cmd/gc) reads it (trimmed != "") to decide whether the provider can inject a
+	// (cmd/pc) reads it (trimmed != "") to decide whether the provider can inject a
 	// fresh session ID on a restart handoff. Additive mirror so that read can move off
 	// the raw bead in Step 6b. (Distinct from the resume-time SessionIDFlag field
 	// above, which is the CLI flag string resolved from config, not bead metadata.)
@@ -460,7 +460,7 @@ type Info struct {
 	// in Step 6b.
 	TemplateOverrides string // template_overrides (raw JSON)
 	// WakeAttemptsMetadata is the RAW wake_attempts metadata string, kept verbatim
-	// alongside the int-parsed WakeAttempts above. clearWakeFailures (cmd/gc) gates on
+	// alongside the int-parsed WakeAttempts above. clearWakeFailures (cmd/pc) gates on
 	// the raw string (!= "" && != "0"), which the int form cannot reproduce (it collapses
 	// missing/"0"/malformed all to 0); the mirror preserves that distinction for Step 6b.
 	WakeAttemptsMetadata string // wake_attempts (raw)
@@ -499,7 +499,7 @@ type Info struct {
 	// "true"/"false" value written via boolMetadata) like ManualSessionMetadata.
 	// Additive, internal-only (absent from the HTTP wire). The ApplyPatch
 	// reprojection oracle pins the in-package InfoFromPersistedBead↔ApplyPatch
-	// parallelism; the cmd/gc keys are inline literals, so a cmd/gc-side rename is
+	// parallelism; the cmd/pc keys are inline literals, so a cmd/pc-side rename is
 	// caught only when the sleep helpers migrate onto these fields (W6).
 
 	// SleepPolicyFingerprint is the RAW sleep_policy_fingerprint metadata — the
@@ -1012,7 +1012,7 @@ func (m *Manager) createStarted(ctx context.Context, spec CreateOptions) (Info, 
 			meta["instance_token"],
 		))
 		if gcProvider := ProviderFamilyFromMetadata(meta, provider); gcProvider != "" {
-			cfg.Env = mergeEnv(cfg.Env, map[string]string{"GC_PROVIDER": gcProvider})
+			cfg.Env = mergeEnv(cfg.Env, map[string]string{"PC_PROVIDER": gcProvider})
 		}
 		cfg.Env = git.ApplySSHKeepaliveEnv(cfg.Env)
 		cfg = runtime.SyncWorkDirEnv(cfg)
@@ -1084,7 +1084,7 @@ func runtimeSessionMatchesBead(sp runtime.Provider, sessionName, beadID, instanc
 	if sp == nil {
 		return false
 	}
-	if liveID, err := sp.GetMeta(sessionName, "GC_SESSION_ID"); err == nil {
+	if liveID, err := sp.GetMeta(sessionName, "PC_SESSION_ID"); err == nil {
 		liveID = strings.TrimSpace(liveID)
 		if liveID != "" {
 			return liveID == beadID
@@ -1094,7 +1094,7 @@ func runtimeSessionMatchesBead(sp runtime.Provider, sessionName, beadID, instanc
 	if instanceToken == "" {
 		return false
 	}
-	liveToken, err := sp.GetMeta(sessionName, "GC_INSTANCE_TOKEN")
+	liveToken, err := sp.GetMeta(sessionName, "PC_INSTANCE_TOKEN")
 	if err != nil {
 		return false
 	}
@@ -1231,7 +1231,7 @@ func (m *Manager) Attach(ctx context.Context, id string, resumeCommand string, h
 }
 
 // suspendIntent distinguishes an operator's explicit, targeted suspend from the
-// city-shutdown sweep. `gc stop` / `gc restart` issue suspend across every
+// city-shutdown sweep. `pc stop` / `pc restart` issue suspend across every
 // session bead with no state pre-filter, so the sweep needs latitude on states
 // that have no live turn to suspend. An operator naming ONE session does not:
 // for them a state that cannot be suspended must still say so rather than
@@ -1279,23 +1279,23 @@ func (m *Manager) suspend(id string, intent suspendIntent) error {
 		}
 		// failed-create is a create-rollback terminal state: the create never
 		// reached creation_complete, so there is no live turn to suspend — only
-		// a possibly-leaked runtime process to tear down. `gc stop` issues
+		// a possibly-leaked runtime process to tear down. `pc stop` issues
 		// suspend on every session bead (no state pre-filter), and under a
 		// backing-store outage the reconciler cannot reap failed-create beads
 		// (its close path requires a reachable store), so suspend is the only
 		// thing that can clear the leaked process. Tear the runtime down
 		// best-effort and report success rather than rejecting with an
-		// illegal-transition error that blocks `gc stop` city-wide (#2597). The
+		// illegal-transition error that blocks `pc stop` city-wide (#2597). The
 		// bead is left in failed-create for the reconciler to reap once the
 		// store is reachable again.
 		//
 		// Limitation: explicit-named beads whose rollback already cleared
 		// session_name (rollbackPendingCreate in
-		// cmd/gc/session_lifecycle_parallel.go) fall back to the synthetic
+		// cmd/pc/session_lifecycle_parallel.go) fall back to the synthetic
 		// sessionNameFor(id) here, so this Stop targets the synthetic name
 		// rather than the original explicit name and the leak under the
 		// original name persists. That is a strict improvement over the pre-fix
-		// state (suspend rejected outright, runtime leaked, `gc stop` blocked
+		// state (suspend rejected outright, runtime leaked, `pc stop` blocked
 		// city-wide); preserving the original name across rollback for cleanup
 		// is tracked as follow-up.
 		if current == StateFailedCreate {
@@ -1305,7 +1305,7 @@ func (m *Manager) suspend(id string, intent suspendIntent) error {
 			return nil
 		}
 		// draining is the same shape of problem as failed-create above, but only
-		// for the SHUTDOWN sweep: `gc stop` and `gc restart` issue suspend on every
+		// for the SHUTDOWN sweep: `pc stop` and `pc restart` issue suspend on every
 		// session bead with no state pre-filter, so rejecting draining with an
 		// illegal-transition error made every restart SKIP the draining seats. They
 		// survived as live panes still holding their pool slot names, which is
@@ -1366,7 +1366,7 @@ func (m *Manager) suspend(id string, intent suspendIntent) error {
 // session is best-effort). A failure to tear down a runtime that WAS live is
 // reported: callers treat a nil return as "the seat stopped" — stopTargetsBounded
 // prints "Stopped agent", counts it, and records SessionStopped — so swallowing
-// it would make `gc stop` claim success over a pane that is still alive holding
+// it would make `pc stop` claim success over a pane that is still alive holding
 // its pool slot name, which is the exact condition this whole change exists to
 // surface.
 func (m *Manager) tearDownRuntimeForSuspend(sessName string) error {
@@ -1537,13 +1537,13 @@ func (m *Manager) Kill(id string) error {
 // Idempotent: returns nil if the session is already draining.
 //
 // Population warning for a new caller: this stamps drain_at (BeginDrainPatch),
-// and drain_at is the durable clock cmd/gc's poolSlotDrainRetireDeadline bound
+// and drain_at is the durable clock cmd/pc's poolSlotDrainRetireDeadline bound
 // reads to decide that a pool seat's drain has outlived its deadline and its
 // runtime may be killed and its bead force-retired. That bound's safety
 // argument currently rests on drain_at being stamped only by the controller's
 // drain-ack path — this exported entry point has no production caller today —
 // so wiring an operator-facing drain here widens the bound's population.
-// Re-read cmd/gc/session_pool_drain_deadline.go before adding one.
+// Re-read cmd/pc/session_pool_drain_deadline.go before adding one.
 func (m *Manager) BeginDrain(id, reason string) error {
 	return withSessionMutationLock(id, func() error {
 		cmdLegal, err := m.checkTransition(id, CmdDrain, StateDraining)
@@ -1832,7 +1832,7 @@ func pruneStateTimestamp(b beads.Bead, state State) (time.Time, bool) {
 			return time.Time{}, false
 		}
 		// Legacy beads written before the suspended->asleep re-projection fix
-		// (gastownhall/gascity#5739) carry a stale suspended_at with no slept_at;
+		// (honki12345/plasma-city#5739) carry a stale suspended_at with no slept_at;
 		// use it so those already-stuck sessions become prunable too.
 		if ts, ok := parsePruneMetadataTimestamp(b.Metadata, "suspended_at"); ok {
 			return ts, true
@@ -1989,7 +1989,7 @@ func (m *Manager) ObserveRuntimeForInfo(info Info, processNames []string) (Runti
 // union feed (Store.ListAll) plus the shared filter-then-enrich (ListFromInfos).
 //
 // This is a deliberate semantic UPGRADE over the retired ListFull, which queried
-// by the gc:session label only and silently dropped session beads that had lost
+// by the pc:session label only and silently dropped session beads that had lost
 // their label after a crash or schema migration; the union feed surfaces those
 // repairable type-lost beads. Every former ListFull/ListFullFromBeads caller
 // already pre-fed union rows (via ListAllSessionBeads / the session snapshot), so
@@ -2129,8 +2129,8 @@ func (m *Manager) PersistSessionKey(id, sessionKey string) error {
 // MetadataKeyInvocationUsageCursor stores the identity of the most recently
 // telemetry-recorded invocation for a session: the provider message id
 // (msg_*) when the transcript carries one, otherwise the transcript entry
-// UUID. It prevents double-counting of the gc.agent.tokens.* counters
-// across prompt operations: handles are rebuilt per gc process, so the
+// UUID. It prevents double-counting of the pc.agent.tokens.* counters
+// across prompt operations: handles are rebuilt per pc process, so the
 // dedup cursor must live on the session bead, not in memory.
 const MetadataKeyInvocationUsageCursor = "invocation_usage_cursor"
 

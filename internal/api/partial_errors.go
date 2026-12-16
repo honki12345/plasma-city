@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
 )
 
 // partialAggregator collects errors from per-rig/per-backend operations

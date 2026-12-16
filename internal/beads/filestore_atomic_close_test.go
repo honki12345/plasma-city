@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestFileStoreAtomicCloserConformance runs the shared atomic terminal-close
@@ -87,7 +87,7 @@ func TestFileStoreAtomicCloseFencesAcrossInstances(t *testing.T) {
 // keep the metadata without the close, or the close without the metadata.
 func TestFileStoreAtomicCloseFlushFailureRollsBack(t *testing.T) {
 	f := fsys.NewFake()
-	s, err := beads.OpenFileStore(f, "/city/.gc/beads.json")
+	s, err := beads.OpenFileStore(f, "/city/.pc/beads.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,11 +100,11 @@ func TestFileStoreAtomicCloseFlushFailureRollsBack(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f.Errors["/city/.gc/beads.json.tmp"] = fmt.Errorf("disk full")
+	f.Errors["/city/.pc/beads.json.tmp"] = fmt.Errorf("disk full")
 	if _, err := s.CloseWithMetadataIfMatch(created.ID, before.Revision, map[string]string{"state": "drained"}); err == nil {
 		t.Fatal("CloseWithMetadataIfMatch succeeded although the flush failed")
 	}
-	delete(f.Errors, "/city/.gc/beads.json.tmp")
+	delete(f.Errors, "/city/.pc/beads.json.tmp")
 
 	after, err := s.Get(created.ID)
 	if err != nil {

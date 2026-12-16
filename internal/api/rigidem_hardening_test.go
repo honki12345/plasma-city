@@ -11,9 +11,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/workrecord"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/workrecord"
 )
 
 // TestValidateRigNamePathContainment proves the tightened name guard: a path
@@ -144,7 +144,7 @@ func TestRigIdemIncompleteOrphanStillReclones(t *testing.T) {
 }
 
 // TestRigIdemDeletedRigSucceededReclones proves fix #4: a succeeded record whose
-// rig is ABSENT from config (deleted via gc rig remove / DeleteRig) is
+// rig is ABSENT from config (deleted via pc rig remove / DeleteRig) is
 // re-executable — admission re-clones rather than replaying a stale 200-exists.
 func TestRigIdemDeletedRigSucceededReclones(t *testing.T) {
 	store := beads.NewMemStore()
@@ -449,10 +449,10 @@ func TestRigIdemRecloneRefusesForeignSameName(t *testing.T) {
 
 // TestIdemRecordStaysOutOfTheWorkRecordPopulation pins the durable record's
 // shape against the ADR-0009 work-record close gate. The record is a plain
-// "task" bead carrying no gc.kind, which is exactly the population
+// "task" bead carrying no pc.kind, which is exactly the population
 // workrecord.Gated covers — but it is a receipt for a request, not a work unit
 // a worker claims and reports an outcome for, and it has no commit to point at.
-// Stamping gc.kind is what keeps it out, the same default a plain dispatch child
+// Stamping pc.kind is what keeps it out, the same default a plain dispatch child
 // gets in internal/dispatch/control.go.
 func TestIdemRecordStaysOutOfTheWorkRecordPopulation(t *testing.T) {
 	store := beads.NewMemStore()

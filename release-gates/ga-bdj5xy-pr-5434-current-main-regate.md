@@ -20,7 +20,7 @@ evidence only. This revalidation does not use that waiver.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | Review bead `ga-09qq0u` records PASS at `341069eee3aa90b32afe2ff015600d7f0090acce`. `git diff --exit-code 341069eee3aa90b32afe2ff015600d7f0090acce c049685a5162deeb4b7918c2352ebf0c8e21d375 -- cmd/gc/cmd_reload_test.go` returned 0, so the reviewed implementation is byte-identical after rebase. |
+| 1 | Review PASS present | PASS | Review bead `ga-09qq0u` records PASS at `341069eee3aa90b32afe2ff015600d7f0090acce`. `git diff --exit-code 341069eee3aa90b32afe2ff015600d7f0090acce c049685a5162deeb4b7918c2352ebf0c8e21d375 -- cmd/pc/cmd_reload_test.go` returned 0, so the reviewed implementation is byte-identical after rebase. |
 | 2 | Acceptance criteria met | PASS | Both duplicated five-second initial-reconcile polling loops use the existing `awaitCond`/`hangBudget` path. The live resource census re-derived the synchronized fixed-sleep ledgers as 480 calls / 172 files for all source and 317 calls / 120 files for both untagged rows. `TestRepositoryLedgerMatchesCensusAndDocumentation` passed on the final source tree. |
 | 3 | Tests pass | PASS | The required isolated 40-job full union completed 37 green jobs with 90,810 PASS / 4 attributed FAIL / 317 SKIP results, counting top-level tests and subtests. Both diff-owned reload tests passed in their process shards. The four raw failures are independently tracked, cross-PR-proven conditions outside this diff; details are below. No test was rerun. `waiver_ref: none`. |
 | 4 | No high-severity review findings open | PASS | The reviewer reported no unresolved HIGH finding. The four raw failures are non-diff-owned host/shared-fixture conditions with no path overlap. |
@@ -42,7 +42,7 @@ GO_TEST_TIMEOUT=30m
 LOCAL_TEST_JOBS=4
 CMD_GC_PROCESS_TOTAL=6
 LOCAL_TEST_LOG_DIR=/var/tmp/ga-bdj5xy-full-logs
-$GC_CITY_ROOT/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'
+$PC_CITY_ROOT/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'
 ```
 
 The coordinator log is `/var/tmp/ga-bdj5xy-full.log`; per-job logs are under
@@ -78,7 +78,7 @@ it adds no test target or load and lowers the fixed-sleep census by two calls.
   `w1:p1`, the exact condition repeatedly recorded on unrelated candidates.
   There is no `internal/runtime/herdr` or pane-state delta in this branch.
 - `failure_attribution: TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash
-  -> ga-lejnse | clause 3(b) CROSS-PR`. The fixture stopped during `gc init`
+  -> ga-lejnse | clause 3(b) CROSS-PR`. The fixture stopped during `pc init`
   when external bd observed a fresh database mid-migration at v3 and refused
   63 pending shared-server migrations to v66. Exact-test occurrences on
   unrelated candidates predate this run; root fix `ga-e2z1zb` is not on main.

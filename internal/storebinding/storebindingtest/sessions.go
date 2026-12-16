@@ -7,9 +7,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // SessionsSuite configures one bare Sessions class conformance run.
@@ -33,7 +33,7 @@ func RunSessionsStoreTests(r Runner, suite SessionsSuite) {
 		store := suite.NewStore(r)
 		created := mustCreateSession(r, store, "polly", map[string]string{
 			"state":        string(session.StateAwake),
-			"session_name": "gc-polly",
+			"session_name": "pc-polly",
 			"generation":   "3",
 		})
 		if created.ID == "" {
@@ -46,8 +46,8 @@ func RunSessionsStoreTests(r Runner, suite SessionsSuite) {
 		if got.ID != created.ID {
 			r.Errorf("Get ID = %q, want %q", got.ID, created.ID)
 		}
-		if got.SessionName != "gc-polly" {
-			r.Errorf("SessionName = %q, want gc-polly", got.SessionName)
+		if got.SessionName != "pc-polly" {
+			r.Errorf("SessionName = %q, want pc-polly", got.SessionName)
 		}
 		if got.Generation != "3" {
 			r.Errorf("Generation = %q, want 3", got.Generation)
@@ -68,7 +68,7 @@ func RunSessionsStoreTests(r Runner, suite SessionsSuite) {
 		store := suite.NewStore(r)
 		created := mustCreateSession(r, store, "patchy", map[string]string{
 			"sleep_reason": "maintenance",
-			"session_name": "gc-patchy",
+			"session_name": "pc-patchy",
 		})
 		if err := store.ApplyPatch(created.ID, session.MetadataPatch{"sleep_reason": ""}); err != nil {
 			r.Fatalf("ApplyPatch: %v", err)
@@ -80,7 +80,7 @@ func RunSessionsStoreTests(r Runner, suite SessionsSuite) {
 		if got.SleepReason != "" {
 			r.Errorf("SleepReason = %q after an empty-string patch, want it cleared", got.SleepReason)
 		}
-		if got.SessionName != "gc-patchy" {
+		if got.SessionName != "pc-patchy" {
 			r.Errorf("SessionName = %q, want the untouched marker preserved", got.SessionName)
 		}
 	})

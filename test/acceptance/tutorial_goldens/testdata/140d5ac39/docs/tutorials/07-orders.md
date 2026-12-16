@@ -6,11 +6,11 @@ description: Schedule formulas and scripts to run automatically using gate condi
 
 Formulas describe *what* work looks like. Orders describe *when* it should happen. An order pairs a gate condition with an action — either a formula or a shell script — and the controller checks those gates automatically. When a gate opens, the order fires. No human dispatch needed.
 
-When you run `gc start`, you launch a *controller* — a background process that wakes up every 30 seconds (a *tick*), checks the state of the city, and takes action. One of the things it does on each tick is evaluate the gates that unblock an order from running. That periodic check is what makes orders work.
+When you run `pc start`, you launch a *controller* — a background process that wakes up every 30 seconds (a *tick*), checks the state of the city, and takes action. One of the things it does on each tick is evaluate the gates that unblock an order from running. That periodic check is what makes orders work.
 
 We'll pick up where Tutorial 06 left off. You should have `my-city` running with agents and formulas configured.
 
-If you've been dispatching formulas by hand with `gc sling`, orders are the next step: they turn that manual dispatch into something the city does on its own, on a schedule or in response to events.
+If you've been dispatching formulas by hand with `pc sling`, orders are the next step: they turn that manual dispatch into something the city does on its own, on a schedule or in response to events.
 
 ## A simple order
 
@@ -49,11 +49,11 @@ Orders are discovered when the city starts and whenever the controller reloads c
 
 Once you've defined some orders, you'll want to see what the controller sees — which orders exist, what their gates look like, and whether any are due. Three commands give you that view.
 
-`gc order list` shows every enabled order in your city — whether or not it has ever fired:
+`pc order list` shows every enabled order in your city — whether or not it has ever fired:
 
 ```shell
 ~/my-city
-$ gc order list
+$ pc order list
 NAME            TYPE     GATE      INTERVAL/SCHED  TARGET
 review-check    formula  cooldown  5m              worker
 dep-update      formula  cooldown  1h              worker
@@ -66,7 +66,7 @@ To see the full definition:
 
 ```shell
 ~/my-city
-$ gc order show review-check
+$ pc order show review-check
 Order:  review-check
 Description: Check for PRs that need review
 Formula:     review
@@ -80,7 +80,7 @@ To check which orders are due right now:
 
 ```shell
 ~/my-city
-$ gc order check
+$ pc order check
 NAME            GATE      DUE  REASON
 review-check    cooldown  yes  never run
 dep-update      cooldown  no   cooldown: 14m remaining
@@ -93,8 +93,8 @@ Any order can be triggered by hand, bypassing its gate:
 
 ```shell
 ~/my-city
-$ gc order run review-check
-Order "review-check" executed: wisp mc-2xz → gc.routed_to=worker
+$ pc order run review-check
+Order "review-check" executed: wisp mc-2xz → pc.routed_to=worker
 ```
 
 For exec orders, the output is simpler — `Order "<name>" executed (exec)`.
@@ -173,7 +173,7 @@ This fires whenever a `bead.closed` event appears on the event bus. Event gates 
 
 ### Manual
 
-Never auto-fires. Only triggered by `gc order run`:
+Never auto-fires. Only triggered by `pc order run`:
 
 ```toml
 [order]
@@ -183,7 +183,7 @@ gate = "manual"
 pool = "worker"
 ```
 
-Manual orders don't appear in `gc order check` (there's nothing to check — they're never due automatically). They do appear in `gc order list`.
+Manual orders don't appear in `pc order check` (there's nothing to check — they're never due automatically). They do appear in `pc order list`.
 
 ## Formula orders vs. exec orders
 
@@ -243,7 +243,7 @@ pool = "worker"
 enabled = false
 ```
 
-Disabled orders are excluded from scanning entirely — they don't appear in `gc order list` or get evaluated.
+Disabled orders are excluded from scanning entirely — they don't appear in `pc order list` or get evaluated.
 
 You can also skip orders by name in `city.toml` without editing the order file:
 
@@ -273,11 +273,11 @@ Overrides can change `enabled`, `gate`, `interval`, `schedule`, `check`, `on`, `
 
 ## Order history
 
-Every time an order fires, Gas City creates a tracking bead labeled with the order name. You can query the history:
+Every time an order fires, Plasma City creates a tracking bead labeled with the order name. You can query the history:
 
 ```shell
 ~/my-city
-$ gc order history
+$ pc order history
 ORDER           BEAD     EXECUTED
 review-check    mc-3hb   2026-04-08T07:36:36Z
 dep-update      mc-784   2026-04-08T06:48:12Z
@@ -285,7 +285,7 @@ review-check    mc-zbd   2026-04-08T07:31:22Z
 release-notes   mc-zb8   2026-04-07T13:00:01Z
 
 ~/my-city
-$ gc order history review-check
+$ pc order history review-check
 ORDER           BEAD     EXECUTED
 review-check    mc-3hb   2026-04-08T07:36:36Z
 review-check    mc-zbd   2026-04-08T07:31:22Z
@@ -332,7 +332,7 @@ Now the city has the same order running independently for each rig:
 
 ```shell
 ~/my-city
-$ gc order list
+$ pc order list
 NAME        TYPE     GATE      INTERVAL/SCHED  TARGET
 test-suite  formula  cooldown  5m              worker
 test-suite  formula  cooldown  5m              my-api/worker
@@ -342,11 +342,11 @@ test-suite  formula  cooldown  5m              my-frontend/worker
 Three identical names, three different targets — the rig that owns each one is encoded in the qualified pool name (`my-api/worker` vs `my-frontend/worker`). To act on a specific one, pass `--rig`:
 
 ```shell
-$ gc order show test-suite --rig my-api
-$ gc order run test-suite --rig my-api
+$ pc order show test-suite --rig my-api
+$ pc order run test-suite --rig my-api
 ```
 
-These are three independent orders. The city-level `test-suite` has its own cooldown timer, its own tracking beads, its own history. The `my-api` version tracks separately — if the city-level order fired two minutes ago, that doesn't affect whether the `my-api` order is due. Internally, Gas City distinguishes them by *scoped name*: `test-suite` vs `test-suite:rig:my-api` vs `test-suite:rig:my-frontend`.
+These are three independent orders. The city-level `test-suite` has its own cooldown timer, its own tracking beads, its own history. The `my-api` version tracks separately — if the city-level order fired two minutes ago, that doesn't affect whether the `my-api` order is due. Internally, Plasma City distinguishes them by *scoped name*: `test-suite` vs `test-suite:rig:my-api` vs `test-suite:rig:my-frontend`.
 
 Pool names are auto-qualified: `pool = "worker"` in the order definition becomes `pool:my-api/worker` on the dispatched wisp, routing work to the rig's own agents rather than the city-level pool.
 
@@ -420,23 +420,23 @@ needs = ["summarize"]
 
 ```shell
 ~/my-city
-$ gc start
+$ pc start
 City 'my-city' started
 
 ~/my-city
-$ gc order list
+$ pc order list
 NAME           TYPE     GATE      INTERVAL/SCHED  TARGET
 lint-check     exec     cooldown  30s             -
 release-notes  formula  cron      0 9 * * 1       worker
 
 ~/my-city
-$ gc order check
+$ pc order check
 NAME           GATE      DUE  REASON
 lint-check     cooldown  yes  never run
 release-notes  cron      no   next fire in 3d 14h
 ```
 
-The lint check fires immediately (never run + cooldown gate = due), then every 30 seconds after that. The release notes fire Monday at 9 AM, dispatching a three-step formula wisp to the `worker` pool. Neither requires anyone to type `gc sling`.
+The lint check fires immediately (never run + cooldown gate = due), then every 30 seconds after that. The release notes fire Monday at 9 AM, dispatching a three-step formula wisp to the `worker` pool. Neither requires anyone to type `pc sling`.
 
 That's orders — formulas and scripts on autopilot, gated by time, schedule, conditions, or events, evaluated by the controller on every tick.
 
@@ -453,9 +453,9 @@ From here, everything is composition. Packs bundle agents, formulas, and orders 
 All order commands that take a name support --rig to disambiguate same-name
 orders in different rigs:
 
-gc order show test-suite --rig my-api
-gc order run dep-update --rig my-api
-gc order history release-notes --rig my-api
+pc order show test-suite --rig my-api
+pc order run dep-update --rig my-api
+pc order history release-notes --rig my-api
 
 Without --rig, the first match is used, preferring city-level.
 
@@ -484,9 +484,9 @@ rapid re-fire within the cooldown window.
 Exec order scripts receive these environment variables:
 - ORDER_DIR — directory containing the order.toml file
 - PACK_DIR — parent of the formula layer directory
-- GC_PACK_DIR — same as PACK_DIR
-- GC_PACK_NAME — basename of the pack directory
-- GC_PACK_STATE_DIR — city state directory for the pack
+- PC_PACK_DIR — same as PACK_DIR
+- PC_PACK_NAME — basename of the pack directory
+- PC_PACK_STATE_DIR — city state directory for the pack
 - Plus the standard city runtime environment from CityRuntimeEnv()
 
 ### Dispatch internals

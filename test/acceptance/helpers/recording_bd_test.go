@@ -28,7 +28,7 @@ func TestRecordingBDShimExecsThePinnedBinary(t *testing.T) {
 		t.Fatalf("the shim does not forward its arguments:\n%s", body)
 	}
 	if filepath.Base(recorder.Path) != "bd" {
-		t.Errorf("shim basename = %q, want bd — gc carries BD_BIN into provider environments verbatim", filepath.Base(recorder.Path))
+		t.Errorf("shim basename = %q, want bd — pc carries BD_BIN into provider environments verbatim", filepath.Base(recorder.Path))
 	}
 	info, err := os.Stat(recorder.Path)
 	if err != nil {
@@ -204,7 +204,7 @@ func TestRecordingBDCountsInvocations(t *testing.T) {
 // by two forks at once, arrives spliced.
 //
 // /bin/dash emits any record in one write, but bash standing in as /bin/sh
-// chunks at 4096 bytes, and gc does build argv over 4 KiB (bead bodies on
+// chunks at 4096 bytes, and pc does build argv over 4 KiB (bead bodies on
 // --description). A count read off a spliced log is a number nobody can
 // reproduce, so the reader refuses it instead of quietly under-reporting by one.
 func TestRecordingBDRefusesAnInterleavedLog(t *testing.T) {

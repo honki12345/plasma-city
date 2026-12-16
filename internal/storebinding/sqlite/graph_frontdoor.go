@@ -1,7 +1,7 @@
 package sqlite
 
 // The Graph class front door over the SQLite graph engine. It adopts the deployed
-// .gc/store/graph/beads.sqlite in place — same schema, same gcg IDs, same
+// .pc/store/graph/beads.sqlite in place — same schema, same gcg IDs, same
 // graph.seqfloor — and projects it into the closed storebinding.GraphStore
 // contract. It ports nothing: every behavior here is either a delegation to
 // internal/beads' SQLiteStore or a method the contract needs and that engine
@@ -32,8 +32,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // graphIDPrefix is the reserved namespace only the Graph class mints. It is

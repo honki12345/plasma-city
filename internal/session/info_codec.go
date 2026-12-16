@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // infoKeySpec is one metadata key's codec: how a raw metadata value becomes
@@ -130,7 +130,7 @@ var infoKeyCodec = []infoKeySpec{
 	{"session_health_reason", func(i *Info, v string) { i.HealthReason = v }},
 	{"session_drainable", func(i *Info, v string) { i.Drainable = strings.TrimSpace(v) == "true" }},
 
-	// trigger / brain-parent cluster (canonical gc.* keys via beadmeta)
+	// trigger / brain-parent cluster (canonical pc.* keys via beadmeta)
 	{beadmeta.TriggerBeadIDMetadataKey, func(i *Info, v string) { i.TriggerBeadID = v }},
 	{beadmeta.TriggerBeadStoreRefMetadataKey, func(i *Info, v string) { i.TriggerBeadStoreRef = v }},
 	{beadmeta.BrainParentSIDMetadataKey, func(i *Info, v string) { i.BrainParentSID = v }},
@@ -197,7 +197,7 @@ var infoKeyCodec = []infoKeySpec{
 	{"wake_refused_event_at", func(i *Info, v string) { i.WakeRefusedEventAt = v }},
 
 	// sleep-policy cluster (raw mirrors). Single-field string setters; the
-	// cmd/gc sleep helpers read these projected fields (W6). Byte-identical to
+	// cmd/pc sleep helpers read these projected fields (W6). Byte-identical to
 	// the inline literals they mirror on the store.
 	{"sleep_policy_fingerprint", func(i *Info, v string) { i.SleepPolicyFingerprint = v }},
 	{"requested_sleep_after_idle", func(i *Info, v string) { i.RequestedSleepAfterIdle = v }},

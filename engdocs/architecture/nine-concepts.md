@@ -15,7 +15,7 @@ title: "Code-layering View (implements the six primitives)"
 
 ## Summary
 
-This document maps Gas City's code substrate onto the six user-facing
+This document maps Plasma City's code substrate onto the six user-facing
 primitives. The product is v2 orchestration: you write a Formula and the
 controller runs it as a graph of beads — decomposing the job, fanning ready
 work out to many agents at once, gating each step on its dependencies,
@@ -109,7 +109,7 @@ for audit).
 
 - **Interface**: `events.Provider` with Record, List, LatestSeq,
   Watch, Close
-- **Storage**: `.gc/events.jsonl` (JSONL format)
+- **Storage**: `.pc/events.jsonl` (JSONL format)
 - **Key insight**: Events are immutable outbound notifications. Seq is
   monotonically increasing. Watch() delivers fired events reactively
   without polling.
@@ -139,7 +139,7 @@ Go `text/template` in Markdown defining what each agent does. The
 behavioral-spec facet of the **Agent** primitive: a pack supplies the
 templates, and they render into a running agent.
 
-- **Entry point**: `renderPrompt()` in `cmd/gc/prompt.go`
+- **Entry point**: `renderPrompt()` in `cmd/pc/prompt.go`
 - **Template data**: PromptContext with city, agent, rig, git metadata
 - **Key insight**: All agent behavior is pack-supplied configuration.
   Role names are config facets of an Agent, never Go source — the SDK
@@ -150,7 +150,7 @@ templates, and they render into a running agent.
 ## Layer 2-4: Composed machinery (Formula and messaging)
 
 The machinery in this section — Formulas, Dispatch, Orders, Health Patrol —
-is Gas City's orchestration engine. It is built entirely from the substrate
+is Plasma City's orchestration engine. It is built entirely from the substrate
 primitives with zero hardcoded roles, which is what lets one SDK express
 many orchestration packs. Each entry notes which primitives it composes;
 that composability is a substitution property, not a statement that the
@@ -273,5 +273,5 @@ Capabilities activate based on config section presence:
   across the architecture docs
 - [Primitive Test](../contributors/primitive-test.md) — the three necessary
   conditions for adding a new primitive
-- [CLAUDE.md](https://github.com/gastownhall/gascity/blob/main/CLAUDE.md) — project-level design principles and
+- [CLAUDE.md](https://github.com/honki12345/plasma-city/blob/main/CLAUDE.md) — project-level design principles and
   code conventions

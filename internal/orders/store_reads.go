@@ -7,13 +7,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/convergence"
 )
 
 // This file holds the order-class typed READ surface plus the mixed
 // orders+graph reads. It confines the order-tracking / order-run label codec and
-// the bead->OrderRun projection so cmd/gc and internal/api hold OrderRun values
+// the bead->OrderRun projection so cmd/pc and internal/api hold OrderRun values
 // (or typed verdicts) rather than raw order beads.
 //
 // Read tiers are declared per method and preserved from the ops they replace:
@@ -214,7 +214,7 @@ func (s *Store) ClosedRunsForRetention() ([]OrderRun, error) {
 //
 // DRIFT GUARD: this retry loop (attempts/backoff via closeVerifyAttempts +
 // closeVerifyRetryDelay, plus uniqueNonEmptyIDs / openIDs / waitCloseRetry) is a
-// deliberate twin of cmd/gc/order_dispatch.go closeAndVerifyOrderTrackingBeads,
+// deliberate twin of cmd/pc/order_dispatch.go closeAndVerifyOrderTrackingBeads,
 // which survives for the stale sweep's richer sweep-vocabulary metadata close.
 // Any change to the retry policy MUST land in both.
 func (s *Store) CloseRuns(ctx context.Context, ids []string, reason string) (int, error) {

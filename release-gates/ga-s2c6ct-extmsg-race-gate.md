@@ -3,7 +3,7 @@
 Deploy bead: `ga-s2c6ct`  
 Source review bead: `ga-jnbbpd`  
 Branch: `fix/ga-thgf8q-extmsg-race`  
-PR: https://github.com/gastownhall/gascity/pull/3100  
+PR: https://github.com/honki12345/plasma-city/pull/3100  
 Base: `origin/main` at `b90b507f9ee984da68ab60647e1c9c1dfa763632`  
 Reviewed head: `47b834362fcb92fc95d4dda323e47f0ddb073064`
 
@@ -29,7 +29,7 @@ This is a test-only fix for a flaky `internal/api` extmsg test. The branch chang
 
 ```text
 go test -count=5 -run TestHandleExtMsgOutboundNotifiesPeerMembersAndMaterializesNamedSessions ./internal/api/
-ok  	github.com/gastownhall/gascity/internal/api	0.145s
+ok  	github.com/honki12345/plasma-city/internal/api	0.145s
 
 make test-fast-parallel
 All fast jobs passed

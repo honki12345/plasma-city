@@ -26,7 +26,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // RunPinnedIDFenceConformance exercises the fenced-Create contract every store
@@ -341,7 +341,7 @@ func RunPinnedIDFenceConformance(t *testing.T, openFenced func(t *testing.T, min
 				t.Skip("store is not a ForeignIDCreator")
 			}
 			id := foreign + "-42"
-			created, err := creator.CreateWithForeignID(beads.Bead{ID: id, Title: "a relic carried across by gc storage migrate"})
+			created, err := creator.CreateWithForeignID(beads.Bead{ID: id, Title: "a relic carried across by pc storage migrate"})
 			if err != nil {
 				t.Fatalf("CreateWithForeignID refused a preserved id: %v — the migration copy path cannot do its job, and the beads it carries would end up nowhere at all", err)
 			}

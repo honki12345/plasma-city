@@ -2,8 +2,8 @@ package logutil
 
 import "strings"
 
-// FatalMarker prefixes fatal lines emitted for gc start output proxies.
-const FatalMarker = "gc-fatal:"
+// FatalMarker prefixes fatal lines emitted for pc start output proxies.
+const FatalMarker = "pc-fatal:"
 
 const (
 	ansiBoldRed            = "\x1b[1;31m"

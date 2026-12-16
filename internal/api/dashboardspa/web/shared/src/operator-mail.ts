@@ -41,7 +41,7 @@ export const ORCHESTRATION = 'orchestration';
 
 const CONTROL_DISPATCHER = 'control-dispatcher';
 
-/** The operator's canonical mail triager. By Gas City convention the mayor
+/** The operator's canonical mail triager. By Plasma City convention the mayor
  *  digests the worker firehose and forwards only what needs the human. */
 const MAYOR = 'mayor';
 
@@ -54,13 +54,13 @@ export function basename(path: string | null | undefined): string {
   return seg || trimmed;
 }
 
-/** The pool-worker template token. A pool worker is a "polecat" by Gas City
+/** The pool-worker template token. A pool worker is a "polecat" by Plasma City
  *  convention (see {@link agentKind}); the dashboard has no other pool kind. */
 const POLECAT = 'polecat';
 
 /**
  * A mail sender that is a pool worker (a "polecat") — the worker firehose the
- * operator's nav badge folds away (gascity-dashboard-2j8e.5). Classified from
+ * operator's nav badge folds away (plasmacity-dashboard-2j8e.5). Classified from
  * the `from` STRING, not a live session: pool workers are ephemeral, so the
  * session that sent a message is often already gone and cannot be looked up.
  * The supervisor reports the sender inconsistently (a bare name, a session id,
@@ -72,7 +72,7 @@ export function isPoolWorkerSender(from: string): boolean {
 }
 
 /**
- * The operator's needs-you mail (gascity-dashboard-2j8e.5): unread messages that
+ * The operator's needs-you mail (plasmacity-dashboard-2j8e.5): unread messages that
  * are NOT pool-worker firehose. The single selector the Mail nav badge and the
  * Mail page both read, so the badge count and the page count cannot disagree
  * (mirrors {@link selectBlockedRuns} for the Runs badge). Recipient scoping is

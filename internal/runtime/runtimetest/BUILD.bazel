@@ -8,7 +8,7 @@ exports_files(glob(
 go_library(
     name = "runtimetest",
     srcs = ["conformance.go"],
-    importpath = "github.com/gastownhall/gascity/internal/runtime/runtimetest",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/runtimetest",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/runtime"],
 )

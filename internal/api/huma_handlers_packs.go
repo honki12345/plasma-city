@@ -7,14 +7,14 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/gitcred"
-	"github.com/gastownhall/gascity/internal/importsvc"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/importsvc"
 )
 
 // Seams over importsvc so handler tests can drive list/add/remove without a real
-// network fetch (the same injection style cmd/gc uses for its import tests).
+// network fetch (the same injection style cmd/pc uses for its import tests).
 var (
 	packListImports  = importsvc.ListImports
 	packAddImport    = packAddImportFenced
@@ -98,7 +98,7 @@ type PackAddedOutput struct {
 	}
 }
 
-// humaHandlePackAdd adds a pack to the city by import (the gc-import path):
+// humaHandlePackAdd adds a pack to the city by import (the pc-import path):
 // fence the caller-supplied source, write the [imports.<name>] entry, resolve +
 // lock + install, so the pack's templates compose into the city.
 // POST /v0/city/{cityName}/packs.

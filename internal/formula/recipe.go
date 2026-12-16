@@ -3,7 +3,7 @@ package formula
 import (
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // Recipe is the output of formula compilation. It contains a flattened,

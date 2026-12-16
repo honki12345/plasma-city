@@ -5,43 +5,43 @@ import (
 	iofs "io/fs"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bootstrap/packs/core"
+	"github.com/honki12345/plasma-city/internal/bootstrap/packs/core"
 )
 
 // TestOverlayProviderHookCommandsAppendPathAndUseGCBinVar expresses the
 // acceptance criteria for ga-5korc0: the codex, copilot, and antigravity
 // hook overlay files must APPEND $HOME/go/bin:$HOME/.local/bin to PATH
 // (never prepend it ahead of the caller's own PATH) and must invoke
-// "${GC_BIN:-gc}" instead of a bare `gc`, matching the shape the cursor
+// "${PC_BIN:-gc}" instead of a bare `pc`, matching the shape the cursor
 // overlay already uses. Prepending lets a stale, pre-af7ad8a0fe
-// PATH-shadowing `gc` binary win over a freshly built test binary inside
+// PATH-shadowing `pc` binary win over a freshly built test binary inside
 // CI/integration test harnesses (see TestCleanInstallTutorialPath), since
 // installOverlayManaged (hooks.go) writes these files verbatim on a fresh
 // install.
 func TestOverlayProviderHookCommandsAppendPathAndUseGCBinVar(t *testing.T) {
 	codexGot := extractCodexOverlayCommands(t)
 	codexWant := map[string]string{
-		"codex SessionStart":                  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart "${GC_BIN:-gc}" prime --hook --hook-format codex`,
-		"codex PreCompact":                    `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${GC_BIN:-gc}" handoff --auto --hook-format codex "context cycle"`,
-		"codex UserPromptSubmit[nudge drain]": `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${GC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format codex`,
-		"codex UserPromptSubmit[mail check]":  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${GC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex`,
+		"codex SessionStart":                  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart "${PC_BIN:-gc}" prime --hook --hook-format codex`,
+		"codex PreCompact":                    `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${PC_BIN:-gc}" handoff --auto --hook-format codex "context cycle"`,
+		"codex UserPromptSubmit[nudge drain]": `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${PC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format codex`,
+		"codex UserPromptSubmit[mail check]":  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${PC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format codex`,
 	}
 	assertOverlayCommands(t, codexGot, codexWant)
 
 	copilotGot := extractCopilotOverlayCommands(t)
 	copilotWant := map[string]string{
-		"copilot sessionStart":                     `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${GC_BIN:-gc}" prime --hook`,
-		"copilot preCompact":                       `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${GC_BIN:-gc}" handoff --auto "context cycle"`,
-		"copilot userPromptSubmitted[nudge drain]": `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${GC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject`,
-		"copilot userPromptSubmitted[mail check]":  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${GC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject`,
+		"copilot sessionStart":                     `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${PC_BIN:-gc}" prime --hook`,
+		"copilot preCompact":                       `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${PC_BIN:-gc}" handoff --auto "context cycle"`,
+		"copilot userPromptSubmitted[nudge drain]": `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${PC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject`,
+		"copilot userPromptSubmitted[mail check]":  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && "${PC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject`,
 	}
 	assertOverlayCommands(t, copilotGot, copilotWant)
 
 	antigravityGot := extractAntigravityOverlayCommands(t)
 	antigravityWant := map[string]string{
-		"antigravity gascity-prime":       `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin" && GC_PROVIDER_SESSION_ID_REQUIRED=antigravity GC_PROVIDER_SESSION_ID="${ANTIGRAVITY_CONVERSATION_ID:-}" GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart "${GC_BIN:-gc}" prime --hook --hook-format antigravity`,
-		"antigravity gascity-nudge-drain": `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin" && "${GC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity`,
-		"antigravity gascity-mail-check":  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin" && "${GC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity`,
+		"antigravity plasmacity-prime":       `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin" && PC_PROVIDER_SESSION_ID_REQUIRED=antigravity PC_PROVIDER_SESSION_ID="${ANTIGRAVITY_CONVERSATION_ID:-}" PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart "${PC_BIN:-gc}" prime --hook --hook-format antigravity`,
+		"antigravity plasmacity-nudge-drain": `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin" && "${PC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject --hook-format antigravity`,
+		"antigravity plasmacity-mail-check":  `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin" && "${PC_BIN:-gc}" hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject --hook-format antigravity`,
 	}
 	assertOverlayCommands(t, antigravityGot, antigravityWant)
 }
@@ -105,12 +105,12 @@ func extractCodexOverlayCommands(t *testing.T) map[string]string {
 	}
 }
 
-// extractCopilotOverlayCommands parses .github/hooks/gascity.json's
+// extractCopilotOverlayCommands parses .github/hooks/plasmacity.json's
 // {"hooks": {"<event>": [{"type":"command","bash":"...","timeoutSec":30}]}}
 // shape and returns a label->command map for every managed hook entry.
 func extractCopilotOverlayCommands(t *testing.T) map[string]string {
 	t.Helper()
-	data := readOverlayFile(t, "overlay/per-provider/copilot/.github/hooks/gascity.json")
+	data := readOverlayFile(t, "overlay/per-provider/copilot/.github/hooks/plasmacity.json")
 
 	var parsed struct {
 		Hooks map[string][]struct {
@@ -120,7 +120,7 @@ func extractCopilotOverlayCommands(t *testing.T) map[string]string {
 		} `json:"hooks"`
 	}
 	if err := json.Unmarshal(data, &parsed); err != nil {
-		t.Fatalf("parsing copilot overlay gascity.json: %v", err)
+		t.Fatalf("parsing copilot overlay plasmacity.json: %v", err)
 	}
 
 	get := func(event string, idx int) string {
@@ -164,8 +164,8 @@ func extractAntigravityOverlayCommands(t *testing.T) map[string]string {
 	}
 
 	return map[string]string{
-		"antigravity gascity-prime":       get("gascity-prime"),
-		"antigravity gascity-nudge-drain": get("gascity-nudge-drain"),
-		"antigravity gascity-mail-check":  get("gascity-mail-check"),
+		"antigravity plasmacity-prime":       get("plasmacity-prime"),
+		"antigravity plasmacity-nudge-drain": get("plasmacity-nudge-drain"),
+		"antigravity plasmacity-mail-check":  get("plasmacity-mail-check"),
 	}
 }

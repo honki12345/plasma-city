@@ -10,21 +10,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/testenv"
+	"github.com/honki12345/plasma-city/internal/testenv"
 )
 
 // TestInitScrubsLeakVectors verifies init() unsets every var in
 // LeakVectorVars. Done by re-execing this test binary with the leak vars
 // pre-set in env, then asking the child to report what it sees.
 func TestInitScrubsLeakVectors(t *testing.T) {
-	if os.Getenv("GC_TESTENV_CHILD") == "1" {
+	if os.Getenv("PC_TESTENV_CHILD") == "1" {
 		// Child: report current values of leak-vector vars (init() should have
 		// scrubbed them) plus a known-allowed var (should survive).
 		var lines []string
 		for _, name := range testenv.LeakVectorVars {
 			lines = append(lines, name+"="+os.Getenv(name))
 		}
-		lines = append(lines, "GC_FAST_UNIT="+os.Getenv("GC_FAST_UNIT"))
+		lines = append(lines, "PC_FAST_UNIT="+os.Getenv("PC_FAST_UNIT"))
 		os.Stdout.WriteString(strings.Join(lines, "\n") + "\n") //nolint:errcheck
 		os.Exit(0)
 	}
@@ -35,9 +35,9 @@ func TestInitScrubsLeakVectors(t *testing.T) {
 	}
 	cmd := exec.Command(exe, "-test.run=^TestInitScrubsLeakVectors$", "-test.v")
 	cmd.Env = []string{
-		"GC_TESTENV_CHILD=1",
+		"PC_TESTENV_CHILD=1",
 		"TEST_SRCDIR=bazel",
-		"GC_FAST_UNIT=should-survive",
+		"PC_FAST_UNIT=should-survive",
 		// Bazel names test binaries without the .test suffix; isGoTestBinary
 		// detects them via TEST_SRCDIR, so the child env must carry it.
 		"TEST_SRCDIR=bazel",
@@ -55,35 +55,35 @@ func TestInitScrubsLeakVectors(t *testing.T) {
 			t.Errorf("%s not scrubbed; child output:\n%s", name, got)
 		}
 	}
-	if !strings.Contains(got, "GC_FAST_UNIT=should-survive") {
-		t.Errorf("GC_FAST_UNIT was scrubbed but should not be; child output:\n%s", got)
+	if !strings.Contains(got, "PC_FAST_UNIT=should-survive") {
+		t.Errorf("PC_FAST_UNIT was scrubbed but should not be; child output:\n%s", got)
 	}
 }
 
 // TestMetricsOptOutVarsAreLeakVectors pins DO_NOT_TRACK and
-// GC_DISABLE_USAGE_METRICS into LeakVectorVars. TestInitScrubsLeakVectors
+// PC_DISABLE_USAGE_METRICS into LeakVectorVars. TestInitScrubsLeakVectors
 // proves whatever is on the list gets scrubbed, which is tautological about
 // membership — dropping a name from the list would silently satisfy it.
 //
 // Membership is the load-bearing part here. Agent fleets that export
-// GC_DISABLE_USAGE_METRICS=1 into every session leak it into bare `go test`
+// PC_DISABLE_USAGE_METRICS=1 into every session leak it into bare `go test`
 // while `make test` (env -i) does not. internal/productmetrics then reported
 // environment-disabled instead of the state under test, and whether a test
 // passed depended on which shell ran it — which invented merge-gate
 // rejections of clean branches and could equally mask a real
 // misclassification regression.
 func TestMetricsOptOutVarsAreLeakVectors(t *testing.T) {
-	for _, name := range []string{"DO_NOT_TRACK", "GC_DISABLE_USAGE_METRICS"} {
+	for _, name := range []string{"DO_NOT_TRACK", "PC_DISABLE_USAGE_METRICS"} {
 		if !slices.Contains(testenv.LeakVectorVars, name) {
 			t.Errorf("%s missing from LeakVectorVars; an ambient value would reach test code and flip the productmetrics state projection", name)
 		}
 	}
 }
 
-// TestInitPassthroughPreservesNamed verifies that GC_TESTENV_PASSTHROUGH
+// TestInitPassthroughPreservesNamed verifies that PC_TESTENV_PASSTHROUGH
 // preserves the named leak-vector vars, scrubs the rest, and unsets itself.
 func TestInitPassthroughPreservesNamed(t *testing.T) {
-	if os.Getenv("GC_TESTENV_CHILD") == "1" {
+	if os.Getenv("PC_TESTENV_CHILD") == "1" {
 		// Child: report current values of leak-vector vars plus the passthrough
 		// var itself (which init() should have unset).
 		var lines []string
@@ -99,10 +99,10 @@ func TestInitPassthroughPreservesNamed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Executable: %v", err)
 	}
-	keep := []string{"GC_CITY", "GC_CITY_PATH"}
+	keep := []string{"PC_CITY", "PC_CITY_PATH"}
 	cmd := exec.Command(exe, "-test.run=^TestInitPassthroughPreservesNamed$", "-test.v")
 	cmd.Env = []string{
-		"GC_TESTENV_CHILD=1",
+		"PC_TESTENV_CHILD=1",
 		"TEST_SRCDIR=bazel",
 		"TEST_SRCDIR=bazel",
 		testenv.PassthroughVar + "=" + strings.Join(keep, ","),
@@ -140,7 +140,7 @@ func TestInitPassthroughPreservesNamed(t *testing.T) {
 // testscript.Main subcommand re-invocation (e.g. binary copied to $PATH/bin/gc).
 // Done by copying the test binary to a non-`.test` name then re-execing it.
 func TestInitSkipsScrubInTestscriptSubcommandMode(t *testing.T) {
-	if os.Getenv("GC_TESTENV_CHILD") == "1" {
+	if os.Getenv("PC_TESTENV_CHILD") == "1" {
 		var lines []string
 		for _, name := range testenv.LeakVectorVars {
 			lines = append(lines, name+"="+os.Getenv(name))
@@ -155,13 +155,13 @@ func TestInitSkipsScrubInTestscriptSubcommandMode(t *testing.T) {
 	}
 	// Copy the test binary to a non-`.test` name in a temp dir, so
 	// filepath.Base(os.Args[0]) lacks the `.test` suffix that triggers scrub.
-	fakeGC := filepath.Join(t.TempDir(), "gc")
+	fakeGC := filepath.Join(t.TempDir(), "pc")
 	if err := copyFile(exe, fakeGC); err != nil {
 		t.Fatalf("copyFile: %v", err)
 	}
 	cmd := exec.Command(fakeGC, "-test.run=^TestInitSkipsScrubInTestscriptSubcommandMode$", "-test.v")
 	cmd.Env = []string{
-		"GC_TESTENV_CHILD=1",
+		"PC_TESTENV_CHILD=1",
 	}
 	for _, name := range testenv.LeakVectorVars {
 		cmd.Env = append(cmd.Env, name+"=kept-"+name)
@@ -191,13 +191,13 @@ func TestInitSkipsScrubInTestscriptSubcommandMode(t *testing.T) {
 // local/auto-start inputs — so no env pairing proves its effective host; the
 // guard fails closed, treats it as implicitly local, and no surviving host
 // value disarms it. External hosts on 3307 (Dolt's default port) are
-// legitimate fixtures. Setting GC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1 opts out
+// legitimate fixtures. Setting PC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1 opts out
 // for the rare legitimate case.
 func TestInitRefusesProdDoltPort(t *testing.T) {
-	if os.Getenv("GC_TESTENV_CHILD") == "1" {
+	if os.Getenv("PC_TESTENV_CHILD") == "1" {
 		// Child: report the Dolt host/port vars as the parent's env shaped them.
 		var lines []string
-		for _, name := range []string{"BEADS_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT", "GC_DOLT_HOST", "GC_DOLT_PORT"} {
+		for _, name := range []string{"BEADS_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT", "PC_DOLT_HOST", "PC_DOLT_PORT"} {
 			lines = append(lines, name+"="+os.Getenv(name))
 		}
 		os.Stdout.WriteString(strings.Join(lines, "\n") + "\n") //nolint:errcheck
@@ -210,7 +210,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 	}
 	// Copy of the test binary under a non-`.test` name, simulating the
 	// testscript.Main subcommand re-invocation where the scrub is skipped.
-	fakeGC := filepath.Join(t.TempDir(), "gc")
+	fakeGC := filepath.Join(t.TempDir(), "pc")
 	if err := copyFile(exe, fakeGC); err != nil {
 		t.Fatalf("copyFile: %v", err)
 	}
@@ -226,17 +226,17 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough BEADS_DOLT_SERVER_PORT prod port panics",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_PORT=3307",
 			},
 			wantPanic: true,
 		},
 		{
-			name: "passthrough GC_DOLT_PORT prod port panics",
+			name: "passthrough PC_DOLT_PORT prod port panics",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=GC_DOLT_PORT",
-				"GC_DOLT_PORT=3307",
+				"PC_TESTENV_PASSTHROUGH=PC_DOLT_PORT",
+				"PC_DOLT_PORT=3307",
 			},
 			wantPanic: true,
 		},
@@ -246,7 +246,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			env: []string{
 				// Consumers parse the port with strconv.Atoi, so "03307"
 				// reaches the production server just like "3307".
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_PORT=03307",
 			},
 			wantPanic: true,
@@ -255,8 +255,8 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough plus-signed prod port panics",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=GC_DOLT_PORT",
-				"GC_DOLT_PORT=+3307",
+				"PC_TESTENV_PASSTHROUGH=PC_DOLT_PORT",
+				"PC_DOLT_PORT=+3307",
 			},
 			wantPanic: true,
 		},
@@ -264,7 +264,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough non-prod port survives",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_PORT=3308",
 			},
 			wantOutput: []string{"BEADS_DOLT_SERVER_PORT=3308\n"},
@@ -275,7 +275,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			env: []string{
 				// strconv.Atoi rejects "3307x", so consumers never use it to
 				// reach a server and the guard must not refuse it.
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_PORT=3307x",
 			},
 			wantOutput: []string{"BEADS_DOLT_SERVER_PORT=3307x\n"},
@@ -284,7 +284,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough external host allows prod port",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_HOST=city-db.example.com",
 				"BEADS_DOLT_SERVER_PORT=3307",
 			},
@@ -297,7 +297,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough loopback host refuses prod port",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_HOST=127.0.0.1",
 				"BEADS_DOLT_SERVER_PORT=3307",
 			},
@@ -307,7 +307,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough bracketed IPv6 loopback host refuses prod port",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_HOST=[::1]",
 				"BEADS_DOLT_SERVER_PORT=3307",
 			},
@@ -317,7 +317,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough bracketed unspecified host refuses prod port",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_HOST=[::]",
 				"BEADS_DOLT_SERVER_PORT=3307",
 			},
@@ -327,9 +327,9 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough GC bracketed IPv6 loopback host refuses prod port",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=GC_DOLT_HOST,GC_DOLT_PORT",
-				"GC_DOLT_HOST=[::1]",
-				"GC_DOLT_PORT=3307",
+				"PC_TESTENV_PASSTHROUGH=PC_DOLT_HOST,PC_DOLT_PORT",
+				"PC_DOLT_HOST=[::1]",
+				"PC_DOLT_PORT=3307",
 			},
 			wantPanic: true,
 		},
@@ -337,9 +337,9 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough GC bracketed unspecified host refuses prod port",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=GC_DOLT_HOST,GC_DOLT_PORT",
-				"GC_DOLT_HOST=[::]",
-				"GC_DOLT_PORT=3307",
+				"PC_TESTENV_PASSTHROUGH=PC_DOLT_HOST,PC_DOLT_PORT",
+				"PC_DOLT_HOST=[::]",
+				"PC_DOLT_PORT=3307",
 			},
 			wantPanic: true,
 		},
@@ -349,30 +349,30 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			env: []string{
 				// Host is set but not passthrough-listed: it will be
 				// scrubbed, so the surviving client defaults to localhost.
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_HOST=city-db.example.com",
 				"BEADS_DOLT_SERVER_PORT=3307",
 			},
 			wantPanic: true,
 		},
 		{
-			name: "passthrough external GC_DOLT_HOST allows prod GC_DOLT_PORT",
+			name: "passthrough external PC_DOLT_HOST allows prod PC_DOLT_PORT",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=GC_DOLT_HOST,GC_DOLT_PORT",
-				"GC_DOLT_HOST=city-db.example.com",
-				"GC_DOLT_PORT=3307",
+				"PC_TESTENV_PASSTHROUGH=PC_DOLT_HOST,PC_DOLT_PORT",
+				"PC_DOLT_HOST=city-db.example.com",
+				"PC_DOLT_PORT=3307",
 			},
 			wantOutput: []string{
-				"GC_DOLT_HOST=city-db.example.com\n",
-				"GC_DOLT_PORT=3307\n",
+				"PC_DOLT_HOST=city-db.example.com\n",
+				"PC_DOLT_PORT=3307\n",
 			},
 		},
 		{
 			name: "passthrough BEADS_DOLT_PORT prod port panics",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_PORT",
 				"BEADS_DOLT_PORT=3307",
 			},
 			wantPanic: true,
@@ -381,7 +381,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "passthrough BEADS_DOLT_PORT non-prod port survives",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_PORT",
 				"BEADS_DOLT_PORT=3308",
 			},
 			wantOutput: []string{"BEADS_DOLT_PORT=3308\n"},
@@ -394,7 +394,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 				// server-port alias as well as local/auto-start inputs — so no
 				// env pairing proves its effective host; a surviving external
 				// server host must not disarm its guard.
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_HOST,BEADS_DOLT_PORT",
 				"BEADS_DOLT_SERVER_HOST=city-db.example.com",
 				"BEADS_DOLT_PORT=3307",
 			},
@@ -404,9 +404,9 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			name: "opt-out allows prod port through passthrough",
 			bin:  exe,
 			env: []string{
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_PORT=3307",
-				"GC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1",
+				"PC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1",
 			},
 			wantOutput: []string{"BEADS_DOLT_SERVER_PORT=3307\n"},
 		},
@@ -415,9 +415,9 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			bin:  exe,
 			env: []string{
 				"BEADS_DOLT_SERVER_PORT=3307",
-				"GC_DOLT_PORT=3307",
+				"PC_DOLT_PORT=3307",
 			},
-			wantOutput: []string{"BEADS_DOLT_SERVER_PORT=\n", "GC_DOLT_PORT=\n"},
+			wantOutput: []string{"BEADS_DOLT_SERVER_PORT=\n", "PC_DOLT_PORT=\n"},
 		},
 		{
 			name:      "subcommand mode refuses prod port",
@@ -478,7 +478,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 			bin:  fakeGC,
 			env: []string{
 				"BEADS_DOLT_SERVER_PORT=3307",
-				"GC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1",
+				"PC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1",
 			},
 			wantOutput: []string{"BEADS_DOLT_SERVER_PORT=3307\n"},
 		},
@@ -486,7 +486,7 @@ func TestInitRefusesProdDoltPort(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			env := append([]string{"GC_TESTENV_CHILD=1"}, tc.env...)
+			env := append([]string{"PC_TESTENV_CHILD=1"}, tc.env...)
 			// The real test binary scrubs under bazel via TEST_SRCDIR; the
 			// renamed fakeGC exercises subcommand mode and must not see it.
 			if tc.bin == exe {
@@ -518,7 +518,7 @@ func assertRefusesDoltPort(t *testing.T, bin, testName, dir string, env []string
 			t.Fatalf("child succeeded but should have refused the Dolt port; output:\n%s", out)
 		}
 		stderr := exitStderr(err)
-		for _, want := range []string{"production Dolt server", "GC_ALLOW_PROD_DOLT_PORT_IN_TESTS"} {
+		for _, want := range []string{"production Dolt server", "PC_ALLOW_PROD_DOLT_PORT_IN_TESTS"} {
 			if !strings.Contains(stderr, want) {
 				t.Errorf("panic message missing %q; stderr:\n%s", want, stderr)
 			}
@@ -548,7 +548,7 @@ func buildSyntheticCity(t *testing.T, port int) string {
 	if err := os.WriteFile(filepath.Join(root, "city.toml"), []byte("# synthetic city\n"), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
 	}
-	stateDir := filepath.Join(root, ".gc", "runtime", "packs", "dolt")
+	stateDir := filepath.Join(root, ".pc", "runtime", "packs", "dolt")
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatalf("mkdir dolt state dir: %v", err)
 	}
@@ -573,7 +573,7 @@ func buildSyntheticCity(t *testing.T, port int) string {
 // be caused by the ambient arm consulting that synthetic city's own state,
 // never by a coincidental match against this process's real environment.
 func TestInitRefusesAmbientCityDoltPort(t *testing.T) {
-	if os.Getenv("GC_TESTENV_CHILD") == "1" {
+	if os.Getenv("PC_TESTENV_CHILD") == "1" {
 		os.Stdout.WriteString("BEADS_DOLT_SERVER_PORT=" + os.Getenv("BEADS_DOLT_SERVER_PORT") + "\n") //nolint:errcheck
 		os.Exit(0)
 	}
@@ -604,7 +604,7 @@ func TestInitRefusesAmbientCityDoltPort(t *testing.T) {
 		{
 			name:       "opt-out allows ambient-matching port through",
 			port:       "19999",
-			extraEnv:   []string{"GC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1"},
+			extraEnv:   []string{"PC_ALLOW_PROD_DOLT_PORT_IN_TESTS=1"},
 			wantOutput: []string{"BEADS_DOLT_SERVER_PORT=19999\n"},
 		},
 	}
@@ -613,8 +613,8 @@ func TestInitRefusesAmbientCityDoltPort(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := buildSyntheticCity(t, ambientPort)
 			env := append([]string{
-				"GC_TESTENV_CHILD=1",
-				"GC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
+				"PC_TESTENV_CHILD=1",
+				"PC_TESTENV_PASSTHROUGH=BEADS_DOLT_SERVER_PORT",
 				"BEADS_DOLT_SERVER_PORT=" + tc.port,
 			}, tc.extraEnv...)
 			assertRefusesDoltPort(t, exe, "TestInitRefusesAmbientCityDoltPort", dir, env, tc.wantPanic, tc.wantOutput)

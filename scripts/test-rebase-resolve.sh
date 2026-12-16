@@ -46,14 +46,14 @@ export GIT_CONFIG_NOSYSTEM=1
 # test-push-ownership-guard.sh). attempt_bounded_self_rebase now calls that
 # guard immediately before its --force-with-lease push; disable it here so
 # these tests stay hermetic instead of making a live bd/network call against
-# this shell's real $GC_AGENT.
+# this shell's real $PC_AGENT.
 export POG_DISABLE=1
 unset GIT_DIR GIT_WORK_TREE 2>/dev/null || true
 
 # new_repo: create an isolated git repo in a fresh tmpdir, print its path.
 new_repo() {
     local d
-    d="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-test.XXXXXX")"
+    d="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-test.XXXXXX")"
     git -C "$d" init -q -b main
     git -C "$d" config commit.gpgsign false
     printf '%s' "$d"
@@ -140,7 +140,7 @@ test_additive_path_classification() {
         "internal/server/handler.py" \
         "app/components/Button.tsx" \
         "lib/parser.rb" \
-        "cmd/gc/main.go" \
+        "cmd/pc/main.go" \
         "Makefile" \
         "scripts/deploy.sh"
     do
@@ -414,7 +414,7 @@ test_bounded_rebase_uses_force_with_lease() {
 
 new_bare_remote() {
     local d
-    d="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-remote.XXXXXX")"
+    d="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-remote.XXXXXX")"
     git init -q --bare -b main "$d"
     printf '%s' "$d"
 }
@@ -475,13 +475,13 @@ test_bounded_rebase_dirty_tree_refused() {
 test_bounded_rebase_noop_when_already_ancestor() {
     local remote work
     remote="$(new_bare_remote)"
-    work="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-work.XXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-work.XXXXXX")"
     (
         cd "$remote" || exit 1
         # populate main via a throwaway working clone (bare repos have no worktree).
         :
     )
-    local seed; seed="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-seed.XXXXXX")"
+    local seed; seed="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-seed.XXXXXX")"
     git clone -q "$remote" "$seed" 2>/dev/null
     (
         cd "$seed" || exit 1
@@ -515,7 +515,7 @@ test_bounded_rebase_noop_when_already_ancestor() {
 test_bounded_rebase_clean_fastforward_succeeds() {
     local remote work
     remote="$(new_bare_remote)"
-    local seed; seed="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-seed.XXXXXX")"
+    local seed; seed="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-seed.XXXXXX")"
     git clone -q "$remote" "$seed" 2>/dev/null
     (
         cd "$seed" || exit 1
@@ -529,7 +529,7 @@ test_bounded_rebase_clean_fastforward_succeeds() {
         printf 'main file\n' > main-only.txt; git add -A; git commit -qm "main adds main-only.txt"
         git push -q origin main
     )
-    work="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-work.XXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-work.XXXXXX")"
     git clone -q "$remote" "$work"
     (
         cd "$work" || exit 1
@@ -566,7 +566,7 @@ test_bounded_rebase_clean_fastforward_succeeds() {
 test_bounded_rebase_trivial_conflict_resolves_and_succeeds() {
     local remote work seed
     remote="$(new_bare_remote)"
-    seed="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-seed.XXXXXX")"
+    seed="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-seed.XXXXXX")"
     git clone -q "$remote" "$seed" 2>/dev/null
     (
         cd "$seed" || exit 1
@@ -584,7 +584,7 @@ test_bounded_rebase_trivial_conflict_resolves_and_succeeds() {
         git add -A && git commit -qm "main adds TestFeatureB"
         git push -q origin main
     )
-    work="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-work.XXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-work.XXXXXX")"
     git clone -q "$remote" "$work"
     ( cd "$work" && git config commit.gpgsign false && git checkout -q feature )
     local output rc
@@ -614,7 +614,7 @@ test_bounded_rebase_trivial_conflict_resolves_and_succeeds() {
 test_bounded_rebase_real_conflict_refused_untouched() {
     local remote work seed
     remote="$(new_bare_remote)"
-    seed="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-seed.XXXXXX")"
+    seed="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-seed.XXXXXX")"
     git clone -q "$remote" "$seed" 2>/dev/null
     (
         cd "$seed" || exit 1
@@ -631,7 +631,7 @@ test_bounded_rebase_real_conflict_refused_untouched() {
         git add -A && git commit -qm "main: 60"
         git push -q origin main
     )
-    work="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-work.XXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-work.XXXXXX")"
     git clone -q "$remote" "$work"
     ( cd "$work" && git config commit.gpgsign false && git checkout -q feature )
     local before_local remote_before
@@ -668,7 +668,7 @@ test_bounded_rebase_real_conflict_refused_untouched() {
 test_bounded_rebase_stale_lease_returns_13() {
     local remote work seed intruder
     remote="$(new_bare_remote)"
-    seed="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-seed.XXXXXX")"
+    seed="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-seed.XXXXXX")"
     git clone -q "$remote" "$seed" 2>/dev/null
     (
         cd "$seed" || exit 1
@@ -685,12 +685,12 @@ test_bounded_rebase_stale_lease_returns_13() {
 
     # Our worktree clones now — its refs/remotes/origin/feature snapshot is
     # taken here and will go stale the moment the intruder pushes below.
-    work="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-work.XXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-work.XXXXXX")"
     git clone -q "$remote" "$work"
     ( cd "$work" && git config commit.gpgsign false && git checkout -q feature )
 
     # A concurrent actor advances `feature` on the remote after our clone.
-    intruder="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-intruder.XXXXXX")"
+    intruder="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-intruder.XXXXXX")"
     git clone -q "$remote" "$intruder"
     (
         cd "$intruder" || exit 1
@@ -724,7 +724,7 @@ test_bounded_rebase_stale_lease_returns_13() {
 test_bounded_rebase_restricted_fetch_refspec_still_pushes() {
     local remote work seed
     remote="$(new_bare_remote)"
-    seed="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-seed.XXXXXX")"
+    seed="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-seed.XXXXXX")"
     git clone -q "$remote" "$seed" 2>/dev/null
     (
         cd "$seed" || exit 1
@@ -739,7 +739,7 @@ test_bounded_rebase_restricted_fetch_refspec_still_pushes() {
         git push -q origin main
     )
 
-    work="$(mktemp -d "${TMPDIR:-/tmp}/gc-deployer-rebase-work.XXXXXX")"
+    work="$(mktemp -d "${TMPDIR:-/tmp}/pc-deployer-rebase-work.XXXXXX")"
     git clone -q "$remote" "$work"
     (
         cd "$work" || exit 1

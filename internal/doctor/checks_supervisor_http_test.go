@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/supervisor"
 )
 
 type mockHTTPDoer struct {
@@ -36,7 +36,7 @@ func httpStatusResponse(code int) *http.Response {
 }
 
 // makeSupervisorHTTPCheck builds a SupervisorHTTPCheck with injected config
-// loader and HTTP client. port=0 exercises the PortOrDefault() path (returns 8372).
+// loader and HTTP client. port=0 exercises the PortOrDefault() path (returns 8373).
 func makeSupervisorHTTPCheck(supervisorRunning bool, port int, doer httpDoer) *SupervisorHTTPCheck {
 	cfg := supervisor.Config{Supervisor: supervisor.Section{Port: port}}
 	return &SupervisorHTTPCheck{
@@ -72,7 +72,7 @@ func TestSupervisorHTTPCheck_WarmupEligible(t *testing.T) {
 // returns OK with a skip message when the unix socket is unreachable, so the
 // operator sees one clear problem (socket failure) rather than two.
 func TestSupervisorHTTPCheck_SkipWhenSupervisorNotRunning(t *testing.T) {
-	c := makeSupervisorHTTPCheck(false, 8372, nil)
+	c := makeSupervisorHTTPCheck(false, 8373, nil)
 	r := c.Run(&CheckContext{})
 	if r.Status != StatusOK {
 		t.Errorf("status = %d, want OK; msg = %s", r.Status, r.Message)
@@ -98,7 +98,7 @@ func TestSupervisorHTTPCheck_OKReachableOnConfiguredPort(t *testing.T) {
 }
 
 // TestSupervisorHTTPCheck_OKReachableUsesPortOrDefault verifies that when no
-// port is configured (Port=0), PortOrDefault() returns 8372 and the message
+// port is configured (Port=0), PortOrDefault() returns 8373 and the message
 // reflects that default.
 func TestSupervisorHTTPCheck_OKReachableUsesPortOrDefault(t *testing.T) {
 	c := makeSupervisorHTTPCheck(true, 0, &mockHTTPDoer{resp: httpOKResponse()})
@@ -106,7 +106,7 @@ func TestSupervisorHTTPCheck_OKReachableUsesPortOrDefault(t *testing.T) {
 	if r.Status != StatusOK {
 		t.Fatalf("status = %d, want OK; msg = %s", r.Status, r.Message)
 	}
-	want := fmt.Sprintf("supervisor socket OK, HTTP API reachable on port %d", 8372)
+	want := fmt.Sprintf("supervisor socket OK, HTTP API reachable on port %d", 8373)
 	if r.Message != want {
 		t.Errorf("message = %q, want %q", r.Message, want)
 	}

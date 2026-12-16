@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // canonicalBundledCommit returns the only commit the running binary
@@ -20,7 +20,7 @@ func canonicalBundledCommit(source string) string {
 func TestEnsureRepoInCacheMaterializesBundledSourceWithoutGit(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("gastown")
 	commit := canonicalBundledCommit(source)
 
@@ -56,7 +56,7 @@ func TestEnsureRepoInCacheMaterializesBundledSourceWithoutGit(t *testing.T) {
 func TestBundledSyntheticCacheKeyDoesNotCollideWithSameRepoGitSource(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("core")
 	gitSource := builtinpacks.Repository + "//contrib/k8s"
 	commit := canonicalBundledCommit(source)
@@ -116,7 +116,7 @@ func TestBundledSyntheticCacheKeyDoesNotCollideWithSameRepoGitSource(t *testing.
 func TestReadCachedPackImportsAcceptsBundledSyntheticCache(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("gastown")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
@@ -135,7 +135,7 @@ func TestReadCachedPackImportsAcceptsBundledSyntheticCache(t *testing.T) {
 func TestReadCachedPackImportsTreatsBundledGitENOTDIRAsNonCheckout(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("gastown")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
@@ -164,7 +164,7 @@ func TestReadCachedPackImportsTreatsBundledGitENOTDIRAsNonCheckout(t *testing.T)
 func TestMaterializeBundledRepoInCacheLockedRejectsNonCanonicalPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("gastown")
 	commit := "abc123def456"
 	nonCanonical := filepath.Join(t.TempDir(), "cache")
@@ -188,7 +188,7 @@ func TestMaterializeBundledRepoInCacheLockedRejectsNonCanonicalPath(t *testing.T
 func TestEnsureBundledCacheMaterializeFailureIncludesRecoveryCause(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("gastown")
 	commit := canonicalBundledCommit(source)
 	cachePath, err := RepoCachePath(source, commit)
@@ -236,7 +236,7 @@ func TestEnsureBundledCacheMaterializeFailureIncludesRecoveryCause(t *testing.T)
 func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("gastown")
 	commit := "abc123def456"
 	if config.IsBundledSourceAtCanonicalPin(source, commit) {
@@ -317,15 +317,15 @@ func TestEnsureRepoInCacheClonesBundledSourceAtNonCanonicalPin(t *testing.T) {
 }
 
 // TestEnsureRepoInCacheNeverFetchesSupersededGascityGitPin pins the
-// "gc import install" half of the superseded-pin contract: a core import still
-// locked at a superseded gascity.git canonical pin (sha:f895c0ff47 for every
-// city created through gc v1.5.0) materializes the running binary's embedded
+// "pc import install" half of the superseded-pin contract: a core import still
+// locked at a superseded plasmacity.git canonical pin (sha:f895c0ff47 for every
+// city created through pc v1.5.0) materializes the running binary's embedded
 // content. Cloning that commit would install June 2026 core-pack content in
 // place of the builtin the pin always stood for.
 func TestEnsureRepoInCacheNeverFetchesSupersededGascityGitPin(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	source := builtinpacks.MustSource("core")
 	pins := config.SupersededBundledPackImportVersions
 	commit := strings.TrimPrefix(pins[len(pins)-1], "sha:")

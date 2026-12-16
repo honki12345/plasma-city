@@ -3,8 +3,8 @@ package config
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/shellquote"
-	workerbuiltin "github.com/gastownhall/gascity/internal/worker/builtin"
+	"github.com/honki12345/plasma-city/internal/shellquote"
+	workerbuiltin "github.com/honki12345/plasma-city/internal/worker/builtin"
 )
 
 // ProviderOption declares a single configurable option for a provider.
@@ -27,7 +27,7 @@ type ProviderOption struct {
 	// cannot be turned into flags at all.
 	//
 	// Model ids are an open, fast-moving set: every provider ships new ones
-	// between gc releases. Modeling them as a closed enum meant a pin the
+	// between pc releases. Modeling them as a closed enum meant a pin the
 	// catalog had not caught up to produced no FlagArgs and the launch path
 	// silently omitted the flag, unpinning the agent onto whatever the CLI
 	// defaulted to (ra-jbbv0 for claude-opus-5, ga-fyh for grok-4.6).
@@ -82,7 +82,7 @@ type ProviderSpec struct {
 	Command string `toml:"command,omitempty"`
 	// Args are default command-line arguments passed to the provider. The
 	// built-in Kiro provider defaults to
-	// ["chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"];
+	// ["chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"];
 	// remove or replace "--trust-all-tools" by defining [providers.kiro].args
 	// explicitly in city.toml.
 	Args []string `toml:"args,omitempty"`
@@ -146,7 +146,7 @@ type ProviderSpec struct {
 	// ForkFlag is the CLI flag that forks a resumed conversation into a new
 	// branch (claude's "--fork-session"). With ResumeFlag + SessionIDFlag it
 	// forms the fork-launch command (resume a parent brain session, fork off it,
-	// bind gc's own session id). Empty means the provider has no fork verb, in
+	// bind pc's own session id). Empty means the provider has no fork verb, in
 	// which case a launch carrying a parent sid fails loud rather than silently
 	// degrading to a fresh session.
 	ForkFlag string `toml:"fork_flag,omitempty"`

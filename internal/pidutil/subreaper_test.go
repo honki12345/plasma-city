@@ -43,7 +43,7 @@ func TestIsReparentedOrphan(t *testing.T) {
 func TestDetectUserSubreaperPIDWith(t *testing.T) {
 	// self(900) -> bash(800) -> systemd --user(3117) -> systemd(1)
 	parents := map[int]int{900: 800, 800: 3117, 3117: 1}
-	comms := map[int]string{900: "gc", 800: "bash", 3117: "systemd", 1: "systemd"}
+	comms := map[int]string{900: "pc", 800: "bash", 3117: "systemd", 1: "systemd"}
 	parentOf := func(pid int) (int, error) {
 		ppid, ok := parents[pid]
 		if !ok {
@@ -59,7 +59,7 @@ func TestDetectUserSubreaperPIDWith(t *testing.T) {
 
 	// A plain-init host: no systemd ancestor above pid 1.
 	plainParents := map[int]int{900: 800, 800: 1}
-	plainComms := map[int]string{900: "gc", 800: "sshd", 1: "init"}
+	plainComms := map[int]string{900: "pc", 800: "sshd", 1: "init"}
 	plainParentOf := func(pid int) (int, error) {
 		ppid, ok := plainParents[pid]
 		if !ok {
@@ -73,7 +73,7 @@ func TestDetectUserSubreaperPIDWith(t *testing.T) {
 
 	// A malformed/cyclic chain must terminate rather than spin.
 	cyclic := func(pid int) (int, error) { return pid, nil }
-	if got := DetectUserSubreaperPIDWith(900, cyclic, func(int) string { return "gc" }); got != 0 {
+	if got := DetectUserSubreaperPIDWith(900, cyclic, func(int) string { return "pc" }); got != 0 {
 		t.Errorf("DetectUserSubreaperPIDWith on a cyclic chain = %d, want 0", got)
 	}
 }

@@ -4,13 +4,13 @@
 # closes the run bead, and exits.
 
 set -euo pipefail
-cd "$GC_CITY"
+cd "$PC_CITY"
 
 while true; do
-    assigned=$(bd list --assignee="$GC_AGENT" --status=open --json 2>/dev/null || true)
+    assigned=$(bd list --assignee="$PC_AGENT" --status=open --json 2>/dev/null || true)
     bead_id=$(echo "$assigned" | sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
     if [ -n "$bead_id" ]; then
-        printf 'hello from ralph\n' > "$GC_CITY/ralph-demo.txt"
+        printf 'hello from ralph\n' > "$PC_CITY/ralph-demo.txt"
         bd close "$bead_id"
         exit 0
     fi

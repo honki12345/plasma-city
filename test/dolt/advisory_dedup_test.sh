@@ -44,10 +44,10 @@ command -v advisory_clear   >/dev/null 2>&1 || { echo "FAIL: advisory_clear not 
 # is the deterministic C-locale text the case below matches; strerror is
 # otherwise localized and a non-C locale would reap a live foreign-user dir.
 TMPROOT="${TMPDIR:-/tmp}"
-find "$TMPROOT" -maxdepth 1 -type d -name 'gc-dolt-advisory-test-work.*' -mmin +60 2>/dev/null |
+find "$TMPROOT" -maxdepth 1 -type d -name 'pc-dolt-advisory-test-work.*' -mmin +60 2>/dev/null |
   while IFS= read -r d; do
     base=${d##*/}
-    rest=${base#gc-dolt-advisory-test-work.}
+    rest=${base#pc-dolt-advisory-test-work.}
     pid=${rest%%.*}
     case "$pid" in
       ''|*[!0-9]*) continue ;;
@@ -61,7 +61,7 @@ find "$TMPROOT" -maxdepth 1 -type d -name 'gc-dolt-advisory-test-work.*' -mmin +
     rm -rf "$d"
   done
 
-WORK=$(mktemp -d "$TMPROOT/gc-dolt-advisory-test-work.$$.XXXXXX")
+WORK=$(mktemp -d "$TMPROOT/pc-dolt-advisory-test-work.$$.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
 STATE="$WORK/doctor-advisory-state"
 
@@ -110,45 +110,45 @@ if [ "$got" = "orphan " ]; then pass "recorded signature round-trips"; else bad 
 
 command -v advisory_archive_superseded >/dev/null 2>&1 || { echo "FAIL: advisory_archive_superseded not defined"; exit 1; }
 
-# Fake gc on PATH records each invocation; the helper must go through it.
-GC_CALL_LOG="$WORK/gc-calls.log"
+# Fake pc on PATH records each invocation; the helper must go through it.
+PC_CALL_LOG="$WORK/pc-calls.log"
 mkdir -p "$WORK/bin"
-cat > "$WORK/bin/gc" <<EOF
+cat > "$WORK/bin/pc" <<EOF
 #!/bin/sh
-printf 'gc %s\n' "\$*" >> "$GC_CALL_LOG"
+printf 'pc %s\n' "\$*" >> "$PC_CALL_LOG"
 exit "\${FAKE_GC_EXIT:-0}"
 EOF
-chmod +x "$WORK/bin/gc"
+chmod +x "$WORK/bin/pc"
 PATH="$WORK/bin:$PATH"
 
 # Subject + recipient -> one bounded, recipient-scoped archive invocation.
 advisory_archive_superseded "Dolt health advisory" "human"
-got=$(cat "$GC_CALL_LOG" 2>/dev/null || true)
-want="gc mail archive --to human --subject-prefix Dolt health advisory --limit 100"
+got=$(cat "$PC_CALL_LOG" 2>/dev/null || true)
+want="pc mail archive --to human --subject-prefix Dolt health advisory --limit 100"
 if [ "$got" = "$want" ]; then pass "sweep invokes bounded recipient-scoped archive"; else bad "sweep invocation mismatch: got '$got'"; fi
 
 # A caller-supplied limit propagates.
-: > "$GC_CALL_LOG"
+: > "$PC_CALL_LOG"
 advisory_archive_superseded "Dolt health advisory" "human" 7
-got=$(cat "$GC_CALL_LOG" 2>/dev/null || true)
+got=$(cat "$PC_CALL_LOG" 2>/dev/null || true)
 case "$got" in
   *"--limit 7") pass "sweep propagates a caller-supplied limit" ;;
   *) bad "caller-supplied limit not propagated: got '$got'" ;;
 esac
 
-# Missing subject or recipient -> no-op, no gc invocation.
-: > "$GC_CALL_LOG"
+# Missing subject or recipient -> no-op, no pc invocation.
+: > "$PC_CALL_LOG"
 advisory_archive_superseded "" "human"
 advisory_archive_superseded "Dolt health advisory" ""
-got=$(cat "$GC_CALL_LOG" 2>/dev/null || true)
-if [ -z "$got" ]; then pass "missing subject/recipient -> no gc invocation"; else bad "no-op case invoked gc: '$got'"; fi
+got=$(cat "$PC_CALL_LOG" 2>/dev/null || true)
+if [ -z "$got" ]; then pass "missing subject/recipient -> no pc invocation"; else bad "no-op case invoked pc: '$got'"; fi
 
-# A failing gc is swallowed (fail open): the doctor run must not break because
+# A failing pc is swallowed (fail open): the doctor run must not break because
 # archiving did.
 if (export FAKE_GC_EXIT=1; advisory_archive_superseded "Dolt health advisory" "human"); then
-  pass "failing gc mail archive is swallowed"
+  pass "failing pc mail archive is swallowed"
 else
-  bad "failing gc mail archive leaked a non-zero exit"
+  bad "failing pc mail archive leaked a non-zero exit"
 fi
 
 echo "----"

@@ -7,7 +7,7 @@
         "additionalProperties": false,
         "properties": {
           "app": {
-            "const": "gascity"
+            "const": "plasmacity"
           },
           "command_id": {
             "enum": [
@@ -98,7 +98,7 @@
               "mail-reply",
               "mail-send",
               "mail-thread",
-              "maintenance-dolt-gc",
+              "maintenance-dolt-pc",
               "maintenance-status",
               "mcp-list",
               "nudge-status",

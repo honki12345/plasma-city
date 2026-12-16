@@ -8,7 +8,7 @@ go_library(
         "subprocess.go",
         "telemetry.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/telemetry",
+    importpath = "github.com/honki12345/plasma-city/internal/telemetry",
     visibility = ["//:__subpackages__"],
     deps = [
         "@com_github_google_uuid//:uuid",

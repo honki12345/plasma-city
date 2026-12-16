@@ -48,13 +48,13 @@ will pass on both providers.
 **Impact:** 17+ Docker failures, nearly all K8s failures
 
 `e2eReportScript()` and `e2eSleepScript()` resolve to absolute host
-paths like `/data/projects/gascity/test/agents/e2e-report.sh`. The
-Docker provider mounts `work_dir` (cityDir) and `GC_CITY` (cityDir)
-into the container, but NOT the gascity source tree. The K8s provider
+paths like `/data/projects/plasmacity/test/agents/e2e-report.sh`. The
+Docker provider mounts `work_dir` (cityDir) and `PC_CITY` (cityDir)
+into the container, but NOT the plasmacity source tree. The K8s provider
 has no access to the host filesystem at all.
 
 **Cascade effect:** When the agent command fails inside Docker:
-1. `bash /data/projects/gascity/test/agents/stuck-agent.sh` exits
+1. `bash /data/projects/plasmacity/test/agents/stuck-agent.sh` exits
    immediately (file not found)
 2. tmux session has no program to run, exits
 3. tmux server shuts down (no remaining sessions)
@@ -67,14 +67,14 @@ has no access to the host filesystem at all.
 
 **Evidence:**
 ```
-$ docker exec gc-test-container ps aux
+$ docker exec pc-test-container ps aux
 PID  COMMAND
   1  /sbin/docker-init -- sleep infinity
   8  sleep infinity
      (no tmux, no agent)
 
-$ docker exec -e TMUX_TMPDIR=/run/gc-tmux gc-test-container tmux -u ls
-no server running on /run/gc-tmux/tmux-0/default
+$ docker exec -e TMUX_TMPDIR=/run/pc-tmux pc-test-container tmux -u ls
+no server running on /run/pc-tmux/tmux-0/default
 ```
 
 **Tests affected (report-based):**
@@ -93,22 +93,22 @@ Drain_SetAndCheck, Undrain, Peek
 ```go
 func copyAgentScripts(t *testing.T, cityDir string) {
     srcDir := filepath.Join(findModuleRoot(), "test", "agents")
-    dstDir := filepath.Join(cityDir, ".gc", "scripts")
+    dstDir := filepath.Join(cityDir, ".pc", "scripts")
     os.MkdirAll(dstDir, 0o755)
     // copy e2e-report.sh, stuck-agent.sh
 }
 
 func e2eReportScript() string {
-    return "bash .gc/scripts/e2e-report.sh"  // relative to workdir
+    return "bash .pc/scripts/e2e-report.sh"  // relative to workdir
 }
 ```
 Pro: No provider changes needed. Scripts live inside the mounted cityDir.
 Con: Requires relative path support in commands.
 
 **Option B: Mount source tree into Docker containers**
-Add gascity source tree as a read-only mount in gc-session-docker:
+Add plasmacity source tree as a read-only mount in pc-session-docker:
 ```bash
-vol_args+=(-v "/data/projects/gascity:/data/projects/gascity:ro")
+vol_args+=(-v "/data/projects/plasmacity:/data/projects/plasmacity:ro")
 ```
 Pro: Zero test changes.
 Con: Hard-codes host path; doesn't fix K8s; fragile for CI.
@@ -117,13 +117,13 @@ Con: Hard-codes host path; doesn't fix K8s; fragile for CI.
 ```go
 func e2eSleepScript() string { return "sleep 3600" }
 func e2eReportScript() string {
-    return `bash -c 'SAFE=${GC_AGENT//\//__}; mkdir -p ${GC_DIR}/.gc-reports; { echo STATUS=started; env | grep ^GC_ | sort; echo STATUS=complete; } > ${GC_DIR}/.gc-reports/${SAFE}.report; sleep 3600'`
+    return `bash -c 'SAFE=${PC_AGENT//\//__}; mkdir -p ${PC_DIR}/.gc-reports; { echo STATUS=started; env | grep ^PC_ | sort; echo STATUS=complete; } > ${PC_DIR}/.gc-reports/${SAFE}.report; sleep 3600'`
 }
 ```
 Pro: No file dependencies at all.
 Con: Inline scripts are hard to maintain; may exceed command length limits.
 
-**Recommendation:** Option A. Copy scripts into the city's `.gc/scripts/`
+**Recommendation:** Option A. Copy scripts into the city's `.pc/scripts/`
 directory during `setupE2ECity`. This mirrors how real deployments would
 work — the city directory is the self-contained unit.
 
@@ -150,7 +150,7 @@ minutes — far beyond the 10-minute test timeout.
 
 **Impact:** 1 Docker failure (TestE2E_AgentLifecycleEvents)
 
-`gc events --type session.woke` returns empty output after `gc start`.
+`pc events --type session.woke` returns empty output after `pc start`.
 The events may only be emitted by the controller loop (not one-shot
 start), or the exec provider path in `doStart` may skip event recording.
 
@@ -160,7 +160,7 @@ are flushed.
 
 ---
 
-### RC-4: Docker `gc start` timeout for report-based tests (LOW)
+### RC-4: Docker `pc start` timeout for report-based tests (LOW)
 
 **Impact:** Timeout cascade for Pool_SharedDir (caused test suite panic)
 

@@ -2,13 +2,13 @@
 # scope_bd.sh — the bead-store front door for the core maintenance orders.
 #
 # Sourced by reaper.sh and jsonl-export.sh. Every bead scope (the city and each
-# rig) is reached only through `gc bd --city <city> [--rig <rig>] <verb>`; bd
+# rig) is reached only through `pc bd --city <city> [--rig <rig>] <verb>`; bd
 # picks the transport (proxied, direct server, embedded) for that scope. The
 # maintenance scripts therefore carry no Dolt ports, no SQL connections of
 # their own and no topology branches.
 #
-# Mutations go through gc bd verbs only (close, update, purge, prune, delete),
-# which own their commits in every bd mode. `gc bd sql` is used for read-only
+# Mutations go through pc bd verbs only (close, update, purge, prune, delete),
+# which own their commits in every bd mode. `pc bd sql` is used for read-only
 # selection where no verb filter exists, and scope_sql_read refuses anything
 # that is not a read.
 #
@@ -23,7 +23,7 @@ SCOPE_RIG=""
 SCOPE_LABEL=""
 SCOPE_DB=""
 SCOPE_LAST_ERROR=""
-# SCOPE_NOT_BD is 1 when gc reports that the scope's beads provider is not bd
+# SCOPE_NOT_BD is 1 when pc reports that the scope's beads provider is not bd
 # (a file- or exec-backed store): there is nothing for these orders to do
 # there, which is not a failure.
 SCOPE_NOT_BD=0
@@ -34,7 +34,7 @@ SCOPE_NOT_BD=0
 # were not visited.
 core_rig_names() {
     local raw
-    if ! raw=$(cd "$CITY_ABS" && gc rig list --json 2>/dev/null); then
+    if ! raw=$(cd "$CITY_ABS" && pc rig list --json 2>/dev/null); then
         return 1
     fi
     printf '%s\n' "$raw" | jq -r '.rigs[]? | select((.hq // false) == false) | .name // empty' 2>/dev/null
@@ -53,12 +53,12 @@ scope_select() {
     fi
 }
 
-# scope_bd runs a bd command against the current scope through gc.
+# scope_bd runs a bd command against the current scope through pc.
 scope_bd() {
     if [ -n "$SCOPE_RIG" ]; then
-        (cd "$CITY_ABS" && gc bd --city "$CITY_ABS" --rig "$SCOPE_RIG" "$@")
+        (cd "$CITY_ABS" && pc bd --city "$CITY_ABS" --rig "$SCOPE_RIG" "$@")
     else
-        (cd "$CITY_ABS" && gc bd --city "$CITY_ABS" "$@")
+        (cd "$CITY_ABS" && pc bd --city "$CITY_ABS" "$@")
     fi
 }
 
@@ -74,7 +74,7 @@ scope_sql_is_read() {
 }
 
 # scope_sql_read <csv|json> <query> runs a read-only query against the current
-# scope. bd v1.3.0's `gc bd sql` treats `WITH [RECURSIVE] name(cols) AS (...)
+# scope. bd v1.3.0's `pc bd sql` treats `WITH [RECURSIVE] name(cols) AS (...)
 # SELECT` as a write and returns no rows, so reads that start with WITH are
 # wrapped in a derived table, which bd classifies as a SELECT.
 scope_sql_read() {
@@ -90,7 +90,7 @@ scope_sql_read() {
     case "$(printf '%.4s' "$trimmed" | tr '[:lower:]' '[:upper:]')" in
         WITH) query="SELECT * FROM (
 $query
-) gc_scope_read" ;;
+) pc_scope_read" ;;
     esac
     scope_bd sql "--$format" "$query"
 }

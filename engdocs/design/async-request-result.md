@@ -160,7 +160,7 @@ fields — every field is always present.
   "payload": {
     "request_id": "req-...",
     "session": {
-      "id": "gc-42",
+      "id": "pc-42",
       "kind": "agent",
       "template": "worker",
       "state": "active",
@@ -178,7 +178,7 @@ fields — every field is always present.
   "type": "request.result.session.message",
   "payload": {
     "request_id": "req-...",
-    "session_id": "gc-42"
+    "session_id": "pc-42"
   }
 }
 ```
@@ -189,7 +189,7 @@ fields — every field is always present.
   "type": "request.result.session.submit",
   "payload": {
     "request_id": "req-...",
-    "session_id": "gc-42",
+    "session_id": "pc-42",
     "queued": false,
     "intent": "default"
   }

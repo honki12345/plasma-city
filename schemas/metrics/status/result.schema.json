@@ -46,7 +46,7 @@
         "server-pause-covers-epoch",
         "greater-epoch-resume-required",
         "do-not-track",
-        "gc-disable-usage-metrics",
+        "pc-disable-usage-metrics",
         "development-build",
         "unsupported-platform",
         "endpoint-missing",
@@ -150,7 +150,7 @@
       "additionalProperties": false
     },
     "independence": {
-      "const": "Gas City OTel, local costs, event export, and Beads telemetry are separate and unchanged."
+      "const": "Plasma City OTel, local costs, event export, and Beads telemetry are separate and unchanged."
     }
   },
   "additionalProperties": false

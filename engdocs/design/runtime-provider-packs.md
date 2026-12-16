@@ -10,31 +10,31 @@
 | Behavior ledger | `internal/runtime/REQUIREMENTS.md` — ARCP reconciliation ledger; behavior rows, code, and tests move together. This doc owns direction; the ledger owns behavior. |
 
 Plan for moving runtime providers and builtin agent-provider definitions
-out of the gascity core and into packs, plus the scoped first PoC.
+out of the plasmacity core and into packs, plus the scoped first PoC.
 
 **Governing requirement (decided 2026-06-12): true delivery
 independence.** Users must receive provider/runtime updates without a
-new `gc` release. This rules out any in-process Go design — Go
-statically links everything into the `gc` binary, so external Go
+new `pc` release. This rules out any in-process Go design — Go
+statically links everything into the `pc` binary, so external Go
 modules only decouple *source*, not *delivery* (every pin bump still
-requires a gc rebuild and release). The architecture below is therefore
+requires a pc rebuild and release). The architecture below is therefore
 protocol-based: a runtime provider is an **executable shipped by a
-pack**, speaking a versioned wire protocol to `gc`. An earlier revision
+pack**, speaking a versioned wire protocol to `pc`. An earlier revision
 of this doc proposed Go-module extraction (`runtimeapi` nested module +
 provider modules in gascity-packs); it is preserved under
 *Alternatives considered*.
 
 ## Problem
 
-Three things called "provider" are compiled into the `gc` binary today,
+Three things called "provider" are compiled into the `pc` binary today,
 and all three grow by editing core:
 
 1. **Runtime providers** (`internal/runtime/{tmux,k8s,subprocess,exec,
    acp,t3bridge,cloudflare,hybrid,auto}`) implement `runtime.Provider`
    and are selected by a hardcoded string switch in
-   [`cmd/gc/providers.go`](../../cmd/gc/providers.go) (`newSessionProviderByName`).
+   [`cmd/pc/providers.go`](../../cmd/pc/providers.go) (`newSessionProviderByName`).
    There is no registry; adding or fixing a runtime means editing the
-   switch and shipping a new `gc`.
+   switch and shipping a new `pc`.
 2. **Builtin agent providers** (claude, codex, gemini, kiro, mimo,
    opencode, …) are ~780 LOC of declarative Go structs in
    [`internal/worker/builtin/profiles.go`](../../internal/worker/builtin/profiles.go).
@@ -47,7 +47,7 @@ and all three grow by editing core:
    this design, not part of its scope.
 
 For this fork specifically, `internal/runtime/t3bridge` (~2.8k LOC) and
-`cmd/gc/template_resolve_t3bridge.go` are fork-owned behavior living
+`cmd/pc/template_resolve_t3bridge.go` are fork-owned behavior living
 inside upstream-owned trees — exactly what the upstream-alignment rules
 say to isolate behind small ownership boundaries.
 
@@ -61,13 +61,13 @@ say to isolate behind small ownership boundaries.
   unknown operation, treated as success for forward compatibility**
   (the git credential-helper pattern). It already handles startup-watch
   event streaming (`json.go`) and TTY-inherited attach. t3bridge was
-  originally wired this way (the `gc-session-t3` legacy `exec:` alias in
-  `cmd/gc/providers.go` still recognizes it).
+  originally wired this way (the `pc-session-t3` legacy `exec:` alias in
+  `cmd/pc/providers.go` still recognizes it).
 - **Pack-shipped long-lived processes already exist.** `[[service]]`
   with `kind = "proxy_process"`
   ([`internal/config/service.go`](../../internal/config/service.go))
   gives controller-supervised processes with managed state roots
-  (`.gc/services/{name}`), health paths, and pack provenance — the
+  (`.pc/services/{name}`), health paths, and pack provenance — the
   lifecycle mechanism a long-lived runtime sidecar needs.
 - **Trust boundary is unchanged.** Cities already execute pack-shipped
   code (commands/, doctor/, scripts/, services). A pack-shipped runtime
@@ -83,7 +83,7 @@ say to isolate behind small ownership boundaries.
   `tmux` 6187, `k8s` 2089, `t3bridge` 2839 also pull in
   `internal/{beads,events,citylayout}` (t3bridge uses
   `beads.CachingStore` — an out-of-process t3bridge reaches the ledger
-  via the `bd` CLI / gc API instead).
+  via the `bd` CLI / pc API instead).
 - **Pack delivery precedents.** PR #3335 (`5a23df317`) consumes
   gascity-packs as a pinned module; `work/default-pack-registry`
   (`052164dcf`) moves bundled packs into the import registry; the
@@ -97,7 +97,7 @@ say to isolate behind small ownership boundaries.
 
 ## Goals
 
-- **A runtime provider update reaches users without a gc release**:
+- **A runtime provider update reaches users without a pc release**:
   bump the pack pin in the city (`packs.lock`), re-run the pack install
   step, done.
 - Runtime providers become pack-shipped executables speaking a
@@ -136,9 +136,9 @@ pack-declared runtime ("cloudflare" from runtime-cloudflare pack)
 proxy provider (core, evolved exec:) ── speaks RPP over fork/exec
         │                               or supervised sidecar
         ▼
-pack-shipped executable (gc-runtime-cloudflare)
+pack-shipped executable (pc-runtime-cloudflare)
    installed/updated by the pack, versioned by the pack,
-   never linked into gc
+   never linked into pc
 ```
 
 ### The Runtime Provider Protocol (RPP)
@@ -150,7 +150,7 @@ RPP v0 **is** the existing exec contract, formalized and versioned:
 - Exit codes 0/1/2 as today; 2 keeps unknown ops forward-compatible.
 - One new op: `protocol` — returns
   `{"version": 0, "capabilities": [...]}` so the proxy can answer
-  gc's optional-capability probes (dialog handling, idle-wait,
+  pc's optional-capability probes (dialog handling, idle-wait,
   activity reporting, …) without trial-and-error. A missing `protocol`
   op (exit 2) means "v0, no optional capabilities" — every existing
   `exec:` script remains valid.
@@ -170,7 +170,7 @@ A pack declares runtimes by name:
 ```toml
 # pack.toml
 [runtimes.cloudflare]
-command = "scripts/gc-runtime-cloudflare"   # pack-relative, or PATH name
+command = "scripts/pc-runtime-cloudflare"   # pack-relative, or PATH name
 protocol = 0
 ```
 
@@ -195,15 +195,15 @@ binaries. A runtime pack ships one of:
 
 The PoC uses the second form: a nested Go module in gascity-packs whose
 binary is installed by the pack. The module depends on **nothing from
-gascity** — the protocol is the contract.
+plasmacity** — the protocol is the contract.
 
 ### Conformance
 
 `runtimetest` already validates any `runtime.Provider`; pointing it at
 the proxy provider validates any executable. The PoC wraps this as
-`gc runtime check <name|command>` so a runtime pack's CI conformance
-step is: install gc, install the pack executable, run
-`gc runtime check ./gc-runtime-cloudflare`. No Go imports required.
+`pc runtime check <name|command>` so a runtime pack's CI conformance
+step is: install pc, install the pack executable, run
+`pc runtime check ./pc-runtime-cloudflare`. No Go imports required.
 
 ### Track B — agent provider specs as pack TOML
 
@@ -223,17 +223,17 @@ contract, ~500 LOC, already speaks HTTP to a remote Worker (so
 per-op fork/exec overhead is noise), and low blast radius — it only
 activates when explicitly selected. `t3bridge` is the strategic payoff
 but is load-bearing for the T3 integration and needs a ledger-access
-story (bd CLI / gc API) — it graduates second, once the mechanism is
+story (bd CLI / pc API) — it graduates second, once the mechanism is
 proven.
 
 Four PRs, each independently green:
 
 | PR | Issue | Repo | Content | Risk |
 |---|---|---|---|---|
-| 1 | `ga-fse3es` | gascity | Registry: `internal/runtime/registry/` (Register/RegisterPrefix/fallback; collisions are errors), builtin registrations in `cmd/gc/runtime_registry.go`, switch in `cmd/gc/providers.go` becomes lookup. Stdlib-only boundary test on the contract package. Behavior-preserving. **Landed on this branch.** | Low |
-| 2 | `ga-ghbts9` | gascity | RPP v0: protocol spec doc (`engdocs/architecture/` or `docs/`), `protocol` handshake op + capability mapping in the exec/proxy provider, `gc runtime check` conformance command (wraps `runtimetest` against an arbitrary executable). Reference executable: fake-backed test script. **Landed on this branch.** | Medium |
-| 3 | `ga-h504e5` | gascity | Pack surface: `[runtimes.<name>]` in pack.toml, composition registers pack runtimes (per-city clone of the builtin registry), collision rules, `pack-runtimes` doctor handshake check, `gc runtime check <name>` resolution. **Landed on this branch.** | Medium |
-| 4 | `ga-6qwfkb` | gascity-packs + gascity | `runtime-cloudflare` pack: nested Go module (no gascity deps) emitting `gc-runtime-cloudflare` speaking RPP v0, installed by the pack, `gc runtime check` green in packs CI. gascity deletes `internal/runtime/cloudflare`; `session = "cloudflare"` resolves via the pack. **gascity side landed on this branch (RUNTIME-SEL-012); pack lives in `gascity-packs/runtime-cloudflare/`.** | Low |
+| 1 | `ga-fse3es` | plasmacity | Registry: `internal/runtime/registry/` (Register/RegisterPrefix/fallback; collisions are errors), builtin registrations in `cmd/pc/runtime_registry.go`, switch in `cmd/pc/providers.go` becomes lookup. Stdlib-only boundary test on the contract package. Behavior-preserving. **Landed on this branch.** | Low |
+| 2 | `ga-ghbts9` | plasmacity | RPP v0: protocol spec doc (`engdocs/architecture/` or `docs/`), `protocol` handshake op + capability mapping in the exec/proxy provider, `pc runtime check` conformance command (wraps `runtimetest` against an arbitrary executable). Reference executable: fake-backed test script. **Landed on this branch.** | Medium |
+| 3 | `ga-h504e5` | plasmacity | Pack surface: `[runtimes.<name>]` in pack.toml, composition registers pack runtimes (per-city clone of the builtin registry), collision rules, `pack-runtimes` doctor handshake check, `pc runtime check <name>` resolution. **Landed on this branch.** | Medium |
+| 4 | `ga-6qwfkb` | gascity-packs + plasmacity | `runtime-cloudflare` pack: nested Go module (no plasmacity deps) emitting `pc-runtime-cloudflare` speaking RPP v0, installed by the pack, `pc runtime check` green in packs CI. plasmacity deletes `internal/runtime/cloudflare`; `session = "cloudflare"` resolves via the pack. **plasmacity side landed on this branch (RUNTIME-SEL-012); pack lives in `gascity-packs/runtime-cloudflare/`.** | Low |
 
 PoC exit criteria:
 
@@ -243,18 +243,18 @@ PoC exit criteria:
   without-the-pack tmux fallback.
 - **Delivery-independence demo**: bump the runtime-cloudflare pack
   version in a city, observe the new provider behavior with the same
-  `gc` binary. ✅ documented in
+  `pc` binary. ✅ documented in
   `gascity-packs/runtime-cloudflare/README.md` (Delivery-independence
   demo).
-- `gc runtime check` runs green in gascity-packs CI against the
-  installed executable, with no Go imports from gascity. ✅
+- `pc runtime check` runs green in gascity-packs CI against the
+  installed executable, with no Go imports from plasmacity. ✅
   `runtime-cloudflare/conformance.sh` runs the full RPP round-trip
   against an in-module fake Worker (13 pass / 1 skip / 0 fail); the pack
-  module has zero gascity imports.
+  module has zero plasmacity imports.
 - `go vet ./...`, fast unit baseline, and the sharded suites pass at
   each PR boundary.
 - A written t3bridge extraction checklist: which ops it needs, ledger
-  access via bd CLI / gc API, and whether T3 Code hosts the executable.
+  access via bd CLI / pc API, and whether T3 Code hosts the executable.
   ✅ `gascity-packs/runtime-cloudflare/docs/t3bridge-extraction-checklist.md`.
 
 ## Alternatives considered
@@ -263,12 +263,12 @@ PoC exit criteria:
   `runtimeapi` contract module + provider modules in gascity-packs,
   pinned in go.mod like the gastown pack. Gives independent *source*
   maintenance and clean fork isolation, but every provider update still
-  requires a pin bump and a gc rebuild/release — it fails the governing
+  requires a pin bump and a pc rebuild/release — it fails the governing
   delivery-independence requirement. Rejected 2026-06-12. (If a future
   provider needs in-process performance, this remains the fallback
   shape; PR 1's registry serves both.)
-- **`pkg/runtime` in the gascity module, providers depend on gascity:**
-  module cycle the moment gc links a provider; rejected.
+- **`pkg/runtime` in the plasmacity module, providers depend on plasmacity:**
+  module cycle the moment pc links a provider; rejected.
 - **Go `plugin` package:** exact-toolchain-match requirement makes it
   unshippable; rejected.
 - **Long-lived sidecar protocol first (go-plugin style JSON-RPC):**
@@ -295,13 +295,13 @@ PoC exit criteria:
   scoped out deliberately.
 - **Capability fidelity.** `runtime.Provider` has 7 optional extension
   interfaces; the proxy must map handshake capabilities to them
-  accurately or gc will silently skip features. The conformance command
+  accurately or pc will silently skip features. The conformance command
   must assert declared capabilities actually work.
 
 ## Follow-ups after the PoC
 
 1. **t3bridge extraction** (fork payoff): RPP executable owned by the
-   T3 Code repo (or a t3 pack), ledger access via bd CLI / gc API;
+   T3 Code repo (or a t3 pack), ledger access via bd CLI / pc API;
    `template_resolve_t3bridge.go` and the legacy `exec:` alias retire
    behind the pack boundary.
 2. Sidecar (long-lived) protocol mode when a stateful runtime needs it;

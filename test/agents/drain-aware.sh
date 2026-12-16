@@ -1,21 +1,21 @@
 #!/bin/bash
 # Bash agent: loop worker with drain awareness.
-# Like loop.sh but checks gc runtime drain-check before each iteration.
+# Like loop.sh but checks pc runtime drain-check before each iteration.
 # If drain-check returns 0 (draining), sends drain-ack and exits cleanly.
 #
-# Required env vars (set by gc start):
-#   GC_AGENT — this agent's name
-#   GC_CITY  — path to the city directory
-#   PATH     — must include gc binary
+# Required env vars (set by pc start):
+#   PC_AGENT — this agent's name
+#   PC_CITY  — path to the city directory
+#   PATH     — must include pc binary
 
 set -euo pipefail
-cd "$GC_CITY"
-ASSIGNEE="${GC_SESSION_NAME:-$GC_AGENT}"
+cd "$PC_CITY"
+ASSIGNEE="${PC_SESSION_NAME:-$PC_AGENT}"
 
 while true; do
     # Check if we're being drained
-    if gc runtime drain-check 2>/dev/null; then
-        gc runtime drain-ack 2>/dev/null || true
+    if pc runtime drain-check 2>/dev/null; then
+        pc runtime drain-ack 2>/dev/null || true
         exit 0
     fi
 

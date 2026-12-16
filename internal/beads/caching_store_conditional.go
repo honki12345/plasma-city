@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // This file holds CachingStore's ConditionalWriter forwarding. The cache
@@ -74,7 +74,7 @@ func (c *CachingStore) AtomicConditionalCloserHandle() (AtomicConditionalCloser,
 
 // conditionalBacking resolves the store the cache's conditional-write
 // machinery should operate on: the raw backing, or — when the backing is a
-// target-declaring wrapper (the cmd/gc policy store in the production
+// target-declaring wrapper (the cmd/pc policy store in the production
 // CachingStore→policy→store sandwich) — the wrapper's declared resolution
 // target. Without this, a wrapped backing would hide the factory stamp and
 // the cache would silently resolve unset→legacy even under require.

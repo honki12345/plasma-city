@@ -52,7 +52,7 @@ const residencyAllowMarker = "residency:allow"
 // residencyScanDirs are the packages the lookup contract governs. They mirror
 // scan_dirs in check-residency-boundary.sh; TestResidencyBoundaryHalvesAgree
 // pins that they stay identical.
-var residencyScanDirs = []string{"cmd/gc", "internal/api", "internal/sling", "internal/dispatch"}
+var residencyScanDirs = []string{"cmd/pc", "internal/api", "internal/sling", "internal/dispatch"}
 
 // residencyAllowlist mirrors the shell guard's. It holds ONE file, and the
 // reason it is not four more is the point of the exemption's own design: the
@@ -70,7 +70,7 @@ var residencyScanDirs = []string{"cmd/gc", "internal/api", "internal/sling", "in
 // available to it and dropping the exemption would break the fork the day it
 // overlays.
 var residencyAllowlist = map[string]bool{
-	"cmd/gc/cmd_bd_topology.go": true,
+	"cmd/pc/cmd_bd_topology.go": true,
 }
 
 // The AST half's pattern names. Every one starts with `ast:`, which is the

@@ -13,10 +13,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/mail"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/mail"
 )
 
 const (
@@ -38,13 +38,13 @@ const (
 	// originator of maintenance events.
 	maintenanceActor = "supervisor"
 
-	// maintenanceSmokeTable names the bd-managed table the post-gc smoke
+	// maintenanceSmokeTable names the bd-managed table the post-pc smoke
 	// test reads from. bd's Dolt schema names it "issues"; see
 	// internal/api/convoy_sql.go for the same literal on the read path.
 	maintenanceSmokeTable = "issues"
 )
 
-// maintenanceSmokeTimeout caps the post-gc SELECT COUNT(*) probe: the 5 s
+// maintenanceSmokeTimeout caps the post-pc SELECT COUNT(*) probe: the 5 s
 // value mandated by design D5. It is the default for the per-loop
 // smokeTimeout field rather than the value read at the probe, so a test
 // that shortens it does so on its own loop; a package-level var was read
@@ -53,7 +53,7 @@ const maintenanceSmokeTimeout = 5 * time.Second
 
 // MaintenanceRun summarizes one completed (or failed) maintenance run.
 // Stage is "done" for successful runs and names the failing phase
-// ("backup" | "gc" | "smoke-test" | "prune") for failed runs. Err is
+// ("backup" | "pc" | "smoke-test" | "prune") for failed runs. Err is
 // empty on success. BeforeBytes / AfterBytes / SnapshotPath are
 // populated by the stages that can measure them; they remain zero when
 // a dependency is not wired or a stage has no size metric.
@@ -68,7 +68,7 @@ type MaintenanceRun struct {
 }
 
 // DoltOps is the minimal SQL surface the maintenance loop needs to run
-// CALL DOLT_GC() and the post-gc smoke test. Production wraps *sql.DB
+// CALL DOLT_GC() and the post-pc smoke test. Production wraps *sql.DB
 // via NewSQLDoltOps; tests supply fakes. Close must release the
 // underlying connection exactly once per cycle.
 type DoltOps interface {
@@ -82,14 +82,14 @@ type DoltOps interface {
 }
 
 // DoltOpsFactory opens a DoltOps for one maintenance cycle. Returning a
-// non-nil error surfaces as a stage="gc" MaintenanceError from
+// non-nil error surfaces as a stage="pc" MaintenanceError from
 // runDoltGC — the scheduler classifies "cannot reach Dolt" alongside
 // "CALL DOLT_GC() failed" because the operator remediation is the
 // same.
 type DoltOpsFactory func(ctx context.Context) (DoltOps, error)
 
 // MaintenanceError classifies a failed maintenance stage. Stage names
-// the phase ("backup" | "gc" | "smoke-test" | "prune"); Err carries the
+// the phase ("backup" | "pc" | "smoke-test" | "prune"); Err carries the
 // underlying cause and is unwrappable via errors.Is / errors.As so
 // context.DeadlineExceeded propagates across stage boundaries.
 type MaintenanceError struct {
@@ -194,7 +194,7 @@ type StoreMaintenanceLoop struct {
 	// in the cycle's defer; nil means "no run in flight."
 	runStartedAt atomic.Pointer[time.Time]
 
-	// smokeTimeout caps the post-gc count probe. Per loop, not package
+	// smokeTimeout caps the post-pc count probe. Per loop, not package
 	// level, so a test can shorten its own loop's without racing the
 	// parallel tests that read it (see maintenanceSmokeTimeout).
 	smokeTimeout time.Duration
@@ -387,7 +387,7 @@ func (m *StoreMaintenanceLoop) runOnce(ctx context.Context) {
 // goroutine (the scheduler or a prior manual trigger), TriggerNow returns
 // a *MaintenanceInProgressError whose StartedAt is the in-flight run's
 // start time — this is what the POST
-// /v0/city/{city}/maintenance/dolt-gc handler turns into a 409 Conflict.
+// /v0/city/{city}/maintenance/dolt-pc handler turns into a 409 Conflict.
 //
 // The returned run is a copy of the entry appended to history; callers may
 // mutate it freely.
@@ -473,7 +473,7 @@ func (m *StoreMaintenanceLoop) finishCycleLocked(started time.Time, snapshotPath
 // nothing is evidence of nothing, and reading it as a success would close an
 // open alert with a recovery notice for a store nobody has touched. This is the
 // only completion path that skips the alert machinery, which is why it does not
-// go through recordRunLocked. The gc.store.maintenance.done event a skipped
+// go through recordRunLocked. The pc.store.maintenance.done event a skipped
 // cycle emits is long-standing behavior and unchanged here; StoreDiskCritical is
 // what tells operators why the cycle skipped. Caller must hold m.mu.
 func (m *StoreMaintenanceLoop) finishSkippedCycleLocked(started time.Time) MaintenanceRun {
@@ -496,7 +496,7 @@ func (m *StoreMaintenanceLoop) recordRunLocked(run MaintenanceRun) MaintenanceRu
 
 // emitRunEventLocked is the single run-completion side-effect point: it
 // drives the operator-alert state machine and records the typed
-// gc.store.maintenance.done or gc.store.maintenance.failed event. The
+// pc.store.maintenance.done or pc.store.maintenance.failed event. The
 // failed variant fires when run.Err is non-empty; the done variant
 // otherwise. Emission failures are swallowed (the recorder itself is
 // best-effort). Caller must hold m.mu, which guards the alert-dedup state
@@ -508,8 +508,8 @@ func (m *StoreMaintenanceLoop) emitRunEventLocked(run MaintenanceRun) {
 	m.recordRunEventLocked(run)
 }
 
-// recordRunEventLocked records the typed gc.store.maintenance.done or
-// gc.store.maintenance.failed event for a completed run, without touching the
+// recordRunEventLocked records the typed pc.store.maintenance.done or
+// pc.store.maintenance.failed event for a completed run, without touching the
 // operator-alert state machine. Caller must hold m.mu.
 func (m *StoreMaintenanceLoop) recordRunEventLocked(run MaintenanceRun) {
 	if m.recorder == nil {
@@ -797,12 +797,12 @@ func (m *StoreMaintenanceLoop) appendHistoryLocked(r MaintenanceRun) {
 // Returns nil on success. A non-nil return is a *MaintenanceError
 // whose Stage classifies the failing phase:
 //
-//   - "gc": factory error, SQL error from CALL DOLT_GC(), or the
+//   - "pc": factory error, SQL error from CALL DOLT_GC(), or the
 //     configured GCTimeout elapsed.
 //   - "smoke-test": SQL error on SELECT COUNT(*), the 5 s smoke
 //     deadline elapsed, or the query returned 0 rows (which indicates
 //     either a corrupted schema or a wiped table and is never a
-//     healthy post-gc state for a running city).
+//     healthy post-pc state for a running city).
 //
 // When openDoltOps is nil, runDoltGC returns nil.
 func (m *StoreMaintenanceLoop) runDoltGC(ctx context.Context) error {
@@ -811,14 +811,14 @@ func (m *StoreMaintenanceLoop) runDoltGC(ctx context.Context) error {
 	}
 	ops, err := m.openDoltOps(ctx)
 	if err != nil {
-		return &MaintenanceError{Stage: "gc", Err: fmt.Errorf("open dolt conn: %w", err)}
+		return &MaintenanceError{Stage: "pc", Err: fmt.Errorf("open dolt conn: %w", err)}
 	}
 	defer ops.Close() //nolint:errcheck // best-effort cleanup; underlying pool manages lifecycle
 
 	gcCtx, cancelGC := context.WithTimeout(ctx, m.cfg.GCTimeoutOrDefault())
 	defer cancelGC()
 	if err := ops.ExecGC(gcCtx); err != nil {
-		return &MaintenanceError{Stage: "gc", Err: err}
+		return &MaintenanceError{Stage: "pc", Err: err}
 	}
 
 	smokeCtx, cancelSmoke := context.WithTimeout(ctx, m.smokeTimeout)
@@ -877,7 +877,7 @@ func (s *sqlDoltOps) Close() error {
 }
 
 // SeedLastRunAt returns the timestamp of the most recent
-// gc.store.maintenance.done event recorded by provider, or the zero
+// pc.store.maintenance.done event recorded by provider, or the zero
 // value when no such event exists or the query fails. A zero return
 // is the fresh-install signal — the scheduler fires immediately so a
 // newly-enabled maintenance loop does not wait a full interval before

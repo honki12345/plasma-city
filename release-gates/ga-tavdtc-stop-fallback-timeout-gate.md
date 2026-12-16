@@ -36,7 +36,7 @@ the deployer contract and the sharded test commands documented in
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead `ga-isjlsh` records `REVIEW VERDICT: PASS` for the exact reviewed commit. |
 | 2 | Acceptance criteria met | PASS | The one-file diff changes only three test call sites from a live `time.Second` cap to `0`. Production `cmdStop` documents `0` as the normal config-derived/default path, and no assertions or production behavior changed. All three changed tests pass directly and in the six process shards. |
-| 3 | Tests pass | **FAIL — WAIVED** | The diff-owned tests and every required `cmd/gc` process/integration lane pass. The 40-job full sweep has four failures, but only the two tmux failures meet all four attribution clauses. The Mayor explicitly waived this failed criterion for `ga-tavdtc`; the original counts and failures remain recorded below. |
+| 3 | Tests pass | **FAIL — WAIVED** | The diff-owned tests and every required `cmd/pc` process/integration lane pass. The 40-job full sweep has four failures, but only the two tmux failures meet all four attribution clauses. The Mayor explicitly waived this failed criterion for `ga-tavdtc`; the original counts and failures remain recorded below. |
 | 4 | No high-severity review findings open | PASS | Reviewer recorded no blocking or HIGH findings. Unresolved HIGH count: 0. |
 | 5 | Final branch is clean | PASS | `git status --short` was empty at the reviewed commit immediately before this gate file was written. |
 | 6 | Branch diverges cleanly from main | PASS | The reviewed SHA is one commit directly atop current `origin/main`; `git merge-tree --write-tree --messages origin/main <reviewed-sha>` exited 0 and produced tree `3e0b74cde7efe43ff466a4968de0f82e2d3928e5`. No self-rebase was needed. |
@@ -62,7 +62,7 @@ relocated.
 Command:
 
 ```text
-go test -json -count=1 -timeout 15m ./cmd/gc -run '^(TestCmdStopSupervisorManagedInvalidCityTomlWaitsForControllerStop|TestCmdStopJSONReportsUnregisteredTrueForSupervisorManagedCity|TestCmdStopJSONReportsUnregisteredTrueWhenSupervisorNotRunning)$'
+go test -json -count=1 -timeout 15m ./cmd/pc -run '^(TestCmdStopSupervisorManagedInvalidCityTomlWaitsForControllerStop|TestCmdStopJSONReportsUnregisteredTrueForSupervisorManagedCity|TestCmdStopJSONReportsUnregisteredTrueWhenSupervisorNotRunning)$'
 ```
 
 Counts: **3 PASS, 0 FAIL, 0 SKIP**.
@@ -83,12 +83,12 @@ Counts: **3 PASS, 0 FAIL, 0 SKIP**.
 Command: `LOCAL_TEST_JOBS=4 make test-local-full-parallel`, with the prepared
 container and pinned-tool environment.
 
-Log directory: `/var/tmp/gc-local-tests.by23un`.
+Log directory: `/var/tmp/pc-local-tests.by23un`.
 
 Job counts: **36 PASS, 4 FAIL, 0 SKIP** out of 40 jobs.
 
-All six `cmd/gc` process shards passed, including shard 2 where the original
-one-second timeout failure was observed. All six `cmd/gc` integration package
+All six `cmd/pc` process shards passed, including shard 2 where the original
+one-second timeout failure was observed. All six `cmd/pc` integration package
 shards, all four integration-core shards, both PR REST-smoke shards,
 formula-recovery, product-metrics, and unit-core also passed.
 
@@ -97,7 +97,7 @@ formula-recovery, product-metrics, and unit-core also passed.
 These two failures satisfy all four attribution clauses: neither is
 diff-owned, tracker `ga-afqddr` covers both, the exact tests failed on exact
 base `a565081f` in the immediately preceding base sweep at
-`/var/tmp/gc-local-tests.0azm2T`, and `internal/runtime/tmux` has no path
+`/var/tmp/pc-local-tests.0azm2T`, and `internal/runtime/tmux` has no path
 overlap with this diff.
 
 - `TestGetKeyBinding_CapturesDefaultBinding` → `ga-afqddr`; exact base result:
@@ -126,10 +126,10 @@ go test -count=1 -v -tags integration -timeout 30m ./test/integration -run '^(Te
 ### Policy and static lanes
 
 - `policy_lane: make test-ci-policy` — PASS
-- `GOLANGCI_LINT_CACHE=/var/tmp/gc-gate-ga-tavdtc-lint-cache LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make lint-affected` — PASS, 0 issues
+- `GOLANGCI_LINT_CACHE=/var/tmp/pc-gate-ga-tavdtc-lint-cache LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make lint-affected` — PASS, 0 issues
 - `make fmt-check-changed` — PASS (`no changed existing Go files`)
-- `go build ./cmd/gc/...` — PASS
-- `go vet ./cmd/gc/...` — PASS
+- `go build ./cmd/pc/...` — PASS
+- `go vet ./cmd/pc/...` — PASS
 - `git diff --check origin/main...HEAD` — PASS
 
 ## Waiver disposition

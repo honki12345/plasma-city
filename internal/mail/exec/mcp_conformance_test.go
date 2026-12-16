@@ -7,12 +7,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/mail/mailtest"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/mail/mailtest"
 )
 
 // TestMCPMailConformance runs the mail conformance suite against the
-// gc-mail-mcp-agent-mail contrib script with a mock curl. This validates
+// pc-mail-mcp-agent-mail contrib script with a mock curl. This validates
 // that the MCP bridge script conforms to the mail.Provider contract when
 // run through the exec provider. Requires jq on PATH.
 func TestMCPMailConformance(t *testing.T) {
@@ -163,7 +163,7 @@ func TestMCPMailBridgeSourceable(t *testing.T) {
 	// case branches at source time.
 	check := `source "$1" && ` +
 		`declare -f main >/dev/null && ` +
-		`declare -f gc_to_mcp_name >/dev/null && ` +
+		`declare -f pc_to_mcp_name >/dev/null && ` +
 		`declare -f mcp_to_gc_name >/dev/null && ` +
 		`declare -f ensure_agent >/dev/null && ` +
 		`declare -f build_name_map_json >/dev/null && ` +
@@ -178,12 +178,12 @@ func TestMCPMailBridgeSourceable(t *testing.T) {
 	}
 }
 
-// TestMCPMailCrossPodNameResolution verifies that when GC_CITY is set,
+// TestMCPMailCrossPodNameResolution verifies that when PC_CITY is set,
 // two independent provider instances (simulating separate K8s pods) share
 // the name cache via the city directory, allowing the receiver to resolve
-// the sender's gc name without calling mcp_agent_mail's whois API.
+// the sender's pc name without calling mcp_agent_mail's whois API.
 //
-// Only the name-map subdir lives under GC_CITY. Per-message state
+// Only the name-map subdir lives under PC_CITY. Per-message state
 // (msg-agent, msg-read, msg-thread, msg-reply-to) stays pod-local so
 // transient per-process state does not leak across pods.
 func TestMCPMailCrossPodNameResolution(t *testing.T) {
@@ -197,7 +197,7 @@ func TestMCPMailCrossPodNameResolution(t *testing.T) {
 
 	dir := t.TempDir()
 	cityDir := filepath.Join(dir, "city")
-	if err := os.MkdirAll(filepath.Join(cityDir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityDir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -253,30 +253,30 @@ func TestMCPMailCrossPodNameResolution(t *testing.T) {
 		t.Fatal("pod B Inbox returned 0 messages, want 1")
 	}
 	if msgs[0].From != "mayor" {
-		t.Errorf("pod B Inbox[0].From = %q, want %q (shared cache should resolve gc name)", msgs[0].From, "mayor")
+		t.Errorf("pod B Inbox[0].From = %q, want %q (shared cache should resolve pc name)", msgs[0].From, "mayor")
 	}
 
 	// Verify name-map is under city dir.
-	cacheGlob, _ := filepath.Glob(filepath.Join(cityDir, ".gc", "mail-cache", "*", "name-map", "mayor"))
+	cacheGlob, _ := filepath.Glob(filepath.Join(cityDir, ".pc", "mail-cache", "*", "name-map", "mayor"))
 	if len(cacheGlob) == 0 {
-		t.Error("name cache not found under GC_CITY/.gc/mail-cache/")
+		t.Error("name cache not found under PC_CITY/.pc/mail-cache/")
 	}
 
 	// Verify per-message state subdirs are NOT under city dir — they stay
 	// pod-local so transient per-process state does not leak between pods.
 	for _, sub := range []string{"msg-agent", "msg-read", "msg-thread", "msg-reply-to"} {
-		leaked, _ := filepath.Glob(filepath.Join(cityDir, ".gc", "mail-cache", "*", sub, "*"))
+		leaked, _ := filepath.Glob(filepath.Join(cityDir, ".pc", "mail-cache", "*", sub, "*"))
 		if len(leaked) > 0 {
-			t.Errorf("%s entries leaked into GC_CITY: %v (should be pod-local)", sub, leaked)
+			t.Errorf("%s entries leaked into PC_CITY: %v (should be pod-local)", sub, leaked)
 		}
 	}
 }
 
 // TestMCPMailProjectKeyIsolation verifies the cross-pod sharing contract:
-// if two pods share GC_CITY but compute different GC_MCP_MAIL_PROJECT values,
+// if two pods share PC_CITY but compute different PC_MCP_MAIL_PROJECT values,
 // the name cache is isolated by PROJECT_HASH and no sharing occurs. This
 // documents that cross-pod name resolution requires the controller to set
-// identical GC_MCP_MAIL_PROJECT on every pod that shares a city volume.
+// identical PC_MCP_MAIL_PROJECT on every pod that shares a city volume.
 func TestMCPMailProjectKeyIsolation(t *testing.T) {
 	if _, err := osexec.LookPath("jq"); err != nil {
 		t.Skip("jq not on PATH")
@@ -288,7 +288,7 @@ func TestMCPMailProjectKeyIsolation(t *testing.T) {
 
 	dir := t.TempDir()
 	cityDir := filepath.Join(dir, "city")
-	if err := os.MkdirAll(filepath.Join(cityDir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(cityDir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -313,7 +313,7 @@ func TestMCPMailProjectKeyIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Pod A uses project-a; pod B uses project-b. Same GC_CITY, divergent keys.
+	// Pod A uses project-a; pod B uses project-b. Same PC_CITY, divergent keys.
 	projectA := filepath.Join(dir, "project-a")
 	projectB := filepath.Join(dir, "project-b")
 
@@ -341,21 +341,21 @@ func TestMCPMailProjectKeyIsolation(t *testing.T) {
 		t.Fatal("pod B Inbox returned 0 messages, want 1")
 	}
 	// Pod B can see the message (mock is shared), but because its project
-	// key hashes to a different PROJECT_HASH subdir under GC_CITY, its
+	// key hashes to a different PROJECT_HASH subdir under PC_CITY, its
 	// name cache is isolated. Pod B cannot reverse-map "mayor" — it falls
 	// back to the raw mcp name.
 	if msgs[0].From == "mayor" {
-		t.Errorf("pod B resolved gc name despite divergent GC_MCP_MAIL_PROJECT — sharing should be isolated by PROJECT_HASH")
+		t.Errorf("pod B resolved pc name despite divergent PC_MCP_MAIL_PROJECT — sharing should be isolated by PROJECT_HASH")
 	}
 
 	// Verify two separate PROJECT_HASH subdirs were created under cityDir.
-	hashDirs, _ := filepath.Glob(filepath.Join(cityDir, ".gc", "mail-cache", "*"))
+	hashDirs, _ := filepath.Glob(filepath.Join(cityDir, ".pc", "mail-cache", "*"))
 	if len(hashDirs) < 2 {
 		t.Errorf("expected >=2 PROJECT_HASH subdirs under cityDir, got %d: %v", len(hashDirs), hashDirs)
 	}
 }
 
-// findMCPScript locates contrib/mail-scripts/gc-mail-mcp-agent-mail by
+// findMCPScript locates contrib/mail-scripts/pc-mail-mcp-agent-mail by
 // walking up from the working directory to find the module root.
 func findMCPScript() (string, error) {
 	dir, err := os.Getwd()
@@ -363,7 +363,7 @@ func findMCPScript() (string, error) {
 		return "", err
 	}
 	for {
-		candidate := filepath.Join(dir, "contrib", "mail-scripts", "gc-mail-mcp-agent-mail")
+		candidate := filepath.Join(dir, "contrib", "mail-scripts", "pc-mail-mcp-agent-mail")
 		if _, err := os.Stat(candidate); err == nil {
 			return candidate, nil
 		}
@@ -376,32 +376,32 @@ func findMCPScript() (string, error) {
 }
 
 // mcpWrapper returns a shell script that sets up the mock environment and
-// delegates to the real gc-mail-mcp-agent-mail script.
+// delegates to the real pc-mail-mcp-agent-mail script.
 func mcpWrapper(binDir, scriptPath, stateDir string) string {
 	return mcpWrapperWithCity(binDir, scriptPath, stateDir, "")
 }
 
-// mcpWrapperWithCity returns a wrapper that also sets GC_CITY for shared
+// mcpWrapperWithCity returns a wrapper that also sets PC_CITY for shared
 // cache. Uses stateDir as the project key — unique per test, and an
 // absolute path as required by mcp_agent_mail's human_key validation.
 func mcpWrapperWithCity(binDir, scriptPath, stateDir, cityDir string) string {
 	return mcpWrapperWithProject(binDir, scriptPath, stateDir, cityDir, stateDir)
 }
 
-// mcpWrapperWithProject returns a wrapper that sets GC_CITY and an
-// explicit GC_MCP_MAIL_PROJECT, decoupling the project key from the mock
+// mcpWrapperWithProject returns a wrapper that sets PC_CITY and an
+// explicit PC_MCP_MAIL_PROJECT, decoupling the project key from the mock
 // state directory. Used to simulate pods with divergent project keys.
 func mcpWrapperWithProject(binDir, scriptPath, stateDir, cityDir, projectKey string) string {
 	cityExport := ""
 	if cityDir != "" {
-		cityExport = `export GC_CITY="` + cityDir + `"` + "\n"
+		cityExport = `export PC_CITY="` + cityDir + `"` + "\n"
 	}
 	return `#!/usr/bin/env bash
 set -euo pipefail
 export PATH="` + binDir + `:$PATH"
-export GC_MOCK_STATE_DIR="` + stateDir + `"
-export GC_MCP_MAIL_URL="http://127.0.0.1:8765"
-export GC_MCP_MAIL_PROJECT="` + projectKey + `"
+export PC_MOCK_STATE_DIR="` + stateDir + `"
+export PC_MCP_MAIL_URL="http://127.0.0.1:8765"
+export PC_MCP_MAIL_PROJECT="` + projectKey + `"
 ` + cityExport + `exec "` + scriptPath + `" "$@"
 `
 }
@@ -496,7 +496,7 @@ if [[ "$url" == */mcp ]] && [ -n "$data" ]; then
       echo "$name" > "$STATE_DIR/agents/$name"
       jq -n --arg name "$name" --arg token "$token" '{
         jsonrpc: "2.0", id: 1,
-        result: { content: [{type: "text", text: ({"id": 1, "name": $name, "program": "gc", "model": "agent", "registration_token": $token} | tojson)}] }
+        result: { content: [{type: "text", text: ({"id": 1, "name": $name, "program": "pc", "model": "agent", "registration_token": $token} | tojson)}] }
       }'
       ;;
 

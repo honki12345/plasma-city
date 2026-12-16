@@ -12,7 +12,7 @@ type PartialListError struct {
 	Err error
 	// ServerAbsent reports that the backend's runtime server was not running
 	// at all. An absent server is still a failed observation, not proof that
-	// zero sessions exist (see gastownhall/gascity#4082), so this never
+	// zero sessions exist (see honki12345/plasma-city#4082), so this never
 	// relaxes the fail-safe on its own - it only lets callers holding
 	// independent proof of death distinguish the two failure shapes.
 	//

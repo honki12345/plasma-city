@@ -4,22 +4,22 @@ title: "Formula Migration"
 
 ## Context
 
-Gas City's mechanism #7 (Formulas & Molecules) is currently split across two
+Plasma City's mechanism #7 (Formulas & Molecules) is currently split across two
 repositories. The formula compilation engine lives in `beads/internal/formula/`
-(~3,900 lines, 8 source files), while Gas City shells out to the `bd` CLI for
+(~3,900 lines, 8 source files), while Plasma City shells out to the `bd` CLI for
 formula instantiation (`bd mol wisp`, `bd mol bond`). This creates an
 unnecessary runtime dependency on the `bd` binary for what is architecturally a
-Gas City concern.
+Plasma City concern.
 
 The formula package in beads has **zero imports from any beads package** -- it is
 a self-contained compilation pipeline that transforms TOML configuration into
-step definitions. It belongs at Gas City's Layer 2-4 (derived mechanisms), not
+step definitions. It belongs at Plasma City's Layer 2-4 (derived mechanisms), not
 in beads' Layer 0-1 (task store primitive).
 
 ### Current flow (bd shell-out)
 
 ```
-gc sling --formula mol-X
+pc sling --formula mol-X
   -> BdStore.MolCook("mol-X", ...)
     -> exec: bd mol wisp mol-X --json
       -> formula.Parse + Resolve + ApplyControlFlow + ...
@@ -32,7 +32,7 @@ gc sling --formula mol-X
 ### Target flow (native)
 
 ```
-gc sling --formula mol-X
+pc sling --formula mol-X
   -> formula.Compile(ctx, "mol-X", searchPaths, vars)
     -> Parse + Resolve + ApplyControlFlow + ApplyAdvice + ...
   <- *formula.Recipe (compiled steps with {{vars}} intact)
@@ -45,43 +45,43 @@ gc sling --formula mol-X
 
 ## Goals
 
-1. Gas City can compile formulas and instantiate molecules without `bd`.
+1. Plasma City can compile formulas and instantiate molecules without `bd`.
 2. Correct architectural layering: formula compilation (Layer 2-4) depends on
    Store (Layer 0-1), not the other way around.
 3. MolCook/MolCookOn removed from the `beads.Store` interface -- Store is CRUD,
    not compilation.
 4. All existing callers (sling, orders, convergence, API) use the native path.
-5. All formula tests from beads pass in Gas City.
-6. No behavioral changes from the user's perspective -- `gc sling --formula`
+5. All formula tests from beads pass in Plasma City.
+6. No behavioral changes from the user's perspective -- `pc sling --formula`
    works identically.
 
 ## Non-Goals
 
-- Porting `bd cook --persist` (database-backed proto beads). Gas City uses
+- Porting `bd cook --persist` (database-backed proto beads). Plasma City uses
   ephemeral in-memory compilation exclusively.
 - Porting `bd mol pour` as a standalone CLI command. Instantiation happens via
-  `gc sling`, not a separate command.
+  `pc sling`, not a separate command.
 - Porting `bd mol bond` as a standalone CLI command. Bonding is handled via
-  `gc sling --on`.
+  `pc sling --on`.
 - Changing the `.formula.toml` file format. Full backward compatibility.
 - Porting `bd mol squash`, `bd mol burn`, `bd mol distill`, or other molecule
   lifecycle commands. Those are beads-specific.
 
 ## Ownership
 
-Gas City becomes the authoritative owner of the formula compilation engine.
+Plasma City becomes the authoritative owner of the formula compilation engine.
 The zero-import property makes this a clean separation:
 
-- **Gas City owns:** `internal/formula/` (compilation) + `internal/molecule/`
+- **Plasma City owns:** `internal/formula/` (compilation) + `internal/molecule/`
   (instantiation). All future formula features land here first.
 - **Beads retains:** `internal/formula/` as a frozen copy for backward
   compatibility with `bd cook`/`bd mol wisp`. No new features.
 - **Sync strategy:** None. This is a deliberate fork, not a shared module.
-  Beads' formula package served its purpose as a prototype. Gas City's copy
+  Beads' formula package served its purpose as a prototype. Plasma City's copy
   is the production implementation. Beads can deprecate its copy at its own
   pace.
-- **Why not a shared Go module:** The formula package will diverge as Gas City
-  adds Recipe types, `context.Context` support, and Gas City-specific
+- **Why not a shared Go module:** The formula package will diverge as Plasma City
+  adds Recipe types, `context.Context` support, and Plasma City-specific
   compilation stages. A shared module would couple two projects with different
   release cadences for no benefit -- the package is small enough that
   independent ownership is simpler than coordinated releases.
@@ -112,7 +112,7 @@ internal/
 ### Package layering and import constraints
 
 ```
-Layer 4  cmd/gc/         imports: formula, molecule, beads, config
+Layer 4  cmd/pc/         imports: formula, molecule, beads, config
 Layer 3  molecule/       imports: formula, beads
 Layer 2  formula/        imports: (stdlib + BurntSushi/toml only)
 Layer 1  beads/          imports: (stdlib only)
@@ -121,7 +121,7 @@ Layer 0  config/         imports: (stdlib + BurntSushi/toml only)
 
 **Invariants:**
 - formula/ NEVER imports molecule/, beads/, or config/
-- molecule/ NEVER imports cmd/gc/ or config/
+- molecule/ NEVER imports cmd/pc/ or config/
 - beads/ NEVER imports formula/ or molecule/
 
 ### Key types
@@ -259,17 +259,17 @@ times. A failure mid-way leaves orphaned beads. Policy:
 
 | # | File | Line | Method | Title Used? | Error Strategy |
 |---|------|------|--------|-------------|----------------|
-| 1 | `cmd/gc/cmd_sling.go` | 422 | `MolCook` | `opts.Title` | exit 1 |
-| 2 | `cmd/gc/cmd_sling.go` | 438 | `MolCookOn` | `opts.Title` | exit 1 |
-| 3 | `cmd/gc/cmd_sling.go` | 461 | `MolCookOn` | `opts.Title` | exit 1 |
-| 4 | `cmd/gc/cmd_sling.go` | 657 | `MolCookOn` | `opts.Title` | exit 1 (batch) |
-| 5 | `cmd/gc/cmd_sling.go` | 669 | `MolCookOn` | `opts.Title` | exit 1 (batch) |
-| 6 | `cmd/gc/cmd_order.go` | 440 | `MolCook` | `""` | event + continue |
-| 7 | `cmd/gc/order_dispatch.go` | 236 | `MolCook` | `""` | event + continue |
+| 1 | `cmd/pc/cmd_sling.go` | 422 | `MolCook` | `opts.Title` | exit 1 |
+| 2 | `cmd/pc/cmd_sling.go` | 438 | `MolCookOn` | `opts.Title` | exit 1 |
+| 3 | `cmd/pc/cmd_sling.go` | 461 | `MolCookOn` | `opts.Title` | exit 1 |
+| 4 | `cmd/pc/cmd_sling.go` | 657 | `MolCookOn` | `opts.Title` | exit 1 (batch) |
+| 5 | `cmd/pc/cmd_sling.go` | 669 | `MolCookOn` | `opts.Title` | exit 1 (batch) |
+| 6 | `cmd/pc/cmd_order.go` | 440 | `MolCook` | `""` | event + continue |
+| 7 | `cmd/pc/order_dispatch.go` | 236 | `MolCook` | `""` | event + continue |
 | 8 | `internal/api/handler_sling.go` | 72 | `MolCook` | `body.Formula` | HTTP 500 |
-| 9 | `cmd/gc/convergence_store.go` | 156 | `MolCookOn` | `""` | sling failure handler |
+| 9 | `cmd/pc/convergence_store.go` | 156 | `MolCookOn` | `""` | sling failure handler |
 
-Plus test doubles: `cmd/gc/cmd_sling_test.go` (5 refs), `internal/beads/bdstore_test.go` (8 refs),
+Plus test doubles: `cmd/pc/cmd_sling_test.go` (5 refs), `internal/beads/bdstore_test.go` (8 refs),
 `internal/beads/exec/exec_test.go` (3 refs), `internal/beads/memstore_test.go` (2 refs).
 
 ### Per-caller migration pattern
@@ -318,10 +318,10 @@ updated to return `map[string]string`.
 ### Phase 1: Port formula package (PR 1)
 
 Copy `beads/internal/formula/*.go` (source + tests) into
-`gascity/internal/formula/`. Adjust:
+`plasmacity/internal/formula/`. Adjust:
 
 - Package import paths (no external changes needed -- zero beads deps)
-- `github.com/BurntSushi/toml` is already in Gas City's go.mod
+- `github.com/BurntSushi/toml` is already in Plasma City's go.mod
 - Verify all tests pass with `go test ./internal/formula/...`
 
 Add `compile.go` and `recipe.go` with `Compile()` entry point and Recipe types.
@@ -353,10 +353,10 @@ tested in isolation with MemStore.
 ### Phase 3: Switch callers with rollback toggle (PR 3)
 
 Migrate all 9 call sites + test doubles to use `molecule.Cook`/`CookOn`.
-Add `GC_NATIVE_FORMULA` environment variable toggle:
+Add `PC_NATIVE_FORMULA` environment variable toggle:
 
-- `GC_NATIVE_FORMULA=true` (default): use native compilation
-- `GC_NATIVE_FORMULA=false`: fall back to `Store.MolCook` (bd shell-out)
+- `PC_NATIVE_FORMULA=true` (default): use native compilation
+- `PC_NATIVE_FORMULA=false`: fall back to `Store.MolCook` (bd shell-out)
 
 This allows instant rollback if native instantiation has behavioral divergence.
 
@@ -367,11 +367,11 @@ Update test doubles to use molecule package or accept compiled Recipes.
 
 ### Phase 4: Remove MolCook from Store interface (PR 4, after bake period)
 
-After Phase 3 has been running in production with `GC_NATIVE_FORMULA=true`:
+After Phase 3 has been running in production with `PC_NATIVE_FORMULA=true`:
 
 - Remove `MolCook` and `MolCookOn` from `beads.Store` interface
 - Remove implementations from BdStore, MemStore, FileStore, exec.Store
-- Remove `GC_NATIVE_FORMULA` toggle
+- Remove `PC_NATIVE_FORMULA` toggle
 - Remove `mol-cook`/`mol-cook-on` from exec.Store script operations
 - Update exec-beads-provider.md to remove mol-cook from the wire protocol
 
@@ -379,12 +379,12 @@ After Phase 3 has been running in production with `GC_NATIVE_FORMULA=true`:
 
 ### Phase 5: CLI commands (optional, low priority)
 
-Add formula inspection commands to `gc`:
+Add formula inspection commands to `pc`:
 
 ```
-gc formula list                    # list available formulas
-gc formula show <name>             # preview compiled recipe
-gc formula show <name> --var k=v   # preview with variable substitution
+pc formula list                    # list available formulas
+pc formula show <name>             # preview compiled recipe
+pc formula show <name> --var k=v   # preview with variable substitution
 ```
 
 ## Testing strategy
@@ -437,11 +437,11 @@ Existing test doubles that implement MolCook:
 |------|--------|------------|
 | Formula behavior divergence | High | Golden fixture tests as CI gate. Port ALL tests. |
 | Partial instantiation failure | High | Best-effort cleanup + idempotency key in Options. Fault tests. |
-| Caller migration regression | Medium | GC_NATIVE_FORMULA toggle for instant rollback. |
+| Caller migration regression | Medium | PC_NATIVE_FORMULA toggle for instant rollback. |
 | Store.Create ID assignment | Medium | Molecule package uses server-assigned IDs. Never assumes format. |
 | Variable format change | Medium | Isolated in buildSlingFormulaVars update. Map semantics documented. |
 | exec.Store mol-cook deprecation | Low | CRUD-only path per Option B. Toggle provides transition period. |
-| Cross-repo drift | Low | Deliberate fork with Gas City as sole owner. Beads copy frozen. |
+| Cross-repo drift | Low | Deliberate fork with Plasma City as sole owner. Beads copy frozen. |
 
 ## Migration order and dependencies
 

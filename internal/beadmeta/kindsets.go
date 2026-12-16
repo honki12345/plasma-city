@@ -2,7 +2,7 @@ package beadmeta
 
 import "slices"
 
-// Named subsets of the gc.kind vocabulary. The sets are DATA: which kinds a
+// Named subsets of the pc.kind vocabulary. The sets are DATA: which kinds a
 // dispatcher executes, which trigger the graph contract, and what to do per
 // kind remain decisions owned by the dispatch/formula/graphroute packages.
 //
@@ -16,7 +16,7 @@ import "slices"
 //
 // Three persisted kind values sit outside every set below: KindWisp (wisp
 // molecule roots), KindClosed (closed-marker beads), and KindTask (written on
-// simple attempt roots by internal/dispatch/control.go). gc.original_kind
+// simple attempt roots by internal/dispatch/control.go). pc.original_kind
 // (OriginalKindMetadataKey) also persists values from this vocabulary with no
 // current Go reader.
 const (
@@ -48,8 +48,8 @@ func IsControlKind(kind string) bool {
 	return slices.Contains(ControlKinds, kind)
 }
 
-// ScopeCheckExemptKinds lists the gc.kind values that never receive a paired
-// scope-check control, even when the step carries gc.scope_ref. It is exactly
+// ScopeCheckExemptKinds lists the pc.kind values that never receive a paired
+// scope-check control, even when the step carries pc.scope_ref. It is exactly
 // (ControlKinds \ {KindRetry, KindRalph, KindRetryEval}) ∪ {KindScope,
 // KindSpec}; TestScopeCheckExemptKindsComposition pins the composition.
 //
@@ -73,7 +73,7 @@ func IsControlKind(kind string) bool {
 //   - formula.markRalphBodyOutputSinks — ralph body output-sink marking
 //     (internal/formula/ralph.go) additionally exempts KindRalph at its
 //     definition site; control beads are never worker-executed, so none of
-//     these kinds can honor gc.output_json_required.
+//     these kinds can honor pc.output_json_required.
 //
 // Drain controls reconcile their enclosing scope on terminal close
 // (reconcileClosedDrainScope in internal/dispatch/drain.go), matching the
@@ -99,7 +99,7 @@ func IsScopeCheckExemptKind(kind string) bool {
 // workflow but are never dispatched as control beads — the ProcessControl
 // switch hard-errors on them by design. KindRun and KindRetryRun are v1-era
 // attempt kinds kept readable for persisted-bead compatibility (v2 attempt
-// beads keep their original kind and carry gc.attempt instead; see commit
+// beads keep their original kind and carry pc.attempt instead; see commit
 // c176a999e).
 var StructuralGraphKinds = []string{
 	KindScope,
@@ -118,7 +118,7 @@ var WorkflowTopologyKinds = []string{
 	KindSpec,
 }
 
-// GraphContractMetadataKinds lists the gc.kind values that, when HAND-WRITTEN
+// GraphContractMetadataKinds lists the pc.kind values that, when HAND-WRITTEN
 // in step metadata, imply graph.v2 semantics and therefore trigger the formula
 // compiler requirement (formula.metadataRequiresGraphContract derives from
 // this set). It is exactly StructuralGraphKinds ∪ (ControlKinds \ {fanout}):
@@ -143,7 +143,7 @@ var GraphContractMetadataKinds = []string{
 	KindDrain,
 }
 
-// EngineMintedOnlyKinds lists the gc.kind values that only the formula
+// EngineMintedOnlyKinds lists the pc.kind values that only the formula
 // compiler may mint: fanout control beads are expanded from the
 // [steps.on_complete] authoring surface (formula ApplyGraphControls), and no
 // hand-authoring surface exists for them. Hand-writing these values in step

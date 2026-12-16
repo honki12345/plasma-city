@@ -3,14 +3,14 @@ package sling
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // orderClaimedPoolHandoffSetup builds a sling against a worker pool for a bead
 // an order has already claimed (status=in_progress, assignee=order:<name>),
-// reproducing the gastownhall/gascity#3231 starting state. The agent is a
+// reproducing the honki12345/plasma-city#3231 starting state. The agent is a
 // multi-session pool in a rig so the bead is routed to the pool's claim queue
 // rather than a single named session. MemStore.Create forces status=open, so
 // the in_progress/assignee state is applied via a follow-up Update.
@@ -20,7 +20,7 @@ func orderClaimedPoolHandoffSetup(t *testing.T) (SlingOpts, SlingDeps, beads.Bea
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
 		Rigs: []config.Rig{
-			{Name: "myrig", Path: "/myrig", Prefix: "gc"},
+			{Name: "myrig", Path: "/myrig", Prefix: "pc"},
 		},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}
@@ -38,7 +38,7 @@ func orderClaimedPoolHandoffSetup(t *testing.T) (SlingOpts, SlingDeps, beads.Bea
 }
 
 // TestDoSling_Reassign_ReopensOrderClaimedBead is the regression test for
-// gastownhall/gascity#3231. An order runs `bd update --claim` on a bead
+// honki12345/plasma-city#3231. An order runs `bd update --claim` on a bead
 // (status=in_progress, assignee=order:<name>) and then slings it to a worker
 // pool with --reassign. Clearing the assignee alone is not enough: the bead
 // stays in_progress, and IsReadyCandidate (which requires status=open) filters
@@ -69,7 +69,7 @@ func TestDoSling_Reassign_PreservesNonInProgressStatus(t *testing.T) {
 	runner := newFakeRunner()
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
-		Rigs:      []config.Rig{{Name: "myrig", Path: "/myrig", Prefix: "gc"}},
+		Rigs:      []config.Rig{{Name: "myrig", Path: "/myrig", Prefix: "pc"}},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}
 	deps := testDeps(cfg, runtime.NewFake(), runner.run)

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 // readOrder parses an order TOML from the embedded pack FS and restores the
@@ -27,7 +27,7 @@ func readOrder(t *testing.T, file string) orders.Order {
 }
 
 // TestCoreOrdersValidate asserts every embedded order TOML parses and
-// passes structural validation, so a malformed order can never ship in the gc
+// passes structural validation, so a malformed order can never ship in the pc
 // binary's bundled core pack.
 func TestCoreOrdersValidate(t *testing.T) {
 	entries, err := fs.ReadDir(PackFS, "orders")
@@ -96,11 +96,11 @@ func TestCascadeNudgeOnBlockerCloseOrder(t *testing.T) {
 // TestCascadeNudgeRoutesCrossRig guards the cascade order's cross-rig
 // routing. Two properties must hold or cross-rig cascades break silently
 // (failures are soft-skipped via `|| continue`, so a regression is invisible
-// at runtime): (1) the dependent lookup runs through the `gc bd` wrapper, not
-// bare `bd` — `--rig` is a gc flag, not a bd flag, and the wrapper runs bd in
+// at runtime): (1) the dependent lookup runs through the `pc bd` wrapper, not
+// bare `bd` — `--rig` is a pc flag, not a bd flag, and the wrapper runs bd in
 // the owning rig's directory; (2) the prefix->rig lookup excludes the HQ entry
-// (`gc rig list` reports the city root as an hq=true pseudo-rig that
-// `gc --rig <cityName>` cannot resolve), matching orphan-sweep.sh's
+// (`pc rig list` reports the city root as an hq=true pseudo-rig that
+// `pc --rig <cityName>` cannot resolve), matching orphan-sweep.sh's
 // `select(.hq == false)` convention.
 func TestCascadeNudgeRoutesCrossRig(t *testing.T) {
 	data, err := fs.ReadFile(PackFS, "assets/scripts/cascade-nudge-on-blocker-close.sh")
@@ -108,11 +108,11 @@ func TestCascadeNudgeRoutesCrossRig(t *testing.T) {
 		t.Fatalf("reading cascade-nudge-on-blocker-close.sh: %v", err)
 	}
 	body := string(data)
-	if !strings.Contains(body, "gc bd dep list") {
-		t.Error("cascade-nudge script must route the dep lookup through `gc bd dep list`; missing")
+	if !strings.Contains(body, "pc bd dep list") {
+		t.Error("cascade-nudge script must route the dep lookup through `pc bd dep list`; missing")
 	}
 	if strings.Contains(body, "$(bd dep list") {
-		t.Error("cascade-nudge script must not run bare `bd dep list` (--rig is a gc flag, not a bd flag)")
+		t.Error("cascade-nudge script must not run bare `bd dep list` (--rig is a pc flag, not a bd flag)")
 	}
 	if !strings.Contains(body, ".hq != true") {
 		t.Error("cascade-nudge script must exclude the HQ entry from the prefix->rig lookup; missing `.hq != true`")
@@ -122,8 +122,8 @@ func TestCascadeNudgeRoutesCrossRig(t *testing.T) {
 // TestNudgeOnRouteResolvesPoolMembers guards the pool-base fan-out: a
 // multi-session pool routes to the pool BASE (sling's NormalizePoolRouteTarget
 // collapses slot -> base), which is the members' template, not a session name
-// `gc session nudge` can resolve. The script must therefore enumerate pool
-// members by template before nudging — a naive `gc session nudge "$routed_to"`
+// `pc session nudge` can resolve. The script must therefore enumerate pool
+// members by template before nudging — a naive `pc session nudge "$routed_to"`
 // silently no-ops for exactly the warm-idle pool workers this order targets.
 func TestNudgeOnRouteResolvesPoolMembers(t *testing.T) {
 	data, err := fs.ReadFile(PackFS, "assets/scripts/nudge-on-route.sh")
@@ -131,7 +131,7 @@ func TestNudgeOnRouteResolvesPoolMembers(t *testing.T) {
 		t.Fatalf("reading nudge-on-route.sh: %v", err)
 	}
 	body := string(data)
-	for _, want := range []string{"gc session list", "--template"} {
+	for _, want := range []string{"pc session list", "--template"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("nudge-on-route.sh must resolve pool members; missing %q", want)
 		}
@@ -152,29 +152,29 @@ func TestNotifyOnHumanGateCreationOrder(t *testing.T) {
 //
 //   - The bead.created payload does NOT carry await_type, so a human gate is
 //     indistinguishable from a timer/gh gate at the event alone. The script
-//     must re-fetch the bead via `gc bd show` and gate on await_type == "human"
+//     must re-fetch the bead via `pc bd show` and gate on await_type == "human"
 //     AND status == "open" — otherwise it would notify on every gate creation
 //     (or none).
-//   - Addressee resolution must consult gc.deferred_assignee: formula/molecule
+//   - Addressee resolution must consult pc.deferred_assignee: formula/molecule
 //     gates strip the assignee to that metadata key at create time, so a naive
 //     `.assignee`-only lookup finds an empty addressee and misroutes to the
 //     human fallback for exactly the automated gates that name a real one.
-//   - Notification must ride `gc mail send --notify`, the one primitive that
+//   - Notification must ride `pc mail send --notify`, the one primitive that
 //     mails AND nudges a real session while natively skipping the tmux-nudge
 //     for the sessionless "human" recipient (cmd_mail.go `to != "human"`). A
-//     hand-rolled `gc session nudge` would fail on the human channel.
-//   - The prefix->rig lookup must exclude the HQ entry (`gc rig list` reports
-//     the city root as an hq=true pseudo-rig `gc --rig <cityName>` cannot
+//     hand-rolled `pc session nudge` would fail on the human channel.
+//   - The prefix->rig lookup must exclude the HQ entry (`pc rig list` reports
+//     the city root as an hq=true pseudo-rig `pc --rig <cityName>` cannot
 //     resolve), matching the cross-rig convention in the sibling scripts.
 //   - Event-shape robustness: the API envelope wraps the bead under
-//     .payload.bead, but the `gc events` local fallback (API down) emits the
+//     .payload.bead, but the `pc events` local fallback (API down) emits the
 //     bead fields directly under .payload. The filter must read both via
 //     `(.payload.bead // .payload)` or it silently finds no gates in fallback
 //     mode — exactly when notifications matter most.
 //   - Loud-fail: an undeliverable send must surface and NOT be recorded as
 //     done. Surfacing requires a NON-ZERO exit — the controller logs an exec
 //     order's captured output only on a non-zero exit — so the script must
-//     exit non-zero when any send failed (gastownhall/gascity#4543).
+//     exit non-zero when any send failed (honki12345/plasma-city#4543).
 func TestNotifyOnHumanGateCreationScriptContract(t *testing.T) {
 	data, err := fs.ReadFile(PackFS, "assets/scripts/notify-on-human-gate-creation.sh")
 	if err != nil {
@@ -185,10 +185,10 @@ func TestNotifyOnHumanGateCreationScriptContract(t *testing.T) {
 	for _, want := range []string{
 		"(.payload.bead // .payload)", // normalize API-envelope vs local-fallback event shape
 		`$b.issue_type == "gate"`,     // filter events to gate creations
-		"gc bd show",                  // re-fetch (event lacks await_type)
+		"pc bd show",                  // re-fetch (event lacks await_type)
 		`"$AWAIT_TYPE" = "human"`,     // human gates only
 		`"$STATUS" = "open"`,          // skip already-resolved gates
-		`gc.deferred_assignee`,        // formula/molecule addressee
+		`pc.deferred_assignee`,        // formula/molecule addressee
 		"--notify",                    // mail + nudge, human-safe primitive
 		".hq != true",                 // exclude HQ from prefix->rig lookup
 	} {
@@ -200,7 +200,7 @@ func TestNotifyOnHumanGateCreationScriptContract(t *testing.T) {
 	// Loud-fail: the send must be conditional (retry on failure), and the
 	// failure path must surface to stderr rather than silently record the gate
 	// as notified. The dedup record must live on the SUCCESS branch only.
-	if !strings.Contains(body, "if gc mail send") {
+	if !strings.Contains(body, "if pc mail send") {
 		t.Error("notify-on-human-gate-creation.sh must branch on the mail-send result (loud-fail retry), not fire-and-forget")
 	}
 	if !strings.Contains(body, "will retry next sweep") {
@@ -258,22 +258,22 @@ func TestRenudgeStaleHumanGatesOrder(t *testing.T) {
 // the staleness re-nudge script. Like the creation-notify script its failures
 // are best-effort and swallowed at runtime, so the contract is pinned here:
 //
-//   - Enumeration is over OPEN gates (`gc bd gate list`, open-only by default)
+//   - Enumeration is over OPEN gates (`pc bd gate list`, open-only by default)
 //     with `--limit 0` so a rig past the default 50-gate page is not silently
 //     truncated — a truncated page would drop stale gates from the sweep.
 //   - It re-nudges ONLY open human gates: await_type == "human" AND
 //     status == "open". The live town carries dozens of legacy await_type=null
 //     workflow gates that must never be mailed about.
 //   - Both the staleness threshold and the repeat interval are configurable
-//     (GC_STALE_GATE_THRESHOLD / GC_STALE_GATE_RENUDGE_INTERVAL) — the order's
+//     (PC_STALE_GATE_THRESHOLD / PC_STALE_GATE_RENUDGE_INTERVAL) — the order's
 //     purpose is "open past a configurable threshold, repeating on the
 //     interval".
-//   - Addressee resolution consults gc.deferred_assignee (formula/molecule
+//   - Addressee resolution consults pc.deferred_assignee (formula/molecule
 //     gates strip the assignee there), matching the creation notify so a gate
 //     is re-nudged at the same address it was first notified.
 //   - The list projection omits assignee/metadata, so the script must re-fetch
-//     via `gc bd show` to resolve the addressee.
-//   - Notification rides `gc mail send --notify`, the one primitive that mails
+//     via `pc bd show` to resolve the addressee.
+//   - Notification rides `pc mail send --notify`, the one primitive that mails
 //     AND nudges a real session while natively skipping the tmux-nudge for the
 //     sessionless "human" recipient (cmd_mail.go `to != "human"`).
 //   - The prefix->rig enumeration excludes the HQ pseudo-rig (`.hq != true`),
@@ -293,14 +293,14 @@ func TestRenudgeStaleHumanGatesScriptContract(t *testing.T) {
 	body := string(data)
 
 	for _, want := range []string{
-		"gc bd gate list",                // enumerate OPEN gates (not events)
+		"pc bd gate list",                // enumerate OPEN gates (not events)
 		"--limit 0",                      // no silent 50-gate truncation
 		`.await_type == "human"`,         // human gates only
 		`.status == "open"`,              // skip already-resolved gates
-		"GC_STALE_GATE_THRESHOLD",        // configurable staleness threshold
-		"GC_STALE_GATE_RENUDGE_INTERVAL", // configurable repeat interval
-		"gc bd show",                     // re-fetch (list omits assignee)
-		"gc.deferred_assignee",           // formula/molecule addressee
+		"PC_STALE_GATE_THRESHOLD",        // configurable staleness threshold
+		"PC_STALE_GATE_RENUDGE_INTERVAL", // configurable repeat interval
+		"pc bd show",                     // re-fetch (list omits assignee)
+		"pc.deferred_assignee",           // formula/molecule addressee
 		"--notify",                       // mail + nudge, human-safe primitive
 		".hq != true",                    // exclude HQ from prefix->rig lookup
 	} {
@@ -312,7 +312,7 @@ func TestRenudgeStaleHumanGatesScriptContract(t *testing.T) {
 	// Loud-fail: the send must be conditional (retry on failure), and the
 	// failure path must surface to stderr rather than silently record the gate
 	// as re-nudged. The dedup record must live on the SUCCESS branch only.
-	if !strings.Contains(body, "if gc mail send") {
+	if !strings.Contains(body, "if pc mail send") {
 		t.Error("renudge-stale-human-gates.sh must branch on the mail-send result (loud-fail retry), not fire-and-forget")
 	}
 	if !strings.Contains(body, "will retry next sweep") {
@@ -337,7 +337,7 @@ func TestRenudgeStaleHumanGatesScriptContract(t *testing.T) {
 // ships no coordinator or work-health role, so both properties below are
 // load-bearing and neither is visible at runtime when it regresses:
 //
-//   - The recipient must be configurable via $GC_ESCALATION_TARGET and must
+//   - The recipient must be configurable via $PC_ESCALATION_TARGET and must
 //     default to the reserved `human` alias, which resolves in every city. A
 //     hardcoded `mayor/` or `<rig>/witness` names a role core does not ship, so
 //     the send fails in every core-only city — and it fails into a discarded
@@ -345,9 +345,9 @@ func TestRenudgeStaleHumanGatesScriptContract(t *testing.T) {
 //   - Loud-fail: an undeliverable escalation must surface to stderr AND the
 //     script must exit non-zero. The controller captures an exec order's
 //     combined output but logs it only on a non-zero exit
-//     (cmd/gc/order_dispatch.go), so a fire-and-forget exit 0 discards the
+//     (cmd/pc/order_dispatch.go), so a fire-and-forget exit 0 discards the
 //     stderr line and the escalation evaporates without a trace
-//     (gastownhall/gascity#4543). The non-zero exit must come AFTER the
+//     (honki12345/plasma-city#4543). The non-zero exit must come AFTER the
 //     script's own state write / summary output, so neither is lost.
 func TestCoreEscalationScriptContract(t *testing.T) {
 	for _, script := range []string{
@@ -362,9 +362,9 @@ func TestCoreEscalationScriptContract(t *testing.T) {
 			body := string(data)
 
 			for _, want := range []string{
-				`ESCALATION_TARGET="${GC_ESCALATION_TARGET:-human}"`, // configurable, human-safe default
-				`gc mail send "$ESCALATION_TARGET"`,                  // send to the configured target
-				"if ! gc mail send",                                  // branch on the result, not fire-and-forget
+				`ESCALATION_TARGET="${PC_ESCALATION_TARGET:-human}"`, // configurable, human-safe default
+				`pc mail send "$ESCALATION_TARGET"`,                  // send to the configured target
+				"if ! pc mail send",                                  // branch on the result, not fire-and-forget
 				`"$FAILED" -gt 0`,                                    // non-zero exit so the failure is logged
 			} {
 				if !strings.Contains(body, want) {
@@ -375,7 +375,7 @@ func TestCoreEscalationScriptContract(t *testing.T) {
 			// Roles core does not ship. Either one routes the escalation to a
 			// recipient that cannot resolve in a core-only city.
 			for _, banned := range []string{
-				"gc mail send mayor/",
+				"pc mail send mayor/",
 				"<rig>/witness",
 			} {
 				if strings.Contains(body, banned) {

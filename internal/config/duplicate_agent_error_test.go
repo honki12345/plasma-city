@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestDescribeSource exercises the per-agent descriptor that ValidateAgents
@@ -151,7 +151,7 @@ func TestValidateAgents_DuplicateInlineNoEmptyQuotes(t *testing.T) {
 // TestLoadWithIncludes_StampsInlineSource asserts that agents declared via
 // inline [[agent]] blocks in city.toml carry source=sourceInline after load.
 func TestLoadWithIncludes_StampsInlineSource(t *testing.T) {
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 
 	cityDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(cityDir, "city.toml"), []byte(`
@@ -343,7 +343,7 @@ func TestValidateAgents_V1V2LayoutCollisionRepro(t *testing.T) {
 // the root city pack.toml path stamps v1 [[agent]] blocks with layout
 // provenance before imported v2 convention agents are validated.
 func TestValidateAgents_CityPackV1CollisionWithImportedV2Convention(t *testing.T) {
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	dir := t.TempDir()
 	cityDir := filepath.Join(dir, "city")
 	importDir := filepath.Join(dir, "sys")

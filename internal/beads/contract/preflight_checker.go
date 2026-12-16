@@ -10,7 +10,7 @@ import (
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // PreflightBDContext is the bd-reported backend state for a beads scope.
@@ -99,7 +99,7 @@ func (c PreflightChecker) Check(scope string) (PreflightResult, error) {
 	verdict := preflightVerdictForChecks(checks)
 	// A DEGRADED verdict caused solely by an unreachable bd context (e.g. a
 	// non-git city root where `bd context` cannot resolve a repo root) is
-	// upgraded to ELIGIBLE when gc has INDEPENDENTLY verified the dolt backend
+	// upgraded to ELIGIBLE when pc has INDEPENDENTLY verified the dolt backend
 	// — the identity_match check connects to the dolt server and matches
 	// project_id. That direct verification is stronger evidence than bd
 	// context's cross-check, so an inability to also cross-verify via bd's
@@ -165,7 +165,7 @@ func ProviderUsesBDContract(provider string) bool {
 		return false
 	}
 	base := strings.TrimSuffix(filepath.Base(strings.TrimPrefix(provider, "exec:")), ".sh")
-	return base == "gc-beads-bd"
+	return base == "pc-beads-bd"
 }
 
 func (c PreflightChecker) checkMetadataBackend(metadata preflightMetadata) PreflightCheckResult {
@@ -318,8 +318,8 @@ func (c PreflightChecker) checkVersionCompat(ctx PreflightBDContext, err error) 
 // upgrade of libraryVersion: the same major version, and not older. Per
 // semver, only a major bump breaks compatibility, so a newer bd release
 // within the linked library's major version — the common case when an
-// unversioned Homebrew dependency drifts ahead of gc's pinned go.mod release
-// (gastownhall/gascity#5164) — is safe to treat as compatible rather than a
+// unversioned Homebrew dependency drifts ahead of pc's pinned go.mod release
+// (honki12345/plasma-city#5164) — is safe to treat as compatible rather than a
 // hard version mismatch. Returns false (falling back to the exact-match
 // behavior already applied above) whenever either version does not parse as
 // valid semver, so this only ever widens what passes, never what fails.
@@ -354,7 +354,7 @@ func newerSemverCompatibleBD(bdVersion, libraryVersion string) bool {
 // predicate compares version strings only, never schema versions. A future
 // same-series pin move must re-prove the schema premise for its own pair.
 //
-// gascity's own pins do not currently produce that pairing (BD_VERSION and
+// plasmacity's own pins do not currently produce that pairing (BD_VERSION and
 // BD_CURRENT_VERSION are both v1.3.2), so this widening is not load-bearing
 // for the current bump. It is kept so that an operator running a bd from
 // elsewhere in a series whose schema identity has been checked is not refused
@@ -405,7 +405,7 @@ func preflightFallbackReason(checks []PreflightCheckResult) string {
 	return ""
 }
 
-// beadsModulePath is the module path of the beads library gc links.
+// beadsModulePath is the module path of the beads library pc links.
 const beadsModulePath = "github.com/steveyegge/beads"
 
 // linkedBeadsLibrary resolves the beads library this binary links, preferring
@@ -437,13 +437,13 @@ func (b beadsLibrary) unconfirmableReason() string {
 	version := strings.TrimPrefix(strings.TrimSpace(b.Version), "v")
 	switch {
 	case version == "" || version == "(devel)":
-		// A source build reports "(devel)" (or nothing) even though gc and bd
+		// A source build reports "(devel)" (or nothing) even though pc and bd
 		// are built from the same tree.
 		return "source build"
 	case b.Replaced:
 		return "replaced module"
 	case !comparableReleaseVersion(version):
-		// A pseudo-version names an untagged commit, not a release. gc pins
+		// A pseudo-version names an untagged commit, not a release. pc pins
 		// beads at one whenever it tracks beads ahead of its last tag.
 		return "pseudo-version"
 	default:
@@ -511,7 +511,7 @@ func preflightVerdictForChecks(checks []PreflightCheckResult) PreflightVerdict {
 
 // degradedOnlyByUnreachableBDContext reports whether a DEGRADED verdict is safe
 // to upgrade to ELIGIBLE. It is true only when the identity_match check PASSED
-// (gc independently connected to the dolt server and matched project_id) and
+// (pc independently connected to the dolt server and matched project_id) and
 // every non-passing check is a WARN from a bd-context-dependent check — i.e.
 // the sole cause of the degrade is that `bd context` could not run. Any FAIL,
 // or any WARN from a non-bd-context check, makes it false so the per-call bd
@@ -520,7 +520,7 @@ func preflightVerdictForChecks(checks []PreflightCheckResult) PreflightVerdict {
 // bd_series WARN for any other `bd version` failure leaves a bd that may be
 // serving the scope, so it keeps the fallback.
 //
-// That exception (G1, gc v1.5.2 bridge) rests only on proofs gc made over SQL
+// That exception (G1, pc v1.5.2 bridge) rests only on proofs pc made over SQL
 // itself: a deferred (external-endpoint) identity or schema PASS does not
 // count, because with no bd and no bd context nothing else stands between the
 // linked library and the store but its main-lane open-time drift check.
@@ -617,7 +617,7 @@ func preflightRepairSteps(checks []PreflightCheckResult) []PreflightRepairStep {
 				steps = append(steps, PreflightRepairStep{
 					CheckID:  check.ID,
 					Priority: PreflightRepairRecommended,
-					Note:     "Expected with bd 1.4 or a store migrated by it: this gc serves the scope through the bd CLI. No repair is needed; gc >= 1.6 links the newer library.",
+					Note:     "Expected with bd 1.4 or a store migrated by it: this pc serves the scope through the bd CLI. No repair is needed; pc >= 1.6 links the newer library.",
 				})
 			}
 		case PreflightCheckContractShape:

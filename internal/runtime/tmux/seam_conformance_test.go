@@ -6,7 +6,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestTmuxSeamsLifecycle proves the split Runtime/Transport contracts compose
@@ -22,7 +22,7 @@ func TestTmuxSeamsLifecycle(t *testing.T) {
 	cfg.SocketName = testSocketName
 	raw := NewProviderWithConfig(cfg)
 	rt, tp := raw.Seams()
-	name := "gc-test-seam-lifecycle"
+	name := "pc-test-seam-lifecycle"
 	t.Cleanup(func() { _ = rt.Teardown(context.Background(), name) })
 
 	place, err := rt.Provision(context.Background(), name, runtime.ProvisionRequest{Config: runtime.Config{

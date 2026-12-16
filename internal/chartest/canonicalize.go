@@ -2,7 +2,7 @@
 // handler unification's three-lane characterization harness: first-occurrence
 // canonicalization of volatile tokens and per-lane golden comparison. The
 // main-package glue that drives the route<X>/CityClient seams and stands up the
-// in-process server lives in cmd/gc test files; the logic that is worth unit
+// in-process server lives in cmd/pc test files; the logic that is worth unit
 // testing on its own lives here.
 package chartest
 

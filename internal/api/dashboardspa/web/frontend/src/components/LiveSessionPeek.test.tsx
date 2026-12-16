@@ -4,7 +4,7 @@ import type { DashboardSession } from 'gas-city-dashboard-shared';
 import type {
   AgentResponse,
   SessionTranscriptGetResponse,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import {
   LiveSessionPeek,
   isAgentStreamable,
@@ -75,7 +75,7 @@ function session(overrides: Partial<DashboardSession>): DashboardSession {
   return { id: 's1', state: 'active', ...overrides } as DashboardSession;
 }
 
-// gascity-dashboard-ay6 / Phase-4 follow-up: minimal AgentResponse factory for
+// plasmacity-dashboard-ay6 / Phase-4 follow-up: minimal AgentResponse factory for
 // the isAgentStreamable boundary tests. Matches the shape AgentSchema
 // emits (name + state + optional session/running).
 function agent(overrides: Partial<AgentResponse> & { sessionPresent?: boolean }): AgentResponse {
@@ -116,10 +116,10 @@ describe('isSessionStreamable', () => {
   it('is true when the process is running', () => {
     expect(isSessionStreamable(session({ state: 'asleep', running: true }))).toBe(true);
   });
-  it('is true when the gc state is active', () => {
+  it('is true when the pc state is active', () => {
     expect(isSessionStreamable(session({ state: 'active', running: false }))).toBe(true);
   });
-  it("is true when the gc state is 'running' (aligns with isRunningAgent)", () => {
+  it("is true when the pc state is 'running' (aligns with isRunningAgent)", () => {
     expect(isSessionStreamable(session({ state: 'running', running: false }))).toBe(true);
   });
   it('is false for a non-running, non-active session', () => {
@@ -142,12 +142,12 @@ describe('isAgentStreamable', () => {
       true,
     );
   });
-  it('is true when the agent has a session AND gc state is active', () => {
+  it('is true when the agent has a session AND pc state is active', () => {
     expect(
       isAgentStreamable(agent({ state: 'active', running: false, sessionPresent: true })),
     ).toBe(true);
   });
-  it("is true when the agent has a session AND gc state is 'running'", () => {
+  it("is true when the agent has a session AND pc state is 'running'", () => {
     expect(
       isAgentStreamable(agent({ state: 'running', running: false, sessionPresent: true })),
     ).toBe(true);

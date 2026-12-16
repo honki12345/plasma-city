@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/convergence"
 )
 
 func TestFormatGateExitCode(t *testing.T) {
@@ -62,28 +62,28 @@ func TestTraceClipString(t *testing.T) {
 }
 
 // TestResolveRalphCheckMoleculePaths_MoleculeMember pins the
-// gastownhall/gascity#2522 fix: a ralph parent bead carrying
-// gc.root_bead_id metadata (stamped by molecule.Instantiate) must
+// honki12345/plasma-city#2522 fix: a ralph parent bead carrying
+// pc.root_bead_id metadata (stamped by molecule.Instantiate) must
 // resolve both the molecule root directory and a per-bead artifact
-// directory, so the ralph engine can inject GC_MOLECULE_DIR and
-// GC_ARTIFACT_DIR into the check script's environment. Before the fix
+// directory, so the ralph engine can inject PC_MOLECULE_DIR and
+// PC_ARTIFACT_DIR into the check script's environment. Before the fix
 // both env vars were absent and `set -eu` check scripts referencing
 // them crashed with "unbound variable" on every attempt.
 func TestResolveRalphCheckMoleculePaths_MoleculeMember(t *testing.T) {
 	cityPath := t.TempDir()
-	const rootID = "gc-mol-root"
-	const beadID = "gc-ralph-parent"
+	const rootID = "pc-mol-root"
+	const beadID = "pc-ralph-parent"
 
 	bead := beads.Bead{
 		ID: beadID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": rootID,
+			"pc.root_bead_id": rootID,
 		},
 	}
 
 	moleculeDir, artifactDir := resolveRalphCheckMoleculePaths(bead, cityPath)
 
-	wantMolDir := filepath.Join(cityPath, ".gc", "molecules", rootID)
+	wantMolDir := filepath.Join(cityPath, ".pc", "molecules", rootID)
 	if moleculeDir != wantMolDir {
 		t.Fatalf("moleculeDir = %q, want %q", moleculeDir, wantMolDir)
 	}
@@ -94,12 +94,12 @@ func TestResolveRalphCheckMoleculePaths_MoleculeMember(t *testing.T) {
 }
 
 // TestResolveRalphCheckMoleculePaths_NonMolecule pins the no-side-effect
-// guard: a bead without gc.root_bead_id (not a molecule member) returns
+// guard: a bead without pc.root_bead_id (not a molecule member) returns
 // empty strings for both paths, and the caller treats empty as "omit the
 // env var" so non-molecule ralph checks keep their pre-#2522 behavior.
 func TestResolveRalphCheckMoleculePaths_NonMolecule(t *testing.T) {
 	cityPath := t.TempDir()
-	bead := beads.Bead{ID: "gc-loose-bead"}
+	bead := beads.Bead{ID: "pc-loose-bead"}
 
 	moleculeDir, artifactDir := resolveRalphCheckMoleculePaths(bead, cityPath)
 
@@ -113,8 +113,8 @@ func TestResolveRalphCheckMoleculePaths_NonMolecule(t *testing.T) {
 // missing (mirrors the empty-cityPath rejection in molecule.RemoveDir).
 func TestResolveRalphCheckMoleculePaths_EmptyCityPath(t *testing.T) {
 	bead := beads.Bead{
-		ID:       "gc-ralph-parent",
-		Metadata: map[string]string{"gc.root_bead_id": "gc-mol-root"},
+		ID:       "pc-ralph-parent",
+		Metadata: map[string]string{"pc.root_bead_id": "pc-mol-root"},
 	}
 
 	moleculeDir, artifactDir := resolveRalphCheckMoleculePaths(bead, "")
@@ -125,22 +125,22 @@ func TestResolveRalphCheckMoleculePaths_EmptyCityPath(t *testing.T) {
 	// Tiny sanity check that we did not accidentally return relative
 	// strings either (which a future regression to filepath.Join("",..)
 	// could produce).
-	if strings.Contains(moleculeDir, ".gc") || strings.Contains(artifactDir, ".gc") {
+	if strings.Contains(moleculeDir, ".pc") || strings.Contains(artifactDir, ".pc") {
 		t.Fatalf("empty cityPath should not surface .gc-rooted relative path; got moleculeDir=%q artifactDir=%q", moleculeDir, artifactDir)
 	}
 }
 
 // TestResolveRalphCheckMoleculePaths_UnsafeRootID pins the fail-closed guard
-// against a path-traversing gc.root_bead_id: when the root ID is unsafe,
+// against a path-traversing pc.root_bead_id: when the root ID is unsafe,
 // EnsureArtifactDir rejects it, and the resolver must NOT surface a
-// path-escaping GC_MOLECULE_DIR — both paths come back empty so the caller
+// path-escaping PC_MOLECULE_DIR — both paths come back empty so the caller
 // omits the env vars entirely.
 func TestResolveRalphCheckMoleculePaths_UnsafeRootID(t *testing.T) {
 	cityPath := t.TempDir()
 	for _, rootID := range []string{"../escape", "/abs/root", "..", `a\b`} {
 		bead := beads.Bead{
-			ID:       "gc-ralph-parent",
-			Metadata: map[string]string{"gc.root_bead_id": rootID},
+			ID:       "pc-ralph-parent",
+			Metadata: map[string]string{"pc.root_bead_id": rootID},
 		}
 		moleculeDir, artifactDir := resolveRalphCheckMoleculePaths(bead, cityPath)
 		if moleculeDir != "" || artifactDir != "" {
@@ -150,9 +150,9 @@ func TestResolveRalphCheckMoleculePaths_UnsafeRootID(t *testing.T) {
 }
 
 // TestRunRalphCheckPackRelativeCheckPathWorkDirFallback covers
-// gastownhall/gascity#3008: a pack-relative gc.check_path
+// honki12345/plasma-city#3008: a pack-relative pc.check_path
 // (e.g. assets/<pack>/scripts/check.sh) names a pack-shipped script that lives
-// under the store/city root, not the per-task gc.work_dir worktree. When the
+// under the store/city root, not the per-task pc.work_dir worktree. When the
 // control bead carries a work_dir pointing at a worktree that lacks the pack
 // tree, the relative join <work_dir>/assets/... does not exist and the check
 // was control-quarantined. The fallback resolves the relative path against the
@@ -175,20 +175,20 @@ func TestRunRalphCheckPackRelativeCheckPathWorkDirFallback(t *testing.T) {
 	}
 
 	store := beads.NewMemStore()
-	root := mustCreate(t, store, beads.Bead{Title: "workflow", Metadata: map[string]string{"gc.kind": "workflow"}})
+	root := mustCreate(t, store, beads.Bead{Title: "workflow", Metadata: map[string]string{"pc.kind": "workflow"}})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.check_path":   filepath.ToSlash(checkRel),
-			"gc.work_dir":     workDir,
-			"gc.max_attempts": "3",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.check_path":   filepath.ToSlash(checkRel),
+			"pc.work_dir":     workDir,
+			"pc.max_attempts": "3",
 		},
 	})
 	subject := mustCreate(t, store, beads.Bead{
 		Title:    "review loop iteration 1",
-		Metadata: map[string]string{"gc.kind": "scope", "gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.kind": "scope", "pc.root_bead_id": root.ID},
 	})
 
 	result, err := runRalphCheck(store, control, subject, 1, ProcessOptions{CityPath: cityPath})
@@ -221,20 +221,20 @@ func TestRunRalphCheckWorkDirRelativeCheckPathKeepsPrecedence(t *testing.T) {
 	}
 
 	store := beads.NewMemStore()
-	root := mustCreate(t, store, beads.Bead{Title: "workflow", Metadata: map[string]string{"gc.kind": "workflow"}})
+	root := mustCreate(t, store, beads.Bead{Title: "workflow", Metadata: map[string]string{"pc.kind": "workflow"}})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.check_path":   checkRel,
-			"gc.work_dir":     workDir,
-			"gc.max_attempts": "3",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.check_path":   checkRel,
+			"pc.work_dir":     workDir,
+			"pc.max_attempts": "3",
 		},
 	})
 	subject := mustCreate(t, store, beads.Bead{
 		Title:    "review loop iteration 1",
-		Metadata: map[string]string{"gc.kind": "scope", "gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.kind": "scope", "pc.root_bead_id": root.ID},
 	})
 
 	result, err := runRalphCheck(store, control, subject, 1, ProcessOptions{CityPath: cityPath})
@@ -248,34 +248,34 @@ func TestRunRalphCheckWorkDirRelativeCheckPathKeepsPrecedence(t *testing.T) {
 	}
 }
 
-// TestRunRalphCheckEnvTracksSubject pins gastownhall/gascity#2558 review
-// feedback: GC_BEAD_ID and the molecule/artifact dirs must describe the SAME
+// TestRunRalphCheckEnvTracksSubject pins honki12345/plasma-city#2558 review
+// feedback: PC_BEAD_ID and the molecule/artifact dirs must describe the SAME
 // bead. The per-attempt agent runs on the subject (attempt) bead and writes
 // its verdict under that bead's artifact dir, so the check script's
-// GC_ARTIFACT_DIR must key off the subject — not the control bead.
+// PC_ARTIFACT_DIR must key off the subject — not the control bead.
 func TestRunRalphCheckEnvTracksSubject(t *testing.T) {
 	cityPath := t.TempDir()
 	script := filepath.Join(cityPath, "check.sh")
 	// Echo the env the check subprocess actually receives so the test can
 	// assert which bead the molecule/artifact dirs were derived from.
-	if err := os.WriteFile(script, []byte("#!/bin/sh\necho \"GC_BEAD_ID=$GC_BEAD_ID\"\necho \"GC_ARTIFACT_DIR=$GC_ARTIFACT_DIR\"\necho \"GC_MOLECULE_DIR=$GC_MOLECULE_DIR\"\nexit 0\n"), 0o755); err != nil {
+	if err := os.WriteFile(script, []byte("#!/bin/sh\necho \"PC_BEAD_ID=$PC_BEAD_ID\"\necho \"PC_ARTIFACT_DIR=$PC_ARTIFACT_DIR\"\necho \"PC_MOLECULE_DIR=$PC_MOLECULE_DIR\"\nexit 0\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	store := beads.NewMemStore()
-	root := mustCreate(t, store, beads.Bead{Title: "workflow", Metadata: map[string]string{"gc.kind": "workflow"}})
+	root := mustCreate(t, store, beads.Bead{Title: "workflow", Metadata: map[string]string{"pc.kind": "workflow"}})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review loop",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.check_path":   "check.sh",
-			"gc.max_attempts": "3",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.check_path":   "check.sh",
+			"pc.max_attempts": "3",
 		},
 	})
 	subject := mustCreate(t, store, beads.Bead{
 		Title:    "review loop iteration 1",
-		Metadata: map[string]string{"gc.kind": "scope", "gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.kind": "scope", "pc.root_bead_id": root.ID},
 	})
 	if subject.ID == control.ID {
 		t.Fatalf("test setup: subject and control share ID %q", subject.ID)
@@ -289,11 +289,11 @@ func TestRunRalphCheckEnvTracksSubject(t *testing.T) {
 		t.Fatalf("Outcome = %q (stderr=%q), want pass", result.Outcome, result.Stderr)
 	}
 
-	wantBeadID := "GC_BEAD_ID=" + subject.ID
+	wantBeadID := "PC_BEAD_ID=" + subject.ID
 	if !strings.Contains(result.Stdout, wantBeadID) {
 		t.Errorf("stdout missing %q; got %q", wantBeadID, result.Stdout)
 	}
-	wantArtifact := "GC_ARTIFACT_DIR=" + filepath.Join(cityPath, ".gc", "molecules", root.ID, "artifacts", subject.ID)
+	wantArtifact := "PC_ARTIFACT_DIR=" + filepath.Join(cityPath, ".pc", "molecules", root.ID, "artifacts", subject.ID)
 	if !strings.Contains(result.Stdout, wantArtifact) {
 		t.Errorf("artifact dir not keyed by subject; want line %q; got %q", wantArtifact, result.Stdout)
 	}
@@ -303,9 +303,9 @@ func TestRunRalphCheckEnvTracksSubject(t *testing.T) {
 }
 
 // TestProcessRalphCheckHardSubjectFailureTerminatesWithoutRetry proves FIX 1:
-// when the ralph subject closed with gc.failure_class=hard, the loop stops in a
+// when the ralph subject closed with pc.failure_class=hard, the loop stops in a
 // single attempt (Action "hard-fail") instead of cloning attempts up to
-// gc.max_attempts (the treadmill that abort_scope-killed molecules).
+// pc.max_attempts (the treadmill that abort_scope-killed molecules).
 func TestProcessRalphCheckHardSubjectFailureTerminatesWithoutRetry(t *testing.T) {
 	t.Parallel()
 
@@ -316,9 +316,9 @@ func TestProcessRalphCheckHardSubjectFailureTerminatesWithoutRetry(t *testing.T)
 	store, logical, run1, check1 := newSimpleRalphLoop(t, "implement", checkPath, 5)
 
 	if err := store.SetMetadataBatch(run1.ID, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "hard",
-		"gc.failure_reason": "external_live_head_changed",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "hard",
+		"pc.failure_reason": "external_live_head_changed",
 	}); err != nil {
 		t.Fatalf("stamp hard subject failure: %v", err)
 	}
@@ -335,36 +335,36 @@ func TestProcessRalphCheckHardSubjectFailureTerminatesWithoutRetry(t *testing.T)
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if logicalAfter.Metadata["gc.failure_class"] != "hard" {
-		t.Fatalf("logical gc.failure_class = %q, want hard", logicalAfter.Metadata["gc.failure_class"])
+	if logicalAfter.Metadata["pc.failure_class"] != "hard" {
+		t.Fatalf("logical pc.failure_class = %q, want hard", logicalAfter.Metadata["pc.failure_class"])
 	}
-	if logicalAfter.Metadata["gc.failure_reason"] != "external_live_head_changed" {
-		t.Fatalf("logical gc.failure_reason = %q, want external_live_head_changed", logicalAfter.Metadata["gc.failure_reason"])
+	if logicalAfter.Metadata["pc.failure_reason"] != "external_live_head_changed" {
+		t.Fatalf("logical pc.failure_reason = %q, want external_live_head_changed", logicalAfter.Metadata["pc.failure_reason"])
 	}
 
 	checkAfter := mustGetBead(t, store, check1.ID)
-	if checkAfter.Status != "closed" || checkAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("check = status %q outcome %q, want closed/fail", checkAfter.Status, checkAfter.Metadata["gc.outcome"])
+	if checkAfter.Status != "closed" || checkAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("check = status %q outcome %q, want closed/fail", checkAfter.Status, checkAfter.Metadata["pc.outcome"])
 	}
 
-	rootID := run1.Metadata["gc.root_bead_id"]
+	rootID := run1.Metadata["pc.root_bead_id"]
 	all, err := beads.DirectMembers(store, rootID)
 	if err != nil {
 		t.Fatalf("beads.DirectMembers: %v", err)
 	}
 	for _, bead := range all {
-		if bead.Metadata["gc.attempt"] == "2" {
-			t.Fatalf("hard-fail must not clone another attempt; found %s (kind %q)", bead.ID, bead.Metadata["gc.kind"])
+		if bead.Metadata["pc.attempt"] == "2" {
+			t.Fatalf("hard-fail must not clone another attempt; found %s (kind %q)", bead.ID, bead.Metadata["pc.kind"])
 		}
 	}
 }
 
 // TestProcessRalphCheckSoftSubjectFailureStillRetries is the FIX 1 regression
 // guard: a non-hard (repairable) subject failure must still clone up to
-// gc.max_attempts. Crucially an empty gc.failure_class stays repairable here,
+// pc.max_attempts. Crucially an empty pc.failure_class stays repairable here,
 // unlike retry-eval which maps empty to hard.
 func TestProcessRalphCheckSoftSubjectFailureStillRetries(t *testing.T) {
 	t.Parallel()
@@ -373,8 +373,8 @@ func TestProcessRalphCheckSoftSubjectFailureStillRetries(t *testing.T) {
 	checkPath := writeCheckScript(t, cityPath, "check.sh", "#!/bin/bash\nexit 1\n")
 	store, logical, run1, check1 := newSimpleRalphLoop(t, "implement", checkPath, 5)
 
-	// gc.outcome=fail with no gc.failure_class is the ordinary repairable case.
-	if err := store.SetMetadata(run1.ID, "gc.outcome", "fail"); err != nil {
+	// pc.outcome=fail with no pc.failure_class is the ordinary repairable case.
+	if err := store.SetMetadata(run1.ID, "pc.outcome", "fail"); err != nil {
 		t.Fatalf("stamp soft subject failure: %v", err)
 	}
 	if err := store.Close(run1.ID); err != nil {
@@ -394,14 +394,14 @@ func TestProcessRalphCheckSoftSubjectFailureStillRetries(t *testing.T) {
 		t.Fatalf("logical status = %q, want open (loop continues)", logicalAfter.Status)
 	}
 
-	rootID := run1.Metadata["gc.root_bead_id"]
+	rootID := run1.Metadata["pc.root_bead_id"]
 	all, err := beads.DirectMembers(store, rootID)
 	if err != nil {
 		t.Fatalf("beads.DirectMembers: %v", err)
 	}
 	sawAttempt2 := false
 	for _, bead := range all {
-		if bead.Metadata["gc.attempt"] == "2" {
+		if bead.Metadata["pc.attempt"] == "2" {
 			sawAttempt2 = true
 			break
 		}

@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/remotesource"
+	"github.com/honki12345/plasma-city/internal/remotesource"
 )
 
 // PackMatch is one catalog pack, in one configured registry, whose published
@@ -44,7 +44,7 @@ func PackSourceIdentity(source string) string {
 // LookupPacksBySource finds the catalog packs, across every registry
 // configured under home, whose published source addresses source. It reads
 // the cached catalogs and refreshes a registry only when its cache is absent,
-// mirroring `gc pack registry show`. A missing registries.toml means the
+// mirroring `pc pack registry show`. A missing registries.toml means the
 // default public registry, as everywhere else.
 func LookupPacksBySource(ctx context.Context, home, source string) (PackLookup, error) {
 	return lookupPacksBySource(home, source, func(reg Registry) (Catalog, error) {

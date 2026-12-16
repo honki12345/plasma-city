@@ -37,14 +37,14 @@ func TestGastown_MailAgentToAgent(t *testing.T) {
 	// Verify deacon has the mail.
 	out, err := gc(cityDir, "mail", "inbox", "deacon")
 	if err != nil {
-		t.Fatalf("gc mail inbox failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "Start patrol") {
 		t.Errorf("expected 'Start patrol' in deacon inbox:\n%s", out)
 	}
 }
 
-// TestGastown_MailCheck validates gc mail check exit codes.
+// TestGastown_MailCheck validates pc mail check exit codes.
 func TestGastown_MailCheck(t *testing.T) {
 	agents := []gasTownAgent{
 		{Name: "mayor", StartCommand: "sleep 3600"},
@@ -54,14 +54,14 @@ func TestGastown_MailCheck(t *testing.T) {
 	// No mail → exit 1.
 	_, err := gc(cityDir, "mail", "check", "mayor")
 	if err == nil {
-		t.Error("expected gc mail check to fail when inbox is empty")
+		t.Error("expected pc mail check to fail when inbox is empty")
 	}
 
 	// Send mail → exit 0.
 	sendMail(t, cityDir, "mayor", "hello")
 	_, err = gc(cityDir, "mail", "check", "mayor")
 	if err != nil {
-		t.Error("expected gc mail check to succeed after mail sent")
+		t.Error("expected pc mail check to succeed after mail sent")
 	}
 }
 
@@ -77,7 +77,7 @@ func TestGastown_MailArchive(t *testing.T) {
 	// Verify in inbox.
 	out, err := gc(cityDir, "mail", "inbox", "mayor")
 	if err != nil {
-		t.Fatalf("gc mail inbox failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox failed: %v\noutput: %s", err, out)
 	}
 	if !strings.Contains(out, "archive me") {
 		t.Fatalf("expected message in inbox:\n%s", out)
@@ -88,13 +88,13 @@ func TestGastown_MailArchive(t *testing.T) {
 	// Archive it.
 	out, err = gc(cityDir, "mail", "archive", msgID)
 	if err != nil {
-		t.Fatalf("gc mail archive failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail archive failed: %v\noutput: %s", err, out)
 	}
 
 	// No longer in inbox.
 	out, err = gc(cityDir, "mail", "inbox", "mayor")
 	if err != nil {
-		t.Fatalf("gc mail inbox after archive failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc mail inbox after archive failed: %v\noutput: %s", err, out)
 	}
 	if strings.Contains(out, "archive me") {
 		t.Errorf("archived message should not appear in inbox:\n%s", out)

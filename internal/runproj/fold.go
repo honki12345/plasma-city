@@ -1,5 +1,5 @@
 // Package runproj projects the dashboard run view from a city's append-only
-// event log (.gc/events.jsonl) — the OSS-local analog of the hosted ClickHouse
+// event log (.pc/events.jsonl) — the OSS-local analog of the hosted ClickHouse
 // run projection. It folds bead lifecycle events into the latest bead snapshot
 // per id and (in later phases) builds the RunSummary and run-detail off that
 // fold, so the run view no longer scans the beads molecule history.
@@ -10,9 +10,9 @@
 package runproj
 
 import (
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // FoldStats reports observable signal from a fold pass. DecodeMisses counts

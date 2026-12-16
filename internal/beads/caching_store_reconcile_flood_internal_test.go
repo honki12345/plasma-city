@@ -8,7 +8,7 @@ import (
 
 // floodLoopHarness wires a cache to the controller's real event topology: every
 // reconcile emission is recorded on the bus and then fed back into ApplyEvent on
-// the emitting store (cmd/gc/api_state.go startBeadEventWatcher ->
+// the emitting store (cmd/pc/api_state.go startBeadEventWatcher ->
 // applyBeadEventToStores). Delivery is deferred to after the pass because the
 // bus is asynchronous; applying inline would deadlock on the reconcile lock and
 // would not match production ordering anyway.

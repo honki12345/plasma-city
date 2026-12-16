@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 type tutorialSnapshot struct {

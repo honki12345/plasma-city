@@ -94,20 +94,20 @@ func TestPrivateUploaderEnvironmentIsMinimalDeterministicAndPinsHome(t *testing.
 	t.Parallel()
 
 	parent := []string{
-		"PATH=/secret/bin", "HOME=/home/alice", "GC_HOME=/wrong", "LANG=en_US.UTF-8", "LC_ALL=C",
+		"PATH=/secret/bin", "HOME=/home/alice", "PC_HOME=/wrong", "LANG=en_US.UTF-8", "LC_ALL=C",
 		"TMPDIR=/private/tmp/alice", "XDG_CONFIG_HOME=/home/alice/.config", "XDG_CACHE_HOME=/home/alice/.cache",
 		"HTTPS_PROXY=http://proxy.example", "NO_PROXY=*", "SSL_CERT_FILE=/secret/ca.pem", "REQUESTS_CA_BUNDLE=/secret/ca.pem",
-		"OTEL_EXPORTER_OTLP_HEADERS=secret", "GC_OTEL_ENDPOINT=https://otel", "BD_OTEL_ENDPOINT=https://beads",
-		"GC_DISABLE_USAGE_METRICS=1", "DO_NOT_TRACK=1", "GC_COST_MODEL=secret", "API_TOKEN=secret",
+		"OTEL_EXPORTER_OTLP_HEADERS=secret", "PC_OTEL_ENDPOINT=https://otel", "BD_OTEL_ENDPOINT=https://beads",
+		"PC_DISABLE_USAGE_METRICS=1", "DO_NOT_TRACK=1", "PC_COST_MODEL=secret", "API_TOKEN=secret",
 		"LANG=fr_FR.UTF-8", "LC_SECRET=must-not-leak", "LC_TIME=en_GB.UTF-8", "GODEBUG=http2debug=1",
 	}
-	got, err := buildPrivateUploaderEnvironment(parent, "/home/alice/.gc")
+	got, err := buildPrivateUploaderEnvironment(parent, "/home/alice/.pc")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
-		"GC_HOME=/home/alice/.gc",
-		"GC_PRODUCT_METRICS_PRIVATE_UPLOADER=1",
+		"PC_HOME=/home/alice/.pc",
+		"PC_PRODUCT_METRICS_PRIVATE_UPLOADER=1",
 		"HOME=/home/alice",
 		"LANG=fr_FR.UTF-8",
 		"LC_ALL=C",
@@ -134,13 +134,13 @@ func TestPrivateUploaderEnvironmentBoundsAndNormalizesAllowedValues(t *testing.T
 	got, err := buildPrivateUploaderEnvironment([]string{
 		"HOME=relative", "TMPDIR=/private/tmp/alice/", "XDG_STATE_HOME=/home/alice/state/../state",
 		"LANG=  en_US.UTF-8  ", "LC_TIME=" + tooLong, "LC_SECRET=C", "LD_PRELOAD=/tmp/inject.so",
-	}, "/home/alice/.gc/")
+	}, "/home/alice/.pc/")
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []string{
-		"GC_HOME=/home/alice/.gc",
-		"GC_PRODUCT_METRICS_PRIVATE_UPLOADER=1",
+		"PC_HOME=/home/alice/.pc",
+		"PC_PRODUCT_METRICS_PRIVATE_UPLOADER=1",
 		"LANG=en_US.UTF-8",
 		"TMPDIR=/private/tmp/alice",
 		"XDG_STATE_HOME=/home/alice/state",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # nudge-on-route — wake the target session the moment a bead is routed to it.
 #
-# `gc sling` does not nudge warm-idle workers (issue #1129, closed by
+# `pc sling` does not nudge warm-idle workers (issue #1129, closed by
 # design: cities that reuse warm workers were told to "introduce orders
 # that trigger on new beads being created and manually nudge the workers
 # in the warm set"). Without that nudge, a bead whose metadata.gc.routed_to
@@ -9,10 +9,10 @@
 # currently in an active turn cycle.
 #
 # This order is exactly that workaround, shipped. It subscribes to
-# bead.updated events; whenever a bead carries a gc.routed_to target it
-# runs `gc session nudge <target> "<message>"`. Idempotent: a given
+# bead.updated events; whenever a bead carries a pc.routed_to target it
+# runs `pc session nudge <target> "<message>"`. Idempotent: a given
 # (bead, routed_to) pair is nudged at most once. Dedup state lives in
-# $GC_PACK_STATE_DIR/nudge-on-route-state.json, so it is both city- and
+# $PC_PACK_STATE_DIR/nudge-on-route-state.json, so it is both city- and
 # pack-scoped — multi-city installs never cross-pollinate.
 #
 # Runs as an exec order (no LLM, no agent, no wisp).
@@ -29,18 +29,18 @@ if ! command -v jq >/dev/null 2>&1; then
     exit 1
 fi
 
-CITY="${GC_CITY:-.}"
+CITY="${PC_CITY:-.}"
 # Event lookback window. Must exceed the controller's event-trigger eval
 # cadence so no routing event is missed between runs.
-LOOKBACK="${GC_NUDGE_ON_ROUTE_LOOKBACK:-2m}"
+LOOKBACK="${PC_NUDGE_ON_ROUTE_LOOKBACK:-2m}"
 # Dedup entries older than this are pruned so the state file stays bounded.
 # Must comfortably exceed LOOKBACK so an active routing — which keeps
 # re-emitting bead.updated as the reconciler refreshes it — is never
 # pruned and re-nudged. Accepts a simple Ns / Nm / Nh duration.
-RETENTION="${GC_NUDGE_ON_ROUTE_RETENTION:-1h}"
-NUDGE_MESSAGE="${GC_NUDGE_ON_ROUTE_MESSAGE:-check for assigned work}"
+RETENTION="${PC_NUDGE_ON_ROUTE_RETENTION:-1h}"
+NUDGE_MESSAGE="${PC_NUDGE_ON_ROUTE_MESSAGE:-check for assigned work}"
 
-PACK_STATE_DIR="${GC_PACK_STATE_DIR:-${GC_CITY_RUNTIME_DIR:-$CITY/.gc/runtime}/packs/core}"
+PACK_STATE_DIR="${PC_PACK_STATE_DIR:-${PC_CITY_RUNTIME_DIR:-$CITY/.pc/runtime}/packs/core}"
 STATE_FILE="$PACK_STATE_DIR/nudge-on-route-state.json"
 mkdir -p "$PACK_STATE_DIR"
 
@@ -56,20 +56,20 @@ duration_to_seconds() {
 
 # Nudge the session(s) named by a routed_to target. A multi-session pool
 # routes to the pool BASE (NormalizePoolRouteTarget collapses slot -> base),
-# which is the members' `template`, not a session name — `gc session nudge`
+# which is the members' `template`, not a session name — `pc session nudge`
 # resolves a single session and cannot target a pool base. So enumerate the
 # pool's active members by template and nudge each; a target with no members
 # (a single-session agent, or an explicit slot name) is nudged directly.
 # Returns 0 if at least one nudge succeeded, non-zero otherwise.
 nudge_routed_target() {
     _target="$1"
-    _members="$(gc session list --json --state active --template "$_target" 2>/dev/null \
+    _members="$(pc session list --json --state active --template "$_target" 2>/dev/null \
         | jq -r '(.sessions // [])[] | .name // .id' 2>/dev/null)" || _members=""
     if [ -n "$_members" ]; then
         _any=1
         while IFS= read -r _m; do
             [ -n "$_m" ] || continue
-            if gc session nudge "$_m" "$NUDGE_MESSAGE" >/dev/null 2>&1; then
+            if pc session nudge "$_m" "$NUDGE_MESSAGE" >/dev/null 2>&1; then
                 _any=0
             fi
         done <<MEMBERS
@@ -77,25 +77,25 @@ $_members
 MEMBERS
         return "$_any"
     fi
-    gc session nudge "$_target" "$NUDGE_MESSAGE" >/dev/null 2>&1
+    pc session nudge "$_target" "$NUDGE_MESSAGE" >/dev/null 2>&1
 }
 
 # Pull recent bead.updated events. Best-effort: a read failure (API down)
 # must not crash the controller's order loop.
-EVENTS="$(gc events --type bead.updated --since "$LOOKBACK" 2>/dev/null)" || exit 0
+EVENTS="$(pc events --type bead.updated --since "$LOOKBACK" 2>/dev/null)" || exit 0
 [ -n "$EVENTS" ] || exit 0
 
 # Reduce to unique "<bead_id>\t<routed_to>" pairs. Only events that actually
-# carry a non-empty gc.routed_to target are considered.
+# carry a non-empty pc.routed_to target are considered.
 #
 # The bead.updated payload is flat — .payload.id and .payload.metadata — not
 # the nested .payload.bead.{id,metadata} an earlier schema exposed. The nested
 # paths match nothing against the current event shape, so every routed bead was
 # silently dropped and no nudge was ever delivered.
 PAIRS="$(printf '%s\n' "$EVENTS" \
-    | jq -r 'select(.payload.metadata."gc.routed_to" != null
-                    and .payload.metadata."gc.routed_to" != "")
-             | [.payload.id, .payload.metadata."gc.routed_to"] | @tsv' 2>/dev/null \
+    | jq -r 'select(.payload.metadata."pc.routed_to" != null
+                    and .payload.metadata."pc.routed_to" != "")
+             | [.payload.id, .payload.metadata."pc.routed_to"] | @tsv' 2>/dev/null \
     | sort -u)" || PAIRS=""
 [ -n "$PAIRS" ] || exit 0
 

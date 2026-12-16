@@ -1,5 +1,5 @@
-// TestManagedPromptHookTimeoutExceedsWrapper guards gastownhall/gascity#3457:
-// managed prompt hooks are wrapped in `gc hook run --timeout <d> --timeout-exit-code 0`
+// TestManagedPromptHookTimeoutExceedsWrapper guards honki12345/plasma-city#3457:
+// managed prompt hooks are wrapped in `pc hook run --timeout <d> --timeout-exit-code 0`
 // so a wedged data-plane command fails open before it can block prompt
 // submission. That only works if the provider's own per-hook timeout is long
 // enough for the wrapper to reach its fail-open path. Copilot shipped a 10s
@@ -22,16 +22,16 @@ import (
 	"time"
 )
 
-// managedHookWrapperWaitDelay mirrors cmd.WaitDelay in cmd/gc/cmd_hook.go: after
+// managedHookWrapperWaitDelay mirrors cmd.WaitDelay in cmd/pc/cmd_hook.go: after
 // the wrapper's deadline fires it can take up to this long to SIGKILL the child
 // process group and drain its pipes before returning the fail-open exit code.
 // A provider timeout must clear the wrapper timeout by at least this margin or
 // the provider can abandon the hook before the fail-open code is returned.
 const managedHookWrapperWaitDelay = 2 * time.Second
 
-// managedWrapperMarker identifies a `gc hook run` wrapper command body within a
-// shipped hook config string. It omits the gc invocation token deliberately:
-// shipped commands invoke gc as either bare `gc` or `"${GC_BIN:-gc}"` (ga-5korc0),
+// managedWrapperMarker identifies a `pc hook run` wrapper command body within a
+// shipped hook config string. It omits the pc invocation token deliberately:
+// shipped commands invoke pc as either bare `pc` or `"${PC_BIN:-gc}"` (ga-5korc0),
 // and this invariant must hold regardless of which token a given pack uses.
 const managedWrapperMarker = "hook run --timeout"
 
@@ -92,7 +92,7 @@ func TestManagedPromptHookTimeoutExceedsWrapper(t *testing.T) {
 	// Antigravity ships the same wrapped prompt hooks as Copilot but pins the
 	// provider timeout under the key "timeout" rather than "timeoutSec". Guard
 	// against a regression where the walker stops matching that key and silently
-	// drops Antigravity from the invariant (gastownhall/gascity#3457).
+	// drops Antigravity from the invariant (honki12345/plasma-city#3457).
 	const antigravityHooks = "internal/bootstrap/packs/core/overlay/per-provider/antigravity/.agents/hooks.json"
 	if checkedFiles[antigravityHooks] == 0 {
 		t.Errorf("timeout-headroom invariant did not check any wrapped prompt hook in %s; "+
@@ -100,14 +100,14 @@ func TestManagedPromptHookTimeoutExceedsWrapper(t *testing.T) {
 	}
 	if len(violations) > 0 {
 		t.Errorf("managed prompt hook provider timeout(s) below the wrapper fail-open budget"+
-			" (gastownhall/gascity#3457).\nRaise the provider timeoutSec above the `gc hook run"+
+			" (honki12345/plasma-city#3457).\nRaise the provider timeoutSec above the `pc hook run"+
 			" --timeout` value plus cleanup headroom, or lower the wrapper timeout below the"+
 			" smallest provider timeout.\n\n%s", strings.Join(violations, "\n"))
 	}
 }
 
 // walkHookTimeoutNodes invokes fn for every JSON object that contains both a
-// string field holding a `gc hook run` wrapper command and a sibling numeric
+// string field holding a `pc hook run` wrapper command and a sibling numeric
 // provider timeout. Providers spell that sibling differently: most use
 // `timeoutSec` (Copilot), while Antigravity uses `timeout`, so the walker
 // checks `timeoutSec` first and falls back to `timeout`. Known limit: a

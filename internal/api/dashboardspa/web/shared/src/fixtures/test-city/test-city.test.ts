@@ -37,14 +37,14 @@ import {
   zSupervisorCitiesOutputBody,
   zSupervisorHealthOutputBody,
   zTypedEventStreamEnvelope,
-} from '../../generated/gc-supervisor-client/zod.gen.js';
+} from '../../generated/pc-supervisor-client/zod.gen.js';
 
 // Fixed clock so assertions are deterministic. Date.parse (not Date.now) keeps
 // this reproducible across runs.
 const NOW = Date.parse('2026-06-06T12:00:00.000Z');
 const data = buildTestCitySupervisorData(NOW);
 
-const cityPath = (suffix: string): string => `/gc-supervisor/v0/city/${TEST_CITY_NAME}${suffix}`;
+const cityPath = (suffix: string): string => `/pc-supervisor/v0/city/${TEST_CITY_NAME}${suffix}`;
 
 void test('every seeded item conforms to the generated supervisor zod schemas', () => {
   for (const bead of data.beads) zBead.parse(bead);
@@ -73,7 +73,7 @@ void test('matched list envelopes conform to their generated zod schemas', () =>
   parseMatched('/status', zStatusBody);
   parseMatched('/health', zHealthOutputBody);
 
-  const cities = matchTestCitySupervisorRequest(data, 'GET', '/gc-supervisor/v0/cities');
+  const cities = matchTestCitySupervisorRequest(data, 'GET', '/pc-supervisor/v0/cities');
   assert.ok(cities !== null, 'expected a fixture response for /v0/cities');
   const citiesBody = zSupervisorCitiesOutputBody.parse(JSON.parse(cities.body));
   assert.ok(
@@ -188,7 +188,7 @@ void test('event seed includes an attention-class event', () => {
 });
 
 void test('matcher distinguishes city vs supervisor health and 404s unknown beads', () => {
-  const supervisor = matchTestCitySupervisorRequest(data, 'GET', '/gc-supervisor/health');
+  const supervisor = matchTestCitySupervisorRequest(data, 'GET', '/pc-supervisor/health');
   assert.ok(supervisor !== null);
   zSupervisorHealthOutputBody.parse(JSON.parse(supervisor.body));
 

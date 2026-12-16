@@ -2,9 +2,9 @@
 
 // Agent config loading acceptance tests.
 //
-// For each example config, verifies that gc init produces a city where
+// For each example config, verifies that pc init produces a city where
 // config explain loads successfully without missing pack errors.
-// These tests exercise the real gc binary's config resolution path.
+// These tests exercise the real pc binary's config resolution path.
 //
 // NOTE: These test config LOADING, not env var VALUES. Env var value
 // assertions are in env_invariant_test.go (property-based) and will be
@@ -17,7 +17,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // TestConfigLoad_GastownCityAgents verifies that gastown config loads
@@ -28,7 +28,7 @@ func TestConfigLoad_GastownCityAgents(t *testing.T) {
 
 	out, err := c.GC("config", "explain", "--city", c.Dir)
 	if err != nil {
-		t.Fatalf("gc config explain: %v\n%s", err, out)
+		t.Fatalf("pc config explain: %v\n%s", err, out)
 	}
 
 	if strings.Contains(out, "pack.toml: no such file") {
@@ -51,7 +51,7 @@ func TestConfigLoad_MinimalAgent(t *testing.T) {
 
 	out, err := c.GC("config", "explain", "--city", c.Dir)
 	if err != nil {
-		t.Fatalf("gc config explain: %v\n%s", err, out)
+		t.Fatalf("pc config explain: %v\n%s", err, out)
 	}
 
 	if !strings.Contains(out, "Agent:") {

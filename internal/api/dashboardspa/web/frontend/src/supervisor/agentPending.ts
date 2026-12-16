@@ -4,7 +4,7 @@ import type {
   RespondSessionResponse,
   SessionRespondInputBody,
   SessionResponse,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { activeCityOrThrow } from '../api/cityBase';
 import { supervisorApi } from './client';
 
@@ -48,7 +48,7 @@ export async function respondToAgentPendingInteraction(
 }
 
 export function attachCommand(agentName: string): string {
-  return `gc agent attach ${shellToken(agentName)}`;
+  return `pc agent attach ${shellToken(agentName)}`;
 }
 
 function sessionIdByName(sessions: readonly SessionResponse[]): Map<string, string> {

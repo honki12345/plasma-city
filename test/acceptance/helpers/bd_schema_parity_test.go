@@ -64,7 +64,7 @@ func stubBd(t *testing.T, version int) string {
 }
 
 // A bd one migration behind the linked library is the case that cost this
-// suite a full triage cycle: it surfaces on the external shapes as a gc store
+// suite a full triage cycle: it surfaces on the external shapes as a pc store
 // fallback or as bd locked out of its own database, never as a version error.
 // The guard has to name both numbers and both binaries.
 func TestRequireBdSchemaParityRejectsABdBehindTheLibrary(t *testing.T) {
@@ -77,7 +77,7 @@ func TestRequireBdSchemaParityRejectsABdBehindTheLibrary(t *testing.T) {
 		"v" + strconv.Itoa(behind),
 		"v" + strconv.Itoa(schema.LatestVersion()),
 		"behind",
-		"GC_ACCEPTANCE_BD_BIN",
+		"PC_ACCEPTANCE_BD_BIN",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error does not mention %q: %v", want, err)
@@ -86,7 +86,7 @@ func TestRequireBdSchemaParityRejectsABdBehindTheLibrary(t *testing.T) {
 }
 
 // The other direction is not benign either: a bd ahead of the library writes a
-// schema gc's native open cannot read, so parity is required both ways rather
+// schema pc's native open cannot read, so parity is required both ways rather
 // than "bd must be at least as new".
 func TestRequireBdSchemaParityRejectsABdAheadOfTheLibrary(t *testing.T) {
 	ahead := schema.LatestVersion() + 1

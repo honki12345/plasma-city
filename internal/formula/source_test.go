@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // TestFSSourceMatchesLegacyBehavior asserts FSSource is a faithful
@@ -260,8 +260,8 @@ func TestFallbackSourceComposesPrimaryThenFallback(t *testing.T) {
 // behavior change for any caller that does not opt in.
 func TestSourceFromEnvUnsetReturnsFSSource(t *testing.T) {
 	for _, val := range []string{"", "working-tree", "HEAD"} {
-		t.Run("GC_FORMULA_REF="+val, func(t *testing.T) {
-			t.Setenv("GC_FORMULA_REF", val)
+		t.Run("PC_FORMULA_REF="+val, func(t *testing.T) {
+			t.Setenv("PC_FORMULA_REF", val)
 			src := SourceFromEnv()
 			if _, ok := src.(FSSource); !ok {
 				t.Fatalf("SourceFromEnv=%q returned %T, want FSSource", val, src)
@@ -276,7 +276,7 @@ func TestSourceFromEnvUnsetReturnsFSSource(t *testing.T) {
 // paths inside a git repo while letting out-of-repo paths (user
 // dirs, ad-hoc test dirs) fall back to the filesystem.
 func TestSourceFromEnvWithRefReturnsRepoAwareFallback(t *testing.T) {
-	t.Setenv("GC_FORMULA_REF", "main")
+	t.Setenv("PC_FORMULA_REF", "main")
 	src := SourceFromEnv()
 	fb, ok := src.(gitRepoAwareFallback)
 	if !ok {
@@ -305,7 +305,7 @@ func TestGitRepoAwareFallbackPreservesRefStabilityForInRepoPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Setenv("GC_FORMULA_REF", "main")
+	t.Setenv("PC_FORMULA_REF", "main")
 	src := SourceFromEnv()
 
 	if !src.Stat(filepath.Join(root, "committed.toml")) {
@@ -320,7 +320,7 @@ func TestGitRepoAwareFallbackPreservesRefStabilityForInRepoPaths(t *testing.T) {
 // fallback path: a file outside any git repo must remain reachable
 // via FSSource semantics, so user-level formula layers
 // (~/.beads/formulas) and ad-hoc test directories keep working
-// under opt-in GC_FORMULA_REF.
+// under opt-in PC_FORMULA_REF.
 func TestGitRepoAwareFallbackUsesFilesystemForOutOfRepoPaths(t *testing.T) {
 	gitOK(t)
 	outsideDir := t.TempDir()
@@ -329,7 +329,7 @@ func TestGitRepoAwareFallbackUsesFilesystemForOutOfRepoPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Setenv("GC_FORMULA_REF", "main")
+	t.Setenv("PC_FORMULA_REF", "main")
 	src := SourceFromEnv()
 
 	if !src.Stat(loose) {
@@ -458,7 +458,7 @@ func TestResolveWithSourcePrecedence(t *testing.T) {
 // process environment leaks GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE from a parent
 // repo or a pre-commit hook. Without git.SanitizedEnv() assigned to each
 // subprocess, the leaked GIT_DIR redirects git away from the intended repo and
-// every lookup misses. Regression guard for gastownhall/gascity#3343 (review
+// every lookup misses. Regression guard for honki12345/plasma-city#3343 (review
 // attempt-8 blocker on unsanitized formula git subprocesses).
 func TestGitRefSourceIgnoresPoisonedGitEnv(t *testing.T) {
 	gitOK(t)

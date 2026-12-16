@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // ── provider-level pane-binding behavior against a fake herdr 0.7.5 ──────────
@@ -80,8 +80,8 @@ agent_start)
   else
     : > "$STATE/agent_started"
     : > "$STATE/registered"
-    if [ -e "$METADIR/$3/GC_SESSION_ID" ]; then : > "$STATE/meta_seeded_before_launch"; fi
-    if [ -e "$METADIR/$3/GC_HERDR_PANE_ID" ]; then : > "$STATE/bound_before_launch"; fi
+    if [ -e "$METADIR/$3/PC_SESSION_ID" ]; then : > "$STATE/meta_seeded_before_launch"; fi
+    if [ -e "$METADIR/$3/PC_HERDR_PANE_ID" ]; then : > "$STATE/bound_before_launch"; fi
     printf '%s' '{"result":{"agent":{"name":"'"$3"'","pane_id":"%5","tab_id":"t1","workspace_id":"w1","agent_status":"idle"}}}'
   fi ;;
 agent_wait)
@@ -275,7 +275,7 @@ func TestStartKindPathRegistersAndPersistsBinding(t *testing.T) {
 
 	cfg := runtime.Config{
 		Command: "claude --dangerously-skip-permissions",
-		Env:     map[string]string{"GC_SESSION_ID": "sess-1", "GC_INSTANCE_TOKEN": "tok-1"},
+		Env:     map[string]string{"PC_SESSION_ID": "sess-1", "PC_INSTANCE_TOKEN": "tok-1"},
 	}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
@@ -290,7 +290,7 @@ func TestStartKindPathRegistersAndPersistsBinding(t *testing.T) {
 	// unseeded sidecar makes the ownership check roll the fresh runtime back
 	// ("live runtime belongs to another session").
 	if _, err := os.Stat(filepath.Join(state, "meta_seeded_before_launch")); err != nil {
-		t.Error("GC_SESSION_ID was not in the sidecar before the agent launch")
+		t.Error("PC_SESSION_ID was not in the sidecar before the agent launch")
 	}
 	if _, err := os.Stat(filepath.Join(state, "bound_before_launch")); err != nil {
 		t.Error("pane binding was not persisted before the agent launch")
@@ -343,10 +343,10 @@ func TestStartRawPathExecsThroughPaneShell(t *testing.T) {
 	}
 }
 
-// gc session names carrying uppercase rig names must launch under their
+// pc session names carrying uppercase rig names must launch under their
 // mapped herdr agent name (herdr ≥0.7.5 rejects them verbatim with
 // invalid_agent_name — a hot retry loop found live), while the sidecar keeps
-// the exact gc name for enumeration.
+// the exact pc name for enumeration.
 func TestStartMapsSessionNameToValidHerdrName(t *testing.T) {
 	p, state := newFakeHerdrProvider(t)
 	listenHerdrSocket(t, p)
@@ -359,14 +359,14 @@ func TestStartMapsSessionNameToValidHerdrName(t *testing.T) {
 		t.Fatalf("Start did not use the mapped herdr agent name:\n%s", calls)
 	}
 	if strings.Contains(calls, "agent start Indigo--anthony") {
-		t.Fatalf("Start used the raw gc name herdr rejects:\n%s", calls)
+		t.Fatalf("Start used the raw pc name herdr rejects:\n%s", calls)
 	}
 	if got, _ := p.GetMeta("Indigo--anthony", metaBoundName); got != "Indigo--anthony" {
-		t.Fatalf("sidecar name = %q; want the exact gc name", got)
+		t.Fatalf("sidecar name = %q; want the exact pc name", got)
 	}
-	// Liveness and enumeration still key on the gc name.
+	// Liveness and enumeration still key on the pc name.
 	if !p.IsRunning("Indigo--anthony") {
-		t.Fatal("IsRunning(gc name) = false for the running mapped agent")
+		t.Fatal("IsRunning(pc name) = false for the running mapped agent")
 	}
 	if names, err := p.ListRunning("Indigo"); err != nil || len(names) != 1 || names[0] != "Indigo--anthony" {
 		t.Fatalf("ListRunning = %v, %v; want [Indigo--anthony]", names, err)
@@ -469,7 +469,7 @@ func TestObserveLivenessExitedAgentReadsDead(t *testing.T) {
 
 // ListRunning must see sessions that herdr's registry does not: raw shell
 // sessions never register an agent, so listing by registry alone hides them
-// from every session-enumeration consumer (orphan detection, gc ls).
+// from every session-enumeration consumer (orphan detection, pc ls).
 func TestListRunningIncludesUnregisteredBoundSessions(t *testing.T) {
 	p, state := newFakeHerdrProvider(t)
 	setState(t, state, "busy")

@@ -8,21 +8,21 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/fsys"
-	workerpkg "github.com/gastownhall/gascity/internal/worker"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	workerpkg "github.com/honki12345/plasma-city/internal/worker"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // profileUsesHookSessionKeyPersistence reports whether a profile's provider
 // resume key is persisted by the provider hook plugin at runtime (plugin →
-// `gc prime --hook` → city store metadata) instead of being generated and
+// `pc prime --hook` → city store metadata) instead of being generated and
 // passed by the session manager at create time. Those profiles need a real
-// on-disk city behind the live handle harness so the gc child spawned by the
+// on-disk city behind the live handle harness so the pc child spawned by the
 // plugin and the in-process session manager share the same bead store.
 //
 // The set mirrors the hook-managed providers in
-// internal/worker/provider_resume_test.go (hook-time GC_PROVIDER_SESSION_ID
+// internal/worker/provider_resume_test.go (hook-time PC_PROVIDER_SESSION_ID
 // is authoritative; no derived resume keys): cursor, opencode, mimocode,
 // kimi, pi, and antigravity. omp has no live harness profile today.
 func profileUsesHookSessionKeyPersistence(profile workerpkg.Profile) bool {
@@ -40,26 +40,26 @@ func profileUsesHookSessionKeyPersistence(profile workerpkg.Profile) bool {
 }
 
 // stageLiveHandleCity turns the harness root into a real city using the
-// staged gc binary (`gc init --file`, the documented non-interactive path
+// staged pc binary (`pc init --file`, the documented non-interactive path
 // for pre-authored configs), then opens the city's bead store in-process for
 // the harness session manager.
 //
-// The init template pins [beads] provider = "file" so every gc child invoked
-// by the provider hook plugin (`gc prime --hook`, `gc hook --inject`, ...)
+// The init template pins [beads] provider = "file" so every pc child invoked
+// by the provider hook plugin (`pc prime --hook`, `pc hook --inject`, ...)
 // resolves the exact same scope-local file store the harness opens here. It
-// declares the probe agent (no [[named_session]] entry) so `gc prime --hook`
+// declares the probe agent (no [[named_session]] entry) so `pc prime --hook`
 // renders the probe instructions instead of the generic claim-work prompt,
 // without giving the supervisor anything to spawn.
 //
-// `gc init` registers the city with a supervisor; the harness drives its
+// `pc init` registers the city with a supervisor; the harness drives its
 // session itself, so the supervisor-managed runtime is torn down immediately,
 // leaving only the on-disk city and its store.
 func stageLiveHandleCity(env *helpers.Env, cityDir, provider string) (beads.Store, error) {
-	gcHome := strings.TrimSpace(env.Get("GC_HOME"))
+	gcHome := strings.TrimSpace(env.Get("PC_HOME"))
 	if gcHome == "" {
-		return nil, fmt.Errorf("staging live handle city: GC_HOME is not set")
+		return nil, fmt.Errorf("staging live handle city: PC_HOME is not set")
 	}
-	// gc init registers the city with the (bare-forked) supervisor; reserve
+	// pc init registers the city with the (bare-forked) supervisor; reserve
 	// an isolated port so it never collides with a host supervisor.
 	if err := helpers.WriteSupervisorConfig(gcHome); err != nil {
 		return nil, fmt.Errorf("staging live handle city: writing supervisor config: %w", err)
@@ -79,7 +79,7 @@ base = "builtin:%s"
 name = %q
 prompt_template = "agents/%s/prompt.template.md"
 `, filepath.Base(cityDir), provider, provider, provider, inferenceProbeTemplate, inferenceProbeTemplate)
-	// The template lives outside the city: gc init --file splits it into
+	// The template lives outside the city: pc init --file splits it into
 	// pack.toml ([[agent]]) and city.toml itself; a pre-authored city.toml
 	// would leave the probe agent declared twice.
 	cityTomlPath := filepath.Join(gcHome, "live-handle-city.toml")
@@ -99,7 +99,7 @@ prompt_template = "agents/%s/prompt.template.md"
 	initOut, initErr := runGCWithTimeout(liveBootstrapTimeout, env, "",
 		"init", "--file", cityTomlPath, "--skip-provider-readiness", cityDir)
 	if initErr != nil {
-		return nil, fmt.Errorf("staging live handle city: gc init: %w\n%s", initErr, strings.TrimSpace(initOut))
+		return nil, fmt.Errorf("staging live handle city: pc init: %w\n%s", initErr, strings.TrimSpace(initOut))
 	}
 	teardownLiveHandleCityRuntime(env, cityDir)
 
@@ -107,8 +107,8 @@ prompt_template = "agents/%s/prompt.template.md"
 }
 
 // restoreRealHomeDuring temporarily points the env's HOME back at the real
-// user home and returns the undo func. gc's platform supervisor refuses HOME
-// overrides ("use GC_HOME for isolated runs"), but some provider harness envs
+// user home and returns the undo func. pc's platform supervisor refuses HOME
+// overrides ("use PC_HOME for isolated runs"), but some provider harness envs
 // (antigravity) override HOME for the provider session itself — supervisor
 // lifecycle calls must run with the real HOME while the session keeps the
 // override.
@@ -126,7 +126,7 @@ func restoreRealHomeDuring(env *helpers.Env) func() {
 }
 
 // teardownLiveHandleCityRuntime best-effort stops the supervisor-managed
-// runtime that gc init started for the harness city. The harness owns the
+// runtime that pc init started for the harness city. The harness owns the
 // session lifecycle; a reconciling controller sharing the same bead store
 // would fight the test's stop/restart sequence.
 func teardownLiveHandleCityRuntime(env *helpers.Env, cityDir string) {
@@ -137,14 +137,14 @@ func teardownLiveHandleCityRuntime(env *helpers.Env, cityDir string) {
 	_, _ = runGCWithTimeout(liveShutdownTimeout, env, "", "supervisor", "stop", "--wait")
 }
 
-// openLiveHandleCityStore opens the same scope-local file store gc itself
-// opens for this city: cmd/gc's openStoreResultAtForCity resolves the
+// openLiveHandleCityStore opens the same scope-local file store pc itself
+// opens for this city: cmd/pc's openStoreResultAtForCity resolves the
 // city.toml [beads] provider ("file"), and its file branch opens
-// <city>/.gc/beads.json guarded by a flock sidecar (openScopeLocalFileStore).
-// Mirroring that here means the harness manager and every gc child operate
+// <city>/.pc/beads.json guarded by a flock sidecar (openScopeLocalFileStore).
+// Mirroring that here means the harness manager and every pc child operate
 // on one store, which is the normal multi-process production mode.
 func openLiveHandleCityStore(cityDir string) (beads.Store, error) {
-	beadsPath := filepath.Join(cityDir, ".gc", "beads.json")
+	beadsPath := filepath.Join(cityDir, ".pc", "beads.json")
 	store, err := beads.OpenFileStore(fsys.OSFS{}, beadsPath)
 	if err != nil {
 		return nil, fmt.Errorf("opening live handle city store: %w", err)

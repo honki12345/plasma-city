@@ -1,11 +1,11 @@
 load("@gazelle//:def.bzl", "gazelle")
 load("@rules_go//go:def.bzl", "go_library")
 
-# gazelle:prefix github.com/gastownhall/gascity
+# gazelle:prefix github.com/honki12345/plasma-city
 
 # internal/config has two libraries sharing one importpath (hand-written bounded
 # experiment). All dependents must use the full :config closure.
-# gazelle:resolve go github.com/gastownhall/gascity/internal/config //internal/config:config
+# gazelle:resolve go github.com/honki12345/plasma-city/internal/config //internal/config:config
 
 gazelle(name = "gazelle")
 
@@ -15,7 +15,7 @@ exports_files([
 ])
 
 go_library(
-    name = "gascity",
+    name = "plasmacity",
     srcs = ["schemas_embed.go"],
     embedsrcs = [
         "schemas/agent/add/result.schema.json",
@@ -155,7 +155,7 @@ go_library(
         "schemas/beads/city/migrate-proxied/result.schema.json",
         "schemas/agent/is-foreign/result.schema.json",
     ],
-    importpath = "github.com/gastownhall/gascity",
+    importpath = "github.com/honki12345/plasma-city",
     visibility = ["//visibility:public"],
 )
 
@@ -198,8 +198,8 @@ filegroup(
     name = "repo_source_tree",
     srcs = [
         "//cmd:bazel_repo_srcs",
-        "//cmd/gc:bazel_repo_srcs",
-        "//cmd/gc-write-mint:bazel_repo_srcs",
+        "//cmd/pc:bazel_repo_srcs",
+        "//cmd/pc-write-mint:bazel_repo_srcs",
         "//cmd/gen-client:bazel_repo_srcs",
         "//cmd/gen-command-census:bazel_repo_srcs",
         "//cmd/genschema:bazel_repo_srcs",

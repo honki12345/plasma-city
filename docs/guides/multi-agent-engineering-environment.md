@@ -1,6 +1,6 @@
 ---
 title: "Set Up a Multi-Agent Engineering Environment"
-description: How to take a multi-human, multi-agent workflow you are already running by hand and give it a better home in Gas City.
+description: How to take a multi-human, multi-agent workflow you are already running by hand and give it a better home in Plasma City.
 ---
 
 This guide is for teams already doing some version of multi-agent
@@ -9,7 +9,7 @@ sessions working in parallel, docs and migration notes and issue threads
 all moving at once, one person watching release shape, another carrying
 operational truth, another driving the bits into existence.
 
-Gas City does not ask you to invent a new kind of work. It takes the
+Plasma City does not ask you to invent a new kind of work. It takes the
 coordination you do by hand — deciding what is ready, fanning tasks out to
 several agents at once, waiting on dependencies, retrying failures — and
 lets an orchestrator run it for you. You write the method down once as a
@@ -31,7 +31,7 @@ chat. It works — and it leaks:
 | Branch and environment setup | Repeated by hand every time |
 | Operational truth in tutorials, notes, and heads | Drifts from what the tooling knows |
 
-Gas City makes those moving parts first-class pack and city content, and
+Plasma City makes those moving parts first-class pack and city content, and
 puts an orchestrator behind them — so coordination no longer lives in one
 person's head and chat window.
 
@@ -53,7 +53,7 @@ below configures.
 
 Around the primitives, the supporting config gets a home too: **commands**,
 **doctor checks**, and **template fragments** stop being loose files, and
-`.gc/` becomes the machine-local site-binding and runtime layer. The working
+`.pc/` becomes the machine-local site-binding and runtime layer. The working
 style becomes orchestrator-driven instead of hand-driven, and the method itself
 becomes reproducible, legible, shareable, and version-controlled.
 
@@ -63,13 +63,13 @@ The City is the local root pack; it imports shared packs. A pack and a city
 are the same kind of container at different scopes. Each piece of your
 workflow belongs to exactly one of three layers:
 
-![From hand-rolled to a city: work that lives by hand — context in chat, prompts as loose files, branch setup repeated, truth in notes and heads — moves into three layers: a portable pack definition (pack.toml and pack dirs), city deployment choices (city.toml), and machine-local site binding and runtime state (.gc/).](/diagrams/excalidraw-rendered/hand-rolled-to-city.svg)
+![From hand-rolled to a city: work that lives by hand — context in chat, prompts as loose files, branch setup repeated, truth in notes and heads — moves into three layers: a portable pack definition (pack.toml and pack dirs), city deployment choices (city.toml), and machine-local site binding and runtime state (.pc/).](/diagrams/excalidraw-rendered/hand-rolled-to-city.svg)
 
 | Layer | What it holds | Where it lives |
 | --- | --- | --- |
 | **1. Portable team definition** (a pack) | Pack identity, agent defaults, imported packs, prompts, overlays, helper scripts, commands, doctor checks, formulas, and orders | `pack.toml` and pack-owned dirs: `agents/`, `commands/`, `doctor/`, `formulas/`, `orders/`, `template-fragments/`, `overlay/`, `assets/` |
 | **2. City deployment choices** (the local pack) | Which rigs exist, which shared packs import into the city or specific rigs, runtime and substrate choices, deployment policy | `city.toml` |
-| **3. Machine-local site binding and runtime state** | Local rig bindings, orchestrator state, caches, worktrees, sockets, logs, generated state | `.gc/` and other runtime directories |
+| **3. Machine-local site binding and runtime state** | Local rig bindings, orchestrator state, caches, worktrees, sockets, logs, generated state | `.pc/` and other runtime directories |
 
 Formulas and orders live in layer 1 because they are portable method: a
 formula compiles to a graph the orchestrator runs across many agents; an
@@ -126,7 +126,7 @@ Start with the parts you are already repeating.
 A pack command is a directory under `commands/` holding a `run.sh` script
 plus an optional `command.toml` (its description). The command surfaces under
 the name the city imports the pack as — a pack imported with
-`[imports.team]` gets `gc team <command>`; a city's own root pack uses its
+`[imports.team]` gets `pc team <command>`; a city's own root pack uses its
 `[pack].name`:
 
 ```toml
@@ -135,7 +135,7 @@ description = "Show me the active release branches"
 ```
 
 ```sh
-# commands/release-branches/run.sh — runs as: gc team release-branches
+# commands/release-branches/run.sh — runs as: pc team release-branches
 set -e
 git for-each-ref --sort=-committerdate \
   --format='%(refname:short)' 'refs/remotes/origin/release/*'
@@ -153,7 +153,7 @@ after a migration, a required prompt file missing from an agent directory,
 contradictory config across pack and city layers, known release-shape
 mismatches — encode them. A doctor check is a directory under `doctor/`
 with a `doctor.toml` description and a `run.sh` that exits non-zero on
-failure; `gc doctor` runs every check the city's packs supply:
+failure; `pc doctor` runs every check the city's packs supply:
 
 ```toml
 # doctor/check-agent-prompts/doctor.toml
@@ -172,7 +172,7 @@ done
 ```
 
 ```console
-$ gc doctor
+$ pc doctor
 ✓ check-agent-prompts  Every agent directory has a prompt.md
 ```
 
@@ -181,7 +181,7 @@ release note.
 
 ## Dogfooding is your highest-signal feedback loop
 
-If your team is building Gas City, using Gas City to do that work surfaces
+If your team is building Plasma City, using Plasma City to do that work surfaces
 problems nothing else will: awkward workflow you feel, docs that lie,
 migration paths that turn out shaky. Not every hour must run through the
 city — but when you want meaningful product signal, use a branch you are

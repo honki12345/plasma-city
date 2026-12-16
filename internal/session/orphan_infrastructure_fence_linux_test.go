@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
 )
 
 // procfsOrphanProvider is orphanScanProvider backed by the real process-table
@@ -24,7 +24,7 @@ type procfsOrphanProvider struct {
 }
 
 func (p *procfsOrphanProvider) Start(ctx context.Context, name string, cfg runtime.Config) error {
-	p.started = append(p.started, cfg.Env["GC_SESSION_ID"])
+	p.started = append(p.started, cfg.Env["PC_SESSION_ID"])
 	return p.Fake.Start(ctx, name, cfg)
 }
 
@@ -61,7 +61,7 @@ func writeFakeProcess(t *testing.T, root string, pid, ppid int, argv, env []stri
 
 // TestSameSessionRestartDoesNotReachManagedDoltWatchdog pins the second
 // trigger of #6316: a managed Dolt scope watchdog (or bd's db-proxy-child)
-// started from an agent's shell inherits that session's GC_SESSION_ID and,
+// started from an agent's shell inherits that session's PC_SESSION_ID and,
 // once its spawner exits, is reparented to init — so the scanner reports it as
 // the session's root. When the same session restarts, killExistingOrphans must
 // still reap the genuine leftover agent runtime but leave the infrastructure
@@ -82,7 +82,7 @@ func TestSameSessionRestartDoesNotReachManagedDoltWatchdog(t *testing.T) {
 	sp.terminated = nil
 	sp.started = nil
 
-	env := []string{"PATH=/usr/bin", "GC_SESSION_ID=" + info.ID, "GC_AGENT=helper"}
+	env := []string{"PATH=/usr/bin", "PC_SESSION_ID=" + info.ID, "PC_AGENT=helper"}
 	root := t.TempDir()
 	const (
 		watchdogPID = 4100
@@ -90,7 +90,7 @@ func TestSameSessionRestartDoesNotReachManagedDoltWatchdog(t *testing.T) {
 		proxyPID    = 4200
 		agentPID    = 4300
 	)
-	writeFakeProcess(t, root, watchdogPID, 1, []string{"/usr/local/bin/gc", proctable.ManagedDoltScopeWatchdogVerb, "/city/.beads/dolt-config.yaml", "/city/.gc/dolt.log", "/city"}, env)
+	writeFakeProcess(t, root, watchdogPID, 1, []string{"/usr/local/bin/pc", proctable.ManagedDoltScopeWatchdogVerb, "/city/.beads/dolt-config.yaml", "/city/.pc/dolt.log", "/city"}, env)
 	writeFakeProcess(t, root, doltPID, watchdogPID, []string{"dolt", "sql-server", "--config", "/city/.beads/dolt-config.yaml"}, env)
 	writeFakeProcess(t, root, proxyPID, 1, []string{"/usr/local/bin/bd", proctable.BDProxyChildVerb, "--root", "/city/.beads/proxy"}, env)
 	writeFakeProcess(t, root, agentPID, 1, []string{"claude", "--resume"}, env)

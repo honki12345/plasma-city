@@ -24,7 +24,7 @@ func writeCredFile(t *testing.T, path, content string, mode os.FileMode) {
 }
 
 func TestLoadMissingFilesNotError(t *testing.T) {
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")
@@ -44,7 +44,7 @@ func TestLoadMissingFilesNotError(t *testing.T) {
 func TestLoadLayeredOrder(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")
@@ -55,9 +55,9 @@ func TestLoadLayeredOrder(t *testing.T) {
 match = "github.com"
 helper = "gh auth token"
 `, 0o600)
-	writeCredFile(t, filepath.Join(city, ".gc", "credentials.toml"), `
+	writeCredFile(t, filepath.Join(city, ".pc", "credentials.toml"), `
 [[credential]]
-match = "github.com/gascity"
+match = "github.com/plasmacity"
 token_env = "TOK"
 `, 0o600)
 
@@ -70,7 +70,7 @@ token_env = "TOK"
 		t.Fatalf("want 2 rules, got %d", len(all))
 	}
 	// City layer is highest precedence → first.
-	if all[0].Match != "github.com/gascity" {
+	if all[0].Match != "github.com/plasmacity" {
 		t.Fatalf("want city rule first, got %q", all[0].Match)
 	}
 	if all[1].Match != "github.com" {
@@ -82,13 +82,13 @@ func TestLoadEnvFileReplacesFileLayers(t *testing.T) {
 	home := t.TempDir()
 	city := t.TempDir()
 	explicit := filepath.Join(t.TempDir(), "explicit.toml")
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv(EnvCredentialCommand, "")
 
 	writeCredFile(t, filepath.Join(home, "credentials.toml"), "[[credential]]\nmatch=\"a.com\"\nhelper=\"x\"\n", 0o600)
-	writeCredFile(t, filepath.Join(city, ".gc", "credentials.toml"), "[[credential]]\nmatch=\"b.com\"\nhelper=\"y\"\n", 0o600)
+	writeCredFile(t, filepath.Join(city, ".pc", "credentials.toml"), "[[credential]]\nmatch=\"b.com\"\nhelper=\"y\"\n", 0o600)
 	writeCredFile(t, explicit, "[[credential]]\nmatch=\"c.com\"\nhelper=\"z\"\n", 0o600)
 	t.Setenv(EnvCredentialsFile, explicit)
 
@@ -107,12 +107,12 @@ func TestLoadInsecurePermissions(t *testing.T) {
 		t.Skip("permission bits are POSIX-only")
 	}
 	city := t.TempDir()
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv(EnvCredentialCommand, "")
-	writeCredFile(t, filepath.Join(city, ".gc", "credentials.toml"), "[[credential]]\nmatch=\"a.com\"\nhelper=\"x\"\n", 0o644)
+	writeCredFile(t, filepath.Join(city, ".pc", "credentials.toml"), "[[credential]]\nmatch=\"a.com\"\nhelper=\"x\"\n", 0o644)
 
 	_, err := Load(city)
 	if !errors.Is(err, ErrInsecurePermissions) {
@@ -162,12 +162,12 @@ func TestLoadRejectsUserOwnedGroupRead(t *testing.T) {
 		t.Skip("running as root: a file we create is root-owned and would be exempt")
 	}
 	city := t.TempDir()
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv(EnvCredentialCommand, "")
-	writeCredFile(t, filepath.Join(city, ".gc", "credentials.toml"), "[[credential]]\nmatch=\"a.com\"\nhelper=\"x\"\n", 0o640)
+	writeCredFile(t, filepath.Join(city, ".pc", "credentials.toml"), "[[credential]]\nmatch=\"a.com\"\nhelper=\"x\"\n", 0o640)
 
 	_, err := Load(city)
 	if !errors.Is(err, ErrInsecurePermissions) {
@@ -186,12 +186,12 @@ func TestLoadAcceptsRootOwnedGroupReadable(t *testing.T) {
 		t.Skip("needs root to chown the fixture to the Secret-mount shape")
 	}
 	city := t.TempDir()
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")
 	t.Setenv(EnvCredentialCommand, "")
-	path := filepath.Join(city, ".gc", "credentials.toml")
+	path := filepath.Join(city, ".pc", "credentials.toml")
 	writeCredFile(t, path, "[[credential]]\nmatch=\"a.com\"\ntoken_file=\"/run/x\"\n", 0o440)
 	if err := os.Chown(path, 0, os.Getegid()); err != nil {
 		t.Fatalf("chown: %v", err)
@@ -210,12 +210,12 @@ func TestLoadRejectsLiteralSecretKeys(t *testing.T) {
 	for _, key := range []string{"token", "password", "secret"} {
 		t.Run(key, func(t *testing.T) {
 			city := t.TempDir()
-			t.Setenv("GC_HOME", t.TempDir())
+			t.Setenv("PC_HOME", t.TempDir())
 			t.Setenv(EnvCredentialsFile, "")
 			t.Setenv("GITHUB_TOKEN", "")
 			t.Setenv("GH_TOKEN", "")
 			t.Setenv(EnvCredentialCommand, "")
-			writeCredFile(t, filepath.Join(city, ".gc", "credentials.toml"),
+			writeCredFile(t, filepath.Join(city, ".pc", "credentials.toml"),
 				"[[credential]]\nmatch=\"a.com\"\n"+key+"=\"ghp_secretvalue\"\n", 0o600)
 			_, err := Load(city)
 			if err == nil {
@@ -236,12 +236,12 @@ func TestLoadRejectsPointerCardinality(t *testing.T) {
 	for name, body := range tests {
 		t.Run(name, func(t *testing.T) {
 			city := t.TempDir()
-			t.Setenv("GC_HOME", t.TempDir())
+			t.Setenv("PC_HOME", t.TempDir())
 			t.Setenv(EnvCredentialsFile, "")
 			t.Setenv("GITHUB_TOKEN", "")
 			t.Setenv("GH_TOKEN", "")
 			t.Setenv(EnvCredentialCommand, "")
-			writeCredFile(t, filepath.Join(city, ".gc", "credentials.toml"), body, 0o600)
+			writeCredFile(t, filepath.Join(city, ".pc", "credentials.toml"), body, 0o600)
 			if _, err := Load(city); err == nil {
 				t.Fatalf("expected hard error for %s", name)
 			}
@@ -250,7 +250,7 @@ func TestLoadRejectsPointerCardinality(t *testing.T) {
 }
 
 func TestLoadRecordsCommandLayer(t *testing.T) {
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")
@@ -270,7 +270,7 @@ func TestLoadCommandLayerSkipsGitHubDefault(t *testing.T) {
 	// no-rule fallback consulted only when no rule matches, so a default rule
 	// would shadow the deliberately-configured helper. Skipping the default
 	// keeps command-layer precedence, which is what the Load comment promises.
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "ghp_example")
 	t.Setenv("GH_TOKEN", "")
@@ -289,7 +289,7 @@ func TestLoadCommandLayerSkipsGitHubDefault(t *testing.T) {
 
 func TestLoadSkipsCityLayerWhenRootEmpty(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GH_TOKEN", "")

@@ -18,8 +18,8 @@ func TestPersistStartMetadataWithholdsCredentials(t *testing.T) {
 	dir := t.TempDir()
 	p := newProvider(dir)
 	env := map[string]string{
-		"GC_SESSION_ID":        "az-wisp-abc12",
-		"GC_INSTANCE_TOKEN":    "tok-1",
+		"PC_SESSION_ID":        "az-wisp-abc12",
+		"PC_INSTANCE_TOKEN":    "tok-1",
 		"ANTHROPIC_API_KEY":    secret,
 		"ANTHROPIC_AUTH_TOKEN": secret,
 	}
@@ -50,24 +50,24 @@ func TestPersistStartMetadataWithholdsCredentials(t *testing.T) {
 		t.Fatalf("walk: %v", err)
 	}
 
-	// Control: the filter must be selective. Every GC_INSTANCE_TOKEN consumer
+	// Control: the filter must be selective. Every PC_INSTANCE_TOKEN consumer
 	// guards with `actual != "" && actual != expected`, so dropping the fence
 	// token would disable incarnation fencing without failing anything.
-	if got, _ := p.GetMeta("s1", "GC_INSTANCE_TOKEN"); got != "tok-1" {
-		t.Errorf("GetMeta(GC_INSTANCE_TOKEN) = %q, want %q", got, "tok-1")
+	if got, _ := p.GetMeta("s1", "PC_INSTANCE_TOKEN"); got != "tok-1" {
+		t.Errorf("GetMeta(PC_INSTANCE_TOKEN) = %q, want %q", got, "tok-1")
 	}
-	if got, _ := p.GetMeta("s1", "GC_SESSION_ID"); got != "az-wisp-abc12" {
-		t.Errorf("GetMeta(GC_SESSION_ID) = %q, want %q", got, "az-wisp-abc12")
+	if got, _ := p.GetMeta("s1", "PC_SESSION_ID"); got != "az-wisp-abc12" {
+		t.Errorf("GetMeta(PC_SESSION_ID) = %q, want %q", got, "az-wisp-abc12")
 	}
 }
 
 func TestSetMetaWritesOwnerOnlyFiles(t *testing.T) {
 	dir := t.TempDir()
 	p := newProvider(dir)
-	if err := p.SetMeta("s1", "GC_INSTANCE_TOKEN", "tok-1"); err != nil {
+	if err := p.SetMeta("s1", "PC_INSTANCE_TOKEN", "tok-1"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
-	info, err := os.Lstat(p.metaPath("s1", "GC_INSTANCE_TOKEN"))
+	info, err := os.Lstat(p.metaPath("s1", "PC_INSTANCE_TOKEN"))
 	if err != nil {
 		t.Fatalf("Lstat: %v", err)
 	}
@@ -92,12 +92,12 @@ func TestSetMetaNarrowsPreExistingWideModes(t *testing.T) {
 		t.Fatalf("Chmod dir: %v", err)
 	}
 	p := newProvider(dir)
-	path := p.metaPath("s1", "GC_INSTANCE_TOKEN")
+	path := p.metaPath("s1", "PC_INSTANCE_TOKEN")
 	if err := os.WriteFile(path, []byte("stale"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	if err := p.SetMeta("s1", "GC_INSTANCE_TOKEN", "tok-2"); err != nil {
+	if err := p.SetMeta("s1", "PC_INSTANCE_TOKEN", "tok-2"); err != nil {
 		t.Fatalf("SetMeta over pre-existing wide state must succeed, not fail: %v", err)
 	}
 
@@ -116,7 +116,7 @@ func TestSetMetaNarrowsPreExistingWideModes(t *testing.T) {
 		t.Errorf("pre-existing dir mode = %04o, want 0700 after narrowing", got)
 	}
 	// Control: narrowing must not cost the write itself.
-	if got, _ := p.GetMeta("s1", "GC_INSTANCE_TOKEN"); got != "tok-2" {
+	if got, _ := p.GetMeta("s1", "PC_INSTANCE_TOKEN"); got != "tok-2" {
 		t.Errorf("GetMeta = %q, want %q", got, "tok-2")
 	}
 }
@@ -130,7 +130,7 @@ func TestDefaultProviderDirIsPerEUID(t *testing.T) {
 	// Equality, not a substring: under euid 0 or 1 — root CI, most containers —
 	// any stray digit anywhere in the temp path would satisfy a Contains check
 	// and the assertion would pass on an un-namespaced directory.
-	want := filepath.Join(os.TempDir(), fmt.Sprintf("gc-subprocess-%d", os.Geteuid()))
+	want := filepath.Join(os.TempDir(), fmt.Sprintf("pc-subprocess-%d", os.Geteuid()))
 	if got := defaultProviderDir(); got != want {
 		t.Errorf("default provider dir = %q, want %q", got, want)
 	}

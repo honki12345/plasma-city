@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 	beadslib "github.com/steveyegge/beads"
 )
 
@@ -15,7 +15,7 @@ import (
 // hides. A value-CAS changes exactly one logical string key; boolean, number,
 // null, object, array, and string siblings must retain their JSON types.
 func TestNativeDoltStoreMetadataCASPreservesMixedJSONSiblingTypes(t *testing.T) {
-	const id = "gc-mixed-metadata"
+	const id = "pc-mixed-metadata"
 	durable := &beadslib.Issue{
 		ID:        id,
 		Title:     "mixed metadata CAS",

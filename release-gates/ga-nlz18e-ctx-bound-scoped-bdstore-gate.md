@@ -8,7 +8,7 @@ Result: PASS
 - Deploy bead: ga-nlz18e
 - Source implementation bead: ga-cdmx6x
 - Review bead: ga-bytd3q
-- Reviewed commit: 5e8459b3893fdc2e18f127c8200c98fc1fac1cf2 on gc-builder-3-dad840a7d698
+- Reviewed commit: 5e8459b3893fdc2e18f127c8200c98fc1fac1cf2 on pc-builder-3-dad840a7d698
 - Clean release branch tested: release/ga-nlz18e-ctx-bound-scoped-bdstore
 - Base: origin/main at d82074594d7594eea890e5300d7936540f30bd9e
 - Tested commit: a61385aa2 (4e45acbd4 clean cherry-pick of 5e8459b38, plus a
@@ -46,7 +46,7 @@ sibling call sites).
 
 ## Deployer re-verification before PR
 
-Ran with `TMPDIR=/var/tmp/gc-nlz18e-deploy` from branch tip 00b7977a (same code
+Ran with `TMPDIR=/var/tmp/pc-nlz18e-deploy` from branch tip 00b7977a (same code
 candidate a61385aa2; the only later commit is this release gate).
 
 - `git fetch origin main`: origin/main remains d82074594.
@@ -57,7 +57,7 @@ candidate a61385aa2; the only later commit is this release gate).
 - `go build ./...`: PASS.
 - `go vet ./...`: PASS.
 - `go test ./internal/api/... ./internal/beads/...`: PASS.
-- `GC_REAL_PROCESS_SIGNAL_TESTS=1 GC_FAST_UNIT=0 go test ./cmd/gc ./internal/api
+- `PC_REAL_PROCESS_SIGNAL_TESTS=1 PC_FAST_UNIT=0 go test ./cmd/pc ./internal/api
   -run 'Test(ScopedBdStoreForCityKillsChildOnCtxCancel|LoadStatusSessionSnapshotKillsBdChildOnTimeout|StatusSessionSnapshotKillsBdChildOnTimeout|StatusListStoreWithTimeoutKillsBdChildOnTimeout|ComputeStoreHealthUsesDoltlitePathFromMetadata)$'
   -count=1 -v`: PASS.
 - `make test-fast-parallel`: PASS, all 8 fast shards passed.

@@ -54,7 +54,7 @@ func TestMakefileTestEnvRespectsCallerSuppliedTMPDir(t *testing.T) {
 // key ("s" + 8 hex chars) plus ".sock".
 func TestMakefileTestEnvTMPDirDefaultLeavesSocketPathHeadroom(t *testing.T) {
 	root := runMakefileTestEnvTMPDirPrintTarget(t, nil)
-	shortDir := filepath.Join(root, "gc-t-123456789")
+	shortDir := filepath.Join(root, "pc-t-123456789")
 	sockPath := filepath.Join(shortDir, "socks", "s01234567.sock")
 	const sunPathLimit = 104 // stricter of macOS(104)/Linux(108) sun_path limits
 	const wantHeadroom = 20  // arbitrary but generous safety margin in bytes

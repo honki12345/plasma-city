@@ -1,11 +1,11 @@
-# Gas City Mail Scripts
+# Plasma City Mail Scripts
 
-Exec mail provider scripts for Gas City's pluggable mail system
-(`GC_MAIL=exec:<script>`).
+Exec mail provider scripts for Plasma City's pluggable mail system
+(`PC_MAIL=exec:<script>`).
 
-## gc-mail-mcp-agent-mail
+## pc-mail-mcp-agent-mail
 
-Bridges Gas City mail to [mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail)
+Bridges Plasma City mail to [mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail)
 — a standalone agent coordination tool with SQLite+Git storage, full-text
 search, file reservations, and a web UI.
 
@@ -21,14 +21,14 @@ search, file reservations, and a web UI.
 am  # or: uv run python -m mcp_agent_mail.http
 
 # Start city with mcp_agent_mail as mail backend
-GC_MAIL=exec:contrib/mail-scripts/gc-mail-mcp-agent-mail \
-  gc start --foreground
+PC_MAIL=exec:contrib/mail-scripts/pc-mail-mcp-agent-mail \
+  pc start --foreground
 
 # Send mail
-gc mail send deacon -s "Patrol check" -m "Check patrol status"
+pc mail send deacon -s "Patrol check" -m "Check patrol status"
 
 # Check inbox
-gc mail inbox mayor
+pc mail inbox mayor
 
 # View in web UI
 open http://127.0.0.1:8765/mail
@@ -38,13 +38,13 @@ open http://127.0.0.1:8765/mail
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `GC_MCP_MAIL_URL` | `http://127.0.0.1:8765` | mcp_agent_mail server URL |
-| `GC_MCP_MAIL_TOKEN` | (empty) | Bearer token for auth |
-| `GC_MCP_MAIL_PROJECT` | `$(pwd)` | project_key for mcp_agent_mail |
+| `PC_MCP_MAIL_URL` | `http://127.0.0.1:8765` | mcp_agent_mail server URL |
+| `PC_MCP_MAIL_TOKEN` | (empty) | Bearer token for auth |
+| `PC_MCP_MAIL_PROJECT` | `$(pwd)` | project_key for mcp_agent_mail |
 
 ### Operation mapping
 
-| gc operation | mcp_agent_mail tool | Notes |
+| pc operation | mcp_agent_mail tool | Notes |
 |--------------|---------------------|-------|
 | `ensure-running` | `GET /health/liveness` + `ensure_project` | Verify server, create project |
 | `send <to>` | `send_message` | Auto-registers agents; stdin includes subject |
@@ -63,7 +63,7 @@ open http://127.0.0.1:8765/mail
 ### Testing
 
 ```bash
-./gc-mail-mcp-agent-mail.test
+./pc-mail-mcp-agent-mail.test
 ```
 
 Uses a mock curl — no running server required.

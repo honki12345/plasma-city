@@ -10,17 +10,17 @@ import (
 	"time"
 )
 
-// The reconciler's pending-create ownership check reads GC_SESSION_ID /
-// GC_INSTANCE_TOKEN via GetMeta while Start is still delivering the startup
+// The reconciler's pending-create ownership check reads PC_SESSION_ID /
+// PC_INSTANCE_TOKEN via GetMeta while Start is still delivering the startup
 // nudge. tmux satisfies that read from the session environment (seeded from
 // cfg.Env at creation); herdr's sidecar must be seeded explicitly or the
 // fresh runtime is reaped as "live runtime belongs to another session".
 func TestSeedMetaFromEnvMakesIdentityKeysReadable(t *testing.T) {
 	p := New("gctest-seedmeta", t.TempDir(), t.TempDir(), time.Second, 0)
 	env := map[string]string{
-		"GC_SESSION_ID":     "az-wisp-abc12",
-		"GC_INSTANCE_TOKEN": "tok-1",
-		"GC_RUNTIME_EPOCH":  "3",
+		"PC_SESSION_ID":     "az-wisp-abc12",
+		"PC_INSTANCE_TOKEN": "tok-1",
+		"PC_RUNTIME_EPOCH":  "3",
 	}
 	if err := p.seedMetaFromEnv("polecat-az-wisp-abc12", env); err != nil {
 		t.Fatalf("seedMetaFromEnv: %v", err)
@@ -32,7 +32,7 @@ func TestSeedMetaFromEnvMakesIdentityKeysReadable(t *testing.T) {
 		}
 	}
 	// Unset keys still read as absent, not an error.
-	if got, err := p.GetMeta("polecat-az-wisp-abc12", "GC_DRAIN"); err != nil || got != "" {
+	if got, err := p.GetMeta("polecat-az-wisp-abc12", "PC_DRAIN"); err != nil || got != "" {
 		t.Errorf("GetMeta(unset) = %q, %v; want \"\", nil", got, err)
 	}
 }
@@ -40,13 +40,13 @@ func TestSeedMetaFromEnvMakesIdentityKeysReadable(t *testing.T) {
 // Later SetMeta calls override seeded values, matching tmux setenv semantics.
 func TestSeedMetaFromEnvIsOverridableBySetMeta(t *testing.T) {
 	p := New("gctest-seedmeta2", t.TempDir(), t.TempDir(), time.Second, 0)
-	if err := p.seedMetaFromEnv("s1", map[string]string{"GC_INSTANCE_TOKEN": "old"}); err != nil {
+	if err := p.seedMetaFromEnv("s1", map[string]string{"PC_INSTANCE_TOKEN": "old"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.SetMeta("s1", "GC_INSTANCE_TOKEN", "new"); err != nil {
+	if err := p.SetMeta("s1", "PC_INSTANCE_TOKEN", "new"); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := p.GetMeta("s1", "GC_INSTANCE_TOKEN"); got != "new" {
+	if got, _ := p.GetMeta("s1", "PC_INSTANCE_TOKEN"); got != "new" {
 		t.Errorf("GetMeta after override = %q, want %q", got, "new")
 	}
 }
@@ -68,8 +68,8 @@ func TestSeedMetaFromEnvWithholdsCredentials(t *testing.T) {
 	metaDir := t.TempDir()
 	p := New("gctest-seedmeta4", metaDir, t.TempDir(), time.Second, 0)
 	env := map[string]string{
-		"GC_SESSION_ID":        "az-wisp-abc12",
-		"GC_INSTANCE_TOKEN":    "tok-1",
+		"PC_SESSION_ID":        "az-wisp-abc12",
+		"PC_INSTANCE_TOKEN":    "tok-1",
 		"ANTHROPIC_API_KEY":    secret,
 		"ANTHROPIC_AUTH_TOKEN": secret,
 		"BEADS_HOLDER_TOKEN":   secret,
@@ -105,11 +105,11 @@ func TestSeedMetaFromEnvWithholdsCredentials(t *testing.T) {
 	// substitute and every consumer treats its absence as permission to
 	// proceed, so a filter that dropped it would disable incarnation fencing
 	// silently while satisfying every assertion above.
-	if got, _ := p.GetMeta("s1", "GC_INSTANCE_TOKEN"); got != "tok-1" {
-		t.Errorf("GetMeta(GC_INSTANCE_TOKEN) = %q, want %q", got, "tok-1")
+	if got, _ := p.GetMeta("s1", "PC_INSTANCE_TOKEN"); got != "tok-1" {
+		t.Errorf("GetMeta(PC_INSTANCE_TOKEN) = %q, want %q", got, "tok-1")
 	}
-	if got, _ := p.GetMeta("s1", "GC_SESSION_ID"); got != "az-wisp-abc12" {
-		t.Errorf("GetMeta(GC_SESSION_ID) = %q, want %q", got, "az-wisp-abc12")
+	if got, _ := p.GetMeta("s1", "PC_SESSION_ID"); got != "az-wisp-abc12" {
+		t.Errorf("GetMeta(PC_SESSION_ID) = %q, want %q", got, "az-wisp-abc12")
 	}
 }
 
@@ -118,7 +118,7 @@ func TestSeedMetaFromEnvWithholdsCredentials(t *testing.T) {
 func TestSetMetaWritesOwnerOnlyFiles(t *testing.T) {
 	metaDir := t.TempDir()
 	p := New("gctest-seedmeta5", metaDir, t.TempDir(), time.Second, 0)
-	if err := p.SetMeta("s1", "GC_INSTANCE_TOKEN", "tok-1"); err != nil {
+	if err := p.SetMeta("s1", "PC_INSTANCE_TOKEN", "tok-1"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
 
@@ -130,7 +130,7 @@ func TestSetMetaWritesOwnerOnlyFiles(t *testing.T) {
 	if got := dirInfo.Mode().Perm(); got != 0o700 {
 		t.Errorf("session meta dir mode = %04o, want 0700", got)
 	}
-	fileInfo, err := os.Lstat(filepath.Join(sessionDir, sanitize("GC_INSTANCE_TOKEN")))
+	fileInfo, err := os.Lstat(filepath.Join(sessionDir, sanitize("PC_INSTANCE_TOKEN")))
 	if err != nil {
 		t.Fatalf("Lstat meta file: %v", err)
 	}
@@ -152,13 +152,13 @@ func TestSetMetaNarrowsPreExistingWideModes(t *testing.T) {
 	if err := os.Chmod(sessionDir, 0o755); err != nil {
 		t.Fatalf("Chmod dir: %v", err)
 	}
-	metaFile := filepath.Join(sessionDir, sanitize("GC_INSTANCE_TOKEN"))
+	metaFile := filepath.Join(sessionDir, sanitize("PC_INSTANCE_TOKEN"))
 	if err := os.WriteFile(metaFile, []byte("stale"), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
 
 	p := New("gctest-seedmeta6", metaDir, t.TempDir(), time.Second, 0)
-	if err := p.SetMeta("s1", "GC_INSTANCE_TOKEN", "tok-2"); err != nil {
+	if err := p.SetMeta("s1", "PC_INSTANCE_TOKEN", "tok-2"); err != nil {
 		t.Fatalf("SetMeta over pre-existing wide state must succeed, not fail: %v", err)
 	}
 
@@ -177,7 +177,7 @@ func TestSetMetaNarrowsPreExistingWideModes(t *testing.T) {
 		t.Errorf("pre-existing file mode = %04o, want 0600 after narrowing", got)
 	}
 	// Control: narrowing must not cost the write itself.
-	if got, _ := p.GetMeta("s1", "GC_INSTANCE_TOKEN"); got != "tok-2" {
+	if got, _ := p.GetMeta("s1", "PC_INSTANCE_TOKEN"); got != "tok-2" {
 		t.Errorf("GetMeta = %q, want %q", got, "tok-2")
 	}
 }
@@ -198,7 +198,7 @@ func TestNewMetaDirFallbackIsPerEUID(t *testing.T) {
 	// sessions for the same user do not share one sidecar.
 	want := filepath.Join(
 		os.TempDir(),
-		fmt.Sprintf("gc-herdr-meta-%d", os.Geteuid()),
+		fmt.Sprintf("pc-herdr-meta-%d", os.Geteuid()),
 		sanitize("gctest-fallback"),
 	)
 	if p.metaDir != want {
@@ -215,7 +215,7 @@ func TestSetMetaNarrowsTheSidecarRootNotJustTheLeaf(t *testing.T) {
 		t.Fatalf("seed root: %v", err)
 	}
 	p := New("gctest-root", root, "", time.Second, 0)
-	if err := p.SetMeta("s1", "GC_INSTANCE_TOKEN", "tok-1"); err != nil {
+	if err := p.SetMeta("s1", "PC_INSTANCE_TOKEN", "tok-1"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
 
@@ -236,7 +236,7 @@ func TestSetMetaNarrowsTheSidecarRootNotJustTheLeaf(t *testing.T) {
 		t.Errorf("session dir mode = %04o, want 0700", got)
 	}
 	// Control: tightening must not cost the write.
-	if got, _ := p.GetMeta("s1", "GC_INSTANCE_TOKEN"); got != "tok-1" {
+	if got, _ := p.GetMeta("s1", "PC_INSTANCE_TOKEN"); got != "tok-1" {
 		t.Errorf("GetMeta = %q, want %q", got, "tok-1")
 	}
 }

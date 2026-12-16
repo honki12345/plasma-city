@@ -1,5 +1,5 @@
 /**
- * Raw dependency edge from gc supervisor's run snapshot endpoint.
+ * Raw dependency edge from pc supervisor's run snapshot endpoint.
  * This mirrors RunDepResponse in the supervisor OpenAPI schema.
  */
 export interface RunSnapshotDep {
@@ -9,7 +9,7 @@ export interface RunSnapshotDep {
 }
 
 /**
- * Raw bead row inside a gc supervisor run snapshot. This is still
+ * Raw bead row inside a pc supervisor run snapshot. This is still
  * supervisor wire shape, not the dashboard's display node shape. It mirrors
  * RunBeadResponse in the supervisor OpenAPI schema.
  */
@@ -27,7 +27,7 @@ export interface RunSnapshotBead {
 }
 
 /**
- * Dashboard-normalized gc supervisor snapshot. The current supervisor wire
+ * Dashboard-normalized pc supervisor snapshot. The current supervisor wire
  * route is GET /v0/city/{name}/workflow/{workflow_id}; the dashboard client
  * translates `workflow_id` to `run_id` at the edge so the rest of the app uses
  * product language.

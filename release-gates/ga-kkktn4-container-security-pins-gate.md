@@ -30,15 +30,15 @@
 - The rebuilt agent starts successfully and reports `bd version 1.3.0-rc.2 (c185735c38)`.
 - Independent `go version -m` inspection of the extracted `/usr/local/bin/bd` reports `google.golang.org/grpc v1.83.2` and `github.com/apache/thrift v0.24.0`.
 - Pinned Trivy 0.70.0 reports zero HIGH/CRITICAL findings for:
-  - `gc-agent-base:latest` (`sha256:29450ae4fe316f33dfd850522112cdc3da80218d351944e4fa5f8ed67694e521`)
-  - `gc-agent:latest` (`sha256:9951b9bcda6c8815c646f2194c389092ced50c4fd645253f0547ee340a9f0fd8`)
-  - `gc-controller:latest` (`sha256:993fe35149d50171a8995b28b6f38a6950288c56a1384e44f8bafe6aaeb89f6d`)
+  - `pc-agent-base:latest` (`sha256:29450ae4fe316f33dfd850522112cdc3da80218d351944e4fa5f8ed67694e521`)
+  - `pc-agent:latest` (`sha256:9951b9bcda6c8815c646f2194c389092ced50c4fd645253f0547ee340a9f0fd8`)
+  - `pc-controller:latest` (`sha256:993fe35149d50171a8995b28b6f38a6950288c56a1384e44f8bafe6aaeb89f6d`)
 - `trivy config` reports zero HIGH/CRITICAL misconfigurations across all 12 Dockerfile and Kubernetes configuration targets.
 - Candidate scope is four files, 37 insertions, and 56 deletions. `go.mod` and `go.sum` are untouched.
 
 ## Criterion 3 evidence
 
-- `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true EXTRA_TEST_ENV='DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true' GO_TEST_TIMEOUT=30m LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GOFLAGS=-v LOCAL_TEST_LOG_DIR=/var/tmp/ga-kkktn4-gate-20260915T2010/jobs /home/jaword/projects/gc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
+- `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true EXTRA_TEST_ENV='DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true' GO_TEST_TIMEOUT=30m LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GOFLAGS=-v LOCAL_TEST_LOG_DIR=/var/tmp/ga-kkktn4-gate-20260915T2010/jobs /home/jaword/projects/pc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
 - `test_cmd_scope: full-suite`
 - `test_counts: 47,189 PASS / 2 raw FAIL / 227 SKIP`; job result `38 PASS / 2 raw FAIL / 0 omitted` out of 40.
 - `all_execution_events: 79,844 PASS / 2 FAIL / 318 SKIP`, including subtests.
@@ -61,8 +61,8 @@ The raw failures remain recorded as failures. Root-cause bead `ga-e2z1zb` existe
 
 | Raw failing test | Attribution |
 |---|---|
-| `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc init` stopped when external bd treated a partially migrated `hq` database as empty and refused the resulting v53-to-v66 shared-server migration, before recovery logic or candidate container behavior. |
-| `TestCleanInstallTutorialPath` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc init` stopped on the tracked `hq` v56-to-v66 schema-bootstrap refusal before the tutorial assertions or candidate behavior. |
+| `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc init` stopped when external bd treated a partially migrated `hq` database as empty and refused the resulting v53-to-v66 shared-server migration, before recovery logic or candidate container behavior. |
+| `TestCleanInstallTutorialPath` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc init` stopped on the tracked `hq` v56-to-v66 schema-bootstrap refusal before the tutorial assertions or candidate behavior. |
 
 Condition tracker `ga-lejnse` identifies `ga-e2z1zb` as the reproduced root-cause/fix bead: concurrent initialization can expose a partially migrated database, which `op_init` misclassifies as empty before the shared-server migration safety check refuses the random intermediate cursor.
 

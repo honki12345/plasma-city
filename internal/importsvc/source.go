@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/gitcred"
 )
 
 func deriveImportName(source string) string {
@@ -50,7 +50,7 @@ func hasRepositoryRefInSource(source string) bool {
 // means the default version (absent an explicit constraint) must lock to
 // HEAD rather than the repo's latest semver tag -- the worktree is what the
 // user pointed at, and a tag cut before the pack existed in the tree would
-// resolve to a checkout missing it entirely (gastownhall/gascity#3659).
+// resolve to a checkout missing it entirely (honki12345/plasma-city#3659).
 func normalizeImportAddSource(fs fsys.FS, cityPath, source string) (string, bool, bool, error) {
 	if isRemoteImportSource(source) {
 		if err := rejectSourceUserinfo(source); err != nil {
@@ -109,19 +109,19 @@ func rejectSourceUserinfo(source string) error {
 		if !ok || pass == "" {
 			return nil
 		}
-		return fmt.Errorf("credentials embedded in the source URL would leak into city.toml, packs.lock, the shared repo cache's .git/config, and error output; remove them and register a credential instead: gc import credential add <host> (source: %s)", gitcred.RedactUserinfo(source))
+		return fmt.Errorf("credentials embedded in the source URL would leak into city.toml, packs.lock, the shared repo cache's .git/config, and error output; remove them and register a credential instead: pc import credential add <host> (source: %s)", gitcred.RedactUserinfo(source))
 	}
 	if u.User == nil {
 		return nil
 	}
 	redacted := gitcred.RedactUserinfo(source)
 	if _, hasPassword := u.User.Password(); hasPassword {
-		return fmt.Errorf("credentials embedded in the source URL would leak into city.toml, packs.lock, the shared repo cache's .git/config, and error output; remove them and register a credential instead: gc import credential add <host> (source: %s)", redacted)
+		return fmt.Errorf("credentials embedded in the source URL would leak into city.toml, packs.lock, the shared repo cache's .git/config, and error output; remove them and register a credential instead: pc import credential add <host> (source: %s)", redacted)
 	}
 	if !rejectUsernameOnly {
 		return nil
 	}
-	return fmt.Errorf("a username embedded in the source URL would leak into city.toml, packs.lock, the shared repo cache's .git/config, and error output; remove it and register a credential instead: gc import credential add <host> (source: %s)", redacted)
+	return fmt.Errorf("a username embedded in the source URL would leak into city.toml, packs.lock, the shared repo cache's .git/config, and error output; remove it and register a credential instead: pc import credential add <host> (source: %s)", redacted)
 }
 
 // splitURLUserinfo extracts the userinfo of a URL by string scan, for sources

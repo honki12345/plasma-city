@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func TestBuildLaunchCommandUnsetsColorKillersForInteractiveExecutables(t *testing.T) {

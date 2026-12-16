@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/scripts/prwatchdog"
+	"github.com/honki12345/plasma-city/scripts/prwatchdog"
 )
 
 // pollInterval is how often the watchdog re-checks the Checks API while

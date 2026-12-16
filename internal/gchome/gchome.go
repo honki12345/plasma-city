@@ -1,4 +1,4 @@
-// Package gchome resolves machine-local Gas City state paths.
+// Package gchome resolves machine-local Plasma City state paths.
 package gchome
 
 import (
@@ -8,14 +8,14 @@ import (
 	"strings"
 )
 
-// Provenance identifies the branch that selected a Gas City home. It is
+// Provenance identifies the branch that selected a Plasma City home. It is
 // recorded at resolution time; callers must not infer it from path prefixes.
 type Provenance uint8
 
 const (
-	// ProvenanceExplicit identifies a non-empty GC_HOME value.
+	// ProvenanceExplicit identifies a non-empty PC_HOME value.
 	ProvenanceExplicit Provenance = iota + 1
-	// ProvenanceUserHome identifies the .gc directory below os.UserHomeDir.
+	// ProvenanceUserHome identifies the .pc directory below os.UserHomeDir.
 	ProvenanceUserHome
 	// ProvenanceMkdirTemp identifies a process-unique temporary directory.
 	ProvenanceMkdirTemp
@@ -46,7 +46,7 @@ func (provenance Provenance) Stable() bool {
 	return provenance == ProvenanceExplicit || provenance == ProvenanceUserHome
 }
 
-// ResolvedHome is a Gas City home paired with resolution-time provenance.
+// ResolvedHome is a Plasma City home paired with resolution-time provenance.
 // Its fields are private so another package cannot relabel a fallback path as
 // stable based on its spelling.
 type ResolvedHome struct {
@@ -54,7 +54,7 @@ type ResolvedHome struct {
 	provenance Provenance
 }
 
-// Path returns the selected Gas City home path.
+// Path returns the selected Plasma City home path.
 func (home ResolvedHome) Path() string { return home.path }
 
 // Provenance returns the branch that selected the path.
@@ -79,19 +79,19 @@ func systemHomeResolverDeps() homeResolverDeps {
 }
 
 func resolveHome(deps homeResolverDeps, createTemporaryFallback bool) ResolvedHome {
-	if value := strings.TrimSpace(deps.getenv("GC_HOME")); value != "" {
+	if value := strings.TrimSpace(deps.getenv("PC_HOME")); value != "" {
 		return ResolvedHome{path: value, provenance: ProvenanceExplicit}
 	}
 	if userHome, err := deps.userHomeDir(); err == nil && userHome != "" {
-		return ResolvedHome{path: filepath.Join(userHome, ".gc"), provenance: ProvenanceUserHome}
+		return ResolvedHome{path: filepath.Join(userHome, ".pc"), provenance: ProvenanceUserHome}
 	}
 	if createTemporaryFallback {
-		if temporaryHome, err := deps.mkdirTemp("", "gc-home-*"); err == nil {
+		if temporaryHome, err := deps.mkdirTemp("", "pc-home-*"); err == nil {
 			return ResolvedHome{path: temporaryHome, provenance: ProvenanceMkdirTemp}
 		}
 	}
 	return ResolvedHome{
-		path:       filepath.Join(deps.tempDir(), fmt.Sprintf("gc-home-%d", deps.pid())),
+		path:       filepath.Join(deps.tempDir(), fmt.Sprintf("pc-home-%d", deps.pid())),
 		provenance: ProvenanceLastResort,
 	}
 }
@@ -109,9 +109,9 @@ func ResolveReadOnly() ResolvedHome {
 	return resolveHome(systemHomeResolverDeps(), false)
 }
 
-// Default returns the Gas City machine-local state directory.
+// Default returns the Plasma City machine-local state directory.
 //
-// Resolution order: GC_HOME, user home/.gc, process-unique temp fallback.
+// Resolution order: PC_HOME, user home/.pc, process-unique temp fallback.
 func Default() string {
 	return ResolveDefault().Path()
 }
@@ -125,7 +125,7 @@ type ProductUsageHome struct {
 	needsCreation bool
 }
 
-// Home returns the resolved Gas City home used by this snapshot.
+// Home returns the resolved Plasma City home used by this snapshot.
 func (inspection ProductUsageHome) Home() ResolvedHome { return inspection.home }
 
 // Root returns the lexical product-usage root below Home.

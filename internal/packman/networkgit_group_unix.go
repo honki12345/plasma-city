@@ -5,7 +5,7 @@ package packman
 import (
 	"os/exec"
 
-	"github.com/gastownhall/gascity/internal/processgroup"
+	"github.com/honki12345/plasma-city/internal/processgroup"
 )
 
 // configureNetworkGitDeadline makes cmd a process-group leader and points its

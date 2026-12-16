@@ -1,6 +1,6 @@
 """Self-test for doctor_retry.py and lib.sh doctor_with_order_retry.
 
-The fixtures under testdata/doctor are real gc doctor step logs from RC Gate
+The fixtures under testdata/doctor are real pc doctor step logs from RC Gate
 runs:
   order-firing-current-only.log  b-direct running doctor, run 48423667620: the
                                  cold-start false positive (retry)
@@ -106,7 +106,7 @@ exit "$(sed -n 's/^\[exit \([0-9]*\)\]$/\1/p' "$f" | tail -n1)"
 
 LOOP = r'''
 sleep() { SECONDS=$((SECONDS + $1)); }
-doctor_with_order_retry gc-doctor-running required "$FAKE_DOCTOR"
+doctor_with_order_retry pc-doctor-running required "$FAKE_DOCTOR"
 echo "FAILED=${GATE_REQUIRED_FAILED:-0}"
 '''
 
@@ -143,16 +143,16 @@ class RetryLoopTest(unittest.TestCase):
         self.assertEqual(calls, 1)
         self.assertFalse(failed)
         self.assertEqual([(s["name"], s["status"], s["detail"]) for s in steps],
-                         [("gc-doctor-running", "pass", "exit 0")])
+                         [("pc-doctor-running", "pass", "exit 0")])
 
     def test_stale_order_then_clean_passes_on_the_last_run(self):
         steps, calls, failed = self.run_loop(RETRY, RETRY, CLEAN)
         self.assertEqual(calls, 3)
         self.assertFalse(failed)
         self.assertEqual([(s["name"], s["status"], s["kind"]) for s in steps], [
-            ("gc-doctor-running-stale-order-1", "info", "observe"),
-            ("gc-doctor-running-stale-order-2", "info", "observe"),
-            ("gc-doctor-running", "pass", "required"),
+            ("pc-doctor-running-stale-order-1", "info", "observe"),
+            ("pc-doctor-running-stale-order-2", "info", "observe"),
+            ("pc-doctor-running", "pass", "required"),
         ])
         # Every attempt keeps its own log.
         logs = [s["log"] for s in steps]
@@ -168,7 +168,7 @@ class RetryLoopTest(unittest.TestCase):
         steps, calls, failed = self.run_loop(RETRY, pause=20, budget=60)
         self.assertEqual(calls, 3)
         self.assertTrue(failed)
-        self.assertEqual(steps[-1]["name"], "gc-doctor-running")
+        self.assertEqual(steps[-1]["name"], "pc-doctor-running")
         self.assertEqual(steps[-1]["status"], "fail")
         self.assertIn("still stale after 3 attempt(s)", steps[-1]["detail"])
         self.assertEqual([s["status"] for s in steps[:-1]], ["info", "info"])
@@ -182,7 +182,7 @@ class RetryLoopTest(unittest.TestCase):
         steps, calls, failed = self.run_loop(MIXED, CLEAN)
         self.assertEqual(calls, 1)
         self.assertTrue(failed)
-        self.assertEqual([(s["name"], s["status"]) for s in steps], [("gc-doctor-running", "fail")])
+        self.assertEqual([(s["name"], s["status"]) for s in steps], [("pc-doctor-running", "fail")])
 
     def test_stale_order_then_other_failure_fails(self):
         steps, calls, failed = self.run_loop(RETRY, MIXED, CLEAN)

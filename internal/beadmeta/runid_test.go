@@ -25,7 +25,7 @@ func TestResolveRunID(t *testing.T) {
 			want:       "mol-1",
 		},
 		{
-			name:       "gc.root_bead_id next (nested)",
+			name:       "pc.root_bead_id next (nested)",
 			metadata:   map[string]string{RootBeadIDMetadataKey: "root-1"},
 			selfID:     "b1",
 			fallbackID: "s1",

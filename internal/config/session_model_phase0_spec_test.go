@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // Phase 0 spec coverage from engdocs/design/session-model-unification.md:
@@ -75,13 +75,13 @@ func TestPhase0ConfigDefaults_WorkQueryIsOriginAware(t *testing.T) {
 
 	got := a.EffectiveWorkQuery()
 
-	if !strings.Contains(got, "GC_SESSION_ORIGIN") {
-		t.Fatalf("EffectiveWorkQuery() = %q, want origin-aware GC_SESSION_ORIGIN branch", got)
+	if !strings.Contains(got, "PC_SESSION_ORIGIN") {
+		t.Fatalf("EffectiveWorkQuery() = %q, want origin-aware PC_SESSION_ORIGIN branch", got)
 	}
 	if !strings.Contains(got, "ephemeral") {
 		t.Fatalf("EffectiveWorkQuery() = %q, want origin-specific ephemeral generic queue tier", got)
 	}
-	if !strings.Contains(got, `bd ready --metadata-field "gc.routed_to=$target"`) || !strings.Contains(got, "-- myrig/worker") {
+	if !strings.Contains(got, `bd ready --metadata-field "pc.routed_to=$target"`) || !strings.Contains(got, "-- myrig/worker") {
 		t.Fatalf("EffectiveWorkQuery() = %q, want qualified config route argument", got)
 	}
 }
@@ -92,9 +92,9 @@ func TestPhase0ConfigDefaults_OnBootUnclaimsRoutedWorkByDefault(t *testing.T) {
 	got := a.EffectiveOnBoot()
 	for _, want := range []string{
 		"template='myrig/worker'",
-		`--metadata-field "gc.routed_to=$template"`,
-		`--metadata-field "gc.run_target=$template"`,
-		`--metadata-field "gc.kind=workflow"`,
+		`--metadata-field "pc.routed_to=$template"`,
+		`--metadata-field "pc.run_target=$template"`,
+		`--metadata-field "pc.kind=workflow"`,
 		"--status=in_progress",
 		"--no-assignee",
 		"--status open",

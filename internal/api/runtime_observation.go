@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 func observeProviderSession(sp runtime.Provider, sessionName string, processNames []string) worker.LiveObservation {
@@ -22,7 +22,7 @@ func observeProviderSession(sp runtime.Provider, sessionName string, processName
 	if suspended, err := sp.GetMeta(sessionName, "suspended"); err == nil && strings.TrimSpace(suspended) == "true" {
 		obs.Suspended = true
 	}
-	if sessionID, err := sp.GetMeta(sessionName, "GC_SESSION_ID"); err == nil {
+	if sessionID, err := sp.GetMeta(sessionName, "PC_SESSION_ID"); err == nil {
 		obs.RuntimeSessionID = strings.TrimSpace(sessionID)
 	}
 	if !obs.Running {

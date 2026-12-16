@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 type failSiteRenameFS struct {
@@ -181,7 +181,7 @@ path = "/srv/frontend"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(SiteBindingPath(dir), []byte(`[[rig]]
@@ -492,7 +492,7 @@ path = "/legacy/frontend"
 	if len(warnings) != 1 {
 		t.Fatalf("warnings = %v, want one workspace identity warning", warnings)
 	}
-	if !strings.Contains(warnings[0], "workspace identity fields are deprecated in v2; move them to .gc/site.toml (workspace.name, workspace.prefix)") {
+	if !strings.Contains(warnings[0], "workspace identity fields are deprecated in v2; move them to .pc/site.toml (workspace.name, workspace.prefix)") {
 		t.Fatalf("warning = %q, want workspace identity guidance", warnings[0])
 	}
 }
@@ -501,7 +501,7 @@ func TestLegacyWorkspaceIdentityWarningCaveatsPackCompatibility(t *testing.T) {
 	// #3887: an operator who strips workspace.name/workspace.prefix from
 	// city.toml on this hint alone can silently break any installed pack still
 	// pinned to a revision that reads those fields directly instead of
-	// .gc/site.toml (observed: inbound Discord messages eaten for ~2 days with
+	// .pc/site.toml (observed: inbound Discord messages eaten for ~2 days with
 	// zero alarms). The warning must caveat that risk so operators check pack
 	// compatibility before acting on it.
 	cfg := &City{Workspace: Workspace{Name: "legacy-city"}}
@@ -512,8 +512,8 @@ func TestLegacyWorkspaceIdentityWarningCaveatsPackCompatibility(t *testing.T) {
 	if !strings.Contains(warnings[0], "pinned to an older revision may still read") {
 		t.Fatalf("warning = %q, want a pack-compatibility caveat", warnings[0])
 	}
-	if !strings.Contains(warnings[0], "confirm pack compatibility before running `gc doctor --fix`") {
-		t.Fatalf("warning = %q, want the caveat to name `gc doctor --fix`, which itself removes the fields", warnings[0])
+	if !strings.Contains(warnings[0], "confirm pack compatibility before running `pc doctor --fix`") {
+		t.Fatalf("warning = %q, want the caveat to name `pc doctor --fix`, which itself removes the fields", warnings[0])
 	}
 }
 
@@ -563,7 +563,7 @@ schema = 2
 	}
 	var found bool
 	for _, warning := range prov.Warnings {
-		if strings.Contains(warning, "workspace identity fields are deprecated in v2; move them to .gc/site.toml (workspace.name, workspace.prefix)") {
+		if strings.Contains(warning, "workspace identity fields are deprecated in v2; move them to .pc/site.toml (workspace.name, workspace.prefix)") {
 			found = true
 			break
 		}
@@ -594,7 +594,7 @@ name = "fragment-city"
 	}
 	var found bool
 	for _, warning := range prov.Warnings {
-		if strings.Contains(warning, "/city/fragments/legacy.toml: workspace identity fields are deprecated in v2; move them to .gc/site.toml (workspace.name)") {
+		if strings.Contains(warning, "/city/fragments/legacy.toml: workspace identity fields are deprecated in v2; move them to .pc/site.toml (workspace.name)") {
 			found = true
 			break
 		}
@@ -626,7 +626,7 @@ path = "/legacy/frontend"
 	}
 	var found bool
 	for _, warning := range prov.Warnings {
-		if strings.Contains(warning, `/city/fragments/legacy.toml: rig.path is deprecated in v2; move it to .gc/site.toml for rig "frontend"`) {
+		if strings.Contains(warning, `/city/fragments/legacy.toml: rig.path is deprecated in v2; move it to .pc/site.toml for rig "frontend"`) {
 			found = true
 			break
 		}
@@ -659,10 +659,10 @@ name = "frontend"
 	if !strings.Contains(prov.Warnings[0], "frontend") || !strings.Contains(prov.Warnings[0], "no path binding") {
 		t.Fatalf("warnings[0] = %q, want mention of rig name and unbound state", prov.Warnings[0])
 	}
-	// The remediation must be a valid CLI form: `gc rig add <dir> --name <rig>`,
+	// The remediation must be a valid CLI form: `pc rig add <dir> --name <rig>`,
 	// not the nonexistent `--path` flag form.
-	if !strings.Contains(prov.Warnings[0], "gc rig add <dir> --name frontend") {
-		t.Fatalf("warnings[0] = %q, want real CLI form `gc rig add <dir> --name <rig>`", prov.Warnings[0])
+	if !strings.Contains(prov.Warnings[0], "pc rig add <dir> --name frontend") {
+		t.Fatalf("warnings[0] = %q, want real CLI form `pc rig add <dir> --name <rig>`", prov.Warnings[0])
 	}
 }
 
@@ -700,7 +700,7 @@ path = "/legacy/frontend"
 	if cfg.Rigs[0].Path != "/legacy/frontend" {
 		t.Fatalf("Path = %q, want legacy path fallback without site binding", cfg.Rigs[0].Path)
 	}
-	if len(prov.Warnings) != 1 || !strings.Contains(prov.Warnings[0], ".gc/site.toml") {
+	if len(prov.Warnings) != 1 || !strings.Contains(prov.Warnings[0], ".pc/site.toml") {
 		t.Fatalf("warnings = %v, want legacy site binding guidance", prov.Warnings)
 	}
 }

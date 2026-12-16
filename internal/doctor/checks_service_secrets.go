@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ServiceSecretsPermsCheck flags group/other-readable entries inside service
@@ -22,7 +22,7 @@ import (
 // root). Each secrets root is fully resolved (following any symlinked
 // ancestor or `secrets` dir and collapsing `..` segments) and then confined
 // to the city before it is walked, matching how core chmods through a
-// symlinked dir when it tightens it. Because `gc doctor --fix` recursively
+// symlinked dir when it tightens it. Because `pc doctor --fix` recursively
 // chmods every entry it walks, a root that resolves outside the city —
 // through an absolute or `..` state_root, a symlinked ancestor, or a
 // symlinked `secrets` dir — or one that cannot be resolved is reported and
@@ -46,11 +46,11 @@ func (c *ServiceSecretsPermsCheck) Name() string { return "service-secrets-perms
 // CanFix reports that loose permissions can be tightened automatically.
 func (c *ServiceSecretsPermsCheck) CanFix() bool { return true }
 
-// WarmupEligible keeps this check out of the `gc start` warm-up scan.
+// WarmupEligible keeps this check out of the `pc start` warm-up scan.
 func (c *ServiceSecretsPermsCheck) WarmupEligible() bool { return false }
 
 // serviceSecretsChmodHint is the remediation shown when loose entries exist.
-const serviceSecretsChmodHint = "run `gc doctor --fix` (chmods files to 0600, directories to 0700)"
+const serviceSecretsChmodHint = "run `pc doctor --fix` (chmods files to 0600, directories to 0700)"
 
 // secretsTarget is one confined service secrets directory to audit. walk is
 // the path the filesystem walk descends and the only path Fix chmods; it is
@@ -227,7 +227,7 @@ func looseEntries(t secretsTarget) ([]string, error) {
 // configured services' secrets directories, plus any symlinked secrets roots
 // skipped because they escape the city or cannot be resolved. The result is
 // advisory: a finding is a hygiene warning, and even an infrastructure error
-// while auditing must not gate `gc doctor`, dispatch, or automation. Audit
+// while auditing must not gate `pc doctor`, dispatch, or automation. Audit
 // errors are accumulated across directories — a single unreadable tree must
 // not hide loose entries in the others — mirroring Fix's aggregation.
 func (c *ServiceSecretsPermsCheck) Run(_ *CheckContext) *CheckResult {

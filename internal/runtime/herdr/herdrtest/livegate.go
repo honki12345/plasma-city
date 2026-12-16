@@ -2,7 +2,7 @@
 // drives a real herdr server. The gate lives outside package herdr because
 // those tiers live in two packages: the provider's own journeys under
 // internal/runtime/herdr, and the controller's event-driven liveness journeys
-// under cmd/gc. One predicate in one place keeps them from diverging into two
+// under cmd/pc. One predicate in one place keeps them from diverging into two
 // different answers to "should this run here?".
 package herdrtest
 
@@ -32,7 +32,7 @@ func SkipReason(short, herdrInstalled bool, fastUnit, liveTests string) string {
 	if strings.TrimSpace(fastUnit) == "0" {
 		return ""
 	}
-	return "skipping live herdr journey in unit lane; set GC_FAST_UNIT=0 or GC_HERDR_LIVE_TESTS=1, or run `make test-herdr-live`"
+	return "skipping live herdr journey in unit lane; set PC_FAST_UNIT=0 or PC_HERDR_LIVE_TESTS=1, or run `make test-herdr-live`"
 }
 
 // RequireLive gates a live herdr journey: one that places panes, forces agent
@@ -46,18 +46,18 @@ func SkipReason(short, herdrInstalled bool, fastUnit, liveTests string) string {
 // result depend on which herdr happened to be installed, and since CI has no
 // herdr, a version bump turns every local `make test` red while CI stays green.
 //
-// So this tier is opt-in. `make test` runs ./... with GC_FAST_UNIT=1 and no
+// So this tier is opt-in. `make test` runs ./... with PC_FAST_UNIT=1 and no
 // -short, and TESTING.md places live journeys in explicit profile lanes rather
 // than the fast unit sweep. `make test-herdr-live` is the lane that runs them;
-// scripts/test-integration-shard also sets GC_FAST_UNIT=0.
+// scripts/test-integration-shard also sets PC_FAST_UNIT=0.
 func RequireLive(t *testing.T) {
 	t.Helper()
 	_, err := exec.LookPath("herdr")
 	if reason := SkipReason(
 		testing.Short(),
 		err == nil,
-		os.Getenv("GC_FAST_UNIT"),
-		os.Getenv("GC_HERDR_LIVE_TESTS"),
+		os.Getenv("PC_FAST_UNIT"),
+		os.Getenv("PC_HERDR_LIVE_TESTS"),
 	); reason != "" {
 		t.Skip(reason)
 	}
@@ -94,7 +94,7 @@ func Poll(t *testing.T, what string, bound time.Duration, cond func() (bool, str
 // ReportAgent forces an agent status through herdr's report-agent API, retrying
 // until the pane binding exists (pane resolves it, returning "" until it does).
 // On herdr 0.8.0 the first call also CREATES the pane's agent registration, so
-// --agent carries the gc session name rather than a reporter label: the event
+// --agent carries the pc session name rather than a reporter label: the event
 // stream builds its pane-to-session map from that registry, and a registration
 // under any other name leaves every frame for the pane unattributed.
 //

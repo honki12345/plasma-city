@@ -3,7 +3,7 @@ package formula
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 func TestApplyRalph_Basic(t *testing.T) {
@@ -23,7 +23,7 @@ func TestApplyRalph_Basic(t *testing.T) {
 				MaxAttempts: 3,
 				Check: &RalphCheckSpec{
 					Mode:    "exec",
-					Path:    ".gascity/checks/widget.sh",
+					Path:    ".plasmacity/checks/widget.sh",
 					Timeout: "2m",
 				},
 			},
@@ -46,26 +46,26 @@ func TestApplyRalph_Basic(t *testing.T) {
 	if control.ID != "implement" {
 		t.Fatalf("control.ID = %q, want implement", control.ID)
 	}
-	if control.Metadata["gc.kind"] != "ralph" {
-		t.Errorf("control gc.kind = %q, want ralph", control.Metadata["gc.kind"])
+	if control.Metadata["pc.kind"] != "ralph" {
+		t.Errorf("control pc.kind = %q, want ralph", control.Metadata["pc.kind"])
 	}
-	if control.Metadata["gc.max_attempts"] != "3" {
-		t.Errorf("control gc.max_attempts = %q, want 3", control.Metadata["gc.max_attempts"])
+	if control.Metadata["pc.max_attempts"] != "3" {
+		t.Errorf("control pc.max_attempts = %q, want 3", control.Metadata["pc.max_attempts"])
 	}
-	if control.Metadata["gc.check_mode"] != "exec" {
-		t.Errorf("control gc.check_mode = %q, want exec", control.Metadata["gc.check_mode"])
+	if control.Metadata["pc.check_mode"] != "exec" {
+		t.Errorf("control pc.check_mode = %q, want exec", control.Metadata["pc.check_mode"])
 	}
-	if control.Metadata["gc.check_path"] != ".gascity/checks/widget.sh" {
-		t.Errorf("control gc.check_path = %q, want .gascity/checks/widget.sh", control.Metadata["gc.check_path"])
+	if control.Metadata["pc.check_path"] != ".plasmacity/checks/widget.sh" {
+		t.Errorf("control pc.check_path = %q, want .plasmacity/checks/widget.sh", control.Metadata["pc.check_path"])
 	}
-	if control.Metadata["gc.check_timeout"] != "2m" {
-		t.Errorf("control gc.check_timeout = %q, want 2m", control.Metadata["gc.check_timeout"])
+	if control.Metadata["pc.check_timeout"] != "2m" {
+		t.Errorf("control pc.check_timeout = %q, want 2m", control.Metadata["pc.check_timeout"])
 	}
-	if control.Metadata["gc.control_epoch"] != "1" {
-		t.Errorf("control gc.control_epoch = %q, want 1", control.Metadata["gc.control_epoch"])
+	if control.Metadata["pc.control_epoch"] != "1" {
+		t.Errorf("control pc.control_epoch = %q, want 1", control.Metadata["pc.control_epoch"])
 	}
-	if control.Metadata["gc.source_step_spec"] != "" {
-		t.Fatalf("control gc.source_step_spec = %q, want empty", control.Metadata["gc.source_step_spec"])
+	if control.Metadata["pc.source_step_spec"] != "" {
+		t.Fatalf("control pc.source_step_spec = %q, want empty", control.Metadata["pc.source_step_spec"])
 	}
 	assertFrozenSpecStep(t, spec, "implement", nil)
 
@@ -84,11 +84,11 @@ func TestApplyRalph_Basic(t *testing.T) {
 	if iteration.ID != "implement.iteration.1" {
 		t.Fatalf("iteration.ID = %q, want implement.iteration.1", iteration.ID)
 	}
-	if iteration.Metadata["gc.attempt"] != "1" {
-		t.Errorf("iteration gc.attempt = %q, want 1", iteration.Metadata["gc.attempt"])
+	if iteration.Metadata["pc.attempt"] != "1" {
+		t.Errorf("iteration pc.attempt = %q, want 1", iteration.Metadata["pc.attempt"])
 	}
-	if iteration.Metadata["gc.ralph_step_id"] != "implement" {
-		t.Errorf("iteration gc.ralph_step_id = %q, want implement", iteration.Metadata["gc.ralph_step_id"])
+	if iteration.Metadata["pc.ralph_step_id"] != "implement" {
+		t.Errorf("iteration pc.ralph_step_id = %q, want implement", iteration.Metadata["pc.ralph_step_id"])
 	}
 	if iteration.Metadata["custom"] != "value" {
 		t.Errorf("iteration custom metadata = %q, want value", iteration.Metadata["custom"])
@@ -169,11 +169,11 @@ func TestApplyRalph_NestedWithChildren(t *testing.T) {
 	control := got[0]
 	iteration := got[2]
 
-	if control.Metadata["gc.kind"] != "ralph" {
-		t.Errorf("control gc.kind = %q, want ralph", control.Metadata["gc.kind"])
+	if control.Metadata["pc.kind"] != "ralph" {
+		t.Errorf("control pc.kind = %q, want ralph", control.Metadata["pc.kind"])
 	}
-	if iteration.Metadata["gc.kind"] != "scope" {
-		t.Errorf("iteration gc.kind = %q, want scope", iteration.Metadata["gc.kind"])
+	if iteration.Metadata["pc.kind"] != "scope" {
+		t.Errorf("iteration pc.kind = %q, want scope", iteration.Metadata["pc.kind"])
 	}
 	if iteration.ID != "review-loop.iteration.1" {
 		t.Errorf("iteration.ID = %q, want review-loop.iteration.1", iteration.ID)
@@ -226,11 +226,11 @@ func TestApplyRalph_BodyStepsHaveNamespacedStepRef(t *testing.T) {
 		t.Fatalf("ApplyRalph failed: %v", err)
 	}
 
-	// Iteration/body steps (after control + spec) should have gc.step_ref matching their namespaced ID.
+	// Iteration/body steps (after control + spec) should have pc.step_ref matching their namespaced ID.
 	for _, step := range got[2:] {
-		ref := step.Metadata["gc.step_ref"]
+		ref := step.Metadata["pc.step_ref"]
 		if ref != step.ID {
-			t.Errorf("step %q: gc.step_ref = %q, want %q", step.ID, ref, step.ID)
+			t.Errorf("step %q: pc.step_ref = %q, want %q", step.ID, ref, step.ID)
 		}
 	}
 }
@@ -281,22 +281,22 @@ func TestApplyRalph_RetryChildrenHaveNamespacedStepRef(t *testing.T) {
 		if step.ID == "review-loop" || step.ID == "review-loop.iteration.1" || isSourceSpecStep(step) {
 			continue
 		}
-		ref := step.Metadata["gc.step_ref"]
+		ref := step.Metadata["pc.step_ref"]
 		if ref != step.ID {
-			t.Errorf("step %q: gc.step_ref = %q, want %q (should be namespaced)", step.ID, ref, step.ID)
+			t.Errorf("step %q: pc.step_ref = %q, want %q (should be namespaced)", step.ID, ref, step.ID)
 		}
 	}
 
 	// Specifically check the retry attempt — this is the bug case.
-	// The attempt was created by expandRetry with gc.step_ref = "review.attempt.1"
+	// The attempt was created by expandRetry with pc.step_ref = "review.attempt.1"
 	// but after ralph namespacing it should be "review-loop.iteration.1.review.attempt.1"
 	var foundAttempt bool
 	for _, step := range got {
 		if step.ID == "review-loop.iteration.1.review.attempt.1" {
 			foundAttempt = true
-			ref := step.Metadata["gc.step_ref"]
+			ref := step.Metadata["pc.step_ref"]
 			if ref != "review-loop.iteration.1.review.attempt.1" {
-				t.Errorf("retry attempt gc.step_ref = %q, want %q", ref, "review-loop.iteration.1.review.attempt.1")
+				t.Errorf("retry attempt pc.step_ref = %q, want %q", ref, "review-loop.iteration.1.review.attempt.1")
 			}
 		}
 	}
@@ -363,7 +363,7 @@ func TestApplyRalph_ComposeExpandChildrenHaveNamespacedStepRef(t *testing.T) {
 		t.Fatalf("ApplyRalph failed: %v", err)
 	}
 
-	// Every body step must have gc.step_ref == step.ID (fully namespaced)
+	// Every body step must have pc.step_ref == step.ID (fully namespaced)
 	var mismatches []string
 	for _, step := range got {
 		if step.ID == "review-loop" {
@@ -372,13 +372,13 @@ func TestApplyRalph_ComposeExpandChildrenHaveNamespacedStepRef(t *testing.T) {
 		if isSourceSpecStep(step) {
 			continue
 		}
-		ref := step.Metadata["gc.step_ref"]
+		ref := step.Metadata["pc.step_ref"]
 		if ref != step.ID {
 			mismatches = append(mismatches, step.ID+": got "+ref)
 		}
 	}
 	if len(mismatches) > 0 {
-		t.Errorf("step_ref mismatches (gc.step_ref != step.ID):\n")
+		t.Errorf("step_ref mismatches (pc.step_ref != step.ID):\n")
 		for _, m := range mismatches {
 			t.Errorf("  %s", m)
 		}
@@ -443,12 +443,12 @@ func TestApplyRalph_NestedRetryInsideRalphStepRefChains(t *testing.T) {
 	foundSpec := false
 	for _, step := range got {
 		if step.ID == "outer.iteration.1.work" {
-			ref := step.Metadata["gc.step_ref"]
+			ref := step.Metadata["pc.step_ref"]
 			if ref != "outer.iteration.1.work" {
-				t.Errorf("retry control gc.step_ref = %q, want %q", ref, "outer.iteration.1.work")
+				t.Errorf("retry control pc.step_ref = %q, want %q", ref, "outer.iteration.1.work")
 			}
-			if step.Metadata["gc.source_step_spec"] != "" {
-				t.Errorf("retry control gc.source_step_spec = %q, want empty", step.Metadata["gc.source_step_spec"])
+			if step.Metadata["pc.source_step_spec"] != "" {
+				t.Errorf("retry control pc.source_step_spec = %q, want empty", step.Metadata["pc.source_step_spec"])
 			}
 		}
 		if step.ID == "outer.iteration.1.work.spec" {
@@ -456,9 +456,9 @@ func TestApplyRalph_NestedRetryInsideRalphStepRefChains(t *testing.T) {
 			assertFrozenSpecStep(t, step, "work", nil)
 		}
 		if step.ID == "outer.iteration.1.work.attempt.1" {
-			ref := step.Metadata["gc.step_ref"]
+			ref := step.Metadata["pc.step_ref"]
 			if ref != "outer.iteration.1.work.attempt.1" {
-				t.Errorf("retry attempt gc.step_ref = %q, want %q", ref, "outer.iteration.1.work.attempt.1")
+				t.Errorf("retry attempt pc.step_ref = %q, want %q", ref, "outer.iteration.1.work.attempt.1")
 			}
 		}
 	}
@@ -521,13 +521,13 @@ func TestApplyRalph_NestedRetryControlsPreserveOwnStepID(t *testing.T) {
 	}
 	for _, step := range got {
 		if _, want := controlStepIDs[step.ID]; want {
-			controlStepIDs[step.ID] = step.Metadata["gc.step_id"]
+			controlStepIDs[step.ID] = step.Metadata["pc.step_id"]
 		}
 	}
 
 	for stepID, gotStepID := range controlStepIDs {
 		if gotStepID == "review-loop" {
-			t.Errorf("step %q has gc.step_id=%q (inherited from ralph owner), should have its own",
+			t.Errorf("step %q has pc.step_id=%q (inherited from ralph owner), should have its own",
 				stepID, gotStepID)
 		}
 		if gotStepID == "" {
@@ -539,7 +539,7 @@ func TestApplyRalph_NestedRetryControlsPreserveOwnStepID(t *testing.T) {
 	seen := map[string]string{}
 	for stepID, gotStepID := range controlStepIDs {
 		if prev, dup := seen[gotStepID]; dup {
-			t.Errorf("step %q and %q share gc.step_id=%q — find_canonical_control will collapse them",
+			t.Errorf("step %q and %q share pc.step_id=%q — find_canonical_control will collapse them",
 				stepID, prev, gotStepID)
 		}
 		seen[gotStepID] = stepID
@@ -569,8 +569,8 @@ func TestApplyRalph_StepTimeoutPropagated(t *testing.T) {
 	}
 
 	control := got[0]
-	if control.Metadata["gc.step_timeout"] != "10m" {
-		t.Errorf("control gc.step_timeout = %q, want 10m", control.Metadata["gc.step_timeout"])
+	if control.Metadata["pc.step_timeout"] != "10m" {
+		t.Errorf("control pc.step_timeout = %q, want 10m", control.Metadata["pc.step_timeout"])
 	}
 }
 
@@ -597,8 +597,8 @@ func TestApplyRalph_StepTimeoutOmittedWhenEmpty(t *testing.T) {
 	}
 
 	control := got[0]
-	if _, exists := control.Metadata["gc.step_timeout"]; exists {
-		t.Errorf("control should not have gc.step_timeout when step.Timeout is empty, got %q", control.Metadata["gc.step_timeout"])
+	if _, exists := control.Metadata["pc.step_timeout"]; exists {
+		t.Errorf("control should not have pc.step_timeout when step.Timeout is empty, got %q", control.Metadata["pc.step_timeout"])
 	}
 }
 
@@ -643,7 +643,7 @@ func TestApplyRalph_PreservesNonRalphSteps(t *testing.T) {
 // contract is owned by its own OnComplete, not by the enclosing body). Before
 // ga-e154xo this list lagged by {tally, drain}, so hand-written drain/tally
 // control steps that were body sinks were wrongly marked
-// gc.output_json_required even though control beads are never worker-executed.
+// pc.output_json_required even though control beads are never worker-executed.
 func TestMarkRalphBodyOutputSinksTracksBeadmetaExemptKinds(t *testing.T) {
 	exempt := append([]string{beadmeta.KindRalph}, beadmeta.ScopeCheckExemptKinds...)
 	for _, kind := range exempt {
@@ -715,13 +715,13 @@ func TestApplyRalph_StampsControlForOnIterationRoot(t *testing.T) {
 	}
 	control, iteration := got[0], got[2]
 	if iteration.Metadata[beadmeta.ControlForMetadataKey] != "implement" {
-		t.Fatalf("simple iteration gc.control_for = %q, want implement", iteration.Metadata[beadmeta.ControlForMetadataKey])
+		t.Fatalf("simple iteration pc.control_for = %q, want implement", iteration.Metadata[beadmeta.ControlForMetadataKey])
 	}
 	if control.Metadata[beadmeta.StepIDMetadataKey] != "implement" {
-		t.Fatalf("control gc.step_id = %q, want implement (must match iteration gc.control_for)", control.Metadata[beadmeta.StepIDMetadataKey])
+		t.Fatalf("control pc.step_id = %q, want implement (must match iteration pc.control_for)", control.Metadata[beadmeta.StepIDMetadataKey])
 	}
 	if _, ok := control.Metadata[beadmeta.ControlForMetadataKey]; ok {
-		t.Fatalf("control must not carry gc.control_for")
+		t.Fatalf("control must not carry pc.control_for")
 	}
 
 	// Nested ralph: only the iteration scope root carries the stamp; body
@@ -744,25 +744,25 @@ func TestApplyRalph_StampsControlForOnIterationRoot(t *testing.T) {
 	}
 	scope, reviewChild, applyChild := got2[2], got2[3], got2[4]
 	if scope.Metadata[beadmeta.ControlForMetadataKey] != "review-loop" {
-		t.Fatalf("nested scope gc.control_for = %q, want review-loop", scope.Metadata[beadmeta.ControlForMetadataKey])
+		t.Fatalf("nested scope pc.control_for = %q, want review-loop", scope.Metadata[beadmeta.ControlForMetadataKey])
 	}
 	if _, ok := reviewChild.Metadata[beadmeta.ControlForMetadataKey]; ok {
-		t.Fatalf("body child %q must not carry gc.control_for", reviewChild.ID)
+		t.Fatalf("body child %q must not carry pc.control_for", reviewChild.ID)
 	}
 	if _, ok := applyChild.Metadata[beadmeta.ControlForMetadataKey]; ok {
-		t.Fatalf("body child %q must not carry gc.control_for", applyChild.ID)
+		t.Fatalf("body child %q must not carry pc.control_for", applyChild.ID)
 	}
 }
 
 // TestApplyRalph_NamespacesNestedControlForAcrossBody is the S38 nested-lineage
 // regression guard for the producer side. An outer ralph with a retry child
 // must stamp the nested retry's attempt root with the *namespaced* control ref
-// (the cloned inner control's gc.step_ref), not the bare inner step id.
+// (the cloned inner control's pc.step_ref), not the bare inner step id.
 //
 // The bare step id ("inner") is shared by the inner control of every sibling
-// outer ralph iteration, so a bare gc.control_for let findLatestAttempt's
+// outer ralph iteration, so a bare pc.control_for let findLatestAttempt's
 // primary lookup match a foreign iteration's inner control through the shared
-// gc.step_id identity member. Namespacing the stamp scopes it to this outer
+// pc.step_id identity member. Namespacing the stamp scopes it to this outer
 // iteration's inner control, mirroring the runtime buildNestedControlSeed path.
 func TestApplyRalph_NamespacesNestedControlForAcrossBody(t *testing.T) {
 	// Mirror the compile pipeline order: retries expand before ralph, so the
@@ -810,13 +810,13 @@ func TestApplyRalph_NamespacesNestedControlForAcrossBody(t *testing.T) {
 
 	wantCF := innerControl.Metadata[beadmeta.StepRefMetadataKey]
 	if wantCF == "" || wantCF == "inner" {
-		t.Fatalf("inner control gc.step_ref = %q, want a namespaced ref", wantCF)
+		t.Fatalf("inner control pc.step_ref = %q, want a namespaced ref", wantCF)
 	}
 	got := innerAttempt.Metadata[beadmeta.ControlForMetadataKey]
 	if got == "inner" {
-		t.Fatalf("nested attempt gc.control_for is the bare step id %q; must be namespaced to the inner control ref", got)
+		t.Fatalf("nested attempt pc.control_for is the bare step id %q; must be namespaced to the inner control ref", got)
 	}
 	if got != wantCF {
-		t.Fatalf("nested attempt gc.control_for = %q, want %q (must equal inner control gc.step_ref)", got, wantCF)
+		t.Fatalf("nested attempt pc.control_for = %q, want %q (must equal inner control pc.step_ref)", got, wantCF)
 	}
 }

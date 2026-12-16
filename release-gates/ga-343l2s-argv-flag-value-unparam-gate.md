@@ -6,7 +6,7 @@
 - Reviewed deploy source: `ca0089cc344c0bb36c70d6278b10350778907c04`
 - Source branch: `builder/ga-343l2s` (provenance only)
 - Base evaluated: `origin/main@3f924d2a79481bfbb02dfe130aed42404951df12`
-- Existing source PR: `https://github.com/gastownhall/gascity/pull/6210` (open, internally authored, exact reviewed head)
+- Existing source PR: `https://github.com/honki12345/plasma-city/pull/6210` (open, internally authored, exact reviewed head)
 
 `docs/PROJECT_MANIFEST.md` is not present at the reviewed commit, so this
 checklist uses the seven release criteria embedded in `mol-deployer-gate` and
@@ -27,11 +27,11 @@ its team author; no external contributor has engaged on it.
 | 4 | No high-severity review findings open | **PASS** | The exact-head reviewer verdict is PASS and records no open finding, request for changes, or high-severity issue. |
 | 5 | Final branch clean | **PASS** | The detached worktree at the reviewed SHA remained clean after the full suite, static lane, build, and smoke checks. This checklist is the deployer's only new file and will be committed on the isolated deploy branch. |
 | 6 | Branch diverges cleanly from main | **PASS** | `git merge-tree --write-tree origin/main ca0089cc344c0bb36c70d6278b10350778907c04` exited 0 and produced tree `d82da4ee52d531f8c41a7be6f1dc472327c43338`. The candidate and base are one commit ahead of each other; no bounded self-rebase was needed. |
-| 7 | Single feature theme | **PASS** | One commit changes two `cmd/gc` files for one internal data-directory argument parser refactor. There is no independent feature or unrelated ancestry. `assert_deploy_ancestry_scope` passed for `ga-343l2s`. |
+| 7 | Single feature theme | **PASS** | One commit changes two `cmd/pc` files for one internal data-directory argument parser refactor. There is no independent feature or unrelated ancestry. `assert_deploy_ancestry_scope` passed for `ga-343l2s`. |
 
 ## Build and acceptance evidence
 
-- `make build`: **PASS**; `./bin/gc version` returned `dev` and `./bin/gc --help` exited 0.
+- `make build`: **PASS**; `./bin/pc version` returned `dev` and `./bin/pc --help` exited 0.
 - `git diff --check origin/main...HEAD`: **PASS**.
 - Full-tree search at the candidate found two `argvFlagValue` callers plus its definition and comment, with no old two-argument call.
 - `TestExtractDataDirPath_SpaceSeparated`: **PASS** in both a process shard and an integration-package shard.
@@ -66,8 +66,8 @@ Test record:
 - `failure_attribution: TestBdFlagManifestCurrent -> ga-f0uceo | mechanism plus independent-main/cross-candidate proof — attributed`
   - Clause 1: the candidate changes no test and no file under `internal/bdflags`.
   - Clause 2: open `gate-tracker` bead `ga-f0uceo` was created on 2026-08-15, before this run. This occurrence was appended and verified.
-  - Clause 3: the tracker records the identical installed-`bd` manifest drift on exact `origin/main` and many unrelated candidates. This run reported the same missing flags for create/list/ready/show/update. A `cmd/gc` helper refactor cannot change the separately installed `bd` binary or the `internal/bdflags` manifest.
-  - Clause 4: the failing path is `internal/bdflags/freshness_test.go`; the diff paths are `cmd/gc/dolt_cleanup_reaper.go` and `cmd/gc/dolt_standalone_conflict.go`, with no overlap.
+  - Clause 3: the tracker records the identical installed-`bd` manifest drift on exact `origin/main` and many unrelated candidates. This run reported the same missing flags for create/list/ready/show/update. A `cmd/pc` helper refactor cannot change the separately installed `bd` binary or the `internal/bdflags` manifest.
+  - Clause 4: the failing path is `internal/bdflags/freshness_test.go`; the diff paths are `cmd/pc/dolt_cleanup_reaper.go` and `cmd/pc/dolt_standalone_conflict.go`, with no overlap.
   - Raw log: `/var/tmp/ga-343l2s-full-gate.FKTzPW/integration-packages-core-1-of-4.log` (`sha256:79d1bbf8c7fd0ca17c7c0a461c279850be3df20584ffab6d545c1b93c379c27e`).
 
 - `failure_attribution: TestE2E_SuspendResume_City -> ga-dc9utn (fix ga-pmafyc) | mechanism plus independent-main/standalone proof — attributed`
@@ -89,7 +89,7 @@ is preserved; it was not retried into green.
 - `make check-eventexport-isolation`: **PASS**.
 - `make check-core-boundary`: **PASS**.
 - `make test-native-doltlite-beads`: **PASS**.
-- Fresh-cache `LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make lint-affected`: **PASS**, `0 issues`; selected package: `./cmd/gc`.
+- Fresh-cache `LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make lint-affected`: **PASS**, `0 issues`; selected package: `./cmd/pc`.
 - `LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=origin/main make fmt-check-changed`: **PASS**.
 - `make check-docs`: **PASS**.
 - `make vet`: **PASS**.
@@ -97,7 +97,7 @@ is preserved; it was not retried into green.
 
 A preliminary, non-gating `lint-full` diagnostic used the ambient shared
 golangci-lint cache and surfaced stale findings for a deleted
-`/var/tmp/gc-maintainer-fix.*` worktree plus existing generated/dashboard
+`/var/tmp/pc-maintainer-fix.*` worktree plus existing generated/dashboard
 dependency findings. It reported nothing in either changed file and is not the
 ordinary-PR lane selected by `.github/workflows/ci.yml`; the required
 fresh-cache affected-package lane above is the authoritative result. The

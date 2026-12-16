@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // repoRoot returns the repository root by navigating from this file's location.
@@ -32,7 +32,7 @@ var bdExecAllowedDirs = []string{
 	filepath.Join("internal", "dolt") + string(filepath.Separator),   // upstream-synced from gastown
 	// env.ledger conformance probe execs `bd ready` INSIDE the provisioned
 	// box (via the runtime exec op), to verify the session's bd can reach the
-	// work ledger — a box-side capability probe, not a gc-side bd subprocess.
+	// work ledger — a box-side capability probe, not a pc-side bd subprocess.
 	filepath.Join("internal", "runtime", "runtimecapability") + string(filepath.Separator),
 	filepath.Join("test", "integration") + string(filepath.Separator),
 	// dashboard BFF runs `bd ping` connectivity probes against arbitrary
@@ -40,7 +40,7 @@ var bdExecAllowedDirs = []string{
 	// store, but a full provider open that starts a stopped proxy (bd
 	// v1.3.0-rc.2 cmd/bd/main.go:1758-1791). Bounded because the sampler lives
 	// and dies with the supervisor. This is the same direct-bd usage the
-	// retired cmd/gc/dashboard server had.
+	// retired cmd/pc/dashboard server had.
 	filepath.Join("internal", "api", "dashboardbff") + string(filepath.Separator),
 }
 
@@ -60,11 +60,11 @@ func findBdExecViolations(root string) ([]string, error) {
 		}
 		if info.IsDir() {
 			base := filepath.Base(path)
-			if base == ".git" || base == "vendor" || base == ".claude" || base == ".gc" || strings.HasPrefix(base, ".beads-src") {
+			if base == ".git" || base == "vendor" || base == ".claude" || base == ".pc" || strings.HasPrefix(base, ".beads-src") {
 				return filepath.SkipDir
 			}
 			// Skip git worktrees embedded in the repo (have a .git file, not
-			// dir) — but never apply this to root itself. gc agent sessions run
+			// dir) — but never apply this to root itself. pc agent sessions run
 			// from inside a worktree, so root legitimately has a .git file
 			// rather than a .git directory; skipping on that condition here
 			// would SkipDir the walk's very first entry and silently visit
@@ -190,7 +190,7 @@ func TestFindBdExecViolationsSkipsNestedGoModules(t *testing.T) {
 	mustWriteFile(t, filepath.Join(root, "go.mod"), "module example.com/fixture\n")
 
 	// A real violation, directly in the checkout, outside any allowed dir.
-	mustWriteFile(t, filepath.Join(root, "cmd", "gc", "example.go"),
+	mustWriteFile(t, filepath.Join(root, "cmd", "pc", "example.go"),
 		"package main\n\nfunc run() { exec.Command(\"bd\", \"prime\") }\n")
 
 	// A nested module (module-cache-shaped): its own go.mod plus a source
@@ -208,13 +208,13 @@ func TestFindBdExecViolationsSkipsNestedGoModules(t *testing.T) {
 	if len(violations) != 1 {
 		t.Fatalf("violations = %v, want exactly 1 (the real violation, nested module skipped)", violations)
 	}
-	if !strings.Contains(violations[0], filepath.Join("cmd", "gc", "example.go")) {
-		t.Fatalf("violations[0] = %q, want the cmd/gc/example.go violation", violations[0])
+	if !strings.Contains(violations[0], filepath.Join("cmd", "pc", "example.go")) {
+		t.Fatalf("violations[0] = %q, want the cmd/pc/example.go violation", violations[0])
 	}
 }
 
 // TestFindBdExecViolationsScansWorktreeRoot pins the fix for ga-vpcbsa: every
-// gc agent session runs from a worktree under .gc/worktrees/, where
+// pc agent session runs from a worktree under .pc/worktrees/, where
 // root/.git is a FILE (a `gitdir:` pointer), not a directory.
 // filepath.Walk invokes the callback on root first, so without a
 // `path != root` guard around the .git-file SkipDir check, the walk returns
@@ -229,7 +229,7 @@ func TestFindBdExecViolationsScansWorktreeRoot(t *testing.T) {
 	mustWriteFile(t, filepath.Join(root, ".git"), "gitdir: /nowhere\n")
 
 	// A real violation, directly in the checkout, outside any allowed dir.
-	mustWriteFile(t, filepath.Join(root, "cmd", "gc", "example.go"),
+	mustWriteFile(t, filepath.Join(root, "cmd", "pc", "example.go"),
 		"package main\n\nfunc run() { exec.Command(\"bd\", \"prime\") }\n")
 
 	violations, err := findBdExecViolations(root)
@@ -240,8 +240,8 @@ func TestFindBdExecViolationsScansWorktreeRoot(t *testing.T) {
 	if len(violations) != 1 {
 		t.Fatalf("violations = %v, want exactly 1 (root's .git file must not stop the walk)", violations)
 	}
-	if !strings.Contains(violations[0], filepath.Join("cmd", "gc", "example.go")) {
-		t.Fatalf("violations[0] = %q, want the cmd/gc/example.go violation", violations[0])
+	if !strings.Contains(violations[0], filepath.Join("cmd", "pc", "example.go")) {
+		t.Fatalf("violations[0] = %q, want the cmd/pc/example.go violation", violations[0])
 	}
 }
 

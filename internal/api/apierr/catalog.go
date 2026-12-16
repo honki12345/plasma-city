@@ -9,7 +9,7 @@ import "net/http"
 // code is additive; removing or renaming one is a breaking change.
 //
 // The three sling-* URNs are frozen: they are already public in the OpenAPI spec
-// via x-gascity-problem-types and must stay byte-identical.
+// via x-plasmacity-problem-types and must stay byte-identical.
 var (
 	// Resource resolution. Codes are per-resource (city-not-found, not a generic
 	// not-found) so a client branches on which resource was missing; rig-not-found

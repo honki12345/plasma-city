@@ -23,7 +23,7 @@ func TestWorkspaceImportTrustRoot(t *testing.T) {
 	// A linked worktree under the repo must resolve back to the main repo root,
 	// so an import of the repo-root AGENTS.md (seen as external from the
 	// worktree subdirectory) is recognized as first-party.
-	wtParent := filepath.Join(repo, ".gc", "worktrees")
+	wtParent := filepath.Join(repo, ".pc", "worktrees")
 	if err := os.MkdirAll(wtParent, 0o755); err != nil {
 		t.Fatalf("mkdir worktrees: %v", err)
 	}

@@ -36,7 +36,7 @@ After the criterion-3 suite, `git ls-remote` still reported
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | `ga-pzuio2` is closed with `[VERDICT: PASS]`. The deploy bead also contains a fresh exact-SHA reviewer PASS for `145ef9124`; the final candidate is a patch-identical bounded rebase as shown by `git range-diff`. |
-| 2 | Acceptance criteria met | **PASS** | `internal/testenv` adds an independent, additive ambient-city arm without removing the existing `3307` environment arm; walks upward for `city.toml`; reads `.gc/runtime/packs/dolt/dolt-state.json` via a fixed-shape `json:"port"` field; rejects only positive discovered ports; documents the separately-executed production-`gc` limitation; and exercises neutral synthetic ports `19999`/`20000`, neither `3307` nor fleet port `28231`. The legacy-port regression suite remains green. |
+| 2 | Acceptance criteria met | **PASS** | `internal/testenv` adds an independent, additive ambient-city arm without removing the existing `3307` environment arm; walks upward for `city.toml`; reads `.pc/runtime/packs/dolt/dolt-state.json` via a fixed-shape `json:"port"` field; rejects only positive discovered ports; documents the separately-executed production-`pc` limitation; and exercises neutral synthetic ports `19999`/`20000`, neither `3307` nor fleet port `28231`. The legacy-port regression suite remains green. |
 | 3 | Tests pass | **PASS** | `gofmt -l` clean on all three changed files; `go build ./...` PASS; `go vet ./...` PASS; focused `TestAmbientCityDoltPort`, `TestInitRefusesProdDoltPort`, and `TestInitRefusesAmbientCityDoltPort` PASS (6 + 27 + 3 subtests); full `go test -count=1 ./internal/testenv/...` PASS; `TestRepositoryLedgerMatchesCensusAndDocumentation` PASS; explicit `make test-fast-parallel` PASS, all 9 jobs. The final bounded-helper push also passed the configured pre-push hook on the same SHA. |
 | 4 | No high-severity review findings open | **PASS** | Review verdict is PASS with zero unresolved HIGH findings. Its OWASP walk found no injection, XSS, SQL, auth, or untrusted-network surface; the guard only adds refusal conditions. |
 | 5 | Final branch is clean | **PASS** | Before writing this checklist, `git status --porcelain=v1` was empty and `git diff --check origin/main..HEAD` passed. The checklist is the only deployer-authored file and will be committed on the isolated gate branch. |
@@ -55,7 +55,7 @@ After the criterion-3 suite, `git ls-remote` still reported
 - Existing behavior preserved: all 27 `TestInitRefusesProdDoltPort` cases pass.
 - Resource budget preserved: the shared subprocess assertion helper keeps the
   checked resource-census ledger unchanged.
-- Scope boundary documented: a separately executed production `gc` binary
+- Scope boundary documented: a separately executed production `pc` binary
   does not import `internal/testenv`; that follow-up remains outside this
   change.
 

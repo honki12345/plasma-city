@@ -2,12 +2,12 @@ package chartest
 
 import "regexp"
 
-// DefaultRules returns the canonicalization rules for gascity CLI output under
-// the harness's file-store configuration (GC_BEADS=file → MemStore mints ids
+// DefaultRules returns the canonicalization rules for plasmacity CLI output under
+// the harness's file-store configuration (PC_BEADS=file → MemStore mints ids
 // "gc-<n>"). It deliberately matches ONLY volatile minted tokens:
 //
 //   - bead ids: gc-<decimal>. Anchored with \b and \d+ (not [a-z0-9]+) so it
-//     never clips the "gc" binary name, "gc-hosted"/"gc-runtime", a bare rig
+//     never clips the "pc" binary name, "pc-hosted"/"pc-runtime", a bare rig
 //     prefix, or molecule refs like "mol-adopt-pr-v2".
 //   - timestamps: RFC3339 / RFC3339Nano as emitted by stdlib time.Time JSON
 //     marshaling — variable-length fractional seconds and either a trailing Z
@@ -15,7 +15,7 @@ import "regexp"
 //
 // It does NOT match stable identifiers (formula names, stable graph anchors
 // like gcg-run-root, schema versions, small integers) or the real Dolt
-// "ga-<base36>" ids, which are never minted under GC_DOLT=skip. Callers running
+// "ga-<base36>" ids, which are never minted under PC_DOLT=skip. Callers running
 // against a real Dolt store add an anchored ga- rule themselves.
 //
 // Deliberately NOT canonicalized (so a golden containing one flakes LOUDLY —

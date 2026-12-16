@@ -31,14 +31,14 @@ type FormulaRunRefreshState =
   | { kind: 'refreshing' }
   | { kind: 'failed'; error: string };
 
-// gascity-dashboard-9w3k: a v1 / wisp run (not graph.v2) is surfaced in the run
+// plasmacity-dashboard-9w3k: a v1 / wisp run (not graph.v2) is surfaced in the run
 // list but has no graph.v2 step-detail view. The BFF detail endpoint rejects it
 // with 422 + reason 'not_run_view' — the RELIABLE v1 signal. We carry that as a
 // DISTINCT 'unsupported' payload (not a thrown error → not the generic failed
 // state) so the page can render an honest "list-only" message instead of the
 // opaque "Formula run unavailable." dead-end.
 //
-// gascity-dashboard (Major 2): a 404 (no run root in the projection) is
+// plasmacity-dashboard (Major 2): a 404 (no run root in the projection) is
 // AMBIGUOUS — it can be a v1/wisp id, a completed run whose events rotated out,
 // a pruned/deleted run, or a stale/wrong derived scope. We must NOT assert it is
 // definitively v1. It maps to a distinct 'not_found' payload with honest copy
@@ -200,7 +200,7 @@ async function loadFormulaRunDetail(
     const detail = await loadSupervisorFormulaRunDetail(runId, options);
     return { kind: 'loaded', detail };
   } catch (err) {
-    // gascity-dashboard-9w3k: a v1 / wisp run (not graph.v2) loads but has no
+    // plasmacity-dashboard-9w3k: a v1 / wisp run (not graph.v2) loads but has no
     // graph.v2 step-detail view. The BFF rejects it with 422 + reason
     // 'not_run_view' — the RELIABLE list-only signal — which maps to the
     // distinct 'unsupported' payload so the page renders an honest list-only
@@ -210,7 +210,7 @@ async function loadFormulaRunDetail(
     if (err instanceof ApiClientError && err.status === 422 && err.reason === 'not_run_view') {
       return { kind: 'unsupported' };
     }
-    // gascity-dashboard (Major 2): a 404 (no run root in the projection) is
+    // plasmacity-dashboard (Major 2): a 404 (no run root in the projection) is
     // AMBIGUOUS — a v1/wisp id the projection never saw, a completed run whose
     // events rotated out, a pruned/deleted run, or a stale/wrong derived scope.
     // We do NOT claim it is definitively v1; it maps to the distinct 'not_found'
@@ -244,7 +244,7 @@ export function formulaRunDetailCacheKey(
   scopeKind?: RunScopeKind,
   scopeRef?: string,
 ): string {
-  // gascity-dashboard (bvu4): runId and scopeRef can both contain ':'
+  // plasmacity-dashboard (bvu4): runId and scopeRef can both contain ':'
   // (SCOPE_REF_RE permits it, e.g. 'rig:foo'), so a bare ':'-join lets two
   // distinct (runId, scopeKind, scopeRef) tuples collapse to one key — a refresh
   // for run B then serves or overwrites run A's cached detail. Percent-encode

@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/mail/mailtest"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/mail/mailtest"
 )
 
 // TestMCPMailConformanceLive runs the conformance suite against a real
 // mcp_agent_mail server. If the server is already running, it uses it.
 // Otherwise it starts one via python3 and tears it down after tests.
 //
-// Gated by GC_TEST_MCP_MAIL=1 to avoid running in normal go test ./...
+// Gated by PC_TEST_MCP_MAIL=1 to avoid running in normal go test ./...
 //
 // Run with:
 //
@@ -25,14 +25,14 @@ import (
 //
 // Or directly:
 //
-//	GC_TEST_MCP_MAIL=1 go test ./internal/mail/exec/ -run TestMCPMailConformanceLive -v
+//	PC_TEST_MCP_MAIL=1 go test ./internal/mail/exec/ -run TestMCPMailConformanceLive -v
 //
 // Override the server URL (skips auto-start):
 //
-//	GC_TEST_MCP_MAIL=1 GC_MCP_MAIL_URL=http://host:port go test ...
+//	PC_TEST_MCP_MAIL=1 PC_MCP_MAIL_URL=http://host:port go test ...
 func TestMCPMailConformanceLive(t *testing.T) {
-	if os.Getenv("GC_TEST_MCP_MAIL") == "" {
-		t.Skip("set GC_TEST_MCP_MAIL=1 to run (or use make test-mcp-mail)")
+	if os.Getenv("PC_TEST_MCP_MAIL") == "" {
+		t.Skip("set PC_TEST_MCP_MAIL=1 to run (or use make test-mcp-mail)")
 	}
 
 	for _, tool := range []string{"jq", "curl"} {
@@ -41,7 +41,7 @@ func TestMCPMailConformanceLive(t *testing.T) {
 		}
 	}
 
-	serverURL := os.Getenv("GC_MCP_MAIL_URL")
+	serverURL := os.Getenv("PC_MCP_MAIL_URL")
 	if serverURL == "" {
 		serverURL = "http://127.0.0.1:8765"
 	}
@@ -65,8 +65,8 @@ func TestMCPMailConformanceLive(t *testing.T) {
 
 		wrapperPath := filepath.Join(dir, "mail-provider")
 		wrapper := fmt.Sprintf("#!/usr/bin/env bash\n"+
-			"export GC_MCP_MAIL_URL=%q\n"+
-			"export GC_MCP_MAIL_PROJECT=%q\n"+
+			"export PC_MCP_MAIL_URL=%q\n"+
+			"export PC_MCP_MAIL_PROJECT=%q\n"+
 			"exec %q \"$@\"\n",
 			serverURL, project, scriptPath)
 		if err := os.WriteFile(wrapperPath, []byte(wrapper), 0o755); err != nil {

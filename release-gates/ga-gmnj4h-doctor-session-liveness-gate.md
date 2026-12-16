@@ -38,14 +38,14 @@ criteria were evaluated.
 TMPDIR=/var/tmp \
 DOCKER_HOST=unix:///run/user/1000/podman/podman.sock \
 TESTCONTAINERS_RYUK_DISABLED=true \
-LOCAL_TEST_LOG_DIR=/var/tmp/gc-gate-ga-gmnj4h-20260903/full \
+LOCAL_TEST_LOG_DIR=/var/tmp/pc-gate-ga-gmnj4h-20260903/full \
 LOCAL_TEST_JOBS=4 \
 GO_TEST_TIMEOUT=30m \
 make test-local-full-parallel
 ```
 
 The rootless Podman socket was present and `podman info` reported rootless
-operation before the run. Gas City's suite contains no testcontainers-backed
+operation before the run. Plasma City's suite contains no testcontainers-backed
 test in this diff. All 40 documented full-runner jobs reached a terminal state;
 raw logs are retained at the path above.
 
@@ -66,9 +66,9 @@ Named diff-owned results from the fresh JSON-mode supplemental probe:
 
 | Raw result | Test | Tracker / proof |
 |---|---|---|
-| **FAIL — ATTRIBUTED** | `TestBdFlagManifestCurrent` | Open tracker `ga-f0uceo`, created 2026-08-15. Clause 3(a): the test compares the host-installed `bd` help surface to `internal/bdflags`; neither the installed binary nor that package is changed. `internal/bdflags` cannot import `cmd/gc` or `internal/doctor`, and there is no path overlap. |
+| **FAIL — ATTRIBUTED** | `TestBdFlagManifestCurrent` | Open tracker `ga-f0uceo`, created 2026-08-15. Clause 3(a): the test compares the host-installed `bd` help surface to `internal/bdflags`; neither the installed binary nor that package is changed. `internal/bdflags` cannot import `cmd/pc` or `internal/doctor`, and there is no path overlap. |
 | **FAIL — ATTRIBUTED** | `TestE2E_SuspendResume_City` | Open tracker `ga-dqd7gf`, created 2026-09-02 before this run. Clause 3(a): the exact tracked full-suite condition timed out waiting for `citysus.report`; the scenario invokes `suspend`, `session kill`, and `resume`, never `doctor`, and no test path overlaps. |
-| **FAIL — ATTRIBUTED** | `TestCleanInstallTutorialPath` | Open root-condition tracker `ga-esyijp`, created 2026-08-29. Clause 3(a): the log has the tracked beads#4566 dirty-schema migration signature during `gc rig add`, followed by a missing `leases` table. The changed doctor paths are not invoked by rig-add/schema bootstrap, and no test path overlaps. |
+| **FAIL — ATTRIBUTED** | `TestCleanInstallTutorialPath` | Open root-condition tracker `ga-esyijp`, created 2026-08-29. Clause 3(a): the log has the tracked beads#4566 dirty-schema migration signature during `pc rig add`, followed by a missing `leases` table. The changed doctor paths are not invoked by rig-add/schema bootstrap, and no test path overlaps. |
 
 `failure_attribution`:
 
@@ -95,7 +95,7 @@ was appended and verified.
 
 - The recorded reviewed SHA passed a hex-only guard and resolved to the full
   commit above.
-- `gh api repos/gastownhall/gascity/commits/c9649b9acb5c8d06bd3c8e978f9ec30e17b39964/pulls` returned no
+- `gh api repos/honki12345/plasma-city/commits/c9649b9acb5c8d06bd3c8e978f9ec30e17b39964/pulls` returned no
   pull request, so no already-merged or closed-PR reconciliation applies.
 - `assert_deploy_ancestry_scope origin/main c9649b9acb5c8d06bd3c8e978f9ec30e17b39964 ga-gmnj4h ga-bq9vdi`
   passed. The accepted sibling ID is the confirmed build bead cited by both

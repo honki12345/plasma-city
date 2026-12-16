@@ -15,7 +15,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 	"golang.org/x/sys/unix"
 	_ "modernc.org/sqlite" // Registers the pure-Go driver for the private immutable snapshot only.
 )
@@ -28,13 +28,13 @@ var (
 // legacySessionsSnapshotAfterCopy is a test seam for the final source census.
 var legacySessionsSnapshotAfterCopy = func() {}
 
-// ReadLegacySessionsSnapshot reads canonical <city>/.gc/store/sessions.db as a
+// ReadLegacySessionsSnapshot reads canonical <city>/.pc/store/sessions.db as a
 // pinned private snapshot. It never SQLite-opens the deployed database.
 func ReadLegacySessionsSnapshot(cityPath string) ([]beads.Bead, error) {
 	if cityPath == "" {
 		return nil, nil
 	}
-	rawPath := filepath.Join(cityPath, ".gc", "store", "sessions.db")
+	rawPath := filepath.Join(cityPath, ".pc", "store", "sessions.db")
 	if _, err := os.Lstat(rawPath); errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -90,7 +90,7 @@ func legacySessionsPinnedCopy(path string) (string, func(), error) {
 	if err := before.quiescent(); err != nil {
 		return "", nil, err
 	}
-	dir, err := makeRecoverableSQLiteSnapshotTempDir("", "gc-legacy-sessions-")
+	dir, err := makeRecoverableSQLiteSnapshotTempDir("", "pc-legacy-sessions-")
 	if err != nil {
 		return "", nil, err
 	}

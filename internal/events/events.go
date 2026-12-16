@@ -1,8 +1,8 @@
-// Package events provides tier-0 observability for Gas City.
+// Package events provides tier-0 observability for Plasma City.
 //
 // Events are infrastructure records of what happened (agent lifecycle,
 // bead operations, controller state). The recorder writes JSON lines to
-// .gc/events.jsonl; the reader scans them back. Recording is best-effort:
+// .pc/events.jsonl; the reader scans them back. Recording is best-effort:
 // errors are logged to stderr but never returned to callers.
 //
 // Agent observation data (messages, tool calls, thinking) is read directly
@@ -29,7 +29,7 @@ const (
 	// BeadClaimRejected fires when a worker attempts to claim a work bead that
 	// is already live-claimed by a different worker — the claim is rejected as
 	// an idempotent no-op rather than fanning out a second concurrent claim.
-	// Turns the otherwise-silent lost-claim race (RCA gc-typpc: one bead, four
+	// Turns the otherwise-silent lost-claim race (RCA pc-typpc: one bead, four
 	// concurrent polecat claims) into an observable signal. ADR-0009.
 	BeadClaimRejected = "bead.claim_rejected"
 	// BeadClaimReleased fires when a claim this process WON is given back
@@ -53,7 +53,7 @@ const (
 	// always same-subject and same-process, and the payload's reason names which
 	// unwind ran.
 	BeadClaimReleased = "bead.claim_released"
-	// HookClaimReclaimedStale fires when gc hook --claim (ga-7rj87d), opted in
+	// HookClaimReclaimedStale fires when pc hook --claim (ga-7rj87d), opted in
 	// via config.Agent.AutoReclaimStaleClaims, recovers a route-matched
 	// candidate whose only claim blocker was another worker's stale (lease-
 	// expired) assignee, and then wins the retried claim in the same hook
@@ -62,7 +62,7 @@ const (
 	// of only ever observing the fresh claim with no story for how the prior
 	// assignee's abandoned work moved.
 	HookClaimReclaimedStale = "hook.claim.reclaimed_stale"
-	// ExecutionClaimWindowExpired fires when gc hook --claim reaches a claim
+	// ExecutionClaimWindowExpired fires when pc hook --claim reaches a claim
 	// mutation after its invocation window has elapsed — the signature of a
 	// claim command that outlived the agent turn that invoked it (an abandoned
 	// or killed provider tool call). No claim is minted. The payload's
@@ -122,14 +122,14 @@ const (
 	SessionSuspended    = "session.suspended"
 	SessionUpdated      = "session.updated"
 	// SessionDrainAckedWithAssignedWork fires when a session acknowledges
-	// drain (via `gc runtime drain-ack`) while still holding the assignee
+	// drain (via `pc runtime drain-ack`) while still holding the assignee
 	// on an open or in-progress work bead. Distinguishes a worker that
 	// exited mid-task (e.g., per-turn cap, crash) from a worker that
 	// performed a clean phase handoff (the latter null the bead's
 	// assignee before drain-acking). The reconciler emits this as a
 	// mechanism-only signal; pack-level subscribers own the recovery
 	// policy (commit-and-push, clear-assignee-and-respawn, or escalate).
-	// See gastownhall/gascity#2293.
+	// See honki12345/plasma-city#2293.
 	SessionDrainAckedWithAssignedWork = "session.drain_acked_with_assigned_work"
 	// SessionDrainStopEscalated fires when the reconciler gives up waiting for a
 	// drain-ack stop-pending session to exit on its own and escalates to a
@@ -190,7 +190,7 @@ const (
 	// that a bead is stuck outside the state machine. Emitted on first sight
 	// (and again with escalated=true once the bead has sat unrecognized past a
 	// threshold), never as a recovery action — pack-level subscribers or
-	// operators own recovery. See gastownhall/gascity#1497, #2085, #2389.
+	// operators own recovery. See honki12345/plasma-city#1497, #2085, #2389.
 	SessionUnknownState = "session.unknown_state"
 	// SessionWakeRefused fires when a durable explicit wake request
 	// (wake_request=explicit) is refused before the session ever reaches a
@@ -199,7 +199,7 @@ const (
 	// recordWakeFailure's post-start failure accrual; wake_attempts still
 	// increments (via a direct marker write, not the accrual path) so a
 	// persistent refusal remains visible without risking self-quarantine.
-	// See gastownhall/gascity#5739, ga-fxvdit.
+	// See honki12345/plasma-city#5739, ga-fxvdit.
 	SessionWakeRefused = "session.wake_refused"
 	// SessionResetStalled fires when a session reset was committed but
 	// the follow-up wake remains pending past the configured startup
@@ -266,7 +266,7 @@ const (
 	// finalizer's quarantine is the load-bearing action and must stand -- but
 	// an unclosed root left with no signal reintroduces the dead-root/
 	// hook-claim-leak bug (#2763) the finalizer-quarantine path exists to
-	// close. This event, together with the gc.root_settle_failed* metadata
+	// close. This event, together with the pc.root_settle_failed* metadata
 	// stamped on the root and a created follow-up bead, is the durable
 	// visibility that replaces the silently-assumed "retried by a later
 	// pass" that never actually existed. Edge-triggered, once per failed
@@ -329,7 +329,7 @@ const (
 	// for a long unbroken run of dispatch checks. The gate is single-flight
 	// machinery, not a failure, so a short streak is normal; a streak that keeps
 	// growing is an order that has stopped running with nothing else to say so.
-	// Rate-bounded at the emit site (see cmd/gc/order_dispatch.go) — a
+	// Rate-bounded at the emit site (see cmd/pc/order_dispatch.go) — a
 	// permanently wedged order cannot turn this into a per-tick stream.
 	OrderSuppressed = "order.suppressed"
 	// OrderSkipped reports that an exec order finished (exit 0) but declared
@@ -346,7 +346,7 @@ const (
 	// when a molecule root transitions to closed. It carries the
 	// state-transition record (issue, from/to status, close reason) joined
 	// to the resolving session, resolved from the root's stamped metadata
-	// (gc.session_name / gc.session_id / gc.work_dir). It is additive: the
+	// (pc.session_name / pc.session_id / pc.work_dir). It is additive: the
 	// existing bead.closed emission is unchanged. A manual non-molecule
 	// `bd close` produces bead.closed but NOT molecule.resolved, so this
 	// event attributes molecule-resolution closes only — a root hand-closed
@@ -365,7 +365,7 @@ const (
 	// ExtMsgOutboundChannelMismatch fires when a session attempts to publish
 	// to a conversation that is bound to a different session. The publish is
 	// rejected; this event turns that otherwise-silent cross-wire into an
-	// observable signal (RCA gc-5aie6: per-PL Slack channel cross-wiring).
+	// observable signal (RCA pc-5aie6: per-PL Slack channel cross-wiring).
 	ExtMsgOutboundChannelMismatch = "extmsg.outbound_channel_mismatch"
 
 	// Supervisor webhook receiver events (E8). WebhookReceived fires on every
@@ -387,18 +387,18 @@ const (
 	// Dolt store maintenance events. Emitted by the supervisor's
 	// StoreMaintenanceLoop (internal/supervisor/maintenance.go) after
 	// each scheduled maintenance cycle completes or fails.
-	StoreMaintenanceDone   = "gc.store.maintenance.done"
-	StoreMaintenanceFailed = "gc.store.maintenance.failed"
+	StoreMaintenanceDone   = "pc.store.maintenance.done"
+	StoreMaintenanceFailed = "pc.store.maintenance.failed"
 
 	// Dolt disk pre-flight events. Emitted by the supervisor's
 	// StoreMaintenanceLoop before CALL DOLT_GC when the container free
 	// space is below a configured threshold.
-	// StoreDiskWarn fires when free space is below GC_DOLT_WARN_FREE_BYTES
-	// but still above GC_DOLT_MIN_FREE_BYTES; the GC proceeds.
-	// StoreDiskCritical fires when free space is below GC_DOLT_MIN_FREE_BYTES;
+	// StoreDiskWarn fires when free space is below PC_DOLT_WARN_FREE_BYTES
+	// but still above PC_DOLT_MIN_FREE_BYTES; the GC proceeds.
+	// StoreDiskCritical fires when free space is below PC_DOLT_MIN_FREE_BYTES;
 	// the GC is skipped to avoid growing the store further.
-	StoreDiskWarn     = "gc.store.disk_warn"
-	StoreDiskCritical = "gc.store.disk_critical"
+	StoreDiskWarn     = "pc.store.disk_warn"
+	StoreDiskCritical = "pc.store.disk_critical"
 
 	// BackendCredentialResolved records that a credential for a storage
 	// backend was resolved for one scope. The payload names the backend,
@@ -414,7 +414,7 @@ const (
 	ProviderHealthGateAlert = "provider.health_gate_alert"
 
 	// Emergency events are dolt-independent escalation records written to
-	// .gc/emergency and mirrored into the city event log.
+	// .pc/emergency and mirrored into the city event log.
 	EmergencySignaled = "emergency.signaled"
 	EmergencyAcked    = "emergency.acked"
 
@@ -429,24 +429,24 @@ const (
 	// emission is wired in stage 3 — nothing emits it yet.
 	BeadsConditionalWritesDegraded = "beads.conditional_writes.degraded"
 
-	// BeadsBlockedRecomputed fires when gc start runs bd's full is_blocked
+	// BeadsBlockedRecomputed fires when pc start runs bd's full is_blocked
 	// recompute over one bd-backed scope as a one-shot upgrade step: the
 	// first start under a bd version the scope has not been repaired with.
 	// beads migration 0059 over-sets is_blocked on stores upgraded from
 	// bd <= 1.3.0 (gastownhall/beads#7037), hiding ready work from `bd ready`
-	// and from gc's ready projection; the payload counts the rows corrected.
+	// and from pc's ready projection; the payload counts the rows corrected.
 	BeadsBlockedRecomputed = "beads.blocked.recomputed"
 
 	// BeadsSchemaMigrationPending fires when the supervisor's city init is
 	// refused because bd 1.4 will not open a store still at the bd 1.3 schema
-	// until the operator runs `bd migrate schema` in it. gc never migrates; it
+	// until the operator runs `bd migrate schema` in it. pc never migrates; it
 	// re-checks every minute. Emitted once per transition into that state and
 	// once more each time bd refuses another store, not per re-check; the
 	// payload names the store, the schemas and the command.
 	BeadsSchemaMigrationPending = "beads.schema.migration_pending"
 
 	// BeadsStoreNativeStoodDown fires once per scope when a running controller
-	// stands a native beads store down to the bd CLI (gc v1.5.2 bridge, WI-5):
+	// stands a native beads store down to the bd CLI (pc v1.5.2 bridge, WI-5):
 	// bd moved to a newer release series, or the store's schema moved ahead of
 	// the linked beads library, while the city ran. Intentionally omitted from
 	// KnownEventTypes (like ProviderHealthGateAlert): it rides the custom-event
@@ -454,7 +454,7 @@ const (
 	BeadsStoreNativeStoodDown = "beads.store.native_stood_down"
 
 	// Storage-class binding outcomes. Emitted once per controller boot by the
-	// storage gate, and once per run by `gc storage migrate`, for a city whose
+	// storage gate, and once per run by `pc storage migrate`, for a city whose
 	// [storage.classes] relocate the infrastructure classes to a binding.
 	//
 	// Converged and Genesis are the two serving outcomes: the first opened a

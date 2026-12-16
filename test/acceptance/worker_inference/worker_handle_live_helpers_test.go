@@ -16,20 +16,20 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/hooks"
-	"github.com/gastownhall/gascity/internal/runtime"
-	runtimetmux "github.com/gastownhall/gascity/internal/runtime/tmux"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/shellquote"
-	workerpkg "github.com/gastownhall/gascity/internal/worker"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/hooks"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	runtimetmux "github.com/honki12345/plasma-city/internal/runtime/tmux"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/shellquote"
+	workerpkg "github.com/honki12345/plasma-city/internal/worker"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 const workerHandleProbeInstructions = `
-You are a worker-inference probe session for Gas City tests.
+You are a worker-inference probe session for Plasma City tests.
 
 Follow the user's requests directly.
 Use the workspace tools when needed.
@@ -46,7 +46,7 @@ type liveWorkerHandleHarness struct {
 	gcHome     string
 	cityDir    string            // non-empty when the profile is city-backed (hook session-key persistence)
 	store      beads.Store       // the manager's bead store (shared city store for city-backed profiles)
-	sessionEnv map[string]string // env the provider session (and its gc children) receives
+	sessionEnv map[string]string // env the provider session (and its pc children) receives
 	adapter    workerpkg.SessionLogAdapter
 }
 
@@ -57,7 +57,7 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 	if err != nil {
 		return nil, err
 	}
-	gcHome := filepath.Join(root, "gc-home")
+	gcHome := filepath.Join(root, "pc-home")
 	runtimeDir := filepath.Join(root, "runtime")
 	for _, dir := range []string{gcHome, runtimeDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -70,9 +70,9 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 		return nil, err
 	}
 	env := helpers.NewEnv(gcPath, gcHome, runtimeDir).
-		Without("GC_SESSION").
-		Without("GC_BEADS").
-		Without("GC_DOLT").
+		Without("PC_SESSION").
+		Without("PC_BEADS").
+		Without("PC_DOLT").
 		With("DOLT_ROOT_PATH", gcHome)
 	applyLiveBDBinaryEnv(env)
 
@@ -86,15 +86,15 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 	}
 
 	// Hook-managed profiles persist the provider resume key from the
-	// provider's hook plugin: plugin → `gc prime --hook` → city store
+	// provider's hook plugin: plugin → `pc prime --hook` → city store
 	// metadata. Those profiles need a real city behind the harness so the
-	// gc child and the in-process session manager share one store. The
+	// pc child and the in-process session manager share one store. The
 	// city must exist before the instructions file and provider hooks are
 	// staged into the work dir below.
 	store := beads.Store(beads.NewMemStore())
 	cityDir := ""
 	if profileUsesHookSessionKeyPersistence(liveSetup.Profile) {
-		// Register the runtime teardown before staging: gc init registers
+		// Register the runtime teardown before staging: pc init registers
 		// the city and starts a supervisor, so a failure in any later
 		// staging step must still reap that runtime. The teardown is
 		// best-effort and idempotent, so the success-path cleanup below
@@ -108,10 +108,10 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 		}
 		store = cityStore
 		cityDir = root
-		// GC_CITY is belt and braces with the cwd walk-up (the session work
-		// dir is the city root); GC_BIN points the provider hook plugin at
-		// the staged gc binary instead of whatever is first on PATH.
-		env.With("GC_CITY", cityDir).With("GC_BIN", gcPath)
+		// PC_CITY is belt and braces with the cwd walk-up (the session work
+		// dir is the city root); PC_BIN points the provider hook plugin at
+		// the staged pc binary instead of whatever is first on PATH.
+		env.With("PC_CITY", cityDir).With("PC_BIN", gcPath)
 	}
 
 	resolved, err := resolveLiveHandleProvider()
@@ -178,11 +178,11 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 		_ = harness.handle.Stop(context.Background())
 		if harness.cityDir != "" {
 			// Reap any runtime started against the city (e.g. nudge-poller
-			// sidecars spawned by gc prime --hook) before removing it.
+			// sidecars spawned by pc prime --hook) before removing it.
 			teardownLiveHandleCityRuntime(env, harness.cityDir)
 		}
 		closeLiveHandleStore(harness.store)
-		if os.Getenv("GC_ACCEPTANCE_KEEP") != "1" {
+		if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
 			_ = os.RemoveAll(root)
 		}
 	})
@@ -218,11 +218,11 @@ func installLiveHandleProviderHooks(workDir, gcHome string, profile workerpkg.Pr
 // --config-file when given, else get_share_dir()/config.toml where
 // KIMI_SHARE_DIR overrides ~/.kimi. Hooks come only from that config's
 // [[hooks]] entries and run with cwd = the session work dir, which is why
-// the overlay command (`python3 .kimi/hooks/gascity-session-start.py`) is
+// the overlay command (`python3 .kimi/hooks/plasmacity-session-start.py`) is
 // workdir-relative and hooks.Install above still materializes the script
 // into the work dir. Production appends `--config-file .kimi/config.toml`
 // to the kimi launch command (appendKimiHookConfigArg in
-// cmd/gc/template_resolve.go) and relies on kimi's managed OAuth for auth;
+// cmd/pc/template_resolve.go) and relies on kimi's managed OAuth for auth;
 // the harness instead stages auth as providers/models in the share-dir
 // config (stageKimiAuth), which a hooks-only --config-file would replace
 // wholesale. Appending the overlay [[hooks]] block to the staged share
@@ -239,13 +239,13 @@ func appendKimiHooksToShareConfig(workDir, gcHome string) error {
 	if err != nil {
 		return fmt.Errorf("staging kimi hooks: reading staged share config (kimi auth staging must run first): %w", err)
 	}
-	if strings.Contains(string(shareConfig), "gascity-session-start.py") {
+	if strings.Contains(string(shareConfig), "plasmacity-session-start.py") {
 		return nil
 	}
 	if strings.Contains(string(shareConfig), "[[hooks]]") || strings.Contains(string(shareConfig), "\nhooks") {
 		// The host-home config fallback can carry its own hooks; appending
 		// the overlay block would produce a duplicate-key TOML conflict.
-		return fmt.Errorf("staging kimi hooks: staged share config already defines hooks (host-home fallback?); provide key-based auth via OLLAMA_API_KEY, KIMI_API_KEY, or GC_WORKER_INFERENCE_KIMI_CONFIG_TOML")
+		return fmt.Errorf("staging kimi hooks: staged share config already defines hooks (host-home fallback?); provide key-based auth via OLLAMA_API_KEY, KIMI_API_KEY, or PC_WORKER_INFERENCE_KIMI_CONFIG_TOML")
 	}
 	merged := append(append(shareConfig, '\n'), hooksConfig...)
 	if err := os.WriteFile(sharePath, merged, 0o600); err != nil {
@@ -255,7 +255,7 @@ func appendKimiHooksToShareConfig(workDir, gcHome string) error {
 }
 
 func liveWorkerDebugf(format string, args ...any) {
-	if strings.TrimSpace(os.Getenv("GC_WORKER_HANDLE_DEBUG")) != "1" {
+	if strings.TrimSpace(os.Getenv("PC_WORKER_HANDLE_DEBUG")) != "1" {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "worker-handle-debug: "+format+"\n", args...) //nolint:errcheck
@@ -505,7 +505,7 @@ func findPiAssistantOutputTranscript(gcHome, outputNeedle string) (string, error
 	}
 	roots := []string{
 		filepath.Join(gcHome, ".pi", "agent", "sessions"),
-		filepath.Join(gcHome, ".local", "share", "gascity", "pi-transcripts"),
+		filepath.Join(gcHome, ".local", "share", "plasmacity", "pi-transcripts"),
 	}
 	var lastErr error
 	for _, root := range roots {
@@ -770,7 +770,7 @@ func (h *liveWorkerHandleHarness) waitForInterruptContinuationHistory(before *wo
 func (h *liveWorkerHandleHarness) baseEvidence() map[string]string {
 	return map[string]string{
 		"work_dir":    h.workDir,
-		"gc_home":     h.gcHome,
+		"pc_home":     h.gcHome,
 		"profile":     string(h.profile),
 		"provider":    h.provider,
 		"auth_source": h.authSource,
@@ -788,7 +788,7 @@ func (h *liveWorkerHandleHarness) withStateEvidence(evidence map[string]string, 
 		evidence["worker_detail"] = state.Detail
 	}
 	if strings.TrimSpace(state.SessionID) != "" {
-		evidence["gc_session_id"] = state.SessionID
+		evidence["pc_session_id"] = state.SessionID
 	}
 	if strings.TrimSpace(state.SessionName) != "" {
 		evidence["session_name"] = state.SessionName

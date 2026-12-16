@@ -17,13 +17,13 @@ import (
 )
 
 // These tests drive the shipped maintenance orders against REAL bd scopes of
-// every topology — bd-owned proxied, direct server (the gc-managed shape) and
-// a mix of both — through a thin `gc` router that does what `gc bd --city C
+// every topology — bd-owned proxied, direct server (the pc-managed shape) and
+// a mix of both — through a thin `pc` router that does what `pc bd --city C
 // [--rig R]` does for a scope: point bd at the scope's .beads directory and,
 // for a proxied scope, select bd's proxied route. The orders themselves never
 // learn which topology they are on.
 //
-// bd comes from GC_TEST_BD_BIN or PATH (CI pins v1.3.0). Steps that need a bd
+// bd comes from PC_TEST_BD_BIN or PATH (CI pins v1.3.0). Steps that need a bd
 // newer than the pin skip with the reason when bd lacks them:
 //   - the reaper's Step 3 needs `bd purge --wisps-plane --limit` (the beads
 //     purge hotfix);
@@ -52,12 +52,12 @@ type bdTopologyCity struct {
 
 func requireRealBd(t *testing.T) string {
 	t.Helper()
-	bd := os.Getenv("GC_TEST_BD_BIN")
+	bd := os.Getenv("PC_TEST_BD_BIN")
 	if bd == "" {
 		var err error
 		bd, err = exec.LookPath("bd")
 		if err != nil {
-			t.Skip("bd not found (set GC_TEST_BD_BIN or put bd on PATH)")
+			t.Skip("bd not found (set PC_TEST_BD_BIN or put bd on PATH)")
 		}
 	}
 	if _, err := exec.LookPath("dolt"); err != nil {
@@ -75,7 +75,7 @@ func newBdTopologyCity(t *testing.T, bd string) *bdTopologyCity {
 		root:    root,
 		cityDir: filepath.Join(root, "city"),
 		binDir:  filepath.Join(root, "bin"),
-		gcLog:   filepath.Join(root, "gc.log"),
+		gcLog:   filepath.Join(root, "pc.log"),
 	}
 	home := filepath.Join(root, "home")
 	for _, dir := range []string{c.cityDir, c.binDir, home, filepath.Join(root, "xdg"), filepath.Join(root, "gchome")} {
@@ -85,7 +85,7 @@ func newBdTopologyCity(t *testing.T, bd string) *bdTopologyCity {
 	}
 	for _, entry := range os.Environ() {
 		key := entry[:strings.IndexByte(entry, '=')]
-		if strings.HasPrefix(key, "BEADS_") || strings.HasPrefix(key, "BD_") || strings.HasPrefix(key, "GC_") ||
+		if strings.HasPrefix(key, "BEADS_") || strings.HasPrefix(key, "BD_") || strings.HasPrefix(key, "PC_") ||
 			key == "HOME" || key == "XDG_CONFIG_HOME" || key == "PATH" {
 			continue
 		}
@@ -94,7 +94,7 @@ func newBdTopologyCity(t *testing.T, bd string) *bdTopologyCity {
 	c.env = append(c.env,
 		"HOME="+home,
 		"XDG_CONFIG_HOME="+filepath.Join(root, "xdg"),
-		"GC_HOME="+filepath.Join(root, "gchome"),
+		"PC_HOME="+filepath.Join(root, "gchome"),
 		"BD_DISABLE_METRICS=1",
 		"BEADS_NO_DAEMON=1",
 		"GIT_CONFIG_GLOBAL="+filepath.Join(root, "gitconfig"),
@@ -102,11 +102,11 @@ func newBdTopologyCity(t *testing.T, bd string) *bdTopologyCity {
 		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.invalid",
 		"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.invalid",
 		"PATH="+c.binDir+string(os.PathListSeparator)+filepath.Dir(bd)+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"GC_CITY="+c.cityDir,
-		"GC_CITY_PATH="+c.cityDir,
-		"GC_ESCALATE_SCRIPT="+filepath.Join(c.binDir, "escalate.sh"),
+		"PC_CITY="+c.cityDir,
+		"PC_CITY_PATH="+c.cityDir,
+		"PC_ESCALATE_SCRIPT="+filepath.Join(c.binDir, "escalate.sh"),
 		"DOLT_ESCALATE_SCRIPT="+filepath.Join(c.binDir, "escalate.sh"),
-		"GC_CALL_LOG="+c.gcLog,
+		"PC_CALL_LOG="+c.gcLog,
 	)
 	writeExecutable(t, filepath.Join(c.binDir, "escalate.sh"), "#!/bin/sh\nprintf 'ESCALATION %s\\n' \"$*\" >> \""+c.gcLog+"\"\n")
 	t.Cleanup(c.stopProcesses)
@@ -223,7 +223,7 @@ func (c *bdTopologyCity) ensureServer(t *testing.T) int {
 	return port
 }
 
-// writeRouter installs the `gc` router for the scopes known so far.
+// writeRouter installs the `pc` router for the scopes known so far.
 func (c *bdTopologyCity) writeRouter(t *testing.T) {
 	t.Helper()
 	var rigs []string
@@ -241,8 +241,8 @@ func (c *bdTopologyCity) writeRouter(t *testing.T) {
 		fmt.Fprintf(&cases, "  %q) scope_dir=%q; %s ;;\n", key, s.dir, proxied)
 	}
 	rigList := `{"rigs":[` + strings.Join(rigs, ",") + `]}`
-	writeExecutable(t, filepath.Join(c.binDir, "gc"), fmt.Sprintf(`#!/bin/sh
-printf '%%s\n' "$*" >> "$GC_CALL_LOG"
+	writeExecutable(t, filepath.Join(c.binDir, "pc"), fmt.Sprintf(`#!/bin/sh
+printf '%%s\n' "$*" >> "$PC_CALL_LOG"
 case "${1:-} ${2:-}" in
   "rig list") printf '%%s\n' %s; exit 0 ;;
   "session prune") printf '{"count":0}\n'; exit 0 ;;
@@ -314,7 +314,7 @@ func (c *bdTopologyCity) bdSupportsPurgeWispsPlane(t *testing.T) bool {
 
 // seedScope creates, in one scope: an old closed parent wisp with an old open
 // child (Step 1 closes the child), an old stale durable task (Step 5 closes it
-// in the city), an expired unassigned gc:nudge bead (Step 4 closes it in any
+// in the city), an expired unassigned pc:nudge bead (Step 4 closes it in any
 // scope) and an old closed standalone wisp (Step 3 purges it).
 func (c *bdTopologyCity) seedScope(t *testing.T, s bdTopologyScope) map[string]string {
 	t.Helper()
@@ -338,7 +338,7 @@ func (c *bdTopologyCity) seedScope(t *testing.T, s bdTopologyScope) map[string]s
 	create("heldMid", "-t", "task", "stale mid over a young leaf", "--ephemeral", "--parent", ids["heldRoot"])
 	create("heldYoung", "-t", "task", "young leaf", "--ephemeral", "--parent", ids["heldMid"])
 	create("stale", "-t", "task", "-p", "3", "stale durable task")
-	create("nudge", "-t", "task", "expired nudge", "-l", "gc:nudge", "--metadata", `{"expires_at":"2020-01-01T00:00:00Z"}`)
+	create("nudge", "-t", "task", "expired nudge", "-l", "pc:nudge", "--metadata", `{"expires_at":"2020-01-01T00:00:00Z"}`)
 	c.bdIn(t, s, "close", ids["parent"], ids["purgeable"], ids["protected"], ids["chainRoot"], ids["heldRoot"], "--force", "--reason", "seed")
 	c.bdIn(t, s, "sql", fmt.Sprintf(
 		"UPDATE wisps SET created_at = DATE_SUB(NOW(), INTERVAL 48 HOUR), updated_at = DATE_SUB(NOW(), INTERVAL 48 HOUR), closed_at = IF(status = 'closed', DATE_SUB(NOW(), INTERVAL 400 HOUR), closed_at) WHERE id IN ('%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s')",
@@ -353,7 +353,7 @@ func (c *bdTopologyCity) seedScope(t *testing.T, s bdTopologyScope) map[string]s
 // seedSessionPruneCandidates adds two closed beads the reaper's session prune
 // selects with its default gm-* pattern, one in each table bd prune reads: a
 // durable issue and a no-history bead, which bd stores in the wisps table.
-// Both closed 100h ago: past a GC_REAPER_SESSION_PURGE_AGE of 48h, and inside
+// Both closed 100h ago: past a PC_REAPER_SESSION_PURGE_AGE of 48h, and inside
 // the 168h wisp purge age, so Step 3 leaves the no-history row to Step 6.
 func (c *bdTopologyCity) seedSessionPruneCandidates(t *testing.T, s bdTopologyScope) {
 	t.Helper()
@@ -381,7 +381,7 @@ func (c *bdTopologyCity) runOrder(t *testing.T, script string, extra ...string) 
 	t.Helper()
 	outcome := filepath.Join(c.root, "outcome-"+filepath.Base(script)+".json")
 	_ = os.Remove(outcome)
-	out, err := c.run(t, c.cityDir, append([]string{"GC_ORDER_OUTCOME_FILE=" + outcome}, extra...), script)
+	out, err := c.run(t, c.cityDir, append([]string{"PC_ORDER_OUTCOME_FILE=" + outcome}, extra...), script)
 	if err != nil {
 		t.Fatalf("%s failed: %v\n%s", filepath.Base(script), err, out)
 	}
@@ -415,7 +415,7 @@ func TestMaintenanceOrdersOnRealBdTopologies(t *testing.T) {
 			c.seedSessionPruneCandidates(t, city)
 
 			// Reaper.
-			out, outcome := c.runOrder(t, coreScriptPath("reaper.sh"), "GC_REAPER_SESSION_PURGE_AGE=48h")
+			out, outcome := c.runOrder(t, coreScriptPath("reaper.sh"), "PC_REAPER_SESSION_PURGE_AGE=48h")
 			// Step 6 counts the session prune's candidates through real bd
 			// before it checks the backup (#6284). The count finds the seeded
 			// candidates, so the backup gate decides; no backup has run yet,
@@ -483,7 +483,7 @@ func TestMaintenanceOrdersOnRealBdTopologies(t *testing.T) {
 			// JSONL export: one bd-export snapshot per scope database, which
 			// bd import can read back.
 			archive := filepath.Join(c.root, "archive")
-			if _, outcome := c.runOrder(t, coreScriptPath("jsonl-export.sh"), "GC_JSONL_ARCHIVE_REPO="+archive); strings.Contains(outcome, "unreachable") {
+			if _, outcome := c.runOrder(t, coreScriptPath("jsonl-export.sh"), "PC_JSONL_ARCHIVE_REPO="+archive); strings.Contains(outcome, "unreachable") {
 				t.Errorf("jsonl-export could not reach a scope: %s", outcome)
 			}
 			for _, s := range append([]bdTopologyScope{city}, rigs...) {
@@ -507,7 +507,7 @@ func TestMaintenanceOrdersOnRealBdTopologies(t *testing.T) {
 			// Backup: every scope bd can back up is synced; a scope whose
 			// transport bd cannot back up yet is declared, not failed.
 			doltPack := filepath.Join(repoRootForExamples(t), "examples", "bd", "dolt")
-			backupOut, backupOutcome := c.runOrder(t, filepath.Join(doltPack, "assets", "scripts", "mol-dog-backup.sh"), "GC_PACK_DIR="+doltPack)
+			backupOut, backupOutcome := c.runOrder(t, filepath.Join(doltPack, "assets", "scripts", "mol-dog-backup.sh"), "PC_PACK_DIR="+doltPack)
 			for _, s := range append([]bdTopologyScope{city}, rigs...) {
 				status, err := c.run(t, s.dir, c.scopeEnv(s), bd, "backup", "status", "--json")
 				unsupported := err != nil && strings.Contains(status, "proxy.backup.unsupported")
@@ -563,7 +563,7 @@ func TestBackupOrderTakesOverALegacyBackupDestination(t *testing.T) {
 	c.bdIn(t, city, "sql", fmt.Sprintf("CALL DOLT_BACKUP('sync', '%s-backup')", city.db))
 
 	doltPack := filepath.Join(repoRootForExamples(t), "examples", "bd", "dolt")
-	out, outcome := c.runOrder(t, filepath.Join(doltPack, "assets", "scripts", "mol-dog-backup.sh"), "GC_PACK_DIR="+doltPack)
+	out, outcome := c.runOrder(t, filepath.Join(doltPack, "assets", "scripts", "mol-dog-backup.sh"), "PC_PACK_DIR="+doltPack)
 	if !strings.Contains(out, "synced: 1/1") {
 		t.Fatalf("backup order did not sync the legacy-backed scope:\n%s\noutcome: %s", out, outcome)
 	}

@@ -16,11 +16,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // isolateProviderDiscovery points provider transcript discovery at an empty,
@@ -107,7 +107,7 @@ func TestHandleSessionTranscriptStructuredNormalizesFirstClassProviders(t *testi
 			inputFilePath: "README.md",
 			resultKind:    "read",
 			resultFile:    "README.md",
-			resultContent: "Gas City README",
+			resultContent: "Plasma City README",
 		},
 		{
 			name:               "claude edit",
@@ -2046,7 +2046,7 @@ func writeStructuredClaudeReadFixture(t *testing.T, root, workDir, sessionKey st
 	t.Helper()
 	writeNamedSessionJSONL(t, root, workDir, sessionKey+".jsonl",
 		`{"uuid":"claude-1","parentUuid":"","type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"call-claude-read","name":"Read","input":{"file_path":"README.md"}}]},"timestamp":"2026-06-01T00:00:00Z"}`,
-		`{"uuid":"claude-2","parentUuid":"claude-1","type":"tool_result","toolUseID":"call-claude-read","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"call-claude-read","content":"read complete"}]},"toolUseResult":{"type":"text","file":{"filePath":"README.md","content":"Gas City README\n","numLines":1,"startLine":1,"totalLines":1,"language":"markdown"}},"timestamp":"2026-06-01T00:00:01Z"}`,
+		`{"uuid":"claude-2","parentUuid":"claude-1","type":"tool_result","toolUseID":"call-claude-read","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"call-claude-read","content":"read complete"}]},"toolUseResult":{"type":"text","file":{"filePath":"README.md","content":"Plasma City README\n","numLines":1,"startLine":1,"totalLines":1,"language":"markdown"}},"timestamp":"2026-06-01T00:00:01Z"}`,
 	)
 }
 

@@ -3,8 +3,8 @@ package runproj
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func runRoot(id, formula string) beads.Bead {
@@ -14,9 +14,9 @@ func runRoot(id, formula string) beads.Bead {
 		Status: "closed",
 		Type:   "molecule",
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2",
-			"gc.kind":             "run",
-			"gc.formula":          formula,
+			"pc.formula_contract": "graph.v2",
+			"pc.kind":             "run",
+			"pc.formula":          formula,
 		},
 	}
 }
@@ -106,7 +106,7 @@ func runIDf(i int) string {
 	return "run-" + string(rune('a'+i/26)) + string(rune('a'+i%26))
 }
 
-// runStep builds a primary step bead grouped under rootID via gc.root_bead_id.
+// runStep builds a primary step bead grouped under rootID via pc.root_bead_id.
 func runStep(id, rootID, stepID, status string) beads.Bead {
 	return beads.Bead{
 		ID:     id,
@@ -114,8 +114,8 @@ func runStep(id, rootID, stepID, status string) beads.Bead {
 		Status: status,
 		Type:   "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": rootID,
-			"gc.step_id":      stepID,
+			"pc.root_bead_id": rootID,
+			"pc.step_id":      stepID,
 		},
 	}
 }

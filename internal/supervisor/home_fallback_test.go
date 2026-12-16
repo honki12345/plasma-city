@@ -8,7 +8,7 @@ import (
 
 // TestBuiltinDefaultHomeAvoidsSharedTempFallback guards #3650 (sibling of
 // #3506): when the user home cannot be resolved, builtinDefaultHome() must not
-// hand back the shared os.TempDir()/.gc path. That path is world-writable and
+// hand back the shared os.TempDir()/.pc path. That path is world-writable and
 // shared across every process and user on the host, so concurrent processes
 // clobber each other's state and unrelated city scans pick it up as a real
 // city. builtinDefaultHome() carries no *.test guard, so it is called directly.
@@ -17,7 +17,7 @@ func TestBuiltinDefaultHomeAvoidsSharedTempFallback(t *testing.T) {
 
 	got := builtinDefaultHome()
 
-	if shared := filepath.Join(os.TempDir(), ".gc"); got == shared {
+	if shared := filepath.Join(os.TempDir(), ".pc"); got == shared {
 		t.Fatalf("builtinDefaultHome() = %q, want a process-isolated path, not the shared %q", got, shared)
 	}
 	// Must never be empty: callers join the result into a path, so "" silently

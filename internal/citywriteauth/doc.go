@@ -61,7 +61,7 @@
 // is not installed and mutations follow the prior CSRF/read-only guards.
 //
 // Because this package mints nothing, the in-tree callers carry no grant: the
-// bundled gc API client and dashboard SPA send only the CSRF header. Enabling
+// bundled pc API client and dashboard SPA send only the CSRF header. Enabling
 // the gate therefore turns their direct city mutations away fail-closed; a
 // deployment that gates writes fronts mutations through the external trusted
 // authority that mints grants, not through those first-party clients.

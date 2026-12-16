@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/dashboardbff"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/api/dashboardbff"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // seedClosedSessions creates n session beads shaped like production ones
@@ -33,7 +33,7 @@ func seedClosedSessions(t *testing.T, store beads.Store, n int) []string {
 			Title:    "seat-" + strconv.Itoa(i),
 			Type:     session.BeadType,
 			Labels:   []string{session.LabelSession},
-			Metadata: map[string]string{"session_name": "gc__seat-" + strconv.Itoa(i), "state": "active"},
+			Metadata: map[string]string{"session_name": "pc__seat-" + strconv.Itoa(i), "state": "active"},
 		})
 		if err != nil {
 			t.Fatalf("create session %d: %v", i, err)
@@ -156,8 +156,8 @@ func writeRetiredRunEventLog(t *testing.T, cityPath string, sessionIDs []string)
 		ID: "run1", Title: "mol-adopt-pr-v2", Status: "closed", Type: "molecule", Ref: "mol-adopt-pr-v2",
 		CreatedAt: time.Now().Add(-2 * time.Hour), UpdatedAt: time.Now().Add(-time.Hour),
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2", "gc.kind": "run", "gc.formula": "mol-adopt-pr-v2",
-			"gc.run_target": "rig:demo", "gc.root_store_ref": "rig:demo", "gc.scope_kind": "rig", "gc.scope_ref": "demo",
+			"pc.formula_contract": "graph.v2", "pc.kind": "run", "pc.formula": "mol-adopt-pr-v2",
+			"pc.run_target": "rig:demo", "pc.root_store_ref": "rig:demo", "pc.scope_kind": "rig", "pc.scope_ref": "demo",
 		},
 	})}
 	for i, id := range sessionIDs {
@@ -166,12 +166,12 @@ func writeRetiredRunEventLog(t *testing.T, cityPath string, sessionIDs []string)
 			ID: "run1." + strconv.Itoa(i+1), Title: step, Status: "closed", Type: "task", ParentID: "run1", Ref: "mol-adopt-pr-v2." + step,
 			CreatedAt: time.Now().Add(-2 * time.Hour), UpdatedAt: time.Now().Add(-time.Hour),
 			Metadata: map[string]string{
-				"gc.kind": "step", "gc.root_bead_id": "run1", "gc.step_id": step, "gc.scope_ref": "demo",
+				"pc.kind": "step", "pc.root_bead_id": "run1", "pc.step_id": step, "pc.scope_ref": "demo",
 				beadmeta.SessionIDMetadataKey: id,
 			},
 		}))
 	}
-	path := filepath.Join(cityPath, ".gc", "events.jsonl")
+	path := filepath.Join(cityPath, ".pc", "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -364,7 +364,7 @@ func TestSessionGetExactIDMissIssuesNoListing(t *testing.T) {
 
 	// A closed session's runtime session_name resolves through the ladder's
 	// closed-inclusive metadata scan by default; under exact_id it is a miss.
-	byName := "gc__seat-1234"
+	byName := "pc__seat-1234"
 	counting.listCalls = 0
 	if rec := get(byName, true); rec.Code != http.StatusNotFound {
 		t.Fatalf("exact_id by session_name: status %d, want 404 (ladder skipped); body=%s", rec.Code, rec.Body.String())

@@ -78,7 +78,7 @@ func TestCoreShippedAssetsRouteBDCommandsThroughGC(t *testing.T) {
 			} else {
 				lineEnd += offset
 			}
-			t.Errorf("%s:%d: shipped bd commands must route through gc bd: %s", path, lineNumber, strings.TrimSpace(string(data[lineStart:lineEnd])))
+			t.Errorf("%s:%d: shipped bd commands must route through pc bd: %s", path, lineNumber, strings.TrimSpace(string(data[lineStart:lineEnd])))
 		}
 		return nil
 	})
@@ -101,14 +101,14 @@ func TestFindBareBDCommands(t *testing.T) {
 		{name: "leading passthrough flag", body: `bd --no-daemon list`, want: 1},
 		{name: "unknown leading passthrough flag", body: `bd --future-routing-bypass list`, want: 1},
 		{name: "dynamic subcommand", body: `bd "$verb"`, want: 1},
-		{name: "wrapped gc command", body: "gc bd \\\n  show ga-123"},
-		{name: "plain gc command", body: `gc bd show ga-123`},
-		{name: "explicit gc city", body: `gc --city /tmp/city bd show ga-123`},
-		{name: "quoted explicit gc city", body: `gc --city "$CITY" bd list`},
-		{name: "explicit gc rig", body: `gc --rig frontend bd list`},
-		{name: "explicit gc city and rig", body: `gc --city /tmp/city --rig frontend bd list`},
-		{name: "serialized gc argv", body: `["gc", "bd", "show", "ga-123"]`},
-		{name: "serialized scoped gc argv", body: `["gc", "--city", "/x", "--rig", "r", "bd", "show"]`},
+		{name: "wrapped pc command", body: "pc bd \\\n  show ga-123"},
+		{name: "plain pc command", body: `pc bd show ga-123`},
+		{name: "explicit pc city", body: `pc --city /tmp/city bd show ga-123`},
+		{name: "quoted explicit pc city", body: `pc --city "$CITY" bd list`},
+		{name: "explicit pc rig", body: `pc --rig frontend bd list`},
+		{name: "explicit pc city and rig", body: `pc --city /tmp/city --rig frontend bd list`},
+		{name: "serialized pc argv", body: `["pc", "bd", "show", "ga-123"]`},
+		{name: "serialized scoped pc argv", body: `["pc", "--city", "/x", "--rig", "r", "bd", "show"]`},
 		{name: "binary prose", body: `the bd CLI reads a bd-managed store`},
 	}
 
@@ -195,15 +195,15 @@ func TestCoreControlDispatcherAgent(t *testing.T) {
 	if agent.Scope != "" {
 		t.Fatalf("control-dispatcher scope = %q, want empty so it expands at city and rig scope", agent.Scope)
 	}
-	wantStartCommand := `sh -c 'export GC_WORKFLOW_TRACE="${GC_WORKFLOW_TRACE:-${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${GC_CITY}/.gc/runtime/control-dispatcher-trace.log}}"; trace_dir="${GC_WORKFLOW_TRACE%/*}"; if [ "$trace_dir" = "$GC_WORKFLOW_TRACE" ]; then trace_dir="."; elif [ -z "$trace_dir" ]; then trace_dir="/"; fi; mkdir -p "$trace_dir"; exec "${GC_BIN:-gc}" convoy control --serve --follow {{.Agent}}'`
+	wantStartCommand := `sh -c 'export PC_WORKFLOW_TRACE="${PC_WORKFLOW_TRACE:-${PC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${PC_CITY}/.pc/runtime/control-dispatcher-trace.log}}"; trace_dir="${PC_WORKFLOW_TRACE%/*}"; if [ "$trace_dir" = "$PC_WORKFLOW_TRACE" ]; then trace_dir="."; elif [ -z "$trace_dir" ]; then trace_dir="/"; fi; mkdir -p "$trace_dir"; exec "${PC_BIN:-gc}" convoy control --serve --follow {{.Agent}}'`
 	if agent.StartCommand != wantStartCommand {
 		t.Fatalf("control-dispatcher start_command = %q, want templated dispatcher command", agent.StartCommand)
 	}
 	if agent.PromptMode != "none" {
 		t.Fatalf("control-dispatcher prompt_mode = %q, want none", agent.PromptMode)
 	}
-	if !reflect.DeepEqual(agent.ProcessNames, []string{"gc"}) {
-		t.Fatalf("control-dispatcher process_names = %v, want [gc]", agent.ProcessNames)
+	if !reflect.DeepEqual(agent.ProcessNames, []string{"pc"}) {
+		t.Fatalf("control-dispatcher process_names = %v, want [pc]", agent.ProcessNames)
 	}
 	if agent.MaxActiveSessions == nil || *agent.MaxActiveSessions != 1 {
 		t.Fatalf("control-dispatcher max_active_sessions = %v, want 1", agent.MaxActiveSessions)
@@ -239,7 +239,7 @@ func TestCoreMaintenanceOrdersCarryLegacySkipAliases(t *testing.T) {
 }
 
 // TestClaimProtocolFragmentIsEmbedded pins the go:embed inclusion of
-// template-fragments/. The fragment render tests in cmd/gc read the on-disk
+// template-fragments/. The fragment render tests in cmd/pc read the on-disk
 // source tree, but production cities hydrate the core pack from PackFS —
 // dropping all:template-fragments from the embed directive would ship
 // pool-worker prompts whose {{ template "claim-protocol" . }} degrades to an
@@ -249,7 +249,7 @@ func TestClaimProtocolFragmentIsEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("core PackFS is missing template-fragments/claim-protocol.template.md: %v", err)
 	}
-	for _, want := range []string{`{{ define "claim-protocol" -}}`, "gc hook --claim --drain-ack --json"} {
+	for _, want := range []string{`{{ define "claim-protocol" -}}`, "pc hook --claim --drain-ack --json"} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("embedded claim-protocol fragment missing %q", want)
 		}

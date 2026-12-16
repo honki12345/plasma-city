@@ -8,7 +8,7 @@ import (
 )
 
 func TestConfigFingerprintDeterministic(t *testing.T) {
-	cfg := Config{Command: "claude --skip", Env: map[string]string{"GC_CITY": "1", "GC_RIG": "2"}}
+	cfg := Config{Command: "claude --skip", Env: map[string]string{"PC_CITY": "1", "PC_RIG": "2"}}
 	h1 := ConfigFingerprint(cfg)
 	h2 := ConfigFingerprint(cfg)
 	if h1 != h2 {
@@ -25,8 +25,8 @@ func TestConfigFingerprintDifferentCommand(t *testing.T) {
 }
 
 func TestConfigFingerprintDifferentEnv(t *testing.T) {
-	a := Config{Command: "claude", Env: map[string]string{"GC_CITY": "1"}}
-	b := Config{Command: "claude", Env: map[string]string{"GC_CITY": "2"}}
+	a := Config{Command: "claude", Env: map[string]string{"PC_CITY": "1"}}
+	b := Config{Command: "claude", Env: map[string]string{"PC_CITY": "2"}}
 	if ConfigFingerprint(a) == ConfigFingerprint(b) {
 		t.Error("different env values should produce different hashes")
 	}
@@ -35,29 +35,29 @@ func TestConfigFingerprintDifferentEnv(t *testing.T) {
 func TestConfigFingerprintEnvOrderIndependent(t *testing.T) {
 	// Go maps don't guarantee order, but we verify via two configs
 	// with the same key-value pairs that the hash is stable.
-	a := Config{Command: "claude", Env: map[string]string{"GC_CITY": "last", "GC_RIG": "first", "GC_TEMPLATE": "mid"}}
-	b := Config{Command: "claude", Env: map[string]string{"GC_TEMPLATE": "mid", "GC_RIG": "first", "GC_CITY": "last"}}
+	a := Config{Command: "claude", Env: map[string]string{"PC_CITY": "last", "PC_RIG": "first", "PC_TEMPLATE": "mid"}}
+	b := Config{Command: "claude", Env: map[string]string{"PC_TEMPLATE": "mid", "PC_RIG": "first", "PC_CITY": "last"}}
 	if ConfigFingerprint(a) != ConfigFingerprint(b) {
 		t.Error("env order should not affect hash")
 	}
 }
 
 func TestConfigFingerprintIgnoresNonGCEnv(t *testing.T) {
-	// Non-GC_ prefixed env vars (PATH, CLAUDECODE, OTel vars, etc.)
+	// Non-PC_ prefixed env vars (PATH, CLAUDECODE, OTel vars, etc.)
 	// should NOT affect the hash — they're ambient runtime details
-	// that differ between the gc init process and the supervisor.
-	a := Config{Command: "claude", Env: map[string]string{"GC_CITY": "bd"}}
+	// that differ between the pc init process and the supervisor.
+	a := Config{Command: "claude", Env: map[string]string{"PC_CITY": "bd"}}
 	b := Config{Command: "claude", Env: map[string]string{
-		"GC_CITY":                      "bd",
+		"PC_CITY":                      "bd",
 		"PATH":                         "/usr/local/bin:/usr/bin",
 		"CLAUDECODE":                   "1",
 		"CLAUDE_CODE_ENTRYPOINT":       "/usr/bin/claude",
 		"BD_OTEL_METRICS_URL":          "http://localhost:4317",
-		"OTEL_RESOURCE_ATTRIBUTES":     "service.name=gc",
+		"OTEL_RESOURCE_ATTRIBUTES":     "service.name=pc",
 		"CLAUDE_CODE_ENABLE_TELEMETRY": "1",
 	}}
 	if ConfigFingerprint(a) != ConfigFingerprint(b) {
-		t.Error("non-GC_ prefixed env vars should not affect hash")
+		t.Error("non-PC_ prefixed env vars should not affect hash")
 	}
 }
 
@@ -75,7 +75,7 @@ func TestConfigFingerprintIgnoresNonGCEnv(t *testing.T) {
 //
 // If a serving-env key is ever added to envFingerprintAllow, this fails loudly.
 func TestFingerprintExcludesUpstreamServingEnv(t *testing.T) {
-	base := map[string]string{"GC_CITY": "c", "GC_RIG": "r"}
+	base := map[string]string{"PC_CITY": "c", "PC_RIG": "r"}
 	withEnv := func(extra map[string]string) Config {
 		env := map[string]string{}
 		for k, v := range base {
@@ -211,55 +211,55 @@ func TestConfigFingerprintIgnoresWorkDir(t *testing.T) {
 }
 
 func TestConfigFingerprintIgnoresGCDir(t *testing.T) {
-	a := Config{Command: "claude", Env: map[string]string{"GC_DIR": "/tmp"}}
-	b := Config{Command: "claude", Env: map[string]string{"GC_DIR": "/home/user"}}
+	a := Config{Command: "claude", Env: map[string]string{"PC_DIR": "/tmp"}}
+	b := Config{Command: "claude", Env: map[string]string{"PC_DIR": "/home/user"}}
 	if ConfigFingerprint(a) != ConfigFingerprint(b) {
-		t.Error("GC_DIR should not affect hash")
+		t.Error("PC_DIR should not affect hash")
 	}
 }
 
 func TestConfigFingerprintIgnoresGCAlias(t *testing.T) {
 	base := Config{Command: "claude", Env: map[string]string{
-		"GC_CITY":     "/gc",
-		"GC_TEMPLATE": "repo/coder",
+		"PC_CITY":     "/pc",
+		"PC_TEMPLATE": "repo/coder",
 	}}
 	withAlias := Config{Command: "claude", Env: map[string]string{
-		"GC_CITY":     "/gc",
-		"GC_TEMPLATE": "repo/coder",
-		"GC_ALIAS":    "repo/coder-1",
+		"PC_CITY":     "/pc",
+		"PC_TEMPLATE": "repo/coder",
+		"PC_ALIAS":    "repo/coder-1",
 	}}
 	if ConfigFingerprint(base) != ConfigFingerprint(withAlias) {
-		t.Error("GC_ALIAS should not affect config fingerprint")
+		t.Error("PC_ALIAS should not affect config fingerprint")
 	}
 	if CoreFingerprint(base) != CoreFingerprint(withAlias) {
-		t.Error("GC_ALIAS should not affect core config fingerprint")
+		t.Error("PC_ALIAS should not affect core config fingerprint")
 	}
 	if CoreFingerprintBreakdown(base).Fields["Env"] != CoreFingerprintBreakdown(withAlias).Fields["Env"] {
-		t.Error("GC_ALIAS should not affect core env fingerprint breakdown")
+		t.Error("PC_ALIAS should not affect core env fingerprint breakdown")
 	}
 }
 
 func TestConfigFingerprintIgnoresNonAllowedGCVars(t *testing.T) {
-	// GC_* vars not on the allow list should not affect the hash.
+	// PC_* vars not on the allow list should not affect the hash.
 	// This is the core invariant: new env vars are safe by default.
-	base := Config{Command: "claude", Env: map[string]string{"GC_CITY": "/gc"}}
+	base := Config{Command: "claude", Env: map[string]string{"PC_CITY": "/pc"}}
 	withExtra := Config{Command: "claude", Env: map[string]string{
-		"GC_CITY":               "/gc",
-		"GC_SESSION_NAME":       "corp--sky",
-		"GC_AGENT":              "corp/sky",
-		"GC_INSTANCE_TOKEN":     "abc123",
-		"GC_CONTINUATION_EPOCH": "5",
-		"GC_RUNTIME_EPOCH":      "47",
-		"GC_HOME":               "/home/user/.gc",
-		"GC_API_HOST":           "0.0.0.0",
-		"GC_API_PORT":           "8372",
-		"GC_CTRL_XYZ_PORT":      "tcp://10.0.0.1:8080",
-		"GC_SESSION_ID":         "gc-tyyt",
-		"GC_PUBLICATIONS_FILE":  "/tmp/pub.json",
-		"GC_BIN":                "/usr/local/bin/gc",
+		"PC_CITY":               "/pc",
+		"PC_SESSION_NAME":       "corp--sky",
+		"PC_AGENT":              "corp/sky",
+		"PC_INSTANCE_TOKEN":     "abc123",
+		"PC_CONTINUATION_EPOCH": "5",
+		"PC_RUNTIME_EPOCH":      "47",
+		"PC_HOME":               "/home/user/.pc",
+		"PC_API_HOST":           "0.0.0.0",
+		"PC_API_PORT":           "8373",
+		"PC_CTRL_XYZ_PORT":      "tcp://10.0.0.1:8080",
+		"PC_SESSION_ID":         "pc-tyyt",
+		"PC_PUBLICATIONS_FILE":  "/tmp/pub.json",
+		"PC_BIN":                "/usr/local/bin/pc",
 	}}
 	if ConfigFingerprint(base) != ConfigFingerprint(withExtra) {
-		t.Error("non-allowed GC_* vars should not affect hash")
+		t.Error("non-allowed PC_* vars should not affect hash")
 	}
 }
 
@@ -318,9 +318,9 @@ func TestCoreFingerprintIncludesOverlayProviderIdentity(t *testing.T) {
 		ProviderOverlayName: "kiro",
 		InstallAgentHooks:   []string{"gemini"},
 		Env: map[string]string{
-			"GC_TEMPLATE": "gascity/worker",
-			"GC_AGENT":    "gascity/worker-1",
-			"GC_ALIAS":    "gascity/worker-1",
+			"PC_TEMPLATE": "plasmacity/worker",
+			"PC_AGENT":    "plasmacity/worker-1",
+			"PC_ALIAS":    "plasmacity/worker-1",
 		},
 	}
 	withoutHooks := withHooks
@@ -331,12 +331,12 @@ func TestCoreFingerprintIncludesOverlayProviderIdentity(t *testing.T) {
 
 	sameSessionNextTick := withHooks
 	sameSessionNextTick.Env = map[string]string{
-		"GC_TEMPLATE":           "gascity/worker",
-		"GC_AGENT":              "gascity/worker-1",
-		"GC_ALIAS":              "gascity/worker",
-		"GC_SESSION_NAME":       "gc-test-worker-1",
-		"GC_INSTANCE_TOKEN":     "next-tick",
-		"GC_CONTINUATION_EPOCH": "2",
+		"PC_TEMPLATE":           "plasmacity/worker",
+		"PC_AGENT":              "plasmacity/worker-1",
+		"PC_ALIAS":              "plasmacity/worker",
+		"PC_SESSION_NAME":       "pc-test-worker-1",
+		"PC_INSTANCE_TOKEN":     "next-tick",
+		"PC_CONTINUATION_EPOCH": "2",
 	}
 	if CoreFingerprint(withHooks) != CoreFingerprint(sameSessionNextTick) {
 		t.Fatal("overlay provider hashing should not reintroduce pool-instance env oscillation")
@@ -498,7 +498,7 @@ func TestProbedEntryWithFailedHashUsesStableSentinel(t *testing.T) {
 func TestCoreFingerprintBreakdownConsistency(t *testing.T) {
 	cfgs := []Config{
 		{Command: "claude"},
-		{Command: "claude", Env: map[string]string{"GC_CITY": "/x"}},
+		{Command: "claude", Env: map[string]string{"PC_CITY": "/x"}},
 		{Command: "claude", CopyFiles: []CopyEntry{{Src: "/a", RelDst: "b"}}},
 		{Command: "claude", CopyFiles: []CopyEntry{{RelDst: "b", Probed: true, ContentHash: "h1"}}},
 		{Command: "claude", PreStart: []string{"echo hi"}},
@@ -828,7 +828,7 @@ func TestHashPathContentExcluding(t *testing.T) {
 		}
 	}
 	write("agent-helper.sh", "aaa")
-	write("update-gascity.sh", "vvv")
+	write("update-plasmacity.sh", "vvv")
 
 	skip := func(rel string) bool { return strings.HasPrefix(rel, "update-") }
 
@@ -838,7 +838,7 @@ func TestHashPathContentExcluding(t *testing.T) {
 	}
 
 	// Editing an excluded file must NOT change the hash.
-	write("update-gascity.sh", "vvv-edited")
+	write("update-plasmacity.sh", "vvv-edited")
 	if got := HashPathContentExcluding(sub, skip); got != base {
 		t.Error("editing an excluded file changed the hash; it must be ignored")
 	}
@@ -880,7 +880,7 @@ func TestFingerprintVersionedOutputFormat(t *testing.T) {
 	prefix := FingerprintVersion + ":"
 	cfg := Config{
 		Command: "claude --skip",
-		Env:     map[string]string{"GC_CITY": "/x", "GC_RIG": "r"},
+		Env:     map[string]string{"PC_CITY": "/x", "PC_RIG": "r"},
 		SessionLive: []string{
 			"tmux set-option -t {{.Session}} remain-on-exit on",
 		},

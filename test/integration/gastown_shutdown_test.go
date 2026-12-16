@@ -25,7 +25,7 @@ func TestGastown_ShutdownDogProcessesWarrant(t *testing.T) {
 	waitForBeadStatus(t, cityDir, beadID, "closed", 10*time.Second)
 }
 
-// TestGastown_ShutdownGraceful validates that gc stop with multiple
+// TestGastown_ShutdownGraceful validates that pc stop with multiple
 // agents shuts down cleanly.
 func TestGastown_ShutdownGraceful(t *testing.T) {
 	agents := []gasTownAgent{
@@ -44,6 +44,6 @@ func TestGastown_ShutdownGraceful(t *testing.T) {
 	// Stop should succeed cleanly.
 	out, err := gc("", "stop", cityDir)
 	if err != nil {
-		t.Fatalf("gc stop failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc stop failed: %v\noutput: %s", err, out)
 	}
 }

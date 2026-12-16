@@ -14,11 +14,11 @@ import (
 // the pane still dies with the command (tmux parity).
 
 func TestLaunchSpecForCleanClaudeCommandUsesKind(t *testing.T) {
-	got := launchSpecFor(`claude --dangerously-skip-permissions --effort max --settings "/city root/.gc/settings.json"`)
+	got := launchSpecFor(`claude --dangerously-skip-permissions --effort max --settings "/city root/.pc/settings.json"`)
 	if got.Kind != "claude" {
 		t.Fatalf("Kind = %q; want claude", got.Kind)
 	}
-	want := []string{"--dangerously-skip-permissions", "--effort", "max", "--settings", "/city root/.gc/settings.json"}
+	want := []string{"--dangerously-skip-permissions", "--effort", "max", "--settings", "/city root/.pc/settings.json"}
 	if !reflect.DeepEqual(got.Args, want) {
 		t.Errorf("Args = %q; want %q", got.Args, want)
 	}

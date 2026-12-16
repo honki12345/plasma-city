@@ -2,7 +2,7 @@
 
 // Doctor and mail CLI acceptance tests.
 //
-// Tests gc doctor diagnostics on valid/invalid cities and gc mail error
+// Tests pc doctor diagnostics on valid/invalid cities and pc mail error
 // paths. Doctor is tested as a black box against real initialized cities.
 // Mail tests cover argument validation (sending requires live sessions,
 // so happy-path mail is Tier B).
@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// --- gc doctor ---
+// --- pc doctor ---
 
 func TestDoctorCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
@@ -28,7 +28,7 @@ func TestDoctorCommands(t *testing.T) {
 			// Doctor may exit 1 for warnings (e.g., missing optional binaries)
 			// but should not crash. Check if it ran checks at all.
 			if !strings.Contains(out, "check") && !strings.Contains(out, "Check") {
-				t.Fatalf("gc doctor failed without running checks: %v\n%s", err, out)
+				t.Fatalf("pc doctor failed without running checks: %v\n%s", err, out)
 			}
 		}
 		// Verify output contains diagnostic structure (passed/failed/warnings).
@@ -65,13 +65,13 @@ func TestDoctorCommands(t *testing.T) {
 		emptyDir := t.TempDir()
 		out, err := helpers.RunGC(testEnv, emptyDir, "doctor")
 		if err == nil {
-			t.Fatal("expected error for gc doctor in non-city directory, got success")
+			t.Fatal("expected error for pc doctor in non-city directory, got success")
 		}
 		_ = out
 	})
 }
 
-// --- gc mail error paths ---
+// --- pc mail error paths ---
 
 func TestMailCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
@@ -80,7 +80,7 @@ func TestMailCommands(t *testing.T) {
 	t.Run("NoSubcommand_ReturnsError", func(t *testing.T) {
 		out, err := c.GC("mail")
 		if err == nil {
-			t.Fatal("expected error for bare 'gc mail', got success")
+			t.Fatal("expected error for bare 'pc mail', got success")
 		}
 		if !strings.Contains(out, "missing subcommand") {
 			t.Errorf("expected 'missing subcommand' message, got:\n%s", out)
@@ -100,7 +100,7 @@ func TestMailCommands(t *testing.T) {
 	t.Run("Send_MissingArgs_ReturnsError", func(t *testing.T) {
 		out, err := c.GC("mail", "send")
 		if err == nil {
-			t.Fatal("expected error for gc mail send with no args, got success")
+			t.Fatal("expected error for pc mail send with no args, got success")
 		}
 		if !strings.Contains(out, "usage") {
 			t.Errorf("expected usage hint in error, got:\n%s", out)
@@ -112,14 +112,14 @@ func TestMailCommands(t *testing.T) {
 		// Should succeed even with empty inbox.
 		out, err := c.GC("mail", "inbox")
 		if err != nil {
-			t.Fatalf("gc mail inbox should succeed with empty inbox: %v\n%s", err, out)
+			t.Fatalf("pc mail inbox should succeed with empty inbox: %v\n%s", err, out)
 		}
 	})
 
 	t.Run("Count_ReturnsZero", func(t *testing.T) {
 		out, err := c.GC("mail", "count")
 		if err != nil {
-			t.Fatalf("gc mail count failed: %v\n%s", err, out)
+			t.Fatalf("pc mail count failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "0") {
 			t.Errorf("expected 0 count on fresh city, got:\n%s", out)
@@ -129,7 +129,7 @@ func TestMailCommands(t *testing.T) {
 	t.Run("Check_Inject_AlwaysExitsZero", func(t *testing.T) {
 		out, err := c.GC("mail", "check", "--inject")
 		if err != nil {
-			t.Fatalf("gc mail check --inject should always exit 0: %v\n%s", err, out)
+			t.Fatalf("pc mail check --inject should always exit 0: %v\n%s", err, out)
 		}
 	})
 }

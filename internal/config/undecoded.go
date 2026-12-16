@@ -29,17 +29,17 @@ type retiredKey struct {
 // downgraded from a fatal unknown-field error to a warning by the undecoded
 // classifier (classifyUndecoded), and IsRetiredKeyWarning keeps it non-fatal +
 // surfaced on the two downstream deciders that re-classify config warnings —
-// strict mode (cmd/gc/strict_warnings.go) and the agent warning-emit path
-// (cmd/gc/cmd_agent.go). It is intentionally empty until the first consumer:
+// strict mode (cmd/pc/strict_warnings.go) and the agent warning-emit path
+// (cmd/pc/cmd_agent.go). It is intentionally empty until the first consumer:
 // S5-T7 retires daemon.graph_workflows (today still a live formula_v2 alias).
 //
 // S5-T7 INTEGRATION NOTES (deferred to the change that adds the first entry):
 //   - Whole-table retirement needs BOTH the parent-table key and each leaf key
 //     registered, because toml.MetaData.Undecoded() reports both.
 //   - The struct-round-trip rewrite guard (GuardRewriteKeyLoss in
-//     site_binding.go) and `gc migrate` still refuse a file carrying a retired
+//     site_binding.go) and `pc migrate` still refuse a file carrying a retired
 //     key (the rewrite would drop it). S5-T7 must decide whether to exempt
-//     retired keys there or reword the "upgrade gc" guidance.
+//     retired keys there or reword the "upgrade pc" guidance.
 var retiredKeys = map[string]retiredKey{}
 
 // retiredKeyWarning renders the migration warning for a retired key.

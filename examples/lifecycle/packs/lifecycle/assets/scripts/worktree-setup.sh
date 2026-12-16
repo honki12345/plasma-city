@@ -1,17 +1,17 @@
 #!/bin/sh
-# worktree-setup.sh — idempotent git worktree creation for Gas City agents.
+# worktree-setup.sh — idempotent git worktree creation for Plasma City agents.
 #
 # Usage: worktree-setup.sh <rig-root> <target-dir> <agent-name> [--sync]
 #
 # Ensures the target directory is a git worktree of the rig repo. For
 # backward compatibility, the older <repo-dir> <agent-name> <city-root>
 # signature still works and resolves the target under
-# <city-root>/.gc/worktrees/<rig>/<agent-name>.
+# <city-root>/.pc/worktrees/<rig>/<agent-name>.
 #
 # Called from pre_start in pack configs. Runs before the session is created
 # so the agent starts IN the worktree directory.
 #
-# Base branch: GC_DEFAULT_BRANCH (set by the invoking pre_start, when the pack
+# Base branch: PC_DEFAULT_BRANCH (set by the invoking pre_start, when the pack
 # passes the rig's configured default_branch through) wins. It is empty when the
 # pack does not pass it — as in this pack, whose agents declare start_command
 # only — and for rigs that record no default_branch, so the script falls back to
@@ -37,7 +37,7 @@ if is_path_like "$ARG3"; then
     AGENT="$ARG2"
     CITY="$ARG3"
     RIG=$(basename "$RIG_ROOT")
-    WT="$CITY/.gc/worktrees/$RIG/$AGENT"
+    WT="$CITY/.pc/worktrees/$RIG/$AGENT"
     SYNC="${4:-}"
 else
     WT="$ARG2"
@@ -50,7 +50,7 @@ AGENT_BRANCH="gc-$AGENT"
 # Resolve the rig's mainline branch. The configured value wins; otherwise probe
 # origin/HEAD. Empty means "no known base" and callers fall back to local HEAD.
 resolve_base_branch() {
-    CANDIDATE="${GC_DEFAULT_BRANCH:-}"
+    CANDIDATE="${PC_DEFAULT_BRANCH:-}"
     if [ -z "$CANDIDATE" ]; then
         CANDIDATE=$(git -C "$RIG_ROOT" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
         CANDIDATE="${CANDIDATE#origin/}"
@@ -86,7 +86,7 @@ ensure_worktree_provisioning() {
     mkdir -p "$(dirname "$EXCLUDE")"
     touch "$EXCLUDE"
 
-    MARKER="# Gas City worktree infrastructure (local excludes)"
+    MARKER="# Plasma City worktree infrastructure (local excludes)"
     if ! grep -qF "$MARKER" "$EXCLUDE" 2>/dev/null; then
         if [ -s "$EXCLUDE" ] && [ "$(tail -c 1 "$EXCLUDE" 2>/dev/null || true)" != "" ]; then
             printf '\n' >> "$EXCLUDE"
@@ -192,7 +192,7 @@ restore_stage() {
 }
 
 if [ -d "$WT" ] && [ "$(find "$WT" -mindepth 1 -maxdepth 1 | head -n 1)" ]; then
-    STAGE=$(mktemp -d "$(dirname "$WT")/.gascity-worktree-stage.XXXXXX")
+    STAGE=$(mktemp -d "$(dirname "$WT")/.plasmacity-worktree-stage.XXXXXX")
     find "$WT" -mindepth 1 -maxdepth 1 -exec mv {} "$STAGE"/ \;
     trap 'restore_stage' EXIT HUP INT TERM
 fi

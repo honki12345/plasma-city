@@ -4,18 +4,18 @@ import (
 	"context"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestRuntimeHandleExcludedFromInvocationTelemetry enforces the RuntimeHandle
 // half of worker conformance requirement WC-USAGE-RECORD-001
 // (workertest.RequirementInvocationUsageRecording): a prompt operation on a
-// runtime-only handle records NO invocation telemetry (gc.agent.tokens.* /
-// gc.agent.invocation.*). Runtime-only sessions have no transcript adapter,
+// runtime-only handle records NO invocation telemetry (pc.agent.tokens.* /
+// pc.agent.invocation.*). Runtime-only sessions have no transcript adapter,
 // no session bead for the cursor, and no agent identity, so the exclusion is
 // permanent (ga-tkvb31). The SessionHandle half of the same requirement — a
-// prompt op DOES record gc.agent.tokens.* — is enforced by
+// prompt op DOES record pc.agent.tokens.* — is enforced by
 // TestMessageRecordsInvocationTokensAndCost.
 func TestRuntimeHandleExcludedFromInvocationTelemetry(t *testing.T) {
 	reader := setupInvocationMetricsReader(t)

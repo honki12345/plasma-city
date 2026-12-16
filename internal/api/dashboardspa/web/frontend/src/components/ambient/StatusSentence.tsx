@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { laneNeedsOperator } from 'gas-city-dashboard-shared';
 import type { RunLane } from 'gas-city-dashboard-shared';
 
-// gascity-dashboard-kb3 PRD §4 line 2 — "the lean-in read".
+// plasmacity-dashboard-kb3 PRD §4 line 2 — "the lean-in read".
 // Body scale, ≤70ch, prose assembled from structured facts:
 //   "adopt-pr-271 has waited on a review verdict for 22 min"
 //

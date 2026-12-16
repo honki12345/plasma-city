@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 // ConformanceSkip is a governed opt-out from a conformance subtest. Every skip
@@ -39,7 +39,7 @@ var ledgeredSkips = []ConformanceSkip{
 	{
 		Subtest: readyParitySubtest,
 		Reason: "MemStore and FileStore Ready block on a missing or foreign blocker and on a closed " +
-			"blocker with gc.work_outcome=blocked, which a primed CachingStore cannot see without a " +
+			"blocker with pc.work_outcome=blocked, which a primed CachingStore cannot see without a " +
 			"ready projection, and return insertion order with Limit applied mid-scan instead of the " +
 			"canonical (priority, created_at, id) order. Replacement proof: MemStore implements " +
 			"enrichReadyProjectionForCache and canonical ready order, and TestMemStoreReadyParityConformance " +

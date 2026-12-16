@@ -22,11 +22,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/mail/beadmail"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/mail/beadmail"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // Well-known ids/values the corpus seeds. Both layers assert against these, so
@@ -73,7 +73,7 @@ const (
 	AnchorFormula = "mol-adopt-pr-v2"
 
 	// CompletedRunID is the SECOND seeded run root's bead id and workflow id: a
-	// fully closed molecule (root + both steps closed, no failing gc.outcome)
+	// fully closed molecule (root + both steps closed, no failing pc.outcome)
 	// that projects as a terminal "completed" run. It is seeded two ways from one
 	// corpus — as a store-resident closed molecule AND as a bead.created →
 	// bead.updated → bead.closed lifecycle in the event log capped by a
@@ -83,8 +83,8 @@ const (
 	// view). It is the counterpart to the happy-path in-progress AnchorRunID.
 	//
 	// The completed root in beads.json also carries the
-	// gc.molecule_lifecycle_completed marker: a 32-hex intent id mirroring the
-	// shape minted by cmd/gc/molecule_lifecycle_recovery.go on the unmerged PR
+	// pc.molecule_lifecycle_completed marker: a 32-hex intent id mirroring the
+	// shape minted by cmd/pc/molecule_lifecycle_recovery.go on the unmerged PR
 	// #4397 (not on this base branch). It is inert here — no code on this branch
 	// reads it — and is seeded only so the fixture matches a real post-#4397
 	// completed root. Revisit the value/shape when #4397 merges.
@@ -102,7 +102,7 @@ const (
 	CompletedStepApproveID = "run-done.approve"
 
 	// SourceBeadID is the closed source task the completed run was created from;
-	// the completed root carries gc.source_bead_id -> this id. It projects as a
+	// the completed root carries pc.source_bead_id -> this id. It projects as a
 	// closed standalone bead in the beads view.
 	SourceBeadID = "src-review-1"
 
@@ -197,7 +197,7 @@ type corpusBeads struct {
 
 // Load reads the corpus under dataDir (the path to the testdata/dashport
 // directory), seeds an in-memory city store (beads + derived deps), replays the
-// ordered event log into a FileRecorder at <cityPath>/.gc/events.jsonl (the
+// ordered event log into a FileRecorder at <cityPath>/.pc/events.jsonl (the
 // exact path the host-side run tailers read), seeds one mail message, and
 // returns everything a harness wires into api.ServeSeededCity.
 //
@@ -267,12 +267,12 @@ func seedBeadStore(dataDir string) (beads.Store, error) {
 }
 
 // seedEventLog replays events.jsonl (in file order) through a FileRecorder at
-// <cityPath>/.gc/events.jsonl. Record auto-assigns the seq in call order, so
+// <cityPath>/.pc/events.jsonl. Record auto-assigns the seq in call order, so
 // the corpus order defines the projected seq order for both the events feed and
 // the runproj fold. It returns the recorder (as an events.Provider) plus a
 // close func the caller drains.
 func seedEventLog(dataDir, cityPath string) (events.Provider, func() error, error) {
-	logPath := filepath.Join(cityPath, ".gc", "events.jsonl")
+	logPath := filepath.Join(cityPath, ".pc", "events.jsonl")
 	rec, err := events.NewFileRecorder(logPath, os.Stderr)
 	if err != nil {
 		return nil, nil, fmt.Errorf("new file recorder %s: %w", logPath, err)

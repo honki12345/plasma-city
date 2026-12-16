@@ -50,8 +50,8 @@ export interface RelationIndex {
   sessions: Map<string, DashboardSession>;
 }
 
-const SCOPE_REF_KEYS = ['gc.scope_ref', 'scope_ref', 'scope_id'] as const;
-const SCOPE_KIND_KEYS = ['gc.scope_kind', 'scope_kind'] as const;
+const SCOPE_REF_KEYS = ['pc.scope_ref', 'scope_ref', 'scope_id'] as const;
+const SCOPE_KIND_KEYS = ['pc.scope_kind', 'scope_kind'] as const;
 
 function beadScope(bead: DashboardBead, cityName: string): string {
   let scopeRef: string | undefined;
@@ -108,8 +108,8 @@ function toIndexBead(bead: DashboardBead, cityName: string): IndexBead {
   };
 
   const optionalFields = {
-    parentBeadId: metaString(bead, 'gc.parent_bead_id'),
-    rootBeadId: metaString(bead, 'gc.root_bead_id'),
+    parentBeadId: metaString(bead, 'pc.parent_bead_id'),
+    rootBeadId: metaString(bead, 'pc.root_bead_id'),
     moleculeId: metaString(bead, 'molecule_id'),
     prNumber,
     prUrl,
@@ -121,8 +121,8 @@ function toIndexBead(bead: DashboardBead, cityName: string): IndexBead {
       metaString(bead, 'design_review.github_issue_url'),
     sessionId: metaString(bead, 'session_id'),
     sessionName: metaString(bead, 'session_name'),
-    stepId: metaString(bead, 'gc.step_id'),
-    attempt: metaNumber(bead, 'gc.attempt'),
+    stepId: metaString(bead, 'pc.step_id'),
+    attempt: metaNumber(bead, 'pc.attempt'),
   };
 
   for (const [key, value] of Object.entries(optionalFields)) {

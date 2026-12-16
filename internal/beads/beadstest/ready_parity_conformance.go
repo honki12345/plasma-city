@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ReadyParityHarness supplies what the ready-parity suite cannot reach through
@@ -149,7 +149,7 @@ func seedReadyParityCorpus(t *testing.T, s beads.Store) {
 
 	future := readyParityFarFuture
 	mk(beads.Bead{Title: "deferred", DeferUntil: &future})
-	mk(beads.Bead{Title: "session-labeled", Labels: []string{"gc:session"}})
+	mk(beads.Bead{Title: "session-labeled", Labels: []string{"pc:session"}})
 	mk(beads.Bead{Title: "message", Type: "message"})
 	mk(beads.Bead{Title: "bug", Type: "bug"})
 	mk(beads.Bead{Title: "in progress", Status: "in_progress"})

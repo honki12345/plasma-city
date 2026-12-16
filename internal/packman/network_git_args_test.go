@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/gitcred"
 )
 
 // TestBuildNetworkGitArgsByteIdenticalWhenNoInjection is the headline guarantee:

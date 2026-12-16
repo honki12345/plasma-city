@@ -21,10 +21,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 )
@@ -110,7 +110,7 @@ type execStartConfig struct {
 // resolveWsURLCandidates reads the t3code WebSocket URL from the environment,
 // the ws-url file, and finally stable loopback defaults. Called on each
 // connection so a t3code restart with a new port/token is picked up without
-// restarting gc, while still surviving stale env/file state.
+// restarting pc, while still surviving stale env/file state.
 func resolveWsURLCandidates() []string {
 	candidates := make([]string, 0, 4)
 	seen := make(map[string]struct{})
@@ -509,9 +509,9 @@ func NewProvider() *Provider {
 }
 
 func resolveLegacyStateDir() string {
-	stateDir := os.Getenv("GC_EXEC_STATE_DIR")
+	stateDir := os.Getenv("PC_EXEC_STATE_DIR")
 	if stateDir != "" {
-		// GC_EXEC_STATE_DIR is trusted — it's set by the GC controller,
+		// PC_EXEC_STATE_DIR is trusted — it's set by the GC controller,
 		// not by external input. Validate it's an absolute path before use.
 		if !filepath.IsAbs(stateDir) {
 			return ""
@@ -522,7 +522,7 @@ func resolveLegacyStateDir() string {
 	if home == "" {
 		home = os.TempDir()
 	}
-	return filepath.Join(home, ".t3", "gc-bridge")
+	return filepath.Join(home, ".t3", "pc-bridge")
 }
 
 func cleanupLegacyStateDir() {
@@ -531,14 +531,14 @@ func cleanupLegacyStateDir() {
 		return
 	}
 	// Only remove the well-known legacy path, never an env-selected directory.
-	if os.Getenv("GC_EXEC_STATE_DIR") != "" {
+	if os.Getenv("PC_EXEC_STATE_DIR") != "" {
 		return
 	}
 	_ = os.RemoveAll(stateDir)
 }
 
 func resolveNativeStateDir() string {
-	if stateDir := os.Getenv("GC_T3BRIDGE_STATE_DIR"); stateDir != "" {
+	if stateDir := os.Getenv("PC_T3BRIDGE_STATE_DIR"); stateDir != "" {
 		if !filepath.IsAbs(stateDir) {
 			return ""
 		}
@@ -548,13 +548,13 @@ func resolveNativeStateDir() string {
 	if home == "" {
 		home = os.TempDir()
 	}
-	return filepath.Join(home, ".t3", "gc-bridge-native")
+	return filepath.Join(home, ".t3", "pc-bridge-native")
 }
 
 // ensureNativeStateDir creates the bridge state directory owner-only.
 //
 // It holds session meta sidecars and the cached auth bearer session token that
-// [readCachedBearerSessionToken] reads back. Gas City is often the process that
+// [readCachedBearerSessionToken] reads back. Plasma City is often the process that
 // creates the directory, so the mode chosen here is the one the token lands in
 // even though T3 writes the token itself.
 func ensureNativeStateDir() error {
@@ -788,13 +788,13 @@ func SessionNameFromMetadata(meta map[string]string) string {
 	if meta == nil {
 		return ""
 	}
-	if sessionName := strings.TrimSpace(meta["gc.sessionName"]); sessionName != "" {
+	if sessionName := strings.TrimSpace(meta["pc.sessionName"]); sessionName != "" {
 		return sessionName
 	}
-	if sessionName := strings.TrimSpace(ParseSessionEnv(meta["gc.sessionEnv"])["GC_SESSION_NAME"]); sessionName != "" {
+	if sessionName := strings.TrimSpace(ParseSessionEnv(meta["pc.sessionEnv"])["PC_SESSION_NAME"]); sessionName != "" {
 		return sessionName
 	}
-	agent := strings.TrimSpace(meta["gc.agent"])
+	agent := strings.TrimSpace(meta["pc.agent"])
 	if agent == "" {
 		return ""
 	}
@@ -828,7 +828,7 @@ func snapshotThreadEligible(thread map[string]interface{}) bool {
 	if deletedAt, ok := thread["deletedAt"]; ok && deletedAt != nil {
 		return false
 	}
-	return threadCustomMetadata(thread)["gc.state"] != "archived"
+	return threadCustomMetadata(thread)["pc.state"] != "archived"
 }
 
 func snapshotThreadRecency(thread map[string]interface{}) string {
@@ -899,11 +899,11 @@ func snapshotThreadBinding(thread map[string]interface{}) *threadBinding {
 	if sessionName == "" {
 		return nil
 	}
-	provider := meta["gc.runtimeProvider"]
+	provider := meta["pc.runtimeProvider"]
 	if provider == "" {
 		provider, _ = thread["provider"].(string)
 	}
-	model := meta["gc.startupModel"]
+	model := meta["pc.startupModel"]
 	if model == "" {
 		model, _ = thread["model"].(string)
 	}
@@ -911,8 +911,8 @@ func snapshotThreadBinding(thread map[string]interface{}) *threadBinding {
 		ProjectID:   projectID,
 		ThreadID:    threadID,
 		SessionName: sessionName,
-		Agent:       meta["gc.agent"],
-		WorkDir:     meta["gc.startupWorkDir"],
+		Agent:       meta["pc.agent"],
+		WorkDir:     meta["pc.startupWorkDir"],
 		Provider:    provider,
 		Model:       model,
 	}
@@ -926,11 +926,11 @@ func storedEnvelopeFromThread(thread map[string]interface{}) *StartupEnvelope {
 	if meta == nil {
 		return nil
 	}
-	agent := meta["gc.agent"]
-	template := meta["gc.startupTemplate"]
-	workDir := meta["gc.startupWorkDir"]
-	provider := meta["gc.runtimeProvider"]
-	model := meta["gc.startupModel"]
+	agent := meta["pc.agent"]
+	template := meta["pc.startupTemplate"]
+	workDir := meta["pc.startupWorkDir"]
+	provider := meta["pc.runtimeProvider"]
+	model := meta["pc.startupModel"]
 	if agent == "" || template == "" || workDir == "" || provider == "" || model == "" {
 		return nil
 	}
@@ -952,7 +952,7 @@ func worktreeBaseFromThread(thread map[string]interface{}) string {
 	if meta == nil {
 		return ""
 	}
-	return strings.TrimSpace(meta["gc.rigPath"])
+	return strings.TrimSpace(meta["pc.rigPath"])
 }
 
 func threadUpdatedAt(thread map[string]interface{}) time.Time {
@@ -1342,7 +1342,7 @@ func (p *Provider) rpcUpdateThreadMeta(threadID, branch, worktreePath string) er
 	_, err := p.rpcCall("orchestration.dispatchCommand", map[string]interface{}{
 		"command": map[string]interface{}{
 			"type":         "thread.meta.update",
-			"commandId":    p.nextCommandID("gc-worktree"),
+			"commandId":    p.nextCommandID("pc-worktree"),
 			"threadId":     threadID,
 			"branch":       branch,
 			"worktreePath": worktreePath,
@@ -1584,10 +1584,10 @@ func threadHasRequiredGCMetadata(snapshot map[string]interface{}, threadID strin
 		if meta == nil {
 			return false
 		}
-		if strings.TrimSpace(meta["gc.agent"]) == "" {
+		if strings.TrimSpace(meta["pc.agent"]) == "" {
 			return false
 		}
-		if strings.TrimSpace(meta["gc.sessionName"]) == "" {
+		if strings.TrimSpace(meta["pc.sessionName"]) == "" {
 			return false
 		}
 		return true
@@ -1630,27 +1630,27 @@ func buildThreadEnv(env map[string]string) map[string]string {
 		if value == "" {
 			continue
 		}
-		if key == "GC_STARTUP_ENVELOPE" {
+		if key == "PC_STARTUP_ENVELOPE" {
 			continue
 		}
-		if strings.HasPrefix(key, "GC_") {
+		if strings.HasPrefix(key, "PC_") {
 			threadEnv[key] = value
 		}
 	}
-	// Realign BEADS_HOLDER_TOKEN to the surviving GC_INSTANCE_TOKEN. The GC_
+	// Realign BEADS_HOLDER_TOKEN to the surviving PC_INSTANCE_TOKEN. The PC_
 	// allowlist above strips the BEADS_-prefixed holder token that RuntimeEnv
 	// wired in, which would leave the visible T3 thread carrying an instance
 	// token but no matching holder token — the silent actor-only downgrade the
 	// tmux backstop also guards against. Placed before the doltlite branch so it
 	// applies to both return paths.
-	if tok := threadEnv["GC_INSTANCE_TOKEN"]; tok != "" {
+	if tok := threadEnv["PC_INSTANCE_TOKEN"]; tok != "" {
 		threadEnv["BEADS_HOLDER_TOKEN"] = tok
 	}
-	if strings.EqualFold(threadEnv["GC_BEADS_BACKEND"], "doltlite") || strings.EqualFold(env["BEADS_BACKEND"], "doltlite") {
+	if strings.EqualFold(threadEnv["PC_BEADS_BACKEND"], "doltlite") || strings.EqualFold(env["BEADS_BACKEND"], "doltlite") {
 		for _, key := range []string{
-			"GC_DOLT_HOST",
-			"GC_DOLT_PORT",
-			"GC_DOLT_SERVER_PORT",
+			"PC_DOLT_HOST",
+			"PC_DOLT_PORT",
+			"PC_DOLT_SERVER_PORT",
 			"BEADS_DOLT_PORT",
 			"BEADS_DOLT_SERVER_HOST",
 			"BEADS_DOLT_SERVER_MODE",
@@ -1661,10 +1661,10 @@ func buildThreadEnv(env map[string]string) map[string]string {
 		}
 		return threadEnv
 	}
-	if host := strings.TrimSpace(threadEnv["GC_DOLT_HOST"]); host != "" {
+	if host := strings.TrimSpace(threadEnv["PC_DOLT_HOST"]); host != "" {
 		threadEnv["BEADS_DOLT_SERVER_HOST"] = host
 	}
-	if port := strings.TrimSpace(threadEnv["GC_DOLT_PORT"]); port != "" {
+	if port := strings.TrimSpace(threadEnv["PC_DOLT_PORT"]); port != "" {
 		threadEnv["BEADS_DOLT_PORT"] = port
 		threadEnv["BEADS_DOLT_SERVER_PORT"] = port
 		threadEnv["BEADS_DOLT_SERVER_MODE"] = "1"
@@ -1692,39 +1692,39 @@ func buildGCMetadata(envelope StartupEnvelope, runtimeProvider string, sessionEn
 		agentLabel = agentLabel[dot+1:]
 	}
 	meta := map[string]interface{}{
-		"gc.agent":             envelope.GC.Agent,
-		"gc.sessionName":       envelope.GC.SessionName,
-		"gc.rig":               envelope.GC.RigName,
-		"gc.rigPath":           envelope.GC.RigPath,
-		"gc.city":              envelope.GC.CityName,
-		"gc.bead":              envelope.Assignment.BeadID,
-		"gc.beadTitle":         envelope.Assignment.BeadTitle,
-		"gc.convoy":            envelope.Assignment.ConvoyID,
-		"gc.convoyTitle":       envelope.Assignment.ConvoyTitle,
-		"gc.convoyStatus":      envelope.Assignment.ConvoyStatus,
-		"gc.convoyClosedCount": envelope.Assignment.ConvoyClosedCount,
-		"gc.convoyTotalCount":  envelope.Assignment.ConvoyTotalCount,
-		"gc.provider":          "t3bridge",
-		"gc.runtimeProvider":   runtimeProvider,
-		"gc.state":             state,
-		"gc.startupVersion":    fmt.Sprintf("%d", envelope.Version),
-		"gc.startupTemplate":   envelope.GC.Template,
-		"gc.startupModel":      envelope.Runtime.Model,
-		"gc.startupWorkDir":    envelope.Runtime.WorkDir,
-		"gc.molecule":          envelope.Assignment.MoleculeID,
-		"gc.formula":           envelope.Assignment.Formula,
-		"gc.groupKind":         groupKind,
-		"gc.groupId":           groupID,
-		"gc.groupLabel":        groupLabel,
-		"gc.agentQualified":    agentQualified,
-		"gc.agentLabel":        agentLabel,
+		"pc.agent":             envelope.GC.Agent,
+		"pc.sessionName":       envelope.GC.SessionName,
+		"pc.rig":               envelope.GC.RigName,
+		"pc.rigPath":           envelope.GC.RigPath,
+		"pc.city":              envelope.GC.CityName,
+		"pc.bead":              envelope.Assignment.BeadID,
+		"pc.beadTitle":         envelope.Assignment.BeadTitle,
+		"pc.convoy":            envelope.Assignment.ConvoyID,
+		"pc.convoyTitle":       envelope.Assignment.ConvoyTitle,
+		"pc.convoyStatus":      envelope.Assignment.ConvoyStatus,
+		"pc.convoyClosedCount": envelope.Assignment.ConvoyClosedCount,
+		"pc.convoyTotalCount":  envelope.Assignment.ConvoyTotalCount,
+		"pc.provider":          "t3bridge",
+		"pc.runtimeProvider":   runtimeProvider,
+		"pc.state":             state,
+		"pc.startupVersion":    fmt.Sprintf("%d", envelope.Version),
+		"pc.startupTemplate":   envelope.GC.Template,
+		"pc.startupModel":      envelope.Runtime.Model,
+		"pc.startupWorkDir":    envelope.Runtime.WorkDir,
+		"pc.molecule":          envelope.Assignment.MoleculeID,
+		"pc.formula":           envelope.Assignment.Formula,
+		"pc.groupKind":         groupKind,
+		"pc.groupId":           groupID,
+		"pc.groupLabel":        groupLabel,
+		"pc.agentQualified":    agentQualified,
+		"pc.agentLabel":        agentLabel,
 	}
 	if len(sessionEnv) > 0 {
 		if encodedEnv, err := json.Marshal(sessionEnv); err == nil {
-			meta["gc.sessionEnv"] = string(encodedEnv)
+			meta["pc.sessionEnv"] = string(encodedEnv)
 		}
-		if port := sessionEnv["GC_DOLT_PORT"]; port != "" && !strings.EqualFold(sessionEnv["GC_BEADS_BACKEND"], "doltlite") && !strings.EqualFold(sessionEnv["BEADS_BACKEND"], "doltlite") {
-			meta["gc.doltPort"] = port
+		if port := sessionEnv["PC_DOLT_PORT"]; port != "" && !strings.EqualFold(sessionEnv["PC_BEADS_BACKEND"], "doltlite") && !strings.EqualFold(sessionEnv["BEADS_BACKEND"], "doltlite") {
+			meta["pc.doltPort"] = port
 		}
 	}
 	for key, value := range meta {
@@ -1751,7 +1751,7 @@ func assignmentFromThread(thread map[string]interface{}) string {
 	if meta == nil {
 		return ""
 	}
-	return strings.TrimSpace(meta["gc.bead"])
+	return strings.TrimSpace(meta["pc.bead"])
 }
 
 func (p *Provider) isPersistentAgent(thread map[string]interface{}) bool {
@@ -1759,8 +1759,8 @@ func (p *Provider) isPersistentAgent(thread map[string]interface{}) bool {
 }
 
 func (p *Provider) recordStateChange(threadID, state, summary string, extra map[string]interface{}) {
-	_ = p.dispatchThreadMeta(threadID, map[string]interface{}{"gc.state": state})
-	_ = p.dispatchActivity(threadID, "gc.state.changed", summary, stateChangePayload(state, extra))
+	_ = p.dispatchThreadMeta(threadID, map[string]interface{}{"pc.state": state})
+	_ = p.dispatchActivity(threadID, "pc.state.changed", summary, stateChangePayload(state, extra))
 }
 
 func (p *Provider) removeWorktreeForThread(thread map[string]interface{}) {
@@ -1789,14 +1789,14 @@ func (p *Provider) removeWorktreeForThread(thread map[string]interface{}) {
 // the ga-o6uw0 wedge. Removed, the same re-drain finds an unbound source,
 // classifies it unprovable, and asks again.
 //
-// The key names are spelled out rather than shared with cmd/gc's constants
+// The key names are spelled out rather than shared with cmd/pc's constants
 // because that package is main and cannot be imported; the eraser census in
-// cmd/gc/drain_reminder_ack_binding_test.go is what holds the two in step.
+// cmd/pc/drain_reminder_ack_binding_test.go is what holds the two in step.
 func (p *Provider) clearBridgeMeta(name string) {
-	_ = removeMetaValue(name, "GC_DRAIN")
-	_ = removeMetaValue(name, "GC_DRAIN_ACK")
-	_ = removeMetaValue(name, "GC_DRAIN_ACK_SOURCE")
-	_ = removeMetaValue(name, "GC_DRAIN_ACK_REQUESTER_INSTANCE_TOKEN")
+	_ = removeMetaValue(name, "PC_DRAIN")
+	_ = removeMetaValue(name, "PC_DRAIN_ACK")
+	_ = removeMetaValue(name, "PC_DRAIN_ACK_SOURCE")
+	_ = removeMetaValue(name, "PC_DRAIN_ACK_REQUESTER_INSTANCE_TOKEN")
 	_ = removeMetaValue(name, "drained")
 }
 
@@ -1820,9 +1820,9 @@ func poolKickoffText(envelope StartupEnvelope) string {
 		if envelope.Assignment.BeadID != "" && envelope.Assignment.BeadTitle != "" {
 			suffix = " (" + envelope.Assignment.BeadID + ")"
 		}
-		return "[gc] Begin work now. Your current work is " + label + suffix + ". Check for assigned in-progress work first, then check the pool queue, claim the next item, execute it, close it, and drain when complete."
+		return "[pc] Begin work now. Your current work is " + label + suffix + ". Check for assigned in-progress work first, then check the pool queue, claim the next item, execute it, close it, and drain when complete."
 	}
-	return "[gc] Begin work now. Check for assigned in-progress work first, then check the pool queue, claim the next item, execute it, close it, and drain when complete."
+	return "[pc] Begin work now. Check for assigned in-progress work first, then check the pool queue, claim the next item, execute it, close it, and drain when complete."
 }
 
 func deriveThreadTitle(name string, envelope StartupEnvelope) string {
@@ -1862,8 +1862,8 @@ func deriveProjectTitle(name, workspaceRoot string, envelope StartupEnvelope) st
 const defaultCodexModel = "gpt-5.4"
 
 func resolveProviderModel(cfg runtime.Config, envelope StartupEnvelope) (string, string) {
-	provider := normalizeT3Provider(cfg.Env["GC_PROVIDER"])
-	model := strings.TrimSpace(cfg.Env["GC_MODEL"])
+	provider := normalizeT3Provider(cfg.Env["PC_PROVIDER"])
+	model := strings.TrimSpace(cfg.Env["PC_MODEL"])
 	if model == "" {
 		model = strings.TrimSpace(envelope.Runtime.Model)
 	}
@@ -1918,10 +1918,10 @@ func resolveBindingProviderModel(binding threadBinding, env map[string]string) (
 	provider := normalizeT3Provider(binding.Provider)
 	model := strings.TrimSpace(binding.Model)
 	if model == "" && env != nil {
-		model = strings.TrimSpace(env["GC_MODEL"])
+		model = strings.TrimSpace(env["PC_MODEL"])
 	}
 	if provider == "" && env != nil {
-		provider = normalizeT3Provider(env["GC_PROVIDER"])
+		provider = normalizeT3Provider(env["PC_PROVIDER"])
 	}
 	if provider == "" {
 		provider = inferProviderFromModel(model)
@@ -1982,14 +1982,14 @@ func beadEventRelevant(ev events.Event, bead beads.Bead, agentName, currentBead 
 }
 
 func activityFromBeadEvent(ev events.Event, bead beads.Bead) (string, string, map[string]interface{}) {
-	kind := "gc.bead.claimed"
+	kind := "pc.bead.claimed"
 	summaryLabel := bead.Title
 	if summaryLabel == "" {
 		summaryLabel = bead.ID
 	}
 	switch {
 	case ev.Type == events.BeadClosed || bead.Status == "closed":
-		kind = "gc.bead.closed"
+		kind = "pc.bead.closed"
 		return kind, "Bead closed: " + summaryLabel, map[string]interface{}{
 			"beadId":     bead.ID,
 			"beadTitle":  bead.Title,
@@ -2104,13 +2104,13 @@ func latestSeqWithBackoff(ctx context.Context, latest func() (uint64, error)) (u
 // read-only: the watcher never records, so it holds no write handle that would
 // pin a rotated-away log on disk.
 func openWatcherEvents(cityPath string) *events.FileRecorder {
-	return events.NewReadOnlyFileProvider(filepath.Join(cityPath, ".gc", "events.jsonl"), io.Discard)
+	return events.NewReadOnlyFileProvider(filepath.Join(cityPath, ".pc", "events.jsonl"), io.Discard)
 }
 
 func (p *Provider) runEventWatcher(ctx context.Context, _ string, cfg runtime.Config, binding threadBinding, envelope StartupEnvelope, providerName string) {
-	cityPath := cfg.Env["GC_CITY_PATH"]
+	cityPath := cfg.Env["PC_CITY_PATH"]
 	if cityPath == "" {
-		cityPath = cfg.Env["GC_CITY"]
+		cityPath = cfg.Env["PC_CITY"]
 	}
 	if cityPath == "" || cfg.WorkDir == "" {
 		return
@@ -2140,8 +2140,8 @@ func (p *Provider) runEventWatcher(ctx context.Context, _ string, cfg runtime.Co
 	}
 	defer func() { _ = watcher.Close() }()
 
-	agentName := cfg.Env["GC_AGENT"]
-	currentBead := cfg.Env["GC_BEAD"]
+	agentName := cfg.Env["PC_AGENT"]
+	currentBead := cfg.Env["PC_BEAD"]
 
 	for {
 		ev, err := watcher.Next()
@@ -2161,7 +2161,7 @@ func (p *Provider) runEventWatcher(ctx context.Context, _ string, cfg runtime.Co
 		}
 		p.refreshAssignmentProjection(binding.ThreadID, envelope, providerName, bead, cache)
 		kind, summary, payload := activityFromBeadEvent(ev, bead)
-		if kind == "gc.bead.claimed" && bead.Title != "" {
+		if kind == "pc.bead.claimed" && bead.Title != "" {
 			_ = p.rpcDispatchCommand(map[string]interface{}{
 				"type":      "thread.meta.update",
 				"commandId": p.nextCommandID("t3bridge-title"),
@@ -2196,7 +2196,7 @@ func (p *Provider) stopEventWatcher(name string) {
 }
 
 func t3bridgeDebugEnabled() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("GC_T3BRIDGE_DEBUG"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("PC_T3BRIDGE_DEBUG"))) {
 	case "1", "true", "yes", "on":
 		return true
 	default:
@@ -2367,28 +2367,28 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 	var cwd, branch, newBranch, desiredPath string
 
 	// Try reading a pre-built envelope from env first.
-	if envJSON := cfg.Env["GC_STARTUP_ENVELOPE"]; envJSON != "" {
+	if envJSON := cfg.Env["PC_STARTUP_ENVELOPE"]; envJSON != "" {
 		if err := json.Unmarshal([]byte(envJSON), &envelope); err != nil {
 			return fmt.Errorf("t3bridge: decode startup envelope: %w", err)
 		}
 	} else {
 		// Build envelope from cfg fields and env vars set by the reconciler.
-		cityPath := cfg.Env["GC_CITY_PATH"]
+		cityPath := cfg.Env["PC_CITY_PATH"]
 		cityName := filepath.Base(cityPath)
-		groupingAgent := cfg.Env["GC_TEMPLATE"]
+		groupingAgent := cfg.Env["PC_TEMPLATE"]
 		if strings.TrimSpace(groupingAgent) == "" {
-			groupingAgent = cfg.Env["GC_ALIAS"]
+			groupingAgent = cfg.Env["PC_ALIAS"]
 		}
 		if strings.TrimSpace(groupingAgent) == "" {
-			groupingAgent = cfg.Env["GC_AGENT"]
+			groupingAgent = cfg.Env["PC_AGENT"]
 		}
 		envelope.GC = GCSection{
 			CityName:    cityName,
 			CityPath:    cityPath,
-			RigName:     cfg.Env["GC_RIG"],
-			RigPath:     cfg.Env["GC_RIG_ROOT"],
+			RigName:     cfg.Env["PC_RIG"],
+			RigPath:     cfg.Env["PC_RIG_ROOT"],
 			Agent:       groupingAgent,
-			Template:    cfg.Env["GC_TEMPLATE"],
+			Template:    cfg.Env["PC_TEMPLATE"],
 			SessionName: name,
 		}
 		envelope.Runtime = RuntimeSection{
@@ -2421,7 +2421,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 		envelope.Runtime.Model = modelName
 	}
 	if envelope.Resume.Policy == "" && !envelope.Resume.AllowThreadReuse {
-		legacyNamed := strings.TrimSpace(cfg.Env["GC_BEAD"]) == "" && envelope.GC.SessionName != ""
+		legacyNamed := strings.TrimSpace(cfg.Env["PC_BEAD"]) == "" && envelope.GC.SessionName != ""
 		envelope.Resume.Policy = "fallback"
 		envelope.Resume.RequiredThreadProvider = envelope.Runtime.Provider
 		envelope.Resume.RequiredThreadModel = envelope.Runtime.Model
@@ -2454,7 +2454,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 			if cfg.Env == nil {
 				cfg.Env = make(map[string]string)
 			}
-			cfg.Env["GC_STARTUP_ENVELOPE"] = string(updated)
+			cfg.Env["PC_STARTUP_ENVELOPE"] = string(updated)
 		}
 	}
 
@@ -2468,7 +2468,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 	if cfg.Env == nil {
 		cfg.Env = make(map[string]string)
 	}
-	cfg.Env["GC_STARTUP_ENVELOPE"] = string(envelopeJSON)
+	cfg.Env["PC_STARTUP_ENVELOPE"] = string(envelopeJSON)
 
 	snapshot, err := p.rpcSnapshot()
 	if err != nil {
@@ -2519,7 +2519,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 			if worktreePath != "" {
 				_ = p.rpcUpdateThreadMeta(threadID, worktreeBranch, worktreePath)
 			}
-			_ = p.dispatchActivity(threadID, "gc.session.reused", "GC session reused", map[string]interface{}{
+			_ = p.dispatchActivity(threadID, "pc.session.reused", "GC session reused", map[string]interface{}{
 				"agent":       envelope.GC.Agent,
 				"template":    envelope.GC.Template,
 				"convoyId":    envelope.Assignment.ConvoyID,
@@ -2535,7 +2535,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 		default:
 			fmt.Fprintf(os.Stderr, "t3bridge: Start(%s) discard existing thread=%s decision=%s\n", name, existingBinding.ThreadID, reuse.Decision) //nolint:errcheck
 			if existingBinding.ThreadID != "" {
-				_ = p.dispatchThreadMeta(existingBinding.ThreadID, map[string]interface{}{"gc.state": "archived"})
+				_ = p.dispatchThreadMeta(existingBinding.ThreadID, map[string]interface{}{"pc.state": "archived"})
 				_ = p.dispatchThreadSessionStop(existingBinding.ThreadID)
 				_ = p.dispatchThreadArchive(existingBinding.ThreadID)
 			}
@@ -2584,9 +2584,9 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 		Model:       modelName,
 	}
 	p.setRecentStart(name, time.Now())
-	fmt.Fprintf(os.Stderr, "t3bridge: Start(%s) writing gc metadata thread=%s\n", name, threadID) //nolint:errcheck
+	fmt.Fprintf(os.Stderr, "t3bridge: Start(%s) writing pc metadata thread=%s\n", name, threadID) //nolint:errcheck
 	_ = p.dispatchThreadMeta(threadID, initialGCMetadata)
-	_ = p.dispatchActivity(threadID, "gc.session.started", "GC session started", map[string]interface{}{
+	_ = p.dispatchActivity(threadID, "pc.session.started", "GC session started", map[string]interface{}{
 		"agent":       envelope.GC.Agent,
 		"rig":         envelope.GC.RigName,
 		"city":        envelope.GC.CityName,
@@ -2607,7 +2607,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 		if err := p.dispatchTurnStart(threadID, prompt, providerName, modelName); err != nil {
 			return fail(err)
 		}
-		_ = p.dispatchActivity(threadID, "gc.prompt.sent", "GC startup prompt sent", map[string]interface{}{
+		_ = p.dispatchActivity(threadID, "pc.prompt.sent", "GC startup prompt sent", map[string]interface{}{
 			"textLength": len(prompt),
 		})
 	}
@@ -2620,7 +2620,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 		if err := p.dispatchTurnStart(threadID, nudgeText, providerName, modelName); err != nil {
 			return fail(err)
 		}
-		_ = p.dispatchActivity(threadID, "gc.nudge.sent", "GC nudge sent", map[string]interface{}{
+		_ = p.dispatchActivity(threadID, "pc.nudge.sent", "GC nudge sent", map[string]interface{}{
 			"source": func() string {
 				if cfg.Nudge != "" {
 					return "startup"
@@ -2668,7 +2668,7 @@ func (p *Provider) Stop(name string) error {
 	_ = p.dispatchThreadSessionStop(binding.ThreadID)
 
 	if drained == "1" {
-		_ = p.dispatchThreadMeta(binding.ThreadID, map[string]interface{}{"gc.state": "archived"})
+		_ = p.dispatchThreadMeta(binding.ThreadID, map[string]interface{}{"pc.state": "archived"})
 		p.removeWorktreeForThread(thread)
 	}
 	p.clearRecentStart(name)
@@ -2759,11 +2759,11 @@ func (p *Provider) Nudge(name string, content []runtime.ContentBlock) error {
 		return nil
 	}
 	meta := threadCustomMetadata(thread)
-	provider := meta["gc.runtimeProvider"]
+	provider := meta["pc.runtimeProvider"]
 	if provider == "" {
 		provider = binding.Provider
 	}
-	model := meta["gc.startupModel"]
+	model := meta["pc.startupModel"]
 	if model == "" {
 		model = binding.Model
 	}
@@ -2788,9 +2788,9 @@ func (p *Provider) SetMeta(name, key, value string) error {
 		return nil
 	}
 	switch {
-	case key == "GC_DRAIN":
+	case key == "PC_DRAIN":
 		p.recordStateChange(binding.ThreadID, "draining", "GC session draining", nil)
-	case key == "GC_DRAIN_ACK" && value == "1":
+	case key == "PC_DRAIN_ACK" && value == "1":
 		_ = writeMetaValue(name, "drained", "1")
 		p.recordStateChange(binding.ThreadID, "drained", "GC session drained", nil)
 	}
@@ -2821,9 +2821,9 @@ func (p *Provider) RemoveMeta(name, key string) error {
 		return nil
 	}
 	switch key {
-	case "GC_DRAIN":
+	case "PC_DRAIN":
 		p.recordStateChange(binding.ThreadID, "active", "GC drain cleared", map[string]interface{}{"reason": "drain cleared"})
-	case "GC_DRAIN_ACK":
+	case "PC_DRAIN_ACK":
 		_ = removeMetaValue(name, "drained")
 		p.recordStateChange(binding.ThreadID, "active", "GC drain acknowledgment cleared", map[string]interface{}{"reason": "drain acknowledgment cleared"})
 	}
@@ -2833,7 +2833,7 @@ func (p *Provider) RemoveMeta(name, key string) error {
 // Peek returns a short human-readable summary of the session thread's latest
 // activity.
 func (p *Provider) Peek(name string, lines int) (string, error) {
-	resultMap, err := p.rpcCall("gc.peekThreadMessages", map[string]interface{}{
+	resultMap, err := p.rpcCall("pc.peekThreadMessages", map[string]interface{}{
 		"sessionName": name,
 		"limit":       lines,
 	})
@@ -2955,7 +2955,7 @@ func (p *Provider) CopyTo(name, src, relDst string) error {
 	}
 	if workDir == "" {
 		meta := threadCustomMetadata(thread)
-		workDir = strings.TrimSpace(meta["gc.startupWorkDir"])
+		workDir = strings.TrimSpace(meta["pc.startupWorkDir"])
 	}
 	if workDir == "" {
 		return nil

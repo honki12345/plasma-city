@@ -10,13 +10,13 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/orderdispatch"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/webhookmatch"
-	"github.com/gastownhall/gascity/internal/webhooksink"
-	"github.com/gastownhall/gascity/internal/webhookverify"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/orderdispatch"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/webhookmatch"
+	"github.com/honki12345/plasma-city/internal/webhooksink"
+	"github.com/honki12345/plasma-city/internal/webhookverify"
 )
 
 // defaultMaxWebhookBodyBytes caps the raw body the receiver buffers to compute
@@ -180,7 +180,7 @@ func (s *Server) readWebhookBody(w http.ResponseWriter, r *http.Request, req web
 func (s *Server) verifyWebhook(w http.ResponseWriter, r *http.Request, req webhookRequest, body []byte) (webhookverify.VerifyResult, bool) {
 	verifier, secret, verr := s.buildWebhookVerifier(req.cfg, req.hook)
 	if verr != nil {
-		// Operator fault (secret_env outside GC_WEBHOOK_*, unset, too weak; or a
+		// Operator fault (secret_env outside PC_WEBHOOK_*, unset, too weak; or a
 		// jwt-jwks webhook with no operator [webhooks].jwt_policy; or a scheme
 		// construction error) → 503, never 401: the delivery may be perfectly
 		// authentic, we simply cannot check it. This is the R1 fail-closed contract.
@@ -473,7 +473,7 @@ func webhookRequestAllowed(w http.ResponseWriter, visibility string, r *http.Req
 // buildWebhookVerifier constructs the E4 verifier for a hook with an
 // operator-owned secret (R1). For the HMAC family and discord-ed25519 the secret
 // is resolved through webhookverify.SecretResolver, which enforces the
-// GC_WEBHOOK_* operator namespace, present-not-empty, and an entropy floor. For
+// PC_WEBHOOK_* operator namespace, present-not-empty, and an entropy floor. For
 // jwt-jwks the trust anchor comes from the operator-owned [webhooks].jwt_policy in
 // city.toml — never from the pack-authored [webhook.verify] — so a pack cannot
 // point trust at an attacker issuer/JWKS. Any failure is an operator fault the
@@ -614,7 +614,7 @@ type OrderRunInput struct {
 	CityScope
 	Name string `path:"name" doc:"Order name or scoped name of a trigger=\"webhook\" order."`
 	Body struct {
-		Vars map[string]string `json:"vars,omitempty" doc:"Declared [order.params] as key/value dispatch args (parity with 'gc order run --var'). Namespaced into the exec env under GC_WEBHOOK_ARG_ before overlay (R4)."`
+		Vars map[string]string `json:"vars,omitempty" doc:"Declared [order.params] as key/value dispatch args (parity with 'pc order run --var'). Namespaced into the exec env under PC_WEBHOOK_ARG_ before overlay (R4)."`
 	}
 }
 

@@ -8,7 +8,7 @@ Review bead: ga-vzyz80
 
 Implementation bead: ga-42mt5x.1
 
-PR: https://github.com/gastownhall/gascity/pull/5535
+PR: https://github.com/honki12345/plasma-city/pull/5535
 
 Reviewed implementation commit: 1a76aa8a439bfa9d9e478f94f899c5d1e0b699b3
 

@@ -80,7 +80,7 @@ func (e *ProviderCatalogError) Error() string {
 		b.WriteString(": ")
 		b.WriteString(providerReferenceFixHint(ref.Provider))
 	}
-	b.WriteString("\nRun `gc doctor --fix` to add missing builtin provider aliases.")
+	b.WriteString("\nRun `pc doctor --fix` to add missing builtin provider aliases.")
 	return b.String()
 }
 

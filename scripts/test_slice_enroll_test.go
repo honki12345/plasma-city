@@ -8,7 +8,7 @@ import (
 )
 
 // TestSliceEnrollFallbackMatrix runs the shell self-test for
-// scripts/lib/test-slice.sh, which exercises gascity-test.slice
+// scripts/lib/test-slice.sh, which exercises plasmacity-test.slice
 // auto-enrollment plus every plain-execution fallback (opt-out, missing
 // systemd-run, unreachable user manager, missing slice unit, failing scope
 // allocation, nested runners) with fake systemd-run/systemctl binaries on a

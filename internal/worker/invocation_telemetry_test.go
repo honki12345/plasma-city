@@ -15,12 +15,12 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/pricing"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/telemetry"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/telemetry"
 )
 
 // setupInvocationMetricsReader rebinds the lazy telemetry instruments to a
@@ -143,14 +143,14 @@ func invocationInt64Total(out metricdata.ResourceMetrics, name string) (int64, [
 	return total, attrSets
 }
 
-// invocationCostTotal sums the gc.agent.invocation.cost_usd counter
+// invocationCostTotal sums the pc.agent.invocation.cost_usd counter
 // datapoints and returns the number of datapoints seen.
 func invocationCostTotal(out metricdata.ResourceMetrics) (float64, int) {
 	var total float64
 	count := 0
 	for _, sm := range out.ScopeMetrics {
 		for _, m := range sm.Metrics {
-			if m.Name != "gc.agent.invocation.cost_usd" {
+			if m.Name != "pc.agent.invocation.cost_usd" {
 				continue
 			}
 			sum, ok := m.Data.(metricdata.Sum[float64])
@@ -167,16 +167,16 @@ func invocationCostTotal(out metricdata.ResourceMetrics) (float64, int) {
 }
 
 // invocationDatapointCount counts datapoints across the invocation
-// instruments only (gc.agent.tokens.*, gc.agent.invocation.*). Other
-// telemetry — e.g. the gc.agent.starts counter that handle.Start() emits
+// instruments only (pc.agent.tokens.*, pc.agent.invocation.*). Other
+// telemetry — e.g. the pc.agent.starts counter that handle.Start() emits
 // when the general instruments happen to bind to the test reader — must not
 // leak into absence assertions, or the tests become order-dependent.
 func invocationDatapointCount(out metricdata.ResourceMetrics) int {
 	count := 0
 	for _, sm := range out.ScopeMetrics {
 		for _, m := range sm.Metrics {
-			if !strings.HasPrefix(m.Name, "gc.agent.tokens.") &&
-				!strings.HasPrefix(m.Name, "gc.agent.invocation.") {
+			if !strings.HasPrefix(m.Name, "pc.agent.tokens.") &&
+				!strings.HasPrefix(m.Name, "pc.agent.invocation.") {
 				continue
 			}
 			switch data := m.Data.(type) {
@@ -209,10 +209,10 @@ func TestMessageRecordsInvocationTokensAndCost(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":          100,
-		"gc.agent.tokens.output":         50,
-		"gc.agent.tokens.cache_read":     2000,
-		"gc.agent.tokens.cache_creation": 800,
+		"pc.agent.tokens.input":          100,
+		"pc.agent.tokens.output":         50,
+		"pc.agent.tokens.cache_read":     2000,
+		"pc.agent.tokens.cache_creation": 800,
 	}
 	for name, want := range wantTokens {
 		got, attrSets := invocationInt64Total(out, name)
@@ -249,10 +249,10 @@ func TestMessageRecordsInvocationTokensAndCost(t *testing.T) {
 	}
 	gotCost, costDPs := invocationCostTotal(out)
 	if costDPs != 1 {
-		t.Fatalf("gc.agent.invocation.cost_usd: %d datapoints, want 1", costDPs)
+		t.Fatalf("pc.agent.invocation.cost_usd: %d datapoints, want 1", costDPs)
 	}
 	if gotCost != wantCost {
-		t.Errorf("gc.agent.invocation.cost_usd = %v, want %v", gotCost, wantCost)
+		t.Errorf("pc.agent.invocation.cost_usd = %v, want %v", gotCost, wantCost)
 	}
 }
 
@@ -282,10 +282,10 @@ func TestMessageAdvancesCursorAndSumsNewEntries(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":          100 + 10 + 1,
-		"gc.agent.tokens.output":         50 + 5 + 2,
-		"gc.agent.tokens.cache_read":     2000 + 200 + 3,
-		"gc.agent.tokens.cache_creation": 800 + 80 + 4,
+		"pc.agent.tokens.input":          100 + 10 + 1,
+		"pc.agent.tokens.output":         50 + 5 + 2,
+		"pc.agent.tokens.cache_read":     2000 + 200 + 3,
+		"pc.agent.tokens.cache_creation": 800 + 80 + 4,
 	}
 	for name, want := range wantTokens {
 		if got, _ := invocationInt64Total(out, name); got != want {
@@ -333,10 +333,10 @@ func TestMessageDoesNotRecountSplitContentBlockGroups(t *testing.T) {
 	}
 
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":          100,
-		"gc.agent.tokens.output":         50,
-		"gc.agent.tokens.cache_read":     2000,
-		"gc.agent.tokens.cache_creation": 800,
+		"pc.agent.tokens.input":          100,
+		"pc.agent.tokens.output":         50,
+		"pc.agent.tokens.cache_read":     2000,
+		"pc.agent.tokens.cache_creation": 800,
 	}
 	out := collectInvocationMetrics(t, reader)
 	for name, want := range wantTokens {
@@ -345,7 +345,7 @@ func TestMessageDoesNotRecountSplitContentBlockGroups(t *testing.T) {
 		}
 	}
 	if _, costDPs := invocationCostTotal(out); costDPs != 1 {
-		t.Errorf("gc.agent.invocation.cost_usd: %d datapoints, want 1", costDPs)
+		t.Errorf("pc.agent.invocation.cost_usd: %d datapoints, want 1", costDPs)
 	}
 
 	// msg_A's final block lands after the cursor was persisted. The next
@@ -378,10 +378,10 @@ func TestMessageDoesNotRecountSplitContentBlockGroups(t *testing.T) {
 	}
 	out = collectInvocationMetrics(t, reader)
 	wantAfterNew := map[string]int64{
-		"gc.agent.tokens.input":          100 + 10,
-		"gc.agent.tokens.output":         50 + 5,
-		"gc.agent.tokens.cache_read":     2000 + 200,
-		"gc.agent.tokens.cache_creation": 800 + 80,
+		"pc.agent.tokens.input":          100 + 10,
+		"pc.agent.tokens.output":         50 + 5,
+		"pc.agent.tokens.cache_read":     2000 + 200,
+		"pc.agent.tokens.cache_creation": 800 + 80,
 	}
 	for name, want := range wantAfterNew {
 		if got, _ := invocationInt64Total(out, name); got != want {
@@ -410,14 +410,14 @@ func TestMessageSkipsCostForUnknownModel(t *testing.T) {
 	}
 
 	out := collectInvocationMetrics(t, reader)
-	if got, _ := invocationInt64Total(out, "gc.agent.tokens.input"); got != 100 {
-		t.Errorf("gc.agent.tokens.input = %d, want 100", got)
+	if got, _ := invocationInt64Total(out, "pc.agent.tokens.input"); got != 100 {
+		t.Errorf("pc.agent.tokens.input = %d, want 100", got)
 	}
-	if got, _ := invocationInt64Total(out, "gc.agent.tokens.output"); got != 50 {
-		t.Errorf("gc.agent.tokens.output = %d, want 50", got)
+	if got, _ := invocationInt64Total(out, "pc.agent.tokens.output"); got != 50 {
+		t.Errorf("pc.agent.tokens.output = %d, want 50", got)
 	}
 	if _, costDPs := invocationCostTotal(out); costDPs != 0 {
-		t.Errorf("gc.agent.invocation.cost_usd has %d datapoints for unknown model, want 0", costDPs)
+		t.Errorf("pc.agent.invocation.cost_usd has %d datapoints for unknown model, want 0", costDPs)
 	}
 }
 
@@ -452,10 +452,10 @@ func TestNudgeRecordsInvocationTokens(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":          100,
-		"gc.agent.tokens.output":         50,
-		"gc.agent.tokens.cache_read":     2000,
-		"gc.agent.tokens.cache_creation": 800,
+		"pc.agent.tokens.input":          100,
+		"pc.agent.tokens.output":         50,
+		"pc.agent.tokens.cache_read":     2000,
+		"pc.agent.tokens.cache_creation": 800,
 	}
 	for name, want := range wantTokens {
 		if got, _ := invocationInt64Total(out, name); got != want {
@@ -481,11 +481,11 @@ func TestNoLatencyMetricEmitted(t *testing.T) {
 	out := collectInvocationMetrics(t, reader)
 	for _, sm := range out.ScopeMetrics {
 		for _, m := range sm.Metrics {
-			if m.Name != "gc.agent.invocation.latency_ms" {
+			if m.Name != "pc.agent.invocation.latency_ms" {
 				continue
 			}
 			if hist, ok := m.Data.(metricdata.Histogram[float64]); ok && len(hist.DataPoints) > 0 {
-				t.Fatalf("gc.agent.invocation.latency_ms emitted %d datapoints; latency wiring is deferred — do not record wrapper-operation durations", len(hist.DataPoints))
+				t.Fatalf("pc.agent.invocation.latency_ms emitted %d datapoints; latency wiring is deferred — do not record wrapper-operation durations", len(hist.DataPoints))
 			}
 		}
 	}
@@ -607,9 +607,9 @@ func TestMessageRecordsCodexInvocationTokens(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":      17888 - 15232,
-		"gc.agent.tokens.output":     309,
-		"gc.agent.tokens.cache_read": 15232,
+		"pc.agent.tokens.input":      17888 - 15232,
+		"pc.agent.tokens.output":     309,
+		"pc.agent.tokens.cache_read": 15232,
 	}
 	for name, want := range wantTokens {
 		got, attrSets := invocationInt64Total(out, name)
@@ -631,18 +631,18 @@ func TestMessageRecordsCodexInvocationTokens(t *testing.T) {
 			t.Errorf("%s: provider = %q, want codex", name, got)
 		}
 	}
-	if got, _ := invocationInt64Total(out, "gc.agent.tokens.cache_creation"); got != 0 {
-		t.Errorf("gc.agent.tokens.cache_creation = %d, want 0 (codex reports no cache writes)", got)
+	if got, _ := invocationInt64Total(out, "pc.agent.tokens.cache_creation"); got != 0 {
+		t.Errorf("pc.agent.tokens.cache_creation = %d, want 0 (codex reports no cache writes)", got)
 	}
 	// No codex entries ship in the default pricing registry: tokens flow,
 	// cost is skipped — never zero-filled.
 	if _, costDPs := invocationCostTotal(out); costDPs != 0 {
-		t.Errorf("gc.agent.invocation.cost_usd: %d datapoints, want 0 without configured codex pricing", costDPs)
+		t.Errorf("pc.agent.invocation.cost_usd: %d datapoints, want 0 without configured codex pricing", costDPs)
 	}
 }
 
 // TestMessageRecordsCodexTokensForResumedSession pins the default codex
-// continuation path: gc re-wakes codex sessions with `codex resume
+// continuation path: pc re-wakes codex sessions with `codex resume
 // <session_key>` and the CLI APPENDS to the ORIGINAL rollout, whose filename
 // timestamp is the FIRST start — far outside any later wake's discovery
 // window. With session_key on the bead, discovery must resolve the rollout
@@ -676,9 +676,9 @@ func TestMessageRecordsCodexTokensForResumedSession(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":      17888 - 15232,
-		"gc.agent.tokens.output":     309,
-		"gc.agent.tokens.cache_read": 15232,
+		"pc.agent.tokens.input":      17888 - 15232,
+		"pc.agent.tokens.output":     309,
+		"pc.agent.tokens.cache_read": 15232,
 	}
 	for name, want := range wantTokens {
 		if got, _ := invocationInt64Total(out, name); got != want {
@@ -749,9 +749,9 @@ func TestMessageRecordsCodexTokensFreshWakeWithoutSessionKey(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":      17888 - 15232,
-		"gc.agent.tokens.output":     309,
-		"gc.agent.tokens.cache_read": 15232,
+		"pc.agent.tokens.input":      17888 - 15232,
+		"pc.agent.tokens.output":     309,
+		"pc.agent.tokens.cache_read": 15232,
 	}
 	for name, want := range wantTokens {
 		if got, _ := invocationInt64Total(out, name); got != want {
@@ -787,9 +787,9 @@ func TestMessageRecordsCodexTokensBehindSymlinkedRoot(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":      17888 - 15232,
-		"gc.agent.tokens.output":     309,
-		"gc.agent.tokens.cache_read": 15232,
+		"pc.agent.tokens.input":      17888 - 15232,
+		"pc.agent.tokens.output":     309,
+		"pc.agent.tokens.cache_read": 15232,
 	}
 	for name, want := range wantTokens {
 		if got, _ := invocationInt64Total(out, name); got != want {
@@ -832,10 +832,10 @@ func TestCodexCostFlowsWithConfiguredPricing(t *testing.T) {
 	out := collectInvocationMetrics(t, reader)
 	gotCost, costDPs := invocationCostTotal(out)
 	if costDPs != 1 {
-		t.Fatalf("gc.agent.invocation.cost_usd: %d datapoints, want 1", costDPs)
+		t.Fatalf("pc.agent.invocation.cost_usd: %d datapoints, want 1", costDPs)
 	}
 	if gotCost != wantCost {
-		t.Errorf("gc.agent.invocation.cost_usd = %v, want %v", gotCost, wantCost)
+		t.Errorf("pc.agent.invocation.cost_usd = %v, want %v", gotCost, wantCost)
 	}
 }
 
@@ -869,9 +869,9 @@ func TestMessageAdvancesCodexCursor(t *testing.T) {
 
 	out := collectInvocationMetrics(t, reader)
 	wantTokens := map[string]int64{
-		"gc.agent.tokens.input":      (17888 - 15232) + (21683 - 17792),
-		"gc.agent.tokens.output":     309 + 269,
-		"gc.agent.tokens.cache_read": 15232 + 17792,
+		"pc.agent.tokens.input":      (17888 - 15232) + (21683 - 17792),
+		"pc.agent.tokens.output":     309 + 269,
+		"pc.agent.tokens.cache_read": 15232 + 17792,
 	}
 	for name, want := range wantTokens {
 		if got, _ := invocationInt64Total(out, name); got != want {

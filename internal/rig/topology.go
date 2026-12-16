@@ -3,8 +3,8 @@ package rig
 import (
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // SnapshotTopologyFiles captures every canonical topology file a rig add may

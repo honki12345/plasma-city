@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // waitProblemBody picks the enumerated problem body matching status from the
@@ -68,7 +68,7 @@ func IsRouteMissing(err error) bool {
 
 // NotAWaitError reports that the referenced bead exists but is not a durable
 // wait (the server's not_a_wait: 404 detail, or the legacy leg's IsWaitBead
-// rejection). The CLI renders "gc wait inspect: %s is not a wait" from it.
+// rejection). The CLI renders "pc wait inspect: %s is not a wait" from it.
 type NotAWaitError struct{ ID string }
 
 // Error reports the referenced bead ID that is not a durable wait.
@@ -158,7 +158,7 @@ func (c *Client) GetWait(id string) (CachedRead[session.WaitInfo], error) {
 }
 
 // ListWaitsViaBeads is the deprecation-window legacy leg: it reads the generic
-// gc:wait label endpoint and applies the closed-exclusion + IsWaitBead filter +
+// pc:wait label endpoint and applies the closed-exclusion + IsWaitBead filter +
 // WaitInfoFromBead projection inside internal/api (serialization at the edge),
 // returning the same typed shape as ListWaits. The server never changes here —
 // the generic /beads endpoint keeps serving the label read indefinitely.

@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/pidutil"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // requireProcFS skips tests that depend on Linux /proc semantics, mirroring
@@ -41,7 +41,7 @@ func requireProcFS(t *testing.T) {
 func spawnOrphanForTest(t *testing.T, argv []string, extraEnv []string) int {
 	t.Helper()
 	requireProcFS(t)
-	args := append([]string{"-c", `"$@" >/dev/null 2>&1 & echo $!`, "gc-orphan-spawner"}, argv...)
+	args := append([]string{"-c", `"$@" >/dev/null 2>&1 & echo $!`, "pc-orphan-spawner"}, argv...)
 	cmd := exec.Command("sh", args...)
 	cmd.Env = append(os.Environ(), extraEnv...)
 	out, err := cmd.Output()
@@ -117,8 +117,8 @@ func TestReapOrphanedServiceProcessesKillsPPID1CommandMatch(t *testing.T) {
 	stateRoot := t.TempDir()
 	command := []string{"sleep", marker}
 	pid := spawnOrphanForTest(t, command, []string{
-		"GC_SERVICE_NAME=orphan-reap-test",
-		"GC_SERVICE_STATE_ROOT=" + stateRoot,
+		"PC_SERVICE_NAME=orphan-reap-test",
+		"PC_SERVICE_STATE_ROOT=" + stateRoot,
 	})
 
 	reapOrphanedServiceProcesses(newOrphanIdentity("orphan-reap-test", stateRoot, command))
@@ -137,10 +137,10 @@ func TestReapOrphanedServiceProcessesSkipsNonMatches(t *testing.T) {
 	// service: another service's orphan must not be reaped by this
 	// service's sweep.
 	otherService := spawnOrphanForTest(t, command, []string{
-		"GC_SERVICE_NAME=some-other-service",
-		"GC_SERVICE_STATE_ROOT=" + stateRoot,
+		"PC_SERVICE_NAME=some-other-service",
+		"PC_SERVICE_STATE_ROOT=" + stateRoot,
 	})
-	// Same argv, no gc markers at all: not provably a gc service spawn, so
+	// Same argv, no pc markers at all: not provably a pc service spawn, so
 	// it must survive.
 	unmarked := spawnOrphanForTest(t, command, nil)
 	// Same argv and service name but a different state root: a sibling
@@ -148,15 +148,15 @@ func TestReapOrphanedServiceProcessesSkipsNonMatches(t *testing.T) {
 	// uid) may still be serving that city and must never be reaped by
 	// this city's sweep.
 	siblingCity := spawnOrphanForTest(t, command, []string{
-		"GC_SERVICE_NAME=orphan-reap-test",
-		"GC_SERVICE_STATE_ROOT=" + stateRoot + "-other-city",
+		"PC_SERVICE_NAME=orphan-reap-test",
+		"PC_SERVICE_STATE_ROOT=" + stateRoot + "-other-city",
 	})
 	// Matching argv and markers but still parented to this test process:
 	// a live supervised child, not an orphan.
 	supervised := exec.Command(command[0], command[1:]...)
 	supervised.Env = append(os.Environ(),
-		"GC_SERVICE_NAME=orphan-reap-test",
-		"GC_SERVICE_STATE_ROOT="+stateRoot,
+		"PC_SERVICE_NAME=orphan-reap-test",
+		"PC_SERVICE_STATE_ROOT="+stateRoot,
 	)
 	if err := supervised.Start(); err != nil {
 		t.Fatalf("start supervised child: %v", err)
@@ -167,8 +167,8 @@ func TestReapOrphanedServiceProcessesSkipsNonMatches(t *testing.T) {
 	})
 	// Orphan with the right markers but a different argv.
 	differentArgv := spawnOrphanForTest(t, []string{"sleep", marker, "0"}, []string{
-		"GC_SERVICE_NAME=orphan-reap-test",
-		"GC_SERVICE_STATE_ROOT=" + stateRoot,
+		"PC_SERVICE_NAME=orphan-reap-test",
+		"PC_SERVICE_STATE_ROOT=" + stateRoot,
 	})
 
 	reapOrphanedServiceProcesses(newOrphanIdentity("orphan-reap-test", stateRoot, command))
@@ -199,10 +199,10 @@ func TestReapOrphanedServiceProcessesMatchesWhitespaceOnlyCommandArgs(t *testing
 	// The two-command script keeps the shell wrapper alive (no single-exec
 	// optimization) so its argv — including the whitespace-only positional
 	// argument — stays visible in /proc; marker makes the argv unique.
-	command := []string{"sh", "-c", "sleep 60; : " + marker, "gc-ws-arg", " "}
+	command := []string{"sh", "-c", "sleep 60; : " + marker, "pc-ws-arg", " "}
 	pid := spawnOrphanForTest(t, command, []string{
-		"GC_SERVICE_NAME=orphan-reap-test",
-		"GC_SERVICE_STATE_ROOT=" + stateRoot,
+		"PC_SERVICE_NAME=orphan-reap-test",
+		"PC_SERVICE_STATE_ROOT=" + stateRoot,
 	})
 
 	reapOrphanedServiceProcesses(newOrphanIdentity("orphan-reap-test", stateRoot, command))
@@ -213,7 +213,7 @@ func TestReapOrphanedServiceProcessesMatchesWhitespaceOnlyCommandArgs(t *testing
 }
 
 // TestFindOrphanedServiceProcessesSkipsWhenSweeperIsInit covers the pid-1
-// guard: when the sweeping process is itself init (gc as a container
+// guard: when the sweeping process is itself init (pc as a container
 // entrypoint), ppid 1 marks live supervised children rather than orphans, so
 // the sweep must find nothing instead of matching healthy processes.
 func TestFindOrphanedServiceProcessesSkipsWhenSweeperIsInit(t *testing.T) {
@@ -222,8 +222,8 @@ func TestFindOrphanedServiceProcessesSkipsWhenSweeperIsInit(t *testing.T) {
 	command := []string{"sleep", marker}
 	id := newOrphanIdentity("orphan-reap-test", stateRoot, command)
 	pid := spawnOrphanForTest(t, command, []string{
-		"GC_SERVICE_NAME=orphan-reap-test",
-		"GC_SERVICE_STATE_ROOT=" + stateRoot,
+		"PC_SERVICE_NAME=orphan-reap-test",
+		"PC_SERVICE_STATE_ROOT=" + stateRoot,
 	})
 
 	// Sanity: a normal (non-init) sweeper sees the seeded orphan.
@@ -259,8 +259,8 @@ func TestLiveMatchingOrphansDropsIdentityMismatch(t *testing.T) {
 	stateRoot := t.TempDir()
 	command := []string{"sleep", marker}
 	pid := spawnOrphanForTest(t, command, []string{
-		"GC_SERVICE_NAME=orphan-reap-test",
-		"GC_SERVICE_STATE_ROOT=" + stateRoot,
+		"PC_SERVICE_NAME=orphan-reap-test",
+		"PC_SERVICE_STATE_ROOT=" + stateRoot,
 	})
 
 	for name, id := range map[string]orphanIdentity{
@@ -308,7 +308,7 @@ func TestUnsafeSignalTarget(t *testing.T) {
 // supervisor hard exit running the same service command are terminated so
 // duplicates never accumulate (ga-mukg0s; ~39 observed in production).
 func TestProxyProcessStartReapsOrphanedDuplicates(t *testing.T) {
-	t.Setenv("GC_SERVICE_HELPER", "1")
+	t.Setenv("PC_SERVICE_HELPER", "1")
 	setHelperPassthrough(t)
 	exe, err := os.Executable()
 	if err != nil {
@@ -343,10 +343,10 @@ func TestProxyProcessStartReapsOrphanedDuplicates(t *testing.T) {
 	t.Cleanup(func() { _ = os.RemoveAll(orphanDir) })
 	orphanSocket := orphanDir + "/o.sock"
 	orphanPID := spawnOrphanForTest(t, command, []string{
-		"GC_SERVICE_HELPER=1",
-		"GC_SERVICE_NAME=bridge",
-		"GC_SERVICE_STATE_ROOT=" + absStateRoot,
-		"GC_SERVICE_SOCKET=" + orphanSocket,
+		"PC_SERVICE_HELPER=1",
+		"PC_SERVICE_NAME=bridge",
+		"PC_SERVICE_STATE_ROOT=" + absStateRoot,
+		"PC_SERVICE_SOCKET=" + orphanSocket,
 	})
 	// Wait until the orphan is serving so it provably lingers on its own.
 	dialDeadline := time.Now().Add(5 * time.Second)
@@ -427,7 +427,7 @@ func TestDetectUserSubreaperPID(t *testing.T) {
 	t.Run("plain init host returns 0", func(t *testing.T) {
 		// self(500) -> supervisor(400) -> init(1); only systemd is pid 1.
 		parents := map[int]int{500: 400, 400: 1}
-		comms := map[int]string{400: "gc", 1: "systemd"}
+		comms := map[int]string{400: "pc", 1: "systemd"}
 		parentOf := func(pid int) (int, error) { return parents[pid], nil }
 		commOf := func(pid int) string { return comms[pid] }
 		if got := detectUserSubreaperPIDWith(500, parentOf, commOf); got != 0 {

@@ -80,7 +80,7 @@ func mergeContextAdvisory(dst **ContextAdvisory, src *ContextAdvisory) {
 
 const (
 	builtinContextAdvisoryMessage = "Context usage: {{.UsedK}}/{{.WindowK}} (~{{printf \"%.0f\" .Pct}}%). Approaching the recycle zone. Steer toward a clean seam: finish in-flight work, don't open new long-horizon tasks, and keep durable notes/work-items current so a handoff is cheap. Plan to hand off and reset before this climbs into the urgent band — a fresh session from durable notes outperforms riding lossy compaction."
-	builtinContextUrgentMessage   = "Context usage: {{.UsedK}}/{{.WindowK}} (~{{printf \"%.0f\" .Pct}}%) — HIGH. Recycle this session now: reach a clean seam, run your handoff (durable notes + work-item updates + memory), then `gc session reset` yourself to resume fresh from that durable state. Repeated compaction degrades awareness — a clean reset beats running to compaction. Do this once you are at a seam; do NOT abandon work mid-step. (If an operator has told you to stay up, honor that and just hold at a clean seam instead of resetting.)"
+	builtinContextUrgentMessage   = "Context usage: {{.UsedK}}/{{.WindowK}} (~{{printf \"%.0f\" .Pct}}%) — HIGH. Recycle this session now: reach a clean seam, run your handoff (durable notes + work-item updates + memory), then `pc session reset` yourself to resume fresh from that durable state. Repeated compaction degrades awareness — a clean reset beats running to compaction. Do this once you are at a seam; do NOT abandon work mid-step. (If an operator has told you to stay up, honor that and just hold at a clean seam instead of resetting.)"
 )
 
 // DefaultContextAdvisory returns the legacy advisory policy for zero config.

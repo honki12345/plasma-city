@@ -215,7 +215,7 @@ func TestResolveAndResolveAll_AgreeOnPath(t *testing.T) {
 // supplied with their file extension already attached (e.g. "mol-a.toml",
 // "mol-a.formula.toml", "mol-a.formula.json"). All three must resolve to the
 // same path as the bare name "mol-a". This covers the CLI pattern
-// `gc formula show loop-flow.toml` (GitHub #3704).
+// `pc formula show loop-flow.toml` (GitHub #3704).
 func TestResolve_ExtensionPassThrough(t *testing.T) {
 	dir := t.TempDir()
 
@@ -268,7 +268,7 @@ func TestResolve_ExtensionPassThrough(t *testing.T) {
 // TestLoadByName_LastWinsAcrossLayers is the parser-level regression test
 // for the bug Resolve fixes: parser.loadFormula previously iterated layers
 // first-wins, inverting the lowest→highest priority contract that the
-// symlink staging path (cmd/gc/formula_resolve.go) and the producer
+// symlink staging path (cmd/pc/formula_resolve.go) and the producer
 // (config.ComputeFormulaLayers) both honor.
 func TestLoadByName_LastWinsAcrossLayers(t *testing.T) {
 	dir := t.TempDir()

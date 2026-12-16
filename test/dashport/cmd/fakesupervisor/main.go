@@ -35,8 +35,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
-	"github.com/gastownhall/gascity/test/dashport/corpus"
+	"github.com/honki12345/plasma-city/internal/api"
+	"github.com/honki12345/plasma-city/test/dashport/corpus"
 )
 
 func main() {
@@ -59,7 +59,7 @@ func run() error {
 	}
 
 	// A scratch city root the corpus loader writes the seeded event log into.
-	// Cleaned up on exit; the run tailers read <cityPath>/.gc/events.jsonl.
+	// Cleaned up on exit; the run tailers read <cityPath>/.pc/events.jsonl.
 	cityPath, err := os.MkdirTemp("", "fakesupervisor-city-")
 	if err != nil {
 		return fmt.Errorf("create city path: %w", err)

@@ -20,9 +20,9 @@ package storeref
 import (
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // BindingOptions carries what differs between the planes that build bindings.
@@ -51,7 +51,7 @@ type BindingOptions struct {
 	// supplies a verdict it took itself, at the time it asks, against a handle
 	// it opened for the read; this is deliberately NOT a durable record — a
 	// status file this codebase does not keep, and one that could not replace
-	// the census anyway (cmd/gc/by_id_relic_proof.go argues that at length). A
+	// the census anyway (cmd/pc/by_id_relic_proof.go argues that at length). A
 	// ref the census does not name is "not known", so nil means "no census to
 	// ask" and the answer is false for every binding: this bit is evidence, and
 	// its absence must never be read as proof.

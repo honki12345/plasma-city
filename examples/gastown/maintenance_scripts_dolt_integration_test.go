@@ -28,7 +28,7 @@ func TestReaperWorkflowRootCleanupRealDoltSemantics(t *testing.T) {
 		if err := os.MkdirAll(dbDir, 0o755); err != nil {
 			t.Fatalf("MkdirAll(%s): %v", dbDir, err)
 		}
-		runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Gas City", "--email", "test@example.com")
+		runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Plasma City", "--email", "test@example.com")
 		runDoltSQLForMaintenanceTest(t, doltPath, dbDir, maintenanceReaperSchemaSQL())
 	}
 
@@ -53,7 +53,7 @@ func TestReaperWorkflowRootCleanupRealDoltSemantics(t *testing.T) {
 		t.Fatalf("Symlink(dolt): %v", err)
 	}
 	writeRealDoltBdDouble(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
 case "$1 $2" in
   "session prune")
     printf '{"count":0}\n'
@@ -64,12 +64,12 @@ exit 0
 
 	env := map[string]string{
 		"BD_CALL_LOG":        bdLog,
-		"GC_CITY":            cityDir,
-		"GC_CITY_PATH":       cityDir,
-		"GC_DOLT_HOST":       "127.0.0.1",
-		"GC_DOLT_PORT":       fmt.Sprintf("%d", port),
-		"GC_DOLT_USER":       "root",
-		"GC_DOLT_PASSWORD":   "",
+		"PC_CITY":            cityDir,
+		"PC_CITY_PATH":       cityDir,
+		"PC_DOLT_HOST":       "127.0.0.1",
+		"PC_DOLT_PORT":       fmt.Sprintf("%d", port),
+		"PC_DOLT_USER":       "root",
+		"PC_DOLT_PASSWORD":   "",
 		"FAKE_RIG_LIST_JSON": `{"rigs":[{"name":"rig-with-db-alias","hq":false}]}`,
 		"FAKE_SCOPE_DBS":     "city=citydb rig:rig-with-db-alias=rigdb",
 		"PATH":               binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
@@ -123,10 +123,10 @@ exit 0
 }
 
 // writeRealDoltBdDouble installs a bd double that applies the verbs the
-// reaper sends through `gc bd` (close, update --set-metadata) to the scope's
+// reaper sends through `pc bd` (close, update --set-metadata) to the scope's
 // database on the real dolt sql-server, so the test observes the end state of
 // the reaper's real-Dolt selections. The scope's database comes from
-// FAKE_SCOPE_DBS via the fake gc route (GC_FAKE_SCOPE). Every call is logged to
+// FAKE_SCOPE_DBS via the fake pc route (PC_FAKE_SCOPE). Every call is logged to
 // BD_CALL_LOG.
 func writeRealDoltBdDouble(t *testing.T, path string) {
 	t.Helper()
@@ -136,11 +136,11 @@ printf '%s\n' "$*" >> "$BD_CALL_LOG"
 db=""
 for pair in ${FAKE_SCOPE_DBS:-}; do
   case "$pair" in
-    "${GC_FAKE_SCOPE:-city}="*) db="${pair#*=}" ;;
+    "${PC_FAKE_SCOPE:-city}="*) db="${pair#*=}" ;;
   esac
 done
 run_sql() {
-  DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}" dolt --host "$GC_DOLT_HOST" --port "$GC_DOLT_PORT" --user "$GC_DOLT_USER" --no-tls --use-db "$db" sql -q "$1"
+  DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}" dolt --host "$PC_DOLT_HOST" --port "$PC_DOLT_PORT" --user "$PC_DOLT_USER" --no-tls --use-db "$db" sql -q "$1"
 }
 verb="$1"
 shift
@@ -247,26 +247,26 @@ CREATE TABLE wisp_labels (
 func maintenanceReaperCitySeedSQL() string {
 	return `
 INSERT INTO wisps (id, title, status, issue_type, priority, created_at, updated_at, assignee, metadata) VALUES
-  ('wisp-close', 'closeable root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
-  ('wisp-city-store-root', 'closeable city-store root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_store_ref":"city:test-city"}'),
-  ('wisp-cross-store-root', 'cross-store root preserved', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_store_ref":"rig:other"}'),
-  ('wisp-held', 'held root', 'blocked', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
-  ('wisp-non-root-workflow', 'non-root topology bead preserved', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_bead_id":"wisp-nested-root"}'),
-  ('wisp-recent-root', 'recent descendant root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
-  ('wisp-recent-closed-child', 'recent closed child', 'closed', 'task', 2, '2026-01-01 00:00:00', NOW(), '', '{"gc.root_bead_id":"wisp-recent-root"}'),
-  ('wisp-nested-root', 'nested root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
-  ('wisp-subroot', 'nested subroot', 'closed', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.root_bead_id":"wisp-nested-root"}'),
+  ('wisp-close', 'closeable root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
+  ('wisp-city-store-root', 'closeable city-store root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_store_ref":"city:test-city"}'),
+  ('wisp-cross-store-root', 'cross-store root preserved', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_store_ref":"rig:other"}'),
+  ('wisp-held', 'held root', 'blocked', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
+  ('wisp-non-root-workflow', 'non-root topology bead preserved', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_bead_id":"wisp-nested-root"}'),
+  ('wisp-recent-root', 'recent descendant root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
+  ('wisp-recent-closed-child', 'recent closed child', 'closed', 'task', 2, '2026-01-01 00:00:00', NOW(), '', '{"pc.root_bead_id":"wisp-recent-root"}'),
+  ('wisp-nested-root', 'nested root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
+  ('wisp-subroot', 'nested subroot', 'closed', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.root_bead_id":"wisp-nested-root"}'),
   ('wisp-live-grandchild', 'live nested child', 'in_progress', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{}');
 INSERT INTO wisp_dependencies (issue_id, depends_on_wisp_id, type) VALUES
   ('wisp-subroot', 'wisp-nested-root', 'tracks'),
   ('wisp-live-grandchild', 'wisp-subroot', 'tracks');
 INSERT INTO issues (id, title, status, issue_type, priority, created_at, updated_at, assignee, metadata) VALUES
-  ('issue-close', 'closeable city issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
-  ('issue-city-store-root', 'closeable city-store issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_store_ref":"city:test-city"}'),
-  ('issue-cross-store-root', 'cross-store issue root preserved', 'open', 'task', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_store_ref":"rig:other"}'),
-  ('issue-held', 'held city issue root', 'blocked', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
-  ('issue-non-root-workflow', 'non-root issue topology bead preserved', 'open', 'task', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_bead_id":"issue-dep-root"}'),
-  ('issue-dep-root', 'dependency-protected issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
+  ('issue-close', 'closeable city issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
+  ('issue-city-store-root', 'closeable city-store issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_store_ref":"city:test-city"}'),
+  ('issue-cross-store-root', 'cross-store issue root preserved', 'open', 'task', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_store_ref":"rig:other"}'),
+  ('issue-held', 'held city issue root', 'blocked', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
+  ('issue-non-root-workflow', 'non-root issue topology bead preserved', 'open', 'task', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_bead_id":"issue-dep-root"}'),
+  ('issue-dep-root', 'dependency-protected issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
   ('issue-dep-live', 'live issue dependency child', 'in_progress', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{}');
 INSERT INTO dependencies (issue_id, depends_on_issue_id, type) VALUES
   ('issue-dep-live', 'issue-dep-root', 'blocks');
@@ -276,11 +276,11 @@ INSERT INTO dependencies (issue_id, depends_on_issue_id, type) VALUES
 func maintenanceReaperRigSeedSQL() string {
 	return `
 INSERT INTO wisps (id, title, status, issue_type, priority, created_at, updated_at, assignee, metadata) VALUES
-  ('rig-wisp-close', 'closeable non-city wisp root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}'),
-  ('rig-wisp-store-root', 'closeable rig-store wisp root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_store_ref":"rig:rig-with-db-alias"}'),
-  ('rig-wisp-other-store-root', 'other rig-store root preserved', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow","gc.root_store_ref":"rig:other"}');
+  ('rig-wisp-close', 'closeable non-city wisp root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}'),
+  ('rig-wisp-store-root', 'closeable rig-store wisp root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_store_ref":"rig:rig-with-db-alias"}'),
+  ('rig-wisp-other-store-root', 'other rig-store root preserved', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow","pc.root_store_ref":"rig:other"}');
 INSERT INTO issues (id, title, status, issue_type, priority, created_at, updated_at, assignee, metadata) VALUES
-  ('rig-issue-preserve', 'non-city issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"gc.kind":"workflow"}');
+  ('rig-issue-preserve', 'non-city issue root', 'open', 'task', 2, '2026-01-01 00:00:00', '2026-01-01 00:00:00', '', '{"pc.kind":"workflow"}');
 `
 }
 
@@ -443,12 +443,12 @@ func TestReaperStaleIssueCloseSkipsDurableExtmsgRecordsRealDolt(t *testing.T) {
 	}
 
 	durableLabels := map[string]string{
-		"ext-group":            "gc:extmsg-group",
-		"ext-participant":      "gc:extmsg-participant",
-		"ext-binding":          "gc:extmsg-binding",
-		"ext-membership":       "gc:extmsg-membership",
-		"ext-transcript-state": "gc:extmsg-transcript-state",
-		"ext-transcript":       "gc:extmsg-transcript",
+		"ext-group":            "pc:extmsg-group",
+		"ext-participant":      "pc:extmsg-participant",
+		"ext-binding":          "pc:extmsg-binding",
+		"ext-membership":       "pc:extmsg-membership",
+		"ext-transcript-state": "pc:extmsg-transcript-state",
+		"ext-transcript":       "pc:extmsg-transcript",
 	}
 
 	var seed strings.Builder
@@ -462,7 +462,7 @@ func TestReaperStaleIssueCloseSkipsDurableExtmsgRecordsRealDolt(t *testing.T) {
 		fmt.Fprintf(&seed, ",\n  ('%s', '%s')", id, label)
 	}
 	// Decoy: a durable label for the rig's ordinary row lives only in citydb.
-	seed.WriteString(",\n  ('rig-ord', 'gc:extmsg-group');\n")
+	seed.WriteString(",\n  ('rig-ord', 'pc:extmsg-group');\n")
 	// A live task blocked by a wisp: its dependency row has a NULL
 	// depends_on_issue_id. Before the NOT IN guard, that NULL turned the whole
 	// active-dependency exclusion list to NULL and no stale issue was closed.
@@ -481,9 +481,9 @@ INSERT INTO issues (id, title, status, issue_type, priority, created_at, updated
   ('rig-ext', 'durable extmsg rig record', 'open', 'task', 2, '2020-01-01 00:00:00', '2020-01-01 00:00:00', '', '{}'),
   ('rig-ext2', 'durable extmsg rig record', 'open', 'task', 2, '2020-01-01 00:00:00', '2020-01-01 00:00:00', '', '{}');
 INSERT INTO labels (issue_id, label) VALUES
-  ('rig-ext', 'gc:extmsg-group'),
-  ('rig-ext2', 'gc:extmsg-binding'),
-  ('ord-stale', 'gc:extmsg-group');
+  ('rig-ext', 'pc:extmsg-group'),
+  ('rig-ext2', 'pc:extmsg-binding'),
+  ('ord-stale', 'pc:extmsg-group');
 `
 
 	cityDir := t.TempDir()
@@ -493,7 +493,7 @@ INSERT INTO labels (issue_id, label) VALUES
 		if err := os.MkdirAll(dbDir, 0o755); err != nil {
 			t.Fatalf("MkdirAll(%s): %v", dbDir, err)
 		}
-		runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Gas City", "--email", "test@example.com")
+		runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Plasma City", "--email", "test@example.com")
 		runDoltSQLForMaintenanceTest(t, doltPath, dbDir, maintenanceReaperSchemaSQL())
 		runDoltSQLForMaintenanceTest(t, doltPath, dbDir, dbSeed)
 		runDoltForMaintenanceTest(t, doltPath, dbDir, "add", ".")
@@ -516,7 +516,7 @@ INSERT INTO labels (issue_id, label) VALUES
 		t.Fatalf("Symlink(dolt): %v", err)
 	}
 	writeRealDoltBdDouble(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
 case "$1 $2" in
   "session prune")
     printf '{"count":0}\n'
@@ -533,13 +533,13 @@ exit 0
 	env := map[string]string{
 		"BD_CALL_LOG":        bdLog,
 		"ESCALATE_CALL_LOG":  escalateLog,
-		"GC_ESCALATE_SCRIPT": escalateScript,
-		"GC_CITY":            cityDir,
-		"GC_CITY_PATH":       cityDir,
-		"GC_DOLT_HOST":       "127.0.0.1",
-		"GC_DOLT_PORT":       fmt.Sprintf("%d", port),
-		"GC_DOLT_USER":       "root",
-		"GC_DOLT_PASSWORD":   "",
+		"PC_ESCALATE_SCRIPT": escalateScript,
+		"PC_CITY":            cityDir,
+		"PC_CITY_PATH":       cityDir,
+		"PC_DOLT_HOST":       "127.0.0.1",
+		"PC_DOLT_PORT":       fmt.Sprintf("%d", port),
+		"PC_DOLT_USER":       "root",
+		"PC_DOLT_PASSWORD":   "",
 		"FAKE_RIG_LIST_JSON": `{"rigs":[{"name":"my-rig","hq":false}]}`,
 		"FAKE_SCOPE_DBS":     "city=citydb rig:my-rig=my-rig",
 		"PATH":               binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
@@ -606,7 +606,7 @@ INSERT INTO issues (id, title, status, issue_type, priority, created_at, updated
 	if err := os.MkdirAll(dbDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(%s): %v", dbDir, err)
 	}
-	runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Gas City", "--email", "test@example.com")
+	runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Plasma City", "--email", "test@example.com")
 	runDoltSQLForMaintenanceTest(t, doltPath, dbDir, maintenanceReaperSchemaSQL())
 	runDoltSQLForMaintenanceTest(t, doltPath, dbDir, seed)
 	runDoltForMaintenanceTest(t, doltPath, dbDir, "add", ".")
@@ -625,7 +625,7 @@ INSERT INTO issues (id, title, status, issue_type, priority, created_at, updated
 		t.Fatalf("Symlink(dolt): %v", err)
 	}
 	writeRealDoltBdDouble(t, filepath.Join(binDir, "bd"))
-	writeMaintenanceGCStub(t, filepath.Join(binDir, "gc"), `#!/bin/sh
+	writeMaintenanceGCStub(t, filepath.Join(binDir, "pc"), `#!/bin/sh
 case "$1 $2" in
   "session prune")
     printf '{"count":0}\n'
@@ -636,13 +636,13 @@ exit 0
 
 	env := map[string]string{
 		"BD_CALL_LOG":               bdLog,
-		"GC_CITY":                   cityDir,
-		"GC_CITY_PATH":              cityDir,
-		"GC_DOLT_HOST":              "127.0.0.1",
-		"GC_DOLT_PORT":              fmt.Sprintf("%d", port),
-		"GC_DOLT_USER":              "root",
-		"GC_DOLT_PASSWORD":          "",
-		"GC_REAPER_STALE_ISSUE_AGE": "48h",
+		"PC_CITY":                   cityDir,
+		"PC_CITY_PATH":              cityDir,
+		"PC_DOLT_HOST":              "127.0.0.1",
+		"PC_DOLT_PORT":              fmt.Sprintf("%d", port),
+		"PC_DOLT_USER":              "root",
+		"PC_DOLT_PASSWORD":          "",
+		"PC_REAPER_STALE_ISSUE_AGE": "48h",
 		"FAKE_RIG_LIST_JSON":        `{"rigs":[]}`,
 		"FAKE_SCOPE_DBS":            "city=citydb",
 		"PATH":                      binDir + string(os.PathListSeparator) + os.Getenv("PATH"),

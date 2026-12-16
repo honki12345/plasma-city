@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
 )
 
 // realClockVerifier trusts pub under the real wall clock, matching a grant the
@@ -34,7 +34,7 @@ func realClockVerifier(t *testing.T, pub ed25519.PublicKey) *citywriteauth.Verif
 }
 
 // signingGrantSource is a test GrantSource: it signs a citywriteauth.Grant bound
-// to the request the editor computed, standing in for a real gc-write-mint. jti
+// to the request the editor computed, standing in for a real pc-write-mint. jti
 // is monotonic so each mint is single-use.
 func signingGrantSource(priv ed25519.PrivateKey, city string) GrantSource {
 	var n int64

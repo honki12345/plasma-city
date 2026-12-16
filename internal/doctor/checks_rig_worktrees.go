@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // RigWorktreesCheck reports the per-bead worktree population that
@@ -13,14 +13,14 @@ import (
 //
 // This is a different population from the one WorktreeDiskSizeCheck,
 // NestedWorktreePruneCheck and WorktreeCheck inspect: those three are
-// scoped to $CITY/.gc/worktrees/ (agent home worktrees and anything
+// scoped to $CITY/.pc/worktrees/ (agent home worktrees and anything
 // nested inside them). A rig whose worktrees/ directory holds tens of
 // gigabytes of per-bead trees was therefore invisible to every worktree
 // check doctor had, and the board came back green over it.
 //
 // Observation only. No automatic reclamation covers this population
-// today: the bead-worktree reaper (cmd/gc/bead_worktree_reaper.go:179)
-// skips any worktree not strictly under .gc/worktrees/<rig>/, and there
+// today: the bead-worktree reaper (cmd/pc/bead_worktree_reaper.go:179)
+// skips any worktree not strictly under .pc/worktrees/<rig>/, and there
 // is no rig-root equivalent yet, so these trees are removed by hand.
 // Doctor still does not remove them — deciding when a worktree is
 // disposable (clean tree, no unpushed work, no in-flight detached head)
@@ -112,7 +112,7 @@ func (c *RigWorktreesCheck) Run(_ *CheckContext) *CheckResult {
 
 	warn := c.cfg.WorktreeRigWarnBytes()
 	errBytes := c.cfg.WorktreeRigErrorBytes()
-	pruneHint := "no automatic reclamation covers this population — the bead-worktree reaper is scoped to .gc/worktrees/<rig>/; inspect with `git -C " + c.rig.Path + " worktree list` and remove individually with `git worktree remove <path>`"
+	pruneHint := "no automatic reclamation covers this population — the bead-worktree reaper is scoped to .pc/worktrees/<rig>/; inspect with `git -C " + c.rig.Path + " worktree list` and remove individually with `git worktree remove <path>`"
 
 	switch {
 	case bytes >= errBytes:
@@ -134,7 +134,7 @@ func (c *RigWorktreesCheck) Run(_ *CheckContext) *CheckResult {
 }
 
 // CanFix returns false — see the type comment: nothing reclaims this
-// population automatically (the reaper is scoped to .gc/worktrees/<rig>/),
+// population automatically (the reaper is scoped to .pc/worktrees/<rig>/),
 // and doctor --fix must not take over the judgment of when a worktree is
 // disposable.
 func (c *RigWorktreesCheck) CanFix() bool { return false }

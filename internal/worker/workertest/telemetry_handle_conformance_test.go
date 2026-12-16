@@ -15,13 +15,13 @@ import (
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/telemetry"
-	worker "github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/telemetry"
+	worker "github.com/honki12345/plasma-city/internal/worker"
 )
 
 // telemetryHandleProfile labels the WC-USAGE-RECORD-001 result. Unlike the
@@ -37,12 +37,12 @@ const telemetryHandleProfile ProfileID = "worker-handle"
 // SessionHandle-positive and RuntimeHandle-negative behavior is enforced by
 // worker-package handle tests that cannot reach this reporter (the workertest
 // package imports worker, so worker cannot import workertest). Without this
-// suite the GC_WORKER_REPORT_DIR artifacts record WC-TX-USAGE-001 and
+// suite the PC_WORKER_REPORT_DIR artifacts record WC-TX-USAGE-001 and
 // WC-USAGE-COST-001 while silently omitting the handle-recording requirement.
 //
 // The check drives both halves of the contract through the exported worker
 // API: a transcript-backed SessionHandle prompt op must record
-// gc.agent.tokens.*, and a runtime-only RuntimeHandle prompt op must record
+// pc.agent.tokens.*, and a runtime-only RuntimeHandle prompt op must record
 // nothing (ga-tkvb31).
 func TestTelemetryHandleConformance(t *testing.T) {
 	reporter := NewSuiteReporter(t, "telemetry-handle", map[string]string{
@@ -69,7 +69,7 @@ func invocationUsageRecordingResult(t *testing.T) Result {
 	const wantSessionInput int64 = 100
 	if sessionInput != wantSessionInput {
 		return Fail(telemetryHandleProfile, RequirementInvocationUsageRecording,
-			fmt.Sprintf("SessionHandle prompt op recorded gc.agent.tokens.input=%d, want %d", sessionInput, wantSessionInput)).
+			fmt.Sprintf("SessionHandle prompt op recorded pc.agent.tokens.input=%d, want %d", sessionInput, wantSessionInput)).
 			WithEvidence(evidence)
 	}
 	if runtimeDatapoints != 0 {
@@ -78,12 +78,12 @@ func invocationUsageRecordingResult(t *testing.T) Result {
 			WithEvidence(evidence)
 	}
 	return Pass(telemetryHandleProfile, RequirementInvocationUsageRecording,
-		"SessionHandle prompt op recorded gc.agent.tokens.*; RuntimeHandle prompt op recorded nothing").
+		"SessionHandle prompt op recorded pc.agent.tokens.*; RuntimeHandle prompt op recorded nothing").
 		WithEvidence(evidence)
 }
 
 // sessionHandleRecordedInputTokens drives a transcript-backed SessionHandle
-// prompt op and returns the recorded gc.agent.tokens.input total.
+// prompt op and returns the recorded pc.agent.tokens.input total.
 func sessionHandleRecordedInputTokens(t *testing.T) int64 {
 	t.Helper()
 
@@ -124,7 +124,7 @@ func sessionHandleRecordedInputTokens(t *testing.T) int64 {
 		t.Fatalf("Message: %v", err)
 	}
 
-	total, _ := invocationInt64Total(collectInvocationMetrics(t, reader), "gc.agent.tokens.input")
+	total, _ := invocationInt64Total(collectInvocationMetrics(t, reader), "pc.agent.tokens.input")
 	return total
 }
 
@@ -286,14 +286,14 @@ func invocationInt64Total(out metricdata.ResourceMetrics, name string) (int64, i
 }
 
 // invocationDatapointCount counts datapoints across the invocation instruments
-// only (gc.agent.tokens.*, gc.agent.invocation.*), so unrelated telemetry such
-// as gc.agent.starts cannot leak into absence assertions.
+// only (pc.agent.tokens.*, pc.agent.invocation.*), so unrelated telemetry such
+// as pc.agent.starts cannot leak into absence assertions.
 func invocationDatapointCount(out metricdata.ResourceMetrics) int {
 	count := 0
 	for _, sm := range out.ScopeMetrics {
 		for _, m := range sm.Metrics {
-			if !strings.HasPrefix(m.Name, "gc.agent.tokens.") &&
-				!strings.HasPrefix(m.Name, "gc.agent.invocation.") {
+			if !strings.HasPrefix(m.Name, "pc.agent.tokens.") &&
+				!strings.HasPrefix(m.Name, "pc.agent.invocation.") {
 				continue
 			}
 			switch data := m.Data.(type) {

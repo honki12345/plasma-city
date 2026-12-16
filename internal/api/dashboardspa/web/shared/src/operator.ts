@@ -1,4 +1,4 @@
-export const GC_EVENT_PREFIX = {
+export const PC_EVENT_PREFIX = {
   bead: 'bead.',
   session: 'session.',
 } as const;

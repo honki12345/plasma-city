@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // The split-store conformance suite's whole enforcement deliverable is
@@ -18,7 +18,7 @@ import (
 // The guard is wired into `make check`, and `make check` is invoked by no
 // workflow, no hook and no script — CI runs the individual check-* targets. So
 // a drifted invariant would land: the suite itself stays internally consistent
-// and passes in the cmd/gc cover shards, and the one thing that catches the
+// and passes in the cmd/pc cover shards, and the one thing that catches the
 // drift never runs. This file is the second route, the one
 // scripts/gomod_replace_guard_test.go already established: ./scripts is inside
 // UNIT_COVER_PKGS_NONCMDGC, which CI runs as "Preflight / unit cover
@@ -75,9 +75,9 @@ func forEachTopologyWithRig(t *testing.T, fn func(t *testing.T, e splitEnv)) {
 func synthSplitTopologyRepo(t *testing.T, suites map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
-	gcDir := filepath.Join(root, "cmd", "gc")
+	gcDir := filepath.Join(root, "cmd", "pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
-		t.Fatalf("mkdir cmd/gc: %v", err)
+		t.Fatalf("mkdir cmd/pc: %v", err)
 	}
 	writeTestFile(t, filepath.Join(gcDir, "split_topology_env_test.go"), splitTopologyFixtureFile)
 	for name, content := range suites {

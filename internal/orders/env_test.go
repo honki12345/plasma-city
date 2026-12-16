@@ -24,7 +24,7 @@ func TestValidateExecEnvOverridesRejectsBdAutoBackup(t *testing.T) {
 }
 
 // TestReservedExecEnvKeysIncludeBdContributorRouting guards the
-// contributor-routing opt-out: gc forces bd's fork/contributor auto-routing
+// contributor-routing opt-out: pc forces bd's fork/contributor auto-routing
 // off via BD_ROUTING_MODE, so an order's [order.env] must not be able to
 // re-enable the split-brain routing that diverts create/list/update to an
 // out-of-band store.

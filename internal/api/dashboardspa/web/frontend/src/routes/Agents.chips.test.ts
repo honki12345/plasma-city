@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentResponse } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { AgentResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 import {
   agentRowLabel,
   buildAgentSynopsis,
@@ -8,7 +8,7 @@ import {
   stateTone,
 } from './Agents';
 
-// gascity-dashboard-fgzf: the Agents view was reverted from the flat
+// plasmacity-dashboard-fgzf: the Agents view was reverted from the flat
 // sortable/filterable table (chips + sort + rig dropdown) to the older,
 // simpler view — a single 'running' toggle over a plain list with the
 // 'rig · agent' label restored. These tests pin the toggle predicate and
@@ -39,7 +39,7 @@ describe('isRunningAgent', () => {
   });
 
   it('counts a detached-but-live process (running flag set) as running', () => {
-    // gc can report state='detached' (tmux disconnected) while the
+    // pc can report state='detached' (tmux disconnected) while the
     // underlying process is still alive. The 'running' toggle keys on the
     // running flag too, so the operator scanning for "what is alive right
     // now" does not lose a detached-but-running agent.
@@ -102,13 +102,13 @@ describe('stateTone', () => {
   it('classifies detached agents explicitly (not via default fallthrough)', () => {
     // Detached is paused-alive — same neutral palette as idle/asleep, but the
     // case is explicit so a reviewer sees the intent rather than a silent
-    // default. See gascity-dashboard-x4k for context.
+    // default. See plasmacity-dashboard-x4k for context.
     expect(stateTone('detached')).toBe('neutral');
   });
 
   it('falls through to neutral for unknown states', () => {
     // AgentResponse.state is free `string` for forward-compat. Any state
-    // gc emits that the dashboard hasn't seen yet must land on neutral
+    // pc emits that the dashboard hasn't seen yet must land on neutral
     // via the default branch — not crash, not lie with a tone we picked
     // at random.
     expect(stateTone('this-state-does-not-exist')).toBe('neutral');

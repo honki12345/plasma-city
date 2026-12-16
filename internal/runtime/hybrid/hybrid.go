@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Provider routes session operations to a local or remote provider
@@ -278,7 +278,7 @@ func (p *Provider) SleepCapability(name string) runtime.SessionSleepCapability {
 // backend implements runtime.SessionEventProvider. Today only herdr does, so
 // without this method, wrapping an event-capable local backend (e.g. herdr)
 // behind hybrid for remote routing would fail the
-// runtime.SessionEventProvider type assertion in cmd/gc's
+// runtime.SessionEventProvider type assertion in cmd/pc's
 // sessionEventPump.restart and silently drop the whole event-driven
 // reconcile poke, falling back to patrol polling with no underlying
 // capability loss to explain it.

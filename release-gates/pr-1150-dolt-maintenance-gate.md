@@ -6,9 +6,9 @@ Evaluated: 2026-05-28T15:58:44Z
 
 - Deploy bead: `ga-8oyd3f` - Review: PR #1150 maintenance wiring fix
 - Source bead: `ga-x1nrsn` - Review: PR #1150 rebase Dolt maintenance
-- PR: https://github.com/gastownhall/gascity/pull/1150
+- PR: https://github.com/honki12345/plasma-city/pull/1150
 - Branch: `feat/adr-0002-dolt-maintenance`
-- PR head remote: `fork` (`quad341:gascity`)
+- PR head remote: `fork` (`quad341:plasmacity`)
 - Evaluated commit: `d182e067b`
 - Current `origin/main`: `3203b502f`
 - Merge base with `origin/main`: `e6c12d21a`
@@ -42,7 +42,7 @@ active deployer instructions.
 
 - `go test ./internal/supervisor -count=1` - PASS
 - `go test ./internal/api -run Maintenance -count=1` - PASS
-- `go test ./cmd/gc -run Maintenance -count=1` - PASS
+- `go test ./cmd/pc -run Maintenance -count=1` - PASS
 - `go test ./internal/config ./internal/api/genclient -count=1` - PASS
 - `make test-fast-parallel` - PASS
 - `go vet ./...` - PASS

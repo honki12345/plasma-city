@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc ready result",
-  "description": "A bare JSON array of ready (claimable) beads, in bd's `bd ready --json` row shape. `gc ready` is a drop-in for that single-store command across a split city's stores, so its payload is bd's row contract rather than the gc envelope: consumers already decode this array directly (the hook work-query path unmarshals it into []beads.Bead). Field names match the HTTP Bead schema \u2014 `issue_type` for the type, `parent` for the parent \u2014 and NOT `gc bd dep tree --json`, which uses `parent_id`.",
+  "title": "pc ready result",
+  "description": "A bare JSON array of ready (claimable) beads, in bd's `bd ready --json` row shape. `pc ready` is a drop-in for that single-store command across a split city's stores, so its payload is bd's row contract rather than the pc envelope: consumers already decode this array directly (the hook work-query path unmarshals it into []beads.Bead). Field names match the HTTP Bead schema \u2014 `issue_type` for the type, `parent` for the parent \u2014 and NOT `pc bd dep tree --json`, which uses `parent_id`.",
   "x-gc-raw-json": true,
   "type": "array",
   "items": {

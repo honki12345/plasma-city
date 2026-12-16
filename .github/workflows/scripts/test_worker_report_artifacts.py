@@ -58,7 +58,7 @@ class WorkerReportArtifactTests(unittest.TestCase):
             )
 
         return {
-            "schema_version": "gc.worker.conformance.v1",
+            "schema_version": "pc.worker.conformance.v1",
             "suite": suite,
             "run_id": f"{suite}-test",
             "metadata": {"suite": suite, "profile_filter": "all-profiles"},

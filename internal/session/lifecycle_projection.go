@@ -747,10 +747,10 @@ func projectBlockers(input LifecycleInput, now time.Time, base BaseState, identi
 // only on a create that is definitively abandoned (ga-pofwv9).
 //
 // Reachability at this head: Runtime.Observed == false is entered in production
-// via zero-value LifecycleInput construction (cmd/gc/cmd_session.go,
-// cmd/gc/compute_awake_bridge.go, wait_store.go, manager.go), but the only
+// via zero-value LifecycleInput construction (cmd/pc/cmd_session.go,
+// cmd/pc/compute_awake_bridge.go, wait_store.go, manager.go), but the only
 // consumer of the fields this branch sets (RuntimeProjection, ReconciledState,
-// ResetContinuation) is cmd/gc/session_reconcile.go, which sets Observed: true.
+// ResetContinuation) is cmd/pc/session_reconcile.go, which sets Observed: true.
 // So the branch is inert here rather than unreachable — defense in depth for a
 // future consumer that reads a projection built without runtime facts.
 const unobservedCreatingTimeout = 15 * time.Minute
@@ -800,7 +800,7 @@ func projectRuntimeProjection(input LifecycleInput, base BaseState, compat State
 func creatingStateIsStale(input LifecycleInput) bool {
 	if input.StaleCreatingAfter <= 0 {
 		// StaleCreatingAfter is assigned in exactly one construction path
-		// (cmd/gc/session_reconcile.go). Every other path — including
+		// (cmd/pc/session_reconcile.go). Every other path — including
 		// LifecycleInputFromMetadata, used by the wake path — leaves it
 		// unset, which must not mean "never stale" (ga-pofwv9, second gap).
 		// Fall back to the same bound used when the runtime is unobservable.

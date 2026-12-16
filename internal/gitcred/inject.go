@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// osExecutable is the package seam for resolving the running gc binary path.
+// osExecutable is the package seam for resolving the running pc binary path.
 // Tests stub it to point the deferred git-credential helper at a fixture.
 var osExecutable = os.Executable
 
@@ -14,7 +14,7 @@ var osExecutable = os.Executable
 // zero value means "run byte-identical to today": no extra argv, no extra env.
 type Injection struct {
 	// CfgArgs are leading `-c` flags inserted before the git subcommand. For an
-	// https match they clear ambient credential helpers and install gc as the
+	// https match they clear ambient credential helpers and install pc as the
 	// helper; for an ssh match they are nil (ssh auth rides Env).
 	CfgArgs []string
 	// Env is appended to the runner's base environment (HermeticEnv or
@@ -24,16 +24,16 @@ type Injection struct {
 	// Matched reports whether a credential rule matched the clone URL. It drives
 	// AuthError hint selection.
 	Matched bool
-	// RuleOrigin is the file (or "$GC_GIT_CREDENTIAL_COMMAND") that supplied the
+	// RuleOrigin is the file (or "$PC_GIT_CREDENTIAL_COMMAND") that supplied the
 	// matched rule; "" when unmatched.
 	RuleOrigin string
 }
 
-// CredentialedNetworkArgs decides, in the parent gc process, whether the
+// CredentialedNetworkArgs decides, in the parent pc process, whether the
 // network git run for cloneURL gets credential injection.
 //
-//   - gcExe: the gc binary path; "" resolves it via the osExecutable seam.
-//   - cityRoot: "" (e.g. gc pack release) skips only the city file layer.
+//   - gcExe: the pc binary path; "" resolves it via the osExecutable seam.
+//   - cityRoot: "" (e.g. pc pack release) skips only the city file layer.
 //   - cloneURL: the already-normalized clone URL the seam site has in hand.
 //
 // It returns a zero Injection and nil error when no credential source exists or
@@ -49,7 +49,7 @@ func CredentialedNetworkArgs(gcExe, cityRoot, cloneURL string) (Injection, error
 
 	rule, matched := rules.MatchSource(cloneURL)
 	if !matched {
-		// No file rule matched. A command-layer fallback still needs gc wired as
+		// No file rule matched. A command-layer fallback still needs pc wired as
 		// the helper for http(s) URLs so git consults it; without it, run
 		// byte-identical to today.
 		if rules.HasCommandLayer() && isHTTPCloneURL(cloneURL) {
@@ -81,7 +81,7 @@ func httpsInjection(gcExe, cityRoot string, matched bool, origin string) (Inject
 	if exe == "" {
 		resolved, err := osExecutable()
 		if err != nil {
-			return Injection{}, fmt.Errorf("resolving gc executable for credential helper: %w", err)
+			return Injection{}, fmt.Errorf("resolving pc executable for credential helper: %w", err)
 		}
 		exe = resolved
 	}

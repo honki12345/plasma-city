@@ -12,15 +12,15 @@ describe('formatMailSender', () => {
     );
   });
   it('canonicalizes a -main worktree rig to its base rig', () => {
-    expect(formatMailSender('/home/ds/gascity-main/gascity-maintenance-pl')).toBe(
-      'gascity · gascity-maintenance-pl',
+    expect(formatMailSender('/home/ds/plasmacity-main/plasmacity-maintenance-pl')).toBe(
+      'plasmacity · plasmacity-maintenance-pl',
     );
     expect(formatMailSender('/home/ds/gascity-packs-main/gascity-packs-pl')).toBe(
       'gascity-packs · gascity-packs-pl',
     );
   });
   it('handles a plain rig/agent path', () => {
-    expect(formatMailSender('gascity/polecat-2')).toBe('gascity · polecat-2');
+    expect(formatMailSender('plasmacity/polecat-2')).toBe('plasmacity · polecat-2');
   });
   it('returns the basename when there is no parent segment', () => {
     expect(formatMailSender('/polecat-9')).toBe('polecat-9');

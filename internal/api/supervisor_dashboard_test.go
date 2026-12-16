@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
-	"github.com/gastownhall/gascity/internal/api/dashboardbff"
-	"github.com/gastownhall/gascity/internal/api/dashboardspa"
+	"github.com/honki12345/plasma-city/internal/api"
+	"github.com/honki12345/plasma-city/internal/api/dashboardbff"
+	"github.com/honki12345/plasma-city/internal/api/dashboardspa"
 )
 
 type dashTestResolver struct{ cities []api.CityInfo }

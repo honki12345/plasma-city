@@ -164,7 +164,7 @@ func TestReadFactsSkipsNewlineTerminatedCorruptFinalLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A corrupt, newline-terminated final record is skipped and reported, not
-	// fatal: gc costs stays usable and still surfaces the loss.
+	// fatal: pc costs stays usable and still surfaces the loss.
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		t.Fatal(err)
@@ -190,7 +190,7 @@ func TestReadFactsSkipsNewlineTerminatedCorruptFinalLine(t *testing.T) {
 
 // TestReadFactsRecoversFromTornThenAppended is the regression for the adopt-pr
 // review finding that a torn record followed by a later append turned into an
-// interior malformed line and hard-failed every subsequent gc costs read. The
+// interior malformed line and hard-failed every subsequent pc costs read. The
 // later fact must survive (the writer separates the torn tail) and the read must
 // succeed, skipping only the torn fragment with a warning.
 func TestReadFactsRecoversFromTornThenAppended(t *testing.T) {

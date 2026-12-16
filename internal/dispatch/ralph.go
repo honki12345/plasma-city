@@ -12,19 +12,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // maxCheckInfraRetries bounds how many times a ralph check gate may be re-run
 // because it could not EXECUTE (GateError/GateTimeout) before that infra error
-// is treated as a genuine failure. Infra re-runs do NOT burn a gc.attempt, so a
+// is treated as a genuine failure. Infra re-runs do NOT burn a pc.attempt, so a
 // transport/store outage cannot exhaust a PR's ralph attempts and abort_scope a
 // green PR (maintainer-city incident: 3 attempts burned in one outage). The
 // bound guarantees a gate that can never run (a missing script, a perpetual
@@ -44,11 +44,11 @@ func processRalphCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 
 	attempt, err := strconv.Atoi(bead.Metadata[beadmeta.AttemptMetadataKey])
 	if err != nil || attempt < 1 {
-		return ControlResult{}, fmt.Errorf("%s: invalid gc.attempt %q", bead.ID, bead.Metadata[beadmeta.AttemptMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: invalid pc.attempt %q", bead.ID, bead.Metadata[beadmeta.AttemptMetadataKey])
 	}
 	maxAttempts, err := strconv.Atoi(bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
 	if err != nil || maxAttempts < 1 {
-		return ControlResult{}, fmt.Errorf("%s: invalid gc.max_attempts %q", bead.ID, bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: invalid pc.max_attempts %q", bead.ID, bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
 	}
 
 	logicalID := resolveLogicalBeadID(store, bead)
@@ -118,7 +118,7 @@ func processRalphCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 		}
 		if outputJSON := subject.Metadata[beadmeta.OutputJSONMetadataKey]; outputJSON != "" {
 			if err := store.SetMetadata(logicalID, beadmeta.OutputJSONMetadataKey, outputJSON); err != nil {
-				return ControlResult{}, fmt.Errorf("%s: propagating gc.output_json to logical bead: %w", logicalID, err)
+				return ControlResult{}, fmt.Errorf("%s: propagating pc.output_json to logical bead: %w", logicalID, err)
 			}
 		}
 		if err := setOutcomeAndClose(store, logicalID, beadmeta.OutcomePass); err != nil {
@@ -132,9 +132,9 @@ func processRalphCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 	// abort_scope-killed molecules). This mirrors the retry dispatcher's explicit
 	// hard disposition (see processRetryEval in retry.go) but deliberately
 	// diverges on the empty class: classifyRetryAttempt maps an empty
-	// gc.failure_class to hard (retry.go: `case beadmeta.FailureClassHard, "":`),
+	// pc.failure_class to hard (retry.go: `case beadmeta.FailureClassHard, "":`),
 	// whereas this loop keeps an empty or transient class repairable and clones up
-	// to gc.max_attempts below. Only an explicit "hard" class terminates here.
+	// to pc.max_attempts below. Only an explicit "hard" class terminates here.
 	if subject.Metadata[beadmeta.OutcomeMetadataKey] == beadmeta.OutcomeFail &&
 		strings.TrimSpace(subject.Metadata[beadmeta.FailureClassMetadataKey]) == beadmeta.FailureClassHard {
 		if err := store.SetMetadataBatch(logicalID, map[string]string{
@@ -189,7 +189,7 @@ func processRalphCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 	case beadmeta.SpawnStateSpawned:
 		// Resume finalization below without cloning again.
 	default:
-		return ControlResult{}, fmt.Errorf("%s: unsupported gc.retry_state %q", bead.ID, bead.Metadata[beadmeta.RetryStateMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: unsupported pc.retry_state %q", bead.ID, bead.Metadata[beadmeta.RetryStateMetadataKey])
 	}
 	if bead.Metadata[beadmeta.RetryStateMetadataKey] != beadmeta.SpawnStateSpawned {
 		opts.tracef("ralph retry-append-start bead=%s next=%d", bead.ID, nextAttempt)
@@ -233,7 +233,7 @@ func runRalphCheck(store beads.Store, bead, subject beads.Bead, attempt int, opt
 
 	checkPath := bead.Metadata[beadmeta.CheckPathMetadataKey]
 	if checkPath == "" {
-		return convergence.GateResult{}, fmt.Errorf("%s: missing gc.check_path", bead.ID)
+		return convergence.GateResult{}, fmt.Errorf("%s: missing pc.check_path", bead.ID)
 	}
 	cityPath := opts.CityPath
 	if cityPath == "" {
@@ -268,22 +268,22 @@ func runRalphCheck(store beads.Store, bead, subject beads.Bead, attempt int, opt
 		scriptBase = resolvedWorkDir
 	}
 	// Pass cityPath and scriptBase as distinct envelope/base roles: in
-	// gastownhall/gascity#2320 storePath (a rig subtree) was passed as both,
-	// causing relative gc.check_path values to be looked up under the rig
+	// honki12345/plasma-city#2320 storePath (a rig subtree) was passed as both,
+	// causing relative pc.check_path values to be looked up under the rig
 	// tree even when the script lives in the city tree.
 	trustedAbsRoots := ralphCheckTrustedAbsoluteRoots(cityPath, storePath, opts.FormulaSearchPaths)
 	if filepath.IsAbs(checkPath) && !pathWithinAny(checkPath, trustedAbsRoots) {
 		trustedAbsRoots = append(trustedAbsRoots, ralphCheckHistoricalFormulaRoots(store, bead, checkPath)...)
 	}
 	if filepath.IsAbs(checkPath) && !pathWithinAny(checkPath, trustedAbsRoots) {
-		return convergence.GateResult{}, fmt.Errorf("%s: absolute gc.check_path %q escapes trusted roots", bead.ID, checkPath)
+		return convergence.GateResult{}, fmt.Errorf("%s: absolute pc.check_path %q escapes trusted roots", bead.ID, checkPath)
 	}
 	scriptPath, err := convergence.ResolveConditionPath(cityPath, scriptBase, checkPath)
 	if err != nil && scriptBase != storePath && !filepath.IsAbs(checkPath) && errors.Is(err, fs.ErrNotExist) {
 		// Pack-shipped check scripts live in the pack/city tree, not the
-		// per-task gc.work_dir worktree, so a relative gc.check_path joined
+		// per-task pc.work_dir worktree, so a relative pc.check_path joined
 		// against a work_dir worktree that lacks the pack tree resolves to a
-		// nonexistent path (gastownhall/gascity#3008). Fall back to the
+		// nonexistent path (honki12345/plasma-city#3008). Fall back to the
 		// store/city root — exactly the base used when work_dir is empty, so
 		// it introduces no new trusted root and stays subject to
 		// ResolveConditionPath's containment checks. Only on a not-exist miss,
@@ -297,12 +297,12 @@ func runRalphCheck(store beads.Store, bead, subject beads.Bead, attempt int, opt
 		return convergence.GateResult{}, fmt.Errorf("%s: resolving check path: %w", bead.ID, err)
 	}
 	if filepath.IsAbs(checkPath) && !pathWithinAny(scriptPath, trustedAbsRoots) {
-		return convergence.GateResult{}, fmt.Errorf("%s: resolved gc.check_path %q escapes trusted roots", bead.ID, scriptPath)
+		return convergence.GateResult{}, fmt.Errorf("%s: resolved pc.check_path %q escapes trusted roots", bead.ID, scriptPath)
 	}
 
 	timeout := convergence.DefaultGateTimeout
 	// Per-step timeout (from formula step.timeout) applies first as a
-	// general override. The check-specific gc.check_timeout (from
+	// general override. The check-specific pc.check_timeout (from
 	// ralph.check.timeout) takes precedence if also set.
 	if raw := bead.Metadata[beadmeta.StepTimeoutMetadataKey]; raw != "" {
 		parsed, parseErr := parsePositiveRalphTimeout(bead.ID, beadmeta.StepTimeoutMetadataKey, raw)
@@ -325,15 +325,15 @@ func runRalphCheck(store beads.Store, bead, subject beads.Bead, attempt int, opt
 		conditionBeadID = bead.ID
 		pathBead = bead
 	}
-	// gastownhall/gascity#2522: ralph.check scripts read $GC_MOLECULE_DIR and
-	// $GC_ARTIFACT_DIR to access the molecule-scoped working storage where
+	// honki12345/plasma-city#2522: ralph.check scripts read $PC_MOLECULE_DIR and
+	// $PC_ARTIFACT_DIR to access the molecule-scoped working storage where
 	// the per-attempt agent wrote its verdict. Resolve both from the same
-	// bead we expose as GC_BEAD_ID (the subject/attempt, falling back to the
+	// bead we expose as PC_BEAD_ID (the subject/attempt, falling back to the
 	// control bead) so the per-step artifact dir matches where that agent
-	// wrote — using the bead's gc.root_bead_id metadata that
+	// wrote — using the bead's pc.root_bead_id metadata that
 	// molecule.Instantiate stamps onto every member. Best-effort: when the
 	// bead is not a molecule member (no root stamped) both stay empty and
-	// the env vars are omitted, matching the sling-time GC_ARTIFACT_DIR
+	// the env vars are omitted, matching the sling-time PC_ARTIFACT_DIR
 	// contract that pack scripts already handle.
 	moleculeDir, artifactDir := resolveRalphCheckMoleculePaths(pathBead, cityPath)
 	opts.tracef("ralph check-start bead=%s script=%s timeout=%s", bead.ID, scriptPath, timeout)
@@ -501,11 +501,11 @@ func pathWithinAny(path string, roots []string) bool {
 
 // resolveRalphCheckMoleculePaths derives the molecule root directory and the
 // per-step artifact directory for a ralph bead. Both paths are derived from
-// the bead's gc.root_bead_id metadata (stamped by molecule.Instantiate on
+// the bead's pc.root_bead_id metadata (stamped by molecule.Instantiate on
 // every formula-scaffolded member). Returns empty strings when the bead is
-// not a molecule member, when gc.root_bead_id is path-unsafe, or when the
+// not a molecule member, when pc.root_bead_id is path-unsafe, or when the
 // artifact dir cannot be created; the caller treats empty as "omit the env
-// var", which matches the sling-time GC_ARTIFACT_DIR contract.
+// var", which matches the sling-time PC_ARTIFACT_DIR contract.
 func resolveRalphCheckMoleculePaths(bead beads.Bead, cityPath string) (string, string) {
 	if strings.TrimSpace(cityPath) == "" {
 		return "", ""
@@ -514,8 +514,8 @@ func resolveRalphCheckMoleculePaths(bead beads.Bead, cityPath string) (string, s
 	if rootID == "" {
 		return "", ""
 	}
-	// Reject a path-traversing/unsafe gc.root_bead_id before joining it so
-	// an unsafe root cannot surface a path-escaping GC_MOLECULE_DIR. This
+	// Reject a path-traversing/unsafe pc.root_bead_id before joining it so
+	// an unsafe root cannot surface a path-escaping PC_MOLECULE_DIR. This
 	// mirrors the rejection molecule.EnsureArtifactDir applies to rootID and
 	// keeps the omit-on-unsafe contract used by the sling env path.
 	if molecule.ValidateMemberID(rootID) != nil {
@@ -527,7 +527,7 @@ func resolveRalphCheckMoleculePaths(bead beads.Bead, cityPath string) (string, s
 		// rootID is already validated, so EnsureArtifactDir failed either
 		// on the per-step bead ID or on mkdir (e.g. permissions). Surface
 		// the (safe) molecule root so check scripts that only need
-		// GC_MOLECULE_DIR still work; the artifact-dir omission mirrors the
+		// PC_MOLECULE_DIR still work; the artifact-dir omission mirrors the
 		// sling-time best-effort contract.
 		return moleculeDir, ""
 	}
@@ -800,7 +800,7 @@ func appendRalphRetryViaGraphApply(store beads.Store, applier beads.GraphApplySt
 	attemptIDs[prevCheck.ID] = true
 
 	plan := &beads.GraphApplyPlan{
-		CommitMessage: fmt.Sprintf("gc: ralph retry %s attempt %d", logicalID, nextAttempt),
+		CommitMessage: fmt.Sprintf("pc: ralph retry %s attempt %d", logicalID, nextAttempt),
 		Nodes:         make([]beads.GraphApplyNode, 0, len(attemptSet)+1),
 		Edges:         make([]beads.GraphApplyEdge, 0, len(attemptSet)*2),
 	}
@@ -855,9 +855,9 @@ func buildRalphRetryGraphNode(old beads.Bead, logicalID, oldScopeRef, newScopeRe
 	}
 	meta[beadmeta.StepRefMetadataKey] = rewriteRetryStepRef(meta, old.Ref, oldScopeRef, newScopeRef, oldAttempt, nextAttempt)
 	metadataRefs := map[string]string(nil)
-	// gc.control_for: a bead-ID-valued pointer at a bead re-minted in this plan
+	// pc.control_for: a bead-ID-valued pointer at a bead re-minted in this plan
 	// is remapped to the clone's new ID via MetadataRefs (the applier
-	// substitutes the created ID), mirroring gc.logical_bead_id below (S38 W7).
+	// substitutes the created ID), mirroring pc.logical_bead_id below (S38 W7).
 	// Step-ref-valued pointers stay on the string rewrite.
 	if controlFor := strings.TrimSpace(meta[beadmeta.ControlForMetadataKey]); controlFor != "" {
 		if attemptIDs[controlFor] {
@@ -910,10 +910,10 @@ func buildRalphRetryGraphNode(old beads.Bead, logicalID, oldScopeRef, newScopeRe
 // stampRalphRetryIteration advances the iteration/attempt counters on a bead
 // cloned to form the next Ralph outer iteration, reproducing the contract the
 // mint paths establish (internal/formula/ralph.go and
-// dispatch.buildAttemptRecipe). gc.iteration and gc.attempt both advance to
-// nextAttempt on every cloned bead: gc.attempt names the iteration on the loop
+// dispatch.buildAttemptRecipe). pc.iteration and pc.attempt both advance to
+// nextAttempt on every cloned bead: pc.attempt names the iteration on the loop
 // itself and on every body member, which is what pack gates join on. A retry
-// attempt nested in the body keeps its own counter in gc.retry_attempt instead
+// attempt nested in the body keeps its own counter in pc.retry_attempt instead
 // (see ralphRetryMemberRetryAttempt), so it is not born exhausted.
 //
 // Callers pass the ORIGINAL bead so the classification is not affected by
@@ -932,12 +932,12 @@ func stampRalphRetryIteration(meta map[string]string, old beads.Bead, nextAttemp
 	delete(meta, beadmeta.RetryAttemptMetadataKey)
 }
 
-// ralphRetryMemberRetryAttempt derives the gc.retry_attempt a cloned Ralph body
+// ralphRetryMemberRetryAttempt derives the pc.retry_attempt a cloned Ralph body
 // member carries in the next outer iteration, matching the runtime mint
 // (dispatch.buildAttemptRecipe -> formula.RalphBodyChildRetryAttempt): an
 // already-materialized attempt.N run keeps the retry number its ref names; a
 // control or plain member has no retry counter of its own. Classification is
-// structural because a pre-key bead's gc.attempt cannot be told apart by value.
+// structural because a pre-key bead's pc.attempt cannot be told apart by value.
 func ralphRetryMemberRetryAttempt(old beads.Bead) string {
 	if !ralphRetryMemberIsFrozenAttempt(old) {
 		return ""
@@ -952,7 +952,7 @@ func ralphRetryMemberRetryAttempt(old beads.Bead) string {
 	}
 	// The ref names an attempt segment that is not its tail (a bead nested
 	// under an attempt, such as a scope-check), so it is not a retry attempt
-	// root. Its gc.attempt is not a retry counter either: a v1.4.2 bead there
+	// root. Its pc.attempt is not a retry counter either: a v1.4.2 bead there
 	// carries the inflated iteration+retry-1 value.
 	return ""
 }
@@ -1051,7 +1051,7 @@ func collectRalphAttemptBeads(store beads.Store, subject beads.Bead) (map[string
 	}
 	rootID := subject.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
-		return nil, fmt.Errorf("%s: missing gc.root_bead_id", subject.ID)
+		return nil, fmt.Errorf("%s: missing pc.root_bead_id", subject.ID)
 	}
 	all, err := beads.DirectMembers(store, rootID)
 	if err != nil {
@@ -1367,7 +1367,7 @@ func clearSessionAffinityMetadata(meta map[string]string) {
 	if meta == nil {
 		return
 	}
-	// Delete (rather than empty-string clear, as cmd/gc does) because this map
+	// Delete (rather than empty-string clear, as cmd/pc does) because this map
 	// is handed to store.Create on the cloned attempt, where an absent key is
 	// the natural representation of "no affinity".
 	for _, key := range beadmeta.SessionAffinityMetadataKeys {
@@ -1424,11 +1424,11 @@ func remappedLogicalBeadID(mapping map[string]string, raw string) string {
 }
 
 // remappedControlForBeadID returns the new bead ID for a bead-ID-valued
-// gc.control_for pointer that referenced a bead re-minted in this retry clone
+// pc.control_for pointer that referenced a bead re-minted in this retry clone
 // (i.e. the old value is a mapping key). It returns "" for step-ref-valued
 // pointers and for bead IDs outside the clone set — those keep the value
 // produced by rewriteRetryControlFor at clone time. This mirrors the
-// gc.logical_bead_id remap so cloned attempt roots point at the cloned
+// pc.logical_bead_id remap so cloned attempt roots point at the cloned
 // nested control's NEW bead ID (S38 W6).
 func remappedControlForBeadID(mapping map[string]string, raw string) string {
 	controlFor := strings.TrimSpace(raw)
@@ -1441,7 +1441,7 @@ func remappedControlForBeadID(mapping map[string]string, raw string) string {
 func resolveExistingRalphRetryFromBeads(store beads.Store, all []beads.Bead, logicalID string, prevSubject, prevCheck beads.Bead, attemptSet map[string]beads.Bead, oldAttempt, nextAttempt int, oldScopeRef, newScopeRef string) (map[string]string, error) {
 	rootID := prevSubject.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
-		return nil, fmt.Errorf("%s: missing gc.root_bead_id", prevSubject.ID)
+		return nil, fmt.Errorf("%s: missing pc.root_bead_id", prevSubject.ID)
 	}
 
 	expected := make(map[string]string, len(attemptSet)+1)

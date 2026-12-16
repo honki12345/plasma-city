@@ -12,7 +12,7 @@ func TestReadMimoCodeFileNormalizesExportedMessages(t *testing.T) {
 	body := `{
   "info": {
     "id": "ses_mimocode_phase1",
-    "directory": "/tmp/gascity/phase1/mimocode"
+    "directory": "/tmp/plasmacity/phase1/mimocode"
   },
   "messages": [
     {
@@ -20,7 +20,7 @@ func TestReadMimoCodeFileNormalizesExportedMessages(t *testing.T) {
       "parts": [{"id":"part_user_1","sessionID":"ses_mimocode_phase1","messageID":"msg_user_1","type":"text","text":"hello mimocode"}]
     },
     {
-      "info": {"id":"msg_assistant_1","sessionID":"ses_mimocode_phase1","role":"assistant","time":{"created":1770000001000},"parentID":"msg_user_1","providerID":"mimo","modelID":"mimo-auto","mode":"build","path":{"cwd":"/tmp/gascity/phase1/mimocode","root":"/tmp/gascity/phase1/mimocode"},"cost":0,"tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}},
+      "info": {"id":"msg_assistant_1","sessionID":"ses_mimocode_phase1","role":"assistant","time":{"created":1770000001000},"parentID":"msg_user_1","providerID":"mimo","modelID":"mimo-auto","mode":"build","path":{"cwd":"/tmp/plasmacity/phase1/mimocode","root":"/tmp/plasmacity/phase1/mimocode"},"cost":0,"tokens":{"input":1,"output":1,"reasoning":0,"cache":{"read":0,"write":0}}},
       "parts": [{"id":"part_assistant_1","sessionID":"ses_mimocode_phase1","messageID":"msg_assistant_1","type":"text","text":"hello from MiMo through MiMo Code"}]
     }
   ]
@@ -134,7 +134,7 @@ func TestDefaultMimoCodeSearchPaths(t *testing.T) {
 	if len(paths) != 1 {
 		t.Fatalf("DefaultMimoCodeSearchPaths() = %v, want one entry", paths)
 	}
-	want := filepath.Join(home, ".local", "share", "gascity", "mimocode-transcripts")
+	want := filepath.Join(home, ".local", "share", "plasmacity", "mimocode-transcripts")
 	if paths[0] != want {
 		t.Fatalf("DefaultMimoCodeSearchPaths()[0] = %q, want %q", paths[0], want)
 	}

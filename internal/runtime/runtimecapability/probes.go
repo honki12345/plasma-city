@@ -43,10 +43,10 @@ func probeWorkspace(ctx context.Context, r *runner, name string) (Status, string
 	return StatusPass, "work_dir materialized (sentinel readable in session)"
 }
 
-// probeTooling verifies the agent toolchain is runnable in the session. gc is
+// probeTooling verifies the agent toolchain is runnable in the session. pc is
 // the load-bearing one (a runtime must install it); bd/git are stock.
 func probeTooling(ctx context.Context, r *runner, name string) (Status, string) {
-	for _, tool := range []string{"gc", "bd", "git"} {
+	for _, tool := range []string{"pc", "bd", "git"} {
 		out, code, unsupported := r.execIn(ctx, name, tool+" version")
 		if unsupported {
 			return StatusFail, "declares env.tooling but has no exec op to verify it"
@@ -56,11 +56,11 @@ func probeTooling(ctx context.Context, r *runner, name string) (Status, string) 
 		}
 		_ = out
 	}
-	return StatusPass, "gc, bd, git runnable in session"
+	return StatusPass, "pc, bd, git runnable in session"
 }
 
 // probeIdentity verifies the session identity/env was injected: the
-// GC_SESSION env var carries the session name and a run-as user is set.
+// PC_SESSION env var carries the session name and a run-as user is set.
 func probeIdentity(ctx context.Context, r *runner, name string) (Status, string) {
 	out, code, unsupported := r.execIn(ctx, name, "printenv "+probeSessionEnv)
 	if unsupported {
@@ -78,7 +78,7 @@ func probeIdentity(ctx context.Context, r *runner, name string) (Status, string)
 
 // probeLedger verifies the session's bd can reach the work ledger: `bd ready`
 // inside the session must succeed, which requires the runtime to have made the
-// gc beads API reachable from the session (the GC_BEADS_API endpoint the
+// pc beads API reachable from the session (the PC_BEADS_API endpoint the
 // runner injects — pointed at a real endpoint locally, at a sandbox->host
 // tunnel for a remote runtime). Transport-agnostic: the probe only asserts bd
 // reaches the ledger, not how.
@@ -96,17 +96,17 @@ func probeLedger(ctx context.Context, r *runner, name string) (Status, string) {
 // probeTranscripts verifies the agent's session transcript is delivered off-box.
 // Unlike the other probes (observed in-session via exec), transcript egress is a
 // TEARDOWN-time concern — the default copy-back pulls the session's transcript
-// dir (GC_TRANSCRIPTS_SRC) to a controller-local destination (GC_TRANSCRIPTS_DEST)
+// dir (PC_TRANSCRIPTS_SRC) to a controller-local destination (PC_TRANSCRIPTS_DEST)
 // at stop; an operator may override the mechanism with a forwarder. So this is
 // the one capability verified ACROSS stop: plant a transcript in the session,
 // stop (firing the egress), then assert it arrived at the destination. The check
-// is SINK-AGNOSTIC — it only asserts the transcript reached GC_TRANSCRIPTS_DEST,
-// never how (a specific forwarder/sink is the operator's concern, not gascity's).
+// is SINK-AGNOSTIC — it only asserts the transcript reached PC_TRANSCRIPTS_DEST,
+// never how (a specific forwarder/sink is the operator's concern, not plasmacity's).
 // Run invokes this after every exec probe, since it ends the session.
 func probeTranscripts(ctx context.Context, r *runner, name string) (Status, string) {
-	marker := "GC_CAPABILITY_TRANSCRIPTS_" + name
+	marker := "PC_CAPABILITY_TRANSCRIPTS_" + name
 	// Plant a transcript in the session's transcript source dir (in-session,
-	// via exec — for a remote runtime GC_TRANSCRIPTS_SRC is inside the sandbox).
+	// via exec — for a remote runtime PC_TRANSCRIPTS_SRC is inside the sandbox).
 	plant := fmt.Sprintf("mkdir -p %s && printf '%%s' %q > %s/transcript.jsonl",
 		r.transcriptsSrc, marker, r.transcriptsSrc)
 	_, code, unsupported := r.execIn(ctx, name, plant)

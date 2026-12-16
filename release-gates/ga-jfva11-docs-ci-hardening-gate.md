@@ -4,7 +4,7 @@
 - Source build bead: `ga-y7r05r`
 - Review bead: `ga-w8a0v2`
 - Source branch: `builder/ga-y7r05r`
-- PR: https://github.com/gastownhall/gascity/pull/3504
+- PR: https://github.com/honki12345/plasma-city/pull/3504
 - Gate run: `2026-06-15T11:19:55-07:00`
 - Base tip checked: `origin/main` at `1ff917a8913d69443392829c26a2b9f2e2196ab8`
 - Branch merge base: `a52bb3626da330c3ef2718a48a448751432753d1`
@@ -34,15 +34,15 @@
 - `CONTRIBUTING.md` describes `make check-docs` as validating local links and the docs route convention, and it points rendered-link validation at the docs-render workflow.
 - `.github/pull_request_template.md` reminds contributors that docs links should use Mintlify routes, not GitHub markdown paths.
 - The follow-up source commit `e3e24a21502464b1253654beac50b6b31c6b8538` makes the docs-link convention discoverable in failure output and contributor docs.
-- `rg --hidden --glob '!.git' 'docs\\.gascity\\.com' .` returned no matches.
+- `rg --hidden --glob '!.git' 'docs\\.plasmacity\\.com' .` returned no matches.
 
 ## Test Evidence
 
-- `make check-docs`: PASS (`ok github.com/gastownhall/gascity/test/docsync 1.914s`).
-- `go test ./test/docsync`: PASS (`ok github.com/gastownhall/gascity/test/docsync 2.286s`).
+- `make check-docs`: PASS (`ok github.com/honki12345/plasma-city/test/docsync 1.914s`).
+- `go test ./test/docsync`: PASS (`ok github.com/honki12345/plasma-city/test/docsync 2.286s`).
 - `go test -run TestLocalMarkdownLinks ./test/docsync` with an injected `/tutorials/03-sessions.md` link: failed as expected with `broken local markdown links`.
 - `BASE_REF=origin/main .github/scripts/docs-render-check.sh origin/main`: PASS; Mintlify returned non-zero, but the script found no page-link regressions and exited 0.
-- `make test`: PASS (`observable go test: PASS log=/tmp/gascity-test.jsonl.l41hQg`).
+- `make test`: PASS (`observable go test: PASS log=/tmp/plasmacity-test.jsonl.l41hQg`).
 - `go vet ./...`: PASS.
 - `git diff --check origin/main...HEAD`: PASS.
 - GitHub checks on PR #3504 at `e3e24a21502464b1253654beac50b6b31c6b8538`: all non-skipped checks successful, including CI required, pack compatibility gate, CodeQL, dashboard SPA, preflight, worker core, and integration shards.

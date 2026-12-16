@@ -17,12 +17,12 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 func TestRunProjectionUnavailableSanitizesPublicDetailAndLogsCause(t *testing.T) {
@@ -31,7 +31,7 @@ func TestRunProjectionUnavailableSanitizesPublicDetailAndLogsCause(t *testing.T)
 	log.SetOutput(&logs)
 	t.Cleanup(func() { log.SetOutput(previousLog) })
 
-	err := runProjectionUnavailable(errors.New("read /private/city/.gc/events.jsonl: permission denied"))
+	err := runProjectionUnavailable(errors.New("read /private/city/.pc/events.jsonl: permission denied"))
 	var statusErr huma.StatusError
 	if !errors.As(err, &statusErr) || statusErr.GetStatus() != http.StatusServiceUnavailable {
 		t.Fatalf("error = %T %v, want Huma 503", err, err)
@@ -42,7 +42,7 @@ func TestRunProjectionUnavailableSanitizesPublicDetailAndLogsCause(t *testing.T)
 	if strings.Contains(err.Error(), "/private/") || strings.Contains(err.Error(), "permission denied") {
 		t.Fatalf("public detail leaked filesystem cause: %q", err.Error())
 	}
-	if got := logs.String(); !strings.Contains(got, "/private/city/.gc/events.jsonl") || !strings.Contains(got, "permission denied") {
+	if got := logs.String(); !strings.Contains(got, "/private/city/.pc/events.jsonl") || !strings.Contains(got, "permission denied") {
 		t.Fatalf("internal log omitted raw projection failure: %q", got)
 	}
 }
@@ -61,7 +61,7 @@ func beadCreatedEvent(seq uint64, b beads.Bead) events.Event {
 
 func writeRunEventLog(t *testing.T, cityPath string, evts ...events.Event) {
 	t.Helper()
-	logPath := filepath.Join(cityPath, ".gc", "events.jsonl")
+	logPath := filepath.Join(cityPath, ".pc", "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -89,17 +89,17 @@ func runRootBead(id, formula, status string) beads.Bead {
 		CreatedAt: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC),
 		Metadata: map[string]string{
-			"gc.formula_contract": "graph.v2",
-			"gc.kind":             "run",
-			"gc.formula":          formula,
-			"gc.scope_kind":       "city",
-			"gc.scope_ref":        "test-city",
+			"pc.formula_contract": "graph.v2",
+			"pc.kind":             "run",
+			"pc.formula":          formula,
+			"pc.scope_kind":       "city",
+			"pc.scope_ref":        "test-city",
 		},
 	}
 }
 
 func runChildBead(id, rootID, status string, extraMeta map[string]string) beads.Bead {
-	md := map[string]string{"gc.root_bead_id": rootID}
+	md := map[string]string{"pc.root_bead_id": rootID}
 	for k, v := range extraMeta {
 		md[k] = v
 	}
@@ -128,7 +128,7 @@ func TestDeriveRunStatus(t *testing.T) {
 	closedRoot := func(outcome string) beads.Bead {
 		md := map[string]string{}
 		if outcome != "" {
-			md["gc.outcome"] = outcome
+			md["pc.outcome"] = outcome
 		}
 		return beads.Bead{Status: "closed", Metadata: md}
 	}
@@ -155,7 +155,7 @@ func TestDeriveRunStatus(t *testing.T) {
 		// Cancel: a terminal canceled outcome is a distinct terminal status.
 		{"closed-canceled", "complete", closedRoot("canceled"), true, 3, RunStatusCanceled},
 		// Cancel: an open root carrying the intent marker reports canceling.
-		{"open-cancel-requested", "active", beads.Bead{Status: "open", Metadata: map[string]string{"gc.cancel_requested": "true"}}, true, 2, RunStatusCanceling},
+		{"open-cancel-requested", "active", beads.Bead{Status: "open", Metadata: map[string]string{"pc.cancel_requested": "true"}}, true, 2, RunStatusCanceling},
 		// Defensive: a dangling root (filtered upstream in practice) is non-terminal.
 		{"root-missing", "complete", beads.Bead{}, false, 0, RunStatusPending},
 	}
@@ -174,7 +174,7 @@ func TestDeriveRunStepStatus(t *testing.T) {
 	step := func(status, outcome string) beads.Bead {
 		md := map[string]string{}
 		if outcome != "" {
-			md["gc.outcome"] = outcome
+			md["pc.outcome"] = outcome
 		}
 		return beads.Bead{Status: status, Metadata: md}
 	}
@@ -275,7 +275,7 @@ func TestRunsListEndpointUsesInjectedWarmProjectionInsteadOfDiskReplay(t *testin
 	)
 	// A directory at the active-log path makes any attempted disk replay fail.
 	// The injected warm source must make this path entirely irrelevant.
-	eventsPath := filepath.Join(s.state.CityPath(), ".gc", "events.jsonl")
+	eventsPath := filepath.Join(s.state.CityPath(), ".pc", "events.jsonl")
 	if err := os.Remove(eventsPath); err != nil {
 		t.Fatalf("remove event log: %v", err)
 	}
@@ -723,7 +723,7 @@ func TestSupervisorMuxThreadsRunCensusSourceIntoLazyCityServer(t *testing.T) {
 
 func TestRunsListStatusCountsAreNotTruncatedByLimit(t *testing.T) {
 	completed := runRootBead("run-complete", "mol-adopt-pr-v2", "closed")
-	completed.Metadata["gc.outcome"] = "pass"
+	completed.Metadata["pc.outcome"] = "pass"
 	s := newRunServer(t,
 		beadCreatedEvent(1, runRootBead("run-active", "mol-adopt-pr-v2", "open")),
 		beadCreatedEvent(2, runChildBead("run-active.step", "run-active", "in_progress", nil)),
@@ -753,7 +753,7 @@ func TestRunsListStatusCountsIncludeHistoryBeyondTheLaneCap(t *testing.T) {
 	events := make([]events.Event, 0, completedRuns)
 	for i := range completedRuns {
 		root := runRootBead(runFixtureID(i), "mol-adopt-pr-v2", "closed")
-		root.Metadata["gc.outcome"] = "pass"
+		root.Metadata["pc.outcome"] = "pass"
 		events = append(events, beadCreatedEvent(uint64(i+1), root))
 	}
 	s := newRunServer(t, events...)
@@ -824,7 +824,7 @@ func TestRunGetNotFound(t *testing.T) {
 func TestRunStepsEndpoint(t *testing.T) {
 	s := newRunServer(t,
 		beadCreatedEvent(1, runRootBead("run1", "mol-adopt-pr-v2", "open")),
-		beadCreatedEvent(2, runChildBead("run1.step1", "run1", "closed", map[string]string{"gc.outcome": "pass"})),
+		beadCreatedEvent(2, runChildBead("run1.step1", "run1", "closed", map[string]string{"pc.outcome": "pass"})),
 		beadCreatedEvent(3, runChildBead("run1.step2", "run1", "in_progress", nil)),
 	)
 	out, err := s.humaHandleRunSteps(context.Background(), &RunStepsInput{
@@ -857,10 +857,10 @@ func TestRunStepsEndpoint(t *testing.T) {
 // lingering step terminal (completed / skipped), never eternally active.
 func TestRunStepsClampsCompletedRun(t *testing.T) {
 	root := runRootBead("runc", "mol-adopt-pr-v2", "closed")
-	root.Metadata["gc.outcome"] = "pass"
+	root.Metadata["pc.outcome"] = "pass"
 	s := newRunServer(t,
 		beadCreatedEvent(1, root),
-		beadCreatedEvent(2, runChildBead("runc.step1", "runc", "closed", map[string]string{"gc.outcome": "pass"})),
+		beadCreatedEvent(2, runChildBead("runc.step1", "runc", "closed", map[string]string{"pc.outcome": "pass"})),
 		beadCreatedEvent(3, runChildBead("runc.step2", "runc", "in_progress", nil)), // lost close event
 		beadCreatedEvent(4, runChildBead("runc.step3", "runc", "open", nil)),        // never started
 	)
@@ -891,12 +891,12 @@ func TestRunStepsClampsCompletedRun(t *testing.T) {
 // never-started ones, while a recorded step outcome is preserved.
 func TestRunStepsClampsFailedRunToCanceled(t *testing.T) {
 	root := runRootBead("runx", "mol-adopt-pr-v2", "closed")
-	root.Metadata["gc.outcome"] = "fail"
+	root.Metadata["pc.outcome"] = "fail"
 	s := newRunServer(t,
 		beadCreatedEvent(1, root),
 		beadCreatedEvent(2, runChildBead("runx.step1", "runx", "in_progress", nil)),                                // lost close
 		beadCreatedEvent(3, runChildBead("runx.step2", "runx", "open", nil)),                                       // never started
-		beadCreatedEvent(4, runChildBead("runx.step3", "runx", "closed", map[string]string{"gc.outcome": "fail"})), // real failure
+		beadCreatedEvent(4, runChildBead("runx.step3", "runx", "closed", map[string]string{"pc.outcome": "fail"})), // real failure
 	)
 	out, err := s.humaHandleRunSteps(context.Background(), &RunStepsInput{
 		CityScope: CityScope{CityName: "test-city"},
@@ -932,7 +932,7 @@ func runChildBeadWithNeeds(id string, needs ...string) beads.Bead {
 }
 
 // TestRunStepsEndpointReturnsTopologicalOrder is the end-to-end regression
-// guard for gascity#4699: GET /runs/{id}/steps returned steps in arbitrary
+// guard for plasmacity#4699: GET /runs/{id}/steps returned steps in arbitrary
 // fold order, not the pipeline's actual dependency order. This reproduces
 // the issue's own 9-step repro (declared prep -> author-en -> translate-ro
 // -> feature-pr -> review -> gate-merge-feature -> archive-materialize ->
@@ -986,7 +986,7 @@ func TestRunGetBeyondHistoricalCap(t *testing.T) {
 	var evts []events.Event
 	for i := 0; i < 55; i++ {
 		root := runRootBead(runFixtureID(i), "mol-adopt-pr-v2", "closed")
-		root.Metadata["gc.outcome"] = "pass"
+		root.Metadata["pc.outcome"] = "pass"
 		evts = append(evts, beadCreatedEvent(uint64(i+1), root))
 	}
 	s := newRunServer(t, evts...)
@@ -1012,7 +1012,7 @@ func TestRunGetBeyondHistoricalCap(t *testing.T) {
 // "complete") must report failed, not active.
 func TestRunGetFailedWithOpenSource(t *testing.T) {
 	root := runRootBead("runf", "mol-adopt-pr-v2", "closed")
-	root.Metadata["gc.outcome"] = "fail"
+	root.Metadata["pc.outcome"] = "fail"
 	// An open source bead grouped into the run via pr_review.run_root_id keeps the
 	// lane phase from reaching "complete".
 	source := beads.Bead{
@@ -1043,15 +1043,15 @@ func TestRunGetFailedWithOpenSource(t *testing.T) {
 }
 
 // TestRunGetFailedExposesFailureReason guards the last_error contract: a failed
-// run root stamps the actionable machine reason in gc.failure_reason (as
+// run root stamps the actionable machine reason in pc.failure_reason (as
 // dispatch control/drain do on a hard fail), so last_error.code must surface that
-// reason — not the coarse gc.outcome=fail — and last_error.message must carry the
+// reason — not the coarse pc.outcome=fail — and last_error.message must carry the
 // controller's human-readable error rather than the never-written close_reason.
 func TestRunGetFailedExposesFailureReason(t *testing.T) {
 	root := runRootBead("runfr", "mol-adopt-pr-v2", "closed")
-	root.Metadata["gc.outcome"] = "fail"
-	root.Metadata["gc.failure_reason"] = "rate_limited"
-	root.Metadata["gc.controller_error"] = "provider returned 429: slow down"
+	root.Metadata["pc.outcome"] = "fail"
+	root.Metadata["pc.failure_reason"] = "rate_limited"
+	root.Metadata["pc.controller_error"] = "provider returned 429: slow down"
 	s := newRunServer(t, beadCreatedEvent(1, root))
 
 	out, err := s.humaHandleRunGet(context.Background(), &RunGetInput{
@@ -1068,7 +1068,7 @@ func TestRunGetFailedExposesFailureReason(t *testing.T) {
 		t.Fatal("last_error = nil, want the graph failure reason exposed on the wire")
 	}
 	if out.Body.LastError.Code != "rate_limited" {
-		t.Errorf("last_error.code = %q, want rate_limited (the actionable gc.failure_reason, not the coarse outcome)", out.Body.LastError.Code)
+		t.Errorf("last_error.code = %q, want rate_limited (the actionable pc.failure_reason, not the coarse outcome)", out.Body.LastError.Code)
 	}
 	if out.Body.LastError.Message != "provider returned 429: slow down" {
 		t.Errorf("last_error.message = %q, want the controller error text", out.Body.LastError.Message)
@@ -1210,7 +1210,7 @@ func TestRunsReportFormulaV1Steps(t *testing.T) {
 			t.Fatalf("Get(%s): %v", id, err)
 		}
 		if b.Type != "step" || b.ParentID != rootID || b.Metadata[beadmeta.RootBeadIDMetadataKey] != "" {
-			t.Fatalf("step %s: type %q, parent %q, gc.root_bead_id %q; want the formula-v1 step shape: type step, parent %s, no root id",
+			t.Fatalf("step %s: type %q, parent %q, pc.root_bead_id %q; want the formula-v1 step shape: type step, parent %s, no root id",
 				id, b.Type, b.ParentID, b.Metadata[beadmeta.RootBeadIDMetadataKey], rootID)
 		}
 	}

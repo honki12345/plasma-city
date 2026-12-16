@@ -17,11 +17,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/cityinit"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/packman"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/cityinit"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/packman"
 )
 
 // --- Supervisor Huma input/output types ---
@@ -137,7 +137,7 @@ type SupervisorEventListInput struct {
 	Type  string `query:"type" required:"false" doc:"Filter by event type."`
 	Actor string `query:"actor" required:"false" doc:"Filter by actor."`
 	Since string `query:"since" required:"false" doc:"Filter to events within the last Go duration (e.g. \"5m\")."`
-	Limit int    `query:"limit" minimum:"0" required:"false" doc:"Maximum number of trailing events to return. 0 = no limit. Used by 'gc events --seq' to compute the head cursor cheaply."`
+	Limit int    `query:"limit" minimum:"0" required:"false" doc:"Maximum number of trailing events to return. 0 = no limit. Used by 'pc events --seq' to compute the head cursor cheaply."`
 }
 
 // SupervisorEventListOutput is the response for GET /v0/events (supervisor scope).
@@ -162,7 +162,7 @@ type SupervisorEventStreamInput struct {
 // api.UseMiddleware (Phase 3 Fix 3d's target pattern); they apply to every
 // operation registered after the call.
 func newSupervisorHumaAPI(mux *http.ServeMux, readOnly bool) huma.API {
-	cfg := huma.DefaultConfig("Gas City Supervisor API", "0.1.0")
+	cfg := huma.DefaultConfig("Plasma City Supervisor API", "0.1.0")
 	cfg.SchemasPath = ""
 	cfg.CreateHooks = nil
 	api := humago.New(mux, cfg)
@@ -703,7 +703,7 @@ func (sm *SupervisorMux) humaHandleEventList(_ context.Context, input *Superviso
 		out.Body.Total = sm.currentSupervisorEventTotal()
 	}
 	// Limit clamp: take the N most recent events (wires is already
-	// chronologically ordered). Critical for `gc events --seq` which
+	// chronologically ordered). Critical for `pc events --seq` which
 	// computes the head cursor from the last event only.
 	if !optimizedTail && input.Limit > 0 && input.Limit < len(wires) {
 		wires = wires[len(wires)-input.Limit:]

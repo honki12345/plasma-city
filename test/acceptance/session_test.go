@@ -2,7 +2,7 @@
 
 // Session command acceptance tests.
 //
-// These exercise gc session subcommands as a black box. Session
+// These exercise pc session subcommands as a black box. Session
 // management is fundamental to the agent lifecycle. Most mutating
 // operations need a running controller, so Tier A tests focus on
 // list, prune, and error paths for each subcommand.
@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/session"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/session"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestSessionErrors(t *testing.T) {
@@ -26,7 +26,7 @@ func TestSessionErrors(t *testing.T) {
 	t.Run("NoSubcommand", func(t *testing.T) {
 		out, err := c.GC("session")
 		if err == nil {
-			t.Fatal("expected error for bare 'gc session', got success")
+			t.Fatal("expected error for bare 'pc session', got success")
 		}
 		if !strings.Contains(out, "missing subcommand") {
 			t.Errorf("expected 'missing subcommand' message, got:\n%s", out)
@@ -112,7 +112,7 @@ func TestSessionDefaultNamedSession(t *testing.T) {
 	t.Run("List_DefaultNamedSession", func(t *testing.T) {
 		out, err := c.GC("session", "list")
 		if err != nil {
-			t.Fatalf("gc session list: %v\n%s", err, out)
+			t.Fatalf("pc session list: %v\n%s", err, out)
 		}
 		if strings.Contains(out, "No sessions found") {
 			t.Errorf("expected default named session on fresh city, got:\n%s", out)
@@ -131,7 +131,7 @@ func TestSessionDefaultNamedSession(t *testing.T) {
 	t.Run("List_JSON_DefaultNamedSession", func(t *testing.T) {
 		out, err := c.GC("session", "list", "--json")
 		if err != nil {
-			t.Fatalf("gc session list --json: %v\n%s", err, out)
+			t.Fatalf("pc session list --json: %v\n%s", err, out)
 		}
 		var got struct {
 			Sessions []struct {
@@ -140,7 +140,7 @@ func TestSessionDefaultNamedSession(t *testing.T) {
 			} `json:"sessions"`
 		}
 		if err := json.Unmarshal([]byte(out), &got); err != nil {
-			t.Fatalf("gc session list --json output is not a session list envelope: %v\n%s", err, out)
+			t.Fatalf("pc session list --json output is not a session list envelope: %v\n%s", err, out)
 		}
 		var mayorSeen bool
 		for _, sess := range got.Sessions {
@@ -163,7 +163,7 @@ func TestSessionDefaultNamedSession(t *testing.T) {
 	t.Run("Config_JSON_NoDefaultControlDispatcherNamedSession", func(t *testing.T) {
 		out, err := c.GC("config", "show", "--json")
 		if err != nil {
-			t.Fatalf("gc config show --json: %v\n%s", err, out)
+			t.Fatalf("pc config show --json: %v\n%s", err, out)
 		}
 		var got struct {
 			Config struct {
@@ -175,16 +175,16 @@ func TestSessionDefaultNamedSession(t *testing.T) {
 			}
 		}
 		if err := json.Unmarshal([]byte(out), &got); err != nil {
-			t.Fatalf("gc config show --json output is not a config envelope: %v\n%s", err, out)
+			t.Fatalf("pc config show --json output is not a config envelope: %v\n%s", err, out)
 		}
 		// The control dispatcher serves via demand-scaling of the core-pack
-		// agent template (openControlDispatcherDemand), so gc init no longer
+		// agent template (openControlDispatcherDemand), so pc init no longer
 		// injects a redundant on_demand named session for it -- that only
 		// produced a confusing "backing template not found ... disabled"
 		// warning on upgraded cities. Assert it is NOT auto-created.
 		for _, sess := range got.Config.NamedSessions {
 			if sess.Name == config.ControlDispatcherAgentName {
-				t.Fatalf("gc init should not create a control-dispatcher named session (redundant with demand-scaling); found %+v\n%s", sess, out)
+				t.Fatalf("pc init should not create a control-dispatcher named session (redundant with demand-scaling); found %+v\n%s", sess, out)
 			}
 		}
 	})
@@ -192,7 +192,7 @@ func TestSessionDefaultNamedSession(t *testing.T) {
 	t.Run("Prune_NoClosedSessions", func(t *testing.T) {
 		out, err := c.GC("session", "prune")
 		if err != nil {
-			t.Fatalf("gc session prune: %v\n%s", err, out)
+			t.Fatalf("pc session prune: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "No sessions to prune") {
 			t.Errorf("expected 'No sessions to prune' with only default named session, got:\n%s", out)

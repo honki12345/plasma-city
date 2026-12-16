@@ -2,7 +2,7 @@
 
 // Order command acceptance tests.
 //
-// These exercise gc order list, show, and check as a black box. Orders
+// These exercise pc order list, show, and check as a black box. Orders
 // are formulas with gate conditions for periodic dispatch. The gastown
 // example city ships several orders from its packs. Tests also cover
 // the bare command error path and nonexistent order lookup.
@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestOrderGastownCity(t *testing.T) {
@@ -23,14 +23,14 @@ func TestOrderGastownCity(t *testing.T) {
 	t.Run("List_ShowsOrders", func(t *testing.T) {
 		out, err := c.GC("order", "list")
 		if err != nil {
-			t.Fatalf("gc order list failed: %v\n%s", err, out)
+			t.Fatalf("pc order list failed: %v\n%s", err, out)
 		}
 
 		// Gastown ships orders — verify at least one appears.
 		if !strings.Contains(out, "NAME") || !strings.Contains(out, "TRIGGER") {
 			// Could be "No orders found." if discovery fails, which is also informative.
 			if strings.Contains(out, "No orders") {
-				t.Log("gc order list found no orders in gastown (may be expected if order discovery requires running city)")
+				t.Log("pc order list found no orders in gastown (may be expected if order discovery requires running city)")
 				return
 			}
 			t.Errorf("expected order table headers or 'No orders', got:\n%s", out)
@@ -42,7 +42,7 @@ func TestOrderGastownCity(t *testing.T) {
 		// advisories on stderr would otherwise shift the data rows.
 		listOut, err := c.GCStdout("order", "list")
 		if err != nil {
-			t.Fatalf("gc order list: %v\n%s", err, listOut)
+			t.Fatalf("pc order list: %v\n%s", err, listOut)
 		}
 		if strings.Contains(listOut, "No orders") {
 			t.Skip("no orders available to show")
@@ -62,7 +62,7 @@ func TestOrderGastownCity(t *testing.T) {
 
 		out, err := c.GC("order", "show", orderName)
 		if err != nil {
-			t.Fatalf("gc order show %s: %v\n%s", orderName, err, out)
+			t.Fatalf("pc order show %s: %v\n%s", orderName, err, out)
 		}
 		if !strings.Contains(out, orderName) {
 			t.Errorf("order show should contain the order name %q, got:\n%s", orderName, out)
@@ -93,7 +93,7 @@ func TestOrderRunGastownCity(t *testing.T) {
 		// advisories on stderr would otherwise shift the data rows.
 		listOut, err := c.GCStdout("order", "list")
 		if err != nil {
-			t.Fatalf("gc order list: %v\n%s", err, listOut)
+			t.Fatalf("pc order list: %v\n%s", err, listOut)
 		}
 		if strings.Contains(listOut, "No orders") {
 			t.Skip("no orders available to run")
@@ -129,7 +129,7 @@ func TestOrderTutorialCity(t *testing.T) {
 	t.Run("List_Succeeds", func(t *testing.T) {
 		out, err := c.GC("order", "list")
 		if err != nil {
-			t.Fatalf("gc order list failed: %v\n%s", err, out)
+			t.Fatalf("pc order list failed: %v\n%s", err, out)
 		}
 		// Tutorial city may or may not have orders. Should not crash.
 		_ = out
@@ -153,7 +153,7 @@ func TestOrderTutorialCity(t *testing.T) {
 	t.Run("NoSubcommand_ReturnsError", func(t *testing.T) {
 		out, err := c.GC("order")
 		if err == nil {
-			t.Fatal("expected error for bare 'gc order', got success")
+			t.Fatal("expected error for bare 'pc order', got success")
 		}
 		if !strings.Contains(out, "missing subcommand") {
 			t.Errorf("expected 'missing subcommand' message, got:\n%s", out)

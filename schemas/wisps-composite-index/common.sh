@@ -6,7 +6,7 @@ STATUS_INDEX_NAME="idx_wisps_status"
 STATUS_INDEX_COLUMNS="status"
 DEFER_UNTIL_INDEX_NAME="idx_wisps_defer_until"
 DEFER_UNTIL_INDEX_COLUMNS="defer_until"
-COMMIT_AUTHOR="gascity-builder <builder@gascity.local>"
+COMMIT_AUTHOR="plasmacity-builder <builder@plasmacity.local>"
 
 die() {
     printf 'wisps composite-index migration: %s\n' "$*" >&2
@@ -87,12 +87,12 @@ json_bool_field() {
 
 # config_value <config.yaml> <section.field> prints a two-part dotted
 # bd config key's value in either spelling bd reads: the flat top-level
-# `section.field: v` gc writes, or the nested `section:` / `  field: v` that
+# `section.field: v` pc writes, or the nested `section:` / `  field: v` that
 # bd >= 1.3.1 writes on `bd config set`. The flat spelling wins when both are
 # present, as it does in viper. Trailing comments and surrounding quotes are
 # stripped; an absent file or key prints nothing. Mirrors findConfigValue in
 # internal/beads/contract/files.go and beads_config_value in examples/bd's
-# gc-beads-bd.sh.
+# pc-beads-bd.sh.
 config_value() {
     [ -f "$1" ] || return 0
     awk -v key="$2" '
@@ -136,10 +136,10 @@ config_value() {
 
 candidate_beads_dirs() {
     [ -n "${BEADS_DIR:-}" ] && printf '%s\n' "$BEADS_DIR"
-    [ -n "${GC_BEADS_SCOPE_ROOT:-}" ] && printf '%s/.beads\n' "$GC_BEADS_SCOPE_ROOT"
-    [ -n "${GC_RIG_ROOT:-}" ] && printf '%s/.beads\n' "$GC_RIG_ROOT"
-    [ -n "${GC_CITY_PATH:-}" ] && printf '%s/.beads\n' "$GC_CITY_PATH"
-    [ -n "${GC_CITY:-}" ] && printf '%s/.beads\n' "$GC_CITY"
+    [ -n "${PC_BEADS_SCOPE_ROOT:-}" ] && printf '%s/.beads\n' "$PC_BEADS_SCOPE_ROOT"
+    [ -n "${PC_RIG_ROOT:-}" ] && printf '%s/.beads\n' "$PC_RIG_ROOT"
+    [ -n "${PC_CITY_PATH:-}" ] && printf '%s/.beads\n' "$PC_CITY_PATH"
+    [ -n "${PC_CITY:-}" ] && printf '%s/.beads\n' "$PC_CITY"
     printf '%s/.beads\n' "$PWD"
 }
 
@@ -160,12 +160,12 @@ validate_identifier() {
     local value="$2"
 
     if [[ ! "$value" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]*$ ]]; then
-        die "$label $value contains unsupported characters; set GC_DOLT_DATABASE to a simple Dolt database identifier"
+        die "$label $value contains unsupported characters; set PC_DOLT_DATABASE to a simple Dolt database identifier"
     fi
 }
 
 resolve_database() {
-    local db="${GC_DOLT_DATABASE:-${BEADS_DOLT_DATABASE:-}}"
+    local db="${PC_DOLT_DATABASE:-${BEADS_DOLT_DATABASE:-}}"
     local beads_dir metadata
 
     if [ -z "$db" ]; then
@@ -175,28 +175,28 @@ resolve_database() {
         fi
     fi
 
-    [ -n "$db" ] || die "cannot resolve Dolt database; set GC_DOLT_DATABASE or BEADS_DOLT_DATABASE, or provide .beads/metadata.json with dolt_database"
+    [ -n "$db" ] || die "cannot resolve Dolt database; set PC_DOLT_DATABASE or BEADS_DOLT_DATABASE, or provide .beads/metadata.json with dolt_database"
     validate_identifier "database" "$db"
     printf '%s\n' "$db"
 }
 
 runtime_state_files() {
-    if [ -n "${GC_DOLT_STATE_FILE:-}" ]; then
-        printf '%s\n' "$GC_DOLT_STATE_FILE"
+    if [ -n "${PC_DOLT_STATE_FILE:-}" ]; then
+        printf '%s\n' "$PC_DOLT_STATE_FILE"
         return 0
     fi
 
-    [ -n "${GC_CITY_RUNTIME_DIR:-}" ] && {
-        printf '%s/packs/dolt/dolt-state.json\n' "$GC_CITY_RUNTIME_DIR"
-        printf '%s/packs/dolt/dolt-provider-state.json\n' "$GC_CITY_RUNTIME_DIR"
+    [ -n "${PC_CITY_RUNTIME_DIR:-}" ] && {
+        printf '%s/packs/dolt/dolt-state.json\n' "$PC_CITY_RUNTIME_DIR"
+        printf '%s/packs/dolt/dolt-provider-state.json\n' "$PC_CITY_RUNTIME_DIR"
     }
-    [ -n "${GC_CITY_PATH:-}" ] && {
-        printf '%s/.gc/runtime/packs/dolt/dolt-state.json\n' "$GC_CITY_PATH"
-        printf '%s/.gc/runtime/packs/dolt/dolt-provider-state.json\n' "$GC_CITY_PATH"
+    [ -n "${PC_CITY_PATH:-}" ] && {
+        printf '%s/.pc/runtime/packs/dolt/dolt-state.json\n' "$PC_CITY_PATH"
+        printf '%s/.pc/runtime/packs/dolt/dolt-provider-state.json\n' "$PC_CITY_PATH"
     }
-    [ -n "${GC_CITY:-}" ] && {
-        printf '%s/.gc/runtime/packs/dolt/dolt-state.json\n' "$GC_CITY"
-        printf '%s/.gc/runtime/packs/dolt/dolt-provider-state.json\n' "$GC_CITY"
+    [ -n "${PC_CITY:-}" ] && {
+        printf '%s/.pc/runtime/packs/dolt/dolt-state.json\n' "$PC_CITY"
+        printf '%s/.pc/runtime/packs/dolt/dolt-provider-state.json\n' "$PC_CITY"
     }
 }
 
@@ -218,7 +218,7 @@ resolve_port_from_runtime_state() {
 }
 
 resolve_port() {
-    local port="${GC_DOLT_PORT:-${BEADS_DOLT_SERVER_PORT:-}}"
+    local port="${PC_DOLT_PORT:-${BEADS_DOLT_SERVER_PORT:-}}"
     local beads_dir config_port
 
     if [ -z "$port" ] && beads_dir=$(find_beads_dir); then
@@ -235,7 +235,7 @@ resolve_port() {
         port=$(resolve_port_from_runtime_state || true)
     fi
 
-    [ -n "$port" ] || die "cannot resolve Dolt SQL port; set GC_DOLT_PORT or BEADS_DOLT_SERVER_PORT, or run from a GC session with runtime state"
+    [ -n "$port" ] || die "cannot resolve Dolt SQL port; set PC_DOLT_PORT or BEADS_DOLT_SERVER_PORT, or run from a GC session with runtime state"
     case "$port" in
         *[!0-9]*)
             die "invalid Dolt SQL port: $port"
@@ -249,10 +249,10 @@ resolve_connection() {
     command -v "$DOLT_BIN" >/dev/null 2>&1 || die "dolt CLI not found; set DOLT_BIN to the dolt executable"
 
     DOLT_DB=$(resolve_database)
-    DOLT_HOST="${GC_DOLT_HOST:-${BEADS_DOLT_SERVER_HOST:-127.0.0.1}}"
+    DOLT_HOST="${PC_DOLT_HOST:-${BEADS_DOLT_SERVER_HOST:-127.0.0.1}}"
     DOLT_PORT=$(resolve_port)
-    DOLT_USER="${GC_DOLT_USER:-${BEADS_DOLT_SERVER_USER:-root}}"
-    DOLT_PASSWORD="${GC_DOLT_PASSWORD:-${BEADS_DOLT_PASSWORD:-}}"
+    DOLT_USER="${PC_DOLT_USER:-${BEADS_DOLT_SERVER_USER:-root}}"
+    DOLT_PASSWORD="${PC_DOLT_PASSWORD:-${BEADS_DOLT_PASSWORD:-}}"
 }
 
 dolt_sql() {

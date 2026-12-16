@@ -22,10 +22,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
-	"github.com/gastownhall/gascity/internal/storebinding/storebindingtest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/storebinding/storebindingtest"
 )
 
 // beadsTestGeneration is the durable generation every lifecycle walk below
@@ -503,7 +503,7 @@ func TestBeadsProviderCompletesInspectionOnlyUnderAFence(t *testing.T) {
 		t.Fatal("a source with rollback-journal residue completed inspection without a fence")
 	}
 
-	cityDir := filepath.Join(root, ".gc")
+	cityDir := filepath.Join(root, ".pc")
 	if err := os.MkdirAll(cityDir, 0o700); err != nil {
 		t.Fatalf("creating the city guard directory: %v", err)
 	}

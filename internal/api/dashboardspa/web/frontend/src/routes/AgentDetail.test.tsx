@@ -103,7 +103,7 @@ describe('AgentDetailPage error reporting', () => {
     mockListSupervisorSessions.mockResolvedValue({
       items: [
         {
-          id: 'gc-session-1',
+          id: 'pc-session-1',
           session_name: 'mayor',
           alias: 'mayor',
           template: 'mayor',
@@ -131,7 +131,7 @@ describe('AgentDetailPage error reporting', () => {
     );
 
     await waitFor(() => {
-      expect(mockListSupervisorBeads).toHaveBeenCalledWith(['mayor', 'mayor', 'gc-session-1'], {
+      expect(mockListSupervisorBeads).toHaveBeenCalledWith(['mayor', 'mayor', 'pc-session-1'], {
         includeClosed: true,
       });
       expect(mockReportClientError).toHaveBeenCalledWith({
@@ -148,7 +148,7 @@ describe('AgentDetailPage error reporting', () => {
     mockListSupervisorSessions.mockResolvedValue({
       items: [
         {
-          id: 'gc-session-1',
+          id: 'pc-session-1',
           session_name: 'mayor',
           alias: 'mayor',
           template: 'mayor',

@@ -49,7 +49,7 @@ is a thin composition layer proving the primitives are sufficient.
 
 ```
                     ┌─────────────┐
-                    │ gc mail CLI │
+                    │ pc mail CLI │
                     └──────┬──────┘
                            │
                     ┌──────▼──────┐
@@ -70,14 +70,14 @@ is a thin composition layer proving the primitives are sufficient.
 
 **Sending a message (beadmail path):**
 
-1. `gc mail send agent-1 -s "Hello" -m "body text"` invokes `Provider.Send("sender", "agent-1", "Hello", "body text")`
+1. `pc mail send agent-1 -s "Hello" -m "body text"` invokes `Provider.Send("sender", "agent-1", "Hello", "body text")`
 2. beadmail calls `store.Create(Bead{Title:"Hello", Description:"body text", Type:"message", Assignee:"agent-1", From:"sender", Labels:["thread:<id>"]})`
 3. Store assigns ID, sets Status="open", returns the bead
 4. beadmail converts to `mail.Message` and returns
 
 **Checking inbox:**
 
-1. `gc mail inbox` invokes `Provider.Inbox("agent-1")`
+1. `pc mail inbox` invokes `Provider.Inbox("agent-1")`
 2. beadmail calls `store.List()` and filters for `Type="message"`, `Status="open"`, `Assignee="agent-1"`, no "read" label
 3. Returns matching messages as `[]Message` with Subject, Body, ThreadID, etc.
 
@@ -113,7 +113,7 @@ is a thin composition layer proving the primitives are sufficient.
 
 1. **Messages are beads.** Every message has a corresponding bead with
    `Type="message"`. No separate message storage exists. `Type="message"`
-   is the authoritative discriminator — the legacy `gc:message` label is
+   is the authoritative discriminator — the legacy `pc:message` label is
    neither written nor read.
 2. **Inbox returns only open, unread messages.** Read messages (with
    "read" label) and closed (archived) beads are excluded from inbox.
@@ -139,9 +139,9 @@ is a thin composition layer proving the primitives are sufficient.
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/cmd_mail.go` | CLI commands: send, inbox, read, peek, reply, archive, delete, mark-read, mark-unread, thread, count |
-| `cmd/gc/cmd_hook.go` | Hook checks for unread mail via Check() |
-| Agent prompts | Templates reference `gc mail` commands |
+| `cmd/pc/cmd_mail.go` | CLI commands: send, inbox, read, peek, reply, archive, delete, mark-read, mark-unread, thread, count |
+| `cmd/pc/cmd_hook.go` | Hook checks for unread mail via Check() |
+| Agent prompts | Templates reference `pc mail` commands |
 
 ## Code Map
 
@@ -151,7 +151,7 @@ is a thin composition layer proving the primitives are sufficient.
 - `internal/mail/beadmail/beadmail.go` — bead-backed implementation
 - `internal/mail/exec/` — script-based mail provider
 - `internal/mail/mailtest/` — test helpers
-- `cmd/gc/cmd_mail.go` — CLI commands
+- `cmd/pc/cmd_mail.go` — CLI commands
 
 ## Configuration
 

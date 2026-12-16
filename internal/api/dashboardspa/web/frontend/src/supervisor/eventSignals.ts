@@ -1,9 +1,9 @@
-import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { TypedEventStreamEnvelope } from 'gas-city-dashboard-shared/pc-supervisor';
 
 export type SupervisorEventSignal = 'attention' | 'watch' | 'event';
 
 const ATTENTION_EVENT_TYPES = new Set<string>([
-  'gc.store.maintenance.failed',
+  'pc.store.maintenance.failed',
   'order.failed',
   'request.failed',
   'session.crashed',

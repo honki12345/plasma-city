@@ -8,7 +8,7 @@ import { NowProvider } from '../contexts/NowContext';
 import { OperatorConfigProvider } from '../contexts/OperatorConfigContext';
 import type { SupervisorBead } from '../supervisor/beadReads';
 
-const PROJECT = 'gascity';
+const PROJECT = 'plasmacity';
 const beadQueries: URLSearchParams[] = [];
 const supervisorWrites: Array<{
   method: string;
@@ -60,13 +60,13 @@ beforeEach(() => {
         });
         return jsonResponse({ status: 'ok', bead: `${PROJECT}-0002`, target: 'mayor' });
       }
-      if (url.pathname === '/v0/city/test-city/bead/gascity-0001' && method === 'GET') {
+      if (url.pathname === '/v0/city/test-city/bead/plasmacity-0001' && method === 'GET') {
         // The detail modal fetches the bead by id when it opens before the
         // board's full row is in state. Serve the full bead so the modal
         // renders deterministically regardless of load ordering.
         return jsonResponse(sampleBead());
       }
-      if (url.pathname === '/v0/city/test-city/bead/gascity-0001' && method === 'PATCH') {
+      if (url.pathname === '/v0/city/test-city/bead/plasmacity-0001' && method === 'PATCH') {
         supervisorWrites.push({
           method,
           path: url.pathname,
@@ -74,7 +74,7 @@ beforeEach(() => {
         });
         return jsonResponse({ status: 'ok' });
       }
-      if (url.pathname === '/v0/city/test-city/bead/gascity-0001/close' && method === 'POST') {
+      if (url.pathname === '/v0/city/test-city/bead/plasmacity-0001/close' && method === 'POST') {
         supervisorWrites.push({ method, path: url.pathname });
         return jsonResponse({ status: 'closed' });
       }
@@ -83,13 +83,13 @@ beforeEach(() => {
       }
       if (url.pathname === '/v0/city/test-city/agents') {
         // Agents report `rig` as filesystem PATHS (not names), and one runs in
-        // a directory (gascity-main) that is not a registered rig — exactly the
+        // a directory (plasmacity-main) that is not a registered rig — exactly the
         // shapes the dropdown must canonicalize away.
         return jsonResponse({
           items: [
             agent('mayor', '/home/ds/east'),
             agent('west/mechanic', '/home/ds/west'),
-            agent('janitor', '/home/ds/gascity-main'),
+            agent('janitor', '/home/ds/plasmacity-main'),
           ],
           total: 3,
         });
@@ -214,7 +214,7 @@ describe('BeadsPage', () => {
     expect(optionLabels).toEqual(['all rigs', 'east', 'west']);
     for (const label of optionLabels) {
       expect(label).not.toContain('/home/ds');
-      expect(label).not.toContain('gascity-main');
+      expect(label).not.toContain('plasmacity-main');
     }
     // The option *values* (what the supervisor query receives) are rig names too.
     const optionValues = Array.from(select.options)
@@ -224,12 +224,12 @@ describe('BeadsPage', () => {
   });
 
   it('deep-links to and selects a bead from the bead query param', async () => {
-    renderPage('/beads?bead=gascity-0001');
+    renderPage('/beads?bead=plasmacity-0001');
 
-    const selected = await screen.findByTitle('Select gascity-0001');
+    const selected = await screen.findByTitle('Select plasmacity-0001');
     expect(selected.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Sample bead' })).toBeTruthy();
-    expect(within(screen.getByRole('dialog')).getByText('gascity-0001')).toBeTruthy();
+    expect(within(screen.getByRole('dialog')).getByText('plasmacity-0001')).toBeTruthy();
   });
 
   it('creates and slings a bead directly through the supervisor API', async () => {
@@ -247,7 +247,7 @@ describe('BeadsPage', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: /create and sling/i }));
 
-    expect(await screen.findByText(/created gascity-0002 and slung to mayor/i)).toBeTruthy();
+    expect(await screen.findByText(/created plasmacity-0002 and slung to mayor/i)).toBeTruthy();
     expect(supervisorWrites).toEqual([
       {
         method: 'POST',
@@ -261,7 +261,7 @@ describe('BeadsPage', () => {
         method: 'POST',
         path: '/v0/city/test-city/sling',
         body: {
-          bead: 'gascity-0002',
+          bead: 'plasmacity-0002',
           rig: 'east',
           target: 'mayor',
         },
@@ -270,11 +270,11 @@ describe('BeadsPage', () => {
   });
 
   it('closes beads directly through the supervisor API', async () => {
-    renderPage('/beads?bead=gascity-0001');
+    renderPage('/beads?bead=plasmacity-0001');
 
     const detailDialog = await screen.findByRole('dialog');
     // No operator Claim affordance: the human is never a bead assignee
-    // (gascity-dashboard-2j8e.8).
+    // (plasmacity-dashboard-2j8e.8).
     expect(within(detailDialog).queryByRole('button', { name: /^claim$/i })).toBeNull();
 
     const closeButton = within(detailDialog)
@@ -283,17 +283,17 @@ describe('BeadsPage', () => {
     expect(closeButton).toBeTruthy();
     fireEvent.click(closeButton as HTMLButtonElement);
 
-    const closeDialog = await screen.findByRole('heading', { name: /close gascity-0001/i });
+    const closeDialog = await screen.findByRole('heading', { name: /close plasmacity-0001/i });
     const modal = closeDialog.closest('[role="dialog"]');
     expect(modal).toBeTruthy();
     fireEvent.click(within(modal as HTMLElement).getByRole('button', { name: /close bead/i }));
 
-    await screen.findByText(/closed gascity-0001/i);
+    await screen.findByText(/closed plasmacity-0001/i);
     await waitFor(() => {
       expect(supervisorWrites).toEqual([
         {
           method: 'POST',
-          path: '/v0/city/test-city/bead/gascity-0001/close',
+          path: '/v0/city/test-city/bead/plasmacity-0001/close',
         },
       ]);
     });

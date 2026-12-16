@@ -2,7 +2,7 @@ import type { DashboardSession } from 'gas-city-dashboard-shared';
 import { LiveSessionPeek, isSessionStreamable } from '../LiveSessionPeek';
 import { Modal } from '../Modal';
 
-// Pop-out of a bead's live agent run (gascity-dashboard-6frc). Pure
+// Pop-out of a bead's live agent run (plasmacity-dashboard-6frc). Pure
 // composition over the same Modal + LiveSessionPeek the Agents-tab peek
 // uses, so the bead board and the agents list share one live-stream body.
 // The bead → session resolution happens in the caller (BeadDetailModal);

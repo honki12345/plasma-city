@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func TestStageStartFilesSurfacesKiroPreservationWarning(t *testing.T) {
@@ -54,12 +54,12 @@ func TestStageStartFilesKeepsScaffoldOutOfSpawnerCWD(t *testing.T) {
 	sharedWorktree := filepath.Join(root, "shared-builder")
 	beadSlug := "ga-ajw1no-1-as-a-maintainer-i-can-reproduce-stray-session-scaffold-leakage"
 	leakedWorkDir := filepath.Join(sharedWorktree, beadSlug)
-	workDir := filepath.Join(root, "city", ".gc", "worktrees", "gascity", "builder", beadSlug)
+	workDir := filepath.Join(root, "city", ".pc", "worktrees", "plasmacity", "builder", beadSlug)
 	packOverlay := filepath.Join(root, "city", "packs", "core", "overlay")
 
 	writeTmuxScaffoldFixture(t, filepath.Join(packOverlay, ".claude", "skills", "triage", "SKILL.md"), "---\nname: triage\n---\n")
 	writeTmuxScaffoldFixture(t, filepath.Join(packOverlay, ".codex", "hooks.json"), `{"hooks":{"SessionStart":[]}}`+"\n")
-	writeTmuxScaffoldFixture(t, filepath.Join(packOverlay, ".gc", "settings.json"), "{}\n")
+	writeTmuxScaffoldFixture(t, filepath.Join(packOverlay, ".pc", "settings.json"), "{}\n")
 	if err := os.MkdirAll(workDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", workDir, err)
 	}
@@ -87,12 +87,12 @@ func TestStageStartFilesKeepsScaffoldOutOfSpawnerCWD(t *testing.T) {
 			t.Errorf("target scaffold %s missing under workdir %q: %v", rel, workDir, err)
 		}
 	}
-	// A top-level .gc/ in the overlay source is a runtime mirror and must never
+	// A top-level .pc/ in the overlay source is a runtime mirror and must never
 	// be staged into a session workdir (overlay.skipRuntimeMirror). The session's
-	// own .gc/settings.json is staged separately through the hook-file path, not
+	// own .pc/settings.json is staged separately through the hook-file path, not
 	// copied verbatim from the pack overlay.
-	if _, err := os.Stat(filepath.Join(workDir, ".gc", "settings.json")); !os.IsNotExist(err) {
-		t.Errorf("overlay .gc runtime mirror must not be staged under workdir %q (stat err = %v)", workDir, err)
+	if _, err := os.Stat(filepath.Join(workDir, ".pc", "settings.json")); !os.IsNotExist(err) {
+		t.Errorf("overlay .pc runtime mirror must not be staged under workdir %q (stat err = %v)", workDir, err)
 	}
 	if _, err := os.Stat(leakedWorkDir); err == nil {
 		t.Fatalf("shared cwd contains stray bead-slug scaffold directory %q; scaffold must stay under %q", leakedWorkDir, workDir)

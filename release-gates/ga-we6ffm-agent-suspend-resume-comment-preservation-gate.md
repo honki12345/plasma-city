@@ -25,7 +25,7 @@ the implementation bead's acceptance contract, and
 | 3c | CI-config lane run | **PASS / n/a** | The candidate changes no workflow, CI job, matrix, timeout, required-check list, Makefile, or runner policy. `ci_lane_run: n/a (no CI-config change)`. |
 | 4 | No high-severity review findings open | **PASS** | Review `ga-288fgv` records no unresolved HIGH finding. Its security analysis confirms the change is error propagation and byte-preserving local configuration mutation only, with no new input, authority, dependency, endpoint, serialization format, or sensitive-data surface. |
 | 5 | Final branch clean | **PASS** | The exact-candidate detached worktree remained clean after the full suite, policy lane, vet, and diff check. All logs are outside the worktree. This checklist is the deployer's only new file and will be committed on the isolated branch. |
-| 6 | Branch diverges cleanly from main | **PASS** | A fresh commit-to-PR lookup returned no PR. After the final fetch, `git merge-tree --write-tree --messages origin/main 8ea15a2c...` exited 0 and produced synthetic tree `bd40fc2896506d8db38788d3da08cbe867201510`, with clean auto-merges of `cmd/gc/cmd_agent.go` and `internal/configedit/configedit.go`. `assert_deploy_ancestry_scope` passed for the deploy/review/build lineage, with no `.claude/**` path or unrelated commit. No self-rebase was required. |
+| 6 | Branch diverges cleanly from main | **PASS** | A fresh commit-to-PR lookup returned no PR. After the final fetch, `git merge-tree --write-tree --messages origin/main 8ea15a2c...` exited 0 and produced synthetic tree `bd40fc2896506d8db38788d3da08cbe867201510`, with clean auto-merges of `cmd/pc/cmd_agent.go` and `internal/configedit/configedit.go`. `assert_deploy_ancestry_scope` passed for the deploy/review/build lineage, with no `.claude/**` path or unrelated commit. No self-rebase was required. |
 | 7 | Single feature theme | **PASS** | Six TDD/fixup commits change five files for one theme: safe, byte-preserving agent suspend/resume and explicit refusal when a legacy patch cannot be edited unambiguously. |
 
 ## Acceptance evidence
@@ -38,7 +38,7 @@ the implementation bead's acceptance contract, and
 - A missing or duplicate legacy patch block fails without changing the file.
 - Error propagation reaches the CLI/API caller instead of triggering the old
   full-struct write fallback.
-- The feature diff is confined to `cmd/gc/cmd_agent.go`,
+- The feature diff is confined to `cmd/pc/cmd_agent.go`,
   `internal/config/site_binding_agent_suspend.go` and its test, and
   `internal/configedit/configedit.go` and its test.
 
@@ -81,11 +81,11 @@ vet_log: /var/tmp/ga-we6ffm-artifacts.9aMjz7/vet.log
 ```
 
 The command scheduled the complete 40-job local CI union, including every
-non-short `cmd-gc-process` shard, every integration `cmd/gc` package shard,
+non-short `cmd-gc-process` shard, every integration `cmd/pc` package shard,
 unit/core, runtime/tmux, bdstore, review-formula, REST-smoke, and REST-full
-lanes. All six process-backed `cmd/gc` shards and all six integration `cmd/gc`
+lanes. All six process-backed `cmd/pc` shards and all six integration `cmd/pc`
 package shards passed, satisfying the required-job mapping for the changed
-`cmd/gc/**` and `internal/**` paths.
+`cmd/pc/**` and `internal/**` paths.
 
 ### Raw failures and attribution
 
@@ -124,7 +124,7 @@ inconclusive-guard: n/a — all mechanism proofs landed; added_test_load=no
 ## Pre-push revalidation
 
 The normal push ran the repository's `test-fast-parallel` hook. Nine of ten
-jobs passed, including all six `cmd/gc` shards, the concurrency/lock
+jobs passed, including all six `cmd/pc` shards, the concurrency/lock
 self-tests, and the Darwin compile check. `unit-core` reproduced only the
 same `TestCatalogMatchesProductionWiringAndDocumentation` condition: eight
 `runtime.Provider` waivers owned by `ga-80po0c.3` expired on 2026-08-26.
@@ -136,7 +136,7 @@ does not invalidate the PASS gate and permits publishing with hook bypass.
 ```text
 pre_push_gate: 9 PASS / 1 attributed FAIL
 pre_push_attribution: TestCatalogMatchesProductionWiringAndDocumentation -> ga-cojd80 | date-expired runtime.Provider waivers; no path overlap
-pre_push_logs: /var/tmp/gc-local-tests.lFvtSD
+pre_push_logs: /var/tmp/pc-local-tests.lFvtSD
 ```
 
 ## Disposition

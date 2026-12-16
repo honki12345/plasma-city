@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/processgroup"
+	"github.com/honki12345/plasma-city/internal/processgroup"
 )
 
 func newCommandControl(cmd *exec.Cmd) (*commandControl, error) {

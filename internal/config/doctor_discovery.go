@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // DiscoveredDoctor is a convention-discovered pack doctor check.
@@ -16,7 +16,7 @@ type DiscoveredDoctor struct {
 	Description string
 	RunScript   string
 	// FixScript is the optional remediation script. When non-empty the
-	// check opts into `gc doctor --fix`. Empty means check is diagnostic-
+	// check opts into `pc doctor --fix`. Empty means check is diagnostic-
 	// only (the pre-existing behavior).
 	FixScript   string
 	HelpFile    string
@@ -32,7 +32,7 @@ type doctorManifest struct {
 	Description string `toml:"description"`
 	Run         string `toml:"run"`
 	Fix         string `toml:"fix"`
-	// Warmup opts this check into the `gc start` warm-up scan. Default false.
+	// Warmup opts this check into the `pc start` warm-up scan. Default false.
 	Warmup bool `toml:"warmup"`
 }
 
@@ -145,7 +145,7 @@ func discoveredDoctorFromDir(fs fsys.FS, packDir, checkDir, name, packName strin
 	} else {
 		// Sibling-convention auto-discovery: if a fix script named
 		// `fix.sh` exists next to the check script, the check opts into
-		// `gc doctor --fix` without needing a manifest. This mirrors how
+		// `pc doctor --fix` without needing a manifest. This mirrors how
 		// `run.sh` is the default when no manifest is provided.
 		candidate := filepath.Join(checkDir, "fix.sh")
 		if _, err := fs.Stat(candidate); err == nil {

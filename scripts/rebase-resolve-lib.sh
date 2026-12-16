@@ -129,7 +129,7 @@ resolve_conflict_markers_in_file() {
     [[ -f "$path" ]] || return 2
 
     local tmp
-    tmp="$(mktemp "${TMPDIR:-/tmp}/gc-rebase-resolve.XXXXXX")" || return 2
+    tmp="$(mktemp "${TMPDIR:-/tmp}/pc-rebase-resolve.XXXXXX")" || return 2
 
     # awk state machine over conflict markers.
     #

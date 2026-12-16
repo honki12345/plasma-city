@@ -9,9 +9,9 @@ set -euo pipefail
 # speakeasy-api/{openapi,jsonpath}, oasdiff/{yaml,yaml3}, vmware-labs/yaml-jsonpath,
 # dprotaso/go-yit) plus zeebo/errs; the tenth is cloud.google.com/go/pubsub/v2,
 # pulled through by the google.golang.org/api bump MVS forced alongside it. None
-# of the OpenAPI stack links into gc -- only bd's internal/httpapi/apigen imports
+# of the OpenAPI stack links into pc -- only bd's internal/httpapi/apigen imports
 # it, which the root beads package never reaches.
-max_modules="${GC_NATIVE_DEP_MAX_MODULES:-737}"
+max_modules="${PC_NATIVE_DEP_MAX_MODULES:-737}"
 # max_binary_bytes re-baselined 2026-08-29 (ga-iuznq2). The build below now
 # adds -trimpath and CGO_ENABLED=0, which removes cross-host path-embedding
 # and native C-object (dolthub/gozstd, ICU) variance that previously made
@@ -27,11 +27,11 @@ max_modules="${GC_NATIVE_DEP_MAX_MODULES:-737}"
 # clear adds ~156KB (180,031,776). Growth since the 2026-08-29 measurement
 # is 7.78MB over 37 days, ~210KB/day, so 190,000,000 gives ~48 days of
 # headroom from main's measurement.
-max_binary_bytes="${GC_NATIVE_DEP_MAX_BINARY_BYTES:-190000000}"
-max_aws_modules="${GC_NATIVE_DEP_MAX_AWS_MODULES:-25}"
-max_azure_modules="${GC_NATIVE_DEP_MAX_AZURE_MODULES:-9}"
-max_dolthub_modules="${GC_NATIVE_DEP_MAX_DOLTHUB_MODULES:-15}"
-max_google_api_modules="${GC_NATIVE_DEP_MAX_GOOGLE_API_MODULES:-1}"
+max_binary_bytes="${PC_NATIVE_DEP_MAX_BINARY_BYTES:-190000000}"
+max_aws_modules="${PC_NATIVE_DEP_MAX_AWS_MODULES:-25}"
+max_azure_modules="${PC_NATIVE_DEP_MAX_AZURE_MODULES:-9}"
+max_dolthub_modules="${PC_NATIVE_DEP_MAX_DOLTHUB_MODULES:-15}"
+max_google_api_modules="${PC_NATIVE_DEP_MAX_GOOGLE_API_MODULES:-1}"
 
 modules="$(go list -m all)"
 total_modules="$(printf '%s\n' "$modules" | sed '/^$/d' | wc -l | tr -d ' ')"
@@ -76,47 +76,47 @@ fi
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT INT TERM HUP
-CGO_ENABLED=0 go build -trimpath -o "$tmpdir/gc" ./cmd/gc
+CGO_ENABLED=0 go build -trimpath -o "$tmpdir/pc" ./cmd/pc
 
-go tool nm "$tmpdir/gc" > "$tmpdir/gc.nm"
+go tool nm "$tmpdir/pc" > "$tmpdir/pc.nm"
 for forbidden_symbol in \
 	"main.runProductMetricsTesthookChild" \
 	"main.newProductMetricsTesthookRecordHelpCommand" \
 	"internal/productmetrics.OpenTesthook" \
 	"internal/productmetrics.testhookLoopbackHost"
 do
-	if grep -Fq -- "$forbidden_symbol" "$tmpdir/gc.nm"; then
-		echo "native dependency guard: normal gc contains product-metrics testhook symbol $forbidden_symbol" >&2
+	if grep -Fq -- "$forbidden_symbol" "$tmpdir/pc.nm"; then
+		echo "native dependency guard: normal pc contains product-metrics testhook symbol $forbidden_symbol" >&2
 		exit 1
 	fi
 done
 
 for forbidden_literal in \
-	"GC_PRODUCT_METRICS_TESTHOOK_ENDPOINT" \
-	"GC_PRODUCT_METRICS_TESTHOOK_CA_FILE" \
+	"PC_PRODUCT_METRICS_TESTHOOK_ENDPOINT" \
+	"PC_PRODUCT_METRICS_TESTHOOK_CA_FILE" \
 	"__testhook-record-help"
 do
-	if LC_ALL=C grep -aFq -- "$forbidden_literal" "$tmpdir/gc"; then
-		echo "native dependency guard: normal gc contains product-metrics testhook literal $forbidden_literal" >&2
+	if LC_ALL=C grep -aFq -- "$forbidden_literal" "$tmpdir/pc"; then
+		echo "native dependency guard: normal pc contains product-metrics testhook literal $forbidden_literal" >&2
 		exit 1
 	fi
 done
 
-mkdir -p "$tmpdir/home" "$tmpdir/gc-home"
-if ! HOME="$tmpdir/home" GC_HOME="$tmpdir/gc-home" \
-	"$tmpdir/gc" metrics --help > "$tmpdir/metrics-help.txt" 2>&1; then
-	echo "native dependency guard: normal gc metrics --help failed" >&2
+mkdir -p "$tmpdir/home" "$tmpdir/pc-home"
+if ! HOME="$tmpdir/home" PC_HOME="$tmpdir/pc-home" \
+	"$tmpdir/pc" metrics --help > "$tmpdir/metrics-help.txt" 2>&1; then
+	echo "native dependency guard: normal pc metrics --help failed" >&2
 	cat "$tmpdir/metrics-help.txt" >&2
 	exit 1
 fi
 if grep -Fq -- "__testhook-record-help" "$tmpdir/metrics-help.txt"; then
-	echo "native dependency guard: normal gc metrics --help exposes the product-metrics testhook command" >&2
+	echo "native dependency guard: normal pc metrics --help exposes the product-metrics testhook command" >&2
 	exit 1
 fi
 
-binary_bytes="$(wc -c < "$tmpdir/gc" | tr -d ' ')"
+binary_bytes="$(wc -c < "$tmpdir/pc" | tr -d ' ')"
 if [ "$binary_bytes" -gt "$max_binary_bytes" ]; then
-	echo "native dependency guard: gc binary is $binary_bytes bytes; max is $max_binary_bytes" >&2
+	echo "native dependency guard: pc binary is $binary_bytes bytes; max is $max_binary_bytes" >&2
 	exit 1
 fi
 

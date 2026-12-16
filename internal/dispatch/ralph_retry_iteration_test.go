@@ -3,8 +3,8 @@ package dispatch
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // A Ralph loop advances an outer iteration by CLONING the prior iteration's
@@ -13,19 +13,19 @@ import (
 // iteration/attempt contract the mint paths establish (internal/formula/ralph.go
 // + dispatch.buildAttemptRecipe):
 //
-//   - gc.iteration is the outer loop counter and advances to the NEW iteration on
+//   - pc.iteration is the outer loop counter and advances to the NEW iteration on
 //     EVERY cloned bead — the scope/subject, the check, and every nested member.
-//   - gc.attempt also advances to the new iteration on every cloned bead: it is
+//   - pc.attempt also advances to the new iteration on every cloned bead: it is
 //     the iteration on the loop-level beads and on every body member, the
 //     v1.4.2 contract pack gates join on (RalphBodyChildAttempt).
-//   - gc.retry_attempt is carried only by an already-materialized attempt.N
+//   - pc.retry_attempt is carried only by an already-materialized attempt.N
 //     bead, which keeps the retry number its ref names so a nested retry is not
 //     born exhausted (RalphBodyChildRetryAttempt). The fixtures below predate
 //     the key, so this also pins the ref fallback for in-flight molecules.
 //
-// Before the fix both clone paths blanket-stamped gc.attempt=nextAttempt onto
-// subject/members/check and never wrote gc.iteration, so a retried iteration N+1
-// carried gc.iteration=N (stale) and every nested retry counter was overwritten
+// Before the fix both clone paths blanket-stamped pc.attempt=nextAttempt onto
+// subject/members/check and never wrote pc.iteration, so a retried iteration N+1
+// carried pc.iteration=N (stale) and every nested retry counter was overwritten
 // with the outer iteration number. These tests pin the contract on both paths.
 
 // ralphIterationOneBead is a compact description of one iteration-1 bead used to
@@ -93,18 +93,18 @@ var (
 const clonedRalphIteration = "2"
 
 // assertClonedCounters pins the two counters a cloned bead must carry. Every
-// clone advances gc.iteration to the new outer iteration (clonedRalphIteration);
-// gc.attempt is the iteration too; only gc.retry_attempt varies per bead.
+// clone advances pc.iteration to the new outer iteration (clonedRalphIteration);
+// pc.attempt is the iteration too; only pc.retry_attempt varies per bead.
 func assertClonedCounters(t *testing.T, label string, meta map[string]string, wantRetryAttempt string) {
 	t.Helper()
 	if got := meta[beadmeta.IterationMetadataKey]; got != clonedRalphIteration {
-		t.Errorf("%s: gc.iteration = %q, want %q", label, got, clonedRalphIteration)
+		t.Errorf("%s: pc.iteration = %q, want %q", label, got, clonedRalphIteration)
 	}
 	if got := meta[beadmeta.AttemptMetadataKey]; got != clonedRalphIteration {
-		t.Errorf("%s: gc.attempt = %q, want %q (the iteration)", label, got, clonedRalphIteration)
+		t.Errorf("%s: pc.attempt = %q, want %q (the iteration)", label, got, clonedRalphIteration)
 	}
 	if got := meta[beadmeta.RetryAttemptMetadataKey]; got != wantRetryAttempt {
-		t.Errorf("%s: gc.retry_attempt = %q, want %q", label, got, wantRetryAttempt)
+		t.Errorf("%s: pc.retry_attempt = %q, want %q", label, got, wantRetryAttempt)
 	}
 }
 
@@ -165,7 +165,7 @@ func TestAppendRalphRetryLegacyAdvancesIterationAndKeepsNestedRetryCounters(t *t
 	// Loop-level beads advance both counters to the new outer iteration.
 	assertClonedCounters(t, "scope/subject", cloneMeta(subject.ID), "")
 	assertClonedCounters(t, "check", cloneMeta(check.ID), "")
-	// Nested members carry the iteration in gc.attempt; only the attempt run
+	// Nested members carry the iteration in pc.attempt; only the attempt run
 	// has a retry counter, and it restarts at the number its ref names.
 	assertClonedCounters(t, "retry control", cloneMeta(retryControl.ID), "")
 	assertClonedCounters(t, "attempt.1 run", cloneMeta(attemptRun.ID), "1")

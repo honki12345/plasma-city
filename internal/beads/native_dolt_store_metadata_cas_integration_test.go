@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 	beadslib "github.com/steveyegge/beads"
 )
 
@@ -104,10 +104,10 @@ func openRealNativeDoltStoreForCAS(t *testing.T, actor string) *NativeDoltStore 
 			t.Errorf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
+	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
 }
 
 // TestNativeDoltStoreConditionalWriterRequireAgainstRealOpenBestAvailable
@@ -285,8 +285,8 @@ func TestNativeDoltStoreMetadataCASContentionAgainstRealDolt(t *testing.T) {
 //
 // The single-handle contention test above cannot distinguish a fence enforced
 // by the DATABASE from exclusion accidentally provided by shared in-process
-// state (a connection pool, a handle-level lock). The gascity Dolt database is
-// multi-writer by design — the bd CLI, other gascity processes and graph-apply
+// state (a connection pool, a handle-level lock). The plasmacity Dolt database is
+// multi-writer by design — the bd CLI, other plasmacity processes and graph-apply
 // all write it — so a guard that only holds within one store handle is not a
 // fence at all, which is precisely why a store-maintained counter was rejected
 // as a revision token.
@@ -310,10 +310,10 @@ func TestNativeDoltStoreMetadataCASContentionAcrossIndependentHandles(t *testing
 				t.Logf("close upstream storage (%s): %v", actor, err)
 			}
 		})
-		if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+		if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 			t.Fatalf("set issue prefix (%s): %v", actor, err)
 		}
-		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
+		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
 	}
 
 	writerA := openHandle("cas-writer-a")
@@ -405,10 +405,10 @@ func TestNativeDoltStoreAtomicConditionalCloseAcrossIndependentHandles(t *testin
 				t.Errorf("close upstream storage (%s): %v", actor, err)
 			}
 		})
-		if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+		if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 			t.Fatalf("set issue prefix (%s): %v", actor, err)
 		}
-		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
+		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
 	}
 
 	writerA := openHandle("atomic-close-A")

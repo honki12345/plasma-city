@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // Regression for ga-l24lrx: GET /agent/{dir}/{base} resolves a rig-qualified

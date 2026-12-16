@@ -11,7 +11,7 @@ go_library(
         "runner_unix.go",
         "runner_windows.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/credentialprovider",
+    importpath = "github.com/honki12345/plasma-city/internal/credentialprovider",
     visibility = ["//:__subpackages__"],
     deps = select({
         "@rules_go//go/platform:aix": [

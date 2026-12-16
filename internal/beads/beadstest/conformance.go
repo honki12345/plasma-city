@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // Options controls optional behavior of the Store conformance suite.
@@ -163,7 +163,7 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 			"pool_slot":    "3",
 			"agent_name":   "tower/polecat",
 		}
-		created, err := s.Create(beads.Bead{Title: "polecat", Type: "gc:session", Labels: []string{"gc:session"}, Metadata: meta})
+		created, err := s.Create(beads.Bead{Title: "polecat", Type: "pc:session", Labels: []string{"pc:session"}, Metadata: meta})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -854,7 +854,7 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 			t.Fatal(err)
 		}
 		if len(got) != 0 {
-			t.Fatalf("Ready() = %v, want empty: a blocker closed with gc.work_outcome=blocked must not satisfy the dependent's blocking dependency", titlesOf(got))
+			t.Fatalf("Ready() = %v, want empty: a blocker closed with pc.work_outcome=blocked must not satisfy the dependent's blocking dependency", titlesOf(got))
 		}
 	})
 
@@ -874,8 +874,8 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 		if err := s.Close(blocker.ID); err != nil {
 			t.Fatal(err)
 		}
-		// A workflow step that passed (gc.outcome=pass, which dispatch advances
-		// on) while its worker recorded gc.work_outcome=blocked: a plan review
+		// A workflow step that passed (pc.outcome=pass, which dispatch advances
+		// on) while its worker recorded pc.work_outcome=blocked: a plan review
 		// that found required changes but whose step contract always passes.
 		// Dispatch has already moved past it, so its dependent must be ready or
 		// the workflow waits forever on work no worker is ever offered.
@@ -891,7 +891,7 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 			t.Fatal(err)
 		}
 		if len(got) != 1 || got[0].Title != "dependent" {
-			t.Fatalf("Ready() = %v, want [dependent]: a blocker whose step passed must satisfy its dependent whatever its gc.work_outcome", titlesOf(got))
+			t.Fatalf("Ready() = %v, want [dependent]: a blocker whose step passed must satisfy its dependent whatever its pc.work_outcome", titlesOf(got))
 		}
 	})
 
@@ -911,8 +911,8 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 		if err := s.Close(blocker.ID); err != nil {
 			t.Fatal(err)
 		}
-		// A plain work bead (no gc.step_ref) closed by the core mol-do-work
-		// formula, which stamps gc.outcome=pass on the work bead itself even
+		// A plain work bead (no pc.step_ref) closed by the core mol-do-work
+		// formula, which stamps pc.outcome=pass on the work bead itself even
 		// for a blocked close. It is not a control-plane step dispatch
 		// advanced past, so its blocked work outcome must still withhold the
 		// dependent.
@@ -927,7 +927,7 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 			t.Fatal(err)
 		}
 		if len(got) != 0 {
-			t.Fatalf("Ready() = %v, want empty: a non-step work bead closed with gc.outcome=pass and gc.work_outcome=blocked must not satisfy its dependent", titlesOf(got))
+			t.Fatalf("Ready() = %v, want empty: a non-step work bead closed with pc.outcome=pass and pc.work_outcome=blocked must not satisfy its dependent", titlesOf(got))
 		}
 	})
 
@@ -944,7 +944,7 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 		if err := s.DepAdd(dependent.ID, blocker.ID, "blocks"); err != nil {
 			t.Fatal(err)
 		}
-		// Close with no gc.work_outcome metadata at all: the legacy/pre-ADR-0009
+		// Close with no pc.work_outcome metadata at all: the legacy/pre-ADR-0009
 		// shape. This must keep satisfying the dependency — it is the explicit
 		// backward-compat guarantee, not merely an absence of the new behavior.
 		if err := s.Close(blocker.ID); err != nil {
@@ -956,7 +956,7 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 		}
 		titles := titlesOf(got)
 		if !hasExactly(titles, "dependent") {
-			t.Fatalf("Ready() titles = %v, want [dependent]: a blocker closed with no gc.work_outcome must still satisfy the dependency (backward-compat)", titles)
+			t.Fatalf("Ready() titles = %v, want [dependent]: a blocker closed with no pc.work_outcome must still satisfy the dependency (backward-compat)", titles)
 		}
 	})
 
@@ -1315,11 +1315,11 @@ func RunSequentialIDTests(t *testing.T, newStore func() beads.Store) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if b1.ID != "gc-1" {
-			t.Errorf("first bead ID = %q, want %q", b1.ID, "gc-1")
+		if b1.ID != "pc-1" {
+			t.Errorf("first bead ID = %q, want %q", b1.ID, "pc-1")
 		}
-		if b2.ID != "gc-2" {
-			t.Errorf("second bead ID = %q, want %q", b2.ID, "gc-2")
+		if b2.ID != "pc-2" {
+			t.Errorf("second bead ID = %q, want %q", b2.ID, "pc-2")
 		}
 	})
 }

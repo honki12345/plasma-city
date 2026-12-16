@@ -18,7 +18,7 @@ the slice-3 lint guard, this gate note, and the merge-repair fixup.
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Reviewer PASS verdict in bead notes | PASS | `gascity/reviewer` PASS at HEAD `5cbf1d75` (per gm-w7ta0o). |
+| 1 | Reviewer PASS verdict in bead notes | PASS | `plasmacity/reviewer` PASS at HEAD `5cbf1d75` (per gm-w7ta0o). |
 | 2 | Acceptance criteria met | PASS | New test `TestNoExternalIdentityWriters` greps the codebase for `identity.toml` writers outside the contract package; merge repair allowlists the non-writer `.gitignore` negation template. |
 | 3 | Tests pass on final branch | PASS | `go test ./internal/beads/contract` — PASS after merge repair. |
 | 4 | No high-severity review findings open | PASS | Reviewer routing message indicates clean PASS; no findings. |
@@ -34,13 +34,13 @@ the slice-3 lint guard, this gate note, and the merge-repair fixup.
 
 ## Push target
 
-Pushing to fork (`quad341/gascity`); PR cross-repo. No longer stacked after
+Pushing to fork (`quad341/plasmacity`); PR cross-repo. No longer stacked after
 PR #1793 merged into `main`.
 
 ## Merge repair validation
 
 - PR #1793 merged into `main`; PR #1794 was rebased onto that merge.
-- `TestNoExternalIdentityWriters` initially failed on `cmd/gc/gitignore.go`,
+- `TestNoExternalIdentityWriters` initially failed on `cmd/pc/gitignore.go`,
   which writes `.gitignore` negation patterns rather than the identity file.
 - Added an explicit allowlist entry for that non-writer path.
 - `go test ./internal/beads/contract` — PASS.

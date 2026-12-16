@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/proxyendpoint"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/proxyendpoint"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ProxiedBackupCoverageCheck reports, once per city, whether its bd-owned
@@ -30,7 +30,7 @@ import (
 // rather than a version string:
 //
 //   - bd older than v1.3.1 refuses `backup` on the proxied path (proxy.backup.unsupported).
-//     Nothing — not gc, not bd, not the backup dog — can produce a recovery
+//     Nothing — not pc, not bd, not the backup dog — can produce a recovery
 //     point, so the check keeps its original advisory: StatusOK, because there
 //     is no action the operator can take, and one line that names the exposure.
 //   - A bd that supports proxied backup (beads hotfix/1.3.1) reports the
@@ -42,10 +42,10 @@ import (
 // Doctor must never start a server. On bd 1.3.1 `bd backup status` dials the
 // store through the proxy to size the database, which starts the proxy and its
 // Dolt child for a stopped scope even with BEADS_DOLT_AUTO_START=0, and a
-// gc-owned scope's zero idle timeout keeps them up. So bd is asked only about a
-// scope whose proxy gc's own endpoint inspection (proxyendpoint.Inspect, the
+// pc-owned scope's zero idle timeout keeps them up. So bd is asked only about a
+// scope whose proxy pc's own endpoint inspection (proxyendpoint.Inspect, the
 // process table, no dial) already proves live; any other scope is reported as
-// "not checked: store not running". cmd/gc also leaves suspended rigs out and
+// "not checked: store not running". cmd/pc also leaves suspended rigs out and
 // registers the check only when the bead-store preflight passed.
 type ProxiedBackupCoverageCheck struct {
 	cityPath string
@@ -192,7 +192,7 @@ func (c *ProxiedBackupCoverageCheck) Run(cc *CheckContext) *CheckResult {
 	withNotChecked := func(r *CheckResult) *CheckResult {
 		if notChecked != "" {
 			r.Message += "; " + notChecked
-			r.Details = append(r.Details, "gc asks bd about a scope only while its proxy is running: `bd backup status` would start a stopped store's proxy and Dolt, and doctor never starts servers.")
+			r.Details = append(r.Details, "pc asks bd about a scope only while its proxy is running: `bd backup status` would start a stopped store's proxy and Dolt, and doctor never starts servers.")
 		}
 		return r
 	}
@@ -220,7 +220,7 @@ func (c *ProxiedBackupCoverageCheck) Run(cc *CheckContext) *CheckResult {
 	r.Status = StatusWarning
 	r.Severity = SeverityAdvisory
 	r.Message = strings.Join(findings, "; ")
-	r.FixHint = "run `gc order run mol-dog-backup` (it registers a destination with `bd backup init` " +
+	r.FixHint = "run `pc order run mol-dog-backup` (it registers a destination with `bd backup init` " +
 		"when a scope has none, then runs `bd backup sync`), or run `bd backup init <url>` and " +
 		"`bd backup sync` in the scope; `bd backup status` shows the result"
 	return withNotChecked(r)
@@ -269,10 +269,10 @@ func (c *ProxiedBackupCoverageCheck) refusedResult(labels []string) *CheckResult
 		Status:   StatusOK,
 		Severity: SeverityAdvisory,
 		Message: fmt.Sprintf(
-			"advisory: %d bd-owned proxied %s (%s) have no backup — %s and gc registers none; the store is the only copy",
+			"advisory: %d bd-owned proxied %s (%s) have no backup — %s and pc registers none; the store is the only copy",
 			len(labels), proxiedScopeNoun(len(labels)), strings.Join(labels, ", "), proxiedBackupRefusal),
 		Details: []string{
-			"gc cannot register a Dolt backup against a proxy root it does not own.",
+			"pc cannot register a Dolt backup against a proxy root it does not own.",
 			"mol-dog-backup backs every scope up with `bd backup`, which this bd refuses on the proxied path.",
 			"Copy <scope>/.beads/dolt out of band, or upgrade to a bd that supports proxied backup.",
 		},

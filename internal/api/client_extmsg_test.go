@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/extmsg"
 )
 
 func TestClientBindExtMsgConversationHandoff(t *testing.T) {

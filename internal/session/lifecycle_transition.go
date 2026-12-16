@@ -20,13 +20,13 @@ const (
 	// PrimedAtMetadataKey records when this incarnation's startup-prompt
 	// delivery was attempted (RFC3339): a delivery mechanism was selected and
 	// the runtime start returned success. It is not proof the runtime received
-	// the prompt — herdr's Start records GC_HERDR_STARTUP_DELIVERY_UNCONFIRMED
+	// the prompt — herdr's Start records PC_HERDR_STARTUP_DELIVERY_UNCONFIRMED
 	// and still returns nil when first-turn submission cannot be confirmed
 	// (internal/runtime/herdr/provider.go) — and certainly not that the agent
 	// consumed or began acting on it. A live worker can still be
 	// idle if the provider drops submission after this stamp; the durable
 	// signal that work actually began is the trigger bead becoming
-	// assigned/in-progress, not this key (gastownhall/gascity#5236). Written
+	// assigned/in-progress, not this key (honki12345/plasma-city#5236). Written
 	// only by CommitStartedPatch (and, from Stage 4, the post-Nudge stamp) —
 	// never a write-ahead attempt marker.
 	PrimedAtMetadataKey = "primed_at"
@@ -146,7 +146,7 @@ func pendingCreateStartedAt(now time.Time) string {
 // Nanosecond precision lets two intervals that begin within the same wall-clock
 // second still receive distinct epochs: the compute usage fact keys both its
 // per-interval emit marker and its idempotency key on this value, so a coarser
-// timestamp would silently drop the second interval (gastownhall/gascity#3513).
+// timestamp would silently drop the second interval (honki12345/plasma-city#3513).
 func awakeIntervalStartedAt(now time.Time) string {
 	if now.IsZero() {
 		now = time.Now().UTC()
@@ -352,7 +352,7 @@ type CommitStartedPatchInput struct {
 	// re-confirmation of an already-running runtime. When true the patch stamps
 	// a fresh awake_started_at epoch so each awake interval emits exactly one
 	// compute usage fact; the controller wake path does not otherwise refresh it
-	// (gastownhall/gascity#3513).
+	// (honki12345/plasma-city#3513).
 	StartsAwakeInterval bool
 	Now                 time.Time
 	// PrimedAt, when non-zero and PromptHash is non-empty, records that this
@@ -568,7 +568,7 @@ func ArchivePatch(now time.Time, reason string, continuityEligible bool) Metadat
 // closedNamedSessionReopenEligible). close_reason is expanded via
 // CanonicalCloseReason so cities running with validation.on-close=error
 // (which rejects close reasons under 20 characters) accept the close.
-// Without the expansion, every short-code session-close call (gc_swept,
+// Without the expansion, every short-code session-close call (pc_swept,
 // orphaned, drained, failed-create, ...) is silently rejected by the
 // validator, leaving close_reason/closed_at stamped on an OPEN bead and
 // triggering reconciler flap as the next tick clears them.
@@ -592,7 +592,7 @@ func CanonicalCloseReason(stateCode string) string {
 	switch stateCode {
 	case "":
 		return "session terminated: unknown state"
-	case "gc_swept":
+	case "pc_swept":
 		return "session swept: no assigned work in any rig"
 	case "orphaned":
 		return "session orphaned: configured agent removed"

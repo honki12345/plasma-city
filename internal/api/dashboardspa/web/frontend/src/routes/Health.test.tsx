@@ -5,7 +5,7 @@ import { HealthPage } from './Health';
 import { invalidate } from '../api/cache';
 import { AttentionProvider } from '../attention/context';
 import { createAttentionContributors, type HealthAttentionFacts } from '../attention/registry';
-import type { HealthOutputBody, StatusBody } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { HealthOutputBody, StatusBody } from 'gas-city-dashboard-shared/pc-supervisor';
 import type {
   DoltNomsTrend,
   LocalToolVersions,
@@ -23,7 +23,7 @@ vi.mock('../supervisor/client', () => ({
   })),
 }));
 
-// gascity-dashboard-e0hh: coverage for the absent supervisor.city /
+// plasmacity-dashboard-e0hh: coverage for the absent supervisor.city /
 // supervisor.version paths in Health.tsx —
 // (a) the warn-toned <Kv> blocks render "not reported by supervisor",
 // (b) buildSynopsis omits the "on <city>" locator clause, asserted
@@ -38,7 +38,7 @@ let currentStatus: StatusBody = baseStatus();
 let systemHealthMode: 'ok' | 'fail' = 'ok';
 let trendMode: 'ok' | 'fail' = 'ok';
 let rigStoreMode: 'ok' | 'fail' = 'ok';
-// gascity-dashboard-4bol: the Health status widgets read the dashboard
+// plasmacity-dashboard-4bol: the Health status widgets read the dashboard
 // backend's cached /supervisor-status snapshot, not the supervisor directly.
 // 'available' = fresh sample, 'degraded' = last-good served while the latest
 // read failed (must still render data), 'warming' = never sampled yet,
@@ -189,7 +189,7 @@ describe('HealthPage', () => {
   });
 
   it('reads city health via the generated supervisor client and status via the dashboard cached-status route', async () => {
-    // gascity-dashboard-4bol: health stays on the direct (fast) supervisor
+    // plasmacity-dashboard-4bol: health stays on the direct (fast) supervisor
     // client, but the slow /status read moves behind the dashboard backend's
     // cached sampler at /supervisor-status. The page must NOT hit the supervisor
     // /status directly, and must NOT reintroduce a dashboard city-health mirror.
@@ -412,7 +412,7 @@ describe('HealthPage', () => {
   });
 
   it('shows cached status data plus a stale marker when the latest sample failed but a prior one exists', async () => {
-    // gascity-dashboard-4bol: a degraded report (latest /status read failed on a
+    // plasmacity-dashboard-4bol: a degraded report (latest /status read failed on a
     // slow supervisor) still carries the last good snapshot, so the widgets must
     // render real data with a "showing last sample" marker, NOT
     // "supervisor status unavailable".
@@ -491,7 +491,7 @@ describe('HealthPage', () => {
     await screen.findByRole('heading', { name: /tool versions/i });
 
     // The panel reports each installed version with no floor, drift verdict, or
-    // warn tone — gc owns any version policy, the dashboard only surfaces it.
+    // warn tone — pc owns any version policy, the dashboard only surfaces it.
     const dolt = toolRow(container, 'dolt');
     expect(dolt?.textContent).toContain('2.0.7');
     expect(dolt?.textContent).not.toMatch(/below floor/i);
@@ -500,7 +500,7 @@ describe('HealthPage', () => {
     const beads = toolRow(container, 'bd');
     expect(beads?.textContent).toContain('1.0.4');
 
-    const gc = toolRow(container, 'gc');
+    const pc = toolRow(container, 'pc');
     expect(gc?.textContent).toContain('dev');
     expect(gc?.textContent).not.toMatch(/recommended|not pinned|below floor/i);
   });
@@ -508,16 +508,16 @@ describe('HealthPage', () => {
   it('surfaces a probe failure reason in the tool versions table', async () => {
     currentLocalTools = {
       ...baseLocalTools(),
-      gc: { status: 'unavailable', reason: 'gc version probe failed: ENOENT' },
+      pc: { status: 'unavailable', reason: 'pc version probe failed: ENOENT' },
     };
 
     const { container } = renderPage();
 
     await screen.findByRole('heading', { name: /tool versions/i });
 
-    const gc = toolRow(container, 'gc');
+    const pc = toolRow(container, 'pc');
     expect(gc?.textContent).toContain('unavailable');
-    expect(gc?.textContent).toContain('gc version probe failed: ENOENT');
+    expect(gc?.textContent).toContain('pc version probe failed: ENOENT');
   });
 
   it('highlights Health sections that match composed attention facts', async () => {
@@ -671,7 +671,7 @@ function baseLocalTools(): LocalToolVersions {
     // Plain installed-version passthrough — no floor or drift verdict.
     dolt: { status: 'available', version: '2.0.7', source: 'local probe: dolt version' },
     beads: { status: 'available', version: '1.0.4', source: 'local probe: bd version' },
-    gc: { status: 'available', version: 'dev', source: 'local probe: gc version' },
+    pc: { status: 'available', version: 'dev', source: 'local probe: pc version' },
   };
 }
 
@@ -689,7 +689,7 @@ function baseStatus(): StatusBody {
       unread: 1,
     },
     name: 'test-city',
-    path: '/srv/gc/test-city',
+    path: '/srv/pc/test-city',
     rig_count: 1,
     rigs: {
       suspended: 0,
@@ -698,7 +698,7 @@ function baseStatus(): StatusBody {
     running: 1,
     store_health: {
       live_rows: 2000,
-      path: '/srv/gc/test-city/.db',
+      path: '/srv/pc/test-city/.db',
       ratio_mb_per_row: 0.5,
       rows_measured: true,
       size_bytes: 1_000_000,
@@ -721,7 +721,7 @@ function baseTrend(): DoltNomsTrend {
   return {
     available: true,
     samples: [],
-    source: '/var/gc/.dolt/noms',
+    source: '/var/pc/.dolt/noms',
   };
 }
 

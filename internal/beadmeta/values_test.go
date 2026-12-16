@@ -2,7 +2,7 @@ package beadmeta
 
 import "testing"
 
-// TestPinnedKindValues pins the gc.kind value vocabulary. These exact strings
+// TestPinnedKindValues pins the pc.kind value vocabulary. These exact strings
 // are written into persistent bead metadata and branched on across dispatch,
 // formula compilation, and the API projection — renaming a constant's value
 // silently orphans every persisted bead carrying the old string, so any change

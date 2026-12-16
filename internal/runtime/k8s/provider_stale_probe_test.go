@@ -10,7 +10,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	execerr "k8s.io/client-go/util/exec"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // addAgedRunningPod adds a Running pod created far enough in the past that the
@@ -20,7 +20,7 @@ func addAgedRunningPod(fake *fakeK8sOps, name, sessionLabel string) { //nolint:u
 	fake.pods[name] = &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:              name,
-			Labels:            map[string]string{"app": "gc-agent", "gc-session": sessionLabel},
+			Labels:            map[string]string{"app": "pc-agent", "pc-session": sessionLabel},
 			CreationTimestamp: metav1.NewTime(time.Now().Add(-2 * startupGracePeriod)),
 		},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning},
@@ -41,7 +41,7 @@ func staleProbeConfig() runtime.Config {
 	return runtime.Config{
 		Command:      "claude",
 		ProcessNames: []string{"claude"},
-		Env:          map[string]string{"GC_AGENT": "mayor", "GC_CITY": "/workspace"},
+		Env:          map[string]string{"PC_AGENT": "mayor", "PC_CITY": "/workspace"},
 	}
 }
 
@@ -60,7 +60,7 @@ func TestStartDoesNotDeleteLivePodWhenTmuxProbeCannotAnswer(t *testing.T) {
 	transportFailures := map[string]error{
 		"dial refused":     errors.New("error dialing backend: dial tcp 10.0.0.7:10250: connect: connection refused"),
 		"apiserver 500":    errors.New("error sending request: Internal error occurred: error executing command in container"),
-		"stream timeout":   errors.New("exec in pod gc-test-agent: i/o timeout"),
+		"stream timeout":   errors.New("exec in pod pc-test-agent: i/o timeout"),
 		"context canceled": context.Canceled,
 	}
 
@@ -68,11 +68,11 @@ func TestStartDoesNotDeleteLivePodWhenTmuxProbeCannotAnswer(t *testing.T) {
 		t.Run(label, func(t *testing.T) {
 			fake := newFakeK8sOps()
 			p := newProviderWithOps(fake)
-			addAgedRunningPod(fake, "gc-test-agent", "gc-test-agent")
-			fake.setExecResult("gc-test-agent",
+			addAgedRunningPod(fake, "pc-test-agent", "pc-test-agent")
+			fake.setExecResult("pc-test-agent",
 				[]string{"tmux", "has-session", "-t", "main"}, "", transportErr)
 
-			err := p.Start(context.Background(), "gc-test-agent", staleProbeConfig())
+			err := p.Start(context.Background(), "pc-test-agent", staleProbeConfig())
 			if err == nil {
 				t.Fatal("Start succeeded on an unanswerable liveness probe; it must defer, not recreate")
 			}
@@ -100,7 +100,7 @@ func TestStartDoesNotDeleteLivePodWhenTmuxProbeCannotAnswer(t *testing.T) {
 func TestStartDeletesStalePodOnDefinitiveTmuxNegative(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
-	addAgedRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addAgedRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
 	// `tmux has-session` ran and exited 1: no such session. The real
 	// execInPod surfaces this as a client-go ExitError, the same shape
@@ -119,7 +119,7 @@ func TestStartDeletesStalePodOnDefinitiveTmuxNegative(t *testing.T) {
 		return "", nil
 	}
 
-	if err := p.Start(context.Background(), "gc-test-agent", staleProbeConfig()); err != nil {
+	if err := p.Start(context.Background(), "pc-test-agent", staleProbeConfig()); err != nil {
 		t.Fatalf("Start on a definitively stale pod: %v", err)
 	}
 	if got := deletedPods(fake); len(got) == 0 {
@@ -140,8 +140,8 @@ func TestStartDeletesStalePodOnDefinitiveTmuxNegative(t *testing.T) {
 func TestStartRecreatesAPodWhoseAgentContainerIsNotRunning(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
-	addAgedRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	fake.pods["gc-test-agent"].Status.ContainerStatuses = []corev1.ContainerStatus{{
+	addAgedRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	fake.pods["pc-test-agent"].Status.ContainerStatuses = []corev1.ContainerStatus{{
 		Name:  "agent",
 		State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137}},
 	}}
@@ -157,7 +157,7 @@ func TestStartRecreatesAPodWhoseAgentContainerIsNotRunning(t *testing.T) {
 	// same way TestStartDeletesOldPodWithDeadTmux does.
 	fake.createErr = errors.New("intentional: verify deletion only")
 
-	err := p.Start(context.Background(), "gc-test-agent", staleProbeConfig())
+	err := p.Start(context.Background(), "pc-test-agent", staleProbeConfig())
 	if errors.Is(err, runtime.ErrRuntimeUnavailable) {
 		t.Fatalf("Start deferred on a pod whose agent container is dead: %v — a broken pod would never be replaced", err)
 	}
@@ -172,7 +172,7 @@ func TestStartRecreatesAPodWhoseAgentContainerIsNotRunning(t *testing.T) {
 func TestStartRetriesAnUnansweredLivenessProbeBeforeGivingUp(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
-	addAgedRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addAgedRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
 	probes := 0
 	fake.execFunc = func(_ string, cmd []string) (string, error) {
@@ -186,7 +186,7 @@ func TestStartRetriesAnUnansweredLivenessProbeBeforeGivingUp(t *testing.T) {
 		return "", nil
 	}
 
-	err := p.Start(context.Background(), "gc-test-agent", staleProbeConfig())
+	err := p.Start(context.Background(), "pc-test-agent", staleProbeConfig())
 	if !errors.Is(err, runtime.ErrSessionExists) {
 		t.Fatalf("Start error = %v, want ErrSessionExists — the retry answered that the session is live", err)
 	}

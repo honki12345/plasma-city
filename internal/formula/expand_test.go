@@ -414,7 +414,7 @@ func TestApplyExpansions(t *testing.T) {
 }
 
 // TestApplyExpansionsPreservesOversizedDescriptionFileStubPath pins
-// gastownhall/gascity#4860: an expansion template step whose description_file
+// honki12345/plasma-city#4860: an expansion template step whose description_file
 // is too large to inline (> descriptionFileInlineMaxBytes) gets its
 // Description replaced with an external-prompt stub that embeds the resolved
 // on-disk path. That resolved path is computed once, at parse time, against
@@ -435,7 +435,7 @@ func TestApplyExpansionsPreservesOversizedDescriptionFileStubPath(t *testing.T) 
 	}
 
 	// The shipped asset is literally named "{target}.md" (braces included) —
-	// exactly the gastownhall/gascity#4860 reproduction. Content must exceed
+	// exactly the honki12345/plasma-city#4860 reproduction. Content must exceed
 	// descriptionFileInlineMaxBytes so resolveDescriptionFiles emits the
 	// external-prompt stub instead of inlining the content.
 	largeContent := strings.Repeat("large prompt body\n", descriptionFileInlineMaxBytes/16+128)
@@ -1616,7 +1616,7 @@ func TestApplyInlineExpansionsWithVarsResolvesForwardedParentVarOverrides(t *tes
 			{
 				"id": "{target}.fix",
 				"title": "Fix",
-				"metadata": {"gc.run_target": "{implementation_run_target}"}
+				"metadata": {"pc.run_target": "{implementation_run_target}"}
 			}
 		]
 	}`
@@ -1643,8 +1643,8 @@ func TestApplyInlineExpansionsWithVarsResolvesForwardedParentVarOverrides(t *tes
 	if len(result) != 1 {
 		t.Fatalf("len(result) = %d, want 1", len(result))
 	}
-	if got := result[0].Metadata["gc.run_target"]; got != "custom-worker" {
-		t.Fatalf("gc.run_target = %q, want custom-worker", got)
+	if got := result[0].Metadata["pc.run_target"]; got != "custom-worker" {
+		t.Fatalf("pc.run_target = %q, want custom-worker", got)
 	}
 }
 

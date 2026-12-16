@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // With bd 1.4 on PATH, or a store migrated past the linked beads library, the
@@ -16,8 +16,8 @@ func TestBeadsStoreCheck_ExpectedBdCLIFallbackIsOK(t *testing.T) {
 		gate   string
 		reason string
 	}{
-		{gate: "bd_series", reason: "bd 1.4.x is a newer release series than this gc's linked beads library v1.3.2; gc uses the bd CLI for this scope"},
-		{gate: "schema_compat", reason: "database main-lane schema is v74, ahead of the linked beads library's v66 (schema skew); gc uses the bd CLI"},
+		{gate: "bd_series", reason: "bd 1.4.x is a newer release series than this pc's linked beads library v1.3.2; pc uses the bd CLI for this scope"},
+		{gate: "schema_compat", reason: "database main-lane schema is v74, ahead of the linked beads library's v66 (schema skew); pc uses the bd CLI"},
 		{gate: beads.BeadsGateSchemaSkew, reason: "schema version mismatch: database is at v74, binary knows up to v66 (8 migrations ahead)"},
 	} {
 		t.Run(tc.gate, func(t *testing.T) {

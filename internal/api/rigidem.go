@@ -24,8 +24,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // Durable-record metadata keys and enum values (G13 §3.2). The record is a
@@ -45,31 +45,31 @@ const (
 	idemStateSucceeded  = "succeeded"
 	idemStateRolledBack = "rolled_back"
 
-	metaIdemKind        = "gc.idem.kind"
-	metaIdemCity        = "gc.idem.city"
-	metaIdemRequestID   = "gc.idem.request_id"
-	metaIdemDigest      = "gc.idem.digest"
-	metaIdemState       = "gc.idem.state"
-	metaIdemEventCursor = "gc.idem.event_cursor"
-	metaIdemRigName     = "gc.idem.rig_name"
+	metaIdemKind        = "pc.idem.kind"
+	metaIdemCity        = "pc.idem.city"
+	metaIdemRequestID   = "pc.idem.request_id"
+	metaIdemDigest      = "pc.idem.digest"
+	metaIdemState       = "pc.idem.state"
+	metaIdemEventCursor = "pc.idem.event_cursor"
+	metaIdemRigName     = "pc.idem.rig_name"
 
-	metaIdemResultRig    = "gc.idem.result.rig"
-	metaIdemResultPrefix = "gc.idem.result.prefix"
-	metaIdemResultBranch = "gc.idem.result.branch"
+	metaIdemResultRig    = "pc.idem.result.rig"
+	metaIdemResultPrefix = "pc.idem.result.prefix"
+	metaIdemResultBranch = "pc.idem.result.branch"
 
 	// G14 atomic-rollback manifest keys (C4c §2.2). They record the resources a
 	// git_url provision created so the runtime rollback, the re-clone poison
 	// pre-drop, and the boot sweep can tear exactly those down — never a
 	// preexisting dir or adopted store. Persisted record-then-create so a crash
 	// can never strand an unmanifested resource.
-	metaIdemCreatedDir = "gc.idem.created_dir" // absolute rig working-tree path this request created
-	metaIdemDoltDB     = "gc.idem.dolt_db"     // managed Dolt database name this request minted
+	metaIdemCreatedDir = "pc.idem.created_dir" // absolute rig working-tree path this request created
+	metaIdemDoltDB     = "pc.idem.dolt_db"     // managed Dolt database name this request minted
 
 	// idemLabel / idemLabelRigCreate are the coarse markers the G13 §6 boot
 	// sweep scans to find orphan in_flight records. They are NOT used to
 	// rebuild the live index (which always starts empty).
-	idemLabel          = "gc-idem"
-	idemLabelRigCreate = "gc-idem-rig-create"
+	idemLabel          = "pc-idem"
+	idemLabelRigCreate = "pc-idem-rig-create"
 )
 
 // errInvalidRequestID reports a client-supplied request_id that fails the
@@ -342,19 +342,19 @@ func (x *rigIdemIndex) lookupByName(city, rig string) (*liveProvision, bool) {
 // createIdemRecord reserves the durable idempotency record (G13 §3.2/§5.1).
 // It creates the "task" bead and closes it in a single Store.Tx: an OPEN
 // "task" bead is Ready()-eligible actionable work the dispatcher could claim
-// ("task" is absent from beads.readyExcludeTypes and "gc-idem" is not a
+// ("task" is absent from beads.readyExcludeTypes and "pc-idem" is not a
 // ready-excluded label), so the record is closed at birth to stay out of
 // every open/ready view. All machine lookups use IncludeClosed:true. Returns
 // the new record's ID.
 func createIdemRecord(store beads.Store, city, requestID, digest, cursor, rigName, state string) (string, error) {
 	var id string
-	err := store.Tx("gc: idem reserve rig-create "+requestID, func(tx beads.Tx) error {
+	err := store.Tx("pc: idem reserve rig-create "+requestID, func(tx beads.Tx) error {
 		rec, err := tx.Create(beads.Bead{
 			Type:   "task",
 			Title:  "idem: rig-create " + requestID,
 			Labels: []string{idemLabel, idemLabelRigCreate},
 			Metadata: beads.StringMap{
-				// A plain "task" bead with no gc.kind is the population the
+				// A plain "task" bead with no pc.kind is the population the
 				// ADR-0009 work-record close gate covers (workrecord.Gated), but
 				// this record is a receipt for a request rather than a work unit
 				// a worker claims and reports an outcome for — it has no commit
@@ -453,7 +453,7 @@ func healDuplicateIdemRecords(store beads.Store, city, requestID string, matches
 // and covers pre-boot orphans. A rolled_back record never blocks (the name is
 // free to reuse). An in_flight record always blocks (a provision is running or
 // committed-but-invisible). A succeeded record blocks ONLY while its rig still
-// exists in config: after `gc rig remove` / DeleteRig the config entry is gone
+// exists in config: after `pc rig remove` / DeleteRig the config entry is gone
 // but the succeeded idem record lingers, so cross-checking rigInConfig lets the
 // name be re-added instead of being wedged forever. rigInConfig may be nil (in
 // which case a succeeded record blocks, the pre-fix behavior).
@@ -732,7 +732,7 @@ func admitByRequestID(
 	switch rec.Metadata[metaIdemState] {
 	case idemStateSucceeded:
 		// row 5: a succeeded record replays 200-exists — but ONLY while its
-		// rig still exists. If the rig was deleted (gc rig remove /
+		// rig still exists. If the rig was deleted (pc rig remove /
 		// DeleteRig) the config entry is gone while the succeeded record
 		// lingers; serving a 200 for a rig that no longer exists is stale,
 		// so re-execute (re-clone) the record instead.
@@ -851,7 +851,7 @@ func admitFreshLocked(
 	switch {
 	case synthetic:
 		// No durable record — correlation only (G13 §1).
-		// TODO(remote-gc, DEFER LOW): a synthetic-id add reserves no durable
+		// TODO(remote-pc, DEFER LOW): a synthetic-id add reserves no durable
 		// record, so if the byName live entry is dropped (terminal/panic) before
 		// the rig is visible in config AND the G17 visibility poll times out, a
 		// second no-id add for the same name could double-admit. Accepted as LOW

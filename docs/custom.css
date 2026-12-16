@@ -1,4 +1,4 @@
-/* Gas City docs — Art Deco dark gold theme
+/* Plasma City docs — Art Deco dark gold theme
    Matches gascityhall.com BaseLayout.astro */
 
 /* Load Raleway bold — Mintlify only loads weight 400 from fonts config */
@@ -84,7 +84,7 @@ a:hover {
 
 /* ── No CSS needed for logo text — baked into wordmark SVG ── */
 
-/* ── "Gas City Hall" text link styling ── */
+/* ── "Plasma City Hall" text link styling ── */
 a[href="https://gascityhall.com"] {
   font-weight: 700 !important;
 }

@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // recordingStore seeds a session bead into a recording-fake store and
@@ -245,7 +245,7 @@ func TestCloseEmitsClosePatchThenClose(t *testing.T) {
 	is, rec := recordingStore(t, b)
 
 	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	closed, err := is.Close("s-1", "gc_swept", now)
+	closed, err := is.Close("s-1", "pc_swept", now)
 	if err != nil {
 		t.Fatalf("Close: %v", err)
 	}
@@ -258,7 +258,7 @@ func TestCloseEmitsClosePatchThenClose(t *testing.T) {
 	if !reflect.DeepEqual(gotOps, wantOps) {
 		t.Fatalf("Close ops = %v, want %v", gotOps, wantOps)
 	}
-	want := map[string]string(ClosePatch(now, "gc_swept"))
+	want := map[string]string(ClosePatch(now, "pc_swept"))
 	if !reflect.DeepEqual(rec.CallsForOp("SetMetadataBatch")[0].Metadata, want) {
 		t.Errorf("close patch = %#v, want %#v", rec.CallsForOp("SetMetadataBatch")[0].Metadata, want)
 	}
@@ -269,7 +269,7 @@ func TestCloseAlreadyClosedIsNoOp(t *testing.T) {
 	b := sessionBeadFixture("s-1", "closed", nil)
 	is, rec := recordingStore(t, b)
 
-	closed, err := is.Close("s-1", "gc_swept", time.Now())
+	closed, err := is.Close("s-1", "pc_swept", time.Now())
 	if err != nil {
 		t.Fatalf("Close: %v", err)
 	}

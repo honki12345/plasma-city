@@ -84,7 +84,7 @@ func TestParseProcStatStartTime(t *testing.T) {
 	}
 }
 
-// TestBirthTokenMatchesBdsSpelling pins the assembled token byte for byte. gc
+// TestBirthTokenMatchesBdsSpelling pins the assembled token byte for byte. pc
 // compares its recompute against a string bd wrote, so a stray space or a
 // different separator would make every live proxy look like a restarted one.
 func TestBirthTokenMatchesBdsSpelling(t *testing.T) {

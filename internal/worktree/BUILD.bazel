@@ -8,7 +8,7 @@ go_library(
         "lock_windows.go",
         "worktree.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/worktree",
+    importpath = "github.com/honki12345/plasma-city/internal/worktree",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/git",

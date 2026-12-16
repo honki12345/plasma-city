@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/chartest"
+	"github.com/honki12345/plasma-city/internal/chartest"
 )
 
 func TestCapture_GoldenIsDeterministicAndSectioned(t *testing.T) {

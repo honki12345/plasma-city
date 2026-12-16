@@ -82,7 +82,7 @@ func TestNotifyErrorWhenSocketUnreachable(t *testing.T) {
 }
 
 func TestNotifyAbstractSocket(t *testing.T) {
-	name := fmt.Sprintf("@gc-sdnotify-test-%d", os.Getpid())
+	name := fmt.Sprintf("@pc-sdnotify-test-%d", os.Getpid())
 	conn, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: "\x00" + name[1:], Net: "unixgram"})
 	if err != nil {
 		t.Skipf("abstract unix sockets unavailable: %v", err)

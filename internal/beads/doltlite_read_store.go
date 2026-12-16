@@ -668,7 +668,7 @@ func (s *DoltliteReadStore) DepRemove(id, dep string) error {
 // promoted fenced writes would read revision 0, disagree with the bd-subprocess
 // revision the write layer fences against, and fail every CAS with a permanent
 // precondition (an undebuggable "concurrent writer always wins" in the
-// GC_NATIVE_DOLTLITE_BEADS deployment). Degrade loudly with the typed veto
+// PC_NATIVE_DOLTLITE_BEADS deployment). Degrade loudly with the typed veto
 // instead. The store still SATISFIES the interface — capability here is already
 // behavioral (BdStore itself latches unsupported at runtime), so callers handle
 // the typed veto regardless; hiding the interface would create a second,

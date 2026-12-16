@@ -79,7 +79,7 @@ func DroppedMetadataPairs(args []string) []string {
 
 // DroppedMetadataRefusal builds the refusal message for a `bd update` whose
 // metadata pairs would be silently dropped, or reports false for any other verb
-// and every well-formed invocation. prefix names the entry point (e.g. "gc bd").
+// and every well-formed invocation. prefix names the entry point (e.g. "pc bd").
 //
 // The message names each dropped pair and the form that works, because the
 // caller's own output gives it nothing: bd prints success and exits 0 however

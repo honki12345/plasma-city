@@ -9,7 +9,7 @@ go_library(
         "json.go",
         "seams.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/runtime/exec",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/exec",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/execgrace",

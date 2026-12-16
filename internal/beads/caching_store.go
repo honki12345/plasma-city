@@ -19,7 +19,7 @@ import (
 // through to the backing store and update the cache on success.
 //
 // External writes (agents running bd directly) are picked up via the
-// bd hook -> gc event emit -> event bus path. Call ApplyEvent when the
+// bd hook -> pc event emit -> event bus path. Call ApplyEvent when the
 // event bus delivers bead.created/updated/closed events. The background
 // reconciler acts as a watchdog and only performs a full scan once the
 // cache has gone stale or degraded.
@@ -61,10 +61,10 @@ type CachingStore struct {
 	// unannouncedCloses holds rows this cache installed as closed over a cached
 	// row that was not closed, on a path that did not itself announce the
 	// transition: a live list, a dirty-row read, or an event patch observing a
-	// close another process made (bd close, gc bd close). The next notification
+	// close another process made (bd close, pc bd close). The next notification
 	// drains them as bead.closed. Without it the reconcile pass later found an
 	// already-closed row and evicted it silently, so the close was never
-	// announced at all (gastownhall/gascity#6860, #2546). hasUnannouncedCloses
+	// announced at all (honki12345/plasma-city#6860, #2546). hasUnannouncedCloses
 	// mirrors len(unannouncedCloses) > 0 so the drain costs no lock when idle.
 	unannouncedCloses    map[string]Bead
 	hasUnannouncedCloses atomic.Bool
@@ -624,7 +624,7 @@ func (c *CachingStore) absorbReadyProjectionLocked(id string, bead Bead, opts ab
 		// from the dependency-derived predicate, which is all the cache ever
 		// had for it. Marking these would decline readiness for every store
 		// with no projection at all (MemStore, DoltLite) and for the rows the
-		// projection skips by design (message and gc:nudge rows).
+		// projection skips by design (message and pc:nudge rows).
 		return bead
 	}
 	freshDeps := effectiveAbsorbDeps(c.deps[id], bead, opts)
@@ -710,7 +710,7 @@ func effectiveAbsorbDeps(cached []Dep, bead Bead, opts absorbOpts) []Dep {
 // Two conditions, and both are needed. The row must have LOST a verdict this
 // cache held — deliberately narrower than "IsBlocked == nil", which is the
 // NORMAL state for a backing with no projection at all (MemStore, DoltLite) and
-// for the rows every projection skips (closed, message, gc:nudge); declining
+// for the rows every projection skips (closed, message, pc:nudge); declining
 // those would send every readiness read to a live backing scan, the
 // multi-second stall the projection exists to remove. And the row's own edges
 // must be unable to reproduce the verdict, which is the ordinary case's escape
@@ -953,7 +953,7 @@ type overlayFetched struct {
 // path — convergence stays with the reconciler). Any other error returns
 // non-nil so the caller falls back.
 //
-// R1 (gastownhall/gascity#2987 class): a backing whose Get carries no dependency
+// R1 (honki12345/plasma-city#2987 class): a backing whose Get carries no dependency
 // fields — the fork's flagship native DoltLite read store — would, if absorbed
 // with depsFromFields, have its cached deps clobbered to nil. For such rows the
 // authoritative deps are pulled here via backing.DepList (still lock-free) so the

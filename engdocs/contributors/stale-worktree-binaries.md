@@ -1,13 +1,13 @@
-# Stale Per-Worktree gc Binaries
+# Stale Per-Worktree pc Binaries
 
 ## The problem
 
-When git worktrees are created for polecat agents, the `gc` binary
+When git worktrees are created for polecat agents, the `pc` binary
 that created the worktree may be copied into the worktree directory.
-If the canonical `gc` binary is later rebuilt (e.g., `make install`
+If the canonical `pc` binary is later rebuilt (e.g., `make install`
 from a newer commit), the per-worktree copies are **not** refreshed.
 
-Any `gc` invocation that initializes a bead provider calls
+Any `pc` invocation that initializes a bead provider calls
 `installBeadHooks`, which writes hook scripts from templates compiled
 into that specific binary. A stale binary writes old templates,
 silently overwriting hooks installed by the canonical (newer) binary.
@@ -18,7 +18,7 @@ Each hook script now contains a version stamp:
 
 ```sh
 #!/bin/sh
-# gc-hook-stamp: 2026-04-29T10:01:25Z abc1234
+# pc-hook-stamp: 2026-04-29T10:01:25Z abc1234
 ```
 
 `installBeadHooks` reads the on-disk stamp before writing. If the
@@ -33,22 +33,22 @@ Rules:
 
 ## Remaining gap: stale binaries themselves
 
-The version stamp prevents stale hooks, but stale per-worktree `gc`
+The version stamp prevents stale hooks, but stale per-worktree `pc`
 binaries still exist. They will silently use old versions of any
 *other* compiled-in template or behavior. The stamp only protects
 hook scripts.
 
-To fully resolve this, per-worktree `gc` binaries should be either:
+To fully resolve this, per-worktree `pc` binaries should be either:
 - **Symlinked** to the canonical binary (so `make install` updates them)
 - **Replaced with thin shims** that `exec` the canonical binary
 - **Refreshed** by a post-install step
 
 Until one of these is implemented, `make install` alone does not
-propagate to worktrees. After rebuilding `gc`, manually update or
+propagate to worktrees. After rebuilding `pc`, manually update or
 remove stale copies:
 
 ```bash
-find .gc/worktrees -name gc -type f | while read f; do
-  ln -sf "$(which gc)" "$f"
+find .pc/worktrees -name pc -type f | while read f; do
+  ln -sf "$(which pc)" "$f"
 done
 ```

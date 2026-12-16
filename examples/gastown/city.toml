@@ -1,8 +1,8 @@
-# Gas Town — expressed as a Gas City configuration.
+# Gas Town — expressed as a Plasma City configuration.
 #
-# This proves the Gas City thesis: any orchestration pack is pure config.
+# This proves the Plasma City thesis: any orchestration pack is pure config.
 # Composable packs:
-#   core (builtin) — gc skills, default prompts, core formulas, mechanical
+#   core (builtin) — pc skills, default prompts, core formulas, mechanical
 #                    housekeeping orders (gate/orphan/wisp sweeps, branch
 #                    pruning, nudge relays); included explicitly below
 #   bd (builtin)   — Dolt-backed beads provider; pulls in the dolt pack
@@ -16,10 +16,10 @@
 # Rig-scoped agents (witness, refinery, polecat) are stamped per-rig.
 #
 # The sibling pack.toml owns the Gastown import. This city owns the default
-# rig binding used by `gc rig add`.
+# rig binding used by `pc rig add`.
 #
-# To use: gc start examples/gastown/
-# Requires rigs to be registered: gc rig add <path>
+# To use: pc start examples/gastown/
+# Requires rigs to be registered: pc rig add <path>
 
 [workspace]
 name = "gastown"
@@ -58,7 +58,7 @@ formula_v2 = true
 #        scope = "rig"
 #        dir = "myproject"
 #        nudge = "Check your hook and mail, then act accordingly."
-#        work_dir = ".gc/worktrees/myproject/crew/wolf"
+#        work_dir = ".pc/worktrees/myproject/crew/wolf"
 #        idle_timeout = "4h"
 #        prompt_template = "prompts/crew.template.md"
 #        pre_start = ["{{.CityRoot}}/scripts/worktree-setup.sh {{.RigRoot}} {{.WorkDir}} {{.AgentBase}} --sync"]

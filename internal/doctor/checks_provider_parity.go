@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ProviderParityCheck flags providers used by configured agents whose
@@ -77,7 +77,7 @@ func (c *ProviderParityCheck) Run(_ *CheckContext) *CheckResult {
 	r.Status = StatusWarning
 	r.Message = fmt.Sprintf("%d provider capability gap(s)", len(details))
 	r.Details = details
-	r.FixHint = "populate resume_flag (or resume_command) in the provider spec; see internal/config/provider.go for the built-in presets and gastownhall/gascity#672 (non-Claude provider parity)"
+	r.FixHint = "populate resume_flag (or resume_command) in the provider spec; see internal/config/provider.go for the built-in presets and honki12345/plasma-city#672 (non-Claude provider parity)"
 	return r
 }
 

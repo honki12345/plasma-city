@@ -11,11 +11,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // TestGastownPackMaterialization groups tests that verify materialized gastown
-// pack properties (permissions, completeness), sharing a single gc init call.
+// pack properties (permissions, completeness), sharing a single pc init call.
 // The gastown pack arrives via the pinned public import, so its content is
 // materialized into the user-global repo cache rather than a city-local
 // packs/ directory.

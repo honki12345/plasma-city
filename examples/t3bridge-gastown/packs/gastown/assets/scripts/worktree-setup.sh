@@ -4,7 +4,7 @@
 #
 # Usage: worktree-setup.sh <rig-root> <work-dir> <agent-name> [--sync]
 #
-# Base branch: GC_DEFAULT_BRANCH (exported by pre_start from the rig's
+# Base branch: PC_DEFAULT_BRANCH (exported by pre_start from the rig's
 # configured default_branch) wins. It is empty for rigs that record no
 # default_branch, so the script falls back to probing origin/HEAD and finally
 # to the rig's current HEAD. Fresh worktrees are always cut from
@@ -22,7 +22,7 @@ agent_branch="gc/${agent}"
 # Resolve the rig's mainline branch. The configured value wins; otherwise probe
 # origin/HEAD. Empty means "no known base" and callers fall back to local HEAD.
 resolve_base_branch() {
-  candidate="${GC_DEFAULT_BRANCH:-}"
+  candidate="${PC_DEFAULT_BRANCH:-}"
   if [ -z "$candidate" ]; then
     candidate=$(git -C "$rig_root" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)
     candidate="${candidate#origin/}"

@@ -1,4 +1,4 @@
-// Package productmetrics defines Gas City's closed, privacy-bounded product
+// Package productmetrics defines Plasma City's closed, privacy-bounded product
 // metrics wire contract.
 package productmetrics
 
@@ -16,7 +16,7 @@ const (
 	// SchemaVersionV1 is the only supported product-metrics wire schema.
 	SchemaVersionV1 = 1
 	// AppGasCity is the literal application namespace on every event.
-	AppGasCity = "gascity"
+	AppGasCity = "plasmacity"
 	// MaxBatchEvents bounds one v1 request body.
 	MaxBatchEvents = 25
 )

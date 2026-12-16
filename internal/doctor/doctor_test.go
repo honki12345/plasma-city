@@ -50,7 +50,7 @@ func (m *mockCheck) Fix(_ *CheckContext) error {
 }
 
 // WarmupEligible returns false; this check is not part of the
-// `gc start` warm-up scan.
+// `pc start` warm-up scan.
 func (m *mockCheck) WarmupEligible() bool { return false }
 
 func TestCheckWarmupEligibleDefaultsFalse(t *testing.T) {
@@ -365,7 +365,7 @@ func (c *detailCheck) CanFix() bool              { return false }
 func (c *detailCheck) Fix(_ *CheckContext) error { return nil }
 
 // WarmupEligible returns false; this check is not part of the
-// `gc start` warm-up scan.
+// `pc start` warm-up scan.
 func (c *detailCheck) WarmupEligible() bool { return false }
 
 // hintCheck returns a failing result with a FixHint.
@@ -384,7 +384,7 @@ func (c *hintCheck) CanFix() bool              { return false }
 func (c *hintCheck) Fix(_ *CheckContext) error { return nil }
 
 // WarmupEligible returns false; this check is not part of the
-// `gc start` warm-up scan.
+// `pc start` warm-up scan.
 func (c *hintCheck) WarmupEligible() bool { return false }
 
 type unchangedFixCheck struct{}
@@ -401,7 +401,7 @@ func (c *unchangedFixCheck) CanFix() bool              { return true }
 func (c *unchangedFixCheck) Fix(_ *CheckContext) error { return nil }
 
 // WarmupEligible returns false; this check is not part of the
-// `gc start` warm-up scan.
+// `pc start` warm-up scan.
 func (c *unchangedFixCheck) WarmupEligible() bool { return false }
 
 // TestDoctor_BlockingFailedSeverityAccounting exercises the per-severity
@@ -687,7 +687,7 @@ func (o *outputWritingCheck) Run(ctx *CheckContext) *CheckResult {
 
 // TestRunCheckTimeoutBoundsPostFixVerification guards the post-fix
 // verification rerun: a check that fails fast, fixes fast, then wedges on the
-// verifying re-run must not hang gc doctor --fix. Without bounding that rerun,
+// verifying re-run must not hang pc doctor --fix. Without bounding that rerun,
 // the per-check timeout only covers the initial Run and this exact interaction
 // re-opens the wedge the feature exists to close.
 func TestRunCheckTimeoutBoundsPostFixVerification(t *testing.T) {
@@ -752,7 +752,7 @@ func (c *wedgeOnVerifyCheck) Fix(_ *CheckContext) error {
 func (c *wedgeOnVerifyCheck) WarmupEligible() bool { return false }
 
 // TestRunCheckTimeoutBoundsFix guards fix execution itself: a check that fails
-// fast then wedges inside Fix must not hang gc doctor --fix. The fix is
+// fast then wedges inside Fix must not hang pc doctor --fix. The fix is
 // abandoned at the per-check bound (not killed — it finishes in the
 // background), the run returns promptly, and the result reports an unconfirmed
 // remediation while preserving the check's original failing status.

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
+	"github.com/honki12345/plasma-city/internal/api"
 )
 
 // requireIdempotency lists the create operations that MUST accept an
@@ -89,7 +89,7 @@ var exemptFromIdempotency = map[string]bool{
 	"post-v0-city-by-city-name-sling":                          true,
 	"post-v0-city-by-city-name-unregister":                     true,
 	"rotate-events":                                            true,
-	"trigger-maintenance-dolt-gc":                              true,
+	"trigger-maintenance-dolt-pc":                              true,
 }
 
 type idemSpecDoc struct {

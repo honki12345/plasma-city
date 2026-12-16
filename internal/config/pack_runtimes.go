@@ -11,7 +11,7 @@ import (
 // DiscoveredRuntime is a pack-declared runtime provider ([runtimes.<name>]
 // in pack.toml) resolved during pack load: the selection name, the resolved
 // command, the declared RPP protocol version, and the declaring pack for
-// diagnostics. cmd/gc registers these into the runtime selection registry
+// diagnostics. cmd/pc registers these into the runtime selection registry
 // during city composition (RUNTIME-SEL rows in internal/runtime/REQUIREMENTS.md).
 type DiscoveredRuntime struct {
 	// Name is the selection name agents and city.toml [session] use.
@@ -38,10 +38,10 @@ const supportedRuntimeProtocol = 0
 // PromptDeliveryNudgeFallback is the only non-default value
 // PackRuntimeEntry.PromptDelivery / DiscoveredRuntime.PromptDelivery
 // accepts. It asserts the declaring runtime has a working post-start Nudge
-// path that an oversized prompt can reroute through — consulted by cmd/gc's
+// path that an oversized prompt can reroute through — consulted by cmd/pc's
 // promptDeliverySupportFor, and trusted as-is at that point (not
 // re-verified on every launch). Pack authors can self-verify the claim
-// ahead of production with `gc runtime check`, which smoke-tests it by
+// ahead of production with `pc runtime check`, which smoke-tests it by
 // invoking the runtime's nudge op (FR5, ga-s5y62b.2).
 const PromptDeliveryNudgeFallback = "nudge-fallback"
 
@@ -71,7 +71,7 @@ func packLocalRuntimes(tc *PackConfig, packDir string) ([]DiscoveredRuntime, err
 			return nil, fmt.Errorf("pack %q runtime %q: command is required", tc.Pack.Name, name)
 		}
 		if entry.Protocol != supportedRuntimeProtocol {
-			return nil, fmt.Errorf("pack %q runtime %q: protocol %d not supported (this gc speaks RPP version %d)",
+			return nil, fmt.Errorf("pack %q runtime %q: protocol %d not supported (this pc speaks RPP version %d)",
 				tc.Pack.Name, name, entry.Protocol, supportedRuntimeProtocol)
 		}
 		promptDelivery := strings.TrimSpace(entry.PromptDelivery)
@@ -107,7 +107,7 @@ func resolveRuntimeCommand(command, packDir string) string {
 // through a diamond import DAG) dedupe; any other re-declaration — a
 // different command, protocol, or declaring pack — is a composition error.
 // A runtime name must never be silently shadowed or re-attributed: doctor
-// diagnostics and `gc runtime check` name the declaring pack.
+// diagnostics and `pc runtime check` name the declaring pack.
 func mergeCityRuntimes(cfg *City, runtimes []DiscoveredRuntime) error {
 	for _, rt := range runtimes {
 		if existing, ok := cfg.Runtimes[rt.Name]; ok {
@@ -117,7 +117,7 @@ func mergeCityRuntimes(cfg *City, runtimes []DiscoveredRuntime) error {
 			// even when pack.name, command, and protocol coincide (e.g. two packs
 			// both named "shared" with a bare PATH command): a runtime row must
 			// never silently collapse two distinct packs, or doctor and
-			// `gc runtime check` would misattribute its provenance.
+			// `pc runtime check` would misattribute its provenance.
 			if sameRuntimeDeclaration(existing, rt) {
 				continue
 			}

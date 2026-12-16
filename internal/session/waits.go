@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 const (
@@ -17,7 +17,7 @@ const (
 	// backward-compatible reads against older stores.
 	LegacyWaitBeadType = "wait"
 	// WaitBeadLabel is the common label used to locate session wait beads.
-	WaitBeadLabel = "gc:wait"
+	WaitBeadLabel = "pc:wait"
 
 	waitStateClosed   = "closed"
 	waitStateCanceled = "canceled"
@@ -156,7 +156,7 @@ func WaitInfoFromBead(b beads.Bead) WaitInfo {
 
 // splitWaitDepIDs splits a comma-separated dep_ids value into trimmed, non-empty
 // IDs, returning nil for a blank value. It is the confined codec for the wait
-// dependency-ID list (formerly cmd/gc's splitWaitIDs).
+// dependency-ID list (formerly cmd/pc's splitWaitIDs).
 func splitWaitDepIDs(value string) []string {
 	if strings.TrimSpace(value) == "" {
 		return nil

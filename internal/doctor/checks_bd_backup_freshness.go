@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // defaultBackupFreshnessMaxAge is how stale a rig's last bd backup sync may be
@@ -67,7 +67,7 @@ func NewBdBackupFreshnessCheckForScopeRoots(cityPath string, scopeRoots []string
 func (c *BdBackupFreshnessCheck) Name() string { return "bd-backup-freshness" }
 
 // WarmupEligible returns false: backup freshness is a steady-state hygiene
-// signal, not a fail-fast gate that should block `gc start`.
+// signal, not a fail-fast gate that should block `pc start`.
 func (c *BdBackupFreshnessCheck) WarmupEligible() bool { return false }
 
 // CanFix returns false: re-enabling or repairing a backup pipeline is operator

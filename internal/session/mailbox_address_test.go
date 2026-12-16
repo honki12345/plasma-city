@@ -5,12 +5,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // The mailbox-address codec is the session-class read half consumed by the mail
-// CLI/API. These tests pin it to the exact behavior of the cmd/gc functions it
+// CLI/API. These tests pin it to the exact behavior of the cmd/pc functions it
 // replaces (sessionMailboxAddress / sessionMailboxAddresses) and to the
 // handler_extmsg alias/session_name precedence, so the wire output is
 // byte-identical after routing those callers through the front door. They also

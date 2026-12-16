@@ -8,26 +8,26 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-// ProxiedSharedServerCheck reports gc-owned proxied scopes exposed to bd's
+// ProxiedSharedServerCheck reports pc-owned proxied scopes exposed to bd's
 // user-level shared-server mode.
 //
 // bd resolves dolt.shared-server through layered config: env, then the scope's
 // .beads/config.yaml, then ~/.config/bd/config.yaml, then ~/.beads/config.yaml.
 // With the mode on, bd roots the scope's proxy and Dolt child in
 // ~/.beads/shared-server — one Dolt root for every workspace on the host, so two
-// cities' `hq` stores become one database. gc pins the mode off for every bd
-// process it spawns and in each gc-owned proxied scope's config.yaml (written by
-// `gc init`, `gc rig add` and every `gc start`); this check reports where that
+// cities' `hq` stores become one database. pc pins the mode off for every bd
+// process it spawns and in each pc-owned proxied scope's config.yaml (written by
+// `pc init`, `pc rig add` and every `pc start`); this check reports where that
 // pin is missing or contradicted, and whether the user-level config is the
 // kind that makes it matter.
 type ProxiedSharedServerCheck struct {
 	cityPath   string
 	scopeRoots []string
-	// classifyErrs are the scopes whose gc ownership could not be decided;
+	// classifyErrs are the scopes whose pc ownership could not be decided;
 	// they are reported rather than silently dropped.
 	classifyErrs []string
 	// userMode reports the user-level shared-server setting bd would apply to
@@ -39,10 +39,10 @@ type ProxiedSharedServerCheck struct {
 	sharedRoot func() string
 }
 
-// NewProxiedSharedServerCheck returns the check for the given gc-owned proxied
+// NewProxiedSharedServerCheck returns the check for the given pc-owned proxied
 // scope roots, or nil when there are none and no classification failed
 // (nothing changes for a direct or external city). The caller decides
-// ownership: gc's ownership journal, a committed ownership handoff, or gc's
+// ownership: pc's ownership journal, a committed ownership handoff, or pc's
 // canonical endpoint marker; classifyErrs are the scopes it could not decide.
 func NewProxiedSharedServerCheck(cityPath string, scopeRoots []string, classifyErrs []error) *ProxiedSharedServerCheck {
 	if len(scopeRoots) == 0 && len(classifyErrs) == 0 {
@@ -63,10 +63,10 @@ func NewProxiedSharedServerCheck(cityPath string, scopeRoots []string, classifyE
 // Name returns the check identifier.
 func (c *ProxiedSharedServerCheck) Name() string { return "proxied-shared-server" }
 
-// CanFix returns true: the repair is the same pin `gc start` writes.
+// CanFix returns true: the repair is the same pin `pc start` writes.
 func (c *ProxiedSharedServerCheck) CanFix() bool { return true }
 
-// WarmupEligible returns false; this check is not part of the `gc start`
+// WarmupEligible returns false; this check is not part of the `pc start`
 // warm-up scan (start writes the pin itself).
 func (c *ProxiedSharedServerCheck) WarmupEligible() bool { return false }
 
@@ -137,21 +137,21 @@ func (c *ProxiedSharedServerCheck) Run(_ *CheckContext) *CheckResult {
 		}
 	}
 
-	const fixHint = "run `gc doctor --fix` (or `gc start`) to pin dolt.shared-server: false into each gc-owned proxied scope's .beads/config.yaml"
+	const fixHint = "run `pc doctor --fix` (or `pc start`) to pin dolt.shared-server: false into each pc-owned proxied scope's .beads/config.yaml"
 	switch {
 	case len(boundOn) > 0:
 		r.Status = StatusError
-		r.Message = fmt.Sprintf("%d gc-owned proxied scope(s) are bound to bd's host-wide shared server (dolt.shared-server: true in the scope config): %s — their store lives in ~/.beads/shared-server, shared with every other workspace on the host",
+		r.Message = fmt.Sprintf("%d pc-owned proxied scope(s) are bound to bd's host-wide shared server (dolt.shared-server: true in the scope config): %s — their store lives in ~/.beads/shared-server, shared with every other workspace on the host",
 			len(boundOn), strings.Join(boundOn, ", "))
 		r.FixHint = fixHint + "; beads written while bound stay in the shared server's Dolt root and are not moved back"
 	case len(stranded) > 0:
 		r.Status = StatusWarning
-		r.Message = fmt.Sprintf("bd's shared server holds a database named like %d gc-owned proxied scope(s) and may hold stranded beads: %s — if a scope was ever bound there (dolt.shared-server: true), beads it wrote then stay in the shared server and were not migrated back",
+		r.Message = fmt.Sprintf("bd's shared server holds a database named like %d pc-owned proxied scope(s) and may hold stranded beads: %s — if a scope was ever bound there (dolt.shared-server: true), beads it wrote then stay in the shared server and were not migrated back",
 			len(stranded), strings.Join(stranded, ", "))
-		r.FixHint = "inspect that database (another workspace on the host may legitimately share the name); gc does not move or delete it. Copy any stranded beads back into the scope, then remove or rename the shared-server database directory to clear this warning"
+		r.FixHint = "inspect that database (another workspace on the host may legitimately share the name); pc does not move or delete it. Copy any stranded beads back into the scope, then remove or rename the shared-server database directory to clear this warning"
 	case userOn && len(unpinned) > 0:
 		r.Status = StatusWarning
-		r.Message = fmt.Sprintf("%s enables bd's shared-server mode and %d gc-owned proxied scope(s) do not pin it off: %s — a bd process gc does not spawn (e.g. an agent running `bd` in its shell) would move the store into ~/.beads/shared-server",
+		r.Message = fmt.Sprintf("%s enables bd's shared-server mode and %d pc-owned proxied scope(s) do not pin it off: %s — a bd process pc does not spawn (e.g. an agent running `bd` in its shell) would move the store into ~/.beads/shared-server",
 			userSource, len(unpinned), strings.Join(unpinned, ", "))
 		r.FixHint = fixHint
 	case len(unreadable) > 0:
@@ -162,18 +162,18 @@ func (c *ProxiedSharedServerCheck) Run(_ *CheckContext) *CheckResult {
 		r.Status = StatusOK
 		switch {
 		case userOn:
-			r.Message = fmt.Sprintf("%s enables bd's shared-server mode; all %d gc-owned proxied scope(s) pin it off", userSource, pinned)
+			r.Message = fmt.Sprintf("%s enables bd's shared-server mode; all %d pc-owned proxied scope(s) pin it off", userSource, pinned)
 		case len(unpinned) > 0:
-			r.Message = fmt.Sprintf("bd shared-server mode is off at user level; %d of %d gc-owned proxied scope(s) pin it off (gc start pins the rest)", pinned, scopes)
+			r.Message = fmt.Sprintf("bd shared-server mode is off at user level; %d of %d pc-owned proxied scope(s) pin it off (pc start pins the rest)", pinned, scopes)
 		default:
-			r.Message = fmt.Sprintf("%d gc-owned proxied scope(s) pin bd's shared-server mode off", pinned)
+			r.Message = fmt.Sprintf("%d pc-owned proxied scope(s) pin bd's shared-server mode off", pinned)
 		}
 	}
 	r.Details = append(append(append(r.Details, boundOn...), stranded...), unreadable...)
 	return r
 }
 
-// Fix pins every gc-owned proxied scope off.
+// Fix pins every pc-owned proxied scope off.
 func (c *ProxiedSharedServerCheck) Fix(_ *CheckContext) error {
 	var errs []string
 	for _, scopeRoot := range c.scopeRoots {

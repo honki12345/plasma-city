@@ -2,7 +2,7 @@
 
 // Agent and city suspend/resume acceptance tests.
 //
-// These exercise gc agent add/suspend/resume and gc suspend/resume
+// These exercise pc agent add/suspend/resume and pc suspend/resume
 // (city-level) as a black box. All tests use subprocess session provider
 // and file beads — no supervisor needed. Agent and city commands fall
 // through to direct city.toml mutation when no API server is available.
@@ -14,13 +14,13 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// --- gc agent add ---
+// --- pc agent add ---
 
-// TestAgentAddCommands groups all gc agent add tests under a single city
-// to avoid redundant gc init calls. Each subtest uses a distinct agent
+// TestAgentAddCommands groups all pc agent add tests under a single city
+// to avoid redundant pc init calls. Each subtest uses a distinct agent
 // name so they don't interfere with each other.
 func TestAgentAddCommands(t *testing.T) {
 	c := helpers.NewCity(t, testEnv)
@@ -29,10 +29,10 @@ func TestAgentAddCommands(t *testing.T) {
 	t.Run("NewAgent", func(t *testing.T) {
 		out, err := c.GC("agent", "add", "--name", "reviewer")
 		if err != nil {
-			t.Fatalf("gc agent add failed: %v\n%s", err, out)
+			t.Fatalf("pc agent add failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Scaffolded agent 'reviewer'") {
-			t.Fatalf("gc agent add output mismatch:\n%s", out)
+			t.Fatalf("pc agent add output mismatch:\n%s", out)
 		}
 
 		if !c.HasFile("agents/reviewer/prompt.template.md") {
@@ -40,10 +40,10 @@ func TestAgentAddCommands(t *testing.T) {
 		}
 		showOut, err := c.GC("config", "show")
 		if err != nil {
-			t.Fatalf("gc config show: %v\n%s", err, showOut)
+			t.Fatalf("pc config show: %v\n%s", err, showOut)
 		}
 		if !strings.Contains(showOut, "reviewer") {
-			t.Errorf("gc config show should list reviewer:\n%s", showOut)
+			t.Errorf("pc config show should list reviewer:\n%s", showOut)
 		}
 	})
 
@@ -62,10 +62,10 @@ func TestAgentAddCommands(t *testing.T) {
 		out, err := c.GC("agent", "add", "--name", "planner",
 			"--prompt-template", "prompts/planner.md")
 		if err != nil {
-			t.Fatalf("gc agent add failed: %v\n%s", err, out)
+			t.Fatalf("pc agent add failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Scaffolded agent 'planner'") {
-			t.Fatalf("gc agent add output mismatch:\n%s", out)
+			t.Fatalf("pc agent add output mismatch:\n%s", out)
 		}
 
 		got := c.ReadFile("agents/planner/prompt.template.md")
@@ -104,10 +104,10 @@ func TestAgentAddCommands(t *testing.T) {
 	t.Run("Suspended", func(t *testing.T) {
 		out, err := c.GC("agent", "add", "--name", "dormant", "--suspended")
 		if err != nil {
-			t.Fatalf("gc agent add --suspended failed: %v\n%s", err, out)
+			t.Fatalf("pc agent add --suspended failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Scaffolded agent 'dormant'") {
-			t.Fatalf("gc agent add output mismatch:\n%s", out)
+			t.Fatalf("pc agent add output mismatch:\n%s", out)
 		}
 
 		agentToml := c.ReadFile("agents/dormant/agent.toml")
@@ -117,7 +117,7 @@ func TestAgentAddCommands(t *testing.T) {
 	})
 }
 
-// --- gc agent suspend / resume ---
+// --- pc agent suspend / resume ---
 
 // TestAgentSuspendResume groups agent suspend/resume tests under a single
 // city. The ThenResume subtest overwrites city.toml so it runs last.
@@ -189,7 +189,7 @@ start_command = "echo hello"
 	})
 }
 
-// --- gc suspend / resume (city-level) ---
+// --- pc suspend / resume (city-level) ---
 
 // TestCitySuspendResume groups city-level suspend/resume tests. The
 // ThenResume subtest overwrites city.toml; NotACity uses its own temp dir.
@@ -210,7 +210,7 @@ work_query = "echo no-work"
 		// Suspend the city.
 		out, err := c.GC("suspend")
 		if err != nil {
-			t.Fatalf("gc suspend failed: %v\n%s", err, out)
+			t.Fatalf("pc suspend failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "suspended") {
 			t.Errorf("expected 'suspended' in output, got:\n%s", out)
@@ -219,13 +219,13 @@ work_query = "echo no-work"
 		// Hook should return error (city suspended).
 		out, err = c.GC("hook", "worker")
 		if err == nil {
-			t.Error("expected gc hook to fail while city is suspended")
+			t.Error("expected pc hook to fail while city is suspended")
 		}
 
 		// Resume the city.
 		out, err = c.GC("resume")
 		if err != nil {
-			t.Fatalf("gc resume failed: %v\n%s", err, out)
+			t.Fatalf("pc resume failed: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "resumed") {
 			t.Errorf("expected 'resumed' in output, got:\n%s", out)

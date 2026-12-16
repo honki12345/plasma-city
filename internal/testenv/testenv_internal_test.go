@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
 )
 
 // localDoltHostCases classifies every isLocalDoltHost branch: empty values,
@@ -81,7 +81,7 @@ func TestDoltPortVarsAreLeakVectors(t *testing.T) {
 }
 
 // newSyntheticCity builds a t.TempDir() tree with a city.toml marker at its
-// root and, unless stateJSON is empty, a .gc/runtime/packs/dolt/dolt-state.json
+// root and, unless stateJSON is empty, a .pc/runtime/packs/dolt/dolt-state.json
 // containing stateJSON. It returns a directory three levels below the city
 // root, so a caller exercises ambientCityDoltPort's upward walk rather than
 // just a same-directory check.
@@ -92,7 +92,7 @@ func newSyntheticCity(t *testing.T, stateJSON string) string {
 		t.Fatalf("write city.toml: %v", err)
 	}
 	if stateJSON != "" {
-		stateDir := filepath.Join(root, ".gc", "runtime", "packs", "dolt")
+		stateDir := filepath.Join(root, ".pc", "runtime", "packs", "dolt")
 		if err := os.MkdirAll(stateDir, 0o755); err != nil {
 			t.Fatalf("mkdir dolt state dir: %v", err)
 		}

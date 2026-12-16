@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // q1ClassWrite is one class's smallest complete round trip: a write performed
@@ -323,7 +323,7 @@ func TestQ1DefaultBindingKeepsTransactionsClaimsAndErrorsExact(t *testing.T) {
 	})
 
 	t.Run("a missing bead is the typed not-found error", func(t *testing.T) {
-		if _, err := adapters.Graph.Get("gc-does-not-exist"); !errors.Is(err, beads.ErrNotFound) {
+		if _, err := adapters.Graph.Get("pc-does-not-exist"); !errors.Is(err, beads.ErrNotFound) {
 			t.Errorf("reading a missing bead returned %v, want a %v", err, beads.ErrNotFound)
 		}
 	})
@@ -342,7 +342,7 @@ func TestQ1DefaultCityResolvesWorkIDsAcrossScopes(t *testing.T) {
 	alpha := q1Engine(t)
 	beta := q1Engine(t)
 	topology := q1Topology(t,
-		q1Workspace(storebinding.HQScope(), hq, "gc", "hq"),
+		q1Workspace(storebinding.HQScope(), hq, "pc", "hq"),
 		q1Workspace(storebinding.RigScope("alpha"), alpha, "ga", "alpha"),
 		q1Workspace(storebinding.RigScope("beta"), beta, "gb", "beta"),
 	)
@@ -350,13 +350,13 @@ func TestQ1DefaultCityResolvesWorkIDsAcrossScopes(t *testing.T) {
 	t.Run("exact prefix", func(t *testing.T) {
 		// Resident in alpha, but prefixed for HQ: prefix selection wins and no
 		// store is read, so a probe-first implementation would answer alpha.
-		q1CreateWithID(t, alpha, "gc-prefixed")
-		scope, err := topology.ScopeForID("gc-prefixed")
+		q1CreateWithID(t, alpha, "pc-prefixed")
+		scope, err := topology.ScopeForID("pc-prefixed")
 		if err != nil {
-			t.Fatalf("selecting gc-prefixed: %v", err)
+			t.Fatalf("selecting pc-prefixed: %v", err)
 		}
 		if scope != storebinding.HQScope() {
-			t.Errorf("gc-prefixed selected %s, want hq", scope)
+			t.Errorf("pc-prefixed selected %s, want hq", scope)
 		}
 	})
 
@@ -415,7 +415,7 @@ func TestQ1DefaultCityResolvesWorkIDsAcrossScopes(t *testing.T) {
 func TestQ1SharedWorkspaceOpensAggregatesAndClosesOnce(t *testing.T) {
 	shared := q1Engine(t)
 	topology := q1Topology(t,
-		q1Workspace(storebinding.HQScope(), shared, "gc", "shared-ledger"),
+		q1Workspace(storebinding.HQScope(), shared, "pc", "shared-ledger"),
 		q1Workspace(storebinding.RigScope("alpha"), shared, "ga", "shared-ledger"),
 	)
 

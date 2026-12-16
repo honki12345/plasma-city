@@ -40,7 +40,7 @@ func TestProviderShimCommand_UsesDefaultWhenEnvUnset(t *testing.T) {
 }
 
 func TestProviderShimCommand_EnvOverrideWins(t *testing.T) {
-	t.Setenv("GC_ACCEPTANCE_PROVIDER_SHIM_CLAUDE", "custom-wrapper --")
+	t.Setenv("PC_ACCEPTANCE_PROVIDER_SHIM_CLAUDE", "custom-wrapper --")
 
 	shim, ok := providerShimCommand("claude", "aimux run claude --")
 	if !ok {
@@ -52,7 +52,7 @@ func TestProviderShimCommand_EnvOverrideWins(t *testing.T) {
 }
 
 func TestProviderShimCommand_EmptyOverrideDisablesDefault(t *testing.T) {
-	t.Setenv("GC_ACCEPTANCE_PROVIDER_SHIM_CLAUDE", "")
+	t.Setenv("PC_ACCEPTANCE_PROVIDER_SHIM_CLAUDE", "")
 
 	if shim, ok := providerShimCommand("claude", "aimux run claude --"); ok || shim != "" {
 		t.Fatalf("providerShimCommand should disable the default shim, got ok=%v shim=%q", ok, shim)

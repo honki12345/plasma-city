@@ -6,7 +6,7 @@ go_library(
         "configedit.go",
         "formulas.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/configedit",
+    importpath = "github.com/honki12345/plasma-city/internal/configedit",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/citylayout",

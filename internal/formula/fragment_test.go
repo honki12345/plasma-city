@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 func TestCompileExpansionFragmentRunsInlineExpansionAndConditionFiltering(t *testing.T) {
@@ -67,16 +67,16 @@ func TestApplyFragmentRecipeGraphControlsAddsInheritedScopeChecks(t *testing.T) 
 				ID:    "expansion-review.review",
 				Title: "Review",
 				Metadata: map[string]string{
-					"gc.scope_ref":  "body",
-					"gc.scope_role": "member",
+					"pc.scope_ref":  "body",
+					"pc.scope_role": "member",
 				},
 			},
 			{
 				ID:    "expansion-review.submit",
 				Title: "Submit",
 				Metadata: map[string]string{
-					"gc.scope_ref":  "body",
-					"gc.scope_role": "member",
+					"pc.scope_ref":  "body",
+					"pc.scope_role": "member",
 				},
 			},
 		},
@@ -95,11 +95,11 @@ func TestApplyFragmentRecipeGraphControlsAddsInheritedScopeChecks(t *testing.T) 
 	if !ok {
 		t.Fatal("missing synthesized scope-check")
 	}
-	if control.Metadata["gc.kind"] != "scope-check" {
-		t.Fatalf("control gc.kind = %q, want scope-check", control.Metadata["gc.kind"])
+	if control.Metadata["pc.kind"] != "scope-check" {
+		t.Fatalf("control pc.kind = %q, want scope-check", control.Metadata["pc.kind"])
 	}
-	if control.Metadata["gc.scope_ref"] != "body" {
-		t.Fatalf("control gc.scope_ref = %q, want body", control.Metadata["gc.scope_ref"])
+	if control.Metadata["pc.scope_ref"] != "body" {
+		t.Fatalf("control pc.scope_ref = %q, want body", control.Metadata["pc.scope_ref"])
 	}
 
 	var sawControlDep, sawRewrittenSubmit bool
@@ -188,7 +188,7 @@ version = 2
 [[template]]
 id = "{target}.review"
 title = "Review"
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member" }
 
 [[template]]
 id = "{target}.submit"
@@ -418,7 +418,7 @@ func TestFragmentSinkStepIDsExcludesSpecBeads(t *testing.T) {
 				ID:    "expansion-retry.control",
 				Title: "Retry control",
 				Metadata: map[string]string{
-					"gc.kind": "retry",
+					"pc.kind": "retry",
 				},
 			},
 			{
@@ -426,16 +426,16 @@ func TestFragmentSinkStepIDsExcludesSpecBeads(t *testing.T) {
 				Title: "Step spec for retry control",
 				Type:  "spec",
 				Metadata: map[string]string{
-					"gc.kind":         "spec",
-					"gc.spec_for":     "control",
-					"gc.spec_for_ref": "expansion-retry.control",
+					"pc.kind":         "spec",
+					"pc.spec_for":     "control",
+					"pc.spec_for_ref": "expansion-retry.control",
 				},
 			},
 			{
 				ID:    "expansion-retry.work",
 				Title: "Work step",
 				Metadata: map[string]string{
-					"gc.kind": "",
+					"pc.kind": "",
 				},
 			},
 		},
@@ -500,8 +500,8 @@ func TestRecipeStepNeedsScopeCheckExcludesSpec(t *testing.T) {
 		ID:    "test.spec",
 		Title: "Step spec",
 		Metadata: map[string]string{
-			"gc.kind":      "spec",
-			"gc.scope_ref": "body",
+			"pc.kind":      "spec",
+			"pc.scope_ref": "body",
 		},
 	}
 	if recipeStepNeedsScopeCheck(step) {

@@ -3,7 +3,7 @@ package beadstest
 import (
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // RecordedCall is a single mutating Store call captured by RecordingStore.

@@ -11,11 +11,11 @@ import (
 
 // realTrustDialogNoExitSelected is the verbatim pane content captured from a
 // dying pool seat (hold-court--builder-pool,
-// .gc/sessions/hold-court--builder-pool/start-stderr.log, 2026-09-01). The
+// .pc/sessions/hold-court--builder-pool/start-stderr.log, 2026-09-01). The
 // cursor marker sits on "No, exit", not on the trust option.
 const realTrustDialogNoExitSelected = ` Accessing workspace:
 
- /home/u/.gc/worktrees/hold-court/builder
+ /home/u/.pc/worktrees/hold-court/builder
 
  Quick safety check: Is this a project you created or one you trust? (Like your
  own code, a well-known open source project, or work from your team). If not,
@@ -120,7 +120,7 @@ func TestWorkspaceTrustConfirmKeysUnrecognizedLayoutSendsNothing(t *testing.T) {
 // dialog. peek uses capture-pane -S -120, so this is what index 0 of the
 // scanned content actually is. It deliberately carries both a "> " row and a
 // "❯ " row: neither may be mistaken for the dialog's cursor.
-const trustDialogScrollback = `$ gc rig add hold-court /home/u/src/hold-court
+const trustDialogScrollback = `$ pc rig add hold-court /home/u/src/hold-court
 > rig "hold-court" registered
 $ git log --oneline -3
 1639750d7 feat: green — Fix trust dialog selection
@@ -132,7 +132,7 @@ $ git show HEAD --stat
 $ cat notes.md
 > Reviewer asked:
 > ❯ why does the seat die during startup?
-$ gc pool start builder
+$ pc pool start builder
   starting seat 1 of 4
   starting seat 2 of 4
 $ claude

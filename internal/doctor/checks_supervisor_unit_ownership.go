@@ -3,15 +3,15 @@ package doctor
 import "fmt"
 
 // SupervisorUnitOwnership is the caller-gathered relationship between a live
-// supervisor PID and gc's own systemd user unit (if any). Callers (cmd/gc)
+// supervisor PID and pc's own systemd user unit (if any). Callers (cmd/pc)
 // compute this once per doctor run — mirroring how supervisorRunning is
 // gathered before NewSupervisorHTTPCheck — so the check itself stays pure
 // data-in, data-out and internal/doctor never needs to shell out to
-// systemctl or import cmd/gc.
+// systemctl or import cmd/pc.
 type SupervisorUnitOwnership struct {
 	// Status is one of "owned", "outside_unit", "no_unit".
 	Status string
-	// Unit is the systemd user unit name (e.g. "gc-supervisor.service").
+	// Unit is the systemd user unit name (e.g. "pc-supervisor.service").
 	// Empty when Status is "no_unit".
 	Unit string
 	// UnitActive reports systemd's is-active state for Unit.
@@ -21,8 +21,8 @@ type SupervisorUnitOwnership struct {
 }
 
 // SupervisorUnitOwnershipCheck verifies that a live supervisor process is
-// owned by gc's own systemd user unit whenever that unit is installed. A
-// supervisor forked directly (e.g. `gc supervisor start` from an agent's
+// owned by pc's own systemd user unit whenever that unit is installed. A
+// supervisor forked directly (e.g. `pc supervisor start` from an agent's
 // tmux pane, or any path that bypasses systemd) can end up running outside
 // the unit's Restart=always policy — silently dropping the
 // preserve-sessions-on-signal contract the unit provides (ga-9pjtoy).
@@ -33,9 +33,9 @@ type SupervisorUnitOwnershipCheck struct {
 }
 
 // NewSupervisorUnitOwnershipCheck returns a check configured to compare the
-// live supervisor PID against gc's own systemd user unit. All three
+// live supervisor PID against pc's own systemd user unit. All three
 // arguments should come from the same liveness probe and unit-ownership
-// lookup already performed once per doctor run in cmd/gc.
+// lookup already performed once per doctor run in cmd/pc.
 func NewSupervisorUnitOwnershipCheck(supervisorRunning bool, supervisorPID int, ownership SupervisorUnitOwnership) *SupervisorUnitOwnershipCheck {
 	return &SupervisorUnitOwnershipCheck{
 		supervisorRunning: supervisorRunning,
@@ -48,14 +48,14 @@ func NewSupervisorUnitOwnershipCheck(supervisorRunning bool, supervisorPID int, 
 func (c *SupervisorUnitOwnershipCheck) Name() string { return "supervisor-unit-ownership" }
 
 // CanFix reports that this check does not support automatic remediation:
-// the remedy (systemctl --user reset-failed, or gc supervisor install) is
+// the remedy (systemctl --user reset-failed, or pc supervisor install) is
 // an operator decision about which lifecycle should own the process.
 func (c *SupervisorUnitOwnershipCheck) CanFix() bool { return false }
 
 // Fix is a no-op; CanFix returns false.
 func (c *SupervisorUnitOwnershipCheck) Fix(_ *CheckContext) error { return nil }
 
-// Run compares the live supervisor PID against gc's own systemd user unit.
+// Run compares the live supervisor PID against pc's own systemd user unit.
 func (c *SupervisorUnitOwnershipCheck) Run(_ *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	if !c.supervisorRunning {
@@ -77,7 +77,7 @@ func (c *SupervisorUnitOwnershipCheck) Run(_ *CheckContext) *CheckResult {
 			c.supervisorPID, c.ownership.Unit, c.ownership.UnitPID, c.ownership.UnitActive,
 		)
 		r.FixHint = fmt.Sprintf(
-			"run 'systemctl --user reset-failed %s && systemctl --user start %s' to let the unit reclaim the process, or 'gc supervisor install' to reinstall it",
+			"run 'systemctl --user reset-failed %s && systemctl --user start %s' to let the unit reclaim the process, or 'pc supervisor install' to reinstall it",
 			c.ownership.Unit, c.ownership.Unit,
 		)
 	}

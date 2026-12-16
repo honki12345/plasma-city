@@ -1,4 +1,4 @@
-// Package dashboardbff implements the host-side "/api/*" plane that the gc
+// Package dashboardbff implements the host-side "/api/*" plane that the pc
 // supervisor serves alongside the typed /v0 API and the embedded SPA. It ports
 // the irreducible host-side endpoints of the former Node BFF (config
 // projection, git/builds reads, run diffs, health probes, and the slow-status
@@ -41,7 +41,7 @@ type Deps struct {
 	// absolute roots (RUN_CWD_ALLOWED_ROOTS). Empty = shape-only validation.
 	RunCwdAllowedRoots []string
 	// SupervisorBaseURL is the loopback base URL of the supervisor's own typed
-	// API (e.g. "http://127.0.0.1:8372"), used by the host-side samplers to
+	// API (e.g. "http://127.0.0.1:8373"), used by the host-side samplers to
 	// read /v0/city/{name}/status. Empty disables the samplers' status reads.
 	SupervisorBaseURL string
 	// SelfReadTransport, when set, is the http.RoundTripper the host-side
@@ -56,7 +56,7 @@ type Deps struct {
 	SelfReadTransport http.RoundTripper
 
 	// Runtime-config projection inputs. Neutral defaults are supplied by the
-	// caller from gc config/env (ZERO hardcoded roles).
+	// caller from pc config/env (ZERO hardcoded roles).
 	OperatorAlias     string
 	OperatorWireAlias string
 	DecisionLabel     string

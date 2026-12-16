@@ -6,7 +6,7 @@ import (
 )
 
 func TestIsLookupLimitError(t *testing.T) {
-	if !IsLookupLimitError(LookupLimitError{Kind: "wait", Label: "gc:wait", Limit: 1000}) {
+	if !IsLookupLimitError(LookupLimitError{Kind: "wait", Label: "pc:wait", Limit: 1000}) {
 		t.Fatal("IsLookupLimitError returned false for value error")
 	}
 	err := fmt.Errorf("wrapped: %w", &LookupLimitError{Kind: "nudge", Label: "nudge:1", Limit: 20})

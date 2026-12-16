@@ -184,7 +184,7 @@ export interface FormulaRunDetail {
   completeness: FormulaRunCompleteness;
   progress: FormulaRunProgress;
   /**
-   * gascity-dashboard-ud6j: the dashboard-derived phase ladder
+   * plasmacity-dashboard-ud6j: the dashboard-derived phase ladder
    * (intake → implementation → review → approval → finalization) — the SAME
    * stages the snapshot lane renders, computed from this run's OWN beads via
    * the shared fromDashboardBead → mapRunPhase → stageProgress pipeline (no
@@ -202,15 +202,15 @@ export interface FormulaRunDetail {
  * `source` records where the formula `name` came from:
  *
  * - `metadata` — the supervisor reported the formula identity. Either the
- *   run root carries `gc.formula`, OR the formula-detail fetch from the
+ *   run root carries `pc.formula`, OR the formula-detail fetch from the
  *   supervisor returned a name (the supervisor is canonical even when the
  *   root metadata key is absent).
- * - `title_fallback` — the supervisor did NOT set `gc.formula` on a
+ * - `title_fallback` — the supervisor did NOT set `pc.formula` on a
  *   graph.v2 root and the formula-detail fetch yielded nothing, so the
  *   resolver derived the name from the bead title. Per the project's
  *   "Don't Swallow Errors" posture this case is surfaced to the operator
  *   in a warn tone rather than rendered as if it were canonical metadata.
- *   See gascity-dashboard-e7hj for the precedent.
+ *   See plasmacity-dashboard-e7hj for the precedent.
  */
 export type RunFormula =
   | { kind: 'known'; name: string; source: RunFormulaSource }

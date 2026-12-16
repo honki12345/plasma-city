@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // The identifier-resolution methods on Store are equivalence-tested against the
@@ -92,7 +92,7 @@ func assertSameResolution(t *testing.T, gotID string, gotErr error, wantID strin
 
 // TestStoreLookupConfiguredNamedProjectsIdsWithoutBeads pins the bead-free
 // projection the closed contract needs. ConfiguredNamedSessionLookup carries
-// raw beads.Bead values, which must not cross the front door, and every cmd/gc
+// raw beads.Bead values, which must not cross the front door, and every cmd/pc
 // consumer of that lookup reads only the two ids and the two flags. The method
 // must report exactly what the raw lookup reports, projected.
 func TestStoreLookupConfiguredNamedProjectsIdsWithoutBeads(t *testing.T) {

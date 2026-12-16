@@ -18,9 +18,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // makeWorkspace creates the workspace a binding names and configures the id
@@ -81,7 +81,7 @@ func TestOpenEngineServesTheWorkspaceTheBindingNames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("opening the workspace binding: %v", err)
 	}
-	created, err := store.Create(beads.Bead{Title: "served from the workspace", Type: "session", Labels: []string{"gc:session"}})
+	created, err := store.Create(beads.Bead{Title: "served from the workspace", Type: "session", Labels: []string{"pc:session"}})
 	if err != nil {
 		_ = closer.Close()
 		t.Fatalf("writing through the workspace binding: %v", err)
@@ -188,7 +188,7 @@ func TestOpenEngineRefusesAWorkspaceOnAnotherIDPrefix(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolving the workspace root: %v", err)
 	}
-	makeWorkspace(t, root, "gc")
+	makeWorkspace(t, root, "pc")
 	classes, err := workspaceClasses()
 	if err != nil {
 		t.Fatalf("building the served class set: %v", err)

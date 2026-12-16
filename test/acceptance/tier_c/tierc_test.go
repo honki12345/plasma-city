@@ -7,7 +7,7 @@
 // Assertions are loose (eventual consistency) because model behavior is
 // non-deterministic.
 //
-// Requires: gc binary, bd binary, tmux, dolt, Synthetic/Anthropic env
+// Requires: pc binary, bd binary, tmux, dolt, Synthetic/Anthropic env
 // credentials (ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN), or Claude OAuth.
 // Expected duration: ~5 min per scenario.
 // Trigger: manual (make test-acceptance-c). Worker-inference acceptance_c
@@ -29,12 +29,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/configedit"
-	"github.com/gastownhall/gascity/internal/fsys"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
-	"github.com/gastownhall/gascity/test/dolttest"
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/configedit"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/test/dolttest"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 var (
@@ -49,10 +49,10 @@ var tierCClaudeArgsAppend = []string{"--allowedTools", "Bash,Edit,MultiEdit,Writ
 func TestMain(m *testing.M) {
 	// Tier C needs real inference. Accept either:
 	// 1. ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN env var (CI mode)
-	// 2. GC_TIERC_FORCE=1 env var (local OAuth mode — user asserts Claude is authed)
+	// 2. PC_TIERC_FORCE=1 env var (local OAuth mode — user asserts Claude is authed)
 	// 3. Detect OAuth: check if ~/.claude/ exists with credentials
 	apiKey, _, hasEnvAuth := tierCEnvAuth()
-	forceRun := os.Getenv("GC_TIERC_FORCE") == "1"
+	forceRun := os.Getenv("PC_TIERC_FORCE") == "1"
 	hasOAuth := oauthCredentialsExist()
 
 	if !hasEnvAuth && !forceRun && !hasOAuth {
@@ -71,13 +71,13 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic("acceptance-c: creating temp dir: " + err.Error())
 	}
-	if os.Getenv("GC_ACCEPTANCE_KEEP") != "1" {
+	if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
 		defer os.RemoveAll(tmpDir)
 	}
 
 	gcBinary := helpers.BuildGC(tmpDir)
 
-	gcHome := filepath.Join(tmpDir, "gc-home")
+	gcHome := filepath.Join(tmpDir, "pc-home")
 	runtimeDir := filepath.Join(tmpDir, "runtime")
 	for _, d := range []string{gcHome, runtimeDir} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
@@ -101,7 +101,7 @@ func TestMain(m *testing.M) {
 	if err := os.MkdirAll(doltCfgDir, 0o755); err != nil {
 		panic("acceptance-c: " + err.Error())
 	}
-	doltCfg := `{"user.name":"gc-test","user.email":"gc-test@test.local"}`
+	doltCfg := `{"user.name":"pc-test","user.email":"pc-test@test.local"}`
 	if err := os.WriteFile(filepath.Join(doltCfgDir, "config_global.json"), []byte(doltCfg), 0o644); err != nil {
 		panic("acceptance-c: " + err.Error())
 	}
@@ -131,9 +131,9 @@ func TestMain(m *testing.M) {
 	}
 
 	testEnvC = helpers.NewEnv(gcBinary, gcHome, runtimeDir).
-		Without("GC_SESSION"). // use real tmux, not subprocess
-		Without("GC_BEADS").   // use real bd (dolt-backed) provider
-		Without("GC_DOLT").    // let gc manage dolt (don't skip it)
+		Without("PC_SESSION"). // use real tmux, not subprocess
+		Without("PC_BEADS").   // use real bd (dolt-backed) provider
+		Without("PC_DOLT").    // let pc manage dolt (don't skip it)
 		With("CLAUDE_CONFIG_DIR", dstClaudeDir)
 	testEnvC = testEnvC.With("PATH", providerBinDir+":"+testEnvC.Get("PATH"))
 
@@ -198,9 +198,9 @@ func TestSwarm_SlingWorkCoderCommits(t *testing.T) {
 	c.InitFrom(filepath.Join(helpers.ExamplesDir(), "swarm"))
 	applyTierCAcceptanceConfig(t, c)
 	unregisterOut, unregisterErr := c.GC("unregister", c.Dir)
-	require.NoError(t, unregisterErr, "gc unregister after init: %s", unregisterOut)
+	require.NoError(t, unregisterErr, "pc unregister after init: %s", unregisterOut)
 
-	// Add the rig via gc rig add (initializes beads, hooks, routes).
+	// Add the rig via pc rig add (initializes beads, hooks, routes).
 	c.RigAdd(rigDir, "packs/swarm")
 
 	// Limit pool sizes to reduce cost.
@@ -214,7 +214,7 @@ func TestSwarm_SlingWorkCoderCommits(t *testing.T) {
 	// Sling work to the coder pool.
 	out, err := c.GC("sling", swarmRigAgent(rigName, "coder"), "Create a file named hello.txt in the current working directory (use a relative path, not an absolute path) with the text 'hello world'")
 	if err != nil {
-		t.Fatalf("gc sling: %v\n%s", err, out)
+		t.Fatalf("pc sling: %v\n%s", err, out)
 	}
 	t.Logf("Slung work: %s", strings.TrimSpace(out))
 
@@ -251,9 +251,9 @@ func TestGastown_PolecatImplementsRefineryMerges(t *testing.T) {
 
 	c := newGastownAcceptanceCity(t)
 	unregisterOut, unregisterErr := c.GC("unregister", c.Dir)
-	require.NoError(t, unregisterErr, "gc unregister after init: %s", unregisterOut)
+	require.NoError(t, unregisterErr, "pc unregister after init: %s", unregisterOut)
 
-	// Add the rig via gc rig add (initializes beads, hooks, routes).
+	// Add the rig via pc rig add (initializes beads, hooks, routes).
 	c.RigAdd(rigDir, "packs/gastown")
 	seedGastownClaudeProjects(t, c, rigName)
 
@@ -271,13 +271,13 @@ func TestGastown_PolecatImplementsRefineryMerges(t *testing.T) {
 	// Sling attached formula work while the pool is suspended.
 	out, err := c.GC("sling", gastownRigAgent(rigName, "polecat"), "Create a file named feature.txt in the current working directory (use a relative path, not an absolute path) containing 'new feature'", "--on", "mol-polecat-work")
 	if err != nil {
-		t.Fatalf("gc sling: %v\n%s", err, out)
+		t.Fatalf("pc sling: %v\n%s", err, out)
 	}
 	t.Logf("Slung work to polecat: %s", strings.TrimSpace(out))
 	attachedWorkflowID := parseAttachedWorkflowID(out)
 
 	routeKey := gastownRigAgent(rigName, "polecat")
-	readyOut, err := bdCmd(testEnvC, rigDir, "ready", "--metadata-field", "gc.routed_to="+routeKey, "--unassigned", "--json", "--limit=20")
+	readyOut, err := bdCmd(testEnvC, rigDir, "ready", "--metadata-field", "pc.routed_to="+routeKey, "--unassigned", "--json", "--limit=20")
 	require.NoError(t, err, "bd ready")
 	var ready []beadJSON
 	require.NoError(t, json.Unmarshal([]byte(readyOut), &ready), "unmarshal ready queue")
@@ -375,7 +375,7 @@ func TestGastown_PolecatLifecycle(t *testing.T) {
 
 	// Sling a small, verifiable task.
 	out, err := c.GC("sling", gastownRigAgent(rigName, "polecat"), "Add a function called Hello that prints 'hello world' to main.go")
-	require.NoError(t, err, "gc sling: %s", out)
+	require.NoError(t, err, "pc sling: %s", out)
 	t.Logf("Slung work: %s", strings.TrimSpace(out))
 
 	// Poll: a new branch should appear (polecat creates a worktree branch).
@@ -430,13 +430,13 @@ func TestGastown_MayorDispatchPipeline(t *testing.T) {
 	// Send durable mail, then notify the mayor so an idle session processes it.
 	dispatchTarget := gastownRigAgent(rigName, "polecat")
 	body := fmt.Sprintf(
-		"Create a rig work bead in rig %q for this task, then dispatch it with `gc sling %s <bead-id>`: add a greet() function to app.py that prints 'hello'. Do not edit the file directly as mayor.",
+		"Create a rig work bead in rig %q for this task, then dispatch it with `pc sling %s <bead-id>`: add a greet() function to app.py that prints 'hello'. Do not edit the file directly as mayor.",
 		rigName,
 		dispatchTarget,
 	)
 	out, err := c.GC("mail", "send", "--notify", "mayor", "-s", "Dispatch app.py greet work to polecat", "-m", body)
 	if err != nil {
-		t.Fatalf("gc mail send: %v\n%s", err, out)
+		t.Fatalf("pc mail send: %v\n%s", err, out)
 	}
 	t.Logf("Sent mail to mayor: %s", strings.TrimSpace(out))
 
@@ -533,9 +533,9 @@ func newGastownAcceptanceCity(t *testing.T) *helpers.City {
 	c := helpers.NewCity(t, testEnvC)
 	c.InitFrom(filepath.Join(helpers.ExamplesDir(), "gastown"))
 	applyTierCAcceptanceConfig(t, c)
-	seedClaudeProjectState(t, c, filepath.Join(c.Dir, ".gc", "agents", "mayor"))
-	seedClaudeProjectState(t, c, filepath.Join(c.Dir, ".gc", "agents", "deacon"))
-	seedClaudeProjectState(t, c, filepath.Join(c.Dir, ".gc", "agents", "boot"))
+	seedClaudeProjectState(t, c, filepath.Join(c.Dir, ".pc", "agents", "mayor"))
+	seedClaudeProjectState(t, c, filepath.Join(c.Dir, ".pc", "agents", "deacon"))
+	seedClaudeProjectState(t, c, filepath.Join(c.Dir, ".pc", "agents", "boot"))
 	return c
 }
 
@@ -622,7 +622,7 @@ func attachedRootID(bead beadJSON) string {
 	if id := metaString(bead.Metadata, "workflow_id"); id != "" {
 		return id
 	}
-	if metaString(bead.Metadata, "gc.kind") == "workflow" || metaString(bead.Metadata, "gc.formula_contract") == "graph.v2" {
+	if metaString(bead.Metadata, "pc.kind") == "workflow" || metaString(bead.Metadata, "pc.formula_contract") == "graph.v2" {
 		return bead.ID
 	}
 	return ""
@@ -683,7 +683,7 @@ func gatherSessionDiagnostics(t *testing.T, c *helpers.City, beadDir string, tem
 	b.WriteString(sessionOut)
 	b.WriteString("\n")
 
-	sessionBeadsOut, sessionBeadsErr := bdCmd(testEnvC, beadDir, "list", "--include-infra", "--label", "gc:session", "--json", "--limit=50")
+	sessionBeadsOut, sessionBeadsErr := bdCmd(testEnvC, beadDir, "list", "--include-infra", "--label", "pc:session", "--json", "--limit=50")
 	if sessionBeadsErr != nil {
 		sessionBeadsOut = strings.TrimSpace(sessionBeadsOut + "\nERR: " + sessionBeadsErr.Error())
 	}
@@ -735,7 +735,7 @@ func gatherSessionDiagnostics(t *testing.T, c *helpers.City, beadDir string, tem
 	b.WriteString(supervisorOut)
 	b.WriteString("\n")
 
-	controllerLog := tailFile(filepath.Join(c.Dir, ".gc", "acceptance-controller.log"), 200)
+	controllerLog := tailFile(filepath.Join(c.Dir, ".pc", "acceptance-controller.log"), 200)
 	b.WriteString("\ncontroller log tail:\n")
 	b.WriteString(controllerLog)
 	b.WriteString("\n")
@@ -746,10 +746,10 @@ func gatherSessionDiagnostics(t *testing.T, c *helpers.City, beadDir string, tem
 func seedGastownClaudeProjects(t *testing.T, c *helpers.City, rigName string) {
 	t.Helper()
 	for _, path := range []string{
-		filepath.Join(c.Dir, ".gc", "agents", rigName, "witness"),
-		filepath.Join(c.Dir, ".gc", "worktrees", rigName, "refinery"),
-		filepath.Join(c.Dir, ".gc", "worktrees", rigName, "polecats", "gastown.furiosa"),
-		filepath.Join(c.Dir, ".gc", "worktrees", rigName, "polecats", "polecat"),
+		filepath.Join(c.Dir, ".pc", "agents", rigName, "witness"),
+		filepath.Join(c.Dir, ".pc", "worktrees", rigName, "refinery"),
+		filepath.Join(c.Dir, ".pc", "worktrees", rigName, "polecats", "gastown.furiosa"),
+		filepath.Join(c.Dir, ".pc", "worktrees", rigName, "polecats", "polecat"),
 	} {
 		seedClaudeProjectState(t, c, path)
 	}
@@ -1037,7 +1037,7 @@ func copyFileIfExists(src, dst string, perm os.FileMode) error {
 }
 
 func acceptanceTempRoot() (string, error) {
-	root := strings.TrimSpace(os.Getenv("GC_ACCEPTANCE_TMPDIR"))
+	root := strings.TrimSpace(os.Getenv("PC_ACCEPTANCE_TMPDIR"))
 	if root == "" {
 		root = filepath.Join("/tmp", "gcac")
 		if err := os.MkdirAll(root, 0o755); err != nil {

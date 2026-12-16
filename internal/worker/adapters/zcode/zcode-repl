@@ -8,7 +8,7 @@
 # `node $ZCODE_CJS --json --prompt=...` call, threading --resume across turns
 # so the conversation carries.
 #
-# Wire protocol, matching how gc actually delivers a prompt (tmux.go
+# Wire protocol, matching how pc actually delivers a prompt (tmux.go
 # NudgeSession): one literal send-keys of the whole message (embedded newlines
 # included), a short debounce, an Escape, then Enter. So a multi-line prompt
 # lands as N lines with a trailing ESC byte on the last one. We read the first
@@ -31,7 +31,7 @@
 # markers from earlier turns persist in tmux scrollback, so real busy/idle
 # discrimination needs an engine-side positional matcher.
 #
-# Session continuity across a gc restart is adapter-internal: the provider
+# Session continuity across a pc restart is adapter-internal: the provider
 # session id is persisted under XDG_STATE_HOME and replayed via --resume on the
 # next process's first turn. The builtin spec therefore declares no resume_flag.
 #
@@ -44,7 +44,7 @@
 #   ZCODE_MODEL     optional, model id (read by the bundle)
 #   ZCODE_BASE_URL  optional, API base (read by the bundle)
 #   ZCODE_NODE_BIN  optional, node override (default: node from PATH)
-#   GC_ZCODE_TRANSCRIPT_DIR  optional, export-mirror root override
+#   PC_ZCODE_TRANSCRIPT_DIR  optional, export-mirror root override
 #   ZCODE_REPL_HEARTBEAT_SECS  optional, seconds between tty heartbeats (default 30);
 #     must be strictly below the execution backstop quiet grace (currently 90 s).
 #   ZCODE_REPL_HEARTBEAT_MAX_SECS  optional, maximum heartbeat lifetime per turn
@@ -89,7 +89,7 @@ if [[ -z "${ZCODE_API_KEY:-}" ]]; then
 fi
 
 # How often a running turn redraws its busy line on a tty (see start_heartbeat).
-# gc drains a seat that has been silent for 90 s; a test shortens this so it can
+# pc drains a seat that has been silent for 90 s; a test shortens this so it can
 # watch a redraw without holding a turn open for half a minute.
 readonly HEARTBEAT_SECS="${ZCODE_REPL_HEARTBEAT_SECS:-30}"
 readonly HEARTBEAT_MAX_SECS="${ZCODE_REPL_HEARTBEAT_MAX_SECS:-14400}"
@@ -126,11 +126,11 @@ if ! command -v python3 >/dev/null 2>&1; then
     die_config "python3 not found (needed to decode the CLI's JSON turn output)"
 fi
 
-# Session key for sid persistence. gc stamps GC_SESSION_NAME into the pane env;
-# GC_SESSION is checked as a fallback for host-session setups.
+# Session key for sid persistence. pc stamps PC_SESSION_NAME into the pane env;
+# PC_SESSION is checked as a fallback for host-session setups.
 sid_key() {
     local key
-    for key in "${GC_SESSION_NAME:-}" "${GC_SESSION:-}"; do
+    for key in "${PC_SESSION_NAME:-}" "${PC_SESSION:-}"; do
         if [[ -n "$key" ]]; then printf '%s' "$key"; return; fi
     done
     if [[ -n "${TMUX:-}" ]]; then
@@ -141,7 +141,7 @@ sid_key() {
 }
 
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
-sid_dir="$state_home/gascity/zcode/sids"
+sid_dir="$state_home/plasmacity/zcode/sids"
 mkdir -p "$sid_dir"
 # Path components are folded BYTE-wise: LC_ALL=C keeps tr from treating a
 # multi-byte rune as one character on locale-aware platforms, so "ö" always
@@ -154,7 +154,7 @@ sanitize_component() {
 
 sid_name="$(sid_key | sanitize_component)"
 
-# The seat. gc exports the session bead id as GC_SESSION_ID, and two seats can
+# The seat. pc exports the session bead id as PC_SESSION_ID, and two seats can
 # share a session name and continuation epoch — a pool slot re-seated within
 # one run does exactly that. Keyed by name alone they resumed each other's
 # conversation and wrote one mirror between them, so one seat's transcript
@@ -163,14 +163,14 @@ sid_name="$(sid_key | sanitize_component)"
 # key never collides with, or globs as, a name-only one. Without a bead id
 # (host-session setups) the key stays the name alone.
 seat_name="$sid_name"
-if [[ -n "${GC_SESSION_ID:-}" ]]; then
-    seat_name="$sid_name@$(printf '%s' "$GC_SESSION_ID" | sanitize_component)"
+if [[ -n "${PC_SESSION_ID:-}" ]]; then
+    seat_name="$sid_name@$(printf '%s' "$PC_SESSION_ID" | sanitize_component)"
 fi
 
-# The seat's generation. gc exports GC_RUNTIME_EPOCH as 1 on a seat's very
+# The seat's generation. pc exports PC_RUNTIME_EPOCH as 1 on a seat's very
 # first start (session.DefaultGeneration) and bumps it on every wake after
 # that, so a value above one says this seat has run before: it is a restart.
-runtime_epoch="${GC_RUNTIME_EPOCH:-1}"
+runtime_epoch="${PC_RUNTIME_EPOCH:-1}"
 runtime_epoch="${runtime_epoch//[^0-9]/}"
 : "${runtime_epoch:=1}"
 
@@ -181,7 +181,7 @@ runtime_epoch="${runtime_epoch//[^0-9]/}"
 # the wrong bead. So only a RESTARTED seat adopts — the state then belongs to
 # the seat that held the name before the upgrade, which is this one — and the
 # conversation resumes across the upgrade. A fresh seat starts fresh; a seat
-# gc restarted without bumping its generation does too, which loses continuity
+# pc restarted without bumping its generation does too, which loses continuity
 # once rather than risk a sibling's conversation.
 adopt_name_only() {
     if [[ "$seat_name" != "$sid_name" && "$runtime_epoch" -gt 1 && -e "$1" && ! -e "$2" ]]; then
@@ -189,15 +189,15 @@ adopt_name_only() {
     fi
 }
 
-# The sid file is scoped to the session's continuation epoch, which is how gc
+# The sid file is scoped to the session's continuation epoch, which is how pc
 # distinguishes "resume the same conversation" from "start a fresh one".
-# GC_RUNTIME_EPOCH bumps on every wake (a plain restart included), so it cannot
-# be used here; GC_CONTINUATION_EPOCH bumps only when gc commits a conversation
-# reset (`gc session reset` sets continuation_reset_pending, and the pre-wake
+# PC_RUNTIME_EPOCH bumps on every wake (a plain restart included), so it cannot
+# be used here; PC_CONTINUATION_EPOCH bumps only when pc commits a conversation
+# reset (`pc session reset` sets continuation_reset_pending, and the pre-wake
 # commit increments the epoch). Restart therefore lands on the same sid file and
 # resumes, while reset lands on a new one and starts fresh — the same fresh-wake
-# semantics a resume-flag provider gets when gc clears its session key.
-continuation_epoch="${GC_CONTINUATION_EPOCH:-1}"
+# semantics a resume-flag provider gets when pc clears its session key.
+continuation_epoch="${PC_CONTINUATION_EPOCH:-1}"
 continuation_epoch="${continuation_epoch//[^0-9]/}"
 : "${continuation_epoch:=1}"
 sid_path="$sid_dir/$seat_name#$continuation_epoch"
@@ -209,10 +209,10 @@ for stale in "$sid_dir/$seat_name"#*; do
     if [[ -f "$stale" && "$stale" != "$sid_path" ]]; then rm -f "$stale"; fi
 done
 
-# Export-mirror root. Gas City's transcript discovery
-# (sessionlog.DefaultZCodeSearchPaths) reads ~/.local/share/gascity/
+# Export-mirror root. Plasma City's transcript discovery
+# (sessionlog.DefaultZCodeSearchPaths) reads ~/.local/share/plasmacity/
 # zcode-transcripts, so the default mirrors there; the env var overrides it.
-transcript_dir="${GC_ZCODE_TRANSCRIPT_DIR:-$HOME/.local/share/gascity/zcode-transcripts}"
+transcript_dir="${PC_ZCODE_TRANSCRIPT_DIR:-$HOME/.local/share/plasmacity/zcode-transcripts}"
 
 # A conversation reset has to orphan the prior conversation's PLAINTEXT too,
 # not just the sid. Two copies survive an epoch bump otherwise, and the model
@@ -232,8 +232,8 @@ mirror_root="$transcript_dir"
 transcript_dir="$transcript_dir/$seat_name#$continuation_epoch"
 adopt_name_only "$mirror_root/$sid_name#$continuation_epoch" "$transcript_dir"
 
-# A superseded conversation is ARCHIVED, not deleted. gc's reset contract is
-# record rotation, not record destruction: `gc session reset` is issued and the
+# A superseded conversation is ARCHIVED, not deleted. pc's reset contract is
+# record rotation, not record destruction: `pc session reset` is issued and the
 # pre-reset transcript is read afterwards, so deleting it made the old and new
 # scopes resolve to the same file and the conversation appear preserved. It also
 # made the outcome a race between this restart and that read.
@@ -246,7 +246,7 @@ adopt_name_only "$mirror_root/$sid_name#$continuation_epoch" "$transcript_dir"
 # proof plus the per-epoch CLI HOME below, which does still get deleted because
 # ZCode's own session database has no preservation contract and is the one copy
 # the CLI itself would reattach to.
-archive_root="$state_home/gascity/zcode/archived-transcripts"
+archive_root="$state_home/plasmacity/zcode/archived-transcripts"
 
 # archive_scope <dir>: move a superseded mirror scope out of the live root,
 # keeping its own scope name so the bead that wrote it still resolves it.
@@ -259,7 +259,7 @@ archive_root="$state_home/gascity/zcode/archived-transcripts"
 # model can browse is the leak this exists to stop, but it is the smaller loss:
 # removing the source unconditionally meant one ENOSPC or EPERM destroyed the
 # only copy of a transcript, on exactly the I/O failure archiving exists to
-# survive. gc's reset contract is record rotation, not record destruction.
+# survive. pc's reset contract is record rotation, not record destruction.
 archive_scope() {
     local dest
     dest="$archive_root/$(basename "$1")"
@@ -280,7 +280,7 @@ mkdir -p "$transcript_dir"
 
 # Per-epoch HOME for the CLI child only; this shell keeps the real HOME so the
 # sid and mirror paths above are unaffected.
-zcode_home_root="$state_home/gascity/zcode/homes"
+zcode_home_root="$state_home/plasmacity/zcode/homes"
 zcode_home="$zcode_home_root/$seat_name#$continuation_epoch"
 adopt_name_only "$zcode_home_root/$sid_name#$continuation_epoch" "$zcode_home"
 for stale in "$zcode_home_root/$seat_name"#*; do
@@ -349,7 +349,7 @@ stop_turn() {
 
 # start_heartbeat redraws the busy line in place every HEARTBEAT_SECS for as
 # long as the turn runs, up to HEARTBEAT_MAX_SECS. The finite lifetime lets a
-# hung child eventually go quiet. gc's execution backstop drains a seat that
+# hung child eventually go quiet. pc's execution backstop drains a seat that
 # holds a claim but whose pane has produced no output for its grace window (90 s), and
 # a headless turn is silent from its announcement until the reply lands — so
 # every turn longer than the grace was cut off as "execution-stalled"
@@ -394,7 +394,7 @@ cleanup() {
     if [[ -n "$stty_saved" ]]; then stty "$stty_saved" 2>/dev/null || true; fi
     rm -rf "$workdir"
 }
-# TERM ends the session; INT must not. gc's Provider.Interrupt sends C-c to
+# TERM ends the session; INT must not. pc's Provider.Interrupt sends C-c to
 # interrupt the *turn*: stop the turn, let the rc!=0 branch report it, and keep
 # looping with the sid intact. Exiting here would kill the pane on every
 # interrupt.
@@ -422,13 +422,13 @@ helper="$workdir/turn.py"
 # never eval, and never through a shell round-trip, since the reply is
 # arbitrary model text.
 cat >"$helper" <<'PY'
-"""Mirror one ZCode turn into the OpenCode-shaped export gc reads.
+"""Mirror one ZCode turn into the OpenCode-shaped export pc reads.
 
 Two modes, because a headless turn produces nothing until it returns:
 
   prompt <mirror-dir> <cwd> <session-id> <prompt-file>
       Append the user message when the turn STARTS. Without this the whole
-      turn is invisible to gc while it runs — no transcript entry exists until
+      turn is invisible to pc while it runs — no transcript entry exists until
       the reply lands, so nothing can observe, or interrupt, a turn in flight.
       Only possible once the session id is known, i.e. from the second turn on.
 
@@ -488,7 +488,7 @@ def append_message(export, session_id, role, text, extra=None):
     #
     # Namespaced by the owning session, because the position alone is NOT
     # unique: every conversation would otherwise emit msg_user_1, msg_assistant_2,
-    # ... and gc treats entry ids as identities. Two unrelated conversations then
+    # ... and pc treats entry ids as identities. Two unrelated conversations then
     # compare as the same history, and a cursor (HistorySnapshot.Cursor
     # .AfterEntryID) minted in one silently addresses a position in another.
     ident = f"{session_id}-msg_{role}_{len(messages) + 1}"
@@ -622,7 +622,7 @@ def mode_reply(argv):
     if session_id != pre_sid or last_user_text(export) != prompt:
         append_message(export, session_id, "user", prompt)
 
-    # Usage is recorded for provenance only. Gas City registers no
+    # Usage is recorded for provenance only. Plasma City registers no
     # invocation-usage extractor for the zcode family, so nothing reads it.
     extra = {}
     for key in ("usage", "projection"):
@@ -663,9 +663,9 @@ draw_busy_line() {
 # previous turn's ready marker for the whole turn, which reads as idle.
 #
 # Idle must be absent: the announcement has to replace the ready marker rather
-# than follow it. gc decides readiness by scanning the pane tail for a line
+# than follow it. pc decides readiness by scanning the pane tail for a line
 # starting with ready_prompt_prefix, so a marker still sitting above a busy
-# line means gc reads a busy pane as idle and delivers (or interrupts) into a
+# line means pc reads a busy pane as idle and delivers (or interrupts) into a
 # turn already in flight. A busy indicator that merely coexists with the
 # marker also let the live interrupt leg fire before this shell had even read
 # the prompt, so there was no child to kill and the "interrupted" turn ran to
@@ -782,7 +782,7 @@ while :; do
         # discard it; the next read sees the same end of input and stops.
     fi
 
-    # Coalesce the rest of a pasted burst: gc sends the body, waits, then
+    # Coalesce the rest of a pasted burst: pc sends the body, waits, then
     # Enter, so a 1s idle window closes the paste without splitting it.
     #
     # The timer must never be allowed to expire in the middle of a line.
@@ -824,7 +824,7 @@ while :; do
     line="${line//$'\x1b'\[200~/}"
     line="${line//$'\x1b'\[201~/}"
 
-    # gc's pre-Enter Escape lands inside the prompt; drop it and any trailing
+    # pc's pre-Enter Escape lands inside the prompt; drop it and any trailing
     # control bytes (which also trims the blank lines a drain can pick up).
     line="${line//$'\x1b'/}"
     while [[ -n "$line" && "$line" == *[$'\x01'-$'\x1f'] ]]; do line="${line%?}"; done
@@ -843,7 +843,7 @@ while :; do
     printf '%s' "$line" >"$prompt_file"
 
     # Publish the user turn before running it, so the conversation is visible
-    # to gc while the turn is in flight rather than only once it returns. The
+    # to pc while the turn is in flight rather than only once it returns. The
     # session id is the mirror's key, so this only works from the second turn
     # of a session on; the first turn's pair lands together at completion.
     pre_sid="$sid"
@@ -861,7 +861,7 @@ while :; do
     # twice. On sid_unvalidated, so it fires only for a restored sid and never
     # for one this process established. And on interrupted, because an
     # interrupted turn returns rc!=0 too: without that gate, interrupting the
-    # first turn after a restart — exactly what gc's interrupt_now does —
+    # first turn after a restart — exactly what pc's interrupt_now does —
     # would read as a stale session, drop the conversation, and silently
     # re-run the prompt the operator just cancelled.
     if (( rc != 0 && sid_unvalidated && ! interrupted )) && [[ -n "$sid" ]]; then
@@ -885,7 +885,7 @@ while :; do
         # unpaired reads as "a turn is in flight" for as long as the mirror
         # lives, while the pane sits idle at its marker. Record the outcome as
         # the turn's reply. Without a session id yet — the first turn of a
-        # session, the boot/priming turn gc is most likely to interrupt —
+        # session, the boot/priming turn pc is most likely to interrupt —
         # write a placeholder export the next successful turn adopts, so an
         # interrupted boot is never silently invisible either.
         if (( interrupted )); then

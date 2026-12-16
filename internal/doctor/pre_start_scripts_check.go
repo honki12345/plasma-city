@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // PreStartScriptsCheck verifies that script paths referenced via
@@ -120,7 +120,7 @@ func resolvePreStartScript(cmd, sourceDir, cityPath string) (string, bool) {
 	for _, field := range strings.Fields(expanded) {
 		// Skip leading shell env assignments (NAME=value ...), so a command
 		// that hands the script context — e.g.
-		// GC_DEFAULT_BRANCH='{{.DefaultBranch}}' /path/setup.sh — still gets
+		// PC_DEFAULT_BRANCH='{{.DefaultBranch}}' /path/setup.sh — still gets
 		// its script path validated instead of being silently skipped.
 		if isShellEnvAssignment(field) {
 			continue

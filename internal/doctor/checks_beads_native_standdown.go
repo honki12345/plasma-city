@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 // BeadsNativeStandDownCheck reports scopes whose native beads store the
-// running controller stood down to the bd CLI mid-run (gc v1.5.2 bridge,
+// running controller stood down to the bd CLI mid-run (pc v1.5.2 bridge,
 // WI-5): bd moved to a newer release series, or the store's schema moved ahead
 // of the linked beads library, while the city ran. The latch lives in the
 // controller's memory; the controller mirrors it into a runtime marker, which
@@ -53,13 +53,13 @@ func (c *BeadsNativeStandDownCheck) Run(_ *CheckContext) *CheckResult {
 	r.Details, bindings = nativeStandDownDetails(marker)
 	stores := len(marker.StandDowns) - bindings
 	r.Message = fmt.Sprintf("running controller (pid %d) stood %d scope(s) down from the native store to the bd CLI mid-run", marker.PID, len(marker.StandDowns))
-	r.FixHint = "bd changed under a running city. Finish the bd upgrade per the gc 1.5.2 guidance (gc stop before bd migrate schema). " +
+	r.FixHint = "bd changed under a running city. Finish the bd upgrade per the pc 1.5.2 guidance (pc stop before bd migrate schema). " +
 		"The stand-down is held for the life of the supervisor process: a scope returns to the native store only when bd_series and schema_compat both pass again, " +
-		"checked whenever its store is reopened (gc stop && gc start of the city). Restarting the supervisor clears it and re-evaluates native eligibility from scratch"
+		"checked whenever its store is reopened (pc stop && pc start of the city). Restarting the supervisor clears it and re-evaluates native eligibility from scratch"
 	if bindings > 0 {
 		r.Message = fmt.Sprintf("running controller (pid %d) stood %d scope(s) down from the native store mid-run: %d onto the bd CLI, %d storage binding engine(s) with no bd CLI fallback",
 			marker.PID, len(marker.StandDowns), stores, bindings)
-		r.FixHint += ". A storage binding's engine is never reopened: return bd to the linked release series and the store to a schema this gc supports, or move the binding to the bd provider, then restart the controller process"
+		r.FixHint += ". A storage binding's engine is never reopened: return bd to the linked release series and the store to a schema this pc supports, or move the binding to the bd provider, then restart the controller process"
 	}
 	return r
 }
@@ -97,7 +97,7 @@ func (c *BeadsNativeStandDownCheck) CanFix() bool { return false }
 // Fix is a no-op.
 func (c *BeadsNativeStandDownCheck) Fix(_ *CheckContext) error { return nil }
 
-// WarmupEligible returns false: a gc start has no running controller yet, so
+// WarmupEligible returns false: a pc start has no running controller yet, so
 // there is nothing for it to report.
 func (c *BeadsNativeStandDownCheck) WarmupEligible() bool { return false }
 

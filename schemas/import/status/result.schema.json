@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc import status --json result",
+  "title": "pc import status --json result",
   "description": "Machine-readable drift surface for pack imports: every declared import binding across scopes, the packs.lock pin closure, and the lockfile content hash.",
   "type": "object",
   "additionalProperties": false,

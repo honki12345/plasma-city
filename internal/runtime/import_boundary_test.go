@@ -10,7 +10,7 @@ import (
 )
 
 // stagingExemption is the one root-package file allowed to import other
-// gascity internal packages. staging.go depends on internal/overlay; it
+// plasmacity internal packages. staging.go depends on internal/overlay; it
 // rides along until workspace staging is relocated or overlay becomes
 // protocol data (tracked under the runtime-provider-packs initiative,
 // ga-1symz6).

@@ -20,9 +20,9 @@ func TestWorkerInferenceMakeTargetForwardsCursorAuthThroughSanitizedEnvironment(
 		t.Fatal("Makefile has no test-worker-inference recipe")
 	}
 	for _, name := range []string{
-		"GC_ACCEPTANCE_BD_BIN",
-		"GC_WORKER_INFERENCE_CURSOR_API_KEY",
-		"GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE",
+		"PC_ACCEPTANCE_BD_BIN",
+		"PC_WORKER_INFERENCE_CURSOR_API_KEY",
+		"PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE",
 		"CURSOR_API_KEY",
 	} {
 		forwarding := name + `="$${` + name + `-}"`

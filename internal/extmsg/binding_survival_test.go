@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // makeSessionBead creates an open session bead carrying the given stable
@@ -42,7 +42,7 @@ func TestBindStoresStableSessionName(t *testing.T) {
 	svc := NewServices(store).Bindings
 	ref := testConversationRef()
 
-	sessionID := makeSessionBead(t, store, "gc-pl")
+	sessionID := makeSessionBead(t, store, "pc-pl")
 	binding, err := svc.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
 		SessionID:    sessionID,
@@ -51,18 +51,18 @@ func TestBindStoresStableSessionName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
-	if binding.SessionName != "gc-pl" {
-		t.Fatalf("SessionName = %q, want %q", binding.SessionName, "gc-pl")
+	if binding.SessionName != "pc-pl" {
+		t.Fatalf("SessionName = %q, want %q", binding.SessionName, "pc-pl")
 	}
 	bead, err := store.Get(binding.ID)
 	if err != nil {
 		t.Fatalf("get binding bead: %v", err)
 	}
-	if bead.Metadata["session_name"] != "gc-pl" {
-		t.Fatalf("metadata session_name = %q, want %q", bead.Metadata["session_name"], "gc-pl")
+	if bead.Metadata["session_name"] != "pc-pl" {
+		t.Fatalf("metadata session_name = %q, want %q", bead.Metadata["session_name"], "pc-pl")
 	}
-	if !slices.Contains(bead.Labels, bindingSessionNameLabel("gc-pl")) {
-		t.Fatalf("binding labels %v missing session-name label %q", bead.Labels, bindingSessionNameLabel("gc-pl"))
+	if !slices.Contains(bead.Labels, bindingSessionNameLabel("pc-pl")) {
+		t.Fatalf("binding labels %v missing session-name label %q", bead.Labels, bindingSessionNameLabel("pc-pl"))
 	}
 }
 
@@ -72,7 +72,7 @@ func TestResolveByConversationOverlaysLiveSessionAfterRespawn(t *testing.T) {
 	svc := NewServices(store).Bindings
 	ref := testConversationRef()
 
-	oldID := makeSessionBead(t, store, "gc-pl")
+	oldID := makeSessionBead(t, store, "pc-pl")
 	if _, err := svc.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
 		SessionID:    oldID,
@@ -81,7 +81,7 @@ func TestResolveByConversationOverlaysLiveSessionAfterRespawn(t *testing.T) {
 		t.Fatalf("Bind: %v", err)
 	}
 
-	newID := respawn(t, store, oldID, "gc-pl")
+	newID := respawn(t, store, oldID, "pc-pl")
 
 	got, err := svc.ResolveByConversation(context.Background(), ref)
 	if err != nil {
@@ -101,7 +101,7 @@ func TestResolveByConversationLeavesStaleIDWhenSessionGone(t *testing.T) {
 	svc := NewServices(store).Bindings
 	ref := testConversationRef()
 
-	oldID := makeSessionBead(t, store, "gc-pl")
+	oldID := makeSessionBead(t, store, "pc-pl")
 	if _, err := svc.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
 		SessionID:    oldID,
@@ -129,7 +129,7 @@ func TestReapStaleBindingsReassignsToRespawnedSession(t *testing.T) {
 	svc := NewServices(store).Bindings
 	ref := testConversationRef()
 
-	oldID := makeSessionBead(t, store, "gc-pl")
+	oldID := makeSessionBead(t, store, "pc-pl")
 	if _, err := svc.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
 		SessionID:    oldID,
@@ -137,7 +137,7 @@ func TestReapStaleBindingsReassignsToRespawnedSession(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Bind: %v", err)
 	}
-	newID := respawn(t, store, oldID, "gc-pl")
+	newID := respawn(t, store, oldID, "pc-pl")
 
 	stats, err := ReapStaleBindings(context.Background(), store, testNow())
 	if err != nil {
@@ -172,7 +172,7 @@ func TestReapStaleBindingsClearsDeadNamedSession(t *testing.T) {
 	svc := NewServices(store).Bindings
 	ref := testConversationRef()
 
-	oldID := makeSessionBead(t, store, "gc-pl")
+	oldID := makeSessionBead(t, store, "pc-pl")
 	if _, err := svc.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
 		SessionID:    oldID,
@@ -263,7 +263,7 @@ func TestBindBackfillsSessionNameOnLegacyBinding(t *testing.T) {
 
 	// Create a session bead without session_name (pre-fix format).
 	legacyBead, err := store.Create(beads.Bead{
-		Title:  "session gc-pl",
+		Title:  "session pc-pl",
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 	})
@@ -287,13 +287,13 @@ func TestBindBackfillsSessionNameOnLegacyBinding(t *testing.T) {
 	// Upgrade the session bead in-place to carry the stable session_name,
 	// simulating a system that back-patches existing session beads.
 	if err := store.Update(legacyBead.ID, beads.UpdateOpts{
-		Metadata: map[string]string{"session_name": "gc-pl"},
+		Metadata: map[string]string{"session_name": "pc-pl"},
 	}); err != nil {
 		t.Fatalf("upgrade session bead: %v", err)
 	}
 
 	// Re-Bind: same conversation + same session bead (allowed — not a conflict).
-	// Now sessionNameForSelector finds "gc-pl" and the backfill path fires.
+	// Now sessionNameForSelector finds "pc-pl" and the backfill path fires.
 	upgraded, err := svc.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
 		SessionID:    legacyBead.ID,
@@ -302,8 +302,8 @@ func TestBindBackfillsSessionNameOnLegacyBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rebind for backfill: %v", err)
 	}
-	if upgraded.SessionName != "gc-pl" {
-		t.Fatalf("backfilled SessionName = %q, want %q", upgraded.SessionName, "gc-pl")
+	if upgraded.SessionName != "pc-pl" {
+		t.Fatalf("backfilled SessionName = %q, want %q", upgraded.SessionName, "pc-pl")
 	}
 
 	// Verify the persisted binding bead now carries the session_name metadata.
@@ -311,11 +311,11 @@ func TestBindBackfillsSessionNameOnLegacyBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get binding bead: %v", err)
 	}
-	if bead.Metadata["session_name"] != "gc-pl" {
-		t.Fatalf("stored session_name = %q, want %q", bead.Metadata["session_name"], "gc-pl")
+	if bead.Metadata["session_name"] != "pc-pl" {
+		t.Fatalf("stored session_name = %q, want %q", bead.Metadata["session_name"], "pc-pl")
 	}
-	if !slices.Contains(bead.Labels, bindingSessionNameLabel("gc-pl")) {
-		t.Fatalf("backfilled binding labels %v missing session-name label %q", bead.Labels, bindingSessionNameLabel("gc-pl"))
+	if !slices.Contains(bead.Labels, bindingSessionNameLabel("pc-pl")) {
+		t.Fatalf("backfilled binding labels %v missing session-name label %q", bead.Labels, bindingSessionNameLabel("pc-pl"))
 	}
 }
 

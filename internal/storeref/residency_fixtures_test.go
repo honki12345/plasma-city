@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // The seven topologies of the conformance corpus. They are values, not
@@ -52,7 +52,7 @@ type refusalError struct{ msg string }
 func (e refusalError) Error() string         { return e.msg }
 func (refusalError) StandingStorageRefusal() {}
 func newRefusal() error {
-	return refusalError{msg: "storage refused: run `gc storage migrate`"}
+	return refusalError{msg: "storage refused: run `pc storage migrate`"}
 }
 
 // namedStore is a beads.Store that reports which leg it is, so an agreement or
@@ -159,7 +159,7 @@ func (f topoFixture) resetGets() {
 //
 // mints and relics are not independent, and the corpus may not spell a pair
 // production cannot produce. A census only ever runs against a binding whose
-// mint bit verified (cmd/gc's censusBindingRelics), so a binding with mints
+// mint bit verified (cmd/pc's censusBindingRelics), so a binding with mints
 // false was never asked, and BuildBindings leaves it on the pessimistic default:
 // relics TRUE. mints=false with relics=false is therefore unreachable, and a
 // fixture carrying it silently exempts itself from any rule keyed on the

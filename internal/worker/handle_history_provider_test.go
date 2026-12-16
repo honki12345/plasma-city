@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // historyProvider picks the string sessionlog dispatches transcript reads and
@@ -226,7 +226,7 @@ func TestSessionHandleStateDerivesBusyFromZCodeMirrorByKind(t *testing.T) {
 
 // newCustomKindHandle builds a session-backed handle for a custom provider
 // alias (no canonical worker profile) whose family is carried only by the
-// provider_kind session metadata, mirroring how cmd/gc stamps resolved custom
+// provider_kind session metadata, mirroring how cmd/pc stamps resolved custom
 // providers.
 func newCustomKindHandle(t *testing.T, searchRoot, workDir, provider, kind string, resume sessionpkg.ProviderResume) *SessionHandle {
 	t.Helper()

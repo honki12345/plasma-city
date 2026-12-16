@@ -3,7 +3,7 @@
 - Verdict: **PASS**
 - Reviewed deploy source: `be7a507c2f4e9788355bb5b43ecbf9f9c8bfaff0`
 - Base evaluated: `origin/main@e5ed16b566302e5cd9bdbb7d75ff47bd52a8cbfc`
-- Deploy mode: `remote` (`origin = https://github.com/gastownhall/gascity.git`)
+- Deploy mode: `remote` (`origin = https://github.com/honki12345/plasma-city.git`)
 - Evaluation date: 2026-08-18
 - Review bead: `ga-kgt3jv`
 - Build bead: `ga-x1u5cr`
@@ -40,7 +40,7 @@ Test evidence:
 
 - `test_cmd`: `LOCAL_TEST_JOBS=2 GO_TEST_TIMEOUT=30m make test-local-full-parallel`
 - `test_counts`: **36 PASS / 4 FAIL / 0 SKIP jobs**; the four red jobs contain five failing test names
-- candidate logs: `/var/tmp/gc-local-tests.nh4NhS`
+- candidate logs: `/var/tmp/pc-local-tests.nh4NhS`
 - base focused logs: `/var/tmp/ga-xh3qsn-base-focused.DuJnk7`
 - static/policy logs: `/var/tmp/ga-xh3qsn-static.POg6Wk`
 - `skip_justification`: none needed (0 skipped jobs)

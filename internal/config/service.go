@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 )
 
 var (
@@ -24,7 +24,7 @@ type Service struct {
 	// v0 supports private services and direct reuse of the API listener.
 	PublishMode string `toml:"publish_mode,omitempty" jsonschema:"enum=private,enum=direct"`
 	// StateRoot overrides the managed service state root. Defaults to
-	// .gc/services/{name}. The path must stay within .gc/services/.
+	// .pc/services/{name}. The path must stay within .pc/services/.
 	StateRoot string `toml:"state_root,omitempty"`
 	// Publication declares generic publication intent. The platform decides
 	// whether and how that intent becomes a public route.

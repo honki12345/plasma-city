@@ -5,7 +5,7 @@ interface PartialDataNoticeProps {
   /**
    * Optional leading status glyph (aria-hidden), so the indicator reads as
    * glyph + word per DESIGN.md "status = glyph + word, never color alone".
-   * gascity-dashboard-2j8e.2: the Runs partial indicator pairs ◐ with "partial"
+   * plasmacity-dashboard-2j8e.2: the Runs partial indicator pairs ◐ with "partial"
    * so a partial fan-out is legible in greyscale, not carried by the warn tint.
    */
   glyph?: string;

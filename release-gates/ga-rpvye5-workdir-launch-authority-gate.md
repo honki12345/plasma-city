@@ -1,4 +1,4 @@
-# Release gate: gc.work_dir launch authority
+# Release gate: pc.work_dir launch authority
 
 - Bead: `ga-rpvye5`
 - Reviewed source: `builder/ga-rpvye5-workdir-authority@6c24ff8487b217bf17a1d262e4c7c34a81ec4e64`
@@ -14,7 +14,7 @@
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | PASS | The bead notes contain an unambiguous reviewer PASS for the exact reviewed commit. The recorded SHA resolves to the full commit above. |
-| 2 | Acceptance criteria met | PASS | The diff stops reading canonical `gc.work_dir` as non-drain launch authority, preserves legacy `work_dir`, keeps drain-source resolution first, and leaves launcher precedence unchanged. All diff-owned regression and control tests executed and passed. |
+| 2 | Acceptance criteria met | PASS | The diff stops reading canonical `pc.work_dir` as non-drain launch authority, preserves legacy `work_dir`, keeps drain-source resolution first, and leaves launcher precedence unchanged. All diff-owned regression and control tests executed and passed. |
 | 3 | Tests pass | PASS with waiver | The documented full local suite ran on the exact reviewed commit with 48,777 PASS, 3 FAIL, and 208 SKIP top-level terminal events. Every diff-owned test passed. The three failures are independently attributed below; the same-package dirty-schema failure is covered by mayor waiver `mayor-2026-09-05-ga-rpvye5-c3-c3b`. |
 | 3b | Policy/lint lane | PASS with waiver | Eight required lanes passed. `make lint` and `make fmt-check` exposed pre-existing findings outside this diff's hunks; mayor independently verified the hunk boundaries and granted waiver `mayor-2026-09-05-ga-rpvye5-c3-c3b`. |
 | 3c | CI-config lane | PASS | `ci_lane_run: n/a (no CI configuration changed)`. |
@@ -25,7 +25,7 @@
 
 ## Acceptance evidence
 
-- A task bead carrying only canonical `gc.work_dir` no longer overrides the
+- A task bead carrying only canonical `pc.work_dir` no longer overrides the
   session's configured directory.
 - Legacy creator-owned `work_dir` remains launch authority.
 - Drain-source anchor resolution remains ahead of task metadata resolution.
@@ -59,8 +59,8 @@ result: 48,777 PASS, 3 FAIL, 208 SKIP
 diff_tests_executed: all added or modified tests PASS
 waiver_ref: mayor-2026-09-05-ga-rpvye5-c3-c3b
 ci_lane_run: n/a (no CI configuration changed)
-runner_log: /var/tmp/gc-gate-ga-rpvye5.BujTZd/full-suite.log
-job_logs: /var/tmp/gc-local-tests.CSYleG
+runner_log: /var/tmp/pc-gate-ga-rpvye5.BujTZd/full-suite.log
+job_logs: /var/tmp/pc-local-tests.CSYleG
 ```
 
 Failure attribution:
@@ -88,12 +88,12 @@ policy_lane:
   PASS with waiver: make fmt-check
   PASS: make vet
   PASS: make check-docs
-policy_logs: /var/tmp/gc-gate-ga-rpvye5.BujTZd/policy
+policy_logs: /var/tmp/pc-gate-ga-rpvye5.BujTZd/policy
 waiver_ref: mayor-2026-09-05-ga-rpvye5-c3-c3b
 ```
 
 Mayor independently verified that this branch's only hunk in
-`cmd/gc/session_lifecycle_parallel_test.go` is around base line 797. The
+`cmd/pc/session_lifecycle_parallel_test.go` is around base line 797. The
 reported SA1019 finding is at branch line 7395 and is byte-identical to
 `origin/main` line 7175. The reported SA4006 is in unchanged
 `internal/api/huma_handlers_sessions_command.go`, and all four formatting

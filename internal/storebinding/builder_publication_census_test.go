@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/testpolicy/resourcecensus"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/testpolicy/resourcecensus"
 )
 
 // No consumer may obtain a StoreSet before activation publishes one. Three layers
@@ -57,7 +57,7 @@ const (
 	censusRegistryFile    = "internal/storebinding/provider.go"
 	censusPlannerFile     = "internal/storebinding/plan_resolve.go"
 	censusPackageDir      = "internal/storebinding"
-	censusImportPath      = "github.com/gastownhall/gascity/internal/storebinding"
+	censusImportPath      = "github.com/honki12345/plasma-city/internal/storebinding"
 	censusMinimumFiles    = 500
 )
 
@@ -76,12 +76,12 @@ var (
 	censusSanctionedUnsafeFiles   = map[string]bool{}
 )
 
-// censusCompositionRootFiles are the cmd/gc provider-bundle files that carry
+// censusCompositionRootFiles are the cmd/pc provider-bundle files that carry
 // the sole registry construction site.
 var censusCompositionRootFiles = map[string]bool{
-	"cmd/gc/storage_provider_bundle.go":         true,
-	"cmd/gc/storage_provider_bundle_default.go": true,
-	"cmd/gc/storage_provider_bundle_custom.go":  true,
+	"cmd/pc/storage_provider_bundle.go":         true,
+	"cmd/pc/storage_provider_bundle_default.go": true,
+	"cmd/pc/storage_provider_bundle_custom.go":  true,
 }
 
 // The identifier sets the censuses tally. They are declared once because the
@@ -136,7 +136,7 @@ var censusEscapedImportPath = fmt.Sprintf(`%s\x%02x`, censusImportPath[:len(cens
 // StoreSet. The subject set is module-wide: every non-test file in this package
 // plus every non-test file that imports it, because those are the two ways Go
 // code can name the assembler. A qualified cross-package call, an aliased one,
-// and a method value all count exactly like an in-package call, so the cmd/gc
+// and a method value all count exactly like an in-package call, so the cmd/pc
 // composition root cannot assemble a pre-witness StoreSet.
 func TestStoreSetPublicationSites(t *testing.T) {
 	report := censusPublicationSurvey(t, censusSources(t))
@@ -263,7 +263,7 @@ func TestStoreSetHasOneProducer(t *testing.T) {
 // compile-time guarantee above. A go:linkname pull binds a bodyless local
 // declaration to another package's symbol by name: it needs no import, honors
 // no exportedness, and is not type-checked, so it reaches an unexported
-// assembler exactly as easily as an exported one — and a cmd/gc file doing it
+// assembler exactly as easily as an exported one — and a cmd/pc file doing it
 // links into the full binary while every identifier census stays green. Banning
 // the directive closes that, and it closes it for good rather than for one
 // spelling: the compiler recognizes the directive in raw comment text, and a
@@ -306,7 +306,7 @@ func TestNoLinknameOrUnsafeEscape(t *testing.T) {
 // TestCensusSeesEveryKnownEvasion is the blindness guard. Every shape below
 // once passed some earlier version of this census, and each is pinned so it
 // cannot pass again: the first census matched only unqualified in-package
-// calls, so every qualified call site — including the cmd/gc wiring the next
+// calls, so every qualified call site — including the cmd/pc wiring the next
 // slice writes — went unseen; the second compared import literals as raw bytes,
 // so a backquoted or escaped spelling of the same path went unseen in turn; the
 // third bypassed the source graph altogether with a go:linkname pull, which
@@ -315,7 +315,7 @@ func TestNoLinknameOrUnsafeEscape(t *testing.T) {
 // directive's target: banning the mechanism is what makes this a closure rather
 // than a fourth entry on a blocklist.
 func TestCensusSeesEveryKnownEvasion(t *testing.T) {
-	const mutant = "cmd/gc/storage_provider_bundle.go"
+	const mutant = "cmd/pc/storage_provider_bundle.go"
 	assembly := func(t *testing.T, source censusSource) int {
 		return censusPublicationSurvey(t, []censusSource{source}).assembly[source.rel]
 	}
@@ -615,7 +615,7 @@ func activate() { _, _ = newStoreSetPublicationAuthority(attempt, generation, di
 		sources := []censusSource{
 			{rel: censusPublicationFile, src: []byte("package storebinding\nfunc newUnpublishedStoreSet() (UnpublishedStoreSet, error) { return UnpublishedStoreSet{}, nil }\n")},
 			{rel: censusPublicationFile, src: []byte("package storebinding\nfunc newStoreSetPublicationAuthority() (StoreSetPublicationAuthority, error) { return StoreSetPublicationAuthority{}, nil }\n")},
-			{rel: "cmd/gc/other.go", src: []byte("package main\nfunc wire() { _ = other.newUnpublishedStoreSet() }\n")},
+			{rel: "cmd/pc/other.go", src: []byte("package main\nfunc wire() { _ = other.newUnpublishedStoreSet() }\n")},
 			{rel: censusBuilderFile, src: []byte("package storebinding\nfunc build() { _, _ = NewStoreSetBuilder(plan) }\n")},
 		}
 		report := censusPublicationSurvey(t, sources)
@@ -636,7 +636,7 @@ func activate() { _, _ = newStoreSetPublicationAuthority(attempt, generation, di
 }
 
 // TestSingleCompositionRoot keeps provider-registry construction and resolution
-// inside the registry, the planner, and the cmd/gc provider bundle.
+// inside the registry, the planner, and the cmd/pc provider bundle.
 func TestSingleCompositionRoot(t *testing.T) {
 	allowedRegistryFiles := map[string]bool{censusRegistryFile: true, censusPlannerFile: true}
 	for file := range censusCompositionRootFiles {

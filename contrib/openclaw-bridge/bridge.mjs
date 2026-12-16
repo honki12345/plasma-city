@@ -1,29 +1,29 @@
 #!/usr/bin/env node
-// Gas City extmsg out-of-process adapter hosting the openclaw iMessage
+// Plasma City extmsg out-of-process adapter hosting the openclaw iMessage
 // connector (PoC).
 //
-// Wire contract (gc side, see internal/extmsg/http_adapter.go):
-//   gc -> bridge   POST {callback_url}/publish        PublishRequest (snake_case)
-//   bridge -> gc   POST /v0/city/{city}/extmsg/inbound  pre-normalized message
-//   bridge -> gc   POST /v0/city/{city}/extmsg/adapters register (in-memory; re-register periodically)
+// Wire contract (pc side, see internal/extmsg/http_adapter.go):
+//   pc -> bridge   POST {callback_url}/publish        PublishRequest (snake_case)
+//   bridge -> pc   POST /v0/city/{city}/extmsg/inbound  pre-normalized message
+//   bridge -> pc   POST /v0/city/{city}/extmsg/adapters register (in-memory; re-register periodically)
 //
 // Connector side: openclaw's shipped dist code does the platform work —
 // probeIMessage (handshake), createIMessageRpcClient (JSON-RPC daemon +
 // watch notifications), sendMessageIMessage (outbound pipeline), and the
-// iMessage conversation-id model. Routing policy stays in gc.
+// iMessage conversation-id model. Routing policy stays in pc.
 
 import { fileURLToPath } from 'node:url'
 import { loadIMessageConnector } from './lib/openclaw.mjs'
-import { env, makeGcClient, startCallbackServer, makeAdapterRegistrar, makeShutdown } from './lib/gc-client.mjs'
+import { env, makeGcClient, startCallbackServer, makeAdapterRegistrar, makeShutdown } from './lib/pc-client.mjs'
 import { forwardWithRetry } from './lib/inbound.mjs'
 
-const CITY = process.env.GC_CITY
+const CITY = process.env.PC_CITY
 if (!CITY) {
-  console.error('[bridge] GC_CITY is required (gas city name for /v0/city/{name}/... routes)')
+  console.error('[bridge] PC_CITY is required (gas city name for /v0/city/{name}/... routes)')
   process.exit(2)
 }
-const GC_BASE = env('GC_BASE_URL', 'http://127.0.0.1:8372') // gc supervisor default port
-const SCOPE = env('GC_SCOPE_ID', CITY)
+const PC_BASE = env('PC_BASE_URL', 'http://127.0.0.1:8373') // pc supervisor default port
+const SCOPE = env('PC_SCOPE_ID', CITY)
 const PROVIDER = env('BRIDGE_PROVIDER', 'imessage')
 const ACCOUNT = env('BRIDGE_ACCOUNT_ID', 'default')
 const PORT = Number(env('BRIDGE_PORT', '8930'))
@@ -36,15 +36,15 @@ const ocConfig = {
   channels: { imessage: { enabled: true, cliPath: CLI, service: 'auto', region: 'US' } },
 }
 
-// gc HTTP client (see lib/gc-client.mjs).
-const { gcFetch } = makeGcClient({ baseUrl: GC_BASE, city: CITY })
+// pc HTTP client (see lib/pc-client.mjs).
+const { gcFetch } = makeGcClient({ baseUrl: PC_BASE, city: CITY })
 
 const oc = await loadIMessageConnector()
 
 // Mechanical inbound gating at the bridge edge (the one piece of openclaw's
 // dmPolicy worth keeping, as config): ALLOW_FROM is a comma-separated list
 // of iMessage handles (phone numbers / emails). Non-matching senders are
-// dropped with a log line and never reach gc. Unset/empty preserves
+// dropped with a log line and never reach pc. Unset/empty preserves
 // allow-all for demos. Entries and senders are compared in openclaw's
 // normalized handle form, so "+1 (555) 010-0001" matches "+15550100001".
 const ALLOW_FROM = new Set(
@@ -65,15 +65,15 @@ if (!probe || probe.ok !== true) {
 }
 log(`imsg probe ok via ${CLI}`)
 
-// 2. Persistent JSON-RPC client; watch notifications become gc inbound posts.
+// 2. Persistent JSON-RPC client; watch notifications become pc inbound posts.
 //    Forwards are serialized through one promise chain so transcript order
 //    matches platform order. Each forward runs through the shared
 //    forwardWithRetry policy (lib/inbound.mjs) — the same retry/drop classifier
 //    Telegram uses — so a permanently-rejected (non-429 4xx) message is dropped
 //    fast instead of stalling the chain. Unlike Telegram, the iMessage watch
 //    stream has NO redelivery cursor: once the daemon hands us a notification it
-//    will not resend it, so the bridge is the sole owner until gc accepts it. We
-//    therefore retry transient gc failures unboundedly while the process is live
+//    will not resend it, so the bridge is the sole owner until pc accepts it. We
+//    therefore retry transient pc failures unboundedly while the process is live
 //    (maxAttempts: Infinity); the serialized chain holds later notifications
 //    behind a stuck forward instead of dropping them, preserving order. The only
 //    unavoidable loss is shutdown interrupting an in-flight forward — there is no
@@ -97,12 +97,12 @@ const client = await oc.createIMessageRpcClient({
       const handled = await forwardWithRetry({
         update,
         deliver: onInbound,
-        maxAttempts: Infinity, // no watch-stream cursor: retry until gc accepts, never drop on a transient outage
+        maxAttempts: Infinity, // no watch-stream cursor: retry until pc accepts, never drop on a transient outage
         isShuttingDown: () => shuttingDown,
         sleep,
         log,
       })
-      // false here means shutdown interrupted the retry before gc accepted the
+      // false here means shutdown interrupted the retry before pc accepted the
       // message; with no source redelivery that notification is lost.
       if (!handled) undeliveredOnShutdown += 1
     })
@@ -111,7 +111,7 @@ const client = await oc.createIMessageRpcClient({
 if (typeof client.start === 'function') await client.start() // idempotent
 
 // The connector's RPC client fails permanently when the imsg daemon dies;
-// exit loudly instead of staying registered with gc as a zombie adapter.
+// exit loudly instead of staying registered with pc as a zombie adapter.
 client.waitForClose?.().then(() => {
   if (!shuttingDown) {
     console.error('[bridge] imsg rpc daemon exited unexpectedly')
@@ -161,9 +161,9 @@ async function onInbound(params) {
   log(`inbound ${conversationId}: ${JSON.stringify(text)} -> session ${result?.TargetSessionID || '(unbound)'}`)
 }
 
-// 3. HTTP callback server for gc -> bridge publishes (started below, before
-//    registration, so gc never publishes before the bridge can receive).
-//    GET /healthz is handled by the shared callback server (lib/gc-client.mjs).
+// 3. HTTP callback server for pc -> bridge publishes (started below, before
+//    registration, so pc never publishes before the bridge can receive).
+//    GET /healthz is handled by the shared callback server (lib/pc-client.mjs).
 async function handleRequest(req, rawBody) {
   if (req.method === 'POST' && req.url === '/publish') {
     return { status: 200, body: await handlePublish(JSON.parse(rawBody)) }
@@ -174,8 +174,8 @@ async function handleRequest(req, rawBody) {
   return { status: 404, body: { error: 'not found' } }
 }
 
-// Maps a gc PublishRequest onto the connector's send pipeline and returns the
-// snake_case wire receipt gc expects (empty/invalid body counts as undelivered).
+// Maps a pc PublishRequest onto the connector's send pipeline and returns the
+// snake_case wire receipt pc expects (empty/invalid body counts as undelivered).
 // Known PoC simplification: every failure is reported as failure_kind
 // "transient", including permanently-bad targets.
 async function handlePublish(pub) {
@@ -193,7 +193,7 @@ async function handlePublish(pub) {
     })
     log(`publish -> ${target}: ${JSON.stringify(pub?.text ?? '')} (message_id=${result.messageId})`)
     // Coerce openclaw's return values to strings at the edge, like
-    // provider_message_id elsewhere: gc's wirePublishReceipt decodes
+    // provider_message_id elsewhere: pc's wirePublishReceipt decodes
     // message_id and metadata as strings, so a future numeric openclaw return
     // would otherwise flip a delivered message to a malformed (transient) receipt.
     return {
@@ -224,14 +224,14 @@ const subscribed = await client.request(
 const subscriptionID = subscribed?.subscription ?? 1
 log('subscribed to imsg watch notifications')
 
-// 4. Register with gc last, so gc never publishes before we can send. The
-//    registry is in-memory on the gc side, so re-register on an interval to
+// 4. Register with pc last, so pc never publishes before we can send. The
+//    registry is in-memory on the pc side, so re-register on an interval to
 //    survive controller restarts. PascalCase capabilities are correct here:
-//    extmsg.AdapterCapabilities is intentionally untagged on the gc side
+//    extmsg.AdapterCapabilities is intentionally untagged on the pc side
 //    (internal/extmsg/types.go) while the rest of this request body is snake_case.
 const registrar = makeAdapterRegistrar({
   gcFetch,
-  baseUrl: GC_BASE,
+  baseUrl: PC_BASE,
   provider: PROVIDER,
   account: ACCOUNT,
   name: 'openclaw-imessage-bridge',
@@ -257,7 +257,7 @@ const shutdown = makeShutdown({
     await inboundChain.catch(() => {})
     if (undeliveredOnShutdown > 0) {
       console.error(
-        `[bridge] ${undeliveredOnShutdown} inbound message(s) were not delivered to gc before shutdown; ` +
+        `[bridge] ${undeliveredOnShutdown} inbound message(s) were not delivered to pc before shutdown; ` +
           'the iMessage watch stream has no redelivery cursor, so they are lost',
       )
     }

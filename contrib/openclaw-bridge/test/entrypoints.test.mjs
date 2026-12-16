@@ -5,7 +5,7 @@
 // syntax errors and other parse-time breakage in the executable entrypoints
 // that the lib-only suites would otherwise let merge. The openclaw loader and
 // shared-lib imports the entrypoints depend on are covered separately by
-// openclaw-loader.test.mjs, gc-client.test.mjs, and inbound.test.mjs.
+// openclaw-loader.test.mjs, pc-client.test.mjs, and inbound.test.mjs.
 //
 // Run: npm test  (or: node --test test/)
 

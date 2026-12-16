@@ -10,15 +10,15 @@
     "assignee": "polecat-1",
     "ref": "mol-adopt-pr-v2",
     "metadata": {
-      "gc.formula_contract": "graph.v2",
-      "gc.kind": "run",
-      "gc.formula": "mol-adopt-pr-v2",
-      "gc.run_target": "rig:gascity-packs",
-      "gc.root_store_ref": "rig:gascity-packs",
-      "gc.scope_kind": "rig",
-      "gc.scope_ref": "gascity-packs",
+      "pc.formula_contract": "graph.v2",
+      "pc.kind": "run",
+      "pc.formula": "mol-adopt-pr-v2",
+      "pc.run_target": "rig:gascity-packs",
+      "pc.root_store_ref": "rig:gascity-packs",
+      "pc.scope_kind": "rig",
+      "pc.scope_ref": "gascity-packs",
       "pr_review.pr_number": "42",
-      "pr_review.pr_url": "https://github.com/gastownhall/gascity/pull/42",
+      "pr_review.pr_url": "https://github.com/honki12345/plasma-city/pull/42",
       "pr_review.github_title": "Add run-view Go projection"
     }
   },
@@ -33,11 +33,11 @@
     "parent": "dt-adopt1",
     "ref": "mol-adopt-pr-v2.preflight",
     "metadata": {
-      "gc.kind": "step",
-      "gc.root_bead_id": "dt-adopt1",
-      "gc.step_id": "preflight",
-      "gc.step_ref": "mol-adopt-pr-v2.preflight",
-      "gc.scope_ref": "gascity-packs"
+      "pc.kind": "step",
+      "pc.root_bead_id": "dt-adopt1",
+      "pc.step_id": "preflight",
+      "pc.step_ref": "mol-adopt-pr-v2.preflight",
+      "pc.scope_ref": "gascity-packs"
     }
   },
   {
@@ -51,11 +51,11 @@
     "parent": "dt-adopt1",
     "ref": "mol-adopt-pr-v2.rebase-check",
     "metadata": {
-      "gc.kind": "step",
-      "gc.root_bead_id": "dt-adopt1",
-      "gc.step_id": "rebase-check",
-      "gc.step_ref": "mol-adopt-pr-v2.rebase-check",
-      "gc.scope_ref": "gascity-packs"
+      "pc.kind": "step",
+      "pc.root_bead_id": "dt-adopt1",
+      "pc.step_id": "rebase-check",
+      "pc.step_ref": "mol-adopt-pr-v2.rebase-check",
+      "pc.scope_ref": "gascity-packs"
     }
   },
   {
@@ -70,11 +70,11 @@
     "parent": "dt-adopt1",
     "ref": "mol-adopt-pr-v2.review-loop",
     "metadata": {
-      "gc.kind": "step",
-      "gc.root_bead_id": "dt-adopt1",
-      "gc.step_id": "review-loop",
-      "gc.step_ref": "mol-adopt-pr-v2.review-loop",
-      "gc.scope_ref": "gascity-packs",
+      "pc.kind": "step",
+      "pc.root_bead_id": "dt-adopt1",
+      "pc.step_id": "review-loop",
+      "pc.step_ref": "mol-adopt-pr-v2.review-loop",
+      "pc.scope_ref": "gascity-packs",
       "review.iteration.2": "in_progress"
     }
   },
@@ -89,12 +89,12 @@
     "parent": "dt-adopt1",
     "ref": "mol-adopt-pr-v2.review-pipeline.review-claude",
     "metadata": {
-      "gc.kind": "step",
-      "gc.root_bead_id": "dt-adopt1",
-      "gc.step_id": "review-pipeline.review-claude",
-      "gc.step_ref": "mol-adopt-pr-v2.review-pipeline.review-claude",
-      "gc.logical_bead_id": "dt-adopt1.3a",
-      "gc.scope_ref": "gascity-packs"
+      "pc.kind": "step",
+      "pc.root_bead_id": "dt-adopt1",
+      "pc.step_id": "review-pipeline.review-claude",
+      "pc.step_ref": "mol-adopt-pr-v2.review-pipeline.review-claude",
+      "pc.logical_bead_id": "dt-adopt1.3a",
+      "pc.scope_ref": "gascity-packs"
     }
   },
   {
@@ -108,11 +108,11 @@
     "parent": "dt-adopt1",
     "ref": "mol-adopt-pr-v2.finalize",
     "metadata": {
-      "gc.kind": "run-finalize",
-      "gc.root_bead_id": "dt-adopt1",
-      "gc.step_id": "finalize",
-      "gc.step_ref": "mol-adopt-pr-v2.finalize",
-      "gc.scope_ref": "gascity-packs"
+      "pc.kind": "run-finalize",
+      "pc.root_bead_id": "dt-adopt1",
+      "pc.step_id": "finalize",
+      "pc.step_ref": "mol-adopt-pr-v2.finalize",
+      "pc.scope_ref": "gascity-packs"
     }
   },
   {
@@ -125,14 +125,14 @@
     "updated_at": "2026-05-20T15:45:00Z",
     "ref": "mol-bug-report-implementation-v2",
     "metadata": {
-      "gc.formula_contract": "graph.v2",
-      "gc.kind": "run",
-      "gc.formula": "mol-bug-report-implementation-v2",
-      "gc.run_target": "rig:demo-app",
-      "gc.root_store_ref": "rig:demo-app",
-      "gc.scope_kind": "rig",
-      "gc.scope_ref": "demo-app",
-      "bugflow.github_issue_url": "https://github.com/gastownhall/gascity/issues/17",
+      "pc.formula_contract": "graph.v2",
+      "pc.kind": "run",
+      "pc.formula": "mol-bug-report-implementation-v2",
+      "pc.run_target": "rig:demo-app",
+      "pc.root_store_ref": "rig:demo-app",
+      "pc.scope_kind": "rig",
+      "pc.scope_ref": "demo-app",
+      "bugflow.github_issue_url": "https://github.com/honki12345/plasma-city/issues/17",
       "bugflow.github_issue_number": "17"
     }
   },
@@ -147,11 +147,11 @@
     "parent": "dt-bugdone",
     "ref": "mol-bug-report-implementation-v2.implement-change",
     "metadata": {
-      "gc.kind": "step",
-      "gc.root_bead_id": "dt-bugdone",
-      "gc.step_id": "implement-change",
-      "gc.step_ref": "mol-bug-report-implementation-v2.implement-change",
-      "gc.scope_ref": "demo-app"
+      "pc.kind": "step",
+      "pc.root_bead_id": "dt-bugdone",
+      "pc.step_id": "implement-change",
+      "pc.step_ref": "mol-bug-report-implementation-v2.implement-change",
+      "pc.scope_ref": "demo-app"
     }
   },
   {
@@ -165,11 +165,11 @@
     "parent": "dt-bugdone",
     "ref": "mol-bug-report-implementation-v2.merge-and-finalize",
     "metadata": {
-      "gc.kind": "step",
-      "gc.root_bead_id": "dt-bugdone",
-      "gc.step_id": "merge-and-finalize",
-      "gc.step_ref": "mol-bug-report-implementation-v2.merge-and-finalize",
-      "gc.scope_ref": "demo-app"
+      "pc.kind": "step",
+      "pc.root_bead_id": "dt-bugdone",
+      "pc.step_id": "merge-and-finalize",
+      "pc.step_ref": "mol-bug-report-implementation-v2.merge-and-finalize",
+      "pc.scope_ref": "demo-app"
     }
   },
   {
@@ -183,12 +183,12 @@
     "description": "Focus + in-session review formula. Approval gate, review.",
     "ref": "mol-focus-review",
     "metadata": {
-      "gc.formula_contract": "graph.v2",
-      "gc.kind": "workflow",
-      "gc.formula": "mol-focus-review",
-      "gc.root_store_ref": "rig:gascity-dashboard",
-      "gc.scope_kind": "rig",
-      "gc.scope_ref": "gascity-dashboard"
+      "pc.formula_contract": "graph.v2",
+      "pc.kind": "workflow",
+      "pc.formula": "mol-focus-review",
+      "pc.root_store_ref": "rig:plasmacity-dashboard",
+      "pc.scope_kind": "rig",
+      "pc.scope_ref": "plasmacity-dashboard"
     }
   },
   {
@@ -202,8 +202,8 @@
     "ref": "mol-do-work",
     "ephemeral": true,
     "metadata": {
-      "gc.var.target": "demo-app",
-      "gc.var.prompt": "review the blocked PR and merge it after approval, then finalize"
+      "pc.var.target": "demo-app",
+      "pc.var.prompt": "review the blocked PR and merge it after approval, then finalize"
     }
   },
   {
@@ -218,7 +218,7 @@
     "ephemeral": true,
     "metadata": {
       "molecule_id": "dt-wisp1",
-      "gc.step_id": "do-work"
+      "pc.step_id": "do-work"
     }
   },
   {
@@ -230,10 +230,10 @@
     "created_at": "2026-06-01T00:05:00Z",
     "updated_at": "2026-06-01T00:05:00Z",
     "metadata": {
-      "gc.kind": "step",
-      "gc.formula_contract": "graph.v2",
-      "gc.root_bead_id": "dt-1920",
-      "gc.step_id": "implementation.patch"
+      "pc.kind": "step",
+      "pc.formula_contract": "graph.v2",
+      "pc.root_bead_id": "dt-1920",
+      "pc.step_id": "implementation.patch"
     }
   },
   {

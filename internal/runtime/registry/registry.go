@@ -2,7 +2,7 @@
 // `session = "<name>"` values from city configuration) to factories that
 // construct [runtime.Provider] values. It is the seam that lets provider
 // wiring move out of a hardcoded switch: builtin providers register here
-// from cmd/gc, and pack-declared runtimes will register here during city
+// from cmd/pc, and pack-declared runtimes will register here during city
 // composition (ga-h504e5).
 //
 // Resolution order: exact name, then longest matching registered prefix
@@ -17,8 +17,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // ErrUnknownRuntime reports a selection name with no registered factory,
@@ -88,7 +88,7 @@ func (r *Registry) RegisterPrefix(prefix string, f Factory) error {
 
 // SetFallback binds the factory used when no exact name or prefix
 // matches. The current production fallback is tmux (see
-// cmd/gc/runtime_registry.go); without a fallback, unknown names return
+// cmd/pc/runtime_registry.go); without a fallback, unknown names return
 // [ErrUnknownRuntime].
 func (r *Registry) SetFallback(f Factory) {
 	r.mu.Lock()

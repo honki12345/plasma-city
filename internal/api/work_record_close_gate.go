@@ -3,7 +3,7 @@ package api
 // The HTTP plane's half of the ADR-0009 work-record close gate.
 //
 // internal/workrecord owns the contract — which beads it covers, what a valid
-// record is, whether enforcement is on — and cmd/gc has run it on the CLI plane
+// record is, whether enforcement is on — and cmd/pc has run it on the CLI plane
 // since the contract shipped. This file is the other door. A bead closes through
 // POST /bead/{id}/close and through a closed-status POST /bead/{id}/update, and
 // an ungated door does not merely leak the odd close: it becomes the way closes
@@ -25,10 +25,10 @@ import (
 	"log"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/workrecord"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/workrecord"
 )
 
 // workRecordGateLogf writes the gate's warning line. It is a variable so a test
@@ -52,13 +52,13 @@ var workRecordCommitReachable = workrecord.CommitReachableOnBranchContext
 // documented atomic close uses to stamp the record and close in one call:
 // beads.UpdateOpts.Metadata is an additive merge, so validating only the stored
 // row would refuse a request that supplies a perfectly good record. Coverage is
-// decided on the stored row — both Type and gc.kind, read before any submitted
-// field is applied — so a request cannot escape the gate by stamping gc.kind on
+// decided on the stored row — both Type and pc.kind, read before any submitted
+// field is applied — so a request cannot escape the gate by stamping pc.kind on
 // its way out, nor by retyping a gated task away from task. The same choice
 // means the reverse direction is NOT covered: a closing update that converts a
 // non-gated bead into a task closes ungated, because the type it would be gated
 // on is the one the request is about to write. That is the boundary the CLI door
-// has at isWorkRecordGatedBead in cmd/gc/work_record_gate.go, which decides
+// has at isWorkRecordGatedBead in cmd/pc/work_record_gate.go, which decides
 // coverage on the stored row and then projects metadata only; moving it belongs
 // in internal/workrecord so both doors move together rather than asking
 // different questions of different populations.
@@ -71,9 +71,9 @@ var workRecordCommitReachable = workrecord.CommitReachableOnBranchContext
 // is the one resolveBeadOwner read, and the caller applies its close or update
 // afterwards without re-reading it, so a concurrent write landing in that window
 // is neither seen by the gate nor refused by the write. A close that races an
-// edit stripping gc.work_outcome can therefore pass a check the final row would
+// edit stripping pc.work_outcome can therefore pass a check the final row would
 // have failed. The CLI door has the same shape at evaluateWorkRecordCloseGate in
-// cmd/gc/work_record_gate.go, which validates a stored (or pre-fetched) bead and
+// cmd/pc/work_record_gate.go, which validates a stored (or pre-fetched) bead and
 // then lets the bd invocation write.
 //
 // The remedy is to fence the write on the revision the gate read —
@@ -193,7 +193,7 @@ func (s *Server) workRecordScopeDirs() workRecordScopeDirs {
 }
 
 // workRecordRepoDir names the repository a shipped bead's commit must be
-// reachable in. The rule is workrecord.RepoDirFor's — gc.work_dir, else the
+// reachable in. The rule is workrecord.RepoDirFor's — pc.work_dir, else the
 // bead's OWNER — so this door and the CLI's judge one bead against one
 // repository; all this plane supplies is the checkout table and, for a bead that
 // names no owner, the answer it gave before owners were recorded.
@@ -214,7 +214,7 @@ func (s *Server) workRecordRepoDir(store beads.Store, bead beads.Bead) string {
 // workRecordLegacyRepoDir is the answer this plane gave before a bead could name
 // its owner: the checkout of the scope the row was READ through — the rig's path
 // when a configured rig's store answered, the city directory otherwise. It stays
-// for the beads that record no gc.root_store_ref, which is every city that
+// for the beads that record no pc.root_store_ref, which is every city that
 // predates the residency census, so their closes are unchanged.
 //
 // The store is matched by asking each CONFIGURED rig whether it is the one that

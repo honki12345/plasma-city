@@ -8,17 +8,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/graphroute"
-	"github.com/gastownhall/gascity/internal/graphv2"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
-	"github.com/gastownhall/gascity/internal/telemetry"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/graphroute"
+	"github.com/honki12345/plasma-city/internal/graphv2"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/telemetry"
 )
 
 const (
@@ -132,9 +132,9 @@ func preflight(opts SlingOpts, deps SlingDeps, querier BeadQuerier) (SlingResult
 	// routing — clear any existing assignee and reopen it if a prior actor
 	// left it in_progress. Without this, a bead claimed by `bd update --claim`
 	// (status=in_progress, assignee=<actor>) stays invisible to the pool's
-	// claim filter even after sling sets gc.routed_to: clearing the assignee
+	// claim filter even after sling sets pc.routed_to: clearing the assignee
 	// alone is not enough because IsReadyCandidate requires status=open. See
-	// gastownhall/gascity#1007 (assignee) and #3231 (status).
+	// honki12345/plasma-city#1007 (assignee) and #3231 (status).
 	if shouldReopenForReassign(opts) {
 		if err := reopenForReassign(opts.BeadOrFormula, deps); err != nil {
 			return result, fmt.Errorf("reopening %s for reassign: %w", opts.BeadOrFormula, err)
@@ -287,7 +287,7 @@ type attachmentDecision struct {
 }
 
 // onFormulaNeedsAttachment reports whether this is an --on sling whose target
-// bead the caller has already determined reads Idempotent (gc.routed_to ==
+// bead the caller has already determined reads Idempotent (pc.routed_to ==
 // target, or pool-labeled) but that has no attached molecule yet. The
 // routed-idempotency check treats such a bead as a done no-op, but a bead can be
 // routed raw by an earlier plain sling; a later `--on <formula>` must still
@@ -316,7 +316,7 @@ func onFormulaNeedsAttachment(opts SlingOpts, querier BeadQuerier, deps SlingDep
 		return attachmentDecision{}, nil
 	}
 	// No molecule attached. Only override idempotency for an UNCLAIMED bead — the
-	// routed-raw footgun (gc.routed_to set, no assignee, no molecule). If a worker
+	// routed-raw footgun (pc.routed_to set, no assignee, no molecule). If a worker
 	// has already claimed it (assignee set), leave it idempotent rather than
 	// re-attaching a formula onto work in progress -- but report the claim so the
 	// caller can warn that the attach was skipped, distinctly from "already done".
@@ -452,7 +452,7 @@ func slingOnFormula(opts SlingOpts, deps SlingDeps, querier BeadQuerier, beadID 
 // (internal/formula/compile.go rootDesc), never the target bead's text.
 // Two routes carry it in instead: the caller-supplied
 // context_path/requirements_path (#3681), and the legacy sling path's
-// auto-stamped `gc.var.issue`, which every route-table step template
+// auto-stamped `pc.var.issue`, which every route-table step template
 // resolves and re-fetches via `bd show` (Route B, added 2026-08-02). The
 // hint only fires when neither route is live — in practice, only when the
 // caller explicitly voids `issue=`, since BuildSlingFormulaVars stamps it
@@ -462,7 +462,7 @@ func attachedBeadInstructionsDroppedHint(querier BeadQuerier, beadID string, use
 	if querier == nil || beadID == "" {
 		return ""
 	}
-	// BuildSlingFormulaVars auto-stamps gc.var.issue = beadID whenever
+	// BuildSlingFormulaVars auto-stamps pc.var.issue = beadID whenever
 	// beadID != "", unless the caller explicitly overrides it — so assume
 	// Route B is live unless userVars says otherwise.
 	issueVarCarriesBead := true
@@ -621,7 +621,7 @@ func attachFormulaToBead(opts SlingOpts, deps SlingDeps, querier BeadQuerier, be
 			}
 			// The convoy-first branch deliberately passes an empty
 			// sourceBeadID (the source is tracked through the input convoy,
-			// not gc.source_bead_id), so doStartGraphWorkflow's own restamp
+			// not pc.source_bead_id), so doStartGraphWorkflow's own restamp
 			// never covers it. Stamp the work bead here instead.
 			restampWorkBeadRouting(deps, beadID, a, &wfResult)
 			return wfResult, wfErr
@@ -654,13 +654,13 @@ func attachFormulaToBead(opts SlingOpts, deps SlingDeps, querier BeadQuerier, be
 			// The caller never asked for this formula attach -- it was only
 			// implied by the target's default_sling_formula config -- so an
 			// unrelated live molecule/wisp is not a reason to block the
-			// sling. Warn and route as a plain bead instead, so gc.routed_to
+			// sling. Warn and route as a plain bead instead, so pc.routed_to
 			// still gets set. A workflow conflict or metadata-clear error is
 			// not this specific error class and keeps hard-failing above.
 			result.BeadWarnings = append(result.BeadWarnings, fmt.Sprintf("skipped attaching %s %q on %s: %v; routed as a plain bead instead", errLabel, formulaName, beadID, molErr))
 			// The fallback above only warns about the molecule conflict. If the
 			// bead is also still assigned to someone other than this sling's
-			// target, plain routing sets gc.routed_to but nothing the target
+			// target, plain routing sets pc.routed_to but nothing the target
 			// queries (bd ready, a wisp) can ever reach it: the hand-off is
 			// undeliverable, not merely downgraded. Surface that distinctly
 			// (gm-2kyaqy) instead of reporting unqualified success.
@@ -694,14 +694,14 @@ func attachFormulaToBead(opts SlingOpts, deps SlingDeps, querier BeadQuerier, be
 		result.FormulaName = formulaName
 		// Route the SOURCE bead, not wispRootID. An attached wisp (--on
 		// <formula> or default formula) is driven through its source bead: the
-		// source carries gc.routed_to + molecule_id and is the claimable unit
+		// source carries pc.routed_to + molecule_id and is the claimable unit
 		// of work, while the wisp root is deliberately left unrouted (and, when
 		// root-only, privatized out of Ready() by privatizeAttachedRootOnlyWisp).
 		// ApplyGraphRouting likewise stamps no routing on an attached recipe
 		// (graphroute: sourceBeadID != "" early-return). This is the
 		// intentional counterpart to slingFormula, which routes the standalone
 		// wisp root. Do not "fix" this to wispRootID — it would orphan the
-		// work. See gastownhall/gascity#2848 and TestOnFormulaAttachesAndRoutes.
+		// work. See honki12345/plasma-city#2848 and TestOnFormulaAttachesAndRoutes.
 		return finalize(opts, deps, beadID, method, result)
 	}
 	runGraph := func() (pendingSourceWorkflowLaunch, error) {
@@ -818,7 +818,7 @@ func finalizeInStore(opts SlingOpts, deps SlingDeps, beadStore beads.Store, bead
 			// board until then (ga-qar0).
 			//
 			// Reuse is scoped to roots this dispatch path minted — the
-			// AutoConvoyRootTitle set. A user convoy (gc convoy create), a
+			// AutoConvoyRootTitle set. A user convoy (pc convoy create), a
 			// drain unit convoy or a graph.v2 input convoy can track the same
 			// bead with the same unowned, unlabeled shape; adopting one as a
 			// dispatch root, or reaping it as a duplicate, would take over a
@@ -919,18 +919,18 @@ func validateBuiltInRouteStoreReachable(deps SlingDeps, beadID string, a config.
 	}
 }
 
-// restampWorkBeadRouting stamps gc.execution_routed_to on the work bead a
+// restampWorkBeadRouting stamps pc.execution_routed_to on the work bead a
 // graph workflow was attached to. A graph.v2 work bead must not get the
-// claim-semantics gc.routed_to key once its workflow has started, because the
+// claim-semantics pc.routed_to key once its workflow has started, because the
 // pool's tier-3 claim query and the drain engine's own dispatch are two
 // uncoordinated authorities -- neither checks the bead's Assignee/the other's
-// lock field, so stamping gc.routed_to there is a structural double-dispatch
+// lock field, so stamping pc.routed_to there is a structural double-dispatch
 // hazard, not merely an observability fix. The existing ExecutionRoutedToKey
-// (gc.execution_routed_to) is already read by the graphroute resolver, convoy
+// (pc.execution_routed_to) is already read by the graphroute resolver, convoy
 // dispatch, dashboard orders feed, and dispatch engine. Apply
 // NormalizePoolRouteTarget to the computed target so slot-suffixed pool
 // instances collapse to their base template name (the same pass every other
-// gc.routed_to writer applies). Failures are reported as metadata errors
+// pc.routed_to writer applies). Failures are reported as metadata errors
 // rather than failing the launch: by this point the workflow is already
 // running, and unwinding it over a routing restamp would be worse than a
 // surfaced warning.
@@ -967,7 +967,7 @@ func doStartGraphWorkflow(rootID, sourceBeadID string, a config.Agent, method st
 	}
 	if sourceBeadID != "" {
 		if err := graphStore.SetMetadata(rootID, beadmeta.SourceBeadIDMetadataKey, sourceBeadID); err != nil {
-			return result, fmt.Errorf("setting gc.source_bead_id on workflow %s: %w", rootID, err)
+			return result, fmt.Errorf("setting pc.source_bead_id on workflow %s: %w", rootID, err)
 		}
 		if sourceStoreRef := strings.TrimSpace(deps.StoreRef); sourceStoreRef != "" {
 			if err := graphStore.SetMetadata(rootID, sourceworkflow.SourceStoreRefMetadataKey, sourceStoreRef); err != nil {
@@ -1214,7 +1214,7 @@ func (c *sourceWorkflowRootCollector) appendRoots(index int, store beads.Store, 
 // root — the normal end of every migrated workflow, not an edge case — the
 // binding stops answering for that id, its retained twin stops looking
 // superseded, and the guard refuses a sling whose only live root is gone
-// (ga-x5lpj). cmd/gc's mergeConvoyViewRows resolved the same shape for convoy
+// (ga-x5lpj). cmd/pc's mergeConvoyViewRows resolved the same shape for convoy
 // views (#5633); this is that rule at the singleton guard.
 //
 // It asks whether the binding holds THIS root, not merely the id. Ids are unique
@@ -1252,11 +1252,11 @@ func (c *sourceWorkflowRootCollector) supersedeRetainedTwins() error {
 // Ids are unique only WITHIN a store, and store-prefixed ids collide across
 // stores by construction -- two rigs can each hold a source bead under the same
 // id string -- so the binding's row must be a workflow ROOT, carry the same
-// gc.source_bead_id, and name the same source STORE whenever both sides say
+// pc.source_bead_id, and name the same source STORE whenever both sides say
 // which one. Anything less could retire a live root that belongs to a different
 // source and admit the second workflow this guard exists to refuse.
 //
-// A row with no gc.source_store_ref predates the stamp and is judged on the
+// A row with no pc.source_store_ref predates the stamp and is judged on the
 // first two plus a closed qualifier: requiring the ref there would exclude
 // exactly the pre-migration roots this supersede exists for, but an unstamped
 // row is also the one row this leg's own enumeration cannot see. That is why
@@ -1737,7 +1737,7 @@ func validateSlingFormulaRuntimeVars(ctx context.Context, formulaName string, se
 }
 
 func checkLegacySourceWorkflowConflict(deps SlingDeps, beadID, formulaName string, force bool) error {
-	// The gc.source_bead_id half stays unconditional even under force: it
+	// The pc.source_bead_id half stays unconditional even under force: it
 	// already fired under --force before the convoy-tracking lookup below
 	// existed, and gating it here would let --force bypass a pre-existing
 	// check -- a behavior change beyond the scope of the #5420 fix.
@@ -1747,7 +1747,7 @@ func checkLegacySourceWorkflowConflict(deps SlingDeps, beadID, formulaName strin
 	}
 	ids := blockingWorkflowIDs(roots)
 
-	// listSourceWorkflowRoots resolves live workflows via gc.source_bead_id,
+	// listSourceWorkflowRoots resolves live workflows via pc.source_bead_id,
 	// which a convoy-first `--on` launch never stamps on the root -- the
 	// source is tracked through the input convoy instead (see
 	// attachFormulaToBead's isGraph branch above). That makes the check
@@ -2176,7 +2176,7 @@ func reopenForReassign(beadID string, deps SlingDeps) error {
 // The status reset is what makes a bead that an order or human previously
 // claimed (status=in_progress) claimable again — IsReadyCandidate requires
 // status=open, so clearing the assignee alone leaves it routed-but-unclaimable
-// (gastownhall/gascity#3231).
+// (honki12345/plasma-city#3231).
 func reopenForReassignInStore(store beads.Store, beadID string, b beads.Bead) error {
 	var update beads.UpdateOpts
 	if strings.TrimSpace(b.Assignee) != "" {

@@ -11,23 +11,23 @@ import (
 //
 // The property under test is the one the whole federation exists for and the
 // one a string assertion cannot reach: a leg the reader could not open or read
-// must NOT arrive at the consumer as "no work". `gc ready` answers a dead leg
+// must NOT arrive at the consumer as "no work". `pc ready` answers a dead leg
 // with a non-zero exit naming the rig, because a short array is
-// indistinguishable from an empty queue (cmd/gc/ready_federation.go). If the
+// indistinguishable from an empty queue (cmd/pc/ready_federation.go). If the
 // generated shell captured that exit into an empty $r and fell through to the
 // next tier — which is exactly what the single-store tiers do, on purpose — the
 // query would print "[]" and exit 0, and the whole slice would buy nothing.
 //
-// So each case runs the real generated script against a fake `gc` that fails the
+// So each case runs the real generated script against a fake `pc` that fails the
 // way a dead rig makes it fail, and asserts the script's own exit status and
 // stdout.
 
-// deadLegStderr is what `gc ready` writes when a rig store cannot be opened —
+// deadLegStderr is what `pc ready` writes when a rig store cannot be opened —
 // the shape readyRigLegStores produces. The tests assert it reaches the caller's
 // stderr, because the exit code alone does not name the rig.
-const deadLegStderr = `gc ready: rig "rig-A" store: stat .gc/beads.json: not a directory`
+const deadLegStderr = `pc ready: rig "rig-A" store: stat .pc/beads.json: not a directory`
 
-// fakeGCReadyFails is a `gc` stand-in whose `ready` subcommand fails the way a
+// fakeGCReadyFails is a `pc` stand-in whose `ready` subcommand fails the way a
 // dead leg makes the real one fail: nothing on stdout, the rig named on stderr,
 // non-zero exit.
 const fakeGCReadyFails = `#!/bin/sh
@@ -37,7 +37,7 @@ case "$1" in
 esac
 `
 
-// fakeGCReadyServes answers every `gc ready` with one routed bead, so a case can
+// fakeGCReadyServes answers every `pc ready` with one routed bead, so a case can
 // tell "the tier fired" apart from "the tier was skipped".
 const fakeGCReadyServes = `#!/bin/sh
 case "$1" in
@@ -60,11 +60,11 @@ func singleStoreTopology() QueryTopology {
 func TestFederatedWorkQueryPropagatesADeadLeg(t *testing.T) {
 	a := &Agent{Name: "worker"}
 	res := runGeneratedQuery(t, a.EffectiveWorkQueryFor(federatedTopology()), map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, fakeGCReadyFails)
 
 	if res.exit == 0 {
-		t.Fatalf("the federated work_query exited 0 over a dead leg and printed %q; a work query that answers a failed federated read with an empty array has re-created the exact fail-open `gc ready` exits non-zero to close", res.stdout)
+		t.Fatalf("the federated work_query exited 0 over a dead leg and printed %q; a work query that answers a failed federated read with an empty array has re-created the exact fail-open `pc ready` exits non-zero to close", res.stdout)
 	}
 	if strings.Contains(res.stdout, "[]") {
 		t.Errorf("the federated work_query printed %q over a dead leg; `[]` is what the consumer reads as \"no work\"", res.stdout)
@@ -81,7 +81,7 @@ func TestFederatedWorkQueryPropagatesADeadLeg(t *testing.T) {
 func TestFederatedAssignedReadyTierPropagatesADeadLeg(t *testing.T) {
 	a := &Agent{Name: "worker"}
 	res := runGeneratedQuery(t, a.EffectiveAssignedReadyQueryFor(federatedTopology()), map[string]string{
-		"GC_SESSION_ID": "worker-sess",
+		"PC_SESSION_ID": "worker-sess",
 	}, fakeGCReadyFails)
 
 	if res.exit == 0 {
@@ -110,7 +110,7 @@ func TestFederatedPoolDemandPropagatesADeadLeg(t *testing.T) {
 
 // fakeBDFails is a `bd` stand-in that fails every subcommand the way an
 // unreadable store makes the real one fail. A single-store city shells `bd`, not
-// `gc`, so this — not fakeGCReadyFails — is what actually exercises its tiers.
+// `pc`, so this — not fakeGCReadyFails — is what actually exercises its tiers.
 //
 // It appends each invocation to $FAKE_BD_LOG because the single-store tiers
 // redirect bd's stderr to /dev/null: without the log there is no evidence the
@@ -130,17 +130,17 @@ exit 1
 // store.
 //
 // The failing binary is `bd`, and it has to be: a single-store work query never
-// invokes `gc`, so installing the failure as `gc` would leave every tier reading
+// invokes `pc`, so installing the failure as `pc` would leave every tier reading
 // a healthy stub and the case would pass no matter what the tiers did.
 func TestSingleStoreWorkQueryKeepsItsFallThrough(t *testing.T) {
 	a := &Agent{Name: "worker"}
 	command := a.EffectiveWorkQueryFor(singleStoreTopology())
-	if strings.Contains(command, "gc ready") {
+	if strings.Contains(command, "pc ready") {
 		t.Fatalf("the single-store work_query shells the federated reader, so a failing `bd` no longer exercises it: %q", command)
 	}
 	bdLog := filepath.Join(t.TempDir(), "bd-invocations")
 	res := runGeneratedQueryWithBD(t, command, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 		"FAKE_BD_LOG":       bdLog,
 	}, fakeGCReadyFails, fakeBDFails)
 	if res.exit != 0 {
@@ -160,7 +160,7 @@ func TestSingleStoreWorkQueryKeepsItsFallThrough(t *testing.T) {
 func TestFederatedWorkQueryServesTheRoutedTier(t *testing.T) {
 	a := &Agent{Name: "worker"}
 	res := runGeneratedQuery(t, a.EffectiveWorkQueryFor(federatedTopology()), map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, fakeGCReadyServes)
 	if res.exit != 0 {
 		t.Fatalf("the federated work_query exited %d over a healthy reader (stderr=%q)", res.exit, res.stderr)
@@ -178,11 +178,11 @@ type generatedQueryResult struct {
 }
 
 // fakeBDEmpty answers every `bd` subcommand with an empty array, so only the
-// `gc ready` tiers can decide a federated query's outcome.
+// `pc ready` tiers can decide a federated query's outcome.
 const fakeBDEmpty = "#!/bin/sh\nprintf '[]'\n"
 
-// runGeneratedQuery runs a generated command with a fake `gc` (and a `bd` that
-// answers everything with an empty array, so only the `gc ready` tiers can
+// runGeneratedQuery runs a generated command with a fake `pc` (and a `bd` that
+// answers everything with an empty array, so only the `pc ready` tiers can
 // decide the outcome) first on PATH, and reports its streams and exit status.
 func runGeneratedQuery(t *testing.T, command string, env map[string]string, gcScript string) generatedQueryResult {
 	t.Helper()
@@ -190,12 +190,12 @@ func runGeneratedQuery(t *testing.T, command string, env map[string]string, gcSc
 }
 
 // runGeneratedQueryWithBD is runGeneratedQuery with the `bd` stand-in chosen by
-// the caller, for the single-store cases whose tiers shell `bd` rather than `gc`
+// the caller, for the single-store cases whose tiers shell `bd` rather than `pc`
 // and would otherwise never reach the injected failure.
 func runGeneratedQueryWithBD(t *testing.T, command string, env map[string]string, gcScript, bdScript string) generatedQueryResult {
 	t.Helper()
 	tmp := t.TempDir()
-	writeFakeBin(t, filepath.Join(tmp, "gc"), gcScript)
+	writeFakeBin(t, filepath.Join(tmp, "pc"), gcScript)
 	writeFakeBin(t, filepath.Join(tmp, "bd"), bdScript)
 
 	commandEnv := []string{"PATH=" + tmp + ":" + os.Getenv("PATH")}

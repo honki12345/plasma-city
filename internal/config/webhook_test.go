@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // ghPublicPackTOML is a pack that contributes a public github webhook, used by
@@ -26,7 +26,7 @@ hostname = "hooks"
 
 [webhook.verify]
 scheme = "github-hmac-sha256"
-secret_env = "GC_WEBHOOK_GITHUB_SECRET"
+secret_env = "PC_WEBHOOK_GITHUB_SECRET"
 
 [[webhook.rule]]
 event = "pull_request"
@@ -50,7 +50,7 @@ hostname = "hooks"
 
 [webhook.verify]
 scheme = "github-hmac-sha256"
-secret_env = "GC_WEBHOOK_GITHUB_SECRET"
+secret_env = "PC_WEBHOOK_GITHUB_SECRET"
 secret_key = "primary"
 event_header = "X-GitHub-Event"
 dedup_header = "X-GitHub-Delivery"
@@ -97,7 +97,7 @@ order = "triage-patrol"
 	if w.Verify.Scheme != "github-hmac-sha256" {
 		t.Errorf("verify.scheme = %q", w.Verify.Scheme)
 	}
-	if w.Verify.SecretEnv != "GC_WEBHOOK_GITHUB_SECRET" {
+	if w.Verify.SecretEnv != "PC_WEBHOOK_GITHUB_SECRET" {
 		t.Errorf("verify.secret_env = %q", w.Verify.SecretEnv)
 	}
 	if w.Verify.SecretKey != "primary" {
@@ -149,7 +149,7 @@ hostname = "hooks"
 
 [webhook.verify]
 scheme = "github-hmac-sha256"
-secret_env = "GC_WEBHOOK_GITHUB_SECRET"
+secret_env = "PC_WEBHOOK_GITHUB_SECRET"
 
 [[webhook.rule]]
 event = "pull_request"
@@ -194,7 +194,7 @@ visibility = "public"
 
 [webhook.verify]
 scheme = "hmac-sha256"
-secret_env = "GC_WEBHOOK_PLANE_SECRET"
+secret_env = "PC_WEBHOOK_PLANE_SECRET"
 signature_header = "X-Plane-Signature"
 
 [[webhook.rule]]
@@ -299,7 +299,7 @@ func TestWebhookPublicDenyReason_StaleGrantDoesNotShadowValid(t *testing.T) {
 	w := &Webhook{
 		Name:      "github",
 		SourceDir: "/city/packs/gh",
-		Verify:    WebhookVerify{Scheme: "github-hmac-sha256", SecretEnv: "GC_WEBHOOK_GITHUB_SECRET"},
+		Verify:    WebhookVerify{Scheme: "github-hmac-sha256", SecretEnv: "PC_WEBHOOK_GITHUB_SECRET"},
 		Rules:     []WebhookRule{{Event: "pull_request", Order: "pr-review-request"}},
 	}
 	digest := WebhookContentDigest(*w)
@@ -390,7 +390,7 @@ visibility = "public"
 
 [webhook.verify]
 scheme = "github-hmac-sha256"
-secret_env = "GC_WEBHOOK_GITHUB_SECRET"
+secret_env = "PC_WEBHOOK_GITHUB_SECRET"
 
 [[webhook.rule]]
 event = "pull_request"
@@ -415,7 +415,7 @@ func TestValidateWebhooks_Rejects(t *testing.T) {
 			w.Verify.Scheme = "hmac-sha256"
 		}
 		if w.Verify.SecretEnv == "" {
-			w.Verify.SecretEnv = "GC_WEBHOOK_X"
+			w.Verify.SecretEnv = "PC_WEBHOOK_X"
 		}
 		if len(w.Rules) == 0 {
 			w.Rules = []WebhookRule{{Event: "e", Order: "o"}}
@@ -469,7 +469,7 @@ func TestValidateWebhooks_Rejects(t *testing.T) {
 		}(), "args key"},
 		{"reserved arg key (R4)", func() Webhook {
 			w := base(Webhook{Name: "h"})
-			w.Rules = []WebhookRule{{Event: "e", Order: "o", Args: map[string]string{"GC_CITY": "{{action}}"}}}
+			w.Rules = []WebhookRule{{Event: "e", Order: "o", Args: map[string]string{"PC_CITY": "{{action}}"}}}
 			return w
 		}(), "reserved controller-owned env key"},
 		{"secret_env outside operator namespace", func() Webhook {
@@ -517,7 +517,7 @@ func TestValidateWebhooks_RigScopedValid(t *testing.T) {
 		Name:   "maintainer-hook",
 		Scope:  "rig",
 		Rig:    "maintainer",
-		Verify: WebhookVerify{Scheme: "hmac-sha256", SecretEnv: "GC_WEBHOOK_MAINT"},
+		Verify: WebhookVerify{Scheme: "hmac-sha256", SecretEnv: "PC_WEBHOOK_MAINT"},
 		Rules:  []WebhookRule{{Event: "issue", Order: "triage", Rig: "maintainer"}},
 	}
 	if err := ValidateWebhooks([]Webhook{w}); err != nil {
@@ -531,8 +531,8 @@ func TestValidateWebhooks_BearerAndCIDRAccepted(t *testing.T) {
 	w := Webhook{
 		Name: "gh",
 		Verify: WebhookVerify{
-			Scheme: "github-hmac-sha256", SecretEnv: "GC_WEBHOOK_GH",
-			BearerEnv:    "GC_WEBHOOK_GH_BEARER",
+			Scheme: "github-hmac-sha256", SecretEnv: "PC_WEBHOOK_GH",
+			BearerEnv:    "PC_WEBHOOK_GH_BEARER",
 			AllowedCIDRs: []string{"192.30.252.0/22", "203.0.113.7"},
 		},
 		Rules: []WebhookRule{{Event: "push", Order: "build", Args: map[string]string{"ref": "{{ref}}"}}},
@@ -613,7 +613,7 @@ func TestWebhookContentDigest_StableAndSensitive(t *testing.T) {
 	w := Webhook{
 		Name:        "github",
 		Publication: ServicePublicationConfig{Visibility: "public"},
-		Verify:      WebhookVerify{Scheme: "github-hmac-sha256", SecretEnv: "GC_WEBHOOK_GH"},
+		Verify:      WebhookVerify{Scheme: "github-hmac-sha256", SecretEnv: "PC_WEBHOOK_GH"},
 		Rules:       []WebhookRule{{Event: "pull_request", Order: "pr-review", Args: map[string]string{"repo": "{{repo}}"}}},
 	}
 	base := WebhookContentDigest(w)
@@ -639,7 +639,7 @@ func TestWebhookContentDigest_StableAndSensitive(t *testing.T) {
 func TestValidateWebhooks_ConversationRuleNeedsNoOrder(t *testing.T) {
 	w := Webhook{
 		Name:   "slack",
-		Verify: WebhookVerify{Scheme: "slack-v0", SecretEnv: "GC_WEBHOOK_SLACK"},
+		Verify: WebhookVerify{Scheme: "slack-v0", SecretEnv: "PC_WEBHOOK_SLACK"},
 		Rules:  []WebhookRule{{Event: "message", Target: "conversation"}},
 	}
 	if err := ValidateWebhooks([]Webhook{w}); err != nil {

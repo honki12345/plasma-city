@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 const (
@@ -348,7 +348,7 @@ func (s *Server) materializeNamedSessionWithContext(ctx context.Context, store b
 		Runtime: worker.ResolvedRuntime{
 			// Backfill an empty command with the provider name, matching the
 			// sibling boundary consumer (resolvedSessionConfigForProvider) and
-			// cmd/gc/worker_handle.go. A command-less custom provider otherwise
+			// cmd/pc/worker_handle.go. A command-less custom provider otherwise
 			// hard-fails NormalizeResolvedRuntime ("command is required") where
 			// the old direct path minted a (doomed) session — the backfill keeps
 			// the create succeeding and converges this path with the adhoc one.
@@ -398,7 +398,7 @@ func (s *Server) materializeNamedSession(store beads.Store, spec apiNamedSession
 
 // resolveLiveSessionByPathAlias matches identifier against the Title of an
 // active pool-session bead. Pool sessions surface their stable path-alias
-// under Title (the same string `gc session list` shows under TARGET /
+// under Title (the same string `pc session list` shows under TARGET /
 // TITLE) while their session_name is a synthetic internal id (s-gc-NNN),
 // so they are invisible to session.ResolveSessionID's session_name/alias
 // indexes.
@@ -581,7 +581,7 @@ func lookupFact(err error) session.TargetLookupFact {
 // the same verdict via the mirrored projections. ONE design-prescribed direction
 // change, and only under double corruption: a bead carrying
 // configured_named_session="true" that has lost BOTH its session type AND its
-// gc:session label was previously classified an orphan (match rejected); it now
+// pc:session label was previously classified an orphan (match rejected); it now
 // fails the front door's IsSessionBeadOrRepairable check → ErrSessionNotFound →
 // false (the match stands). A named bead that is merely type-lost stays
 // repairable and reaches the identity check unchanged.
@@ -657,7 +657,7 @@ func (s *Server) rejectPendingInteraction(ctx context.Context, store beads.Store
 	}
 	pending, _, err := handle.PendingStatus(ctx)
 	if errors.Is(err, runtime.ErrRuntimeUnavailable) {
-		log.Printf("gc api: accepting text for %s without a look for a pending interaction: %v", id, err)
+		log.Printf("pc api: accepting text for %s without a look for a pending interaction: %v", id, err)
 		return nil
 	}
 	if err != nil {

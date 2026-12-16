@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/runproj"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 var errWorkflowNotFound = errors.New("workflow not found")
@@ -18,14 +18,14 @@ var errWorkflowNotFound = errors.New("workflow not found")
 // logWorkflowSQLFallback surfaces a workflow-snapshot SQL fast-path failure
 // before buildWorkflowSnapshot drops to the per-store scan. The SQL path is the
 // ~190ms route; the scan is seconds and grows with rig count, so a silent
-// fallback hides a real perf regression (gascity#2940). The benign
+// fallback hides a real perf regression (plasmacity#2940). The benign
 // "no SQL stores configured" outcome is left quiet so non-SQL deployments,
 // whose steady state IS the scan, do not log on every workflow fetch.
 func logWorkflowSQLFallback(workflowID string, err error) {
 	if err == nil || errors.Is(err, errNoSQLWorkflowStores) {
 		return
 	}
-	log.Printf("gc api: workflow %q SQL fast path failed, falling back to store scan: %v", workflowID, err)
+	log.Printf("pc api: workflow %q SQL fast path failed, falling back to store scan: %v", workflowID, err)
 }
 
 // Response types (workflowSnapshotResponse, workflowBeadResponse,
@@ -58,7 +58,7 @@ type workflowRootMatch struct {
 
 // workflowMatchKey dedups matches by (store, physical bead id) so one physical
 // root is never counted twice — which would defeat selectWorkflowRootMatch's
-// len(matches)==1 cross-store-uniqueness gate (gascity#2940).
+// len(matches)==1 cross-store-uniqueness gate (plasmacity#2940).
 type workflowMatchKey struct {
 	ref string
 	id  string
@@ -75,13 +75,13 @@ func (s *Server) buildWorkflowSnapshot(workflowID, fallbackScopeKind, fallbackSc
 	// Slow path: no SQL fast path, so resolve the root by consulting the bead
 	// stores directly. The root for a workflow lives in exactly one store, and
 	// there are two ways to find it: a point Get by bead id (the common
-	// graph.v2 case, root.ID == workflowID) and a gc.workflow_id metadata List
+	// graph.v2 case, root.ID == workflowID) and a pc.workflow_id metadata List
 	// (the logical-id case). The List is the expensive metadata scan, so sweep
 	// every store with the cheap Get first and only fall back to the List sweep
 	// when no Get matched — dropping up to one metadata scan per store on the
 	// common path. Both phases still consult every store, so cross-store
 	// uniqueness (selectWorkflowRootMatch's len(matches)==1 gate) is unchanged
-	// (gascity#2940).
+	// (plasmacity#2940).
 	stores := s.workflowStores()
 	storesScanned := make([]string, 0, len(stores))
 	seenStoreRefs := make(map[string]bool, len(stores))
@@ -121,12 +121,12 @@ func (s *Server) buildWorkflowSnapshot(workflowID, fallbackScopeKind, fallbackSc
 		}
 	}
 
-	// Fall back to the gc.workflow_id metadata sweep only when no store owned
+	// Fall back to the pc.workflow_id metadata sweep only when no store owned
 	// the id directly — the logical-workflow-id case Get cannot resolve. A
 	// Phase-1 hit is authoritative: Get is keyed by bead id, so a hit means
 	// root.ID == workflowID, and a physical bead id is owned by exactly one
 	// store. A second root elsewhere could only also match by stamping
-	// gc.workflow_id == workflowID, i.e. claiming another root's *physical* id
+	// pc.workflow_id == workflowID, i.e. claiming another root's *physical* id
 	// as its own *logical* id — which the id-space separation (sling-prefixed
 	// physical ids vs formula-stamped logical ids) does not allow. So once a
 	// store owns the id directly, the metadata sweep cannot add a legitimate
@@ -170,9 +170,9 @@ func (s *Server) buildWorkflowSnapshot(workflowID, fallbackScopeKind, fallbackSc
 
 // snapshotFromStore builds a workflow snapshot for one store. Both of its
 // branches implement beads.MembershipDirectRootID — the root plus every bead
-// carrying gc.root_bead_id — the SQL fast path as a WHERE clause
+// carrying pc.root_bead_id — the SQL fast path as a WHERE clause
 // (workflowSQLQueryWorkflowBeads) and the fallback inline below. Neither is a
-// dependency walk, deliberately: a gc.kind=spec sidecar has no edges, so a dep
+// dependency walk, deliberately: a pc.kind=spec sidecar has no edges, so a dep
 // walk would drop it and hand the dashboard a shorter, plausible step list.
 //
 // The fallback is spelled out here instead of calling beads.DirectMembers
@@ -380,11 +380,11 @@ func workflowSnapshotScope(info workflowStoreInfo, root beads.Bead, requestedSco
 
 // preserveRequestedWorkflowScope reports whether a city-scoped read of a
 // rig-stored workflow may keep the caller's city scope. It covers only roots
-// that name no scope of their own — neither an explicit gc.scope_kind +
-// gc.scope_ref pair nor a scope-bearing gc.root_store_ref. A root that names
+// that name no scope of their own — neither an explicit pc.scope_kind +
+// pc.scope_ref pair nor a scope-bearing pc.root_store_ref. A root that names
 // rig:<name> is rig-scoped, so its city-scoped read is a miss rather than a
 // preserved city-scoped hit (ga-dezas). Because graphroute stamps
-// gc.root_store_ref on every step it launches with a store ref, this legacy
+// pc.root_store_ref on every step it launches with a store ref, this legacy
 // path reaches only roots that predate that stamping.
 func preserveRequestedWorkflowScope(info workflowStoreInfo, root beads.Bead, requestedScopeKind, requestedScopeRef, cityScopeRef string) bool {
 	if requestedScopeKind != "city" || requestedScopeRef == "" {
@@ -427,10 +427,10 @@ func parseOptionalWorkflowRequestScope(rawScopeKind, rawScopeRef string) (string
 }
 
 // workflowRootScope reports the scope a workflow root itself names: the
-// explicit gc.scope_kind + gc.scope_ref stamps when both are present,
-// otherwise the scope its gc.root_store_ref names. The store leg a root was
+// explicit pc.scope_kind + pc.scope_ref stamps when both are present,
+// otherwise the scope its pc.root_store_ref names. The store leg a root was
 // read through is where it lives, not the scope it belongs to — a
-// sling-launch root stamps only gc.root_store_ref, and serving it through a
+// sling-launch root stamps only pc.root_store_ref, and serving it through a
 // class binding (a city-scoped leg) would otherwise present a rig-rooted
 // workflow as city-scoped and 404 the rig-scoped read (ga-dezas). A ref that
 // names no scope (a class binding, empty, malformed) still returns ("", ""),
@@ -500,7 +500,7 @@ func prefetchedDepsForWorkflowBeads(workflowBeads []beads.Bead) (map[string][]be
 }
 
 // findCanonicalControl finds the earliest retry/ralph control bead that
-// shares the same gc.step_id as the given control bead. This collapses
+// shares the same pc.step_id as the given control bead. This collapses
 // controls across ralph iterations (e.g., iteration.1.review-own-code and
 // iteration.2.review-own-code) into a single logical node. Returns "" if
 // this bead is already the canonical one or no match is found.

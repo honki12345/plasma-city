@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // ---------------------------------------------------------------------------
@@ -31,19 +31,19 @@ func makeRetryControl(t *testing.T, store beads.Store, stepRef string, spec *for
 	}
 	root = mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control = mustCreate(t, store, beads.Bead{
 		Title: spec.Title + " (retry)",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         stepRef,
-			"gc.step_id":          spec.ID,
-			"gc.max_attempts":     strconv.Itoa(maxAttempts),
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": string(specJSON),
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         stepRef,
+			"pc.step_id":          spec.ID,
+			"pc.max_attempts":     strconv.Itoa(maxAttempts),
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": string(specJSON),
+			"pc.control_epoch":    "1",
 		},
 	})
 	return
@@ -53,9 +53,9 @@ func makeRetryControl(t *testing.T, store beads.Store, stepRef string, spec *for
 func makeAttemptBead(t *testing.T, store beads.Store, rootID, stepRef string, attemptNum int, meta map[string]string) beads.Bead {
 	t.Helper()
 	baseMeta := map[string]string{
-		"gc.root_bead_id": rootID,
-		"gc.step_ref":     stepRef,
-		"gc.attempt":      strconv.Itoa(attemptNum),
+		"pc.root_bead_id": rootID,
+		"pc.step_ref":     stepRef,
+		"pc.attempt":      strconv.Itoa(attemptNum),
 	}
 	for k, v := range meta {
 		baseMeta[k] = v
@@ -77,7 +77,7 @@ func TestSpawnNextAttemptPreservesTopLevelStepContract(t *testing.T) {
 
 	const (
 		description = "Read the prior failure, repair the canonical artifact, and report the result."
-		resultPath  = ".gc/artifacts/run/delivery/requirements.md"
+		resultPath  = ".pc/artifacts/run/delivery/requirements.md"
 	)
 
 	tests := []struct {
@@ -124,8 +124,8 @@ func TestSpawnNextAttemptPreservesTopLevelStepContract(t *testing.T) {
 						Description: description,
 						Type:        "task",
 						Metadata: map[string]string{
-							"gc.result_contract":   "gc.build.requirements.v1",
-							"gc.requirements_path": resultPath,
+							"pc.result_contract":   "pc.build.requirements.v1",
+							"pc.requirements_path": resultPath,
 						},
 					}
 					tc.configure(step)
@@ -158,11 +158,11 @@ func TestSpawnNextAttemptPreservesTopLevelStepContract(t *testing.T) {
 					if got.Description != description {
 						t.Fatalf("description = %q, want frozen task %q", got.Description, description)
 					}
-					if got.Metadata["gc.result_contract"] != "gc.build.requirements.v1" {
-						t.Fatalf("gc.result_contract = %q, want preserved", got.Metadata["gc.result_contract"])
+					if got.Metadata["pc.result_contract"] != "pc.build.requirements.v1" {
+						t.Fatalf("pc.result_contract = %q, want preserved", got.Metadata["pc.result_contract"])
 					}
-					if got.Metadata["gc.requirements_path"] != resultPath {
-						t.Fatalf("gc.requirements_path = %q, want %q", got.Metadata["gc.requirements_path"], resultPath)
+					if got.Metadata["pc.requirements_path"] != resultPath {
+						t.Fatalf("pc.requirements_path = %q, want %q", got.Metadata["pc.requirements_path"], resultPath)
 					}
 				})
 			}
@@ -187,9 +187,9 @@ func TestRetryLifecycleTransientThenPass(t *testing.T) {
 
 	// --- Attempt 1: transient failure ---
 	attempt1 := makeAttemptBead(t, store, root.ID, "mol-test.review.attempt.1", 1, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "rate_limited",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "rate_limited",
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
 
@@ -206,8 +206,8 @@ func TestRetryLifecycleTransientThenPass(t *testing.T) {
 	if controlAfter1.Status != "open" {
 		t.Fatalf("control status after attempt 1 = %q, want open", controlAfter1.Status)
 	}
-	if controlAfter1.Metadata["gc.control_epoch"] != "2" {
-		t.Fatalf("epoch after attempt 1 = %q, want 2", controlAfter1.Metadata["gc.control_epoch"])
+	if controlAfter1.Metadata["pc.control_epoch"] != "2" {
+		t.Fatalf("epoch after attempt 1 = %q, want 2", controlAfter1.Metadata["pc.control_epoch"])
 	}
 
 	// Attach should have created attempt 2 beads in the store.
@@ -216,18 +216,18 @@ func TestRetryLifecycleTransientThenPass(t *testing.T) {
 	if attempt2.ID == "" {
 		t.Fatal("attempt 2 was not created by Attach")
 	}
-	if attempt2.Metadata["gc.attempt"] != "2" {
-		t.Fatalf("attempt 2 gc.attempt = %q, want 2", attempt2.Metadata["gc.attempt"])
+	if attempt2.Metadata["pc.attempt"] != "2" {
+		t.Fatalf("attempt 2 pc.attempt = %q, want 2", attempt2.Metadata["pc.attempt"])
 	}
-	if attempt2.Metadata["gc.root_bead_id"] != root.ID {
-		t.Fatalf("attempt 2 gc.root_bead_id = %q, want %q", attempt2.Metadata["gc.root_bead_id"], root.ID)
+	if attempt2.Metadata["pc.root_bead_id"] != root.ID {
+		t.Fatalf("attempt 2 pc.root_bead_id = %q, want %q", attempt2.Metadata["pc.root_bead_id"], root.ID)
 	}
 
 	// --- Attempt 2: pass ---
 	// Close attempt 2 with pass outcome.
 	if err := store.SetMetadataBatch(attempt2.ID, map[string]string{
-		"gc.outcome":     "pass",
-		"gc.output_json": `{"verdict":"approved"}`,
+		"pc.outcome":     "pass",
+		"pc.output_json": `{"verdict":"approved"}`,
 	}); err != nil {
 		t.Fatalf("set attempt 2 metadata: %v", err)
 	}
@@ -247,16 +247,16 @@ func TestRetryLifecycleTransientThenPass(t *testing.T) {
 	if controlFinal.Status != "closed" {
 		t.Fatalf("control final status = %q, want closed", controlFinal.Status)
 	}
-	if controlFinal.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("control outcome = %q, want pass", controlFinal.Metadata["gc.outcome"])
+	if controlFinal.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("control outcome = %q, want pass", controlFinal.Metadata["pc.outcome"])
 	}
-	if controlFinal.Metadata["gc.output_json"] != `{"verdict":"approved"}` {
-		t.Fatalf("control output_json = %q, want propagated", controlFinal.Metadata["gc.output_json"])
+	if controlFinal.Metadata["pc.output_json"] != `{"verdict":"approved"}` {
+		t.Fatalf("control output_json = %q, want propagated", controlFinal.Metadata["pc.output_json"])
 	}
 
 	// Attempt log should have 2 entries.
 	var log []map[string]string
-	if err := json.Unmarshal([]byte(controlFinal.Metadata["gc.attempt_log"]), &log); err != nil {
+	if err := json.Unmarshal([]byte(controlFinal.Metadata["pc.attempt_log"]), &log); err != nil {
 		t.Fatalf("unmarshal attempt_log: %v", err)
 	}
 	if len(log) != 2 {
@@ -271,12 +271,12 @@ func TestRetryLifecycleTransientThenPass(t *testing.T) {
 }
 
 // TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort reproduces
-// gc-yydp6f end to end: an Attach-spawned retry attempt that bare-closes with
-// a typed deliverable disposition (no flat gc.outcome) must carry
-// gc.logical_bead_id so isRetryAttemptSubject recognizes it, both at the
+// pc-yydp6f end to end: an Attach-spawned retry attempt that bare-closes with
+// a typed deliverable disposition (no flat pc.outcome) must carry
+// pc.logical_bead_id so isRetryAttemptSubject recognizes it, both at the
 // scope-check that blocks directly on the attempt bead and at
 // workflow-finalize's root-wide terminal-abort-scope scan. Without the fix,
-// buildAttemptRecipe stamped gc.control_for but not gc.logical_bead_id, so a
+// buildAttemptRecipe stamped pc.control_for but not pc.logical_bead_id, so a
 // passing attempt with an abort_scope step and no flat outcome was
 // misclassified as a terminal failure and falsely aborted the scope /
 // failed the workflow despite the logical retry closing pass.
@@ -290,16 +290,16 @@ func TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort(t *testing.T) {
 		Type:  "task",
 		Retry: &formula.RetrySpec{MaxAttempts: 3},
 		Metadata: map[string]string{
-			"gc.on_fail": "abort_scope",
+			"pc.on_fail": "abort_scope",
 		},
 	}
 	root, control := makeRetryControl(t, store, "mol-scoped-work.review", spec, 3)
 
 	// --- Attempt 1: transient failure, spawns attempt 2 via Attach ---
 	attempt1 := makeAttemptBead(t, store, root.ID, "mol-scoped-work.review.attempt.1", 1, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "rate_limited",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "rate_limited",
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
 
@@ -315,22 +315,22 @@ func TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort(t *testing.T) {
 	if attempt2.ID == "" {
 		t.Fatal("attempt 2 was not created by Attach")
 	}
-	if attempt2.Metadata["gc.on_fail"] != "abort_scope" {
-		t.Fatalf("attempt 2 gc.on_fail = %q, want abort_scope propagated from frozen step spec", attempt2.Metadata["gc.on_fail"])
+	if attempt2.Metadata["pc.on_fail"] != "abort_scope" {
+		t.Fatalf("attempt 2 pc.on_fail = %q, want abort_scope propagated from frozen step spec", attempt2.Metadata["pc.on_fail"])
 	}
 	// This is the regression guard: buildAttemptRecipe must stamp
-	// gc.logical_bead_id alongside gc.control_for so isRetryAttemptSubject
+	// pc.logical_bead_id alongside pc.control_for so isRetryAttemptSubject
 	// recognizes this attempt root as retry-managed.
-	if attempt2.Metadata["gc.logical_bead_id"] != control.ID {
-		t.Fatalf("attempt 2 gc.logical_bead_id = %q, want %q (control ID)", attempt2.Metadata["gc.logical_bead_id"], control.ID)
+	if attempt2.Metadata["pc.logical_bead_id"] != control.ID {
+		t.Fatalf("attempt 2 pc.logical_bead_id = %q, want %q (control ID)", attempt2.Metadata["pc.logical_bead_id"], control.ID)
 	}
 
-	// --- Attempt 2: deliverable pass, bare-closed (no flat gc.outcome) ---
-	// gc-outcome-close records work_id = the closed bead's own ID and does
-	// not set a flat gc.outcome; the disposition envelope is the only
+	// --- Attempt 2: deliverable pass, bare-closed (no flat pc.outcome) ---
+	// pc-outcome-close records work_id = the closed bead's own ID and does
+	// not set a flat pc.outcome; the disposition envelope is the only
 	// record of the passing verdict.
 	disposition := fmt.Sprintf(`{"contract_version":1,"disposition":"deliverable","work_id":%q,"recorded_by":"formula-step","reason":"done","producer":"formula-step"}`, attempt2.ID)
-	if err := store.SetMetadata(attempt2.ID, "gc.coordinator_outcome.producer_disposition", disposition); err != nil {
+	if err := store.SetMetadata(attempt2.ID, "pc.coordinator_outcome.producer_disposition", disposition); err != nil {
 		t.Fatalf("set producer_disposition: %v", err)
 	}
 	mustClose(t, store, attempt2.ID)
@@ -343,8 +343,8 @@ func TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort(t *testing.T) {
 		t.Fatalf("attempt 2 action = %q, want pass", result2.Action)
 	}
 	controlFinal := mustGet(t, store, control.ID)
-	if controlFinal.Status != "closed" || controlFinal.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("control = status %q outcome %q, want closed/pass", controlFinal.Status, controlFinal.Metadata["gc.outcome"])
+	if controlFinal.Status != "closed" || controlFinal.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("control = status %q outcome %q, want closed/pass", controlFinal.Status, controlFinal.Metadata["pc.outcome"])
 	}
 
 	// --- Scope check blocks directly on the attempt bead, mirroring the
@@ -354,26 +354,26 @@ func TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort(t *testing.T) {
 	scopeBody := mustCreate(t, store, beads.Bead{
 		Title: "scoped work body",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    scopeRef,
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    scopeRef,
 		},
 	})
 	submission := mustCreate(t, store, beads.Bead{
 		Title: "submission",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    scopeRef,
-			"gc.step_ref":     scopeRef + ".submission",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    scopeRef,
+			"pc.step_ref":     scopeRef + ".submission",
 		},
 	})
 	scopeCheck := mustCreate(t, store, beads.Bead{
 		Title: "scope check",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.scope_ref":    scopeRef,
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_ref":    scopeRef,
 		},
 	})
 	mustDep(t, store, scopeCheck.ID, attempt2.ID, "blocks")
@@ -400,7 +400,7 @@ func TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort(t *testing.T) {
 	// --- Submission completes normally, then workflow-finalize must pass,
 	// proving the fix also prevents workflowRootHasTerminalAbortScopeFailure
 	// from downgrading the workflow outcome due to attempt 2's bare close. ---
-	if err := store.SetMetadata(submission.ID, "gc.outcome", "pass"); err != nil {
+	if err := store.SetMetadata(submission.ID, "pc.outcome", "pass"); err != nil {
 		t.Fatalf("set submission outcome: %v", err)
 	}
 	mustClose(t, store, submission.ID)
@@ -408,8 +408,8 @@ func TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort(t *testing.T) {
 	finalizer := mustCreate(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": root.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	mustDep(t, store, finalizer.ID, control.ID, "blocks")
@@ -423,8 +423,8 @@ func TestRetryLifecycleAttachedAttemptExemptFromFalseScopeAbort(t *testing.T) {
 		t.Fatalf("workflow-finalize result = %+v, want processed workflow-pass", finalResult)
 	}
 	rootAfter := mustGet(t, store, root.ID)
-	if rootAfter.Status != "closed" || rootAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("workflow root = status %q outcome %q, want closed/pass", rootAfter.Status, rootAfter.Metadata["gc.outcome"])
+	if rootAfter.Status != "closed" || rootAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("workflow root = status %q outcome %q, want closed/pass", rootAfter.Status, rootAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -441,8 +441,8 @@ func TestRetryLifecycleRequiredOutputMissingDoesNotPass(t *testing.T) {
 	root, control := makeRetryControl(t, store, "mol-test.prepare-items", spec, 2)
 
 	attempt1 := makeAttemptBead(t, store, root.ID, "mol-test.prepare-items.attempt.1", 1, map[string]string{
-		"gc.outcome":              "pass",
-		"gc.output_json_required": "true",
+		"pc.outcome":              "pass",
+		"pc.output_json_required": "true",
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
 
@@ -459,8 +459,8 @@ func TestRetryLifecycleRequiredOutputMissingDoesNotPass(t *testing.T) {
 		t.Fatal("attempt 2 was not created by Attach")
 	}
 	if err := store.SetMetadataBatch(attempt2.ID, map[string]string{
-		"gc.outcome":              "pass",
-		"gc.output_json_required": "true",
+		"pc.outcome":              "pass",
+		"pc.output_json_required": "true",
 	}); err != nil {
 		t.Fatalf("set attempt 2 metadata: %v", err)
 	}
@@ -478,14 +478,14 @@ func TestRetryLifecycleRequiredOutputMissingDoesNotPass(t *testing.T) {
 	if controlFinal.Status != "closed" {
 		t.Fatalf("control final status = %q, want closed", controlFinal.Status)
 	}
-	if controlFinal.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("control outcome = %q, want fail", controlFinal.Metadata["gc.outcome"])
+	if controlFinal.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("control outcome = %q, want fail", controlFinal.Metadata["pc.outcome"])
 	}
-	if controlFinal.Metadata["gc.failure_reason"] != "missing_required_output_json" {
-		t.Fatalf("control failure_reason = %q, want missing_required_output_json", controlFinal.Metadata["gc.failure_reason"])
+	if controlFinal.Metadata["pc.failure_reason"] != "missing_required_output_json" {
+		t.Fatalf("control failure_reason = %q, want missing_required_output_json", controlFinal.Metadata["pc.failure_reason"])
 	}
-	if controlFinal.Metadata["gc.output_json"] != "" {
-		t.Fatalf("control output_json = %q, want empty", controlFinal.Metadata["gc.output_json"])
+	if controlFinal.Metadata["pc.output_json"] != "" {
+		t.Fatalf("control output_json = %q, want empty", controlFinal.Metadata["pc.output_json"])
 	}
 }
 
@@ -505,9 +505,9 @@ func TestRetryLifecycleExhaustion(t *testing.T) {
 
 	// --- Attempt 1: transient ---
 	attempt1 := makeAttemptBead(t, store, root.ID, "mol-test.deploy.attempt.1", 1, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "timeout",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "timeout",
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
 
@@ -522,9 +522,9 @@ func TestRetryLifecycleExhaustion(t *testing.T) {
 	// --- Attempt 2: transient ---
 	attempt2 := findAttemptByRef(t, store, root.ID, "mol-test.deploy.attempt.2")
 	if err := store.SetMetadataBatch(attempt2.ID, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "network_error",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "network_error",
 	}); err != nil {
 		t.Fatalf("set attempt 2 meta: %v", err)
 	}
@@ -541,9 +541,9 @@ func TestRetryLifecycleExhaustion(t *testing.T) {
 	// --- Attempt 3: transient (exhausted) ---
 	attempt3 := findAttemptByRef(t, store, root.ID, "mol-test.deploy.attempt.3")
 	if err := store.SetMetadataBatch(attempt3.ID, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "still_broken",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "still_broken",
 	}); err != nil {
 		t.Fatalf("set attempt 3 meta: %v", err)
 	}
@@ -562,16 +562,16 @@ func TestRetryLifecycleExhaustion(t *testing.T) {
 	if controlFinal.Status != "closed" {
 		t.Fatalf("control status = %q, want closed", controlFinal.Status)
 	}
-	if controlFinal.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("control outcome = %q, want fail", controlFinal.Metadata["gc.outcome"])
+	if controlFinal.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("control outcome = %q, want fail", controlFinal.Metadata["pc.outcome"])
 	}
-	if controlFinal.Metadata["gc.final_disposition"] != "hard_fail" {
-		t.Fatalf("disposition = %q, want hard_fail", controlFinal.Metadata["gc.final_disposition"])
+	if controlFinal.Metadata["pc.final_disposition"] != "hard_fail" {
+		t.Fatalf("disposition = %q, want hard_fail", controlFinal.Metadata["pc.final_disposition"])
 	}
 
 	// Attempt log should have 3 entries.
 	var log []map[string]string
-	if err := json.Unmarshal([]byte(controlFinal.Metadata["gc.attempt_log"]), &log); err != nil {
+	if err := json.Unmarshal([]byte(controlFinal.Metadata["pc.attempt_log"]), &log); err != nil {
 		t.Fatalf("unmarshal attempt_log: %v", err)
 	}
 	if len(log) != 3 {
@@ -599,9 +599,9 @@ func TestRetryLifecycleEpochAdvancesPerAttempt(t *testing.T) {
 		if i == 1 {
 			// First attempt created manually (compiler would normally do this).
 			attempt := makeAttemptBead(t, store, root.ID, ref, i, map[string]string{
-				"gc.outcome":        "fail",
-				"gc.failure_class":  "transient",
-				"gc.failure_reason": "flaky",
+				"pc.outcome":        "fail",
+				"pc.failure_class":  "transient",
+				"pc.failure_reason": "flaky",
 			})
 			mustDep(t, store, control.ID, attempt.ID, "blocks")
 		} else {
@@ -611,9 +611,9 @@ func TestRetryLifecycleEpochAdvancesPerAttempt(t *testing.T) {
 				t.Fatalf("attempt %d not found", i)
 			}
 			if err := store.SetMetadataBatch(attempt.ID, map[string]string{
-				"gc.outcome":        "fail",
-				"gc.failure_class":  "transient",
-				"gc.failure_reason": "flaky",
+				"pc.outcome":        "fail",
+				"pc.failure_class":  "transient",
+				"pc.failure_reason": "flaky",
 			}); err != nil {
 				t.Fatalf("set attempt %d meta: %v", i, err)
 			}
@@ -626,7 +626,7 @@ func TestRetryLifecycleEpochAdvancesPerAttempt(t *testing.T) {
 		}
 
 		expectedEpoch := strconv.Itoa(i + 1)
-		actual := mustGet(t, store, control.ID).Metadata["gc.control_epoch"]
+		actual := mustGet(t, store, control.ID).Metadata["pc.control_epoch"]
 		if actual != expectedEpoch {
 			t.Fatalf("epoch after round %d = %q, want %q", i, actual, expectedEpoch)
 		}
@@ -634,8 +634,8 @@ func TestRetryLifecycleEpochAdvancesPerAttempt(t *testing.T) {
 }
 
 // TestBuildAttemptRecipeEnrichesNestedRetryChildren verifies that
-// buildAttemptRecipe propagates gc.kind, gc.source_step_spec,
-// gc.control_epoch, gc.max_attempts for nested retry children.
+// buildAttemptRecipe propagates pc.kind, pc.source_step_spec,
+// pc.control_epoch, pc.max_attempts for nested retry children.
 func TestBuildAttemptRecipeEnrichesNestedRetryChildren(t *testing.T) {
 	t.Parallel()
 
@@ -661,10 +661,10 @@ func TestBuildAttemptRecipeEnrichesNestedRetryChildren(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "gc-1",
+		ID: "pc-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "self-review",
-			"gc.step_ref": "mol-demo.self-review",
+			"pc.step_id":  "self-review",
+			"pc.step_ref": "mol-demo.self-review",
 		},
 	}
 
@@ -699,17 +699,17 @@ func TestBuildAttemptRecipeEnrichesNestedRetryChildren(t *testing.T) {
 	}
 
 	// Should have retry-specific metadata.
-	if reviewStep.Metadata["gc.kind"] != "retry" {
-		t.Errorf("review-code gc.kind = %q, want retry", reviewStep.Metadata["gc.kind"])
+	if reviewStep.Metadata["pc.kind"] != "retry" {
+		t.Errorf("review-code pc.kind = %q, want retry", reviewStep.Metadata["pc.kind"])
 	}
-	if reviewStep.Metadata["gc.max_attempts"] != "3" {
-		t.Errorf("review-code gc.max_attempts = %q, want 3", reviewStep.Metadata["gc.max_attempts"])
+	if reviewStep.Metadata["pc.max_attempts"] != "3" {
+		t.Errorf("review-code pc.max_attempts = %q, want 3", reviewStep.Metadata["pc.max_attempts"])
 	}
-	if reviewStep.Metadata["gc.control_epoch"] != "1" {
-		t.Errorf("review-code gc.control_epoch = %q, want 1", reviewStep.Metadata["gc.control_epoch"])
+	if reviewStep.Metadata["pc.control_epoch"] != "1" {
+		t.Errorf("review-code pc.control_epoch = %q, want 1", reviewStep.Metadata["pc.control_epoch"])
 	}
-	if reviewStep.Metadata["gc.on_exhausted"] != "soft_fail" {
-		t.Errorf("review-code gc.on_exhausted = %q, want soft_fail", reviewStep.Metadata["gc.on_exhausted"])
+	if reviewStep.Metadata["pc.on_exhausted"] != "soft_fail" {
+		t.Errorf("review-code pc.on_exhausted = %q, want soft_fail", reviewStep.Metadata["pc.on_exhausted"])
 	}
 
 	// Frozen step spec stored as a separate spec bead.
@@ -722,14 +722,14 @@ func TestBuildAttemptRecipeEnrichesNestedRetryChildren(t *testing.T) {
 	if applyScopeCheck == nil {
 		t.Fatal("apply-fixes scope-check bead not found in recipe")
 	}
-	if specStep.Metadata["gc.kind"] != "spec" {
-		t.Errorf("spec gc.kind = %q, want spec", specStep.Metadata["gc.kind"])
+	if specStep.Metadata["pc.kind"] != "spec" {
+		t.Errorf("spec pc.kind = %q, want spec", specStep.Metadata["pc.kind"])
 	}
-	if reviewScopeCheck.Metadata["gc.kind"] != "scope-check" {
-		t.Errorf("review-code scope-check gc.kind = %q, want scope-check", reviewScopeCheck.Metadata["gc.kind"])
+	if reviewScopeCheck.Metadata["pc.kind"] != "scope-check" {
+		t.Errorf("review-code scope-check pc.kind = %q, want scope-check", reviewScopeCheck.Metadata["pc.kind"])
 	}
-	if applyScopeCheck.Metadata["gc.kind"] != "scope-check" {
-		t.Errorf("apply-fixes scope-check gc.kind = %q, want scope-check", applyScopeCheck.Metadata["gc.kind"])
+	if applyScopeCheck.Metadata["pc.kind"] != "scope-check" {
+		t.Errorf("apply-fixes scope-check pc.kind = %q, want scope-check", applyScopeCheck.Metadata["pc.kind"])
 	}
 	var frozenSpec formula.Step
 	if err := json.Unmarshal([]byte(specStep.Description), &frozenSpec); err != nil {
@@ -744,7 +744,7 @@ func TestBuildAttemptRecipeEnrichesNestedRetryChildren(t *testing.T) {
 }
 
 // TestBuildAttemptRecipeEnrichesNestedRalphChildren verifies that
-// buildAttemptRecipe propagates gc.kind, gc.check_*, and a spec bead
+// buildAttemptRecipe propagates pc.kind, pc.check_*, and a spec bead
 // for nested ralph children.
 func TestBuildAttemptRecipeEnrichesNestedRalphChildren(t *testing.T) {
 	t.Parallel()
@@ -773,10 +773,10 @@ func TestBuildAttemptRecipeEnrichesNestedRalphChildren(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "gc-1",
+		ID: "pc-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "converge",
-			"gc.step_ref": "mol-test.converge",
+			"pc.step_id":  "converge",
+			"pc.step_ref": "mol-test.converge",
 		},
 	}
 
@@ -794,23 +794,23 @@ func TestBuildAttemptRecipeEnrichesNestedRalphChildren(t *testing.T) {
 		t.Fatal("inner-converge child step not found")
 	}
 
-	if innerStep.Metadata["gc.kind"] != "ralph" {
-		t.Errorf("inner gc.kind = %q, want ralph", innerStep.Metadata["gc.kind"])
+	if innerStep.Metadata["pc.kind"] != "ralph" {
+		t.Errorf("inner pc.kind = %q, want ralph", innerStep.Metadata["pc.kind"])
 	}
-	if innerStep.Metadata["gc.max_attempts"] != "3" {
-		t.Errorf("inner gc.max_attempts = %q, want 3", innerStep.Metadata["gc.max_attempts"])
+	if innerStep.Metadata["pc.max_attempts"] != "3" {
+		t.Errorf("inner pc.max_attempts = %q, want 3", innerStep.Metadata["pc.max_attempts"])
 	}
-	if innerStep.Metadata["gc.check_mode"] != "script" {
-		t.Errorf("inner gc.check_mode = %q, want script", innerStep.Metadata["gc.check_mode"])
+	if innerStep.Metadata["pc.check_mode"] != "script" {
+		t.Errorf("inner pc.check_mode = %q, want script", innerStep.Metadata["pc.check_mode"])
 	}
-	if innerStep.Metadata["gc.check_path"] != "/tmp/check.sh" {
-		t.Errorf("inner gc.check_path = %q, want /tmp/check.sh", innerStep.Metadata["gc.check_path"])
+	if innerStep.Metadata["pc.check_path"] != "/tmp/check.sh" {
+		t.Errorf("inner pc.check_path = %q, want /tmp/check.sh", innerStep.Metadata["pc.check_path"])
 	}
-	if innerStep.Metadata["gc.check_timeout"] != "30s" {
-		t.Errorf("inner gc.check_timeout = %q, want 30s", innerStep.Metadata["gc.check_timeout"])
+	if innerStep.Metadata["pc.check_timeout"] != "30s" {
+		t.Errorf("inner pc.check_timeout = %q, want 30s", innerStep.Metadata["pc.check_timeout"])
 	}
-	if innerStep.Metadata["gc.step_timeout"] != "2m" {
-		t.Errorf("inner gc.step_timeout = %q, want 2m", innerStep.Metadata["gc.step_timeout"])
+	if innerStep.Metadata["pc.step_timeout"] != "2m" {
+		t.Errorf("inner pc.step_timeout = %q, want 2m", innerStep.Metadata["pc.step_timeout"])
 	}
 	// Frozen step spec stored as a separate spec bead.
 	var innerSpecStep *formula.RecipeStep
@@ -822,13 +822,13 @@ func TestBuildAttemptRecipeEnrichesNestedRalphChildren(t *testing.T) {
 	}
 	if innerSpecStep == nil {
 		t.Error("inner missing spec bead for frozen step spec")
-	} else if innerSpecStep.Metadata["gc.kind"] != "spec" {
-		t.Errorf("inner spec gc.kind = %q, want spec", innerSpecStep.Metadata["gc.kind"])
+	} else if innerSpecStep.Metadata["pc.kind"] != "spec" {
+		t.Errorf("inner spec pc.kind = %q, want spec", innerSpecStep.Metadata["pc.kind"])
 	}
 }
 
 // TestSpawnNextAttemptPropagatesRoutingMetadata verifies that
-// spawnNextAttempt stamps gc.routed_to metadata from gc.execution_routed_to.
+// spawnNextAttempt stamps pc.routed_to metadata from pc.execution_routed_to.
 func TestSpawnNextAttemptPropagatesRoutingMetadata(t *testing.T) {
 	t.Parallel()
 	store := beads.NewMemStore()
@@ -843,27 +843,27 @@ func TestSpawnNextAttemptPropagatesRoutingMetadata(t *testing.T) {
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "lint retry",
 		Metadata: map[string]string{
-			"gc.kind":                "retry",
-			"gc.root_bead_id":        root.ID,
-			"gc.step_ref":            "mol-test.lint",
-			"gc.step_id":             "lint",
-			"gc.max_attempts":        "3",
-			"gc.source_step_spec":    string(specJSON),
-			"gc.control_epoch":       "1",
-			"gc.execution_routed_to": "polecat",
+			"pc.kind":                "retry",
+			"pc.root_bead_id":        root.ID,
+			"pc.step_ref":            "mol-test.lint",
+			"pc.step_id":             "lint",
+			"pc.max_attempts":        "3",
+			"pc.source_step_spec":    string(specJSON),
+			"pc.control_epoch":       "1",
+			"pc.execution_routed_to": "polecat",
 		},
 	})
 
 	// Create attempt 1 (manually, simulating compiler).
 	attempt1 := makeAttemptBead(t, store, root.ID, "mol-test.lint.attempt.1", 1, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "timeout",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "timeout",
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
 
@@ -880,11 +880,11 @@ func TestSpawnNextAttemptPropagatesRoutingMetadata(t *testing.T) {
 	}
 
 	// Check routing metadata.
-	if attempt2.Metadata["gc.execution_routed_to"] != "polecat" {
-		t.Errorf("attempt 2 gc.execution_routed_to = %q, want polecat", attempt2.Metadata["gc.execution_routed_to"])
+	if attempt2.Metadata["pc.execution_routed_to"] != "polecat" {
+		t.Errorf("attempt 2 pc.execution_routed_to = %q, want polecat", attempt2.Metadata["pc.execution_routed_to"])
 	}
-	if attempt2.Metadata["gc.routed_to"] != "polecat" {
-		t.Errorf("attempt 2 gc.routed_to = %q, want polecat", attempt2.Metadata["gc.routed_to"])
+	if attempt2.Metadata["pc.routed_to"] != "polecat" {
+		t.Errorf("attempt 2 pc.routed_to = %q, want polecat", attempt2.Metadata["pc.routed_to"])
 	}
 
 	for _, l := range attempt2.Labels {
@@ -899,14 +899,14 @@ func TestSpawnNextAttemptPropagatesRoutingMetadata(t *testing.T) {
 // re-attempt loses its rig qualifier and stays pinned to session affinity.
 //
 // A nested/runtime-created retry control bead (unlike a top-level control
-// decorated at compile time by graphroute) never gets gc.execution_routed_to
-// stamped — only gc.execution_rig_context is backfilled onto it. When such a
-// control spawns a re-attempt for a step whose gc.run_target is a bare
+// decorated at compile time by graphroute) never gets pc.execution_routed_to
+// stamped — only pc.execution_rig_context is backfilled onto it. When such a
+// control spawns a re-attempt for a step whose pc.run_target is a bare
 // (unscoped) rig-template agent name, applyAttemptStepRoute has no execution
 // route to qualify against and never falls back to the rig context it does
-// have, so the re-attempt's gc.routed_to is stamped unscoped — invisible to
+// have, so the re-attempt's pc.routed_to is stamped unscoped — invisible to
 // the rig-scoped pool. The same re-attempt also carries stale
-// gc.session_affinity/gc.continuation_group from the frozen step spec, which
+// pc.session_affinity/pc.continuation_group from the frozen step spec, which
 // pins it to a session that a one-shot runtime already exited.
 func TestSpawnNextAttemptRigScopedOneShotRetryPreservesRouteAndIndependence(t *testing.T) {
 	t.Parallel()
@@ -951,9 +951,9 @@ max_active_sessions = 1
 			// A one-shot runtime does not survive between attempts, so any
 			// prior session-pinning metadata baked into the frozen spec is
 			// stale by the time a re-attempt is minted.
-			"gc.session_affinity":   "require",
-			"gc.continuation_group": "main",
-			"gc.run_target":         "claude-sonnet-one-shot",
+			"pc.session_affinity":   "require",
+			"pc.continuation_group": "main",
+			"pc.run_target":         "claude-sonnet-one-shot",
 		},
 	}
 	specJSON, err := json.Marshal(spec)
@@ -963,29 +963,29 @@ max_active_sessions = 1
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "run retry",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-test.run",
-			"gc.step_id":          "run",
-			"gc.max_attempts":     "3",
-			"gc.source_step_spec": string(specJSON),
-			"gc.control_epoch":    "1",
-			// No gc.execution_routed_to: this models a nested retry control
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-test.run",
+			"pc.step_id":          "run",
+			"pc.max_attempts":     "3",
+			"pc.source_step_spec": string(specJSON),
+			"pc.control_epoch":    "1",
+			// No pc.execution_routed_to: this models a nested retry control
 			// minted at runtime by buildAttemptRecipe, which never stamps
 			// this key (only compile-time graphroute decoration does).
-			"gc.execution_rig_context": "fable-nomad",
+			"pc.execution_rig_context": "fable-nomad",
 		},
 	})
 
 	attempt1 := makeAttemptBead(t, store, root.ID, "mol-test.run.attempt.1", 1, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "timeout",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "timeout",
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
 
@@ -998,14 +998,14 @@ max_active_sessions = 1
 		t.Fatal("attempt 2 not created")
 	}
 
-	if got, want := attempt2.Metadata["gc.routed_to"], "fable-nomad/claude-sonnet-one-shot"; got != want {
-		t.Errorf("attempt 2 gc.routed_to = %q, want %q (rig qualifier lost)", got, want)
+	if got, want := attempt2.Metadata["pc.routed_to"], "fable-nomad/claude-sonnet-one-shot"; got != want {
+		t.Errorf("attempt 2 pc.routed_to = %q, want %q (rig qualifier lost)", got, want)
 	}
-	if got := attempt2.Metadata["gc.session_affinity"]; got != "" {
-		t.Errorf("attempt 2 gc.session_affinity = %q, want unset for one_shot lifecycle target", got)
+	if got := attempt2.Metadata["pc.session_affinity"]; got != "" {
+		t.Errorf("attempt 2 pc.session_affinity = %q, want unset for one_shot lifecycle target", got)
 	}
-	if got := attempt2.Metadata["gc.continuation_group"]; got != "" {
-		t.Errorf("attempt 2 gc.continuation_group = %q, want unset for one_shot lifecycle target", got)
+	if got := attempt2.Metadata["pc.continuation_group"]; got != "" {
+		t.Errorf("attempt 2 pc.continuation_group = %q, want unset for one_shot lifecycle target", got)
 	}
 }
 
@@ -1023,7 +1023,7 @@ base = "builtin:claude"
 
 [[agent]]
 name = "claude"
-dir = "gascity"
+dir = "plasmacity"
 
 [agent.pool]
 min = 0
@@ -1031,7 +1031,7 @@ max = -1
 
 [[agent]]
 name = "codex"
-dir = "gascity"
+dir = "plasmacity"
 
 [agent.pool]
 min = 0
@@ -1039,7 +1039,7 @@ max = -1
 
 [[agent]]
 name = "control-dispatcher"
-dir = "gascity"
+dir = "plasmacity"
 max_active_sessions = 1
 `), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
@@ -1057,7 +1057,7 @@ max_active_sessions = 1
 				Title: "Code review: Claude",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.run_target": "gascity/claude",
+					"pc.run_target": "plasmacity/claude",
 				},
 				Retry: &formula.RetrySpec{MaxAttempts: 3},
 			},
@@ -1066,7 +1066,7 @@ max_active_sessions = 1
 				Title: "Code review: Codex",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.run_target": "gascity/codex",
+					"pc.run_target": "plasmacity/codex",
 				},
 				Retry: &formula.RetrySpec{MaxAttempts: 3},
 			},
@@ -1085,18 +1085,18 @@ max_active_sessions = 1
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review-loop",
 		Metadata: map[string]string{
-			"gc.kind":                "ralph",
-			"gc.root_bead_id":        root.ID,
-			"gc.step_ref":            "mol-adopt-pr-v2.review-loop",
-			"gc.step_id":             "review-loop",
-			"gc.source_step_spec":    string(specJSON),
-			"gc.control_epoch":       "1",
-			"gc.execution_routed_to": "gascity/claude",
+			"pc.kind":                "ralph",
+			"pc.root_bead_id":        root.ID,
+			"pc.step_ref":            "mol-adopt-pr-v2.review-loop",
+			"pc.step_id":             "review-loop",
+			"pc.source_step_spec":    string(specJSON),
+			"pc.control_epoch":       "1",
+			"pc.execution_routed_to": "plasmacity/claude",
 		},
 	})
 
@@ -1108,10 +1108,10 @@ max_active_sessions = 1
 	if scope.ID == "" {
 		t.Fatal("ralph scope iteration not created")
 	}
-	if scope.Metadata["gc.routed_to"] != "gascity/claude" {
-		t.Fatalf("scope gc.routed_to = %q, want gascity/claude", scope.Metadata["gc.routed_to"])
+	if scope.Metadata["pc.routed_to"] != "plasmacity/claude" {
+		t.Fatalf("scope pc.routed_to = %q, want plasmacity/claude", scope.Metadata["pc.routed_to"])
 	}
-	if containsString(scope.Labels, "pool:gascity/claude") {
+	if containsString(scope.Labels, "pool:plasmacity/claude") {
 		t.Fatalf("scope labels = %v, should not contain legacy pool label", scope.Labels)
 	}
 
@@ -1119,13 +1119,13 @@ max_active_sessions = 1
 	if claude.ID == "" {
 		t.Fatal("review-claude child not created")
 	}
-	if got := claude.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("review-claude gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := claude.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("review-claude pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
-	if claude.Metadata["gc.execution_routed_to"] != "gascity/claude" {
-		t.Fatalf("review-claude gc.execution_routed_to = %q, want gascity/claude", claude.Metadata["gc.execution_routed_to"])
+	if claude.Metadata["pc.execution_routed_to"] != "plasmacity/claude" {
+		t.Fatalf("review-claude pc.execution_routed_to = %q, want plasmacity/claude", claude.Metadata["pc.execution_routed_to"])
 	}
-	if containsString(claude.Labels, "pool:gascity/claude") {
+	if containsString(claude.Labels, "pool:plasmacity/claude") {
 		t.Fatalf("review-claude labels = %v, should not contain legacy pool label", claude.Labels)
 	}
 	if claude.Assignee != "" {
@@ -1136,17 +1136,17 @@ max_active_sessions = 1
 	if codex.ID == "" {
 		t.Fatal("review-codex child not created")
 	}
-	if got := codex.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("review-codex gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := codex.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("review-codex pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
-	if codex.Metadata["gc.execution_routed_to"] != "gascity/codex" {
-		t.Fatalf("review-codex gc.execution_routed_to = %q, want gascity/codex", codex.Metadata["gc.execution_routed_to"])
+	if codex.Metadata["pc.execution_routed_to"] != "plasmacity/codex" {
+		t.Fatalf("review-codex pc.execution_routed_to = %q, want plasmacity/codex", codex.Metadata["pc.execution_routed_to"])
 	}
-	if containsString(codex.Labels, "pool:gascity/codex") {
+	if containsString(codex.Labels, "pool:plasmacity/codex") {
 		t.Fatalf("review-codex labels = %v, should not contain legacy pool label", codex.Labels)
 	}
-	if containsString(codex.Labels, "pool:gascity/claude") {
-		t.Fatalf("review-codex labels = %v, should not contain pool:gascity/claude", codex.Labels)
+	if containsString(codex.Labels, "pool:plasmacity/claude") {
+		t.Fatalf("review-codex labels = %v, should not contain pool:plasmacity/claude", codex.Labels)
 	}
 	if codex.Assignee != "" {
 		t.Fatalf("review-codex assignee = %q, want empty routed control-dispatcher queue", codex.Assignee)
@@ -1156,10 +1156,10 @@ max_active_sessions = 1
 	if synthesize.ID == "" {
 		t.Fatal("synthesize child not created")
 	}
-	if synthesize.Metadata["gc.routed_to"] != "gascity/claude" {
-		t.Fatalf("synthesize gc.routed_to = %q, want gascity/claude fallback", synthesize.Metadata["gc.routed_to"])
+	if synthesize.Metadata["pc.routed_to"] != "plasmacity/claude" {
+		t.Fatalf("synthesize pc.routed_to = %q, want plasmacity/claude fallback", synthesize.Metadata["pc.routed_to"])
 	}
-	if containsString(synthesize.Labels, "pool:gascity/claude") {
+	if containsString(synthesize.Labels, "pool:plasmacity/claude") {
 		t.Fatalf("synthesize labels = %v, should not contain legacy pool label", synthesize.Labels)
 	}
 
@@ -1186,15 +1186,15 @@ max_active_sessions = 1
 func assertSpawnedSpecClosedAndUnrouted(t *testing.T, store beads.Store, rootID, specFor string) {
 	t.Helper()
 	all, err := store.List(beads.ListQuery{
-		Metadata:      map[string]string{"gc.root_bead_id": rootID},
+		Metadata:      map[string]string{"pc.root_bead_id": rootID},
 		IncludeClosed: true,
 		TierMode:      beads.TierBoth,
 	})
 	if err != nil {
-		t.Fatalf("ListByMetadata(gc.root_bead_id=%q): %v", rootID, err)
+		t.Fatalf("ListByMetadata(pc.root_bead_id=%q): %v", rootID, err)
 	}
 	for _, bead := range all {
-		if bead.Metadata["gc.kind"] != "spec" || bead.Metadata["gc.spec_for"] != specFor {
+		if bead.Metadata["pc.kind"] != "spec" || bead.Metadata["pc.spec_for"] != specFor {
 			continue
 		}
 		if bead.Status != "closed" {
@@ -1203,7 +1203,7 @@ func assertSpawnedSpecClosedAndUnrouted(t *testing.T, store beads.Store, rootID,
 		if bead.Assignee != "" {
 			t.Fatalf("spec %s assignee = %q, want empty", bead.ID, bead.Assignee)
 		}
-		for _, key := range []string{"gc.routed_to", "gc.execution_routed_to"} {
+		for _, key := range []string{"pc.routed_to", "pc.execution_routed_to"} {
 			if bead.Metadata[key] != "" {
 				t.Fatalf("spec %s metadata %s = %q, want empty; full metadata: %#v", bead.ID, key, bead.Metadata[key], bead.Metadata)
 			}
@@ -1237,7 +1237,7 @@ func TestSpawnNextAttemptRouteConfigLoadFailureIsTransient(t *testing.T) {
 			ID:       "review-claude",
 			Title:    "Code review: Claude",
 			Type:     "task",
-			Metadata: map[string]string{"gc.run_target": "gascity/claude"},
+			Metadata: map[string]string{"pc.run_target": "plasmacity/claude"},
 		}},
 	}
 	specJSON, err := json.Marshal(spec)
@@ -1246,18 +1246,18 @@ func TestSpawnNextAttemptRouteConfigLoadFailureIsTransient(t *testing.T) {
 	}
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review-loop",
 		Metadata: map[string]string{
-			"gc.kind":                "ralph",
-			"gc.root_bead_id":        root.ID,
-			"gc.step_ref":            "mol-adopt-pr-v2.review-loop",
-			"gc.step_id":             "review-loop",
-			"gc.source_step_spec":    string(specJSON),
-			"gc.control_epoch":       "1",
-			"gc.execution_routed_to": "gascity/claude",
+			"pc.kind":                "ralph",
+			"pc.root_bead_id":        root.ID,
+			"pc.step_ref":            "mol-adopt-pr-v2.review-loop",
+			"pc.step_id":             "review-loop",
+			"pc.source_step_spec":    string(specJSON),
+			"pc.control_epoch":       "1",
+			"pc.execution_routed_to": "plasmacity/claude",
 		},
 	})
 
@@ -1303,17 +1303,17 @@ func TestSpawnNextAttemptRoutesDirectSessionRetryControlViaDispatcher(t *testing
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review-loop",
 		Metadata: map[string]string{
-			"gc.kind":             "ralph",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-direct.review-loop",
-			"gc.step_id":          "review-loop",
-			"gc.source_step_spec": string(specJSON),
-			"gc.control_epoch":    "1",
+			"pc.kind":             "ralph",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-direct.review-loop",
+			"pc.step_id":          "review-loop",
+			"pc.source_step_spec": string(specJSON),
+			"pc.control_epoch":    "1",
 		},
 	})
 
@@ -1328,11 +1328,11 @@ func TestSpawnNextAttemptRoutesDirectSessionRetryControlViaDispatcher(t *testing
 	if got := child.Assignee; got != "" {
 		t.Fatalf("review-direct assignee = %q, want empty when control-dispatcher is unresolved", got)
 	}
-	if got := child.Metadata["gc.routed_to"]; got != config.ControlDispatcherAgentName {
-		t.Fatalf("review-direct gc.routed_to = %q, want %q", got, config.ControlDispatcherAgentName)
+	if got := child.Metadata["pc.routed_to"]; got != config.ControlDispatcherAgentName {
+		t.Fatalf("review-direct pc.routed_to = %q, want %q", got, config.ControlDispatcherAgentName)
 	}
-	if got := child.Metadata["gc.execution_routed_to"]; got != "sky" {
-		t.Fatalf("review-direct gc.execution_routed_to = %q, want direct session target preserved", got)
+	if got := child.Metadata["pc.execution_routed_to"]; got != "sky" {
+		t.Fatalf("review-direct pc.execution_routed_to = %q, want direct session target preserved", got)
 	}
 }
 
@@ -1359,17 +1359,17 @@ func TestSpawnNextAttemptAttachesDrainControl(t *testing.T) {
 	}
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "loop",
 		Metadata: map[string]string{
-			"gc.kind":             "ralph",
-			"gc.root_bead_id":     root.ID,
-			"gc.step_ref":         "mol-int.loop",
-			"gc.step_id":          "loop",
-			"gc.source_step_spec": string(specJSON),
-			"gc.control_epoch":    "1",
+			"pc.kind":             "ralph",
+			"pc.root_bead_id":     root.ID,
+			"pc.step_ref":         "mol-int.loop",
+			"pc.step_id":          "loop",
+			"pc.source_step_spec": string(specJSON),
+			"pc.control_epoch":    "1",
 		},
 	})
 
@@ -1381,16 +1381,16 @@ func TestSpawnNextAttemptAttachesDrainControl(t *testing.T) {
 	if drain.ID == "" {
 		t.Fatal("drain control bead not attached for iteration 2")
 	}
-	if got := drain.Metadata["gc.kind"]; got != "drain" {
-		t.Errorf("drain gc.kind = %q, want drain", got)
+	if got := drain.Metadata["pc.kind"]; got != "drain" {
+		t.Errorf("drain pc.kind = %q, want drain", got)
 	}
-	if got := drain.Metadata["gc.drain_formula"]; got != "item-formula" {
-		t.Errorf("drain gc.drain_formula = %q, want item-formula", got)
+	if got := drain.Metadata["pc.drain_formula"]; got != "item-formula" {
+		t.Errorf("drain pc.drain_formula = %q, want item-formula", got)
 	}
 	// Drain is a control-dispatcher kind on the compile path; attempt
 	// re-spawn must route it the same way.
-	if got := drain.Metadata["gc.routed_to"]; got != config.ControlDispatcherAgentName {
-		t.Errorf("drain gc.routed_to = %q, want %q", got, config.ControlDispatcherAgentName)
+	if got := drain.Metadata["pc.routed_to"]; got != config.ControlDispatcherAgentName {
+		t.Errorf("drain pc.routed_to = %q, want %q", got, config.ControlDispatcherAgentName)
 	}
 }
 
@@ -1403,7 +1403,7 @@ func TestResolveAttemptRouteBinding_ConfigTargetBeatsCollidingSessionAlias(t *te
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"alias":        "gascity/claude",
+			"alias":        "plasmacity/claude",
 			"session_name": "s-gc-colliding",
 		},
 	}); err != nil {
@@ -1413,19 +1413,19 @@ func TestResolveAttemptRouteBinding_ConfigTargetBeatsCollidingSessionAlias(t *te
 		Workspace: config.Workspace{Name: "test-city"},
 		Agents: []config.Agent{{
 			Name: "claude",
-			Dir:  "gascity",
+			Dir:  "plasmacity",
 		}},
 	}
 
-	binding, ok := resolveAttemptRouteBinding("gascity/claude", cfg, store)
+	binding, ok := resolveAttemptRouteBinding("plasmacity/claude", cfg, store)
 	if !ok {
 		t.Fatal("resolveAttemptRouteBinding did not resolve config target")
 	}
 	if binding.directSessionID != "" {
 		t.Fatalf("directSessionID = %q, want empty so config route is not hijacked by alias", binding.directSessionID)
 	}
-	if binding.qualifiedName != "gascity/claude" || !binding.metadataOnly {
-		t.Fatalf("binding = %+v, want metadata-only gascity/claude config route", binding)
+	if binding.qualifiedName != "plasmacity/claude" || !binding.metadataOnly {
+		t.Fatalf("binding = %+v, want metadata-only plasmacity/claude config route", binding)
 	}
 }
 
@@ -1525,9 +1525,9 @@ func TestResolveAttemptRouteBinding_NamedSessionTargetWithoutCanonicalBeadUsesMe
 }
 
 // Regression for the "munged pre-assignment" bug: a single-session config
-// agent's attempt/fanout steps must be delivered by gc.routed_to (the alias)
+// agent's attempt/fanout steps must be delivered by pc.routed_to (the alias)
 // with an EMPTY Assignee, not pre-stamped with the munged runtime session name
-// (e.g. "gascity-packs/gc.run-operator" -> "gascity-packs--gc__run-operator").
+// (e.g. "gascity-packs/pc.run-operator" -> "gascity-packs--pc__run-operator").
 // A pre-stamped agent-shaped Assignee matched no claim/wake/reaper identity and
 // hid the bead from --unassigned routed demand, leaving it unclaimable.
 func TestApplyAttemptStepRoute_SingleSessionConfigAgentRoutesUnassigned(t *testing.T) {
@@ -1538,12 +1538,12 @@ func TestApplyAttemptStepRoute_SingleSessionConfigAgentRoutesUnassigned(t *testi
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "gascity-packs"},
 		Agents: []config.Agent{{
-			Name:              "gc.run-operator",
+			Name:              "pc.run-operator",
 			MaxActiveSessions: &maxActive,
 		}},
 	}
 
-	binding, ok := resolveAttemptRouteBinding("gc.run-operator", cfg, store)
+	binding, ok := resolveAttemptRouteBinding("pc.run-operator", cfg, store)
 	if !ok {
 		t.Fatal("resolveAttemptRouteBinding did not resolve config-agent target")
 	}
@@ -1552,12 +1552,12 @@ func TestApplyAttemptStepRoute_SingleSessionConfigAgentRoutesUnassigned(t *testi
 	}
 
 	step := &formula.RecipeStep{ID: "s1", Metadata: map[string]string{}}
-	applyAttemptStepRoute(step, "gc.run-operator", cfg, store)
+	applyAttemptStepRoute(step, "pc.run-operator", cfg, store)
 	if step.Assignee != "" {
-		t.Fatalf("Assignee = %q, want empty (delivered via gc.routed_to; session binds on claim)", step.Assignee)
+		t.Fatalf("Assignee = %q, want empty (delivered via pc.routed_to; session binds on claim)", step.Assignee)
 	}
 	if step.Metadata[beadmeta.RoutedToMetadataKey] != binding.qualifiedName {
-		t.Fatalf("gc.routed_to = %q, want the config alias %q", step.Metadata[beadmeta.RoutedToMetadataKey], binding.qualifiedName)
+		t.Fatalf("pc.routed_to = %q, want the config alias %q", step.Metadata[beadmeta.RoutedToMetadataKey], binding.qualifiedName)
 	}
 }
 
@@ -1569,38 +1569,38 @@ func TestApplyAttemptControlStepRoute_ConfiguredControlDispatcherUsesMetadataRou
 		Workspace: config.Workspace{Name: "maintainer-city"},
 		Daemon:    config.DaemonConfig{FormulaV2: boolPtr(true)},
 		Rigs: []config.Rig{{
-			Name: "gascity",
+			Name: "plasmacity",
 			Path: t.TempDir(),
 		}},
 		Agents: []config.Agent{{
 			Name: "claude",
-			Dir:  "gascity",
+			Dir:  "plasmacity",
 		}, {
 			Name:              config.ControlDispatcherAgentName,
-			Dir:               "gascity",
+			Dir:               "plasmacity",
 			StartCommand:      config.ControlDispatcherStartCommandFor("{{.Agent}}"),
-			ProcessNames:      []string{"gc"},
+			ProcessNames:      []string{"pc"},
 			MaxActiveSessions: &maxActive,
 		}},
 	}
 
 	step := &formula.RecipeStep{
 		Metadata: map[string]string{
-			"gc.routed_to": "stale-route",
+			"pc.routed_to": "stale-route",
 		},
 	}
-	if err := applyAttemptControlStepRoute(step, "gascity/claude", cfg, beads.NewMemStore()); err != nil {
+	if err := applyAttemptControlStepRoute(step, "plasmacity/claude", cfg, beads.NewMemStore()); err != nil {
 		t.Fatalf("applyAttemptControlStepRoute: %v", err)
 	}
 
 	if step.Assignee != "" {
 		t.Fatalf("assignee = %q, want empty routed control-dispatcher queue", step.Assignee)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
-	if got := step.Metadata["gc.execution_routed_to"]; got != "gascity/claude" {
-		t.Fatalf("gc.execution_routed_to = %q, want gascity/claude", got)
+	if got := step.Metadata["pc.execution_routed_to"]; got != "plasmacity/claude" {
+		t.Fatalf("pc.execution_routed_to = %q, want plasmacity/claude", got)
 	}
 }
 
@@ -1618,7 +1618,7 @@ func TestApplyAttemptControlStepRoute_UsesExecutionRigContextForDirectSessionTar
 			Name:              config.ControlDispatcherAgentName,
 			Dir:               "frontend",
 			StartCommand:      config.ControlDispatcherStartCommandFor("{{.Agent}}"),
-			ProcessNames:      []string{"gc"},
+			ProcessNames:      []string{"pc"},
 			MaxActiveSessions: &maxActive,
 		}},
 	}
@@ -1638,8 +1638,8 @@ func TestApplyAttemptControlStepRoute_UsesExecutionRigContextForDirectSessionTar
 	}
 	step := &formula.RecipeStep{
 		Metadata: map[string]string{
-			"gc.execution_rig_context": "frontend",
-			"gc.routed_to":             "stale-route",
+			"pc.execution_rig_context": "frontend",
+			"pc.routed_to":             "stale-route",
 		},
 	}
 
@@ -1650,11 +1650,11 @@ func TestApplyAttemptControlStepRoute_UsesExecutionRigContextForDirectSessionTar
 	if step.Assignee != "" {
 		t.Fatalf("assignee = %q, want empty routed control-dispatcher queue", step.Assignee)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "frontend/control-dispatcher" {
-		t.Fatalf("gc.routed_to = %q, want frontend/control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "frontend/control-dispatcher" {
+		t.Fatalf("pc.routed_to = %q, want frontend/control-dispatcher", got)
 	}
-	if got := step.Metadata["gc.execution_routed_to"]; got != sessionBead.ID {
-		t.Fatalf("gc.execution_routed_to = %q, want direct session id %q", got, sessionBead.ID)
+	if got := step.Metadata["pc.execution_routed_to"]; got != sessionBead.ID {
+		t.Fatalf("pc.execution_routed_to = %q, want direct session id %q", got, sessionBead.ID)
 	}
 }
 
@@ -1678,14 +1678,14 @@ func TestApplyAttemptControlStepRoute_UsesRigDispatcherForRigExecution(t *testin
 			Name:              config.ControlDispatcherAgentName,
 			BindingName:       "core",
 			StartCommand:      config.ControlDispatcherStartCommandFor("{{.Agent}}"),
-			ProcessNames:      []string{"gc"},
+			ProcessNames:      []string{"pc"},
 			MaxActiveSessions: &maxActive,
 		}, {
 			Name:              config.ControlDispatcherAgentName,
 			BindingName:       "core",
 			Dir:               "fixture",
 			StartCommand:      config.ControlDispatcherStartCommandFor("{{.Agent}}"),
-			ProcessNames:      []string{"gc"},
+			ProcessNames:      []string{"pc"},
 			MaxActiveSessions: &maxActive,
 		}, {
 			Name: "superpowers.brainstorming",
@@ -1695,7 +1695,7 @@ func TestApplyAttemptControlStepRoute_UsesRigDispatcherForRigExecution(t *testin
 
 	step := &formula.RecipeStep{
 		Metadata: map[string]string{
-			"gc.routed_to": "stale-route",
+			"pc.routed_to": "stale-route",
 		},
 	}
 	if err := applyAttemptControlStepRoute(step, "fixture/superpowers.brainstorming", cfg, beads.NewMemStore()); err != nil {
@@ -1705,11 +1705,11 @@ func TestApplyAttemptControlStepRoute_UsesRigDispatcherForRigExecution(t *testin
 	if step.Assignee != "" {
 		t.Fatalf("assignee = %q, want empty routed control-dispatcher queue", step.Assignee)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "fixture/core.control-dispatcher" {
-		t.Fatalf("gc.routed_to = %q, want fixture/core.control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "fixture/core.control-dispatcher" {
+		t.Fatalf("pc.routed_to = %q, want fixture/core.control-dispatcher", got)
 	}
-	if got := step.Metadata["gc.execution_routed_to"]; got != "fixture/superpowers.brainstorming" {
-		t.Fatalf("gc.execution_routed_to = %q, want fixture/superpowers.brainstorming", got)
+	if got := step.Metadata["pc.execution_routed_to"]; got != "fixture/superpowers.brainstorming" {
+		t.Fatalf("pc.execution_routed_to = %q, want fixture/superpowers.brainstorming", got)
 	}
 }
 
@@ -1734,18 +1734,18 @@ func TestApplyAttemptControlStepRoute_UsesOwningStoreScopeOverExecutionScope(t *
 		},
 	}}
 	step := &formula.RecipeStep{Metadata: map[string]string{
-		"gc.root_store_ref": "rig:fixture",
-		"gc.routed_to":      "stale-route",
+		"pc.root_store_ref": "rig:fixture",
+		"pc.routed_to":      "stale-route",
 	}}
 
 	if err := applyAttemptControlStepRoute(step, "city-worker", cfg, beads.NewMemStore()); err != nil {
 		t.Fatalf("applyAttemptControlStepRoute: %v", err)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "fixture/core.control-dispatcher" {
-		t.Fatalf("gc.routed_to = %q, want owning-store route fixture/core.control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "fixture/core.control-dispatcher" {
+		t.Fatalf("pc.routed_to = %q, want owning-store route fixture/core.control-dispatcher", got)
 	}
-	if got := step.Metadata["gc.execution_routed_to"]; got != "city-worker" {
-		t.Fatalf("gc.execution_routed_to = %q, want city-worker", got)
+	if got := step.Metadata["pc.execution_routed_to"]; got != "city-worker" {
+		t.Fatalf("pc.execution_routed_to = %q, want city-worker", got)
 	}
 }
 
@@ -1777,10 +1777,10 @@ func TestApplyAttemptControlStepRoute_UsesCityStoreScopeOverRigExecution(t *test
 		t.Fatalf("applyAttemptControlStepRoute: %v", err)
 	}
 	if got := step.Metadata[beadmeta.RoutedToMetadataKey]; got != "core.control-dispatcher" {
-		t.Fatalf("gc.routed_to = %q, want owning city-store route core.control-dispatcher", got)
+		t.Fatalf("pc.routed_to = %q, want owning city-store route core.control-dispatcher", got)
 	}
 	if got := step.Metadata[beadmeta.ExecutionRoutedToMetadataKey]; got != "fixture/worker" {
-		t.Fatalf("gc.execution_routed_to = %q, want fixture/worker", got)
+		t.Fatalf("pc.execution_routed_to = %q, want fixture/worker", got)
 	}
 }
 
@@ -1795,15 +1795,15 @@ func TestApplyAttemptControlStepRoute_RejectsMissingOwningStoreDispatcher(t *tes
 		MaxActiveSessions: &maxActive,
 	}}}
 	step := &formula.RecipeStep{Metadata: map[string]string{
-		"gc.root_store_ref": "rig:fixture",
+		"pc.root_store_ref": "rig:fixture",
 	}}
 
 	err := applyAttemptControlStepRoute(step, "city-worker", cfg, beads.NewMemStore())
 	if err == nil || !strings.Contains(err.Error(), `control-dispatcher agent for rig "fixture" not found`) {
 		t.Fatalf("applyAttemptControlStepRoute error = %v, want missing fixture dispatcher", err)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "" {
-		t.Fatalf("gc.routed_to = %q, want no invented route", got)
+	if got := step.Metadata["pc.routed_to"]; got != "" {
+		t.Fatalf("pc.routed_to = %q, want no invented route", got)
 	}
 }
 
@@ -1863,8 +1863,8 @@ max_active_sessions = 1
 				Title: "Review",
 				Type:  "task",
 				Metadata: map[string]string{
-					"gc.run_target":     "reviewer",
-					"gc.root_store_ref": "rig:frontend",
+					"pc.run_target":     "reviewer",
+					"pc.root_store_ref": "rig:frontend",
 				},
 				Retry: &formula.RetrySpec{MaxAttempts: 2},
 			},
@@ -1877,19 +1877,19 @@ max_active_sessions = 1
 
 	root := mustCreate(t, store, beads.Bead{
 		Title:    "workflow",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	control := mustCreate(t, store, beads.Bead{
 		Title: "review-loop",
 		Metadata: map[string]string{
-			"gc.kind":                "ralph",
-			"gc.root_bead_id":        root.ID,
-			"gc.step_ref":            "mol-adopt-pr-v2.review-loop",
-			"gc.step_id":             "review-loop",
-			"gc.source_step_spec":    string(specJSON),
-			"gc.control_epoch":       "1",
-			"gc.execution_routed_to": "frontend/reviewer",
-			"gc.root_store_ref":      "city:maintainer-city",
+			"pc.kind":                "ralph",
+			"pc.root_bead_id":        root.ID,
+			"pc.step_ref":            "mol-adopt-pr-v2.review-loop",
+			"pc.step_id":             "review-loop",
+			"pc.source_step_spec":    string(specJSON),
+			"pc.control_epoch":       "1",
+			"pc.execution_routed_to": "frontend/reviewer",
+			"pc.root_store_ref":      "city:maintainer-city",
 		},
 	})
 
@@ -1901,14 +1901,14 @@ max_active_sessions = 1
 	if review.ID == "" {
 		t.Fatal("review child not created")
 	}
-	if got := review.Metadata["gc.execution_routed_to"]; got != "frontend/reviewer" {
-		t.Fatalf("review gc.execution_routed_to = %q, want frontend/reviewer", got)
+	if got := review.Metadata["pc.execution_routed_to"]; got != "frontend/reviewer" {
+		t.Fatalf("review pc.execution_routed_to = %q, want frontend/reviewer", got)
 	}
-	if got := review.Metadata["gc.routed_to"]; got != "control-dispatcher" {
-		t.Fatalf("review gc.routed_to = %q, want owning city-store route control-dispatcher", got)
+	if got := review.Metadata["pc.routed_to"]; got != "control-dispatcher" {
+		t.Fatalf("review pc.routed_to = %q, want owning city-store route control-dispatcher", got)
 	}
-	if got := review.Metadata["gc.root_store_ref"]; got != "city:maintainer-city" {
-		t.Fatalf("review gc.root_store_ref = %q, want authoritative parent store city:maintainer-city", got)
+	if got := review.Metadata["pc.root_store_ref"]; got != "city:maintainer-city" {
+		t.Fatalf("review pc.root_store_ref = %q, want authoritative parent store city:maintainer-city", got)
 	}
 	if review.Assignee != "" {
 		t.Fatalf("review assignee = %q, want empty routed control-dispatcher queue", review.Assignee)
@@ -1923,29 +1923,29 @@ func TestApplyAttemptControlStepRoute_MinimalRigScopedDispatcherUsesMetadataRout
 		Agents: []config.Agent{
 			{
 				Name: "claude",
-				Dir:  "gascity",
+				Dir:  "plasmacity",
 			},
 			{
 				Name: "control-dispatcher",
-				Dir:  "gascity",
+				Dir:  "plasmacity",
 			},
 		},
 	}
 
 	step := &formula.RecipeStep{
 		Metadata: map[string]string{
-			"gc.routed_to": "stale-route",
+			"pc.routed_to": "stale-route",
 		},
 	}
-	if err := applyAttemptControlStepRoute(step, "gascity/claude", cfg, beads.NewMemStore()); err != nil {
+	if err := applyAttemptControlStepRoute(step, "plasmacity/claude", cfg, beads.NewMemStore()); err != nil {
 		t.Fatalf("applyAttemptControlStepRoute: %v", err)
 	}
 
 	if step.Assignee != "" {
 		t.Fatalf("assignee = %q, want empty routed control-dispatcher queue", step.Assignee)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
 }
 
@@ -1994,7 +1994,7 @@ func TestApplyAttemptControlStepRoute_KeepsControlBeadsOnDispatcherForNamedExecu
 		}, {
 			Name:              config.ControlDispatcherAgentName,
 			StartCommand:      config.ControlDispatcherStartCommandFor("{{.Agent}}"),
-			ProcessNames:      []string{"gc"},
+			ProcessNames:      []string{"pc"},
 			MaxActiveSessions: &maxActive,
 		}},
 		NamedSessions: []config.NamedSession{{
@@ -2007,18 +2007,18 @@ func TestApplyAttemptControlStepRoute_KeepsControlBeadsOnDispatcherForNamedExecu
 		ID:       "review-scope-check",
 		Title:    "Finalize scope for review",
 		Type:     "task",
-		Metadata: map[string]string{"gc.kind": "scope-check"},
+		Metadata: map[string]string{"pc.kind": "scope-check"},
 	}
 
 	if err := applyAttemptControlStepRoute(step, "worker", cfg, store); err != nil {
 		t.Fatalf("applyAttemptControlStepRoute: %v", err)
 	}
 
-	if got := step.Metadata["gc.execution_routed_to"]; got != "worker" {
-		t.Fatalf("gc.execution_routed_to = %q, want worker", got)
+	if got := step.Metadata["pc.execution_routed_to"]; got != "worker" {
+		t.Fatalf("pc.execution_routed_to = %q, want worker", got)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "control-dispatcher" {
-		t.Fatalf("gc.routed_to = %q, want control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "control-dispatcher" {
+		t.Fatalf("pc.routed_to = %q, want control-dispatcher", got)
 	}
 	if step.Assignee != "" {
 		t.Fatalf("assignee = %q, want empty routed control-dispatcher queue", step.Assignee)
@@ -2035,7 +2035,7 @@ func containsString(values []string, want string) bool {
 }
 
 // TestBuildAttemptRecipeScopeMetadataForRalph verifies that ralph iteration
-// root beads get scope metadata (gc.scope_role, gc.scope_name, gc.ralph_step_id).
+// root beads get scope metadata (pc.scope_role, pc.scope_name, pc.ralph_step_id).
 func TestBuildAttemptRecipeScopeMetadataForRalph(t *testing.T) {
 	t.Parallel()
 
@@ -2051,27 +2051,27 @@ func TestBuildAttemptRecipeScopeMetadataForRalph(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "gc-1",
+		ID: "pc-1",
 		Metadata: map[string]string{
-			"gc.step_id":  "self-review",
-			"gc.step_ref": "mol-demo.self-review",
+			"pc.step_id":  "self-review",
+			"pc.step_ref": "mol-demo.self-review",
 		},
 	}
 
 	recipe := buildAttemptRecipe(step, control, 3)
 
 	rootStep := recipe.Steps[0]
-	if rootStep.Metadata["gc.kind"] != "scope" {
-		t.Errorf("root gc.kind = %q, want scope", rootStep.Metadata["gc.kind"])
+	if rootStep.Metadata["pc.kind"] != "scope" {
+		t.Errorf("root pc.kind = %q, want scope", rootStep.Metadata["pc.kind"])
 	}
-	if rootStep.Metadata["gc.scope_role"] != "body" {
-		t.Errorf("root gc.scope_role = %q, want body", rootStep.Metadata["gc.scope_role"])
+	if rootStep.Metadata["pc.scope_role"] != "body" {
+		t.Errorf("root pc.scope_role = %q, want body", rootStep.Metadata["pc.scope_role"])
 	}
-	if rootStep.Metadata["gc.scope_name"] != "self-review" {
-		t.Errorf("root gc.scope_name = %q, want self-review", rootStep.Metadata["gc.scope_name"])
+	if rootStep.Metadata["pc.scope_name"] != "self-review" {
+		t.Errorf("root pc.scope_name = %q, want self-review", rootStep.Metadata["pc.scope_name"])
 	}
-	if rootStep.Metadata["gc.ralph_step_id"] != "self-review" {
-		t.Errorf("root gc.ralph_step_id = %q, want self-review", rootStep.Metadata["gc.ralph_step_id"])
+	if rootStep.Metadata["pc.ralph_step_id"] != "self-review" {
+		t.Errorf("root pc.ralph_step_id = %q, want self-review", rootStep.Metadata["pc.ralph_step_id"])
 	}
 }
 
@@ -2091,9 +2091,9 @@ func TestRetryIdempotencyKeyPreventsDoubleSpawn(t *testing.T) {
 	root, control := makeRetryControl(t, store, "mol-test.build", spec, 3)
 
 	attempt1 := makeAttemptBead(t, store, root.ID, "mol-test.build.attempt.1", 1, map[string]string{
-		"gc.outcome":        "fail",
-		"gc.failure_class":  "transient",
-		"gc.failure_reason": "flaky",
+		"pc.outcome":        "fail",
+		"pc.failure_class":  "transient",
+		"pc.failure_reason": "flaky",
 	})
 	mustDep(t, store, control.ID, attempt1.ID, "blocks")
 
@@ -2127,7 +2127,7 @@ func TestRetryIdempotencyKeyPreventsDoubleSpawn(t *testing.T) {
 // Test helpers
 // ---------------------------------------------------------------------------
 
-// findAttemptByRef finds a bead with a matching gc.step_ref in the workflow.
+// findAttemptByRef finds a bead with a matching pc.step_ref in the workflow.
 func findAttemptByRef(t *testing.T, store beads.Store, _, stepRef string) beads.Bead {
 	t.Helper()
 	all, err := store.List(beads.ListQuery{AllowScan: true, TierMode: beads.TierBoth})
@@ -2135,7 +2135,7 @@ func findAttemptByRef(t *testing.T, store beads.Store, _, stepRef string) beads.
 		t.Fatalf("list: %v", err)
 	}
 	for _, b := range all {
-		if b.Metadata["gc.step_ref"] == stepRef {
+		if b.Metadata["pc.step_ref"] == stepRef {
 			return b
 		}
 	}

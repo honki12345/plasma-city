@@ -38,7 +38,7 @@ func (p *Plane) registerConfig() {
 // runtimeConfigFor projects the operator/runtime config for a city. Operator
 // identity falls back to neutral, non-identifying defaults so an unconfigured
 // install never bakes in a specific human (ZERO hardcoded roles); the real
-// values come from gc config/env via Deps.
+// values come from pc config/env via Deps.
 func (p *Plane) runtimeConfigFor(name, root string) runtimeConfig {
 	alias := firstNonEmpty(p.deps.OperatorAlias, "operator")
 	wire := firstNonEmpty(p.deps.OperatorWireAlias, "human")

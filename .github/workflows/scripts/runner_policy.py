@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select GitHub Actions runners for Gas City workflows."""
+"""Select GitHub Actions runners for Plasma City workflows."""
 
 from __future__ import annotations
 

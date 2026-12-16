@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads/proxyendpoint"
+	"github.com/honki12345/plasma-city/internal/beads/proxyendpoint"
 )
 
 func TestIsCityInfrastructureArgv(t *testing.T) {
@@ -17,7 +17,7 @@ func TestIsCityInfrastructureArgv(t *testing.T) {
 		argv []string
 		want bool
 	}{
-		{name: "scope watchdog", argv: []string{"/usr/local/bin/gc", ManagedDoltScopeWatchdogVerb, "/city/.beads/dolt-config.yaml", "/city/dolt.log", "/city"}, want: true},
+		{name: "scope watchdog", argv: []string{"/usr/local/bin/pc", ManagedDoltScopeWatchdogVerb, "/city/.beads/dolt-config.yaml", "/city/dolt.log", "/city"}, want: true},
 		{name: "bd proxy child", argv: []string{"/opt/beads/bd-1.3.0", BDProxyChildVerb, "--root", "/city/.beads/proxy"}, want: true},
 		{name: "agent runtime", argv: []string{"claude", "--resume"}, want: false},
 		{name: "dolt server", argv: []string{"dolt", "sql-server", "--config", "/city/.beads/dolt-config.yaml"}, want: false},
@@ -34,7 +34,7 @@ func TestIsCityInfrastructureArgv(t *testing.T) {
 }
 
 // TestBDProxyChildVerbMatchesProxyEndpoint pins the duplicated verb to the one
-// gc's proxy-ownership code (and bd) actually uses.
+// pc's proxy-ownership code (and bd) actually uses.
 func TestBDProxyChildVerbMatchesProxyEndpoint(t *testing.T) {
 	if BDProxyChildVerb != proxyendpoint.ChildVerb {
 		t.Fatalf("BDProxyChildVerb = %q, want proxyendpoint.ChildVerb %q", BDProxyChildVerb, proxyendpoint.ChildVerb)
@@ -56,7 +56,7 @@ func TestIsCityInfrastructureRootReadsInjectedProcfs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(100, "gc", ManagedDoltScopeWatchdogVerb, "cfg", "log", "/city")
+	write(100, "pc", ManagedDoltScopeWatchdogVerb, "cfg", "log", "/city")
 	write(101, "bd", BDProxyChildVerb, "--root", "/city/.beads/proxy")
 	write(102, "claude")
 

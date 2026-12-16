@@ -42,7 +42,7 @@ func TestCompactRealDoltSkipsRigPinnedToExternalDoltEndpoint(t *testing.T) {
 
 			cloudRig := writeCompactRigScope(t, t.TempDir(), "cloudrig", compactCloudPinConfig("cr"))
 			fakeBin := t.TempDir()
-			writeExecutable(t, filepath.Join(fakeBin, "gc"), fmt.Sprintf(`#!/bin/sh
+			writeExecutable(t, filepath.Join(fakeBin, "pc"), fmt.Sprintf(`#!/bin/sh
 if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
   printf '%%s\n' '{"rigs":[{"name":"cloudrig","path":%q,"hq":false}]}'
 fi
@@ -62,7 +62,7 @@ exit 0
 			}
 			assertCompactPinnedScopeSkipLine(t, out, "cloudrig", cloudRig, compactCloudDoltEndpoint)
 			if c.tag() == "" {
-				t.Fatalf("the city's own database was not reached (no gc-compact-base stamp):\n%s", out)
+				t.Fatalf("the city's own database was not reached (no pc-compact-base stamp):\n%s", out)
 			}
 			if !tc.managedCopy {
 				return
@@ -70,8 +70,8 @@ exit 0
 			if got := c.cell("SELECT COUNT(*) FROM cloudrig.dolt_log"); got != copyCommits {
 				t.Fatalf("managed copy commits = %s, want %s: the copy was flattened\n%s", got, copyCommits, out)
 			}
-			if got := c.cell("SELECT COUNT(*) FROM cloudrig.dolt_tags WHERE tag_name = 'gc-compact-base'"); got != strconv.Itoa(0) {
-				t.Fatalf("managed copy got a gc-compact-base stamp; the compactor must not touch it:\n%s", out)
+			if got := c.cell("SELECT COUNT(*) FROM cloudrig.dolt_tags WHERE tag_name = 'pc-compact-base'"); got != strconv.Itoa(0) {
+				t.Fatalf("managed copy got a pc-compact-base stamp; the compactor must not touch it:\n%s", out)
 			}
 		})
 	}

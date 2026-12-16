@@ -1,7 +1,7 @@
 """Minimal Bzlmod entry point for the incremental Go build pilot."""
 
 module(
-    name = "gascity",
+    name = "plasmacity",
     version = "0.0.0",
 )
 

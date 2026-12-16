@@ -9,10 +9,10 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 func TestRecipeNativeStepDependenciesStampCanonicalRecipeTopology(t *testing.T) {
@@ -29,13 +29,13 @@ func TestRecipeNativeStepDependenciesStampCanonicalRecipeTopology(t *testing.T) 
 	}
 
 	stamped := recipeWithNativeStepDependencies(recipe)
-	if got, want := stamped.Steps[0].Metadata["gc.native_step_dependencies.v1"], "[]"; got != want {
+	if got, want := stamped.Steps[0].Metadata["pc.native_step_dependencies.v1"], "[]"; got != want {
 		t.Fatalf("root topology = %q, want %q", got, want)
 	}
-	if got, want := stamped.Steps[1].Metadata["gc.native_step_dependencies.v1"], "[]"; got != want {
+	if got, want := stamped.Steps[1].Metadata["pc.native_step_dependencies.v1"], "[]"; got != want {
 		t.Fatalf("parent-only topology = %q, want %q", got, want)
 	}
-	if got, want := stamped.Steps[2].Metadata["gc.native_step_dependencies.v1"], `["native-prepare"]`; got != want {
+	if got, want := stamped.Steps[2].Metadata["pc.native_step_dependencies.v1"], `["native-prepare"]`; got != want {
 		t.Fatalf("build topology = %q, want %q", got, want)
 	}
 	if !reflect.DeepEqual(recipe.Steps[2].Metadata, map[string]string{beadmeta.StepIDMetadataKey: "native-build"}) {
@@ -59,7 +59,7 @@ func TestRecipeNativeStepDependenciesOmitUnsafeTopology(t *testing.T) {
 
 	stamped := recipeWithNativeStepDependencies(recipe)
 	for _, index := range []int{0, 1, 2, 3} {
-		if got := stamped.Steps[index].Metadata["gc.native_step_dependencies.v1"]; got != "" {
+		if got := stamped.Steps[index].Metadata["pc.native_step_dependencies.v1"]; got != "" {
 			t.Fatalf("step %q topology = %q, want omitted", stamped.Steps[index].ID, got)
 		}
 	}
@@ -105,7 +105,7 @@ needs = ["first"]
 		}
 		nativeByRecipeID[step.ID] = want
 		if got := nodes[step.ID].Metadata[beadmeta.StepIDMetadataKey]; got != want {
-			t.Fatalf("node %q gc.step_id = %q, want %q", step.ID, got, want)
+			t.Fatalf("node %q pc.step_id = %q, want %q", step.ID, got, want)
 		}
 	}
 	for _, step := range recipe.Steps {

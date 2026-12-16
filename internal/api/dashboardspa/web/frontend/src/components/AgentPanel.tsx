@@ -172,14 +172,14 @@ export function AgentPanel({
             Loading more agents
           </p>
         )}
-        {/* gascity-dashboard-xba: when supervisor sessions fails, the panel
+        {/* plasmacity-dashboard-xba: when supervisor sessions fails, the panel
             is still functional off
             the mail-derived aliases. Surface the partial state explicitly
             so the operator knows session-only agents (no mail activity)
             won't appear, instead of leaving them to wonder if the list is
             still loading.
 
-            gascity-dashboard-5gg: split the message into two branches.
+            plasmacity-dashboard-5gg: split the message into two branches.
             When the visible list collapses to ONLY the operator entry
             (both fetches failed, or the mail corpus is genuinely empty),
             the narrower "showing mail-derived aliases only" copy is
@@ -223,7 +223,7 @@ export function AgentPanel({
 // aliases. prioritizeAliases always emits the 'you' tier with the
 // operator, so the operator-only case is detectable as a single bucket
 // with a single alias after the AgentPanel's own search/wire-alias
-// filter has run. (gascity-dashboard-5gg)
+// filter has run. (plasmacity-dashboard-5gg)
 function isOperatorOnly(buckets: ReadonlyArray<AliasBucket>): boolean {
   let total = 0;
   for (const bucket of buckets) {

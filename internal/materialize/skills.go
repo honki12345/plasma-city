@@ -2,13 +2,13 @@
 // agent's provider-specific skill sink. The package is the v0.15.1
 // hotfix per engdocs/proposals/skill-materialization.md — no agent
 // previously received pack skills, despite the v0.15.0 catalog walk
-// surfacing them in `gc skill list`.
+// surfacing them in `pc skill list`.
 //
 // Two callers are expected:
 //
-//   - The supervisor (gc start, every supervisor tick) walks all agents
+//   - The supervisor (pc start, every supervisor tick) walks all agents
 //     and materializes into each agent's scope-root sink.
-//   - `gc internal materialize-skills`, injected as a PreStart entry for
+//   - `pc internal materialize-skills`, injected as a PreStart entry for
 //     stage-2-eligible runtimes whose session WorkDir differs from the
 //     scope root, materializes into the per-session worktree sink.
 //
@@ -22,7 +22,7 @@
 //     bootstrap pack skills, when present) ∪ (the agent's local
 //     skills), with agent-local entries winning on collision.
 //  2. Cleanup by ownership-by-target-prefix — symlinks under the sink
-//     whose target lives under a known gc-managed root are owned and
+//     whose target lives under a known pc-managed root are owned and
 //     pruned/replaced; everything else is left alone.
 //  3. Legacy stub migration — v0.15.0 wrote regular directories at the
 //     same names the v0.15.1 core pack now ships; the materializer
@@ -45,11 +45,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/bootstrap"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/bootstrap"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // vendorSinks maps an agent provider to the relative directory under the
@@ -124,7 +124,7 @@ func SupportedVendors() []string {
 // that a sink symlink will target.
 type SkillEntry struct {
 	// Name is the skill name (sink leaf). Matches the source directory
-	// basename, e.g. "gc-work" or "plan".
+	// basename, e.g. "pc-work" or "plan".
 	Name string
 	// Source is the absolute filesystem path of the source directory.
 	// The materialized symlink targets this path.
@@ -163,7 +163,7 @@ type CityCatalog struct {
 	// skills. Sorted by Name for deterministic output.
 	Entries []SkillEntry
 	// OwnedRoots is the set of absolute path prefixes that mark
-	// gc-managed shared-skill targets. Cleanup uses this list to decide
+	// pc-managed shared-skill targets. Cleanup uses this list to decide
 	// whether an existing sink symlink is "ours" and therefore eligible
 	// for prune/replace.
 	OwnedRoots []string
@@ -197,7 +197,7 @@ type AgentCatalog struct {
 // entries to the shared city catalog.
 //
 // Legacy compatibility bootstrap packs are read from
-// ~/.gc/implicit-import.toml via config.ReadImplicitImports. On the gc
+// ~/.pc/implicit-import.toml via config.ReadImplicitImports. On the pc
 // import launch path this is usually empty because BootstrapPacks is
 // empty, but upgraded installs may still carry compatibility state.
 func LoadCityCatalog(packSkillsDir string, imported ...config.DiscoveredSkillCatalog) (CityCatalog, error) {
@@ -352,7 +352,7 @@ type Request struct {
 	SinkDir string
 	// Desired is the post-precedence list of entries to materialize.
 	Desired []SkillEntry
-	// OwnedRoots is the union of every gc-managed source root the
+	// OwnedRoots is the union of every pc-managed source root the
 	// materializer is allowed to prune. Typically the CityCatalog's
 	// OwnedRoots concatenated with the AgentCatalog's OwnedRoot.
 	OwnedRoots []string
@@ -361,10 +361,10 @@ type Request struct {
 	// symlinks. Pass nil to skip legacy migration. Use LegacyStubNames()
 	// for the canonical list.
 	LegacyNames []string
-	// LegacyOwnedRoots lists RETIRED gc-managed source roots whose
+	// LegacyOwnedRoots lists RETIRED pc-managed source roots whose
 	// stranded symlinks the cleanup walk should still recognize as
-	// gc-owned: targets under them are gc's own leftover property, never
-	// user content. The motivating case is the .gc/system/packs
+	// pc-owned: targets under them are pc's own leftover property, never
+	// user content. The motivating case is the .pc/system/packs
 	// projection retired by #3344 with a config-only migration —
 	// pre-manifest sink links pointing into it classify as "user-owned"
 	// under OwnedRoots+manifest alone and are skipped forever
@@ -409,12 +409,12 @@ type Result struct {
 }
 
 // ownershipManifestFile is the name of the small bookkeeping file the
-// materializer keeps inside each sink directory (gastownhall/gascity#4130).
+// materializer keeps inside each sink directory (honki12345/plasma-city#4130).
 const ownershipManifestFile = ".gc-skill-ownership.json"
 
 // ownershipManifest durably records, per sink entry name, the last
 // canonicalized absolute target this materializer wrote a symlink to.
-// It exists solely so a symlink can still be recognized as gc's own once
+// It exists solely so a symlink can still be recognized as pc's own once
 // its target's root falls out of the CURRENT pass's OwnedRoots — e.g. a
 // pinned pack sha bump moves an imported catalog's root to a new
 // content-addressed cache checkout with an unrelated path (cache keys
@@ -423,7 +423,7 @@ const ownershipManifestFile = ".gc-skill-ownership.json"
 // targetUnderOwnedRoot check treats the old-sha symlink as
 // user-placed and leaves it alone, and the create step then finds the
 // occupied path and reports "user-owned symlink at sink path" forever
-// (gastownhall/gascity#4130).
+// (honki12345/plasma-city#4130).
 //
 // A missing or corrupt manifest is treated as empty: ownership
 // recognition falls back to today's targetUnderOwnedRoot-only behavior,
@@ -575,7 +575,7 @@ func Run(req Request) (Result, error) {
 		// canonicalisation entirely; otherwise filepath.Abs would
 		// resolve the relative path against the process working
 		// directory (a misleading base) and may misclassify a
-		// user-placed link as gc-owned.
+		// user-placed link as pc-owned.
 		if !filepath.IsAbs(target) {
 			continue
 		}
@@ -588,9 +588,9 @@ func Run(req Request) (Result, error) {
 		if !targetUnderOwnedRoot(canonTarget, owned) && !manifestRecordsTarget(manifest, name, canonTarget) {
 			// Not under any currently-owned root, and not a target this
 			// materializer's own manifest remembers writing for this name
-			// in a previous pass. Retired gc-managed roots
-			// (LegacyOwnedRoots) still mark the link as gc's own stranded
-			// property — e.g. a pre-#3344 .gc/system/packs projection
+			// in a previous pass. Retired pc-managed roots
+			// (LegacyOwnedRoots) still mark the link as pc's own stranded
+			// property — e.g. a pre-#3344 .pc/system/packs projection
 			// target orphaned by the config-only retirement migration.
 			if !targetUnderOwnedRoot(canonTarget, legacyOwned) {
 				// External target — symlink the user placed themselves.
@@ -717,7 +717,7 @@ func Run(req Request) (Result, error) {
 }
 
 // TargetUnderManagedRoot reports whether target falls under one of the
-// given gc-managed roots, canonicalizing both sides the same way the
+// given pc-managed roots, canonicalizing both sides the same way the
 // cleanup walk does so /var ↔ /private/var aliases compare equal. It
 // exists so the doctor dangling-sink check classifies link ownership
 // with exactly the materializer's logic instead of drifting into a
@@ -742,17 +742,17 @@ func TargetUnderManagedRoot(target string, roots []string) bool {
 	return targetUnderOwnedRoot(canonTarget, canonRoots)
 }
 
-// LegacyOwnedRootsFor returns the canonical retired gc-managed source
+// LegacyOwnedRootsFor returns the canonical retired pc-managed source
 // roots for Request.LegacyOwnedRoots:
 //
-//   - <cityPath>/.gc/system/packs — the per-city projection retired by
+//   - <cityPath>/.pc/system/packs — the per-city projection retired by
 //     #3344, whose config-only migration stranded every pre-manifest
 //     sink symlink that pointed into it (hq-38je).
-//   - <GC_HOME>/cache/repos — the global content-addressed pack
+//   - <PC_HOME>/cache/repos — the global content-addressed pack
 //     checkout cache; a pruned checkout strands pre-manifest links
 //     that #4130's manifest only covers going forward.
 //
-// The cache root is omitted when GC_HOME is unresolvable (hermetic
+// The cache root is omitted when PC_HOME is unresolvable (hermetic
 // test binaries) rather than erroring the whole materialization pass.
 func LegacyOwnedRootsFor(cityPath string) []string {
 	roots := []string{filepath.Join(cityPath, citylayout.SystemPacksRoot)}
@@ -933,7 +933,7 @@ func bootstrapSkillDirs() ([]namedSkillsDir, error) {
 }
 
 // targetUnderOwnedRoot reports whether the given canonical symlink
-// target falls under one of the canonical gc-managed source root
+// target falls under one of the canonical pc-managed source root
 // prefixes. Both the target and the roots must already be passed
 // through canonicalizePath so /var ↔ /private/var aliases compare
 // equal; otherwise a self-written symlink can be mis-classified as
@@ -1046,19 +1046,19 @@ func tryRemoveLegacyStub(path, name string) (bool, string) {
 }
 
 // legacyStubBodies maps each v0.15.0 stub name to the exact SKILL.md
-// content the old cmd/gc/skill_stubs.go materializer wrote. The
+// content the old cmd/pc/skill_stubs.go materializer wrote. The
 // migration step matches by full byte equality so user-edited stubs
 // (which would not match the canonical text) are preserved.
 //
-// The map mirrors cmd/gc/cmd_skills.go's skillTopics table verbatim;
+// The map mirrors cmd/pc/cmd_skills.go's skillTopics table verbatim;
 // it is duplicated here so the materializer remains independent of
-// cmd/gc after Phase 2B deletes that file.
+// cmd/pc after Phase 2B deletes that file.
 var legacyStubBodies = map[string]string{
-	"gc-work":      "---\nname: gc-work\ndescription: Finding, creating, claiming, and closing work items (beads)\n---\n!`gc skills work`\n",
-	"gc-dispatch":  "---\nname: gc-dispatch\ndescription: Routing work to agents with gc sling and formulas\n---\n!`gc skills dispatch`\n",
-	"gc-agents":    "---\nname: gc-agents\ndescription: Managing agents — list, peek, nudge, suspend, drain\n---\n!`gc skills agents`\n",
-	"gc-rigs":      "---\nname: gc-rigs\ndescription: Managing rigs — add, list, status, suspend, resume\n---\n!`gc skills rigs`\n",
-	"gc-mail":      "---\nname: gc-mail\ndescription: Sending and reading messages between agents\n---\n!`gc skills mail`\n",
-	"gc-city":      "---\nname: gc-city\ndescription: City lifecycle — status, start, stop, init\n---\n!`gc skills city`\n",
-	"gc-dashboard": "---\nname: gc-dashboard\ndescription: API server and web dashboard — config, start, monitor\n---\n!`gc skills dashboard`\n",
+	"pc-work":      "---\nname: pc-work\ndescription: Finding, creating, claiming, and closing work items (beads)\n---\n!`pc skills work`\n",
+	"pc-dispatch":  "---\nname: pc-dispatch\ndescription: Routing work to agents with pc sling and formulas\n---\n!`pc skills dispatch`\n",
+	"pc-agents":    "---\nname: pc-agents\ndescription: Managing agents — list, peek, nudge, suspend, drain\n---\n!`pc skills agents`\n",
+	"pc-rigs":      "---\nname: pc-rigs\ndescription: Managing rigs — add, list, status, suspend, resume\n---\n!`pc skills rigs`\n",
+	"pc-mail":      "---\nname: pc-mail\ndescription: Sending and reading messages between agents\n---\n!`pc skills mail`\n",
+	"pc-city":      "---\nname: pc-city\ndescription: City lifecycle — status, start, stop, init\n---\n!`pc skills city`\n",
+	"pc-dashboard": "---\nname: pc-dashboard\ndescription: API server and web dashboard — config, start, monitor\n---\n!`pc skills dashboard`\n",
 }

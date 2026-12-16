@@ -7,7 +7,7 @@ go_library(
         "markers.go",
         "walkthrough_urls.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/logutil",
+    importpath = "github.com/honki12345/plasma-city/internal/logutil",
     visibility = ["//:__subpackages__"],
 )
 

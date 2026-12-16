@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const sqliteGraphEdgeMetadataKVPrefix = "gascity.graph-edge-metadata.v1/"
+const sqliteGraphEdgeMetadataKVPrefix = "plasmacity.graph-edge-metadata.v1/"
 
 // Compile-time proof that the SQLite store provides the graph-apply
 // capability — i.e. it satisfies the GraphStore seam (coordrouter.GraphStore is

@@ -1,5 +1,5 @@
 // Smoke coverage for the openclaw connector loader (lib/openclaw.mjs). The other
-// suites import only lib/inbound.mjs + lib/gc-client.mjs, so nothing exercised
+// suites import only lib/inbound.mjs + lib/pc-client.mjs, so nothing exercised
 // the part of the bridge that actually reaches into the installed `openclaw`
 // package — including resolveChunkExport, which scans openclaw's hash-named dist
 // chunks for createIMessageRpcClient and is the most fragile seam across openclaw

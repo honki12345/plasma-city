@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 func TestParse_BasicFormula(t *testing.T) {
@@ -653,7 +653,7 @@ func TestValidate_DetachedGraphMetadataRequiresContract(t *testing.T) {
 			{
 				ID:       "work",
 				Title:    "Do the work",
-				Metadata: map[string]string{"gc.kind": "retry"},
+				Metadata: map[string]string{"pc.kind": "retry"},
 			},
 		},
 	}

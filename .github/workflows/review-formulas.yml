@@ -80,13 +80,13 @@ jobs:
         with:
           filters: |
             review_formulas:
-              - '.github/actions/setup-gascity-ubuntu/**'
+              - '.github/actions/setup-plasmacity-ubuntu/**'
               - '.github/workflows/nightly.yml'
               - '.github/workflows/review-formulas.yml'
               - 'Makefile'
               - 'go.mod'
               - 'go.sum'
-              - 'cmd/gc/**'
+              - 'cmd/pc/**'
               - 'examples/bd/**'
               - 'examples/dolt/**'
               - 'examples/gastown/**'
@@ -178,7 +178,7 @@ jobs:
           repository: ${{ inputs.head_repo || github.repository }}
           ref: ${{ inputs.head_sha || github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}

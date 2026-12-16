@@ -7,13 +7,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/pricing"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/telemetry"
-	"github.com/gastownhall/gascity/internal/usage"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/pricing"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/telemetry"
+	"github.com/honki12345/plasma-city/internal/usage"
 )
 
 var (
@@ -31,12 +31,12 @@ func defaultPricingRegistry() *pricing.Registry {
 	return defaultPricing
 }
 
-// recordInvocationTelemetry emits gc.agent.tokens.* and
-// gc.agent.invocation.cost_usd for usage-bearing transcript entries that
+// recordInvocationTelemetry emits pc.agent.tokens.* and
+// pc.agent.invocation.cost_usd for usage-bearing transcript entries that
 // completed since the session's persisted invocation-usage cursor
 // (session.MetadataKeyInvocationUsageCursor), and — when the handle has a live
 // usage sink — emits one model usage.Fact per entry to that sink (the data
-// behind gc costs and external aggregators). Both consume the same extracted
+// behind pc costs and external aggregators). Both consume the same extracted
 // per-invocation usage and the same cursor, so token metrics and model facts
 // stay aligned. It is called at
 // prompt-operation (message/nudge) finish: prompt submission returns at
@@ -71,7 +71,7 @@ func defaultPricingRegistry() *pricing.Registry {
 //     sessions whose rollout began outside the window (for example
 //     crash-adopted sessions whose last_woke_at was cleared, or codex CLIs
 //     running under a different local timezone than this process — rollout
-//     filenames are local-time and parsed in gc's time.Local) silently
+//     filenames are local-time and parsed in pc's time.Local) silently
 //     record nothing: bounded best-effort by design.
 //
 // Families without a registered spec are skipped before any discovery —
@@ -80,7 +80,7 @@ func defaultPricingRegistry() *pricing.Registry {
 //
 // Cost is skipped entirely (not zero-filled) when the pricing registry has
 // no entry for the (provider family, model) pair, so missing pricing data is
-// never mistaken for free usage. gc.agent.invocation.latency_ms is
+// never mistaken for free usage. pc.agent.invocation.latency_ms is
 // intentionally NOT recorded here: no measured per-invocation latency source
 // exists, and the wrapping operation's DurationMs is explicitly excluded by
 // RecordInvocationLatency's contract.
@@ -181,7 +181,7 @@ func (h *SessionHandle) recordInvocationTelemetry(ctx context.Context) {
 	if agentName == "" {
 		agentName = strings.TrimSpace(info.SessionName)
 	}
-	// Model usage facts flow to the configured usage sink (gc costs / external
+	// Model usage facts flow to the configured usage sink (pc costs / external
 	// aggregators), independent of the metrics above and of operation-event
 	// recording: a sink-only handle (CLI factory path) still emits. Resolved once
 	// per loop because the gate is per-handle.
@@ -222,7 +222,7 @@ func (h *SessionHandle) recordInvocationTelemetry(ctx context.Context) {
 // run id is resolved from the session bead through the shared
 // beadmeta.ResolveRunID — the same resolver the compute-fact emitter uses — so a
 // run's model and compute facts carry the same RunID and group together in
-// gc costs. The session bead id is carried verbatim as SessionID (the join key to
+// pc costs. The session bead id is carried verbatim as SessionID (the join key to
 // the manifold spend plane's EIA session_id and to recall transcripts), distinct
 // from the resolved RunID and from Worker (the session name). StepID is left
 // unset: model usage is attributed at run level, not per formula step (see the
@@ -242,7 +242,7 @@ func modelUsageFact(u sessionlog.TailUsage, meta map[string]string, beadID, sess
 	// so the run-chain precedence contract is preserved verbatim.
 	runID := beadmeta.ResolveRunID(meta, beadID, sessionID)
 	// Model usage is attributed at run level: StepID stays unset. Per-step
-	// attribution was retired along with the gc.active_work_bead session pointer —
+	// attribution was retired along with the pc.active_work_bead session pointer —
 	// the claim hook no longer stamps it (that was an unsafe fuzzy session-bead
 	// write), so no production source names the current step. Compute facts are
 	// already run-level, so both usage Kinds now roll up per run, matching events.
@@ -462,7 +462,7 @@ func usagesSinceCursor(usages []sessionlog.TailUsage, cursor string) []sessionlo
 // session whose awake interval just ended, it discovers the session's
 // transcript, extracts per-invocation usage after the persisted invocation-usage
 // cursor, emits one model usage.Fact per new entry to the factory's usage sink
-// (and mirrors the prompt-op seam's gc.agent.tokens.* / cost OTel metrics per
+// (and mirrors the prompt-op seam's pc.agent.tokens.* / cost OTel metrics per
 // invocation), and advances the cursor.
 //
 // It is best-effort. The returned settled reports whether the interval is fully
@@ -688,7 +688,7 @@ func (f *Factory) sweepResolvedTranscript(ctx context.Context, family, id string
 			CacheCreationTokens: u.CacheCreationTokens,
 		})
 		// Mirror the prompt-op seam's OTel metrics so the agents this sweep recovers
-		// facts for also get live gc.agent.tokens.* / cost series — the family keys
+		// facts for also get live pc.agent.tokens.* / cost series — the family keys
 		// the label identically to the emitted fact's Provider so metrics and facts
 		// agree. Metrics fire before the sink write: they must be recorded even if the
 		// sink Record below fails.
@@ -814,7 +814,7 @@ func (f *Factory) discoverSweepTranscript(family, id string, meta map[string]str
 
 // sweepAgentName resolves the metric AgentName label for a swept session from
 // its metadata, mirroring the prompt-op seam's agent_name → alias → session_name
-// fallback so the gc.agent.tokens.* series carry the same identity from either
+// fallback so the pc.agent.tokens.* series carry the same identity from either
 // emission beat.
 func sweepAgentName(meta map[string]string) string {
 	for _, k := range []string{"agent_name", "alias", "session_name"} {

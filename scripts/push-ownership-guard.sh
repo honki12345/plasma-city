@@ -17,9 +17,9 @@
 # this push is for (branch name, falling back to this session's in-progress
 # assignment), re-reads its live state from bd, and returns non-zero
 # (blocking the push) unless the bead is still open/in_progress, still
-# assigned to one of this session's identities (any of GC_SESSION_NAME,
-# GC_SESSION_ID, GC_ALIAS, GC_AGENT — mirroring the claim path — or
-# GC_TEMPLATE, for work routed to the whole pool rather than claimed by one
+# assigned to one of this session's identities (any of PC_SESSION_NAME,
+# PC_SESSION_ID, PC_ALIAS, PC_AGENT — mirroring the claim path — or
+# PC_TEMPLATE, for work routed to the whole pool rather than claimed by one
 # instance; see ga-kzl21p), still routed to this session's config identity,
 # and not held by the mayor or an external actor.
 #
@@ -139,7 +139,7 @@ _pog_branch_id_bead_inactive() {
 # and returns 0 when the bead reads as currently owned by this session;
 # otherwise prints a short, undecorated reason and returns 1. Checks, in
 # order: status open/in_progress, assignee among this session's live
-# identities, gc.routed_to unset-or-matching, no hold:mayor/hold:external
+# identities, pc.routed_to unset-or-matching, no hold:mayor/hold:external
 # label. Shared by assert_bead_still_claimed (the public push gate, which
 # wraps the reason into its own BLOCKED/--no-verify message below) and
 # _pog_resolve_bead_id's undeclared-single-match tier (ga-0ywrmy.1, which
@@ -155,7 +155,7 @@ _pog_ownership_violation() {
     local bead_status assignee routed_to labels
     bead_status="$(jq -r '.[0].status // empty' <<<"$json")"
     assignee="$(jq -r '.[0].assignee // empty' <<<"$json")"
-    routed_to="$(jq -r '.[0].metadata."gc.routed_to" // empty' <<<"$json")"
+    routed_to="$(jq -r '.[0].metadata."pc.routed_to" // empty' <<<"$json")"
     labels="$(jq -r '.[0].labels[]? // empty' <<<"$json")"
 
     if [[ "$bead_status" != "in_progress" && "$bead_status" != "open" ]]; then
@@ -165,7 +165,7 @@ _pog_ownership_violation() {
 
     local -a _pog_identities=()
     local _pog_ident
-    for _pog_ident in "${GC_SESSION_NAME:-}" "${GC_SESSION_ID:-}" "${GC_ALIAS:-}" "${GC_AGENT:-}" "${GC_TEMPLATE:-}"; do
+    for _pog_ident in "${PC_SESSION_NAME:-}" "${PC_SESSION_ID:-}" "${PC_ALIAS:-}" "${PC_AGENT:-}" "${PC_TEMPLATE:-}"; do
         [[ -n "$_pog_ident" ]] && _pog_identities+=("$_pog_ident")
     done
     if [[ ${#_pog_identities[@]} -gt 0 ]]; then
@@ -179,8 +179,8 @@ _pog_ownership_violation() {
         fi
     fi
 
-    if [[ -n "${GC_TEMPLATE:-}" && -n "$routed_to" && "$routed_to" != "$GC_TEMPLATE" ]]; then
-        printf "gc.routed_to is '%s', not this session's config identity (%s); it was rerouted since this push began" "$routed_to" "$GC_TEMPLATE"
+    if [[ -n "${PC_TEMPLATE:-}" && -n "$routed_to" && "$routed_to" != "$PC_TEMPLATE" ]]; then
+        printf "pc.routed_to is '%s', not this session's config identity (%s); it was rerouted since this push began" "$routed_to" "$PC_TEMPLATE"
         return 1
     fi
 
@@ -210,7 +210,7 @@ _pog_ownership_violation() {
 #      grandchild bead the branch is for. The literal 6-char-only pattern
 #      would misresolve to the root bead on any sub-bead's own branch.
 #   2. Falls back to this session's in-progress assignment
-#      (bd list --assignee="$GC_AGENT" --status=in_progress --json) when
+#      (bd list --assignee="$PC_AGENT" --status=in_progress --json) when
 #      the branch name doesn't match. Only resolves when that query returns
 #      EXACTLY one bead — two or more in-progress beads for this session is
 #      not a positive identification of which one (if any) this push is
@@ -287,12 +287,12 @@ _pog_resolve_bead_id() {
     # status separates the two cleanly.
     local assignee_id=""
     local assignee_read_failed=0
-    if [[ -n "${GC_AGENT:-}" ]]; then
+    if [[ -n "${PC_AGENT:-}" ]]; then
         if ! command -v bd >/dev/null 2>&1; then
             assignee_read_failed=1
         else
             local list_json
-            if list_json="$(_pog_read_with_retry bd list --assignee="$GC_AGENT" --status=in_progress --json)"; then
+            if list_json="$(_pog_read_with_retry bd list --assignee="$PC_AGENT" --status=in_progress --json)"; then
                 # A single in-progress bead is a positive identity signal;
                 # two or more is not -- picking .[0] from an unordered
                 # multi-match would silently assert ownership of whichever

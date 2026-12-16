@@ -1,5 +1,5 @@
 ---
-title: Gas City Formula Specification — v2
+title: Plasma City Formula Specification — v2
 description: Authoritative specification for the formulas v2 contract.
 ---
 
@@ -9,7 +9,7 @@ description: Authoritative specification for the formulas v2 contract.
 | Last verified | 2026-06-12 |
 | Contract | `formula_compiler >=2.0.0` (deprecated alias: `contract = "graph.v2"`) |
 | Primary implementation | `internal/formula`, `internal/graphv2`, `internal/dispatch`, `internal/molecule` |
-| Concept model | [How Gas City Works](/getting-started/how-gas-city-works) — where a formula (the HOW) sits among the six primitives |
+| Concept model | [How Plasma City Works](/getting-started/how-gas-city-works) — where a formula (the HOW) sits among the six primitives |
 | User-facing guide | [Understanding Formulas](/guides/understanding-formulas) |
 | Tutorial | [Formulas tutorial](/tutorials/05-formulas) |
 
@@ -24,8 +24,8 @@ v1 and v2 are peer contracts; both are supported. The v1 contract is
 specified separately in the
 [Formula Specification — v1](/reference/specs/formula-spec-v1). v2 is not a strict
 superset of v1 — section 5 specifies the differences that keep v1 the
-contract `gc converge` accepts today, and the tracked container-dependency
-gap ([#3451](https://github.com/gastownhall/gascity/issues/3451)).
+contract `pc converge` accepts today, and the tracked container-dependency
+gap ([#3451](https://github.com/honki12345/plasma-city/issues/3451)).
 
 The key words "must", "must not", "required", "shall", "shall not",
 "should", "should not", and "may" are to be interpreted as normative
@@ -46,7 +46,7 @@ storage, not part of the definition of a formula.
 ### 0.2. Data Model
 
 Compilation produces a **recipe**: a flattened, validated list of steps and
-dependency edges. Instantiation (`gc formula cook`, `gc sling --formula`, or
+dependency edges. Instantiation (`pc formula cook`, `pc sling --formula`, or
 the Go API `molecule.Cook` / `molecule.CookOn` / `molecule.Attach` in
 `internal/molecule`) materializes the recipe into the bead store.
 
@@ -55,7 +55,7 @@ Under the v2 contract the materialized shape is a **workflow**:
 ```text
 formula (TOML)
   → compiled recipe (flat, topologically ordered)
-    → workflow root bead          (type "task", gc.kind = "workflow")
+    → workflow root bead          (type "task", pc.kind = "workflow")
     + step beads                  (independently routable work, blocking deps only)
     + control beads               (orchestrator-owned: check, retry, fanout,
                                    drain, scope-check, workflow-finalize)
@@ -123,7 +123,7 @@ needs = ["cook"]
 
 This section specifies the full authoring surface. Every construct here is
 accepted under the v2 contract. Constructs marked **graph-only** (`check`,
-`retry`, `drain`, `on_complete`, `timeout`, and reserved `gc.*`
+`retry`, `drain`, `on_complete`, `timeout`, and reserved `pc.*`
 step metadata) additionally require the explicit contract declaration of
 section 5 — they are rejected without it.
 
@@ -163,20 +163,20 @@ hard config error:
 [formulas].dir is no longer supported; use the well-known formulas/ directory
 ```
 
-and the `gc doctor` check `v2-formulas-dir` reports any remaining
+and the `pc doctor` check `v2-formulas-dir` reports any remaining
 declaration as an error.
 
 > **Compatibility:** Builds predating the shared last-wins resolver
-> (issue #2027, fixed by #2028) resolved `gc formula show`/`cook`/`sling`
+> (issue #2027, fixed by #2028) resolved `pc formula show`/`cook`/`sling`
 > first-wins, letting imported pack formulas shadow same-name city
 > overrides. If an override does not take effect, inspect
-> `gc formula show <name>` against the layer you expect to win.
+> `pc formula show <name>` against the layer you expect to win.
 
 ### 1.2. Top-Level Keys
 
 | Key | Type | Purpose |
 |---|---|---|
-| `formula` | string | Required. Unique formula name used by `gc formula cook`, `gc sling --formula`, and `molecule.Cook`/`CookOn` |
+| `formula` | string | Required. Unique formula name used by `pc formula cook`, `pc sling --formula`, and `molecule.Cook`/`CookOn` |
 | `description` | string | Human-readable description; supports `{{var}}` substitution |
 | `requires` | table | Host capability requirements. `formula_compiler` (a semver comparator) is the only axis; unknown axes fail with `formula.requirement_unknown` (section 5) |
 | `contract` | string | Deprecated v2 opt-in. Only valid value: `"graph.v2"`; anything else fails validation. Prefer `[requires]` (section 5) |
@@ -186,7 +186,7 @@ declaration as an error.
 | `type` | string | `workflow` (default), `expansion`, or `aspect` |
 | `phase` | string | Legacy v1 materialization mechanics, not a v2 authoring choice: `"liquid"` (pour) or `"vapor"`. `phase = "vapor"` without `pour` compiles a root-only recipe — steps are not materialized as beads. This selects how v1 stores a run's work (see the section 0.1 hedge: the storage shape is implementation, not part of the definition of a formula); it is accepted for compatibility and must not be used to design new formulas |
 | `pour` | bool | Materialize each step as a bead row (checkpoint recovery). Default `false`. Monotonic through `extends`: any ancestor's `pour = true` sticks |
-| `catalog` | table | `{name, description}` opting the formula into workflow-catalog discovery (`gc formula catalog`) |
+| `catalog` | table | `{name, description}` opting the formula into workflow-catalog discovery (`pc formula catalog`) |
 | `template` | []table | Expansion template steps for `type = "expansion"` formulas (`{target}` / `{target.description}` placeholders) |
 | `compose` | table | Advanced composition rules: `bond_points`, `hooks`, `expand`, `map`, `branch`, `gate`, `aspects` (section 1.7) |
 | `advice` | []table | Advanced before/after/around step transformations applied during cooking |
@@ -211,7 +211,7 @@ formula that uses them without it must fail to compile.
 | `type` | string | — | Issue type: `task`, `bug`, `feature`, `epic`, `chore` (conventional vocabulary; not validated) |
 | `priority` | int | — | 0–4; out-of-range values are rejected |
 | `tags` | []string | — | Labels applied to the created bead. The TOML key is `tags`; deprecated JSON formulas spell it `labels` — a TOML `labels` key is silently ignored |
-| `metadata` | table | — | String key/value pairs copied to the cooked bead. `gc.*` keys are reserved for the runtime; several force the v2 declaration (section 2) |
+| `metadata` | table | — | String key/value pairs copied to the cooked bead. `pc.*` keys are reserved for the runtime; several force the v2 declaration (section 2) |
 | `depends_on` | []string | — | Step IDs this step blocks on; must reference known IDs |
 | `needs` | []string | — | Simpler alias for `depends_on`; both are real and merged during cooking |
 | `condition` | string | — | Compile-time include/exclude (section 1.5) |
@@ -263,7 +263,7 @@ Table-form fields:
 
 | Field | Type | Purpose |
 |---|---|---|
-| `description` | string | What the variable is for; shown by `gc formula show` |
+| `description` | string | What the variable is for; shown by `pc formula show` |
 | `default` | string | Value used when none is provided. An explicit empty string is a valid default |
 | `required` | bool | The variable must be provided at instantiation. Declaring `required = true` together with a `default` fails validation: `vars.<name>: cannot have both required:true and default` |
 | `enum` | []string | Allowed values; enforced at instantiation |
@@ -275,7 +275,7 @@ assignee, and metadata values. Values are supplied as `key=value` pairs at
 instantiation:
 
 ```bash
-gc sling worker deploy --formula --var env=prod
+pc sling worker deploy --formula --var env=prod
 ```
 
 **Reserved names.** A v2 formula must not declare vars named `convoy_id` or
@@ -288,8 +288,8 @@ callers must not supply them
 - `{{convoy_id}}` — the input convoy of a targeted invocation. References
   must be spelled exactly `{{convoy_id}}` (any other spelling fails with
   `convoy_id requires a targeted formulas v2 invocation`), and any
-  reference forces a targeted invocation (`gc sling --on <formula>` or
-  `gc formula cook --attach`); an untargeted invocation fails with
+  reference forces a targeted invocation (`pc sling --on <formula>` or
+  `pc formula cook --attach`); an untargeted invocation fails with
   `v2 formula "<name>" requires a target convoy`. Enforcement happens at
   invocation time (section 3).
 - `{{bead_id}}` — forbidden: `bead_id is not available in v2 formulas; use
@@ -297,7 +297,7 @@ callers must not supply them
 - `{{issue}}` — deprecated one-release compat alias resolving to the single
   tracked member of the input convoy; cook and sling print warnings:
   `deprecated in formulas v2 and removed next release; migrate to the
-  convoy_id work-bead derivation (gastownhall/gascity#2941)`.
+  convoy_id work-bead derivation (honki12345/plasma-city#2941)`.
 
 ### 1.5. Conditions
 
@@ -351,7 +351,7 @@ id = "move"
 title = "Move {move_num}"
 ```
 
-`gc formula show hanoi` renders the chained iterations (the
+`pc formula show hanoi` renders the chained iterations (the
 `workflow-finalize` step comes from the v2 contract — section 2):
 
 ```text
@@ -528,14 +528,14 @@ The v2 compiler must emit a flat, topologically ordered graph:
 - **`workflow-finalize` is appended.** A control step with ID
   `workflow-finalize` (kind `workflow-finalize`) is added depending on
   every sink step, so it becomes Ready exactly when all other work is
-  terminal. Steps carrying `gc.scope_role = "teardown"` are excluded from
+  terminal. Steps carrying `pc.scope_role = "teardown"` are excluded from
   the sink set: teardown runs after the workflow settles (section 3.5), so
   gating settlement on it would deadlock the run.
 - **The root tracks the finalize step.** The workflow root reaches
   `workflow-finalize` through an informational `tracks` edge. A blocking edge
   would prevent the finalizer from closing the root while it is still open.
   When a recipe has no finalize step, the root instead depends on every step
-  whose `gc.kind` is not one of the generated `run`, `check`, `retry-run`,
+  whose `pc.kind` is not one of the generated `run`, `check`, `retry-run`,
   `retry-eval`, or `spec` kinds. The root is controller-owned; step beads are
   the work that wakes agents and pools.
 - **Non-blocking `tracks` edges to the root.** Batch instantiation connects
@@ -549,19 +549,19 @@ The v2 compiler must emit a flat, topologically ordered graph:
   cycle`.
 
 **Root stamping.** The recipe root is type `task` with
-`gc.kind = "workflow"` plus a `gc.formula_contract` marker recording the
+`pc.kind = "workflow"` plus a `pc.formula_contract` marker recording the
 contract identifier (the same literal value accepted by the deprecated
 `contract` key). Sling additionally stamps the root with
-`gc.input_convoy_id` (targeted invocations), `gc.graphv2_root_key` (an
+`pc.input_convoy_id` (targeted invocations), `pc.graphv2_root_key` (an
 idempotency key deduplicating repeat instantiations of the same workflow),
-and `gc.graphv2_vars.v1` (runtime variable snapshot). Non-batch
-instantiation stamps `gc.formula_hash` (SHA-256 of the raw formula file
-bytes) and `gc.formula_source` on the root; `gc formula version-check
+and `pc.graphv2_vars.v1` (runtime variable snapshot). Non-batch
+instantiation stamps `pc.formula_hash` (SHA-256 of the raw formula file
+bytes) and `pc.formula_source` on the root; `pc formula version-check
 <bead-id>` compares the stored hash against the on-disk recipe to detect
 formula drift since spawn.
 
-**`gc.kind` vocabulary.** The compiler and dispatcher reserve these values
-of the `gc.kind` step-metadata key (all hyphenated):
+**`pc.kind` vocabulary.** The compiler and dispatcher reserve these values
+of the `pc.kind` step-metadata key (all hyphenated):
 
 | Group | Values | Author may set |
 |---|---|---|
@@ -570,27 +570,27 @@ of the `gc.kind` step-metadata key (all hyphenated):
 | Root kinds | `workflow`, `wisp` | No — stamped by the compiler |
 | Sidecar | `spec` | No — generated step-spec sidecars |
 
-A drain step must not set `gc.kind` at all (section 3.3). Authoring any of
-the reserved kind values, or any of the scope keys `gc.scope_name`,
-`gc.scope_role`, `gc.scope_ref`, `gc.continuation_group`, `gc.on_fail`,
+A drain step must not set `pc.kind` at all (section 3.3). Authoring any of
+the reserved kind values, or any of the scope keys `pc.scope_name`,
+`pc.scope_role`, `pc.scope_ref`, `pc.continuation_group`, `pc.on_fail`,
 forces the explicit v2 declaration (section 5). The compiler itself writes
-`gc.on_fail = "abort_scope"` on check body members and nested retry
+`pc.on_fail = "abort_scope"` on check body members and nested retry
 children (section 3.5).
 
-**Dispatch routing intent.** A step's `gc.run_target` metadata is
+**Dispatch routing intent.** A step's `pc.run_target` metadata is
 compile-time routing intent: at dispatch the router resolves it into
-`gc.routed_to`, the sole persisted routing key, overriding the convoy-wide
+`pc.routed_to`, the sole persisted routing key, overriding the convoy-wide
 default for that step. Per-dispatch provider options ride `opt_*` step
 metadata (for example `opt_model`), validated against the provider's
-options schema at spawn; `gc.model` is a deprecated spelling that the
-`gc doctor` check `work-option-metadata-migration` migrates to `opt_model`.
+options schema at spawn; `pc.model` is a deprecated spelling that the
+`pc doctor` check `work-option-metadata-migration` migrates to `opt_model`.
 
-**Role target aliases.** In the *value* of `gc.run_target`, `gc.<role>` is a
+**Role target aliases.** In the *value* of `pc.run_target`, `pc.<role>` is a
 semantic role alias used by imported role packs. The resolver first treats the
 complete value as an exact configured agent identity; this preserves an agent
-actually named or bound as `gc.<role>`. Only when that exact identity is absent
+actually named or bound as `pc.<role>`. Only when that exact identity is absent
 does it retry the bare `<role>` within the workflow's rig context. This value
-alias does not change the separate reservation of `gc.*` *metadata keys*.
+alias does not change the separate reservation of `pc.*` *metadata keys*.
 
 **Gates and waits_for.** A `[steps.gate]` table synthesizes a sibling gate
 bead (type `gate`, title `Gate: <type> <id>`) and a `blocks` edge from the
@@ -600,7 +600,7 @@ compiles a `waits-for` dependency edge on the spawner step, treated as
 readiness-blocking. The gate `type` vocabulary and the `waits_for` mode
 distinction have no runtime consumer (section 4).
 
-**Preview.** `gc formula show <name>` renders the compiled recipe. For the
+**Preview.** `pc formula show <name>` renders the compiled recipe. For the
 minimal formula of section 0 (five authored steps render as six):
 
 ```text
@@ -616,7 +616,7 @@ Steps (6):
   └── pancakes.workflow-finalize: Finalize workflow [needs: pancakes.serve]
 ```
 
-`gc formula cook pancakes` materializes the recipe; every step gets an
+`pc formula cook pancakes` materializes the recipe; every step gets an
 independent bead ID (not a child-suffix of the root), and the created
 count is steps + finalize + root:
 
@@ -632,7 +632,7 @@ pancakes.wet -> mc-0ez
 pancakes.workflow-finalize -> mc-9vb
 ```
 
-`gc sling <target> <formula> --formula` starts the workflow and routes the
+`pc sling <target> <formula> --formula` starts the workflow and routes the
 step graph:
 
 ```text
@@ -641,7 +641,7 @@ Started workflow mc-btj (formula "pancakes") → mayor
 
 ## 3. Runtime
 
-**Invocation.** `gc sling --formula` / `--on` and `gc formula cook` /
+**Invocation.** `pc sling --formula` / `--on` and `pc formula cook` /
 `--attach` normalize a v2 invocation before instantiation. A formula that
 references `{{convoy_id}}` (or the deprecated `{{issue}}`) or contains a
 drain step requires a target convoy; an untargeted invocation fails with
@@ -651,9 +651,9 @@ tracked convoy member, and stamp the root as specified in section 2. The
 reserved-variable rules of section 1.4 are enforced at this point.
 
 **Attach on a split city.** A city that serves the graph coordination class
-from its own `[storage]` binding refuses most of `gc formula cook --attach`
+from its own `[storage]` binding refuses most of `pc formula cook --attach`
 rather than serving it. A graft is graph class whatever the formula's
-version — every bead it materializes carries `gc.root_bead_id` — so the
+version — every bead it materializes carries `pc.root_bead_id` — so the
 sub-DAG belongs in the binding while the blocking dependency belongs beside
 the attach bead, and one store cannot hold both:
 
@@ -666,7 +666,7 @@ the attach bead, and one store cannot hold both:
 
 Relocation applies to the CITY scope only: the migration copies the city work
 store alone and the class routes hold one city-level store per class, so a
-rig scope — `--rig`, `GC_RIG`, or a cwd inside a rig — keeps serving
+rig scope — `--rig`, `PC_RIG`, or a cwd inside a rig — keeps serving
 `--attach` exactly as it always has, and nothing it writes is stranded.
 
 Both refusals are lifted by the same missing mechanism, a cross-class
@@ -674,7 +674,7 @@ membership edge (`ga-2orlf`). Cities that author no `[storage]` section are
 unaffected and `--attach` behaves exactly as it always has.
 
 **Control dispatch.** The orchestrator's control dispatcher processes every
-open control bead by `gc.kind`: `retry`, `ralph`, `check`, `retry-eval`,
+open control bead by `pc.kind`: `retry`, `ralph`, `check`, `retry-eval`,
 `fanout`, `drain`, `scope-check`, and `workflow-finalize`. An
 unknown control kind is a hard dispatcher error. Structural kinds
 (`scope`, `cleanup`, `run`, `retry-run`) are never dispatched. Control
@@ -734,7 +734,7 @@ Steps (4):
 The step `timeout` applies as a general bound on the check script; a
 `check.timeout` takes precedence when both are set. A check step with
 `children` wraps each iteration in a scope bead whose members default to
-`gc.on_fail = "abort_scope"` (section 3.5).
+`pc.on_fail = "abort_scope"` (section 3.5).
 
 `check` must not be combined with `loop`, `on_complete`, `gate`, `expand`,
 `assignee`, or `retry`.
@@ -765,7 +765,7 @@ one to write against. It is not the only route to an infrastructure outcome,
 though: the stderr fallback below can reclassify a nonzero exit from a script
 that never exits 75.
 
-As a fallback for check scripts that only propagate a `gc`/`bd` failure and
+As a fallback for check scripts that only propagate a `pc`/`bd` failure and
 its bare exit status, the orchestrator also recognizes a small fixed set of
 typed infrastructure error strings on **stderr**
 (`internal/convergence/gate_infra.go`). That table is deliberately narrow, is
@@ -774,7 +774,7 @@ needs this behavior should exit 75.
 
 Scope (non-normative for other lanes): this reclassification is applied by
 the ralph check lane described in this section. The other condition
-consumers — trigger conditions, hybrid dispatch, and `gc converge` — still
+consumers — trigger conditions, hybrid dispatch, and `pc converge` — still
 read a nonzero gate as a genuine verdict. Each lane opts in separately,
 because "re-run without cost" only means something where there is an attempt
 budget to protect.
@@ -818,15 +818,15 @@ Steps (4):
 The control bead keeps the original step ID (kind `retry`); attempts are
 `<step>.attempt.N`. The orchestrator classifies each closed attempt:
 
-- **pass** — the control closes `gc.outcome = pass`, copying the attempt's
-  `gc.output_json` and non-`gc.*` metadata upward.
-- **hard** — the control closes `gc.outcome = fail` with
-  `gc.final_disposition = hard_fail`; no further attempts.
+- **pass** — the control closes `pc.outcome = pass`, copying the attempt's
+  `pc.output_json` and non-`pc.*` metadata upward.
+- **hard** — the control closes `pc.outcome = fail` with
+  `pc.final_disposition = hard_fail`; no further attempts.
 - **transient** — with budget left, the orchestrator spawns the next
   attempt; at `max_attempts`, exhaustion applies `on_exhausted`:
-  `hard_fail` closes the control `gc.outcome = fail` and
-  `gc.final_disposition = hard_fail`; `soft_fail` closes it
-  `gc.outcome = pass` with `gc.final_disposition = soft_fail` so
+  `hard_fail` closes the control `pc.outcome = fail` and
+  `pc.final_disposition = hard_fail`; `soft_fail` closes it
+  `pc.outcome = pass` with `pc.final_disposition = soft_fail` so
   downstream work continues with degraded coverage.
 
 `retry` must not be combined with `check`, `loop`, `on_complete`, `gate`,
@@ -846,8 +846,8 @@ at runtime.
 |---|---|
 | `formula` | Required. Item formula run per unit convoy; `{{templated}}` names are rejected in v0 |
 | `context` | `separate` (default — all item roots created in parallel) or `shared` (one single-lane item root at a time) |
-| `member_access` | `read` (default) or `exclusive` (records a per-member `gc.exclusive_drain_reservation`; fails if another drain owns it) |
-| `max_units` | Cap on expansion: 1–100 in v0; default and hard cap 100. Exceeding the cap closes the drain failed with `gc.failure_reason = limit_exceeded` |
+| `member_access` | `read` (default) or `exclusive` (records a per-member `pc.exclusive_drain_reservation`; fails if another drain owns it) |
+| `max_units` | Cap on expansion: 1–100 in v0; default and hard cap 100. Exceeding the cap closes the drain failed with `pc.failure_reason = limit_exceeded` |
 | `on_item_failure` | `skip_remaining` or `continue`; defaults to `continue` for separate drains, `skip_remaining` for shared. A shared skip marks remaining items skipped with reason `previous_item_failed` |
 | `continuation_group` | Shared execution group suffix; valid only with `context = "shared"` |
 | `item.single_lane` | Must be `true` for shared drains |
@@ -875,15 +875,15 @@ A drain without the v2 declaration fails validation:
 
 `drain` must not be combined with `assignee`, `expand`, `gate`, `loop`,
 `on_complete`, `check`, `retry`, `children`, `timeout`, or an authored
-`gc.kind` metadata value.
+`pc.kind` metadata value.
 
 ### 3.4. On-Complete And Tally
 
 `[steps.on_complete]` is a runtime for-each fan-out over the step's
 structured output: when the step completes, a formula is instantiated for
 each element of a collection in its output. The compiler marks such steps
-`gc.output_json_required` and injects a `<step>-fanout` control step (kind
-`fanout`) carrying `gc.for_each`, `gc.bond`, the fan-out mode
+`pc.output_json_required` and injects a `<step>-fanout` control step (kind
+`fanout`) carrying `pc.for_each`, `pc.bond`, the fan-out mode
 (`parallel` | `sequential`), and any bond variable bindings.
 
 | Key | Purpose |
@@ -900,22 +900,22 @@ formula that still declares `[steps.tally]` fails fast with
 
 <Note>
 `drain` is the graph-native canonical fan-out. Fan-out via authored
-`gc.output_json_required` step metadata is deprecated in v2 formulas:
-`gc lint` warns `gc.output_json is deprecated; use drain in v2 formulas
+`pc.output_json_required` step metadata is deprecated in v2 formulas:
+`pc lint` warns `pc.output_json is deprecated; use drain in v2 formulas
 (see: engdocs/drain-fanout.md)`. The runtime keys themselves remain live —
-workers write `gc.output_json`, and the compiler still sets
-`gc.output_json_required` for `on_complete` steps and check output sinks.
+workers write `pc.output_json`, and the compiler still sets
+`pc.output_json_required` for `on_complete` steps and check output sinks.
 </Note>
 
 ### 3.5. Scopes And Failure Policy
 
 A **scope** groups steps under a durable scope body with shared failure
 policy. The scope body is an authored step with
-`gc.kind = "scope"`, a `gc.scope_name`, and `gc.scope_role = "body"`;
-members reference it with `gc.scope_ref = "<body-step-id>"` and a
-`gc.scope_role` (`setup`, `member`, `teardown`); cleanup steps use
-`gc.kind = "cleanup"`. The compiler injects a `<step>-scope-check` control
-(kind `scope-check`, role `control`) for steps carrying a `gc.scope_ref`.
+`pc.kind = "scope"`, a `pc.scope_name`, and `pc.scope_role = "body"`;
+members reference it with `pc.scope_ref = "<body-step-id>"` and a
+`pc.scope_role` (`setup`, `member`, `teardown`); cleanup steps use
+`pc.kind = "cleanup"`. The compiler injects a `<step>-scope-check` control
+(kind `scope-check`, role `control`) for steps carrying a `pc.scope_ref`.
 
 ```toml
 formula = "scoped"
@@ -927,47 +927,47 @@ formula_compiler = ">=2.0.0"
 id = "body"
 title = "Worktree scope"
 needs = ["implement"]
-metadata = { "gc.kind" = "scope", "gc.scope_name" = "worktree", "gc.scope_role" = "body" }
+metadata = { "pc.kind" = "scope", "pc.scope_name" = "worktree", "pc.scope_role" = "body" }
 
 [[steps]]
 id = "implement"
 title = "Implement the change"
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [[steps]]
 id = "cleanup"
 title = "Tear down the worktree"
 needs = ["body"]
-metadata = { "gc.kind" = "cleanup", "gc.scope_ref" = "body", "gc.scope_role" = "teardown" }
+metadata = { "pc.kind" = "cleanup", "pc.scope_ref" = "body", "pc.scope_role" = "teardown" }
 ```
 
-**Failure policy.** `gc.on_fail = "abort_scope"` is the only specified
-value of `gc.on_fail`. When a scoped member fails, the orchestrator skips
-all remaining open scope members, propagates non-`gc.*` member metadata
+**Failure policy.** `pc.on_fail = "abort_scope"` is the only specified
+value of `pc.on_fail`. When a scoped member fails, the orchestrator skips
+all remaining open scope members, propagates non-`pc.*` member metadata
 onto the scope body (so diagnostics survive), and closes the body with
-`gc.outcome = fail`. The worker-result contract for `abort_scope` members
-is **fail-closed**: a member that closes with `gc.outcome = fail` counts
+`pc.outcome = fail`. The worker-result contract for `abort_scope` members
+is **fail-closed**: a member that closes with `pc.outcome = fail` counts
 as failed, and so does a member that declared `abort_scope` and closed
-with a missing or unknown `gc.outcome` — only `pass` and `skipped` do not
+with a missing or unknown `pc.outcome` — only `pass` and `skipped` do not
 abort the scope. Retry-managed attempt subjects are exempt; their contract
 violations are classified by retry evaluation as transient retries instead.
-The compiler writes `gc.on_fail = "abort_scope"` by default on check body
+The compiler writes `pc.on_fail = "abort_scope"` by default on check body
 members and nested retry children.
 
 **Workflow finalize.** When `workflow-finalize` becomes Ready, the
 orchestrator aggregates the outcomes of its blockers into a single
 pass/fail, closes the workflow root with that outcome (root first, so a
 crash retries finalization), closes generated spec sidecars, and — on pass
-only — propagates closure across the `gc.source_bead_id` chain. Failures
+only — propagates closure across the `pc.source_bead_id` chain. Failures
 intentionally leave parent source beads open for investigation.
 
 **Teardown is post-settlement.** Teardown work
-(`gc.scope_role = "teardown"`) is the one part of a workflow that outlives
+(`pc.scope_role = "teardown"`) is the one part of a workflow that outlives
 settlement: it never blocks `workflow-finalize`, and finalize's terminal
 close — which skips every other still-open member once the root is
 terminal — leaves the teardown step and its retry attempts open so they
 still run. A teardown step may therefore read the run's final
-`gc.outcome`, which is what makes "clean up on pass, preserve the
+`pc.outcome`, which is what makes "clean up on pass, preserve the
 workspace on fail" expressible. Its own outcome never re-grades the root;
 a teardown that fails after settlement is a relic to sweep, not a failed
 run.
@@ -1018,7 +1018,7 @@ them; they are documented to prevent silent surprise.
 | Declaration | Where | Status |
 |---|---|---|
 | `[requires] formula_compiler = ">=2.0.0"` | formula TOML | Canonical v2 opt-in |
-| `contract = "graph.v2"` | formula TOML | Deprecated opt-in. `gc doctor` warns: `deprecated contract = "graph.v2"; use [requires] formula_compiler = ">=2.0.0"` |
+| `contract = "graph.v2"` | formula TOML | Deprecated opt-in. `pc doctor` warns: `deprecated contract = "graph.v2"; use [requires] formula_compiler = ">=2.0.0"` |
 | `[daemon] formula_v2` | city.toml | Host switch, default `true`. When `false` the host compiler capability is 1.0.0 and v2 formulas fail to compile |
 
 The canonical declaration:
@@ -1038,9 +1038,9 @@ supported requirements: formula_compiler`.
 ### Explicit declaration rule
 
 Graph-only constructs — `check`, `retry`, `drain`, `on_complete`, and
-reserved `gc.*` step metadata (the
-section 2 kind values, `gc.scope_name`, `gc.scope_role`, `gc.scope_ref`,
-`gc.continuation_group`, `gc.on_fail`) — require an explicit declaration.
+reserved `pc.*` step metadata (the
+section 2 kind values, `pc.scope_name`, `pc.scope_role`, `pc.scope_ref`,
+`pc.continuation_group`, `pc.on_fail`) — require an explicit declaration.
 Compiling without one must fail with:
 
 ```text
@@ -1077,7 +1077,7 @@ formula "<name>" requires formula compiler v2 but formula_v2 is disabled; enable
 
 ### Doctor and lint
 
-The `gc doctor` check `formula-requirements` reports, per city and rig
+The `pc doctor` check `formula-requirements` reports, per city and rig
 formula layer: parse failures (error), deprecated `contract = "graph.v2"`
 opt-ins (warning, message quoted above), missing explicit v2 requirements
 for graph-only constructs (error), and host mismatches including disabled
@@ -1087,7 +1087,7 @@ for graph-only constructs (error), and host mismatches including disabled
 replace deprecated contract = "graph.v2" with [requires] formula_compiler = ">=2.0.0"; enable [daemon] formula_v2 or lower requirements; fix invalid requirements and parent/child conflicts
 ```
 
-`gc lint` warns on the deprecated `gc.output_json` fan-out in v2 formula
+`pc lint` warns on the deprecated `pc.output_json` fan-out in v2 formula
 steps (section 3.4). Warnings do not fail lint.
 
 ### Differences from v1
@@ -1095,25 +1095,25 @@ steps (section 3.4). Warnings do not fail lint.
 Both contracts are supported. Two v1-side behaviors have no v2 equivalent
 yet; neither is a design commitment:
 
-- **`gc converge` accepts only v1 formulas** and rejects v2:
+- **`pc converge` accepts only v1 formulas** and rejects v2:
 
   ```text
   convergence wisps do not support v2 formula "<name>"; use a v1 formula until convergence has an explicit input convoy target
   ```
 
   The v2 construct for iterate-until-verified semantics is the check loop
-  (section 3.1); `gc converge` is the pre-v2 command for this pattern.
+  (section 3.1); `pc converge` is the pre-v2 command for this pattern.
 
 - **Container dependencies do not gate on children.** Under v1, a step that
   `needs` a parent waits for all of that parent's children; the v2 compiler
   creates no parent-child edges, so the same dependency gates only on the
   parent step itself. This is a tracked gap
-  ([#3451](https://github.com/gastownhall/gascity/issues/3451)), not a
+  ([#3451](https://github.com/honki12345/plasma-city/issues/3451)), not a
   contract guarantee — until it lands, enumerate the children explicitly in
   `needs`.
 
 Conversely, routing a formula to a scale-from-zero pool requires a
-Ready-visible surface, which the v1 container materialization lacks; `gc sling`
+Ready-visible surface, which the v1 container materialization lacks; `pc sling`
 rejects them. The remedy in the error text below is migration to formulas v2;
 the `phase="vapor"`/root-only alternative it names is legacy v1 materialization
 mechanics (section 1.2), not a v2 authoring choice:
@@ -1126,9 +1126,9 @@ formula "<name>" root is a molecule container, not Ready-visible work; scale-fro
 
 | Surface | Status | Replacement |
 |---|---|---|
-| `contract = "graph.v2"` | Deprecated opt-in; `gc doctor` warns | `[requires] formula_compiler = ">=2.0.0"` |
+| `contract = "graph.v2"` | Deprecated opt-in; `pc doctor` warns | `[requires] formula_compiler = ">=2.0.0"` |
 | `<name>.formula.toml` / `<name>.formula.json` | Deprecated spellings (section 1.1) | `formulas/<name>.toml` |
 | JSON `labels` step key | Deprecated JSON spelling (section 1.3) | TOML `tags` |
-| Authored `gc.output_json_required` fan-out | Deprecated; `gc lint` warns (section 3.4) | `drain` (section 3.3) |
+| Authored `pc.output_json_required` fan-out | Deprecated; `pc lint` warns (section 3.4) | `drain` (section 3.3) |
 | `{{issue}}` variable | Deprecated one-release compat alias (section 1.4) | `{{convoy_id}}` derivation |
-| `gc.model` step metadata | Deprecated; `gc doctor` migrates (section 2) | `opt_model` |
+| `pc.model` step metadata | Deprecated; `pc doctor` migrates (section 2) | `opt_model` |

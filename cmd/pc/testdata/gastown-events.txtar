@@ -1,0 +1,96 @@
+# Gas Town events — verify event recording across all command types.
+#
+# Tests that bead, mail, convoy, and custom operations emit events
+# locally. `pc events` itself is API-backed and is covered by unit tests
+# with a fake supervisor API.
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+# Initialize city
+exec pc init $WORK/bright-lights
+cd $WORK/bright-lights
+
+# --- 1. Bead operations emit events ---
+
+exec bd create 'Fix authentication'
+exec bd close pc-1
+exec grep 'bead.created' .pc/events.jsonl
+exec grep 'bead.closed' .pc/events.jsonl
+exec grep 'pc-1' .pc/events.jsonl
+
+# --- 2. Mail operations emit events ---
+
+exec pc mail send mayor 'Deploy status?'
+exec pc mail read pc-2
+
+exec grep 'mail.sent' .pc/events.jsonl
+exec grep 'mail.read' .pc/events.jsonl
+exec grep 'pc-2' .pc/events.jsonl
+
+# --- 3. Convoy operations emit events ---
+
+exec bd create 'Task A'
+exec pc convoy create 'Sprint' pc-3
+exec grep 'convoy.created' .pc/events.jsonl
+exec grep 'pc-4' .pc/events.jsonl
+
+exec pc convoy close pc-4
+exec grep 'convoy.closed' .pc/events.jsonl
+exec grep 'pc-4' .pc/events.jsonl
+
+# --- 4. Custom events via pc event emit ---
+
+exec pc event emit agent.crashed --subject mayor --actor controller --message 'Session timeout'
+exec grep 'agent.crashed' .pc/events.jsonl
+exec grep 'mayor' .pc/events.jsonl
+
+# --- 5. Event ordering is monotonic ---
+
+exec pc event emit test.first --message 'one'
+exec pc event emit test.second --message 'two'
+exec pc event emit test.third --message 'three'
+
+exec grep 'test.first' .pc/events.jsonl
+exec grep 'test.second' .pc/events.jsonl
+exec grep 'test.third' .pc/events.jsonl
+
+# --- 6. pc events requires the supervisor API, not the local log file ---
+
+! exec pc events --since 1h
+stderr 'could not auto-discover the supervisor API'
+
+# --- 7. Type filtering is forwarded to the supervisor API ---
+
+! exec pc events --type does.not.exist
+stderr 'could not auto-discover the supervisor API'
+
+# --- 8. Watch mode also requires the supervisor API ---
+
+! exec pc events --watch --type=nonexistent.event --timeout=100ms
+stderr 'could not auto-discover the supervisor API'
+
+# --- 9. --payload-match filtering (standard mode) ---
+
+exec pc event emit deploy.started --payload '{"version":"2.1","env":"staging"}'
+exec pc event emit deploy.finished --payload '{"version":"3.0","env":"prod"}'
+
+# Filter by payload key=value in standard (non-watch) mode.
+! exec pc events --type deploy.finished --payload-match version=3.0
+stderr 'could not auto-discover the supervisor API'
+
+# Filter by different payload key.
+! exec pc events --payload-match env=staging
+stderr 'could not auto-discover the supervisor API'
+
+-- bright-lights/city.toml --
+[workspace]
+name = "bright-lights"
+
+[[agent]]
+name = "mayor"
+start_command = "echo hello"
+
+[[named_session]]
+template = "mayor"

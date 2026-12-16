@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/git"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/git"
 )
 
 var _ Check = (*RigSSHKeepaliveCheck)(nil)
@@ -39,7 +39,7 @@ func NewRigSSHKeepaliveCheck(rig config.Rig) *RigSSHKeepaliveCheck {
 // Name returns the check identifier.
 func (c *RigSSHKeepaliveCheck) Name() string { return "rig:" + c.rig.Name + ":ssh-keepalive" }
 
-// WarmupEligible returns true so gc start warns before the next long push.
+// WarmupEligible returns true so pc start warns before the next long push.
 func (c *RigSSHKeepaliveCheck) WarmupEligible() bool { return true }
 
 // CanFix reports whether Run found a stampable core.sshCommand.
@@ -97,7 +97,7 @@ func (c *RigSSHKeepaliveCheck) Run(_ *CheckContext) *CheckResult {
 	next := git.EnsureSSHKeepaliveCommand(sshCmd)
 	if git.HasSSHKeepalive(next) {
 		c.fixable = true
-		r.FixHint = "gc doctor --fix"
+		r.FixHint = "pc doctor --fix"
 		r.Message = fmt.Sprintf("rig %q has a long pre-push hook and no SSH keepalive; git push can SIGPIPE (exit 141) after the hook", c.rig.Name)
 	} else {
 		r.FixHint = fmt.Sprintf("add ServerAliveInterval to core.sshCommand (%q is a custom wrapper)", sshCmd)

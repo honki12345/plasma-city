@@ -2,7 +2,7 @@
 
 // Rig management acceptance tests.
 //
-// These exercise gc rig list, status, suspend, resume, and remove as
+// These exercise pc rig list, status, suspend, resume, and remove as
 // a black box. Tests add a real git repo as a rig, then walk through
 // the full lifecycle. Error paths for missing names and nonexistent
 // rigs are also covered.
@@ -15,10 +15,10 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// createGitRig creates a minimal git repo suitable for gc rig add.
+// createGitRig creates a minimal git repo suitable for pc rig add.
 func createGitRig(t *testing.T) string {
 	t.Helper()
 	rigDir := filepath.Join(helpers.TempDir(t), "testrig")
@@ -57,18 +57,18 @@ func TestRigListGastownCity(t *testing.T) {
 	t.Run("ListSucceeds", func(t *testing.T) {
 		out, err := c.GC("rig", "list")
 		if err != nil {
-			t.Fatalf("gc rig list failed: %v\n%s", err, out)
+			t.Fatalf("pc rig list failed: %v\n%s", err, out)
 		}
 		// Fresh gastown city should at least show HQ.
 		if strings.TrimSpace(out) == "" {
-			t.Fatal("gc rig list produced empty output")
+			t.Fatal("pc rig list produced empty output")
 		}
 	})
 
 	t.Run("ListJSON", func(t *testing.T) {
 		out, err := c.GC("rig", "list", "--json")
 		if err != nil {
-			t.Fatalf("gc rig list --json failed: %v\n%s", err, out)
+			t.Fatalf("pc rig list --json failed: %v\n%s", err, out)
 		}
 		// JSON output should contain array brackets.
 		if !strings.Contains(out, "[") {
@@ -87,13 +87,13 @@ func TestRigLifecycle(t *testing.T) {
 	// Add the rig.
 	out, err := c.GC("rig", "add", rigDir, "--include", "packs/gastown")
 	if err != nil {
-		t.Fatalf("gc rig add failed: %v\n%s", err, out)
+		t.Fatalf("pc rig add failed: %v\n%s", err, out)
 	}
 
 	t.Run("ListShowsAddedRig", func(t *testing.T) {
 		out, err := c.GC("rig", "list")
 		if err != nil {
-			t.Fatalf("gc rig list: %v\n%s", err, out)
+			t.Fatalf("pc rig list: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, rigName) {
 			t.Errorf("rig list should contain %q, got:\n%s", rigName, out)
@@ -103,7 +103,7 @@ func TestRigLifecycle(t *testing.T) {
 	t.Run("StatusShowsRig", func(t *testing.T) {
 		out, err := c.GC("rig", "status", rigName)
 		if err != nil {
-			t.Fatalf("gc rig status %s: %v\n%s", rigName, err, out)
+			t.Fatalf("pc rig status %s: %v\n%s", rigName, err, out)
 		}
 		if !strings.Contains(out, rigName) {
 			t.Errorf("rig status should mention %q, got:\n%s", rigName, out)
@@ -113,17 +113,17 @@ func TestRigLifecycle(t *testing.T) {
 	t.Run("SuspendThenResume", func(t *testing.T) {
 		out, err := c.GC("rig", "suspend", rigName)
 		if err != nil {
-			t.Fatalf("gc rig suspend %s: %v\n%s", rigName, err, out)
+			t.Fatalf("pc rig suspend %s: %v\n%s", rigName, err, out)
 		}
 
 		// Suspension is recorded in the unified runtime state file, not
 		// city.toml, so each clone can have its own suspended-rig
 		// profile. City, rig, and (future) agent overrides share one
-		// .gc/runtime/suspension-state.json.
-		if !c.HasFile(filepath.Join(".gc", "runtime", "suspension-state.json")) {
-			t.Error(".gc/runtime/suspension-state.json should exist after rig suspend")
+		// .pc/runtime/suspension-state.json.
+		if !c.HasFile(filepath.Join(".pc", "runtime", "suspension-state.json")) {
+			t.Error(".pc/runtime/suspension-state.json should exist after rig suspend")
 		} else {
-			state := c.ReadFile(filepath.Join(".gc", "runtime", "suspension-state.json"))
+			state := c.ReadFile(filepath.Join(".pc", "runtime", "suspension-state.json"))
 			if !strings.Contains(state, rigName) || !strings.Contains(state, "\"suspended\": true") {
 				t.Errorf("suspension-state.json should mark %q suspended, got:\n%s", rigName, state)
 			}
@@ -132,20 +132,20 @@ func TestRigLifecycle(t *testing.T) {
 		// Resume.
 		out, err = c.GC("rig", "resume", rigName)
 		if err != nil {
-			t.Fatalf("gc rig resume %s: %v\n%s", rigName, err, out)
+			t.Fatalf("pc rig resume %s: %v\n%s", rigName, err, out)
 		}
 	})
 
 	t.Run("Remove", func(t *testing.T) {
 		out, err := c.GC("rig", "remove", rigName)
 		if err != nil {
-			t.Fatalf("gc rig remove %s: %v\n%s", rigName, err, out)
+			t.Fatalf("pc rig remove %s: %v\n%s", rigName, err, out)
 		}
 
 		// After removal, rig should not appear in list.
 		listOut, err := c.GC("rig", "list")
 		if err != nil {
-			t.Fatalf("gc rig list after remove: %v\n%s", err, listOut)
+			t.Fatalf("pc rig list after remove: %v\n%s", err, listOut)
 		}
 		if strings.Contains(listOut, rigName) {
 			t.Errorf("rig list should not contain %q after remove, got:\n%s", rigName, listOut)

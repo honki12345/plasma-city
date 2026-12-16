@@ -9,8 +9,8 @@
 Doc state: transition truth
 
 GitHub issues:
-- [gastownhall/gascity#588](https://github.com/gastownhall/gascity/issues/588)
-- [gastownhall/gascity#587](https://github.com/gastownhall/gascity/issues/587)
+- [honki12345/plasma-city#588](https://github.com/honki12345/plasma-city/issues/588)
+- [honki12345/plasma-city#587](https://github.com/honki12345/plasma-city/issues/587)
 
 This note records the current working POR for rig binding and multi-city rigging.
 It intentionally splits the work into two phases:
@@ -106,10 +106,10 @@ The system should not guess intent or silently migrate the binding.
 
 ### Doctor contract
 
-- `gc doctor`
+- `pc doctor`
   - detect and report binding/name mismatch
   - do not heal by default
-- `gc doctor --fix`
+- `pc doctor --fix`
   - may heal when the recovery path is unambiguous
 
 ### Migration posture
@@ -123,8 +123,8 @@ This is a hard break.
 
 If feasible in Phase A, add explicit import/export for machine-local rig bindings:
 
-- `gc rig bindings export <path>`
-- `gc rig bindings import <path>`
+- `pc rig bindings export <path>`
+- `pc rig bindings import <path>`
 
 This is preferred over implicit path inference on a new machine.
 
@@ -144,7 +144,7 @@ The exact format may evolve, but the intended shape is:
 version = 1
 
 [city]
-path = "/Users/dbox/repos/gc/cities/backstage"
+path = "/Users/dbox/repos/pc/cities/backstage"
 name = "backstage"
 
 [[rigs]]
@@ -180,9 +180,9 @@ transaction as far as practical.
 ### Phase A non-goals
 
 - shared rig directories across multiple cities
-- moving bead storage under city `.gc/`
+- moving bead storage under city `.pc/`
 - redirect-driven rig-root `.beads`
-- richer multi-city rig records in `~/.gc/cities.toml`
+- richer multi-city rig records in `~/.pc/cities.toml`
 
 ## Phase B: multi-city rig sharing
 
@@ -218,25 +218,25 @@ Example shape:
 path = "/Users/dbox/src/shared-rig"
 
 bindings = [
-  { city = "/Users/dbox/repos/gc/cities/backstage", rig = "api-server" },
-  { city = "/Users/dbox/repos/gc/cities/switchboard", rig = "api-server" },
+  { city = "/Users/dbox/repos/pc/cities/backstage", rig = "api-server" },
+  { city = "/Users/dbox/repos/pc/cities/switchboard", rig = "api-server" },
 ]
 
-default_binding = { city = "/Users/dbox/repos/gc/cities/backstage", rig = "api-server" }
+default_binding = { city = "/Users/dbox/repos/pc/cities/backstage", rig = "api-server" }
 ```
 
 ### Bead storage model
 
-The real bead store moves under the city's `.gc/`.
+The real bead store moves under the city's `.pc/`.
 
 The rig-root `.beads` artifact becomes a redirect shim whose only job is to
 point at the selected city's managed bead store.
 
 ### Default switching
 
-`gc rig set-default <path>` updates both, as atomically as possible:
+`pc rig set-default <path>` updates both, as atomically as possible:
 
-- the `default_binding` record in `~/.gc/cities.toml`
+- the `default_binding` record in `~/.pc/cities.toml`
 - the rig-root `.beads` redirect target
 
 ### Phase B note

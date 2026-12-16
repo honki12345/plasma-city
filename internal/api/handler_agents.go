@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/agent"
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/agent"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
 )
 
 const lookPathCacheTTL = 30 * time.Second
@@ -456,7 +456,7 @@ func resolveProviderInfo(agentProvider string, cfg *config.City) (provider, disp
 // agentProviderName is the provider an agent's sessions run under: its own,
 // else the workspace default. The SDK's control dispatcher
 // (config.IsDeterministicControlDispatcher) is providerless by design — its
-// start_command runs `gc convoy control --serve` — so it inherits none.
+// start_command runs `pc convoy control --serve` — so it inherits none.
 func agentProviderName(a *config.Agent, cfg *config.City) string {
 	if config.IsDeterministicControlDispatcher(a) {
 		return ""

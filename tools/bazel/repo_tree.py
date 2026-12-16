@@ -33,7 +33,7 @@ PKG_FILEGROUP = "bazel_repo_srcs"
 ROOT_TARGET = "repo_source_tree"
 SKIP_TOPDIRS = {".claude", ".worktrees", ".git", "bazel-bin", "bazel-out",
                 "bazel-testlogs", "engdocs", "frontend",
-                "third_party", "bin", ".gc", ".beads", "node_modules"}
+                "third_party", "bin", ".pc", ".beads", "node_modules"}
 BLOCK_MARKER = "# --- bazel_repo_srcs (managed by tools/bazel/repo_tree.py) ---"
 
 

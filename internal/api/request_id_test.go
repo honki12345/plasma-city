@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/cityinit"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/cityinit"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func TestRequestIDFromPayloadCoversAsyncPayloads(t *testing.T) {

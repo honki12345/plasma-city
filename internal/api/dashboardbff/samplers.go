@@ -659,12 +659,12 @@ func readDoltMode(beadsPath string) (string, bool) {
 	} else if !os.IsNotExist(err) {
 		return "", false
 	}
-	// config.yaml is the canonical marker emitted by Gas City. Parse it rather
+	// config.yaml is the canonical marker emitted by Plasma City. Parse it rather
 	// than scanning lines so malformed YAML without dolt.mode cannot be mistaken
 	// for an unmarked legacy direct store.
 	configRaw, configErr := os.ReadFile(filepath.Join(beadsPath, "config.yaml"))
 	if configErr == nil {
-		// gc writes the flat `dolt.mode:` key; bd >= 1.3.1 writes it nested
+		// pc writes the flat `dolt.mode:` key; bd >= 1.3.1 writes it nested
 		// (`dolt:` / `  mode:`). bd reads either, the flat one first.
 		var config struct {
 			DoltMode string `yaml:"dolt.mode"`

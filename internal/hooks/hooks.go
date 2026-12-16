@@ -18,11 +18,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/bootstrap/packs/core"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/overlay"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/bootstrap/packs/core"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/overlay"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 //go:embed config/*
@@ -49,7 +49,7 @@ var (
 // unwiredHookProviders lists provider names whose own CLIs do expose a
 // hook mechanism (per upstream documentation) but for which Gas Town
 // has not yet wired hook installation. Tracked as gap 4 of the
-// non-Claude provider parity audit (gastownhall/gascity#672):
+// non-Claude provider parity audit (honki12345/plasma-city#672):
 //
 //   - amp: Sourcegraph Amp CLI exposes a plugin system with
 //     session.start and tool.call events
@@ -63,7 +63,7 @@ var (
 // which is factually wrong against current provider docs.
 //
 // Nudge delivery is unaffected: the supervisor-hosted dispatcher and
-// the legacy per-session poller (cmd/gc/cmd_nudge.go) both deliver
+// the legacy per-session poller (cmd/pc/cmd_nudge.go) both deliver
 // queued nudges via the worker.Handle abstraction without requiring
 // provider hooks, so amp and auggie sessions still drain queued
 // nudges. The remaining work is event-driven coordination
@@ -125,7 +125,7 @@ func ValidateWithResolver(providers []string, resolve FamilyResolver) error {
 			continue
 		}
 		if unwired[family] {
-			bad = append(bad, fmt.Sprintf("%s (hooks not yet wired; see gastownhall/gascity#672 gap 4)", p))
+			bad = append(bad, fmt.Sprintf("%s (hooks not yet wired; see honki12345/plasma-city#672 gap 4)", p))
 		} else {
 			bad = append(bad, fmt.Sprintf("%s (unknown)", p))
 		}
@@ -227,16 +227,16 @@ func writeJSONOverlayManaged(fs fsys.FS, dst string, data []byte) error {
 }
 
 func overlayManagedNeedsUpgrade(provider, rel string, desired []byte) func([]byte) bool {
-	if provider == "pi" && rel == path.Join(".pi", "extensions", "gc-hooks.js") {
+	if provider == "pi" && rel == path.Join(".pi", "extensions", "pc-hooks.js") {
 		return piHookNeedsUpgrade
 	}
-	if provider == "opencode" && rel == path.Join(".opencode", "plugins", "gascity.js") {
+	if provider == "opencode" && rel == path.Join(".opencode", "plugins", "plasmacity.js") {
 		return opencodeHookNeedsUpgrade
 	}
-	if provider == "mimocode" && rel == path.Join(".mimocode", "plugin", "gascity.js") {
+	if provider == "mimocode" && rel == path.Join(".mimocode", "plugin", "plasmacity.js") {
 		return mimocodeHookNeedsUpgrade
 	}
-	if provider == "omp" && rel == path.Join(".omp", "hooks", "gc-hook.ts") {
+	if provider == "omp" && rel == path.Join(".omp", "hooks", "pc-hook.ts") {
 		return ompHookNeedsUpgrade
 	}
 	if provider == "cursor" && rel == path.Join(".cursor", "hooks.json") {
@@ -273,15 +273,15 @@ func cursorHookNeedsUpgrade(existing, desired []byte) bool {
 // costs safety and buys nothing.
 func cursorHookLegacyVariants(desired []byte) [][]byte {
 	const (
-		gcAware       = `\"${GC_BIN:-gc}\"`
-		gcBare        = `gc`
+		gcAware       = `\"${PC_BIN:-gc}\"`
+		gcBare        = `pc`
 		workspacePath = `export PATH=\"$PATH:$HOME/go/bin:$HOME/.local/bin\"; if [ -n \"${BD_BIN:-}\" ]; then export PATH=\"${BD_BIN%/*}:$PATH\"; fi; `
 		oldPath       = `export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\"`
 	)
 	variants := make([][]byte, 0, 1)
-	// Every managed hooks.json released to date uses a bare gc command and
+	// Every managed hooks.json released to date uses a bare pc command and
 	// prepends provider tool paths with &&. The BD_BIN clause and the
-	// GC_BIN-aware commands are introduced by this change, so no released
+	// PC_BIN-aware commands are introduced by this change, so no released
 	// document carries them and no unreleased intermediate shape needs its
 	// own variant. Pre-#3457 released documents are out of scope here by
 	// choice, not because they do not exist.
@@ -295,18 +295,18 @@ func cursorHookLegacyVariants(desired []byte) [][]byte {
 
 func piHookNeedsUpgrade(existing []byte) bool {
 	content := string(existing)
-	if !strings.Contains(content, "Gas City hooks for Pi Coding Agent") {
+	if !strings.Contains(content, "Plasma City hooks for Pi Coding Agent") {
 		return false
 	}
 	if piHookVersion(content) < managedPiHookVersion ||
-		!strings.Contains(content, "gc prime --hook") ||
-		!strings.Contains(content, "gc hook --inject") ||
-		!strings.Contains(content, "gc handoff --auto") ||
+		!strings.Contains(content, "pc prime --hook") ||
+		!strings.Contains(content, "pc hook --inject") ||
+		!strings.Contains(content, "pc handoff --auto") ||
 		!strings.Contains(content, "mirrorTempCounter") ||
-		!strings.Contains(content, "GC_PROVIDER_SESSION_ID") ||
-		!strings.Contains(content, "GC_PROVIDER_SESSION_ID_REQUIRED") ||
-		!strings.Contains(content, "GC_MANAGED_SESSION_HOOK") ||
-		!strings.Contains(content, "GC_HOOK_EVENT_NAME") ||
+		!strings.Contains(content, "PC_PROVIDER_SESSION_ID") ||
+		!strings.Contains(content, "PC_PROVIDER_SESSION_ID_REQUIRED") ||
+		!strings.Contains(content, "PC_MANAGED_SESSION_HOOK") ||
+		!strings.Contains(content, "PC_HOOK_EVENT_NAME") ||
 		!strings.Contains(content, "pendingPrimeContext") ||
 		!strings.Contains(content, `stdio: ["ignore", "pipe", "inherit"]`) {
 		return true
@@ -339,20 +339,20 @@ func piHookVersion(content string) int {
 
 func opencodeHookNeedsUpgrade(existing []byte) bool {
 	content := string(existing)
-	if !strings.Contains(content, "Gas City hooks for OpenCode.") {
+	if !strings.Contains(content, "Plasma City hooks for OpenCode.") {
 		return false
 	}
 	if opencodeHookVersion(content) < managedOpenCodeHookVersion ||
-		!strings.Contains(content, `process.env.GC_BIN || "gc"`) ||
+		!strings.Contains(content, `process.env.PC_BIN || "pc"`) ||
 		!strings.Contains(content, `/opt/homebrew/bin:/usr/local/bin:${process.env.HOME}/go/bin:${process.env.HOME}/.local/bin:`) ||
 		!strings.Contains(content, `"experimental.session.compacting"`) ||
 		!strings.Contains(content, `runWithWarning(directory, "handoff", "--auto", "context cycle")`) ||
 		!strings.Contains(content, "output.context.push(handoff)") ||
 		!strings.Contains(content, "logRunFailure") ||
 		!strings.Contains(content, "logRunStderr(stderr);") ||
-		!strings.Contains(content, "GC_PROVIDER_SESSION_ID") ||
-		!strings.Contains(content, "GC_PROVIDER_SESSION_ID_REQUIRED") ||
-		// The child's stdin must be closed or gc blocks on it (#5562).
+		!strings.Contains(content, "PC_PROVIDER_SESSION_ID") ||
+		!strings.Contains(content, "PC_PROVIDER_SESSION_ID_REQUIRED") ||
+		// The child's stdin must be closed or pc blocks on it (#5562).
 		!strings.Contains(content, "pending.child.stdin?.end();") {
 		return true
 	}
@@ -385,7 +385,7 @@ func opencodeHookVersion(content string) int {
 // header are user-authored and never upgraded.
 func mimocodeHookNeedsUpgrade(existing []byte) bool {
 	content := string(existing)
-	if !strings.Contains(content, "Gas City hooks for MiMo Code.") {
+	if !strings.Contains(content, "Plasma City hooks for MiMo Code.") {
 		return false
 	}
 	return mimocodeHookVersion(content) < managedMimoCodeHookVersion
@@ -405,13 +405,13 @@ func mimocodeHookVersion(content string) int {
 
 func ompHookNeedsUpgrade(existing []byte) bool {
 	content := string(existing)
-	if !strings.Contains(content, "Gas City hooks for Oh My Pi (OMP).") {
+	if !strings.Contains(content, "Plasma City hooks for Oh My Pi (OMP).") {
 		return false
 	}
 	if ompHookVersion(content) < managedOmpHookVersion ||
 		!strings.Contains(content, "gascityOmpExtension") ||
-		!strings.Contains(content, "GC_PROVIDER_SESSION_ID") ||
-		!strings.Contains(content, "GC_PROVIDER_SESSION_ID_REQUIRED") ||
+		!strings.Contains(content, "PC_PROVIDER_SESSION_ID") ||
+		!strings.Contains(content, "PC_PROVIDER_SESSION_ID_REQUIRED") ||
 		!strings.Contains(content, `pi.on("session_start"`) ||
 		!strings.Contains(content, `pi.on("session_compact"`) ||
 		!strings.Contains(content, `pi.on("before_agent_start"`) ||
@@ -444,20 +444,20 @@ func ompHookVersion(content string) int {
 	return version
 }
 
-// installClaude writes the runtime settings file (.gc/settings.json) in the
+// installClaude writes the runtime settings file (.pc/settings.json) in the
 // city directory. The legacy hooks/claude.json file remains user-owned unless
-// gc can prove it is safe to update a stale generated copy.
+// pc can prove it is safe to update a stale generated copy.
 //
 // Source precedence for user-authored Claude settings:
 //  1. <city>/.claude/settings.json
 //  2. <city>/hooks/claude.json
-//  3. <city>/.gc/settings.json
+//  3. <city>/.pc/settings.json
 //
 // The selected source is merged over embedded defaults so new default hooks
 // still land for users with custom settings.
 func installClaude(fs fsys.FS, cityDir string) error {
 	hookDst := filepath.Join(cityDir, citylayout.ClaudeHookFile)
-	runtimeDst := filepath.Join(cityDir, ".gc", "settings.json")
+	runtimeDst := filepath.Join(cityDir, ".pc", "settings.json")
 	data, sourceKind, err := desiredClaudeSettings(fs, cityDir)
 	if err != nil {
 		return err
@@ -575,7 +575,7 @@ func desiredClaudeSettings(fs fsys.FS, cityDir string) ([]byte, claudeSettingsSo
 		return base, claudeSettingsSourceNone, nil
 	}
 
-	// Apply targeted in-place upgrades to legacy forms of managed gascity
+	// Apply targeted in-place upgrades to legacy forms of managed plasmacity
 	// hook commands and matchers in the user's override before merging
 	// with the embedded base. Custom hook events and custom commands are
 	// preserved semantically: command strings and hook entries are not
@@ -586,7 +586,7 @@ func desiredClaudeSettings(fs fsys.FS, cityDir string) ([]byte, claudeSettingsSo
 	// customizations intact.
 	upgradedOverride, _, upgradeErr := upgradeClaudeFile(overrideData)
 	if upgradeErr != nil {
-		// Distinguish a malformed user file from a gascity-side
+		// Distinguish a malformed user file from a plasmacity-side
 		// MarshalCanonicalJSON failure. JSON parse errors point at the
 		// user's override; the canonical recovery is to skip the merge
 		// and surface a clear, actionable error that names the file —
@@ -594,8 +594,8 @@ func desiredClaudeSettings(fs fsys.FS, cityDir string) ([]byte, claudeSettingsSo
 		// and crashed downstream with a cryptic "merging ... : invalid
 		// character" error from MergeSettingsJSON. Marshal failures
 		// shouldn't happen on user data (we already parsed it
-		// successfully above) so they indicate a gascity bug worth
-		// surfacing too. See gastownhall/gascity#2109.
+		// successfully above) so they indicate a plasmacity bug worth
+		// surfacing too. See honki12345/plasma-city#2109.
 		var syntaxErr *json.SyntaxError
 		if errors.As(upgradeErr, &syntaxErr) {
 			return nil, claudeSettingsSourceNone, fmt.Errorf("invalid Claude settings override at %s: invalid JSON; fix or remove the file to proceed with install: %w", overridePath, upgradeErr)
@@ -624,7 +624,7 @@ func readClaudeSettingsOverride(fs fsys.FS, cityDir string, base []byte) (string
 	}
 
 	hookPath := citylayout.ClaudeHookFilePath(cityDir)
-	runtimePath := filepath.Join(cityDir, ".gc", "settings.json")
+	runtimePath := filepath.Join(cityDir, ".pc", "settings.json")
 	hookState, hookData, _ := readClaudeSettingsCandidate(fs, hookPath)
 	runtimeState, runtimeData, _ := readClaudeSettingsCandidate(fs, runtimePath)
 
@@ -739,7 +739,7 @@ func normalizeCodexHookCommands(existing []byte, cityDir string) ([]byte, bool, 
 	return data, changed, nil
 }
 
-// CodexHooksMissingManagedPreCompact reports whether data is a Gas City
+// CodexHooksMissingManagedPreCompact reports whether data is a Plasma City
 // managed Codex hooks document that can be upgraded with a PreCompact hook.
 func CodexHooksMissingManagedPreCompact(data []byte) bool {
 	var root any
@@ -749,7 +749,7 @@ func CodexHooksMissingManagedPreCompact(data []byte) bool {
 	return codexHookDocCanAddPreCompact(root)
 }
 
-// CodexHooksNeedManagedUpgrade reports whether data is a recognizable Gas City
+// CodexHooksNeedManagedUpgrade reports whether data is a recognizable Plasma City
 // managed Codex hooks document that would be upgraded to current managed form
 // for cityDir, including explicit --city rebinding and missing PreCompact.
 func CodexHooksNeedManagedUpgrade(data []byte, cityDir string) bool {
@@ -985,7 +985,7 @@ func isCodexSessionStartCommandBody(body string) bool {
 	if !ok {
 		return false
 	}
-	if event, ok := env["GC_HOOK_EVENT_NAME"]; ok && event != "SessionStart" {
+	if event, ok := env["PC_HOOK_EVENT_NAME"]; ok && event != "SessionStart" {
 		return false
 	}
 	if len(args) == 2 && args[0] == "prime" && args[1] == "--hook" {
@@ -1077,7 +1077,7 @@ func parseGCCommandBody(body string) (map[string]string, []string, bool) {
 		env[key] = value
 		i++
 	}
-	if i >= len(tokens) || tokens[i] != "gc" {
+	if i >= len(tokens) || tokens[i] != "pc" {
 		return nil, nil, false
 	}
 	args := tokens[i+1:]
@@ -1091,7 +1091,7 @@ func parseGCCommandBody(body string) (map[string]string, []string, bool) {
 
 func isManagedGCCommandEnvKey(key string) bool {
 	switch key {
-	case "GC_MANAGED_SESSION_HOOK", "GC_HOOK_EVENT_NAME":
+	case "PC_MANAGED_SESSION_HOOK", "PC_HOOK_EVENT_NAME":
 		return true
 	default:
 		return false
@@ -1134,8 +1134,8 @@ func parseManagedGCCommand(command string) (string, string, map[string]string, [
 	}
 	var gcToken string
 	switch {
-	case i < len(tokens) && tokens[i] == "gc":
-		gcToken = "gc"
+	case i < len(tokens) && tokens[i] == "pc":
+		gcToken = "pc"
 	case i < len(tokens) && tokens[i] == managedGCBinToken:
 		gcToken = managedGCBinInvocation
 	default:
@@ -1157,7 +1157,7 @@ func parseManagedGCCommand(command string) (string, string, map[string]string, [
 }
 
 func codexSessionStartArgsMatch(env map[string]string, args []string) bool {
-	if event, ok := env["GC_HOOK_EVENT_NAME"]; ok && event != "SessionStart" {
+	if event, ok := env["PC_HOOK_EVENT_NAME"]; ok && event != "SessionStart" {
 		return false
 	}
 	if len(args) == 2 && args[0] == "prime" && args[1] == "--hook" {
@@ -1247,7 +1247,7 @@ func addCodexPreCompactHook(root any, desired []byte, cityDir string) bool {
 }
 
 // findCodexManagedCommandShape scans an existing managed Codex hooks doc for
-// any recognized managed command and reports the shape (PATH-prefix and gc
+// any recognized managed command and reports the shape (PATH-prefix and pc
 // invocation token) it uses, so a newly-added hook (PreCompact) can be
 // reconstructed in the same shape instead of always emitting the embedded
 // overlay's shape verbatim. The prefix is re-derived from the original
@@ -1428,7 +1428,7 @@ func writeManagedFile(fs fsys.FS, dst string, data []byte, policy writeManagedFi
 }
 
 // claudeFileNeedsUpgrade reports whether the existing settings.json contains
-// known legacy forms of managed gascity hook commands or matchers that would
+// known legacy forms of managed plasmacity hook commands or matchers that would
 // be patched by upgradeClaudeFile. Used by isStaleHookFile to decide whether
 // to overwrite the legacy hook-file path; readClaudeSettingsOverride no
 // longer gates on this since desiredClaudeSettings applies the upgrade
@@ -1450,7 +1450,7 @@ func claudeFileNeedsUpgrade(existing []byte) bool {
 }
 
 // upgradeClaudeFile parses the existing Claude settings.json and patches
-// known legacy forms of managed gascity hook commands and matchers to their
+// known legacy forms of managed plasmacity hook commands and matchers to their
 // current shape. Walks the hook events so upgrades can be event-aware
 // (e.g. SessionStart matcher upgrade, PreCompact command upgrade); custom
 // hook events and custom commands are preserved semantically — their
@@ -1505,7 +1505,7 @@ func upgradeClaudeFile(existing []byte) ([]byte, bool, error) {
 // Upgrade applies only when the entry is identifiable as a GC-managed
 // legacy entry — at least one hook command must match a known legacy
 // form via isLegacyGCManagedCommand. User-authored entries that happen
-// to share an empty matcher or a wrapper that prefixes "gc prime --hook"
+// to share an empty matcher or a wrapper that prefixes "pc prime --hook"
 // are left untouched.
 func upgradeClaudeHookEntry(event string, entry map[string]any) bool {
 	hookCmds, ok := entry["hooks"].([]any)
@@ -1548,35 +1548,35 @@ func upgradeClaudeHookEntry(event string, entry map[string]any) bool {
 	return changed
 }
 
-// canonicalGCPathPrefix is the env-setup prefix gc prepends to every
+// canonicalGCPathPrefix is the env-setup prefix pc prepends to every
 // managed hook command. Legacy command bodies always appear either bare
 // or with this prefix; user-wrapped variants never have this exact prefix.
 const canonicalGCPathPrefix = `export PATH="$HOME/go/bin:$HOME/.local/bin:$PATH" && `
 
 // canonicalGCPathPrefixAppend is the current-form env-setup prefix: it
-// appends the gc install dirs to PATH instead of prepending them, so a
-// pre-existing "gc" already on the user's PATH is never shadowed by a
-// stale binary under $HOME/go/bin or $HOME/.local/bin (gc-af7ad8a0fe).
+// appends the pc install dirs to PATH instead of prepending them, so a
+// pre-existing "pc" already on the user's PATH is never shadowed by a
+// stale binary under $HOME/go/bin or $HOME/.local/bin (pc-af7ad8a0fe).
 // Recognized alongside canonicalGCPathPrefix by parseManagedGCCommand (the
 // Codex/prompt-hook upgrade path); the Claude legacy helpers
 // (commandBodyAfterCanonicalPrefix, isLegacyGCManagedCommand) still strip
 // only the prepend form.
 const canonicalGCPathPrefixAppend = `export PATH="$PATH:$HOME/go/bin:$HOME/.local/bin" && `
 
-// managedGCBinToken is the dequoted form of the current-form gc invocation
+// managedGCBinToken is the dequoted form of the current-form pc invocation
 // token as shellquote.Split tokenizes it (quotes stripped, no $ expansion).
 // managedGCBinInvocation is the same token in its quoted, source-text form,
 // used when reconstructing a command string. Both forms are recognized on
 // parse; which one round-trips on upgrade depends on which shape the
 // original command already used (shape-preserving upgrades never flip a
-// bare "gc" to "${GC_BIN:-gc}" or vice versa).
+// bare "pc" to "${PC_BIN:-gc}" or vice versa).
 const (
-	managedGCBinToken      = `${GC_BIN:-gc}`
-	managedGCBinInvocation = `"${GC_BIN:-gc}"`
+	managedGCBinToken      = `${PC_BIN:-gc}`
+	managedGCBinInvocation = `"${PC_BIN:-gc}"`
 )
 
 // commandBodyAfterCanonicalPrefix returns the portion of command following
-// the canonical gc PATH-export prefix if present, else returns command
+// the canonical pc PATH-export prefix if present, else returns command
 // unchanged. Used to anchor legacy-form matching against the post-prefix
 // body without matching arbitrary user-authored prefixes.
 func commandBodyAfterCanonicalPrefix(command string) string {
@@ -1585,31 +1585,31 @@ func commandBodyAfterCanonicalPrefix(command string) string {
 
 // isLegacyGCManagedCommand reports whether a hook command body matches a
 // known legacy form (or the already-upgraded current SessionStart form)
-// that gc previously generated. Used to gate matcher normalization in
+// that pc previously generated. Used to gate matcher normalization in
 // upgradeClaudeHookEntry — user-authored commands that wrap,
 // suffix-append, or otherwise extend the legacy form (e.g.
-// "my-wrapper gc prime --hook --foo", "gc prime --hook --foo",
-// `gc prime --hook && my-extra-step`, or the current-form preamble
+// "my-wrapper pc prime --hook --foo", "pc prime --hook --foo",
+// `pc prime --hook && my-extra-step`, or the current-form preamble
 // with extra trailing args appended) return false and are left alone.
-// All recognition paths require exact-body match — gc has only ever
+// All recognition paths require exact-body match — pc has only ever
 // emitted these tokens as the complete command body, never with
 // trailing args.
 func isLegacyGCManagedCommand(event, command string) bool {
 	body := commandBodyAfterCanonicalPrefix(command)
 	switch event {
 	case "PreCompact":
-		return equalsLegacyCommandBody(body, "gc prime --hook") ||
-			equalsLegacyCommandBody(body, `gc handoff "context cycle"`) ||
-			equalsLegacyCommandBody(body, `gc handoff --auto "context cycle"`) ||
+		return equalsLegacyCommandBody(body, "pc prime --hook") ||
+			equalsLegacyCommandBody(body, `pc handoff "context cycle"`) ||
+			equalsLegacyCommandBody(body, `pc handoff --auto "context cycle"`) ||
 			isCodexPreCompactCommandBody(body)
 	case "SessionStart":
-		return equalsLegacyCommandBody(body, "gc prime --hook") ||
-			equalsLegacyCommandBody(body, "gc prime --hook --hook-format codex") ||
+		return equalsLegacyCommandBody(body, "pc prime --hook") ||
+			equalsLegacyCommandBody(body, "pc prime --hook --hook-format codex") ||
 			equalsLegacyCommandBody(body, sessionStartPreviousManagedFormBody) ||
 			isCodexSessionStartCommandBody(body)
 	case "UserPromptSubmit":
-		return equalsLegacyCommandBody(body, `gc nudge drain --inject`) ||
-			equalsLegacyCommandBody(body, `gc mail check --inject`) ||
+		return equalsLegacyCommandBody(body, `pc nudge drain --inject`) ||
+			equalsLegacyCommandBody(body, `pc mail check --inject`) ||
 			codexManagedPromptTarget(body, "")
 	}
 	return false
@@ -1619,29 +1619,29 @@ func isLegacyGCManagedCommand(event, command string) bool {
 // SessionStart command body (post-canonical-PATH-prefix). Recognized
 // via exact-body match in isLegacyGCManagedCommand so an already-upgraded
 // entry still gates matcher normalization, without matching user
-// commands that prefix-collide with the GC_MANAGED_SESSION_HOOK= or
-// full env-var preamble. If gc ever extends the current-form command
+// commands that prefix-collide with the PC_MANAGED_SESSION_HOOK= or
+// full env-var preamble. If pc ever extends the current-form command
 // with additional arguments, update this constant alongside the
 // emission site so legacy detection remains tight.
 func sessionStartCurrentFormBody(cityDir, gcToken string) string {
-	return `GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart ` + gcToken + ` ` + codexCityFlag(cityDir) + `prime --hook --hook-format codex`
+	return `PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart ` + gcToken + ` ` + codexCityFlag(cityDir) + `prime --hook --hook-format codex`
 }
 
-const sessionStartPreviousManagedFormBody = `GC_MANAGED_SESSION_HOOK=1 GC_HOOK_EVENT_NAME=SessionStart gc prime --hook`
+const sessionStartPreviousManagedFormBody = `PC_MANAGED_SESSION_HOOK=1 PC_HOOK_EVENT_NAME=SessionStart pc prime --hook`
 
 // preCompactCurrentFormBody is the canonical current-form managed PreCompact
-// command body (post-canonical-PATH-prefix). If gc ever extends this command
+// command body (post-canonical-PATH-prefix). If pc ever extends this command
 // with additional arguments, update this constant alongside the emission site.
 func preCompactCurrentFormBody(cityDir, gcToken string) string {
 	return gcToken + ` ` + codexCityFlag(cityDir) + `handoff --auto --hook-format codex "context cycle"`
 }
 
 // equalsLegacyCommandBody reports whether the command body is exactly the
-// legacy token. gc historically emitted these tokens as the complete
+// legacy token. pc historically emitted these tokens as the complete
 // command body (possibly with the canonical PATH-export prefix), never
 // with trailing arguments or chained commands. Treating any deviation —
 // wrappers, suffix-appended flags, "&&" chains, suffix-token collisions
-// like "gc prime --hookable" — as user authorship and leaving the
+// like "pc prime --hookable" — as user authorship and leaving the
 // command alone is the only safe classification for an upgrade pass that
 // silently rewrites managed entries.
 func equalsLegacyCommandBody(command, token string) bool {
@@ -1653,42 +1653,42 @@ func equalsLegacyCommandBody(command, token string) bool {
 // Returns ("", false) when no upgrade applies.
 //
 // The match anchors against the command body following the canonical
-// gc PATH-export prefix (or against the bare body if there is no
+// pc PATH-export prefix (or against the bare body if there is no
 // prefix), and requires that body to equal a known legacy form
-// verbatim. This permits gc's own legacy commands (which always carry
+// verbatim. This permits pc's own legacy commands (which always carry
 // the canonical PATH prefix and have no trailing args) to upgrade,
-// while blocking wrapped variants ("my-wrapper gc prime --hook --foo")
-// and suffix-appended variants ("gc prime --hook --foo",
-// `gc prime --hook && my-step`) from matching and being silently
+// while blocking wrapped variants ("my-wrapper pc prime --hook --foo")
+// and suffix-appended variants ("pc prime --hook --foo",
+// `pc prime --hook && my-step`) from matching and being silently
 // rewritten.
 func upgradeClaudeHookCommand(event, command string) (string, bool) {
 	body := commandBodyAfterCanonicalPrefix(command)
 	switch event {
 	case "PreCompact":
-		// Older legacy: PreCompact used `gc prime --hook` before
-		// `gc handoff` was introduced. Upgrade to the current
-		// `gc handoff --auto "context cycle"` form. Tested first
+		// Older legacy: PreCompact used `pc prime --hook` before
+		// `pc handoff` was introduced. Upgrade to the current
+		// `pc handoff --auto "context cycle"` form. Tested first
 		// because it changes the same trailing token the bare-handoff
 		// form would otherwise patch.
-		if equalsLegacyCommandBody(body, `gc prime --hook`) {
-			return strings.Replace(command, `gc prime --hook`, `gc handoff --auto "context cycle"`, 1), true
+		if equalsLegacyCommandBody(body, `pc prime --hook`) {
+			return strings.Replace(command, `pc prime --hook`, `pc handoff --auto "context cycle"`, 1), true
 		}
-		// Legacy: bare `gc handoff "context cycle"` (no --auto)
+		// Legacy: bare `pc handoff "context cycle"` (no --auto)
 		// requests a controller restart on every Claude Code
-		// compaction event, killing the session (gc-flp1). Upstream
+		// compaction event, killing the session (pc-flp1). Upstream
 		// fix landed in commit 7b3b913a; this patches existing cities.
-		if equalsLegacyCommandBody(body, `gc handoff "context cycle"`) {
-			return strings.Replace(command, `gc handoff "context cycle"`, `gc handoff --auto "context cycle"`, 1), true
+		if equalsLegacyCommandBody(body, `pc handoff "context cycle"`) {
+			return strings.Replace(command, `pc handoff "context cycle"`, `pc handoff --auto "context cycle"`, 1), true
 		}
 	case "SessionStart":
-		// Legacy: bare `gc prime --hook` without the
-		// GC_MANAGED_SESSION_HOOK / GC_HOOK_EVENT_NAME env vars the
+		// Legacy: bare `pc prime --hook` without the
+		// PC_MANAGED_SESSION_HOOK / PC_HOOK_EVENT_NAME env vars the
 		// current managed form expects.
-		if equalsLegacyCommandBody(body, `gc prime --hook`) ||
-			equalsLegacyCommandBody(body, `gc prime --hook --hook-format codex`) ||
+		if equalsLegacyCommandBody(body, `pc prime --hook`) ||
+			equalsLegacyCommandBody(body, `pc prime --hook --hook-format codex`) ||
 			equalsLegacyCommandBody(body, sessionStartPreviousManagedFormBody) {
 			prefix := strings.TrimSuffix(command, body)
-			return prefix + sessionStartCurrentFormBody("", "gc"), true
+			return prefix + sessionStartCurrentFormBody("", "pc"), true
 		}
 	case "UserPromptSubmit":
 		return upgradeManagedPromptHookCommand(command, "", "")

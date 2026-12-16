@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ReadLegacySessionsSnapshot is unavailable where the required O_NOFOLLOW
@@ -17,7 +17,7 @@ func ReadLegacySessionsSnapshot(cityPath string) ([]beads.Bead, error) {
 	if cityPath == "" {
 		return nil, nil
 	}
-	path := filepath.Join(cityPath, ".gc", "store", "sessions.db")
+	path := filepath.Join(cityPath, ".pc", "store", "sessions.db")
 	if _, err := os.Lstat(path); errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	} else if err != nil {

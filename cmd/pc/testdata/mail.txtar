@@ -1,0 +1,36 @@
+# Mail — durable bidirectional delivery across CLI process boundaries
+#
+# This is the single cross-process, file-backed composition proof: city
+# initialization wires mail to the bead store, separate pc processes observe
+# the same messages, and human and configured-agent identities can address each
+# other. Focused command tests own UI and validation semantics; mail.Provider
+# conformance owns message state transitions.
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+exec pc init $WORK/bright-lights
+cd $WORK/bright-lights
+
+! exec pc mail check mayor
+
+# Human sends a durable message to the configured agent.
+exec pc mail send mayor 'hey, are you still there?'
+stdout 'Sent message pc-1 to mayor'
+
+exec pc mail check mayor
+
+exec pc mail inbox mayor
+stdout 'human'
+stdout 'hey, are you still there?'
+
+# The configured agent can reply and a fresh human process sees it.
+env PC_ALIAS=mayor
+exec pc mail send human 'yes, still working'
+stdout 'Sent message pc-2 to human'
+
+env PC_ALIAS=
+exec pc mail inbox
+stdout 'mayor'
+stdout 'yes, still working'

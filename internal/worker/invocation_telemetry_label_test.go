@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 // TestMessageRecordsNormalizedProviderFamilyLabel pins that the recorded
-// gc.agent.tokens.* provider label is always the normalized invocation-usage
+// pc.agent.tokens.* provider label is always the normalized invocation-usage
 // family, never the raw provider string, even when the session carries no
 // recognized Profile. The family gate already normalizes the provider through
 // invocationUsageFamily; the metric label and pricing key must use that same
@@ -67,12 +67,12 @@ func TestMessageRecordsNormalizedProviderFamilyLabel(t *testing.T) {
 	}
 
 	out := collectInvocationMetrics(t, reader)
-	got, attrSets := invocationInt64Total(out, "gc.agent.tokens.input")
+	got, attrSets := invocationInt64Total(out, "pc.agent.tokens.input")
 	if got != 100 {
-		t.Fatalf("gc.agent.tokens.input = %d, want 100 (claude-family alias must still record)", got)
+		t.Fatalf("pc.agent.tokens.input = %d, want 100 (claude-family alias must still record)", got)
 	}
 	if len(attrSets) != 1 {
-		t.Fatalf("gc.agent.tokens.input: %d datapoints, want 1", len(attrSets))
+		t.Fatalf("pc.agent.tokens.input: %d datapoints, want 1", len(attrSets))
 	}
 	if provider := attrSets[0]["provider"]; provider != "claude" {
 		t.Errorf("provider label = %q, want claude (normalized family, not the raw provider string)", provider)

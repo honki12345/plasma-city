@@ -5,7 +5,7 @@ import "testing"
 // TestDispatchHoldLabelsMatchCanonicalHoldValues pins beadmeta as the single
 // named home for the two canonical hold values documented in
 // engdocs/contributors/hold-label-conventions.md (hold:mayor, hold:external)
-// so internal/config and cmd/gc can share one definition instead of each
+// so internal/config and cmd/pc can share one definition instead of each
 // re-spelling the label strings (ga-x9kptu / ga-5736js).
 func TestDispatchHoldLabelsMatchCanonicalHoldValues(t *testing.T) {
 	if HoldMayorLabel != "hold:mayor" {

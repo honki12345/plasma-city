@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 
 	"github.com/BurntSushi/toml"
 	"gopkg.in/yaml.v3"
@@ -23,15 +23,15 @@ func TestShippedExamplesDoNotHardcodeShortRoutedToPools(t *testing.T) {
 		root = filepath.Dir(filename)
 	}
 	badRoutes := []string{
-		"gc.routed_to=dog",
-		"gc.routed_to=worker",
-		"gc.routed_to=<rig>/polecat",
-		"gc.routed_to=<rig>/refinery",
-		"gc.routed_to={rig}/polecat",
-		"gc.routed_to={rig}/refinery",
-		"gc.routed_to={rig}/worker",
-		"gc.routed_to={rig}/{role}",
-		"gc.routed_to={{ .RigName }}/refinery",
+		"pc.routed_to=dog",
+		"pc.routed_to=worker",
+		"pc.routed_to=<rig>/polecat",
+		"pc.routed_to=<rig>/refinery",
+		"pc.routed_to={rig}/polecat",
+		"pc.routed_to={rig}/refinery",
+		"pc.routed_to={rig}/worker",
+		"pc.routed_to={rig}/{role}",
+		"pc.routed_to={{ .RigName }}/refinery",
 		"pool:dog",
 	}
 
@@ -70,7 +70,7 @@ func TestShippedExamplesDoNotHardcodeShortRoutedToPools(t *testing.T) {
 // TestMigratedExampleAgentsLaunchAgentScript verifies the lifecycle and
 // hyperscale example agents launch the built-in YAML agent-script runner
 // against a migrated agent-script vendored in the example's own pack. The
-// examples are `gc init --from`-copyable, so each script lives under the
+// examples are `pc init --from`-copyable, so each script lives under the
 // pack's assets/scripts/ and start_command references it via a
 // {{.ConfigDir}}-relative path.
 //
@@ -106,7 +106,7 @@ func TestMigratedExampleAgentsLaunchAgentScript(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			agentPath := filepath.Join(root, tt.agentTOML)
 			got := agentStartCommand(t, agentPath)
-			want := "gc agent-script --script {{.ConfigDir}}/assets/scripts/" + tt.script
+			want := "pc agent-script --script {{.ConfigDir}}/assets/scripts/" + tt.script
 			if got != want {
 				t.Errorf("start_command = %q, want %q", got, want)
 			}
@@ -116,7 +116,7 @@ func TestMigratedExampleAgentsLaunchAgentScript(t *testing.T) {
 
 			// {{.ConfigDir}} resolves to the pack directory — two levels up
 			// from the agent directory. The script must be vendored there for
-			// the example to be self-contained after `gc init --from`.
+			// the example to be self-contained after `pc init --from`.
 			packDir := filepath.Join(filepath.Dir(agentPath), "..", "..")
 			scriptPath := filepath.Join(packDir, "assets", "scripts", tt.script)
 			if _, err := os.Stat(scriptPath); err != nil {
@@ -182,7 +182,7 @@ func TestShippedAgentScriptsKeepShellDataInRunnerEnv(t *testing.T) {
 // The routing fact the bash mock expressed in a derive_refinery_target shell
 // function now lives in the script's has_work turn: a shell action records
 // branch metadata, then a bd_update reassigns the bead and a mail_send notifies
-// the same address. {rig} is resolved from $GC_RIG by gc agent-script at run time.
+// the same address. {rig} is resolved from $PC_RIG by pc agent-script at run time.
 //
 // Replaces the bash-era TestLifecyclePolecatDerivesRefineryTargetFromCanonicalTemplate.
 func TestLifecyclePolecatHandsOffToLifecycleRefinery(t *testing.T) {
@@ -255,18 +255,18 @@ func TestLifecycleRefineryConsumesPolecatHandoff(t *testing.T) {
 	usesBranchEnv := false
 	usesBranchHeadEnv := false
 	for _, shell := range shellActions(refineryWork) {
-		if strings.Contains(shell, "GC_SCRIPT_BEAD_METADATA_BRANCH") {
+		if strings.Contains(shell, "PC_SCRIPT_BEAD_METADATA_BRANCH") {
 			usesBranchEnv = true
 		}
-		if strings.Contains(shell, "GC_SCRIPT_BEAD_METADATA_BRANCH_HEAD") {
+		if strings.Contains(shell, "PC_SCRIPT_BEAD_METADATA_BRANCH_HEAD") {
 			usesBranchHeadEnv = true
 		}
 	}
 	if !usesBranchEnv {
-		t.Error("refinery merge turn never references GC_SCRIPT_BEAD_METADATA_BRANCH — handoff contract broken")
+		t.Error("refinery merge turn never references PC_SCRIPT_BEAD_METADATA_BRANCH — handoff contract broken")
 	}
 	if !usesBranchHeadEnv {
-		t.Error("refinery merge turn never references GC_SCRIPT_BEAD_METADATA_BRANCH_HEAD — retry recovery contract broken")
+		t.Error("refinery merge turn never references PC_SCRIPT_BEAD_METADATA_BRANCH_HEAD — retry recovery contract broken")
 	}
 }
 
@@ -338,7 +338,7 @@ func TestLifecycleRefineryMergeIsBaseSynchronizedBeforeClose(t *testing.T) {
 			for _, want := range []string{
 				"git fetch origin \"$BASE\"",
 				"git checkout -B \"$BASE\" \"origin/$BASE\"",
-				"BASE=\"${GC_DEFAULT_BRANCH:-}\"",
+				"BASE=\"${PC_DEFAULT_BRANCH:-}\"",
 				"BASE=\"${BASE:-main}\"",
 				"git update-ref \"refs/heads/$BRANCH\" FETCH_HEAD",
 				"git check-ref-format --branch",
@@ -418,7 +418,7 @@ func TestLifecycleRefineryMergeFailureNotificationIsBestEffort(t *testing.T) {
 	script := loadAgentScript(t, filepath.Join(examplesRoot(t),
 		"lifecycle/packs/lifecycle/assets/scripts/lifecycle-refinery-merge.yaml"))
 	mergeShell := shellActionContaining(t, hookTurn(t, script), "MERGE FAILED")
-	if !strings.Contains(mergeShell, "gc mail send --to \"$GC_SCRIPT_RIG/lifecycle.polecat\"") ||
+	if !strings.Contains(mergeShell, "pc mail send --to \"$PC_SCRIPT_RIG/lifecycle.polecat\"") ||
 		!strings.Contains(mergeShell, "|| true") ||
 		!strings.Contains(mergeShell, "exit 1") {
 		t.Fatalf("merge failure path should send best-effort mail before explicit exit: %q", mergeShell)
@@ -455,9 +455,9 @@ func TestLifecyclePolecatValidatesBeadIDBeforePathsAndRefs(t *testing.T) {
 		"lifecycle/packs/lifecycle/assets/scripts/lifecycle-polecat-claim-handoff.yaml"))
 	workShells := strings.Join(shellActions(hookTurn(t, script)), "\n")
 	for _, want := range []string{
-		"BEAD_ID=\"${GC_SCRIPT_BEAD_ID:-}\"",
+		"BEAD_ID=\"${PC_SCRIPT_BEAD_ID:-}\"",
 		"*[!A-Za-z0-9-]*)",
-		"WT=\"/tmp/gc-scripted-wt/$BEAD_ID\"",
+		"WT=\"/tmp/pc-scripted-wt/$BEAD_ID\"",
 		"BRANCH=\"polecat/$BEAD_ID\"",
 	} {
 		if !strings.Contains(workShells, want) {
@@ -502,7 +502,7 @@ func exampleWorktreeSetupScripts(t *testing.T) map[string]string {
 // TestExampleWorktreeSetupScriptsAnchorOnConfiguredDefaultBranch pins the
 // pattern the examples exist to demonstrate: a fresh agent worktree is cut
 // from origin/<default branch>, never from a possibly-stale local HEAD, and
-// the base branch comes from GC_DEFAULT_BRANCH (the rig's configured
+// the base branch comes from PC_DEFAULT_BRANCH (the rig's configured
 // default_branch, handed over by pre_start) before any origin/HEAD probe.
 func TestExampleWorktreeSetupScriptsAnchorOnConfiguredDefaultBranch(t *testing.T) {
 	// The exact fresh-create line per script: without pinning it, the
@@ -515,7 +515,7 @@ func TestExampleWorktreeSetupScriptsAnchorOnConfiguredDefaultBranch(t *testing.T
 	for rel, body := range exampleWorktreeSetupScripts(t) {
 		t.Run(rel, func(t *testing.T) {
 			for _, want := range []string{
-				`GC_DEFAULT_BRANCH`,
+				`PC_DEFAULT_BRANCH`,
 				`refs/remotes/origin/HEAD`,
 				`fetch origin "$BRANCH"`,
 				`"origin/$BRANCH"`,
@@ -599,8 +599,8 @@ func TestT3BridgeGastownPreStartPassesDefaultBranch(t *testing.T) {
 		checked++
 		// Single-quoted so an unset default_branch expands to an empty
 		// assignment instead of mangling the command line.
-		if !strings.Contains(body, `GC_DEFAULT_BRANCH='{{.DefaultBranch}}'`) {
-			t.Errorf("%s invokes worktree-setup.sh without passing GC_DEFAULT_BRANCH='{{.DefaultBranch}}'", entry.Name())
+		if !strings.Contains(body, `PC_DEFAULT_BRANCH='{{.DefaultBranch}}'`) {
+			t.Errorf("%s invokes worktree-setup.sh without passing PC_DEFAULT_BRANCH='{{.DefaultBranch}}'", entry.Name())
 		}
 	}
 	if checked == 0 {
@@ -642,7 +642,7 @@ func loadAgentConfig(t *testing.T, path string) agentConfig {
 	return cfg
 }
 
-// agentScript is the subset of the gc agent-script YAML schema these tests
+// agentScript is the subset of the pc agent-script YAML schema these tests
 // assert against.
 type agentScript struct {
 	SchemaVersion string           `yaml:"schema_version"`

@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/pricing"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/usage"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/usage"
 )
 
 // writeCodexSessionMetaRollout fabricates a minimal codex rollout
@@ -228,7 +228,7 @@ func TestModelUsageFact(t *testing.T) {
 		t.Fatalf("SessionID = %q, want the session bead id session-1", priced.SessionID)
 	}
 	// StepID is intentionally unset: model usage is attributed at run level, not per
-	// formula step (the gc.active_work_bead session pointer was retired).
+	// formula step (the pc.active_work_bead session pointer was retired).
 	if priced.StepID != "" {
 		t.Fatalf("StepID = %q, want empty (run-level attribution)", priced.StepID)
 	}
@@ -510,20 +510,20 @@ func TestDiscoverSweepTranscriptCodexBoundedToInterval(t *testing.T) {
 
 	// Rollout well outside the interval window and the UUID hint: must NOT match.
 	writeCodexSessionMetaRollout(t, codexRoot, "2018", "01", "01", workDir, sessionKey)
-	if got, _, _ := factory.discoverSweepTranscript("codex", "gc-codex-1", meta, now); got != "" {
+	if got, _, _ := factory.discoverSweepTranscript("codex", "pc-codex-1", meta, now); got != "" {
 		t.Fatalf("rollout outside the interval window must not be discovered by the bounded sweep, got %q", got)
 	}
 
 	// Control: the same session's rollout inside the interval window IS discovered.
 	inside := writeCodexSessionMetaRollout(t, codexRoot, "2026", "06", "15", workDir, sessionKey)
-	if got, _, _ := factory.discoverSweepTranscript("codex", "gc-codex-1", meta, now); got != inside {
+	if got, _, _ := factory.discoverSweepTranscript("codex", "pc-codex-1", meta, now); got != inside {
 		t.Fatalf("rollout inside the interval window must be discovered, got %q want %q", got, inside)
 	}
 }
 
 // TestFactorySweepSessionModelUsageRecordsMetrics pins P2-3: the sweep mirrors
 // the prompt-op seam's OTel metrics — every swept invocation records
-// gc.agent.tokens.* (and cost when priced) under the family provider label — so
+// pc.agent.tokens.* (and cost when priced) under the family provider label — so
 // the autonomous agents this lane recovers facts for are not invisible to live
 // token/cost dashboards.
 func TestFactorySweepSessionModelUsageRecordsMetrics(t *testing.T) {
@@ -587,18 +587,18 @@ func TestFactorySweepSessionModelUsageRecordsMetrics(t *testing.T) {
 	}
 
 	out := collectInvocationMetrics(t, reader)
-	gotInput, attrSets := invocationInt64Total(out, "gc.agent.tokens.input")
+	gotInput, attrSets := invocationInt64Total(out, "pc.agent.tokens.input")
 	if gotInput != 300 {
-		t.Fatalf("gc.agent.tokens.input = %d, want 300 (100+200 across both swept invocations)", gotInput)
+		t.Fatalf("pc.agent.tokens.input = %d, want 300 (100+200 across both swept invocations)", gotInput)
 	}
 	if len(attrSets) == 0 {
-		t.Fatal("expected at least one gc.agent.tokens.input datapoint from the sweep")
+		t.Fatal("expected at least one pc.agent.tokens.input datapoint from the sweep")
 	}
 	if provider := attrSets[0]["provider"]; provider != "claude" {
 		t.Fatalf("provider label = %q, want claude (the family the fact also carries)", provider)
 	}
-	if gotOutput, _ := invocationInt64Total(out, "gc.agent.tokens.output"); gotOutput != 150 {
-		t.Fatalf("gc.agent.tokens.output = %d, want 150 (50+100)", gotOutput)
+	if gotOutput, _ := invocationInt64Total(out, "pc.agent.tokens.output"); gotOutput != 150 {
+		t.Fatalf("pc.agent.tokens.output = %d, want 150 (50+100)", gotOutput)
 	}
 }
 
@@ -883,7 +883,7 @@ func TestFactorySweepSessionModelUsageKeylessCodexDiscoversByWorkdir(t *testing.
 		"slept_at":            slept.Format(time.RFC3339),
 		"session_name":        "codex-wisp-1",
 		"molecule_id":         "run-Z",
-		"gc.active_work_bead": "run-Z.step-1",
+		"pc.active_work_bead": "run-Z.step-1",
 		// NB: NO session_key — the whole point of Design B.
 	}
 	now := slept.Add(time.Minute)
@@ -1372,7 +1372,7 @@ func TestFactorySweepSessionModelUsageKeylessCodexDirtyScanRetries(t *testing.T)
 		"slept_at":            slept.Format(time.RFC3339),
 		"session_name":        "codex-wisp-1",
 		"molecule_id":         "run-Z",
-		"gc.active_work_bead": "run-Z.step-1",
+		"pc.active_work_bead": "run-Z.step-1",
 	}
 	now := slept.Add(time.Minute)
 
@@ -1461,7 +1461,7 @@ func TestFactorySweepSessionModelUsageKeylessCodexDirtySingletonRetries(t *testi
 		"slept_at":            slept.Format(time.RFC3339),
 		"session_name":        "codex-wisp-1",
 		"molecule_id":         "run-Z",
-		"gc.active_work_bead": "run-Z.step-1",
+		"pc.active_work_bead": "run-Z.step-1",
 	}
 	now := slept.Add(time.Minute)
 

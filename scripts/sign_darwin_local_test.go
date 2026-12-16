@@ -11,13 +11,13 @@ import (
 func TestSignDarwinLocalUsesExplicitStableIdentity(t *testing.T) {
 	env := newSignTestEnv(t, "Darwin")
 
-	result := env.run(t, "GC_SIGN_IDENTITY=Apple Development: Example (TEAMID)")
+	result := env.run(t, "PC_SIGN_IDENTITY=Apple Development: Example (TEAMID)")
 	if result.err != nil {
 		t.Fatalf("sign-darwin-local.sh failed: %v\nstdout:\n%s\nstderr:\n%s", result.err, result.stdout, result.stderr)
 	}
 
 	log := env.readLog(t)
-	if !strings.Contains(log, "codesign\t--force\t--sign\tApple Development: Example (TEAMID)\t--identifier\tcom.gascity.gc\t"+env.binary) {
+	if !strings.Contains(log, "codesign\t--force\t--sign\tApple Development: Example (TEAMID)\t--identifier\tcom.plasmacity.gc\t"+env.binary) {
 		t.Fatalf("expected stable codesign invocation, got log:\n%s", log)
 	}
 	if !strings.Contains(log, "xattr\t-d\tcom.apple.provenance\t"+env.binary) {
@@ -27,7 +27,7 @@ func TestSignDarwinLocalUsesExplicitStableIdentity(t *testing.T) {
 
 func TestSignDarwinLocalAutoDetectsStableIdentity(t *testing.T) {
 	env := newSignTestEnv(t, "Darwin")
-	env.securityOutput = "  1) 1234567890ABCDEF \"Developer ID Application: Gas City (TEAMID)\"\n"
+	env.securityOutput = "  1) 1234567890ABCDEF \"Developer ID Application: Plasma City (TEAMID)\"\n"
 
 	result := env.run(t)
 	if result.err != nil {
@@ -35,7 +35,7 @@ func TestSignDarwinLocalAutoDetectsStableIdentity(t *testing.T) {
 	}
 
 	log := env.readLog(t)
-	if !strings.Contains(log, "codesign\t--force\t--sign\tDeveloper ID Application: Gas City (TEAMID)\t--identifier\tcom.gascity.gc\t"+env.binary) {
+	if !strings.Contains(log, "codesign\t--force\t--sign\tDeveloper ID Application: Plasma City (TEAMID)\t--identifier\tcom.plasmacity.gc\t"+env.binary) {
 		t.Fatalf("expected auto-detected stable codesign invocation, got log:\n%s", log)
 	}
 }
@@ -43,8 +43,8 @@ func TestSignDarwinLocalAutoDetectsStableIdentity(t *testing.T) {
 func TestSignDarwinLocalAutoDetectsStableIdentityByDocumentedPriority(t *testing.T) {
 	env := newSignTestEnv(t, "Darwin")
 	env.securityOutput = strings.Join([]string{
-		"  1) 1234567890ABCDEF \"GasCity Dev\"",
-		"  2) 1234567890ABCDEF \"Developer ID Application: Gas City (TEAMID)\"",
+		"  1) 1234567890ABCDEF \"PlasmaCity Dev\"",
+		"  2) 1234567890ABCDEF \"Developer ID Application: Plasma City (TEAMID)\"",
 		"  3) 1234567890ABCDEF \"Apple Development: Example (TEAMID)\"",
 		"",
 	}, "\n")
@@ -55,7 +55,7 @@ func TestSignDarwinLocalAutoDetectsStableIdentityByDocumentedPriority(t *testing
 	}
 
 	log := env.readLog(t)
-	if !strings.Contains(log, "codesign\t--force\t--sign\tApple Development: Example (TEAMID)\t--identifier\tcom.gascity.gc\t"+env.binary) {
+	if !strings.Contains(log, "codesign\t--force\t--sign\tApple Development: Example (TEAMID)\t--identifier\tcom.plasmacity.gc\t"+env.binary) {
 		t.Fatalf("expected Apple Development to win documented priority, got log:\n%s", log)
 	}
 }
@@ -100,7 +100,7 @@ func TestSignDarwinLocalDoesNotFallbackToAdhocWhenAutoSignFails(t *testing.T) {
 func TestSignDarwinLocalExplicitIdentityFailureExitsNonZero(t *testing.T) {
 	env := newSignTestEnv(t, "Darwin")
 
-	result := env.run(t, "GC_SIGN_IDENTITY=Apple Development: Missing (TEAMID)", "CODESIGN_EXIT=1")
+	result := env.run(t, "PC_SIGN_IDENTITY=Apple Development: Missing (TEAMID)", "CODESIGN_EXIT=1")
 	if result.err == nil {
 		t.Fatalf("expected explicit signing failure to exit non-zero\nstdout:\n%s\nstderr:\n%s", result.stdout, result.stderr)
 	}
@@ -117,7 +117,7 @@ func TestSignDarwinLocalExplicitIdentityFailureExitsNonZero(t *testing.T) {
 func TestSignDarwinLocalAdhocSignsOnlyWhenOptedIn(t *testing.T) {
 	env := newSignTestEnv(t, "Darwin")
 
-	result := env.run(t, "GC_ADHOC_SIGN=1")
+	result := env.run(t, "PC_ADHOC_SIGN=1")
 	if result.err != nil {
 		t.Fatalf("sign-darwin-local.sh failed: %v\nstdout:\n%s\nstderr:\n%s", result.err, result.stdout, result.stderr)
 	}
@@ -172,7 +172,7 @@ func newSignTestEnv(t *testing.T, unameOutput string) *signTestEnv {
 	env := &signTestEnv{
 		t:        t,
 		binDir:   binDir,
-		binary:   filepath.Join(tmp, "gc"),
+		binary:   filepath.Join(tmp, "pc"),
 		logFile:  filepath.Join(tmp, "commands.log"),
 		repoRoot: repoRoot,
 	}

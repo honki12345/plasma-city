@@ -6,14 +6,14 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // retryExhaustedConflictStore returns the serialization conflict that
 // NativeDoltStore.Update surfaces once its bounded retry
 // (retryOnNativeDoltSerializationConflict, nativeWriteAttempts) is exhausted.
 // The text is verbatim from the observed HTTP 500 body in
-// /var/tmp/gc-local-tests.Py5Sbj/integration-rest-full-2-of-8.log (ga-67pslx).
+// /var/tmp/pc-local-tests.Py5Sbj/integration-rest-full-2-of-8.log (ga-67pslx).
 type retryExhaustedConflictStore struct {
 	beads.Store
 	suspendUpdates int

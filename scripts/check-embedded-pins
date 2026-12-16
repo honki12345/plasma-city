@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Check that the versions gc embeds or writes on init are the latest released.
+"""Check that the versions pc embeds or writes on init are the latest released.
 
 Checks:
 
   bundled   BundledPackImportVersion (internal/config/public_packs.go) names an
             ancestor of HEAD whose core/bd/dolt pack trees match this
-            checkout, so a gc that does not know the pin and fetches it gets
+            checkout, so a pc that does not know the pin and fetches it gets
             the bytes the binary embeds. Release-time check: on main the
             bundled content moves ahead of the pin between releases by design.
   stale     No example or doc carries a superseded bundled, gastown or
-            gascity pin (internal/config/public_packs.go Superseded* lists).
+            plasmacity pin (internal/config/public_packs.go Superseded* lists).
   releases  deps.env BD_VERSION is the latest published (non-prerelease)
             gastownhall/beads release, and DOLT_VERSION is at least the Dolt
             version that beads release qualifies (scripts/ci/install-dolt.sh
@@ -17,10 +17,10 @@ Checks:
             into a warning and checks Dolt against the pinned bd instead.
             beads measures each Dolt release before raising its pin (Dolt
             2.3.x regressed DOLT_RESET('--hard')), so DOLT_VERSION never falls
-            below the qualified pin. It can sit above it: Gas City keeps its
+            below the qualified pin. It can sit above it: Plasma City keeps its
             own Dolt floor (TestDoltVersionPins), and CI runs that version.
 
-The public gastown/gascity pack pins are checked against the registry by
+The public gastown/plasmacity pack pins are checked against the registry by
 scripts/update-bundled-gastown-pack --check.
 
 --latest-bd and --bd-qualified-dolt replace the GitHub lookups (offline tests).
@@ -41,7 +41,7 @@ BEADS_REPO = "gastownhall/beads"
 DOLT_REPO = "dolthub/dolt"
 PUBLIC_PACKS_GO = Path("internal/config/public_packs.go")
 DEPS_ENV = Path("deps.env")
-# gascity.git subpaths of the bundled core, bd and dolt packs
+# plasmacity.git subpaths of the bundled core, bd and dolt packs
 # (internal/builtinpacks.All); dolt lives under examples/bd.
 BUNDLED_PACK_PATHS = ("internal/bootstrap/packs/core", "examples/bd")
 STALE_SCAN_DIRS = (Path("examples"), Path("docs"))
@@ -112,7 +112,7 @@ def check_bundled(root: Path) -> list[str]:
     superseded = go_string_list(text, "SupersededBundledPackImportVersions")
     errors: list[str] = []
     if not pin.startswith("sha:") or not re.fullmatch(r"[0-9a-f]{40}", pin[4:]):
-        return [f"BundledPackImportVersion {pin!r} must be sha:<40-hex gascity.git commit>"]
+        return [f"BundledPackImportVersion {pin!r} must be sha:<40-hex plasmacity.git commit>"]
     commit = pin[4:]
     if pin in superseded:
         errors.append(f"BundledPackImportVersion {pin} is also listed as superseded")
@@ -174,7 +174,7 @@ def deps_env(root: Path) -> dict[str, str]:
 
 
 def fetch(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "gascity-check-embedded-pins"})
+    request = urllib.request.Request(url, headers={"User-Agent": "plasmacity-check-embedded-pins"})
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token and url.startswith("https://api.github.com/"):
         request.add_header("Authorization", f"Bearer {token}")

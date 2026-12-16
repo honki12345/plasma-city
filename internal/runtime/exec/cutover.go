@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // seamBackedProvider serves the legacy [runtime.Provider] through the
@@ -47,7 +47,7 @@ func (s *seamBackedProvider) SleepCapability(name string) runtime.SessionSleepCa
 	return s.raw.SleepCapability(name)
 }
 
-// CheckImage passes through (non-seam; cmd/gc start asserts an image-checker).
+// CheckImage passes through (non-seam; cmd/pc start asserts an image-checker).
 func (s *seamBackedProvider) CheckImage(image string) error {
 	return s.raw.CheckImage(image)
 }

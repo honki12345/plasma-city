@@ -11,15 +11,15 @@ import { parseAssignee } from './work-in-flight.js';
 test('parseAssignee splits the real verified examples into role + session id', () => {
   assert.deepEqual(parseAssignee('polecat-gc-335825'), {
     role: 'polecat',
-    sessionId: 'gc-335825',
+    sessionId: 'pc-335825',
   });
   assert.deepEqual(parseAssignee('scix-worker-gc-335812'), {
     role: 'scix-worker',
-    sessionId: 'gc-335812',
+    sessionId: 'pc-335812',
   });
   assert.deepEqual(parseAssignee('enterprisebench-worker-gc-335808'), {
     role: 'enterprisebench-worker',
-    sessionId: 'gc-335808',
+    sessionId: 'pc-335808',
   });
 });
 
@@ -35,9 +35,9 @@ test('parseAssignee extracts td-/th-/4-letter-prefixed handles too', () => {
 });
 
 test('parseAssignee backfills role with the session id when the assignee is only a handle', () => {
-  assert.deepEqual(parseAssignee('gc-335825'), {
-    role: 'gc-335825',
-    sessionId: 'gc-335825',
+  assert.deepEqual(parseAssignee('pc-335825'), {
+    role: 'pc-335825',
+    sessionId: 'pc-335825',
   });
 });
 
@@ -51,13 +51,13 @@ test('parseAssignee falls back to the whole string when no session handle is pre
 test('parseAssignee does NOT misparse a plain role as a bare session id', () => {
   // `scix-worker` is a worker ROLE, not a session id: its body has no digit, so
   // the bare-handle branch must reject it and leave sessionId undefined. (A live
-  // session id always carries a numeric handle, e.g. `gc-335812`.)
+  // session id always carries a numeric handle, e.g. `pc-335812`.)
   assert.deepEqual(parseAssignee('scix-worker'), { role: 'scix-worker' });
 });
 
 test('parseAssignee trims surrounding whitespace', () => {
   assert.deepEqual(parseAssignee('  polecat-gc-335825  '), {
     role: 'polecat',
-    sessionId: 'gc-335825',
+    sessionId: 'pc-335825',
   });
 });

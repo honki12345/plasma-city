@@ -7,13 +7,13 @@
 # starts, supervises and stops the `dolt sql-server` itself, under its own
 # `bd db-proxy-child`. Every managed-Dolt verb in this pack is therefore a
 # typed no-op there: probing, restarting or reaping would fight bd for a
-# process gc does not own.
+# process pc does not own.
 #
 # Sourced by runtime.sh, and directly by the few commands that do not need the
 # rest of the runtime (health-check reads a report from stdin).
 
-GC_DOLT_PROXIED_NOOP_MESSAGE="dolt lifecycle is owned by bd for proxied scopes; nothing to do"
-GC_DOLT_PROXIED_SKIP_REASON="bd-owned-proxied-scope"
+PC_DOLT_PROXIED_NOOP_MESSAGE="dolt lifecycle is owned by bd for proxied scopes; nothing to do"
+PC_DOLT_PROXIED_SKIP_REASON="bd-owned-proxied-scope"
 
 # proxied_metadata_field <metadata.json> <key> prints a top-level string value.
 proxied_metadata_field() {
@@ -22,16 +22,16 @@ proxied_metadata_field() {
 }
 
 # bd_owns_proxied_scope [scope] succeeds when the scope's persisted beads
-# metadata says bd owns its Dolt topology. Defaults to GC_CITY_PATH. Only the
+# metadata says bd owns its Dolt topology. Defaults to PC_CITY_PATH. Only the
 # persisted binding counts: a scope with no beads metadata is not yet bound and
 # stays under the managed-Dolt lens.
 #
-# This is the sh twin of cmd/gc's scopeBindingIsProviderOwnedProxied, and the
-# two must answer alike: dolt_mode proxied-server with a backend Gas City
+# This is the sh twin of cmd/pc's scopeBindingIsProviderOwnedProxied, and the
+# two must answer alike: dolt_mode proxied-server with a backend Plasma City
 # treats as Dolt — dolt, bd, or absent — matched case-insensitively.
 # examples/bd/dolt/proxied_scope_test.go pins the shared cases.
 bd_owns_proxied_scope() {
-  _proxied_scope="${1:-${GC_CITY_PATH:-}}"
+  _proxied_scope="${1:-${PC_CITY_PATH:-}}"
   [ -n "$_proxied_scope" ] || return 1
   _proxied_meta="$_proxied_scope/.beads/metadata.json"
   [ -f "$_proxied_meta" ] || return 1
@@ -48,7 +48,7 @@ bd_owns_proxied_scope() {
 # skip document instead of calling this.
 exit_zero_if_bd_owns_proxied_scope() {
   if bd_owns_proxied_scope "$@"; then
-    printf '%s\n' "$GC_DOLT_PROXIED_NOOP_MESSAGE"
+    printf '%s\n' "$PC_DOLT_PROXIED_NOOP_MESSAGE"
     exit 0
   fi
 }
@@ -56,5 +56,5 @@ exit_zero_if_bd_owns_proxied_scope() {
 # print_proxied_skip_json emits the machine-readable form of the same no-op.
 print_proxied_skip_json() {
   printf '{\n  "timestamp": "%s",\n  "skipped": {\n    "reason": "%s",\n    "message": "%s"\n  }\n}\n' \
-    "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" "$GC_DOLT_PROXIED_SKIP_REASON" "$GC_DOLT_PROXIED_NOOP_MESSAGE"
+    "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" "$PC_DOLT_PROXIED_SKIP_REASON" "$PC_DOLT_PROXIED_NOOP_MESSAGE"
 }

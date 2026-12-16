@@ -8,30 +8,30 @@ import (
 	"testing"
 )
 
-// BuildGC compiles the gc binary to dir and returns its path.
+// BuildGC compiles the pc binary to dir and returns its path.
 // Panics on failure — intended for TestMain.
 func BuildGC(dir string) string {
-	if override := strings.TrimSpace(os.Getenv("GC_ACCEPTANCE_GC_BIN")); override != "" {
+	if override := strings.TrimSpace(os.Getenv("PC_ACCEPTANCE_GC_BIN")); override != "" {
 		bin, err := filepath.Abs(override)
 		if err != nil {
-			panic("acceptance: resolving GC_ACCEPTANCE_GC_BIN: " + err.Error())
+			panic("acceptance: resolving PC_ACCEPTANCE_GC_BIN: " + err.Error())
 		}
 		info, err := os.Stat(bin)
 		if err != nil {
-			panic("acceptance: GC_ACCEPTANCE_GC_BIN: " + err.Error())
+			panic("acceptance: PC_ACCEPTANCE_GC_BIN: " + err.Error())
 		}
 		if info.IsDir() {
-			panic("acceptance: GC_ACCEPTANCE_GC_BIN points to a directory: " + bin)
+			panic("acceptance: PC_ACCEPTANCE_GC_BIN points to a directory: " + bin)
 		}
 		return bin
 	}
 
-	bin := filepath.Join(dir, "gc")
-	cmd := exec.Command("go", "build", "-o", bin, "./cmd/gc")
+	bin := filepath.Join(dir, "pc")
+	cmd := exec.Command("go", "build", "-o", bin, "./cmd/pc")
 	cmd.Dir = FindModuleRoot()
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
-		panic("acceptance: building gc binary: " + err.Error() + "\n" + string(out))
+		panic("acceptance: building pc binary: " + err.Error() + "\n" + string(out))
 	}
 	return bin
 }
@@ -56,7 +56,7 @@ func FindModuleRoot() string {
 
 // FindBD returns the path to the bd binary, or empty string if not found.
 func FindBD() string {
-	if override := strings.TrimSpace(os.Getenv("GC_ACCEPTANCE_BD_BIN")); override != "" {
+	if override := strings.TrimSpace(os.Getenv("PC_ACCEPTANCE_BD_BIN")); override != "" {
 		if bin, err := filepath.Abs(override); err == nil {
 			if info, statErr := os.Stat(bin); statErr == nil && !info.IsDir() {
 				return bin

@@ -16,7 +16,7 @@ docs/getting-started/troubleshooting.md | 42 +++++++++++++++++++++++++++++++++
 ```
 
 The branch adds a `dolt_mode_safe` troubleshooting section and corrects the
-`gc status --json` guidance to reference the `.beads` object.
+`pc status --json` guidance to reference the `.beads` object.
 
 ## Commits
 
@@ -24,7 +24,7 @@ The branch adds a `dolt_mode_safe` troubleshooting section and corrects the
 | --- | --- |
 | `864146b3d` | Add the `dolt_mode_safe` preflight gate troubleshooting section. |
 | `437b77b94` | Align the supervisor log snippet with the current preflight checker text. |
-| `5144cfc4c` | Fix the `gc status --json` paths to use `jq .beads`. |
+| `5144cfc4c` | Fix the `pc status --json` paths to use `jq .beads`. |
 
 ## Review And Acceptance Evidence
 
@@ -36,15 +36,15 @@ The branch adds a `dolt_mode_safe` troubleshooting section and corrects the
 Acceptance checks on the final branch:
 
 - The section documents the supervisor log symptom for `native_store_unavailable gate=dolt_mode_safe`.
-- The repair path uses existing commands: `gc doctor --fix`, `gc restart`, and `bd context --json`.
-- The JSON guidance uses `gc status --json | jq .beads`, matching the nested `BeadsDiagnostic` object.
+- The repair path uses existing commands: `pc doctor --fix`, `pc restart`, and `bd context --json`.
+- The JSON guidance uses `pc status --json | jq .beads`, matching the nested `BeadsDiagnostic` object.
 - The change is limited to public troubleshooting docs; no generated docs, code, schemas, or dashboard assets changed.
 
 ## Test Evidence
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| `make check-docs` | PASS | `ok github.com/gastownhall/gascity/test/docsync 1.877s` |
+| `make check-docs` | PASS | `ok github.com/honki12345/plasma-city/test/docsync 1.877s` |
 | `make test-fast-parallel` | PASS | All 8 fast shards passed, including `unit-core`, `fsys-darwin-compile`, and `unit-cmd-gc-1-of-6` through `unit-cmd-gc-6-of-6`. |
 | `go vet ./...` | PASS | Command exited 0 with no diagnostics. |
 

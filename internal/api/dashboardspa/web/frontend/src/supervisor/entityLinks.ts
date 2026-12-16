@@ -1,12 +1,12 @@
 import type { EntityLinkView, DashboardBead, DashboardSession } from 'gas-city-dashboard-shared';
 import { buildLinkView, buildRelationIndex, parseRef } from 'gas-city-dashboard-shared';
 import { activeCityOrThrow } from '../api/cityBase';
-import type { Bead } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import { supervisorApi } from './client';
 import { listIsIncomplete } from './listPartial';
 import { normalizeSessions, type SupervisorSessionList } from './sessionReads';
 
-// Pre-exposure load bound (gascity-dashboard-q89b): this fetch runs once per
+// Pre-exposure load bound (plasmacity-dashboard-q89b): this fetch runs once per
 // focus ref per client, so the limit multiplies across viewers. Truncation is
 // safe: the partial flag below trips when upstream total exceeds what was
 // fetched, and RelatedEntities renders the partial notice.

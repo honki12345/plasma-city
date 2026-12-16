@@ -111,7 +111,7 @@ func TestStagingScriptRunsAgainstARealShell(t *testing.T) {
 	}
 }
 
-// TestStagingScriptSweepsStaleDirectories covers the crash case: a gc killed
+// TestStagingScriptSweepsStaleDirectories covers the crash case: a pc killed
 // between mktemp and its cleanup leaves a secret-bearing directory on the box
 // with nothing to remove it, so the next staging run collects it.
 func TestStagingScriptSweepsStaleDirectories(t *testing.T) {

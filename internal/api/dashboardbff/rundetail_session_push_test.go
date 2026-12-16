@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // TestFoldNextSessionEventRefreshesSessionsAndNotifies proves that a session
@@ -43,7 +43,7 @@ func TestFoldNextSessionEventRefreshesSessionsAndNotifies(t *testing.T) {
 	defer supervisor.Close()
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
@@ -122,10 +122,10 @@ func sessionLinkedStepEvent(seq uint64, sessionID string) events.Event {
 		CreatedAt: time.Date(2026, 6, 1, 10, 1, 0, 0, time.UTC),
 		UpdatedAt: time.Date(2026, 6, 1, 10, 5, 0, 0, time.UTC),
 		Metadata: map[string]string{
-			"gc.kind":         "step",
-			"gc.root_bead_id": "run1",
-			"gc.step_id":      "preflight",
-			"gc.scope_ref":    "demo",
+			"pc.kind":         "step",
+			"pc.root_bead_id": "run1",
+			"pc.step_id":      "preflight",
+			"pc.scope_ref":    "demo",
 			"session_id":      sessionID,
 		},
 	})
@@ -133,7 +133,7 @@ func sessionLinkedStepEvent(seq uint64, sessionID string) events.Event {
 
 // TestRunDetailStreamPushesFrameOnSessionAliasFlip is the end-to-end proof the
 // mechanism test cannot give: a real session change flows all the way to a pushed
-// SSE frame. A run resolves a session link (step bead → session_id gc-333573),
+// SSE frame. A run resolves a session link (step bead → session_id pc-333573),
 // the stateful fake supervisor first reports that session with alias
 // "alpha-worker", then flips it to "beta-worker". A session.updated event (NO
 // bead event, so the bead fold is unchanged and build() never fires) drives
@@ -148,7 +148,7 @@ func TestRunDetailStreamPushesFrameOnSessionAliasFlip(t *testing.T) {
 	defer func(prev time.Duration) { runDetailStreamHeartbeat = prev }(runDetailStreamHeartbeat)
 	runDetailStreamHeartbeat = time.Hour // keep heartbeats out of the frame stream
 
-	const sessionID = "gc-333573"
+	const sessionID = "pc-333573"
 	// flipped=false → alias "alpha-worker"; flipped=true → alias "beta-worker".
 	var flipped atomic.Bool
 	supervisor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -166,7 +166,7 @@ func TestRunDetailStreamPushesFrameOnSessionAliasFlip(t *testing.T) {
 	defer supervisor.Close()
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath,
 		runDetailRootEvent(),
 		sessionLinkedStepEvent(2, sessionID),

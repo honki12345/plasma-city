@@ -172,7 +172,7 @@ timeout = "120s"
 // parsing the shipped TOML files themselves, the same way
 // TestProviderHealthProbeOrderOptsOutOfWorkGate pins provider-health-probe's —
 // the actual capped-budget dispatch behavior that consumes this flag is
-// separate (gastownhall/gascity ga-1ocm3f).
+// separate (honki12345/plasma-city ga-1ocm3f).
 func TestOrderReservedDispatchParsed(t *testing.T) {
 	on, err := Parse([]byte("[order]\nexec = \"true\"\ntrigger = \"cooldown\"\ninterval = \"30s\"\nreserved_dispatch = true\n"))
 	if err != nil {
@@ -646,18 +646,18 @@ trigger = "cooldown"
 interval = "5m"
 
 [order.env]
-GC_DOCTOR_LATENCY_WARN_S = "3"
-GC_JSONL_SPIKE_THRESHOLD = "30"
+PC_DOCTOR_LATENCY_WARN_S = "3"
+PC_JSONL_SPIKE_THRESHOLD = "30"
 `)
 	a, err := Parse(data)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
-	if a.Env["GC_DOCTOR_LATENCY_WARN_S"] != "3" {
-		t.Errorf("Env[GC_DOCTOR_LATENCY_WARN_S] = %q, want %q", a.Env["GC_DOCTOR_LATENCY_WARN_S"], "3")
+	if a.Env["PC_DOCTOR_LATENCY_WARN_S"] != "3" {
+		t.Errorf("Env[PC_DOCTOR_LATENCY_WARN_S] = %q, want %q", a.Env["PC_DOCTOR_LATENCY_WARN_S"], "3")
 	}
-	if a.Env["GC_JSONL_SPIKE_THRESHOLD"] != "30" {
-		t.Errorf("Env[GC_JSONL_SPIKE_THRESHOLD] = %q, want %q", a.Env["GC_JSONL_SPIKE_THRESHOLD"], "30")
+	if a.Env["PC_JSONL_SPIKE_THRESHOLD"] != "30" {
+		t.Errorf("Env[PC_JSONL_SPIKE_THRESHOLD] = %q, want %q", a.Env["PC_JSONL_SPIKE_THRESHOLD"], "30")
 	}
 }
 

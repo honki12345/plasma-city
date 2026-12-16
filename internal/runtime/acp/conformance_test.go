@@ -13,8 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/runtimetest"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/runtimetest"
 )
 
 type acpConformanceFixture struct {
@@ -32,15 +32,15 @@ func TestACPConformance(t *testing.T) {
 		return NewSeamBackedWithDir(acpConformanceDir(caseT, t, &fixture), Config{}), runtime.Config{
 			Command: acpConformanceCommand(caseT, t, &fixture),
 			WorkDir: caseT.TempDir(),
-		}, fmt.Sprintf("gc-acp-conform-%d", atomic.AddInt64(&counter, 1))
+		}, fmt.Sprintf("pc-acp-conform-%d", atomic.AddInt64(&counter, 1))
 	})
 }
 
 // TestACPDefaultDirConformance runs the same full Provider conformance
-// suite against the constructor cmd/gc's "acp" registration calls when a city
+// suite against the constructor cmd/pc's "acp" registration calls when a city
 // path is absent: NewSeamBacked, which (via NewProvider -> defaultProviderDir)
 // keeps socket and meta files under the shared, per-euid default temporary
-// directory (os.TempDir()/gc-acp-<euid>) rather than an injected one. That
+// directory (os.TempDir()/pc-acp-<euid>) rather than an injected one. That
 // directory is process-shared by design, so session names carry the PID — the
 // suite only asserts membership of its own names, and PID-scoped names keep
 // concurrent runs on one machine from colliding there.
@@ -60,7 +60,7 @@ func TestACPDefaultDirConformance(t *testing.T) {
 		return NewSeamBacked(Config{}), runtime.Config{
 			Command: acpConformanceCommand(caseT, t, &fixture),
 			WorkDir: caseT.TempDir(),
-		}, fmt.Sprintf("gc-acp-default-%d-%d", os.Getpid(), atomic.AddInt64(&counter, 1))
+		}, fmt.Sprintf("pc-acp-default-%d-%d", os.Getpid(), atomic.AddInt64(&counter, 1))
 	})
 }
 

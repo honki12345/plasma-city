@@ -7,11 +7,11 @@ import (
 )
 
 // herdr ≥0.7.5 rejects agent names that don't match
-// ^[a-z][a-z0-9_-]{0,31}$ — gc session names carry rig names verbatim
+// ^[a-z][a-z0-9_-]{0,31}$ — pc session names carry rig names verbatim
 // ("Indigo--anthony", "CIPcodes--gastown__witness") and can exceed 32 chars,
 // so every such session failed `agent start` on every reconcile tick (a
 // bounded but hot retry loop found live in the anthony flip). herdrAgentName
-// maps any gc session name to a valid, deterministic herdr name.
+// maps any pc session name to a valid, deterministic herdr name.
 
 var validHerdrName = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
 

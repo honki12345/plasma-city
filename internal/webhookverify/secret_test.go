@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func staticEnv(m map[string]string) func(string) (string, bool) {
@@ -20,7 +20,7 @@ func TestSecretResolver_RejectsNonOperatorPrefix(t *testing.T) {
 		"AWS_SECRET_ACCESS_KEY": "AKIAabcdefghijklmnop",
 		"HOME":                  "/home/ubuntu",
 	}))
-	for _, env := range []string{"AWS_SECRET_ACCESS_KEY", "HOME", "GC_CITY", "PATH"} {
+	for _, env := range []string{"AWS_SECRET_ACCESS_KEY", "HOME", "PC_CITY", "PATH"} {
 		_, err := r.Resolve(config.WebhookVerify{SecretEnv: env})
 		if !errors.Is(err, ErrSecretEnvPrefix) {
 			t.Errorf("SecretEnv=%q: err=%v, want ErrSecretEnvPrefix", env, err)
@@ -31,7 +31,7 @@ func TestSecretResolver_RejectsNonOperatorPrefix(t *testing.T) {
 func TestSecretResolver_UnsetVarHardErrors(t *testing.T) {
 	// R1: an unset operator var must hard-error, never fall through to empty.
 	r := NewSecretResolverWithEnv(staticEnv(map[string]string{}))
-	_, err := r.Resolve(config.WebhookVerify{SecretEnv: "GC_WEBHOOK_GITHUB_SECRET"})
+	_, err := r.Resolve(config.WebhookVerify{SecretEnv: "PC_WEBHOOK_GITHUB_SECRET"})
 	if !errors.Is(err, ErrSecretUnset) {
 		t.Fatalf("err=%v, want ErrSecretUnset", err)
 	}
@@ -45,8 +45,8 @@ func TestSecretResolver_RejectsWeakSecret(t *testing.T) {
 		"zeroEntropy": "AAAAAAAAAAAAAAAA", // 16 bytes but no entropy
 	}
 	for name, val := range cases {
-		r := NewSecretResolverWithEnv(staticEnv(map[string]string{"GC_WEBHOOK_X": val}))
-		_, err := r.Resolve(config.WebhookVerify{SecretEnv: "GC_WEBHOOK_X"})
+		r := NewSecretResolverWithEnv(staticEnv(map[string]string{"PC_WEBHOOK_X": val}))
+		_, err := r.Resolve(config.WebhookVerify{SecretEnv: "PC_WEBHOOK_X"})
 		if !errors.Is(err, ErrSecretTooWeak) {
 			t.Errorf("%s: err=%v, want ErrSecretTooWeak", name, err)
 		}
@@ -55,8 +55,8 @@ func TestSecretResolver_RejectsWeakSecret(t *testing.T) {
 
 func TestSecretResolver_AcceptsOperatorSecret(t *testing.T) {
 	want := "a-perfectly-strong-webhook-secret-value"
-	r := NewSecretResolverWithEnv(staticEnv(map[string]string{"GC_WEBHOOK_GITHUB_SECRET": want}))
-	got, err := r.Resolve(config.WebhookVerify{SecretEnv: "GC_WEBHOOK_GITHUB_SECRET"})
+	r := NewSecretResolverWithEnv(staticEnv(map[string]string{"PC_WEBHOOK_GITHUB_SECRET": want}))
+	got, err := r.Resolve(config.WebhookVerify{SecretEnv: "PC_WEBHOOK_GITHUB_SECRET"})
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestSecretResolver_EmptySecretEnvName(t *testing.T) {
 }
 
 func TestJWTVerifierPolicy_Validate(t *testing.T) {
-	good := JWTVerifierPolicy{Issuer: "https://issuer.example", Audience: "gascity", JWKSURL: "https://issuer.example/jwks"}
+	good := JWTVerifierPolicy{Issuer: "https://issuer.example", Audience: "plasmacity", JWKSURL: "https://issuer.example/jwks"}
 	if err := good.validate(); err != nil {
 		t.Fatalf("good policy rejected: %v", err)
 	}

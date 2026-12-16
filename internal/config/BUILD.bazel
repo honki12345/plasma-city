@@ -62,7 +62,7 @@ go_library(
         "webhook.go",
         "workquery.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/config",
+    importpath = "github.com/honki12345/plasma-city/internal/config",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agent",

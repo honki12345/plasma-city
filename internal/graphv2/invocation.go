@@ -14,11 +14,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/molecule"
 )
 
 var keyedLocks [256]sync.Mutex
@@ -185,7 +185,7 @@ func PrepareInvocation(ctx context.Context, store beads.Store, formulaName strin
 // (the accumulating "input convoy for <bead>" debris this guards against). It is
 // the single guarded cleanup primitive shared by every graph-v2 pour surface —
 // PrepareInvocation itself, the sling auto-pour path, and the CLI
-// `gc formula cook --attach` path. Only the pour's own artifact is closed: a
+// `pc formula cook --attach` path. Only the pour's own artifact is closed: a
 // caller-provided convoy target (convoyID == targetID), an empty id, a bead that
 // is not a synthetic convoy, or an already-terminal convoy is left untouched.
 // The pour's original error is the failure to surface, so close errors are
@@ -213,7 +213,7 @@ func legacyIssueDeprecations(formulaName string, refs []string) []string {
 	out := make([]string, 0, len(refs))
 	for _, ref := range refs {
 		out = append(out, fmt.Sprintf(
-			"formula %q: %s — deprecated in formulas v2 and removed next release; migrate to the convoy_id work-bead derivation (gastownhall/gascity#2941)",
+			"formula %q: %s — deprecated in formulas v2 and removed next release; migrate to the convoy_id work-bead derivation (honki12345/plasma-city#2941)",
 			formulaName, ref))
 	}
 	return out
@@ -458,7 +458,7 @@ func CreateSingleItemInputConvoy(store beads.Store, target beads.Bead) (beads.Be
 
 // PreparePreviewInvocation validates graph.v2 preview inputs without creating
 // input convoys or workflow roots. targetIsRoutingIdentity marks targetID as
-// a configured agent identity (for example a workflow root's gc.routed_to
+// a configured agent identity (for example a workflow root's pc.routed_to
 // value) rather than a bead or convoy ID; routing identities have no
 // bead-store entry, so the preview substitutes a synthetic input convoy
 // instead of resolving the target through the store.
@@ -580,7 +580,7 @@ func PreviewInputConvoyID(store beads.Store, targetID string) (string, error) {
 // PreviewInputConvoyIDForRoutingIdentity returns the synthetic read-only
 // input convoy ID a graph.v2 preview should use when the preview target is a
 // routing identity (a configured agent identity, for example a workflow
-// root's gc.routed_to value) rather than a bead or convoy ID. Routing
+// root's pc.routed_to value) rather than a bead or convoy ID. Routing
 // identities have no bead-store entry, so the preview substitutes the same
 // synthetic preview-input-convoy value a non-convoy bead target receives,
 // without a store lookup.

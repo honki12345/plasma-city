@@ -9,30 +9,30 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-// The init topology matrix: every supported way a Gas City beads scope can be
+// The init topology matrix: every supported way a Plasma City beads scope can be
 // bound, as it appears on disk. The acceptance tier exercises these against a
 // real bd and dolt and skips without them, so these tests carry the same
 // shapes through the doctor checks from fixtures alone.
 //
-//	M1  proxied-local      bd owns proxy + child dolt; nothing for gc to dial
+//	M1  proxied-local      bd owns proxy + child dolt; nothing for pc to dial
 //	M2  direct-local       bd started a server and recorded it in the scope
-//	M3a direct-external    gc canonicalized the endpoint into config.yaml
+//	M3a direct-external    pc canonicalized the endpoint into config.yaml
 //	M3b direct-external    bd persisted the endpoint into metadata.json
 //	M4  proxied-external   bd's proxy fronts an external upstream
-//	M5  legacy GC-managed  gc started the server and owns the runtime state
+//	M5  legacy GC-managed  pc started the server and owns the runtime state
 //
 // Every shape resolves to a live loopback listener rather than the documented
 // db.example:4406 because doctor's verdict is a dial: a shape can only be
 // asserted healthy against an endpoint that answers.
 
 // writeBdTemplateConfig writes the .beads/config.yaml bd's own init leaves
-// behind: a prefix and nothing gc wrote. gc does not canonicalize a
+// behind: a prefix and nothing pc wrote. pc does not canonicalize a
 // provider-owned scope, so this is the real on-disk config for every shape
 // whose endpoint lives outside config.yaml.
 func writeBdTemplateConfig(t *testing.T, dir, prefix string) {
@@ -46,7 +46,7 @@ func writeBdTemplateConfig(t *testing.T, dir, prefix string) {
 }
 
 // writeDoctorRawMetadata writes metadata.json verbatim. M3b's endpoint keys
-// (dolt_server_host / dolt_server_port) are bd's, not gc's, so the canonical
+// (dolt_server_host / dolt_server_port) are bd's, not pc's, so the canonical
 // metadata writer cannot produce them.
 func writeDoctorRawMetadata(t *testing.T, dir, raw string) {
 	t.Helper()
@@ -78,11 +78,11 @@ func writeDoctorBdOwnedServerRecord(t *testing.T, dir string) string {
 }
 
 // --- city shapes: each returns the endpoint doctor must name, "" when the
-// shape has no endpoint gc dials. ---
+// shape has no endpoint pc dials. ---
 
 func buildProxiedLocalCity(t *testing.T, dir string) string {
 	t.Helper()
-	writeBdTemplateConfig(t, dir, "gc")
+	writeBdTemplateConfig(t, dir, "pc")
 	writeDoctorProxiedMetadata(t, dir, "hq")
 	writeDoctorSidecar(t, dir, `{"idle_timeout":-1}`)
 	return ""
@@ -90,7 +90,7 @@ func buildProxiedLocalCity(t *testing.T, dir string) string {
 
 func buildDirectLocalCity(t *testing.T, dir string) string {
 	t.Helper()
-	writeBdTemplateConfig(t, dir, "gc")
+	writeBdTemplateConfig(t, dir, "pc")
 	writeDoctorCanonicalMetadata(t, fsys.OSFS{}, dir, "hq")
 	return "127.0.0.1:" + writeDoctorBdOwnedServerRecord(t, dir)
 }
@@ -99,7 +99,7 @@ func buildDirectExternalAliasCity(t *testing.T, dir string) string {
 	t.Helper()
 	port := listenLoopbackPort(t)
 	writeDoctorCanonicalConfig(t, fsys.OSFS{}, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "127.0.0.1",
@@ -113,7 +113,7 @@ func buildDirectExternalAliasCity(t *testing.T, dir string) string {
 func buildDirectExternalSelectorCity(t *testing.T, dir string) string {
 	t.Helper()
 	port := listenLoopbackPort(t)
-	writeBdTemplateConfig(t, dir, "gc")
+	writeBdTemplateConfig(t, dir, "pc")
 	writeDoctorRawMetadata(t, dir, fmt.Sprintf(
 		`{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_server_host":"127.0.0.1","dolt_server_port":%s,"dolt_database":"hq"}`, port))
 	return "127.0.0.1:" + port
@@ -122,7 +122,7 @@ func buildDirectExternalSelectorCity(t *testing.T, dir string) string {
 func buildProxiedExternalCity(t *testing.T, dir string) string {
 	t.Helper()
 	port := listenLoopbackPort(t)
-	writeBdTemplateConfig(t, dir, "gc")
+	writeBdTemplateConfig(t, dir, "pc")
 	writeDoctorProxiedMetadata(t, dir, "hq")
 	writeDoctorSidecar(t, dir, fmt.Sprintf(`{"idle_timeout":-1,"external":{"host":"127.0.0.1","port":%s}}`, port))
 	return "127.0.0.1:" + port
@@ -132,7 +132,7 @@ func buildLegacyManagedCity(t *testing.T, dir string) string {
 	t.Helper()
 	port := listenLoopbackPort(t)
 	writeDoctorCanonicalConfig(t, fsys.OSFS{}, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -225,7 +225,7 @@ func TestDoltServerCheckAcrossInitTopologies(t *testing.T) {
 	tests := []struct {
 		name string
 		// build lays the city scope down and returns the endpoint the check
-		// must name, or "" when the shape has no endpoint gc dials.
+		// must name, or "" when the shape has no endpoint pc dials.
 		build func(t *testing.T, dir string) string
 		// wantMessage is asserted as a substring; wantNamesEndpoint asserts
 		// the resolved endpoint appears in the message.
@@ -234,7 +234,7 @@ func TestDoltServerCheckAcrossInitTopologies(t *testing.T) {
 	}{
 		{
 			// bd owns the proxy and the child Dolt process; there is no
-			// address for gc to dial and none is a healthy answer.
+			// address for pc to dial and none is a healthy answer.
 			name:        "M1 proxied-local",
 			build:       buildProxiedLocalCity,
 			wantMessage: "managed by beads proxied-server provider",
@@ -462,7 +462,7 @@ func TestRigBeadsCheckAcrossInitTopologies(t *testing.T) {
 			wantMessage: "store accessible",
 		},
 		{
-			// Proxied but with an external upstream: gc dials it, so this is
+			// Proxied but with an external upstream: pc dials it, so this is
 			// the ordinary reachable-store lens rather than the bd front door.
 			name:        "M4 proxied-external",
 			build:       buildProxiedExternalRig,

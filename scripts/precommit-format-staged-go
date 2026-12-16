@@ -8,7 +8,7 @@ while IFS= read -r file; do
     continue
   fi
 
-  tmp=$(mktemp "${TMPDIR:-/tmp}/gc-precommit-fmt.XXXXXX")
+  tmp=$(mktemp "${TMPDIR:-/tmp}/pc-precommit-fmt.XXXXXX")
   if ! golangci-lint fmt --stdin <"$file" >"$tmp"; then
     rm -f "$tmp"
     status=1

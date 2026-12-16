@@ -28,9 +28,9 @@ contains the flake fix.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | ga-h7ppr8 review verdict PASS on ea26fc3d7; deploy bead ga-qcgakt created by gascity/reviewer with that reviewed commit. |
+| 1 | Review PASS present | PASS | ga-h7ppr8 review verdict PASS on ea26fc3d7; deploy bead ga-qcgakt created by plasmacity/reviewer with that reviewed commit. |
 | 2 | Acceptance criteria met | PASS | `scripts/check-routed-test-rows.sh:116` no longer cites the nonexistent `docs/plans/ga-h6w-read-path-api-routing.md`; the hint now points to the six-row matrix definition in this script's own header comment (bead ga-h6w), matching the reviewed content of ea26fc3d7. |
-| 3 | Tests pass | PASS | `go build ./...`, `go vet ./...`, `go test ./cmd/gc -run TestRoutedRowsManifestFullyCovered -count=1`, and `make check-routed-test-rows` all green on 9e0983a61. Full `make test-fast-parallel`: 9/9 fast jobs passed (see Commands log). |
+| 3 | Tests pass | PASS | `go build ./...`, `go vet ./...`, `go test ./cmd/pc -run TestRoutedRowsManifestFullyCovered -count=1`, and `make check-routed-test-rows` all green on 9e0983a61. Full `make test-fast-parallel`: 9/9 fast jobs passed (see Commands log). |
 | 4 | No high-severity review findings open | PASS | Single-line static-string message change, no interpolation, no new attack surface; ga-h7ppr8 review recorded no open findings. |
 | 5 | Final branch is clean | PASS | `git status --short` empty before this gate file was added; this file is committed as the branch tip. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main HEAD` succeeded, produced tree 3f25cb2223a9652847c903849eeb13d8a1ecec08; `git diff --check origin/main...HEAD` reported no conflict markers or whitespace errors. |
@@ -55,7 +55,7 @@ git diff --stat origin/main HEAD
 go build ./...
 gofmt -l scripts/check-routed-test-rows.sh
 go vet ./...
-go test ./cmd/gc -run TestRoutedRowsManifestFullyCovered -count=1
+go test ./cmd/pc -run TestRoutedRowsManifestFullyCovered -count=1
 make check-routed-test-rows
 LOCAL_TEST_JOBS=16 CMD_GC_PROCESS_TOTAL=6 ./scripts/test-local-parallel fast
 git diff --check origin/main...HEAD

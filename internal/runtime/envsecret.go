@@ -34,49 +34,49 @@ var envArgvSafe = map[string]bool{
 	"TZ":          true,
 
 	// City, rig, and agent identity. BEADS_ACTOR carries the same identity
-	// string as GC_AGENT (session.RuntimeEnvWithSessionContext sets both from
+	// string as PC_AGENT (session.RuntimeEnvWithSessionContext sets both from
 	// AssigneeIdentifier), so listing one and not the other would route an
 	// already-public value through the private-file path and blank it out of
 	// diagnostics for nothing.
 	"BEADS_ACTOR":      true,
-	"GC_AGENT":         true,
-	"GC_ALIAS":         true,
-	"GC_CITY":          true,
-	"GC_CITY_PATH":     true,
-	"GC_PROVIDER":      true,
-	"GC_RIG":           true,
-	"GC_RIG_ROOT":      true,
-	"GC_TEMPLATE":      true,
+	"PC_AGENT":         true,
+	"PC_ALIAS":         true,
+	"PC_CITY":          true,
+	"PC_CITY_PATH":     true,
+	"PC_PROVIDER":      true,
+	"PC_RIG":           true,
+	"PC_RIG_ROOT":      true,
+	"PC_TEMPLATE":      true,
 	"GT_CREW":          true,
 	"GT_RIG":           true,
 	"GT_ROLE":          true,
 	"GT_PROCESS_NAMES": true,
 
-	// Session identity and epoch counters. GC_INSTANCE_TOKEN is NOT here: it
+	// Session identity and epoch counters. PC_INSTANCE_TOKEN is NOT here: it
 	// fences drain/stop and async delivery against a stale incarnation, so it
 	// is a capability, not an identifier.
-	"GC_CONTINUATION_EPOCH":  true,
-	"GC_READY_PROMPT_PREFIX": true,
-	"GC_RUNTIME_EPOCH":       true,
-	"GC_SESSION_ID":          true,
-	"GC_SESSION_NAME":        true,
-	"GC_SESSION_ORIGIN":      true,
+	"PC_CONTINUATION_EPOCH":  true,
+	"PC_READY_PROMPT_PREFIX": true,
+	"PC_RUNTIME_EPOCH":       true,
+	"PC_SESSION_ID":          true,
+	"PC_SESSION_NAME":        true,
+	"PC_SESSION_ORIGIN":      true,
 
 	// Derived paths and discovery.
 	"BEADS_DIR":          true,
-	"GC_AGENT_SLICE":     true,
-	"GC_BIN":             true,
-	"GC_BLESSED_BIN_DIR": true,
-	"GC_DIR":             true,
-	"GC_DOLT_PORT":       true,
-	"GC_HOME":            true,
-	"GC_SKILLS_DIR":      true,
+	"PC_AGENT_SLICE":     true,
+	"PC_BIN":             true,
+	"PC_BLESSED_BIN_DIR": true,
+	"PC_DIR":             true,
+	"PC_DOLT_PORT":       true,
+	"PC_HOME":            true,
+	"PC_SKILLS_DIR":      true,
 }
 
 // metaCapabilityEnv names the values a provider's private meta sidecar must
 // persist even though argv refuses them.
 //
-// GC_INSTANCE_TOKEN is the only member, and it is here for the same reason it
+// PC_INSTANCE_TOKEN is the only member, and it is here for the same reason it
 // is absent from envArgvSafe: it fences drain/stop and async delivery against a
 // stale incarnation, so it is a capability rather than an identifier. What makes
 // it different from every other capability is that the fence's ground truth
@@ -92,7 +92,7 @@ var envArgvSafe = map[string]bool{
 // Nothing else belongs here. A key earns membership only by having a real
 // GetMeta consumer that cannot be served by an argv-safe value.
 var metaCapabilityEnv = map[string]bool{
-	"GC_INSTANCE_TOKEN": true,
+	"PC_INSTANCE_TOKEN": true,
 }
 
 // ArgvSafeEnvKey reports whether the value of the named environment variable

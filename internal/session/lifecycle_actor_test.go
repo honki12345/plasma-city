@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 type failingMetaProvider struct {
@@ -58,10 +58,10 @@ func TestRuntimeEnvWithSessionContextAlignsAgentAndBeadsActor(t *testing.T) {
 				"instance-token",
 			)
 
-			if got := env["GC_SESSION_NAME"]; got != tc.sessionName {
-				t.Fatalf("GC_SESSION_NAME = %q, want %q", got, tc.sessionName)
+			if got := env["PC_SESSION_NAME"]; got != tc.sessionName {
+				t.Fatalf("PC_SESSION_NAME = %q, want %q", got, tc.sessionName)
 			}
-			for _, key := range []string{"GC_AGENT", "BEADS_ACTOR"} {
+			for _, key := range []string{"PC_AGENT", "BEADS_ACTOR"} {
 				if got := env[key]; got != tc.want {
 					t.Fatalf("%s = %q, want %q", key, got, tc.want)
 				}
@@ -90,7 +90,7 @@ func TestSyncRuntimeAliasAlignsOwnershipMetadata(t *testing.T) {
 	if err := SyncRuntimeAlias(sp, info); err != nil {
 		t.Fatalf("SyncRuntimeAlias(set): %v", err)
 	}
-	for _, key := range []string{"GC_ALIAS", "GC_AGENT", "BEADS_ACTOR"} {
+	for _, key := range []string{"PC_ALIAS", "PC_AGENT", "BEADS_ACTOR"} {
 		assertMeta(info.SessionName, key, "rig/worker")
 	}
 
@@ -98,8 +98,8 @@ func TestSyncRuntimeAliasAlignsOwnershipMetadata(t *testing.T) {
 	if err := SyncRuntimeAlias(sp, info); err != nil {
 		t.Fatalf("SyncRuntimeAlias(clear): %v", err)
 	}
-	assertMeta(info.SessionName, "GC_ALIAS", "")
-	for _, key := range []string{"GC_AGENT", "BEADS_ACTOR"} {
+	assertMeta(info.SessionName, "PC_ALIAS", "")
+	for _, key := range []string{"PC_AGENT", "BEADS_ACTOR"} {
 		assertMeta(info.SessionName, key, "rig--worker")
 	}
 
@@ -107,15 +107,15 @@ func TestSyncRuntimeAliasAlignsOwnershipMetadata(t *testing.T) {
 	if err := SyncRuntimeAlias(sp, repairInfo); err != nil {
 		t.Fatalf("SyncRuntimeAlias(repair): %v", err)
 	}
-	assertMeta(repairInfo.SessionName, "GC_ALIAS", "")
-	for _, key := range []string{"GC_AGENT", "BEADS_ACTOR"} {
+	assertMeta(repairInfo.SessionName, "PC_ALIAS", "")
+	for _, key := range []string{"PC_AGENT", "BEADS_ACTOR"} {
 		assertMeta(repairInfo.SessionName, key, "repair-id")
 	}
 }
 
 func TestSyncRuntimeAliasRollsBackOnPartialFailure(t *testing.T) {
 	base := runtime.NewFake()
-	for _, key := range []string{"GC_ALIAS", "GC_AGENT", "BEADS_ACTOR"} {
+	for _, key := range []string{"PC_ALIAS", "PC_AGENT", "BEADS_ACTOR"} {
 		if err := base.SetMeta("rig--worker", key, "old-alias"); err != nil {
 			t.Fatalf("seed %s: %v", key, err)
 		}
@@ -126,7 +126,7 @@ func TestSyncRuntimeAliasRollsBackOnPartialFailure(t *testing.T) {
 	if err := SyncRuntimeAlias(sp, info); err == nil {
 		t.Fatal("SyncRuntimeAlias() error = nil, want BEADS_ACTOR failure")
 	}
-	for _, key := range []string{"GC_ALIAS", "GC_AGENT", "BEADS_ACTOR"} {
+	for _, key := range []string{"PC_ALIAS", "PC_AGENT", "BEADS_ACTOR"} {
 		got, err := base.GetMeta("rig--worker", key)
 		if err != nil {
 			t.Fatalf("GetMeta(%s): %v", key, err)

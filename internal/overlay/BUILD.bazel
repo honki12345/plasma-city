@@ -7,7 +7,7 @@ go_library(
         "merge.go",
         "overlay.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/overlay",
+    importpath = "github.com/honki12345/plasma-city/internal/overlay",
     visibility = ["//:__subpackages__"],
 )
 

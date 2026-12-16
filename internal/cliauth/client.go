@@ -19,12 +19,12 @@ import (
 
 // Version is the service-protocol version this client speaks. It is sent as the
 // X-GC-Service-Version request header on protocol requests.
-const Version = "gascity.dev/service/v0"
+const Version = "plasmacity.dev/service/v0"
 
 // VersionHeader carries the protocol version on every protocol request.
 const VersionHeader = "X-GC-Service-Version"
 
-// Endpoints are the well-known paths of a Gas City service, relative to the
+// Endpoints are the well-known paths of a Plasma City service, relative to the
 // base URL. ServiceV0Endpoints returns the fixed v0 paths; the struct exists so
 // the same flows can serve a server that advertises relocated paths via
 // discovery (spec §8) without changing this package.
@@ -36,14 +36,14 @@ type Endpoints struct {
 	Session     string // DELETE — revoke the presented session
 }
 
-// ServiceV0Endpoints returns the fixed well-known paths for gascity.dev/service/v0.
+// ServiceV0Endpoints returns the fixed well-known paths for plasmacity.dev/service/v0.
 func ServiceV0Endpoints() Endpoints {
 	return Endpoints{
-		AuthPage:    "/gc/v0/auth/cli",
-		DeviceCode:  "/gc/v0/auth/device/code",
-		DeviceToken: "/gc/v0/auth/device/token",
-		Me:          "/gc/v0/me",
-		Session:     "/gc/v0/session",
+		AuthPage:    "/pc/v0/auth/cli",
+		DeviceCode:  "/pc/v0/auth/device/code",
+		DeviceToken: "/pc/v0/auth/device/token",
+		Me:          "/pc/v0/me",
+		Session:     "/pc/v0/session",
 	}
 }
 
@@ -58,7 +58,7 @@ type User struct {
 	Session     SessionInfo
 }
 
-// SessionInfo is display-only session metadata surfaced by `gc whoami`. All
+// SessionInfo is display-only session metadata surfaced by `pc whoami`. All
 // fields are optional and human-facing; the client never parses the token.
 type SessionInfo struct {
 	CreatedAt   string
@@ -374,10 +374,10 @@ func browserCallbackContentSecurityPolicy() string {
 func browserCallbackHTML() string {
 	return `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Gas City CLI Login</title></head>
+<head><meta charset="utf-8"><title>Plasma City CLI Login</title></head>
 <body>
 <main>
-<h1>Completing Gas City CLI login</h1>
+<h1>Completing Plasma City CLI login</h1>
 <p id="status">Sending credentials to the local CLI callback.</p>
 </main>
 <script>` + browserCallbackScript + `</script>

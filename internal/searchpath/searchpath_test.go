@@ -219,7 +219,7 @@ func TestExpandUserManagedDirsOnlyExisting(t *testing.T) {
 }
 
 // TestExpandIncludesJSPackageManagerGlobalBins is a regression test for
-// gastownhall/gascity#3001. CLIs installed via pnpm (XDG-relative PNPM_HOME),
+// honki12345/plasma-city#3001. CLIs installed via pnpm (XDG-relative PNPM_HOME),
 // npm with a user-prefix global, or yarn global must be discoverable by the
 // provider-readiness probes — they use this deterministic search order
 // instead of the ambient shell PATH.

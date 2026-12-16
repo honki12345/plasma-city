@@ -1,5 +1,5 @@
 // Package beads provides the bead store abstraction — the universal persistence
-// substrate for Gas City work units (tasks, messages, molecules, etc.).
+// substrate for Plasma City work units (tasks, messages, molecules, etc.).
 package beads
 
 import (
@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // ErrNotFound is returned when a bead ID does not exist in the store.
@@ -71,7 +71,7 @@ var ErrConditionalWriteUnsupported = errors.New("conditional writes unsupported"
 // and "into empty database".
 var ErrBDSilentFallback = errors.New("bd silent fallback to on-disk auto-import")
 
-// Bead is a single unit of work in Gas City. Everything is a bead: tasks,
+// Bead is a single unit of work in Plasma City. Everything is a bead: tasks,
 // mail, molecules, convoys.
 type Bead struct {
 	ID        string    `json:"id"`
@@ -143,7 +143,7 @@ type Bead struct {
 	// Metadata uses StringMap (not map[string]string) so decode tolerates the
 	// non-string JSON values the external bd CLI emits — `--set-metadata
 	// key=true` is type-inferred to a JSON boolean, and a strict decode of a
-	// single such bead used to poison the whole `gc hook --claim` work_query
+	// single such bead used to poison the whole `pc hook --claim` work_query
 	// batch, blocking every worker in the rig from claiming. StringMap coerces
 	// bool/number values to their string form on decode and its underlying type
 	// is map[string]string, so every read/write call site is unaffected and the
@@ -168,12 +168,12 @@ type Bead struct {
 	// dependency-derived readiness for backward compatibility.
 	IsBlocked *bool `json:"is_blocked,omitempty"`
 	// IndefinitelyDeferred preserves bd's status-based indefinite deferral
-	// after richer statuses normalize to Gas City's three-state model. Cache
+	// after richer statuses normalize to Plasma City's three-state model. Cache
 	// notifications restore status="deferred" on the event wire so another
 	// process can reconstruct it; other JSON surfaces remain unchanged.
 	//
 	// No read surface exposes it, so the two projections of the same bead
-	// disagree by design: a direct .gc/events.jsonl reader sees the
+	// disagree by design: a direct .pc/events.jsonl reader sees the
 	// status="deferred" EncodeBeadEventPayload wrote, while the HTTP, SSE and
 	// --json surfaces re-project through this struct and report status="open",
 	// defer_until=null, is_blocked=false — three signals that all read as
@@ -600,15 +600,15 @@ func IsReadyBlockingDependencyType(t string) bool {
 
 // DependencySatisfied reports whether a blocking dependency's current state
 // satisfies the dependent, given the dependency's status and its
-// gc.work_outcome metadata value (ga-a7v0ex).
+// pc.work_outcome metadata value (ga-a7v0ex).
 //
 // A dependency that has not closed never satisfies. A closed dependency
 // satisfies unless it was explicitly typed blocked: most closed beads carry
-// no gc.work_outcome yet (work_record_gate.go is warn-only), so the empty
+// no pc.work_outcome yet (work_record_gate.go is warn-only), so the empty
 // value stays backward-compatible, and an unrecognized future value fails
 // open rather than newly stalling dependents it doesn't understand.
 //
-// Callers pass ReadinessWorkOutcome(dep.Metadata), not the raw gc.work_outcome,
+// Callers pass ReadinessWorkOutcome(dep.Metadata), not the raw pc.work_outcome,
 // so a dependency whose control-plane step passed is never vetoed.
 func DependencySatisfied(depStatus, depWorkOutcome string) bool {
 	if depStatus != "closed" {
@@ -617,19 +617,19 @@ func DependencySatisfied(depStatus, depWorkOutcome string) bool {
 	return depWorkOutcome != beadmeta.WorkOutcomeBlocked
 }
 
-// ReadinessWorkOutcome is the gc.work_outcome value readiness should judge a
-// closed dependency by. gc.outcome is the control-plane step result that
-// internal/dispatch sequences a workflow on, and gc.work_outcome the worker's
+// ReadinessWorkOutcome is the pc.work_outcome value readiness should judge a
+// closed dependency by. pc.outcome is the control-plane step result that
+// internal/dispatch sequences a workflow on, and pc.work_outcome the worker's
 // work-record disposition (ADR-0009); the two vocabularies are disjoint and can
-// disagree. A step that closed with gc.outcome=pass has already been advanced
-// past by dispatch, so letting gc.work_outcome=blocked veto its dependents
+// disagree. A step that closed with pc.outcome=pass has already been advanced
+// past by dispatch, so letting pc.work_outcome=blocked veto its dependents
 // strands them: the graph waits on work that readiness never offers to any
 // worker. When the step passed, its work outcome does not gate readiness.
 //
 // The override applies only to formula step beads (those carrying
-// gc.step_ref). A plain work bead can also carry gc.outcome=pass — the core
+// pc.step_ref). A plain work bead can also carry pc.outcome=pass — the core
 // mol-do-work formula stamps it on the work bead it closes, blocked or not —
-// and there gc.outcome is not a dispatch verdict, so its blocked work outcome
+// and there pc.outcome is not a dispatch verdict, so its blocked work outcome
 // keeps withholding dependents.
 func ReadinessWorkOutcome(metadata map[string]string) string {
 	if metadata[beadmeta.StepRefMetadataKey] != "" && metadata[beadmeta.OutcomeMetadataKey] == beadmeta.OutcomePass {
@@ -687,7 +687,7 @@ func IsReadyExcludedBead(b Bead) bool {
 func HasReadyExcludedLabel(b Bead) bool {
 	for _, label := range b.Labels {
 		switch label {
-		case "gc:session", "gc:order-tracking", "order-tracking":
+		case "pc:session", "pc:order-tracking", "order-tracking":
 			return true
 		}
 	}
@@ -703,7 +703,7 @@ func IsDeferred(b Bead, now time.Time) bool {
 		(b.DeferUntil != nil && b.DeferUntil.After(now))
 }
 
-// setBeadStatus applies an explicit Gas City status transition. Any such
+// setBeadStatus applies an explicit Plasma City status transition. Any such
 // transition supersedes richer source status that was normalized on read.
 func setBeadStatus(b *Bead, status string) {
 	b.Status = status
@@ -752,7 +752,7 @@ func HasOpt(opts []QueryOpt, want QueryOpt) bool {
 // Store is the interface for bead persistence. Implementations must assign
 // unique non-empty IDs, default Status to "open", default Type to "task",
 // and set CreatedAt on Create. The ID format is implementation-specific
-// (e.g. "gc-1" for FileStore, "bd-XXXX" for BdStore).
+// (e.g. "pc-1" for FileStore, "bd-XXXX" for BdStore).
 type Store interface {
 	// Create persists a new bead. The caller provides Title and optionally
 	// Type; the store fills in ID, Status, and CreatedAt. Returns the

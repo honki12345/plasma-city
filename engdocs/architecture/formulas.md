@@ -8,7 +8,7 @@ title: "Formulas & Molecules"
 ## Summary
 
 Formula files are reusable workflow definitions stored as
-`*.formula.toml`. Gas City resolves those files through ordered formula
+`*.formula.toml`. Plasma City resolves those files through ordered formula
 layers, stages the active winners into `.beads/formulas/`, and asks the
 configured beads backend to instantiate molecules from them.
 
@@ -19,11 +19,11 @@ Current merge-wave status:
 - We decided to remove the `.formula.` / `.order.` infix after the
   merge, not during it.
 - That follow-up is tracked in
-  [gastownhall/gascity#586](https://github.com/gastownhall/gascity/issues/586).
+  [honki12345/plasma-city#586](https://github.com/honki12345/plasma-city/issues/586).
 
 The important current-state boundary is this:
 
-- Gas City owns formula discovery and layer resolution.
+- Plasma City owns formula discovery and layer resolution.
 - The beads backend owns formula materialization.
 - `bd` is the full-featured backend for real formula execution today.
 
@@ -41,7 +41,7 @@ The important current-state boundary is this:
   `Store.MolCookOn`.
 - **Convergence formula subset**: The subset of formula metadata used by the
   convergence subsystem, validated in
-  [`internal/convergence/formula.go`](https://github.com/gastownhall/gascity/blob/main/internal/convergence/formula.go).
+  [`internal/convergence/formula.go`](https://github.com/honki12345/plasma-city/blob/main/internal/convergence/formula.go).
 
 ## Architecture
 
@@ -51,7 +51,7 @@ formula layers
         |
         v
 ResolveFormulas()
-cmd/gc/formula_resolve.go
+cmd/pc/formula_resolve.go
         |
         v
 .beads/formulas/*.formula.toml
@@ -107,7 +107,7 @@ untracked files do not count as reviewer-created mutations.
 
 `ComputeFormulaLayers()` in `internal/config/pack.go` computes the ordered
 layer set for the city and each rig. `ResolveFormulas()` in
-[`cmd/gc/formula_resolve.go`](https://github.com/gastownhall/gascity/blob/main/cmd/gc/formula_resolve.go) then:
+[`cmd/pc/formula_resolve.go`](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/formula_resolve.go) then:
 
 1. Scans each layer for `*.formula.toml`
 2. Keeps the highest-priority winner for each filename
@@ -126,10 +126,10 @@ The store interface is the runtime seam:
 
 Current implementations behave as follows:
 
-- **`BdStore`** in [`internal/beads/bdstore.go`](https://github.com/gastownhall/gascity/blob/main/internal/beads/bdstore.go)
+- **`BdStore`** in [`internal/beads/bdstore.go`](https://github.com/honki12345/plasma-city/blob/main/internal/beads/bdstore.go)
   delegates to `bd mol wisp` and `bd mol bond`, then parses the returned root
   bead ID.
-- **`exec.Store`** in [`internal/beads/exec/exec.go`](https://github.com/gastownhall/gascity/blob/main/internal/beads/exec/exec.go)
+- **`exec.Store`** in [`internal/beads/exec/exec.go`](https://github.com/honki12345/plasma-city/blob/main/internal/beads/exec/exec.go)
   forwards `mol-cook` and `mol-cook-on` to a user script.
 - **`MemStore`** and **`FileStore`** create a simplified molecule root bead.
   They are suitable for tests and tutorials, not full formula execution.
@@ -138,9 +138,9 @@ Current implementations behave as follows:
 
 Formulas are consumed in two main places:
 
-- [`cmd/gc/cmd_sling.go`](https://github.com/gastownhall/gascity/blob/main/cmd/gc/cmd_sling.go) creates wisps during
-  `gc sling --formula` and attached molecules via `--on`.
-- [`cmd/gc/order_dispatch.go`](https://github.com/gastownhall/gascity/blob/main/cmd/gc/order_dispatch.go) creates wisps
+- [`cmd/pc/cmd_sling.go`](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/cmd_sling.go) creates wisps during
+  `pc sling --formula` and attached molecules via `--on`.
+- [`cmd/pc/order_dispatch.go`](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/order_dispatch.go) creates wisps
   when formula-backed orders fire. In the current merge wave, orders are
   discovered from `orders/*.order.toml`; removal of the `.order.`
   infix is deferred to `#586`.
@@ -148,7 +148,7 @@ Formulas are consumed in two main places:
 ### Garbage Collection
 
 Closed wisps are purged by the controller's wisp GC in
-[`cmd/gc/wisp_gc.go`](https://github.com/gastownhall/gascity/blob/main/cmd/gc/wisp_gc.go). The interval and TTL come from
+[`cmd/pc/wisp_gc.go`](https://github.com/honki12345/plasma-city/blob/main/cmd/pc/wisp_gc.go). The interval and TTL come from
 `[daemon].wisp_gc_interval` and `[daemon].wisp_ttl`.
 
 ## Invariants
@@ -172,19 +172,19 @@ Closed wisps are purged by the controller's wisp GC in
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/cmd_sling.go` | Creates wisps and attached molecules from formulas |
-| `cmd/gc/order_dispatch.go` | Fires formula-backed orders |
-| `cmd/gc/wisp_gc.go` | Purges expired closed molecules |
+| `cmd/pc/cmd_sling.go` | Creates wisps and attached molecules from formulas |
+| `cmd/pc/order_dispatch.go` | Fires formula-backed orders |
+| `cmd/pc/wisp_gc.go` | Purges expired closed molecules |
 | Contributor docs | Reference formula layout and resolution behavior |
 
 ## Code Map
 
 | Path | Responsibility |
 |---|---|
-| `cmd/gc/formula_resolve.go` | Layer winner selection and symlink staging |
-| `cmd/gc/cmd_sling.go` | Formula-backed sling and attached-molecule flows |
-| `cmd/gc/order_dispatch.go` | Formula-backed order dispatch |
-| `cmd/gc/wisp_gc.go` | TTL-based cleanup for closed molecules |
+| `cmd/pc/formula_resolve.go` | Layer winner selection and symlink staging |
+| `cmd/pc/cmd_sling.go` | Formula-backed sling and attached-molecule flows |
+| `cmd/pc/order_dispatch.go` | Formula-backed order dispatch |
+| `cmd/pc/wisp_gc.go` | TTL-based cleanup for closed molecules |
 | `internal/config/config.go` | `FormulaLayers` data shape |
 | `internal/config/pack.go` | `ComputeFormulaLayers()` |
 | `internal/beads/beads.go` | `MolCook` / `MolCookOn` store interface |
@@ -225,7 +225,7 @@ the final var map. Precedence (highest wins):
 3. Routing-injected defaults (`issue`, `rig_name`, `base_branch`, `target_branch`, ...)
 4. Formula-declared `[vars.<name>].default`
 
-`gc formula show --rig <name>` surfaces active rig defaults as
+`pc formula show --rig <name>` surfaces active rig defaults as
 `(rig default="...")` next to the var description so operators can verify
 what will actually substitute before dispatch.
 
@@ -241,18 +241,18 @@ See [the formula specs](../../docs/reference/specs/formula-spec-v2.md) for the f
 
 ## Testing
 
-- `cmd/gc/formula_resolve_test.go` verifies winner selection, stale cleanup,
+- `cmd/pc/formula_resolve_test.go` verifies winner selection, stale cleanup,
   and real-file preservation
 - `internal/beads/bdstore_test.go` verifies `bd mol wisp` / `bd mol bond`
   wiring and root ID parsing
 - `internal/beads/memstore_test.go` and `internal/beads/filestore_test.go`
   verify simplified molecule creation for test-oriented stores
-- `cmd/gc/order_dispatch_test.go` and `cmd/gc/cmd_sling_test.go` cover the
+- `cmd/pc/order_dispatch_test.go` and `cmd/pc/cmd_sling_test.go` cover the
   higher-level formula dispatch paths
 
 ## Known Limitations
 
-- Gas City does not currently own a general in-process formula parser for the
+- Plasma City does not currently own a general in-process formula parser for the
   main runtime path.
 - Step-bead materialization is backend-dependent; production behavior comes
   from `bd`.

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // The converged-city fixture below is one source bead resident in one work
@@ -282,7 +282,7 @@ func TestListSourceWorkflowRootsKeepsARootTheBindingOnlyShadowsByID(t *testing.T
 		},
 		{
 			// The same source bead id string, resident in another rig's work
-			// store. gc.source_store_ref is what tells those two apart.
+			// store. pc.source_store_ref is what tells those two apart.
 			name:     "different source store ref",
 			metadata: workflowRootMetadata(supersedeSourceBeadID, "rig:alpha"),
 		},
@@ -322,7 +322,7 @@ func TestListSourceWorkflowRootsKeepsARootTheBindingOnlyShadowsByID(t *testing.T
 
 // TestListSourceWorkflowRootsSupersedesAnUnstampedLegacyBindingRow is the
 // control for the source-store half above: a binding row written before
-// gc.source_store_ref existed carries no ref to compare, and demanding one would
+// pc.source_store_ref existed carries no ref to compare, and demanding one would
 // exclude exactly the pre-migration roots this supersede was built for. Such a
 // row still supersedes its retained twin, on the id plus source-bead rule.
 func TestListSourceWorkflowRootsSupersedesAnUnstampedLegacyBindingRow(t *testing.T) {

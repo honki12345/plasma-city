@@ -8,7 +8,7 @@ go_library(
         "sling_attachment.go",
         "sling_core.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/sling",
+    importpath = "github.com/honki12345/plasma-city/internal/sling",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agentutil",

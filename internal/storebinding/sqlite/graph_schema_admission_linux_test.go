@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 func TestGraphInspectorFencedAdmissionRejectsSchemaDriftWithoutSourceMutation(t *testing.T) {

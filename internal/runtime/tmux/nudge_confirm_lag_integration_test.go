@@ -15,12 +15,12 @@ import (
 
 // TestNudgeConfirmBusyRenderLag guards ga-0hgwyb / ga-civwyz against a REAL,
 // isolated tmux server (its own -L socket, killed on cleanup — it never
-// touches the gc tmux server or any live agent session).
+// touches the pc tmux server or any live agent session).
 //
 // submitEnterAndConfirm reports an unconfirmed submit whenever the pane's
 // busy indicator renders later than the confirm budget, EVEN THOUGH the
 // Enter reached the pane and the agent received the message. Before
-// ga-civwyz, cmd/gc/cmd_nudge.go classified that as a delivery FAILURE
+// ga-civwyz, cmd/pc/cmd_nudge.go classified that as a delivery FAILURE
 // (failedQueuedNudge), requeued the item, and re-injected the same reminder
 // on the next pass — up to defaultQueuedNudgeMaxAttempts=5 copies of a
 // message the session already got on attempt 1. NudgeSession now inspects
@@ -32,8 +32,8 @@ import (
 // exactly once" can be made in the same test. That pairing is the whole
 // finding.
 func TestNudgeConfirmBusyRenderLag(t *testing.T) {
-	if os.Getenv("GC_TMUX_INTEGRATION") != "1" {
-		t.Skip("set GC_TMUX_INTEGRATION=1 to run this real-tmux reproduction (spins a throwaway tmux server)")
+	if os.Getenv("PC_TMUX_INTEGRATION") != "1" {
+		t.Skip("set PC_TMUX_INTEGRATION=1 to run this real-tmux reproduction (spins a throwaway tmux server)")
 	}
 	script := fakeTUIScript(t)
 	if _, err := exec.LookPath("python3"); err != nil {
@@ -57,9 +57,9 @@ func TestNudgeConfirmBusyRenderLag(t *testing.T) {
 		if _, err := tm.run("new-session", "-d", "-s", sess, "-x", "100", "-y", "30", cmd); err != nil {
 			t.Skipf("cannot create tmux session (tmux unavailable?): %v", err)
 		}
-		// GC_PROVIDER=claude routes NudgeSession through submitVerifyEligible ->
+		// PC_PROVIDER=claude routes NudgeSession through submitVerifyEligible ->
 		// submitEnterAndConfirm, the code path under test.
-		if err := tm.SetEnvironment(sess, "GC_PROVIDER", "claude"); err != nil {
+		if err := tm.SetEnvironment(sess, "PC_PROVIDER", "claude"); err != nil {
 			t.Fatalf("SetEnvironment: %v", err)
 		}
 		// Let the TUI paint its first frame before any keystroke.
@@ -90,11 +90,11 @@ func TestNudgeConfirmBusyRenderLag(t *testing.T) {
 		return got
 	}
 
-	const msg = "gc-nudge-lag-probe"
+	const msg = "pc-nudge-lag-probe"
 
 	// The composer drains — the fake TUI clears its draft the instant Enter
 	// lands — but the busy indicator renders after the confirm budget. This is
-	// the production shape: 1201 of these in ~/.gc/supervisor.log over 5 days,
+	// the production shape: 1201 of these in ~/.pc/supervisor.log over 5 days,
 	// and delivery is proven, so it must not be classified as a failure.
 	t.Run("indicator later than budget: submitted once, reported delivered-unobserved", func(t *testing.T) {
 		tm, logPath := startFakeTUI(t, "gcconfirmlagslow", "lag-slow", 8*time.Second)
@@ -122,7 +122,7 @@ func TestNudgeConfirmBusyRenderLag(t *testing.T) {
 				t.Fatalf("unexpected submit %q", s)
 			}
 		}
-		// THE FIX: gc correctly classifies this as delivered-but-unobserved, not
+		// THE FIX: pc correctly classifies this as delivered-but-unobserved, not
 		// a failure — so the queue acks it instead of re-injecting a duplicate.
 		t.Logf("CORRECTLY CLASSIFIED: NudgeSession reported %v; the TUI submitted the message %d time(s): %q",
 			ErrNudgeSubmitDeliveredUnobserved, len(got), got)
@@ -148,11 +148,11 @@ func TestNudgeConfirmBusyRenderLag(t *testing.T) {
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // fakeTUIScript resolves the in-repo fake TUI, so the reproduction is
-// self-contained: no env var, no external file. GC_FAKE_TUI still overrides it
+// self-contained: no env var, no external file. PC_FAKE_TUI still overrides it
 // for ad-hoc experiments.
 func fakeTUIScript(t *testing.T) string {
 	t.Helper()
-	if override := os.Getenv("GC_FAKE_TUI"); override != "" {
+	if override := os.Getenv("PC_FAKE_TUI"); override != "" {
 		return override
 	}
 	abs, err := filepath.Abs(filepath.Join("testdata", "nudge_faketui.py"))
@@ -170,8 +170,8 @@ func fakeTUIScript(t *testing.T) string {
 // submitEnterMaxSends x submitConfirmPollsPerSend x submitConfirmPollInterval.
 // Every row submits the message exactly once; only the verdict changes.
 func TestNudgeConfirmBudgetThreshold(t *testing.T) {
-	if os.Getenv("GC_TMUX_INTEGRATION") != "1" {
-		t.Skip("set GC_TMUX_INTEGRATION=1 to run this real-tmux measurement")
+	if os.Getenv("PC_TMUX_INTEGRATION") != "1" {
+		t.Skip("set PC_TMUX_INTEGRATION=1 to run this real-tmux measurement")
 	}
 	script := fakeTUIScript(t)
 
@@ -198,7 +198,7 @@ func TestNudgeConfirmBudgetThreshold(t *testing.T) {
 			if _, err := tm.run("new-session", "-d", "-s", sess, "-x", "100", "-y", "30", cmd); err != nil {
 				t.Skipf("cannot create tmux session: %v", err)
 			}
-			if err := tm.SetEnvironment(sess, "GC_PROVIDER", "claude"); err != nil {
+			if err := tm.SetEnvironment(sess, "PC_PROVIDER", "claude"); err != nil {
 				t.Fatalf("SetEnvironment: %v", err)
 			}
 			deadline := time.Now().Add(5 * time.Second)
@@ -210,7 +210,7 @@ func TestNudgeConfirmBudgetThreshold(t *testing.T) {
 			}
 
 			start := time.Now()
-			err := tm.NudgeSession(sess, "gc-nudge-threshold-probe")
+			err := tm.NudgeSession(sess, "pc-nudge-threshold-probe")
 			span := time.Since(start)
 
 			raw, _ := os.ReadFile(logPath)

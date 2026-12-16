@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func writeSessionManagerError(w http.ResponseWriter, err error) {

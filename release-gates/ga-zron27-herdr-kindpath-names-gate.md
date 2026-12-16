@@ -28,7 +28,7 @@ the release criteria in the deployer prompt together with `TESTING.md` and
 
 ## Criterion 3 evidence
 
-The pre-push fast gate wrote logs to `/var/tmp/gc-local-tests.bdq9Kc`.
+The pre-push fast gate wrote logs to `/var/tmp/pc-local-tests.bdq9Kc`.
 `unit-core.log` records:
 
 ```text

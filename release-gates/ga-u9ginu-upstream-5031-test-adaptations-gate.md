@@ -33,7 +33,7 @@
 
 ## Criterion 3 evidence
 
-- `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true GO_TEST_TIMEOUT=30m LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GOFLAGS=-v LOCAL_TEST_LOG_DIR=/var/tmp/ga-u9ginu-gate-20260915T1914/jobs /home/jaword/projects/gc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
+- `test_cmd`: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true GO_TEST_TIMEOUT=30m LOCAL_TEST_JOBS=4 CMD_GC_PROCESS_TOTAL=6 GOFLAGS=-v LOCAL_TEST_LOG_DIR=/var/tmp/ga-u9ginu-gate-20260915T1914/jobs /home/jaword/projects/pc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
 - `test_cmd_scope: full-suite`
 - `test_counts: 47,183 PASS / 4 raw FAIL / 227 SKIP`; job result `36 PASS / 4 raw FAIL / 0 omitted` out of 40.
 - `all_execution_events: 79,797 PASS / 4 FAIL / 313 SKIP`, including subtests.
@@ -54,10 +54,10 @@ The raw failures remain recorded as failures. Root-cause bead `ga-e2z1zb` existe
 
 | Raw failing test | Attribution |
 |---|---|
-| `TestAdoptPRFormulaCompileAndRun` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc init` stopped when external bd treated a partially migrated database as empty and refused the resulting v46-to-v66 shared-server migration, before formula compilation or candidate behavior. |
-| `TestCleanInstallTutorialPath` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc rig add` stopped on the tracked v54-to-v66 schema-bootstrap refusal before the tutorial assertions. |
+| `TestAdoptPRFormulaCompileAndRun` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc init` stopped when external bd treated a partially migrated database as empty and refused the resulting v46-to-v66 shared-server migration, before formula compilation or candidate behavior. |
+| `TestCleanInstallTutorialPath` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc rig add` stopped on the tracked v54-to-v66 schema-bootstrap refusal before the tutorial assertions. |
 | `TestGCLiveContract_BeadsAndEvents` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Rig creation returned 500 when external bd stopped on the tracked v55-to-v66 refusal, before the live contract reached candidate behavior. |
-| `TestGraphWorkflowFailureRunsCleanup` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `gc init` stopped on the tracked v54-to-v66 refusal before graph execution or cleanup assertions. |
+| `TestGraphWorkflowFailureRunsCleanup` | `failure_attribution: ... -> ga-e2z1zb | clause 3(a): MECHANISM — PASS`. Fixture `pc init` stopped on the tracked v54-to-v66 refusal before graph execution or cleanup assertions. |
 
 Condition tracker `ga-lejnse` identifies `ga-e2z1zb` as the reproduced root-cause/fix bead: concurrent initialization can expose a partially migrated database, which `op_init` misclassifies as empty before the shared-server migration safety check refuses the random intermediate cursor.
 

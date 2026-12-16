@@ -47,7 +47,7 @@ def summarize(results, cells):
 
 
 def markdown(summary):
-    lines = ["## bd bridge gate (gc v1.5.2)", "",
+    lines = ["## bd bridge gate (pc v1.5.2)", "",
              f"Overall: **{summary['verdict'].upper()}**", "",
              "| Cell | Verdict | Steps | First required failure |",
              "| --- | --- | --- | --- |"]

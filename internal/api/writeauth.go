@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citywriteauth"
+	"github.com/honki12345/plasma-city/internal/citywriteauth"
 )
 
 // Write-auth gates per-city write mutations on a signed, single-use,
@@ -26,7 +26,7 @@ import (
 // it is fail-closed — every city-scoped mutation must present a valid grant
 // minted by the configured trusted authority.
 //
-// The bundled first-party callers (the gc API client and dashboard SPA) send
+// The bundled first-party callers (the pc API client and dashboard SPA) send
 // only the CSRF header and mint no grant, so enabling the gate turns their
 // direct city mutations away with a clear 401; an authority-fronted deployment
 // supplies grants out of band rather than minting them in this process.
@@ -41,16 +41,16 @@ const (
 	// that enforces cid (this one) may expect the v2 audience. There is NO env
 	// override for the audience and none may be added: a verifier code deploy
 	// IS the forcing function.
-	writeAuthAudience = "gc-city-write.v2"
+	writeAuthAudience = "pc-city-write.v2"
 	// writeAuthLegacyAudience is the pre-cid audience, still accepted so
 	// grants minted by an operator's own v1 authority keep verifying — but
 	// ONLY on an untenanted deployment. On a tenancy-scoped deployment
-	// (GC_CITY_WRITE_CID set) the verifier accepts only the v2 audience and
+	// (PC_CITY_WRITE_CID set) the verifier accepts only the v2 audience and
 	// rejects the legacy audience outright, so even a mis-minted or
 	// rollout-era grant carrying the legacy audience *and* a matching cid
 	// cannot ride past the v2 cutover. Legacy acceptance therefore never
 	// reopens the tenancy window the v2 cutover closed.
-	writeAuthLegacyAudience = "gc-city-write"
+	writeAuthLegacyAudience = "pc-city-write"
 
 	// maxWriteBodyBytes caps the request body the middleware buffers to compute
 	// the request digest, so an unauthenticated caller cannot exhaust memory by
@@ -65,7 +65,7 @@ const (
 
 // cityScopedObjectPath is the shared path grammar for the city-scoped auth gates
 // (write-auth and read-auth), returning the city name. It matches the per-city
-// typed gc routes: /v0/city/{cityName} (the suspend/resume PATCH) and
+// typed pc routes: /v0/city/{cityName} (the suspend/resume PATCH) and
 // /v0/city/{cityName}/<sub-resource>. It excludes:
 //   - the bare /v0/city/ (empty name) and any non-city path,
 //   - an empty sub-resource (/v0/city/{name}/),
@@ -171,7 +171,7 @@ func isSafeReadMethod(method string) bool {
 func writeAuthMiddleware(v *citywriteauth.Verifier, readOnly bool, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// G11: /svc/* is excluded from the grant gate (a service call is not a
-		// gc-config object mutation and can't bind a grant), so on a
+		// pc-config object mutation and can't bind a grant), so on a
 		// write-auth-hardened city a /svc mutation would be an unauthenticated
 		// write path bypassing the gate. This middleware is only installed on a
 		// hardened city, so refuse any /svc request that is not a definite safe
@@ -343,13 +343,13 @@ func parseVerifyKeys(s string) (map[string]ed25519.PublicKey, error) {
 }
 
 // ResolveWriteAuthVerifier builds a write-auth verifier from the configured key
-// material, preferring the GC_CITY_WRITE_PUBKEY env over the supplied config
+// material, preferring the PC_CITY_WRITE_PUBKEY env over the supplied config
 // value. It returns (nil, nil) when no key is configured and write-auth is not
 // required. When write-auth is required (configRequired, or
-// GC_CITY_WRITE_REQUIRED=1) but no key is present it returns an error so the
+// PC_CITY_WRITE_REQUIRED=1) but no key is present it returns an error so the
 // caller can fail closed at boot rather than serve mutations unguarded.
 //
-// GC_CITY_WRITE_CID, when set, is the controller's own org-unique city id (the
+// PC_CITY_WRITE_CID, when set, is the controller's own org-unique city id (the
 // hosted launcher injects it into every controller pod): the verifier then
 // requires every grant's cid claim to match it exactly, failing closed on a
 // mismatching or missing cid so a grant minted for another tenant's
@@ -359,11 +359,11 @@ func parseVerifyKeys(s string) (map[string]ed25519.PublicKey, error) {
 // which untenanted operator-run single-tenant deployments legitimately choose,
 // but which on a hosted deployment means the launcher failed to inject the cid.
 func ResolveWriteAuthVerifier(configKey string, configRequired bool) (*citywriteauth.Verifier, error) {
-	raw := strings.TrimSpace(os.Getenv("GC_CITY_WRITE_PUBKEY"))
+	raw := strings.TrimSpace(os.Getenv("PC_CITY_WRITE_PUBKEY"))
 	if raw == "" {
 		raw = strings.TrimSpace(configKey)
 	}
-	required := configRequired || os.Getenv("GC_CITY_WRITE_REQUIRED") == "1"
+	required := configRequired || os.Getenv("PC_CITY_WRITE_REQUIRED") == "1"
 	if raw == "" {
 		if required {
 			return nil, errors.New("write-auth required but no verifying key configured")
@@ -375,15 +375,15 @@ func ResolveWriteAuthVerifier(configKey string, configRequired bool) (*citywrite
 		return nil, err
 	}
 	var epochFloor int64
-	if e := strings.TrimSpace(os.Getenv("GC_CITY_WRITE_EPOCH_FLOOR")); e != "" {
+	if e := strings.TrimSpace(os.Getenv("PC_CITY_WRITE_EPOCH_FLOOR")); e != "" {
 		epochFloor, err = strconv.ParseInt(e, 10, 64)
 		if err != nil {
-			return nil, fmt.Errorf("GC_CITY_WRITE_EPOCH_FLOOR: %w", err)
+			return nil, fmt.Errorf("PC_CITY_WRITE_EPOCH_FLOOR: %w", err)
 		}
 	}
-	cid := strings.TrimSpace(os.Getenv("GC_CITY_WRITE_CID"))
+	cid := strings.TrimSpace(os.Getenv("PC_CITY_WRITE_CID"))
 	if cid == "" {
-		writeAuthBootLogf("api: write-auth: WARNING: verifying key configured but GC_CITY_WRITE_CID is empty — grant tenancy binding is city-name-only; hosted launchers are expected to inject GC_CITY_WRITE_CID")
+		writeAuthBootLogf("api: write-auth: WARNING: verifying key configured but PC_CITY_WRITE_CID is empty — grant tenancy binding is city-name-only; hosted launchers are expected to inject PC_CITY_WRITE_CID")
 	}
 	return citywriteauth.New(citywriteauth.Options{
 		Aud:        writeAuthAudience,
@@ -404,7 +404,7 @@ func ResolveWriteAuthVerifier(configKey string, configRequired bool) (*citywrite
 type WriteAuthBindContext struct {
 	NonLocal        bool
 	AllowMutations  bool
-	AllowUnverified bool // config field; OR'd with GC_CITY_WRITE_ALLOW_UNVERIFIED=1
+	AllowUnverified bool // config field; OR'd with PC_CITY_WRITE_ALLOW_UNVERIFIED=1
 }
 
 // writeAuthBootGate implements the fail-closed boot check (G10). With no
@@ -416,11 +416,11 @@ func writeAuthBootGate(haveVerifier bool, bind WriteAuthBindContext) error {
 	if haveVerifier {
 		return nil
 	}
-	allowUnverified := bind.AllowUnverified || os.Getenv("GC_CITY_WRITE_ALLOW_UNVERIFIED") == "1"
+	allowUnverified := bind.AllowUnverified || os.Getenv("PC_CITY_WRITE_ALLOW_UNVERIFIED") == "1"
 	if bind.NonLocal && bind.AllowMutations && !allowUnverified {
 		return errors.New("refusing to boot: a non-loopback bind with allow_mutations and no write-auth verify key exposes an unauthenticated write plane; " +
-			"set write_auth_verify_key (or GC_CITY_WRITE_PUBKEY) to require signed grants, " +
-			"or acknowledge an unverified write plane behind a network front with write_auth_allow_unverified=true (or GC_CITY_WRITE_ALLOW_UNVERIFIED=1)")
+			"set write_auth_verify_key (or PC_CITY_WRITE_PUBKEY) to require signed grants, " +
+			"or acknowledge an unverified write plane behind a network front with write_auth_allow_unverified=true (or PC_CITY_WRITE_ALLOW_UNVERIFIED=1)")
 	}
 	return nil
 }
@@ -428,7 +428,7 @@ func writeAuthBootGate(haveVerifier bool, bind WriteAuthBindContext) error {
 // InstallWriteAuth resolves the write-auth verifier from config + env and, when
 // configured, installs it on sm — the single seam every serve path uses so none
 // can forget to gate writes. It fails closed on two conditions: if write-auth is
-// required (configRequired or GC_CITY_WRITE_REQUIRED=1) but no usable key is
+// required (configRequired or PC_CITY_WRITE_REQUIRED=1) but no usable key is
 // configured, and (gate G10) if a non-loopback + allow_mutations bind resolves
 // no verify key and the operator has not acknowledged an unverified write plane.
 func InstallWriteAuth(sm *SupervisorMux, configKey string, configRequired bool, bind WriteAuthBindContext) error {

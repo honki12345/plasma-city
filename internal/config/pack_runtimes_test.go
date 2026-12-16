@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestExpandCityPacks_PackRuntimesResolved(t *testing.T) {
@@ -16,12 +16,12 @@ name = "alpha"
 schema = 1
 
 [runtimes.cloudflare]
-command = "scripts/gc-runtime-cloudflare"
+command = "scripts/pc-runtime-cloudflare"
 protocol = 0
 prompt_delivery = "nudge-fallback"
 
 [runtimes.bridge]
-command = "gc-runtime-bridge"
+command = "pc-runtime-bridge"
 `)
 
 	cfg := &City{Workspace: Workspace{Includes: []string{"packs/alpha"}}}
@@ -34,7 +34,7 @@ command = "gc-runtime-bridge"
 	if !ok {
 		t.Fatalf("runtime %q not registered; got %v", "cloudflare", cfg.Runtimes)
 	}
-	if want := filepath.Join(packDir, "scripts/gc-runtime-cloudflare"); cf.Command != want {
+	if want := filepath.Join(packDir, "scripts/pc-runtime-cloudflare"); cf.Command != want {
 		t.Errorf("pack-relative command = %q, want %q", cf.Command, want)
 	}
 	if cf.Protocol != 0 {
@@ -58,8 +58,8 @@ command = "gc-runtime-bridge"
 	if !ok {
 		t.Fatal("runtime bridge not registered")
 	}
-	if br.Command != "gc-runtime-bridge" {
-		t.Errorf("bare command = %q, want gc-runtime-bridge (PATH name)", br.Command)
+	if br.Command != "pc-runtime-bridge" {
+		t.Errorf("bare command = %q, want pc-runtime-bridge (PATH name)", br.Command)
 	}
 	// prompt_delivery is opt-in: an undeclared runtime must not inherit any
 	// value merely by sharing a pack.toml with a declaring sibling.
@@ -237,8 +237,8 @@ func TestMergeCityRuntimes_SamePackNameDifferentDirConflicts(t *testing.T) {
 	// MUST conflict — a shared name+command must not collapse two declaring
 	// directories into one runtime row.
 	cfg := &City{}
-	a := DiscoveredRuntime{Name: "same", Command: "gc-runtime", Protocol: 0, PackName: "shared", PackDir: filepath.Join(t.TempDir(), "alpha")}
-	b := DiscoveredRuntime{Name: "same", Command: "gc-runtime", Protocol: 0, PackName: "shared", PackDir: filepath.Join(t.TempDir(), "beta")}
+	a := DiscoveredRuntime{Name: "same", Command: "pc-runtime", Protocol: 0, PackName: "shared", PackDir: filepath.Join(t.TempDir(), "alpha")}
+	b := DiscoveredRuntime{Name: "same", Command: "pc-runtime", Protocol: 0, PackName: "shared", PackDir: filepath.Join(t.TempDir(), "beta")}
 
 	if err := mergeCityRuntimes(cfg, []DiscoveredRuntime{a}); err != nil {
 		t.Fatalf("first declaration must register: %v", err)
@@ -258,8 +258,8 @@ func TestMergeCityRuntimes_SameDirReDeclarationDedupes(t *testing.T) {
 	// relative vs. absolute spelling of the same directory).
 	cfg := &City{}
 	dir := t.TempDir()
-	abs := DiscoveredRuntime{Name: "common", Command: "gc-runtime", Protocol: 0, PackName: "shared", PackDir: dir}
-	rel := DiscoveredRuntime{Name: "common", Command: "gc-runtime", Protocol: 0, PackName: "shared", PackDir: filepath.Join(dir, ".")}
+	abs := DiscoveredRuntime{Name: "common", Command: "pc-runtime", Protocol: 0, PackName: "shared", PackDir: dir}
+	rel := DiscoveredRuntime{Name: "common", Command: "pc-runtime", Protocol: 0, PackName: "shared", PackDir: filepath.Join(dir, ".")}
 
 	if err := mergeCityRuntimes(cfg, []DiscoveredRuntime{abs}); err != nil {
 		t.Fatalf("first declaration must register: %v", err)
@@ -279,8 +279,8 @@ func TestMergeCityRuntimes_SameDirDifferentPromptDeliveryConflicts(t *testing.T)
 	// existing treatment of a differing command or protocol.
 	cfg := &City{}
 	dir := t.TempDir()
-	a := DiscoveredRuntime{Name: "common", Command: "gc-runtime", Protocol: 0, PackName: "shared", PackDir: dir, PromptDelivery: "nudge-fallback"}
-	b := DiscoveredRuntime{Name: "common", Command: "gc-runtime", Protocol: 0, PackName: "shared", PackDir: dir, PromptDelivery: ""}
+	a := DiscoveredRuntime{Name: "common", Command: "pc-runtime", Protocol: 0, PackName: "shared", PackDir: dir, PromptDelivery: "nudge-fallback"}
+	b := DiscoveredRuntime{Name: "common", Command: "pc-runtime", Protocol: 0, PackName: "shared", PackDir: dir, PromptDelivery: ""}
 
 	if err := mergeCityRuntimes(cfg, []DiscoveredRuntime{a}); err != nil {
 		t.Fatalf("first declaration must register: %v", err)
@@ -427,7 +427,7 @@ func TestExpandCityPacks_PackRuntimeCrossPackIdenticalCommandErrors(t *testing.T
 	// Dedupe is only for the same pack reached through a diamond import
 	// DAG. Two unrelated packs declaring the same runtime name collide
 	// even when the commands are identical: the runtime is attributed to
-	// its declaring pack (doctor diagnostics, `gc runtime check` notes),
+	// its declaring pack (doctor diagnostics, `pc runtime check` notes),
 	// so silent first-merge-wins re-attribution is a composition error.
 	dir := t.TempDir()
 	writeFile(t, dir, "packs/alpha/pack.toml", `
@@ -436,7 +436,7 @@ name = "alpha"
 schema = 1
 
 [runtimes.same]
-command = "gc-runtime-shared"
+command = "pc-runtime-shared"
 `)
 	writeFile(t, dir, "packs/beta/pack.toml", `
 [pack]
@@ -444,7 +444,7 @@ name = "beta"
 schema = 1
 
 [runtimes.same]
-command = "gc-runtime-shared"
+command = "pc-runtime-shared"
 `)
 
 	cfg := &City{Workspace: Workspace{Includes: []string{"packs/alpha", "packs/beta"}}}

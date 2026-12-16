@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func TestBindingServiceBindEnforcesOwnershipAndConflict(t *testing.T) {
@@ -163,7 +163,7 @@ func TestBindingServiceBindCoalescesWritesIntoSingleCommit(t *testing.T) {
 
 	// A fresh bind creates three beads (binding + transcript-state +
 	// membership). All must land in one Tx with no standalone write —
-	// gastownhall/gascity#3735 turns 2-4 DOLT_COMMITs into one.
+	// honki12345/plasma-city#3735 turns 2-4 DOLT_COMMITs into one.
 	if _, err := svc.Bind(context.Background(), testControllerCaller(), BindInput{
 		Conversation: ref,
 		SessionID:    "sess-a",
@@ -441,7 +441,7 @@ func TestDeliveryContextResolveKeepsValidRouteWhileClosingStaleRoute(t *testing.
 	if _, err := store.Create(beads.Bead{
 		Title:  "stale delivery",
 		Type:   "task",
-		Labels: []string{"gc:extmsg-delivery", labelDeliveryBase, deliveryRouteLabel(ref, "sess-a"), deliverySessionLabel("sess-a")},
+		Labels: []string{"pc:extmsg-delivery", labelDeliveryBase, deliveryRouteLabel(ref, "sess-a"), deliverySessionLabel("sess-a")},
 		Metadata: encodeMetadataFields(nil, map[string]string{
 			"schema_version":         strconv.Itoa(schemaVersion),
 			"session_id":             "sess-a",
@@ -901,7 +901,7 @@ func TestBindingServiceResolveByConversationRejectsDuplicateActiveBindings(t *te
 	if _, err := store.Create(beads.Bead{
 		Title:  conversationTitle(ref),
 		Type:   "task",
-		Labels: []string{"gc:extmsg-binding", labelBindingBase, bindingConversationLabel(ref), bindingSessionLabel("sess-a")},
+		Labels: []string{"pc:extmsg-binding", labelBindingBase, bindingConversationLabel(ref), bindingSessionLabel("sess-a")},
 		Metadata: encodeMetadataFields(nil, map[string]string{
 			"schema_version":         strconv.Itoa(schemaVersion),
 			"scope_id":               ref.ScopeID,
@@ -923,7 +923,7 @@ func TestBindingServiceResolveByConversationRejectsDuplicateActiveBindings(t *te
 	if _, err := store.Create(beads.Bead{
 		Title:  conversationTitle(ref),
 		Type:   "task",
-		Labels: []string{"gc:extmsg-binding", labelBindingBase, bindingConversationLabel(ref), bindingSessionLabel("sess-b")},
+		Labels: []string{"pc:extmsg-binding", labelBindingBase, bindingConversationLabel(ref), bindingSessionLabel("sess-b")},
 		Metadata: encodeMetadataFields(nil, map[string]string{
 			"schema_version":         strconv.Itoa(schemaVersion),
 			"scope_id":               ref.ScopeID,
@@ -966,7 +966,7 @@ func TestGroupServiceResolveInboundRejectsDuplicateParticipants(t *testing.T) {
 	if _, err := store.Create(beads.Bead{
 		Title:  group.ID + "/alpha-a",
 		Type:   "task",
-		Labels: []string{"gc:extmsg-participant", labelGroupParticipantBase, groupParticipantLabel(group.ID), groupParticipantSessionLabel("sess-a")},
+		Labels: []string{"pc:extmsg-participant", labelGroupParticipantBase, groupParticipantLabel(group.ID), groupParticipantSessionLabel("sess-a")},
 		Metadata: encodeMetadataFields(nil, map[string]string{
 			"schema_version": strconv.Itoa(schemaVersion),
 			"group_id":       group.ID,
@@ -980,7 +980,7 @@ func TestGroupServiceResolveInboundRejectsDuplicateParticipants(t *testing.T) {
 	if _, err := store.Create(beads.Bead{
 		Title:  group.ID + "/alpha-b",
 		Type:   "task",
-		Labels: []string{"gc:extmsg-participant", labelGroupParticipantBase, groupParticipantLabel(group.ID), groupParticipantSessionLabel("sess-b")},
+		Labels: []string{"pc:extmsg-participant", labelGroupParticipantBase, groupParticipantLabel(group.ID), groupParticipantSessionLabel("sess-b")},
 		Metadata: encodeMetadataFields(nil, map[string]string{
 			"schema_version": strconv.Itoa(schemaVersion),
 			"group_id":       group.ID,
@@ -3219,7 +3219,7 @@ func TestCloseSessionBindingsClosesGroupParticipants(t *testing.T) {
 		}
 		open := make([]string, 0, len(items))
 		for _, item := range items {
-			if hasLabel(item, "gc:extmsg-participant") && item.Status != "closed" {
+			if hasLabel(item, "pc:extmsg-participant") && item.Status != "closed" {
 				open = append(open, item.ID)
 			}
 		}

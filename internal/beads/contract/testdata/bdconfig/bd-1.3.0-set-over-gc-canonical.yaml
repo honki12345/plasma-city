@@ -6,8 +6,8 @@ dolt:
     user: root
 export.auto: false
 backup.enabled: false
-gc.endpoint_origin: explicit
-gc.endpoint_status: verified
+pc.endpoint_origin: explicit
+pc.endpoint_status: verified
 dolt.host: 127.0.0.1
 dolt.port: 3310
 types.custom: molecule

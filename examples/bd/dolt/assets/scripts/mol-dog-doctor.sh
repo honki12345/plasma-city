@@ -16,47 +16,47 @@
 # interval (`interval` in orders/mol-dog-backup.toml, currently 6h).
 set -euo pipefail
 
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 . "$PACK_DIR/assets/scripts/runtime.sh"
 . "$PACK_DIR/assets/scripts/latency.sh"
 . "$PACK_DIR/assets/scripts/advisory_state.sh"
 . "$PACK_DIR/assets/scripts/_notify.sh"
 
-PORT="$GC_DOLT_PORT"
-HOST="${GC_DOLT_HOST:-127.0.0.1}"
-USER="${GC_DOLT_USER:-root}"
-# Latency warn threshold in milliseconds. GC_DOCTOR_LATENCY_WARN_MS takes
+PORT="$PC_DOLT_PORT"
+HOST="${PC_DOLT_HOST:-127.0.0.1}"
+USER="${PC_DOLT_USER:-root}"
+# Latency warn threshold in milliseconds. PC_DOCTOR_LATENCY_WARN_MS takes
 # precedence; otherwise derive from the legacy seconds knob (default 1s ->
 # 1000ms) for backward compatibility.
-LATENCY_WARN_MS="${GC_DOCTOR_LATENCY_WARN_MS:-$(( ${GC_DOCTOR_LATENCY_WARN_S:-1} * 1000 ))}"
-CONN_WARN_PCT="${GC_DOCTOR_CONN_WARN_PCT:-80}"
-BACKUP_STALE_S="${GC_DOCTOR_BACKUP_STALE_S:-43200}"  # 2x 6h backup interval
-BACKUP_ARTIFACT_DIR="${GC_BACKUP_ARTIFACT_DIR:-$GC_CITY_PATH/.dolt-backup}"
+LATENCY_WARN_MS="${PC_DOCTOR_LATENCY_WARN_MS:-$(( ${PC_DOCTOR_LATENCY_WARN_S:-1} * 1000 ))}"
+CONN_WARN_PCT="${PC_DOCTOR_CONN_WARN_PCT:-80}"
+BACKUP_STALE_S="${PC_DOCTOR_BACKUP_STALE_S:-43200}"  # 2x 6h backup interval
+BACKUP_ARTIFACT_DIR="${PC_BACKUP_ARTIFACT_DIR:-$PC_CITY_PATH/.dolt-backup}"
 # Advisory dedup state (#3409): records the signature of the last-sent [MEDIUM]
 # advisory so a persistent condition collapses into one rolling alert instead of
 # a fresh bead every 5-min tick. DOLT_STATE_DIR is set by runtime.sh.
-ADVISORY_STATE_FILE="${GC_DOCTOR_ADVISORY_STATE_FILE:-$DOLT_STATE_DIR/doctor-advisory-state}"
+ADVISORY_STATE_FILE="${PC_DOCTOR_ADVISORY_STATE_FILE:-$DOLT_STATE_DIR/doctor-advisory-state}"
 # Advisory mailbox hygiene: the subject the [MEDIUM] escalation sends under, the
 # prefix the superseded-advisory sweep matches (severity-agnostic on purpose, so
 # it also catches older sends under a different severity tag), and the recipient
 # those sends go to. The recipient is the same env-var-with-default the core
-# escalate.sh resolves (RECIPIENT="${GC_ESCALATION_RECIPIENT:-human}"); a pack
+# escalate.sh resolves (RECIPIENT="${PC_ESCALATION_RECIPIENT:-human}"); a pack
 # that overrides escalate.sh with a different recipient makes the sweep a
 # harmless no-op. The CRITICAL "server unreachable" escalation uses a different
 # subject and is never matched by the prefix, so outage mail is never swept.
 ADVISORY_SUBJECT="Dolt health advisory [MEDIUM]"
 ADVISORY_SUBJECT_PREFIX="Dolt health advisory"
-ADVISORY_RECIPIENT="${GC_ESCALATION_RECIPIENT:-human}"
+ADVISORY_RECIPIENT="${PC_ESCALATION_RECIPIENT:-human}"
 
 dolt_sql() {
-    DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}" \
+    DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}" \
         run_bounded 10 \
         dolt --host "$HOST" --port "$PORT" --user "$USER" --no-tls sql "$@"
 }
 
 # CONN_MAX: explicit override > server @@GLOBAL.max_connections > fallback.
-if [ -n "${GC_DOCTOR_CONN_MAX:-}" ]; then
-    CONN_MAX="$GC_DOCTOR_CONN_MAX"
+if [ -n "${PC_DOCTOR_CONN_MAX:-}" ]; then
+    CONN_MAX="$PC_DOCTOR_CONN_MAX"
 else
     _server_max=$(dolt_sql -r csv -q "SELECT @@GLOBAL.max_connections" 2>/dev/null | tail -1 || true)
     case "${_server_max:-}" in
@@ -169,7 +169,7 @@ ORPHANS=$(printf '%s\n' "$USER_DBS" | grep -iE "$ORPHAN_PATTERNS" || true)
 ORPHAN_COUNT=$(printf '%s\n' "$ORPHANS" | awk 'NF {count++} END {print count + 0}')
 ORPHAN_WARN=""
 if [ "${ORPHAN_COUNT:-0}" -gt 0 ]; then
-    ORPHAN_WARN=" [WARN: $ORPHAN_COUNT orphan DBs detected — run gc dolt cleanup]"
+    ORPHAN_WARN=" [WARN: $ORPHAN_COUNT orphan DBs detected — run pc dolt cleanup]"
 fi
 
 # Backup freshness: check newest backup artifact per database.
@@ -249,7 +249,7 @@ Orphan DBs: ${ORPHAN_COUNT}${ORPHAN_WARN}${BACKUP_STALE}"; then
 else
     # Healthy: the condition cleared, so no advisory should stay open. Sweep
     # only when a prior advisory was recorded (state file present), so steady
-    # healthy ticks cost no extra gc call; then forget the signature so a
+    # healthy ticks cost no extra pc call; then forget the signature so a
     # future condition re-alerts.
     if [ -f "$ADVISORY_STATE_FILE" ]; then
         advisory_archive_superseded "$ADVISORY_SUBJECT_PREFIX" "$ADVISORY_RECIPIENT"

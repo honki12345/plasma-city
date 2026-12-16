@@ -9,10 +9,10 @@ import (
 	"time"
 )
 
-// These tests pin gastownhall/gascity#6860: every path that moves a cached bead
+// These tests pin honki12345/plasma-city#6860: every path that moves a cached bead
 // from not-closed to closed must put exactly one bead.closed on the event
 // stream, whether the cache wrote the close itself, a read happened to observe a
-// close made by another process (bd close, gc bd close), or the reconcile pass
+// close made by another process (bd close, pc bd close), or the reconcile pass
 // found it. Before the fix a status=closed Update announced bead.updated only,
 // and a close that a live list or dirty read absorbed first was later evicted by
 // the reconcile pass without any event at all.
@@ -128,7 +128,7 @@ func TestCachingStoreUpdateWithoutCloseStillEmitsBeadUpdated(t *testing.T) {
 	}
 }
 
-// Paths B and C of #6860: bd close / gc bd close write the backing store behind
+// Paths B and C of #6860: bd close / pc bd close write the backing store behind
 // the cache. When nothing else reads the bead, the reconcile pass is the one
 // that notices and announces it.
 func TestExternalCloseSeenByReconcileEmitsBeadClosedOnce(t *testing.T) {

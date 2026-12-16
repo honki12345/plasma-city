@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 // lapsedPolicyAndLedger dates the same debt row in both the bootstrap policy and
@@ -159,7 +159,7 @@ func TestValidateLapseMessageRoutesToTheOwner(t *testing.T) {
 		"expired 2026-06-01",
 		"fleet-fatal after 2026-06-15",
 		"bd show P0.4",
-		"GC_WAIVER_CLOCK=strict",
+		"PC_WAIVER_CLOCK=strict",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("lapse message is missing %q:\n%v", want, err)

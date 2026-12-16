@@ -2,14 +2,14 @@
 
 - **Status:** Living operational companion
 - **Checkpoint:** 2026-07-24, after merged PR
-  [#4599](https://github.com/gastownhall/gascity/pull/4599)
+  [#4599](https://github.com/honki12345/plasma-city/pull/4599)
 - **Program:** `ga-80po0c`
 - **Audience:** Coordinators, architects, implementers, and reviewers improving
-  Gas City's test architecture
+  Plasma City's test architecture
 
 ## Purpose and authority
 
-This document captures the operating method used to make Gas City's tests
+This document captures the operating method used to make Plasma City's tests
 faster without weakening their ability to catch regressions. It explains how
 to find a candidate, choose the truthful test edge, design a bounded slice,
 delegate it, review it, merge it, and divide the remaining program among a
@@ -68,7 +68,7 @@ adapter or composition proof.
 
 The 2026-07-13 audit found broad coverage but inverted cost and unclear
 ownership. Its point-in-time census reported 1,548 Go test files and 735,331
-lines of test Go. `cmd/gc` alone held 318,018 test lines, produced a 293 MB
+lines of test Go. `cmd/pc` alone held 318,018 test lines, produced a 293 MB
 test binary, used about 4.1 GB to compile, and took 55 seconds merely to compile
 in a warm local measurement.
 
@@ -76,13 +76,13 @@ That shape produced five recurring problems:
 
 | Problem | Architectural cause | Correct response |
 |---|---|---|
-| Long package and shard floors | Domain decisions exercised through the `cmd/gc` monolith | Extract cohesive use cases; do not merely split files or add shards. |
+| Long package and shard floors | Domain decisions exercised through the `cmd/pc` monolith | Extract cohesive use cases; do not merely split files or add shards. |
 | Slow or flaky asynchronous tests | Sleep and polling substituted for lifecycle signals | Publish or expose completion, readiness, exit, events, barriers, or virtual time. |
 | Repeated process/store/provider startup | A real dependency was used for a non-boundary assertion | Move the branch matrix to a conformant substitute and retain one real wiring proof. |
 | False confidence from fakes | Reusable substitutes did not share production contracts | Repair contract honesty before deleting broad coverage. |
 | Overlapping E2E families | Multiple journeys repeated lower-level behavior | Map assertions, strengthen lower owners, and keep only the unique composition. |
 
-Merged PR [#4193](https://github.com/gastownhall/gascity/pull/4193)
+Merged PR [#4193](https://github.com/honki12345/plasma-city/pull/4193)
 established the immediate latency baseline: its exact-main run completed in
 4m59s workflow wall time including queueing and 4m15s from runner-policy start
 to `CI / required`. The hardening program exists to make that result
@@ -106,47 +106,47 @@ they established. Timing labels mean:
 
 | Pattern | Representative merged work | Evidence at merge | Durable lesson |
 |---|---|---|---|
-| Canonical policy | [#4413](https://github.com/gastownhall/gascity/pull/4413) | **Neutral:** made `TESTING.md` authoritative | Policy belongs in one place; operational docs link to it. |
-| Direct use-case seams | [#4309](https://github.com/gastownhall/gascity/pull/4309), [#4324](https://github.com/gastownhall/gascity/pull/4324), [#4333](https://github.com/gastownhall/gascity/pull/4333), [#4336](https://github.com/gastownhall/gascity/pull/4336) | **Observed timing:** representative package/body floors fell from 82.28s to 1.94s, 32.78s to immediate, 54.61s to 0.42s, and 29.12s to immediate | Put decisions on direct typed seams; retain a named CLI/store/controller or provider lifecycle proof. |
-| Event-driven in-memory watchers | [#4340](https://github.com/gastownhall/gascity/pull/4340) | **Observed timing:** conformance repetitions improved 6.15x and 9.11x | A generation channel can broadcast a fact without a polling fallback. |
-| Live request correlation | [#4369](https://github.com/gastownhall/gascity/pull/4369) | **Neutral:** removed 15 sleeps; no demonstrated E2E speedup | Events improve determinism and diagnostics even when end-to-end wall time stays flat. |
-| Exact production conformance | [#4326](https://github.com/gastownhall/gascity/pull/4326), [#4403](https://github.com/gastownhall/gascity/pull/4403), [#4404](https://github.com/gastownhall/gascity/pull/4404), [#4407](https://github.com/gastownhall/gascity/pull/4407) | **Observed work; no measurable timing change:** duplicate raw/wrapper runs removed or avoided with negligible runtime change | Run shared conformance once through the actual production constructor; keep raw-only behavior focused. |
-| Contract honesty before speed | [#4350](https://github.com/gastownhall/gascity/pull/4350) | **Observed timing:** suite grew 58.63s to 62.80s while archive semantics became executable | A truthful contract may cost time. Quality work is not required to manufacture a speed claim. |
-| Strict protocol doubles | [#4344](https://github.com/gastownhall/gascity/pull/4344) | **Observed timing:** Docker CI coverage fell from 218s to 48s while retaining all 35 real-container assertions in one boundary proof | Use a strict executable for argument/protocol branches and one real platform composition. |
-| Crisp real-boundary journeys | [#4423](https://github.com/gastownhall/gascity/pull/4423), [#4426](https://github.com/gastownhall/gascity/pull/4426) | **Observed timing:** worktree consistency fell 58.87s to 7.01s; mail testscript fell 54.41s to 9.15s locally and 18.32s to 5.43s on Blacksmith | Preserve the few invariants unique to composition; remove repeated command journeys. |
-| Deterministic timing planner | [#4400](https://github.com/gastownhall/gascity/pull/4400) | **Neutral:** added pure p75/p95 planning in dry-run authority | A planner is measurement infrastructure until activation is explicitly checked; do not claim adaptive sharding is live. |
-| Static work scoped fail-closed | [#4339](https://github.com/gastownhall/gascity/pull/4339) | **Projected:** about 132s of net static work and 125s of PR-job time | Scope ordinary PR work through checked reverse dependencies while preserving protected full runs. |
-| Resource-policy ratchets | [#4571](https://github.com/gastownhall/gascity/pull/4571), [#4573](https://github.com/gastownhall/gascity/pull/4573), [#4599](https://github.com/gastownhall/gascity/pull/4599) | **Neutral:** exact tmux, typed listener, and helper-backed listener ownership became checked with flat scanner timing | Make hidden resource debt visible by exact syntax/import identity; do not claim universal inference. |
+| Canonical policy | [#4413](https://github.com/honki12345/plasma-city/pull/4413) | **Neutral:** made `TESTING.md` authoritative | Policy belongs in one place; operational docs link to it. |
+| Direct use-case seams | [#4309](https://github.com/honki12345/plasma-city/pull/4309), [#4324](https://github.com/honki12345/plasma-city/pull/4324), [#4333](https://github.com/honki12345/plasma-city/pull/4333), [#4336](https://github.com/honki12345/plasma-city/pull/4336) | **Observed timing:** representative package/body floors fell from 82.28s to 1.94s, 32.78s to immediate, 54.61s to 0.42s, and 29.12s to immediate | Put decisions on direct typed seams; retain a named CLI/store/controller or provider lifecycle proof. |
+| Event-driven in-memory watchers | [#4340](https://github.com/honki12345/plasma-city/pull/4340) | **Observed timing:** conformance repetitions improved 6.15x and 9.11x | A generation channel can broadcast a fact without a polling fallback. |
+| Live request correlation | [#4369](https://github.com/honki12345/plasma-city/pull/4369) | **Neutral:** removed 15 sleeps; no demonstrated E2E speedup | Events improve determinism and diagnostics even when end-to-end wall time stays flat. |
+| Exact production conformance | [#4326](https://github.com/honki12345/plasma-city/pull/4326), [#4403](https://github.com/honki12345/plasma-city/pull/4403), [#4404](https://github.com/honki12345/plasma-city/pull/4404), [#4407](https://github.com/honki12345/plasma-city/pull/4407) | **Observed work; no measurable timing change:** duplicate raw/wrapper runs removed or avoided with negligible runtime change | Run shared conformance once through the actual production constructor; keep raw-only behavior focused. |
+| Contract honesty before speed | [#4350](https://github.com/honki12345/plasma-city/pull/4350) | **Observed timing:** suite grew 58.63s to 62.80s while archive semantics became executable | A truthful contract may cost time. Quality work is not required to manufacture a speed claim. |
+| Strict protocol doubles | [#4344](https://github.com/honki12345/plasma-city/pull/4344) | **Observed timing:** Docker CI coverage fell from 218s to 48s while retaining all 35 real-container assertions in one boundary proof | Use a strict executable for argument/protocol branches and one real platform composition. |
+| Crisp real-boundary journeys | [#4423](https://github.com/honki12345/plasma-city/pull/4423), [#4426](https://github.com/honki12345/plasma-city/pull/4426) | **Observed timing:** worktree consistency fell 58.87s to 7.01s; mail testscript fell 54.41s to 9.15s locally and 18.32s to 5.43s on Blacksmith | Preserve the few invariants unique to composition; remove repeated command journeys. |
+| Deterministic timing planner | [#4400](https://github.com/honki12345/plasma-city/pull/4400) | **Neutral:** added pure p75/p95 planning in dry-run authority | A planner is measurement infrastructure until activation is explicitly checked; do not claim adaptive sharding is live. |
+| Static work scoped fail-closed | [#4339](https://github.com/honki12345/plasma-city/pull/4339) | **Projected:** about 132s of net static work and 125s of PR-job time | Scope ordinary PR work through checked reverse dependencies while preserving protected full runs. |
+| Resource-policy ratchets | [#4571](https://github.com/honki12345/plasma-city/pull/4571), [#4573](https://github.com/honki12345/plasma-city/pull/4573), [#4599](https://github.com/honki12345/plasma-city/pull/4599) | **Neutral:** exact tmux, typed listener, and helper-backed listener ownership became checked with flat scanner timing | Make hidden resource debt visible by exact syntax/import identity; do not claim universal inference. |
 
 The July 20–22 optimization wave repeated the same patterns at smaller edges:
 
 | Merged PR | Change | Evidence at merge |
 |---|---|---|
-| [#4472](https://github.com/gastownhall/gascity/pull/4472) | Replace wait-list filesystem setup with an in-memory coordination owner | **Observed work:** 2,002 `FileStore` writes replaced by one real wiring proof |
-| [#4502](https://github.com/gastownhall/gascity/pull/4502) | Retire duplicate close-limit composition | **Observed timing:** package 14.05s to 2.35s |
-| [#4505](https://github.com/gastownhall/gascity/pull/4505) | Reuse the tagged metrics build | **Observed timing:** 27.69s to 3.99s |
-| [#4506](https://github.com/gastownhall/gascity/pull/4506) | Put cleanup branches behind a direct coordinator | **Observed work:** deterministic five-second timeout removed; shard effect projected |
-| [#4510](https://github.com/gastownhall/gascity/pull/4510) | Retire duplicate mail acceptance journeys | **Observed work:** 43.66s of test bodies removed; only that causal saving was claimed |
-| [#4515](https://github.com/gastownhall/gascity/pull/4515) | Replace integration discovery builds with AST discovery | **Observed work:** 42.72s of gross validator builds removed; job result projected |
-| [#4517](https://github.com/gastownhall/gascity/pull/4517) | Put tmux diagnostics under harness ownership | **Neutral:** determinism and diagnostics improved; no timing claim |
-| [#4518](https://github.com/gastownhall/gascity/pull/4518) | Check one runtime-tmux manifest | **Observed work:** six discovery builds and 171.96 aggregate seconds removed |
-| [#4528](https://github.com/gastownhall/gascity/pull/4528) | Remove duplicate real-city mail checks | **Observed timing:** test execution 85.06s to 18.04s; total PR wall rose 11s because setup changed |
-| [#4530](https://github.com/gastownhall/gascity/pull/4530) | Inject a readiness frame | **Observed timing:** 10.06s to 0.06s |
-| [#4531](https://github.com/gastownhall/gascity/pull/4531) | Trigger promotion manually | **Observed timing:** 4.09s to 0.11s average |
-| [#4532](https://github.com/gastownhall/gascity/pull/4532) | Use `testing/synctest` for shutdown timing | **Observed timing:** 2.70s to about 1ms |
-| [#4533](https://github.com/gastownhall/gascity/pull/4533) | Assemble doctor checks directly | **Observed timing:** 16.24s to about 78ms per pair |
-| [#4535](https://github.com/gastownhall/gascity/pull/4535) | Inject liveness instead of waiting for kill fallback | **Observed timing:** 5.13s to 0.13s |
-| [#4537](https://github.com/gastownhall/gascity/pull/4537) | Double a successful sleep path | **Observed timing:** about 7.2s to 1.7–1.8s |
-| [#4541](https://github.com/gastownhall/gascity/pull/4541) | Use a conformance-tested `MemStore` opener | **Observed timing:** 4.80s to 0.59s |
-| [#4544](https://github.com/gastownhall/gascity/pull/4544) | Observe process exit and virtualize timer policy | **Observed timing:** 2.39s to 0.49s |
-| [#4546](https://github.com/gastownhall/gascity/pull/4546) | Factor a product-metrics matrix | **Observed work/timing:** 175 command roots to 25; 12.88s to 0.95s |
-| [#4550](https://github.com/gastownhall/gascity/pull/4550) | Factor eager/lazy initialization cases | **Observed work/timing:** 40 command roots to 4; 15.52s to 1.52s |
-| [#4556](https://github.com/gastownhall/gascity/pull/4556) | Conformance-test project identity through a double and real adapter | **Observed work/timing:** 16 real Dolt starts to 1; three-run bundle 29.85s to 12.48s |
-| [#4558](https://github.com/gastownhall/gascity/pull/4558) | Test managed recovery through a direct coordinator | **Observed timing:** owner set 30.53s to 8.63s |
-| [#4559](https://github.com/gastownhall/gascity/pull/4559) | Inject a clock for nudge budget accounting | **Observed timing:** execution 20.28s to 1.40s |
-| [#4564](https://github.com/gastownhall/gascity/pull/4564) | Retire a duplicate deferred-lifecycle journey | **Observed timing:** three-run owner set 30.07s to 5.45s |
-| [#4567](https://github.com/gastownhall/gascity/pull/4567) | Preserve Worker Core report controls | **Neutral:** correctness prerequisite; no timing claim |
-| [#4568](https://github.com/gastownhall/gascity/pull/4568) | Share Worker Core phase-two builds | **Observed work/timing:** four Go invocations to two; isolated cold run 176.79s to 112.64s |
+| [#4472](https://github.com/honki12345/plasma-city/pull/4472) | Replace wait-list filesystem setup with an in-memory coordination owner | **Observed work:** 2,002 `FileStore` writes replaced by one real wiring proof |
+| [#4502](https://github.com/honki12345/plasma-city/pull/4502) | Retire duplicate close-limit composition | **Observed timing:** package 14.05s to 2.35s |
+| [#4505](https://github.com/honki12345/plasma-city/pull/4505) | Reuse the tagged metrics build | **Observed timing:** 27.69s to 3.99s |
+| [#4506](https://github.com/honki12345/plasma-city/pull/4506) | Put cleanup branches behind a direct coordinator | **Observed work:** deterministic five-second timeout removed; shard effect projected |
+| [#4510](https://github.com/honki12345/plasma-city/pull/4510) | Retire duplicate mail acceptance journeys | **Observed work:** 43.66s of test bodies removed; only that causal saving was claimed |
+| [#4515](https://github.com/honki12345/plasma-city/pull/4515) | Replace integration discovery builds with AST discovery | **Observed work:** 42.72s of gross validator builds removed; job result projected |
+| [#4517](https://github.com/honki12345/plasma-city/pull/4517) | Put tmux diagnostics under harness ownership | **Neutral:** determinism and diagnostics improved; no timing claim |
+| [#4518](https://github.com/honki12345/plasma-city/pull/4518) | Check one runtime-tmux manifest | **Observed work:** six discovery builds and 171.96 aggregate seconds removed |
+| [#4528](https://github.com/honki12345/plasma-city/pull/4528) | Remove duplicate real-city mail checks | **Observed timing:** test execution 85.06s to 18.04s; total PR wall rose 11s because setup changed |
+| [#4530](https://github.com/honki12345/plasma-city/pull/4530) | Inject a readiness frame | **Observed timing:** 10.06s to 0.06s |
+| [#4531](https://github.com/honki12345/plasma-city/pull/4531) | Trigger promotion manually | **Observed timing:** 4.09s to 0.11s average |
+| [#4532](https://github.com/honki12345/plasma-city/pull/4532) | Use `testing/synctest` for shutdown timing | **Observed timing:** 2.70s to about 1ms |
+| [#4533](https://github.com/honki12345/plasma-city/pull/4533) | Assemble doctor checks directly | **Observed timing:** 16.24s to about 78ms per pair |
+| [#4535](https://github.com/honki12345/plasma-city/pull/4535) | Inject liveness instead of waiting for kill fallback | **Observed timing:** 5.13s to 0.13s |
+| [#4537](https://github.com/honki12345/plasma-city/pull/4537) | Double a successful sleep path | **Observed timing:** about 7.2s to 1.7–1.8s |
+| [#4541](https://github.com/honki12345/plasma-city/pull/4541) | Use a conformance-tested `MemStore` opener | **Observed timing:** 4.80s to 0.59s |
+| [#4544](https://github.com/honki12345/plasma-city/pull/4544) | Observe process exit and virtualize timer policy | **Observed timing:** 2.39s to 0.49s |
+| [#4546](https://github.com/honki12345/plasma-city/pull/4546) | Factor a product-metrics matrix | **Observed work/timing:** 175 command roots to 25; 12.88s to 0.95s |
+| [#4550](https://github.com/honki12345/plasma-city/pull/4550) | Factor eager/lazy initialization cases | **Observed work/timing:** 40 command roots to 4; 15.52s to 1.52s |
+| [#4556](https://github.com/honki12345/plasma-city/pull/4556) | Conformance-test project identity through a double and real adapter | **Observed work/timing:** 16 real Dolt starts to 1; three-run bundle 29.85s to 12.48s |
+| [#4558](https://github.com/honki12345/plasma-city/pull/4558) | Test managed recovery through a direct coordinator | **Observed timing:** owner set 30.53s to 8.63s |
+| [#4559](https://github.com/honki12345/plasma-city/pull/4559) | Inject a clock for nudge budget accounting | **Observed timing:** execution 20.28s to 1.40s |
+| [#4564](https://github.com/honki12345/plasma-city/pull/4564) | Retire a duplicate deferred-lifecycle journey | **Observed timing:** three-run owner set 30.07s to 5.45s |
+| [#4567](https://github.com/honki12345/plasma-city/pull/4567) | Preserve Worker Core report controls | **Neutral:** correctness prerequisite; no timing claim |
+| [#4568](https://github.com/honki12345/plasma-city/pull/4568) | Share Worker Core phase-two builds | **Observed work/timing:** four Go invocations to two; isolated cold run 176.79s to 112.64s |
 
 These measurements are evidence for patterns, not permanent suite baselines.
 The relevant PR body and checked timing artifacts remain the source for each
@@ -585,7 +585,7 @@ cohesive boundary and may contain only one active writer per overlapping file
 set.
 
 The following is the verified 2026-07-24 allocation snapshot. Query GitHub,
-`gc bd`, and current checked ledgers before reusing it. It intentionally
+`pc bd`, and current checked ledgers before reusing it. It intentionally
 excludes documentation-only bead `ga-80po0c.28`.
 
 | Lane | Current work | Parallelism rule |
@@ -629,10 +629,10 @@ The hierarchy audit also found four other leaves still recorded
 
 | Bead | Merged evidence |
 |---|---|
-| `ga-80po0c.22` | [PR #4340](https://github.com/gastownhall/gascity/pull/4340), `afe9d3a3` |
-| `ga-80po0c.26` | [PR #4414](https://github.com/gastownhall/gascity/pull/4414), `38910235` |
-| `ga-80po0c.27` | [PR #4417](https://github.com/gastownhall/gascity/pull/4417), `6f0aa5c8` |
-| `ga-80po0c.3.3` | [PR #4407](https://github.com/gastownhall/gascity/pull/4407), `e3439b29` |
+| `ga-80po0c.22` | [PR #4340](https://github.com/honki12345/plasma-city/pull/4340), `afe9d3a3` |
+| `ga-80po0c.26` | [PR #4414](https://github.com/honki12345/plasma-city/pull/4414), `38910235` |
+| `ga-80po0c.27` | [PR #4417](https://github.com/honki12345/plasma-city/pull/4417), `6f0aa5c8` |
+| `ga-80po0c.3.3` | [PR #4407](https://github.com/honki12345/plasma-city/pull/4407), `e3439b29` |
 
 Reconcile those leaves before using ready-queue output as a program plan.
 `ga-80po0c.23`, `.3`, `.4`, `.2`, `.2.2`, `.2.2.4`, `.2.2.5`, `.5`, `.6`,
@@ -653,7 +653,7 @@ the child against current `main`, and reserve its shared policy files.
 1. Query GitHub and the bead graph before assigning work.
 2. Treat a merged GitHub SHA as authoritative for code state; tracker status
    may be stale and must be reconciled before another worker is assigned.
-3. Use `gc bd` for scoped tracker operations rather than ambient raw `bd`.
+3. Use `pc bd` for scoped tracker operations rather than ambient raw `bd`.
 4. Select one candidate through the decision tree and write its design brief.
 5. Reserve files and name the sole implementation writer.
 6. Delegate independent research in parallel only where it cannot mutate the
@@ -703,8 +703,8 @@ the child against current `main`, and reserve its shared policy files.
 
 ### 1. Split-store wait: move policy, keep composition
 
-PRs [#4309](https://github.com/gastownhall/gascity/pull/4309) and
-[#4333](https://github.com/gastownhall/gascity/pull/4333) moved readiness and
+PRs [#4309](https://github.com/honki12345/plasma-city/pull/4309) and
+[#4333](https://github.com/honki12345/plasma-city/pull/4333) moved readiness and
 registration decisions onto injected stores, identity, clock, and poke seams.
 The representative package result fell from 82.28s to 1.94s, and a later
 composition fell from 54.61s to 0.42s. The work did not erase the risk that
@@ -716,10 +716,10 @@ provider recovery retain focused composition owners.
 
 ### 2. Event-driven waits: determinism is a first-class result
 
-PR [#4340](https://github.com/gastownhall/gascity/pull/4340) replaced an
+PR [#4340](https://github.com/honki12345/plasma-city/pull/4340) replaced an
 in-memory watcher polling fallback with broadcast generation channels and
 produced 6.15x–9.11x improvements in repeated contract runs. PR
-[#4369](https://github.com/gastownhall/gascity/pull/4369) removed 15 sleeps
+[#4369](https://github.com/honki12345/plasma-city/pull/4369) removed 15 sleeps
 from live API contracts by capturing SSE cursors and correlating request IDs,
 but correctly claimed no demonstrated end-to-end speedup.
 
@@ -729,13 +729,13 @@ wall time is flat.
 
 ### 3. Exact constructor conformance: remove duplication after truth
 
-PRs [#4326](https://github.com/gastownhall/gascity/pull/4326),
-[#4403](https://github.com/gastownhall/gascity/pull/4403),
-[#4404](https://github.com/gastownhall/gascity/pull/4404), and
-[#4407](https://github.com/gastownhall/gascity/pull/4407) established one
+PRs [#4326](https://github.com/honki12345/plasma-city/pull/4326),
+[#4403](https://github.com/honki12345/plasma-city/pull/4403),
+[#4404](https://github.com/honki12345/plasma-city/pull/4404), and
+[#4407](https://github.com/honki12345/plasma-city/pull/4407) established one
 shared conformance run through each exact production composition rather than
 duplicating raw implementation and wrapper suites. PR
-[#4350](https://github.com/gastownhall/gascity/pull/4350) is the guardrail:
+[#4350](https://github.com/honki12345/plasma-city/pull/4350) is the guardrail:
 mail contract honesty added about 4.17 seconds, and that cost was accepted
 before later consolidation.
 
@@ -744,13 +744,13 @@ an untruthful double is negative progress.
 
 ### 4. E2E consolidation: delete journeys, not invariants
 
-PR [#4426](https://github.com/gastownhall/gascity/pull/4426) reduced 34 mail
+PR [#4426](https://github.com/honki12345/plasma-city/pull/4426) reduced 34 mail
 commands to a five-command bidirectional journey after focused owners covered
 the command semantics. PRs
-[#4502](https://github.com/gastownhall/gascity/pull/4502),
-[#4510](https://github.com/gastownhall/gascity/pull/4510),
-[#4528](https://github.com/gastownhall/gascity/pull/4528), and
-[#4564](https://github.com/gastownhall/gascity/pull/4564) applied the same
+[#4502](https://github.com/honki12345/plasma-city/pull/4502),
+[#4510](https://github.com/honki12345/plasma-city/pull/4510),
+[#4528](https://github.com/honki12345/plasma-city/pull/4528), and
+[#4564](https://github.com/honki12345/plasma-city/pull/4564) applied the same
 assertion-ownership method to close, mail, real-city, and lifecycle families.
 
 Pattern: inventory every assertion, strengthen the lower owner where needed,
@@ -758,15 +758,15 @@ retain the unique composition, then remove the duplicate journey.
 
 ### 5. Compile/discovery work: execute once, then ratchet
 
-PRs [#4339](https://github.com/gastownhall/gascity/pull/4339),
-[#4505](https://github.com/gastownhall/gascity/pull/4505),
-[#4515](https://github.com/gastownhall/gascity/pull/4515),
-[#4518](https://github.com/gastownhall/gascity/pull/4518), and
-[#4568](https://github.com/gastownhall/gascity/pull/4568) removed repeated
+PRs [#4339](https://github.com/honki12345/plasma-city/pull/4339),
+[#4505](https://github.com/honki12345/plasma-city/pull/4505),
+[#4515](https://github.com/honki12345/plasma-city/pull/4515),
+[#4518](https://github.com/honki12345/plasma-city/pull/4518), and
+[#4568](https://github.com/honki12345/plasma-city/pull/4568) removed repeated
 static work, nested builds, runtime discovery, and duplicate Go invocations.
-PRs [#4571](https://github.com/gastownhall/gascity/pull/4571),
-[#4573](https://github.com/gastownhall/gascity/pull/4573), and
-[#4599](https://github.com/gastownhall/gascity/pull/4599) then made resource
+PRs [#4571](https://github.com/honki12345/plasma-city/pull/4571),
+[#4573](https://github.com/honki12345/plasma-city/pull/4573), and
+[#4599](https://github.com/honki12345/plasma-city/pull/4599) then made resource
 ownership harder to regress.
 
 Pattern: replace repeated discovery with checked identity/manifest policy,
@@ -795,7 +795,7 @@ caused the most churn:
 
 At the 2026-07-24 checkpoint:
 
-- PR [#4599](https://github.com/gastownhall/gascity/pull/4599) merged as
+- PR [#4599](https://github.com/honki12345/plasma-city/pull/4599) merged as
   `97e1cb5272a41f21efd7e137a143c35cf34cc713`; 51 executed checks passed
   and 28 path-gated checks skipped.
 - `ga-80po0c.2.2.3` was reconciled closed against that merge.

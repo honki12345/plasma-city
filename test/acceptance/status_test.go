@@ -2,7 +2,7 @@
 
 // Status command acceptance tests.
 //
-// These exercise gc status as a black box. Status shows a city-wide
+// These exercise pc status as a black box. Status shows a city-wide
 // overview including controller state, agents, rigs, and sessions.
 package acceptance_test
 
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestStatusTutorialCity(t *testing.T) {
@@ -21,7 +21,7 @@ func TestStatusTutorialCity(t *testing.T) {
 	t.Run("ShowsCityName", func(t *testing.T) {
 		out, err := c.GC("status", c.Dir)
 		if err != nil {
-			t.Fatalf("gc status: %v\n%s", err, out)
+			t.Fatalf("pc status: %v\n%s", err, out)
 		}
 		// Status should show the city directory path.
 		if !strings.Contains(out, c.Dir) {
@@ -32,7 +32,7 @@ func TestStatusTutorialCity(t *testing.T) {
 	t.Run("ShowsControllerLine", func(t *testing.T) {
 		out, err := c.GC("status", c.Dir)
 		if err != nil {
-			t.Fatalf("gc status: %v\n%s", err, out)
+			t.Fatalf("pc status: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Controller:") {
 			t.Errorf("status should show 'Controller:' line, got:\n%s", out)
@@ -42,7 +42,7 @@ func TestStatusTutorialCity(t *testing.T) {
 	t.Run("ShowsSuspendedState", func(t *testing.T) {
 		out, err := c.GC("status", c.Dir)
 		if err != nil {
-			t.Fatalf("gc status: %v\n%s", err, out)
+			t.Fatalf("pc status: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Suspended:") {
 			t.Errorf("status should show 'Suspended:' line, got:\n%s", out)
@@ -52,7 +52,7 @@ func TestStatusTutorialCity(t *testing.T) {
 	t.Run("JSON_ReturnsValidJSON", func(t *testing.T) {
 		out, err := c.GC("status", "--json", c.Dir)
 		if err != nil {
-			t.Fatalf("gc status --json: %v\n%s", err, out)
+			t.Fatalf("pc status --json: %v\n%s", err, out)
 		}
 		trimmed := strings.TrimSpace(out)
 		if !strings.HasPrefix(trimmed, "{") {
@@ -68,7 +68,7 @@ func TestStatusGastownCity(t *testing.T) {
 	t.Run("ShowsAgents", func(t *testing.T) {
 		out, err := c.GC("status", c.Dir)
 		if err != nil {
-			t.Fatalf("gc status: %v\n%s", err, out)
+			t.Fatalf("pc status: %v\n%s", err, out)
 		}
 		if !strings.Contains(out, "Agents:") {
 			t.Errorf("gastown status should show 'Agents:' section, got:\n%s", out)
@@ -81,7 +81,7 @@ func TestStatusGastownCity(t *testing.T) {
 	t.Run("NoSessions_OmitsSessionLine", func(t *testing.T) {
 		out, err := c.GC("status", c.Dir)
 		if err != nil {
-			t.Fatalf("gc status: %v\n%s", err, out)
+			t.Fatalf("pc status: %v\n%s", err, out)
 		}
 		// "Sessions:" only appears when sessions exist. A fresh city has none,
 		// so verify the rest of the output renders without it.

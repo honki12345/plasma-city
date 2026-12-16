@@ -10,18 +10,18 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
-// RequiredCustomTypes lists the bead types that Gas City requires
+// RequiredCustomTypes lists the bead types that Plasma City requires
 // to be registered with every bd store (city + rigs).
 //
-// "convergence" is included because gc's convergence handler
+// "convergence" is included because pc's convergence handler
 // (internal/convergence/create.go) creates beads with type="convergence"
 // as the root of every convergence loop. Without it registered, every
-// `gc converge create` call fails with "invalid issue type: convergence".
+// `pc converge create` call fails with "invalid issue type: convergence".
 //
 // "step" is included because formula instantiation creates non-root
 // step beads with type="step" (internal/molecule/molecule.go Instantiate)
@@ -43,7 +43,7 @@ var RequiredCustomTypes = []string{
 	"convergence", "step", "startup-health-episode",
 }
 
-// CustomTypesCheck verifies that all required Gas City custom bead
+// CustomTypesCheck verifies that all required Plasma City custom bead
 // types are registered in a bd store's types.custom config.
 type CustomTypesCheck struct {
 	// Dir is the directory to check (city root or rig path).
@@ -68,10 +68,10 @@ type CustomTypesCheck struct {
 // NewCustomTypesCheck creates a check for a specific store directory.
 //
 // bdBin is the bd executable this store is pinned to, resolved by the caller
-// the same way every other gc bd call resolves it (city.toml
+// the same way every other pc bd call resolves it (city.toml
 // `[workspace.env] BD_BIN`, then PATH). Running whatever `bd` PATH happens to
 // hold is the wrong binary twice over: for a proxied scope it is not the one
-// that owns the proxy, and `gc doctor --fix` writes types.custom through it.
+// that owns the proxy, and `pc doctor --fix` writes types.custom through it.
 // Empty means the caller has no pin and PATH is the answer.
 func NewCustomTypesCheck(dir, label, bdBin string) *CustomTypesCheck {
 	return &CustomTypesCheck{Dir: dir, Label: label, BdBin: bdBin}
@@ -112,7 +112,7 @@ func (c *CustomTypesCheck) Run(ctx *CheckContext) *CheckResult {
 	if err != nil {
 		r.Status = StatusWarning
 		r.Message = fmt.Sprintf("could not read types.custom: %v", err)
-		r.FixHint = "run gc doctor --fix to set required custom types"
+		r.FixHint = "run pc doctor --fix to set required custom types"
 		// Treat as all missing — fix will set the full list.
 		c.missing = RequiredCustomTypes
 		c.tableMissing = nil
@@ -126,7 +126,7 @@ func (c *CustomTypesCheck) Run(ctx *CheckContext) *CheckResult {
 	if err != nil {
 		r.Status = StatusWarning
 		r.Message = fmt.Sprintf("could not read custom_types table: %v", err)
-		r.FixHint = "run gc doctor --fix to register required custom types"
+		r.FixHint = "run pc doctor --fix to register required custom types"
 		c.tableMissing = RequiredCustomTypes
 		return r
 	}
@@ -147,7 +147,7 @@ func (c *CustomTypesCheck) Run(ctx *CheckContext) *CheckResult {
 	}
 	r.Status = StatusError
 	r.Message = strings.Join(parts, "; ")
-	r.FixHint = "run gc doctor --fix to register missing types"
+	r.FixHint = "run pc doctor --fix to register missing types"
 	return r
 }
 
@@ -183,7 +183,7 @@ func (c *CustomTypesCheck) CanFix() bool { return true }
 // The merge source is the types.custom config row AND the normalized
 // custom_types table: `bd config set types.custom` replaces the whole table
 // (DELETE, then insert the new list), so an extra that survives only in the
-// table — the shape an upgraded legacy-managed store has once gc's start path
+// table — the shape an upgraded legacy-managed store has once pc's start path
 // rewrote the row — would be dropped by a row-only merge. If either cannot be
 // read, Fix fails rather than writing a list it cannot prove is a superset.
 //
@@ -254,14 +254,14 @@ func customTypesStoreEnv(ctx *CheckContext, dir string) ([]string, error) {
 		"BD_DOLT_SYNC_CLI_REMOTES":    "false",
 		"BD_ROUTING_MODE":             "off",
 		"DOLT_ROOT_PATH":              "",
-		"GC_BEADS":                    "",
-		"GC_BEADS_BACKEND":            "",
-		"GC_BEADS_PREFIX":             "",
-		"GC_BEADS_SCOPE_ROOT":         dir,
-		"GC_DOLT_DATABASE":            "",
-		"GC_DOLT_HOST":                "",
-		"GC_DOLT_PORT":                "",
-		"GC_DOLT_USER":                "",
+		"PC_BEADS":                    "",
+		"PC_BEADS_BACKEND":            "",
+		"PC_BEADS_PREFIX":             "",
+		"PC_BEADS_SCOPE_ROOT":         dir,
+		"PC_DOLT_DATABASE":            "",
+		"PC_DOLT_HOST":                "",
+		"PC_DOLT_PORT":                "",
+		"PC_DOLT_USER":                "",
 	}
 	// Authentication remains inherited intentionally: canonical store config
 	// identifies the endpoint, while remote credentials and credential helpers
@@ -278,19 +278,19 @@ func customTypesStoreEnv(ctx *CheckContext, dir string) ([]string, error) {
 		// stay cleared. The backend hint is re-projected from the recorded
 		// metadata rather than inherited, which is what keeps the ambient
 		// environment from choosing the backend.
-		overrides["GC_BEADS_BACKEND"] = "doltlite"
+		overrides["PC_BEADS_BACKEND"] = "doltlite"
 		overrides["BEADS_BACKEND"] = "doltlite"
 	case ok && strings.EqualFold(strings.TrimSpace(meta.DoltMode), "server"):
-		// Managed-city GC_DOLT_HOST remains part of the resolver contract: it is
+		// Managed-city PC_DOLT_HOST remains part of the resolver contract: it is
 		// the supported container-to-host override, not a bd-side store selector.
 		// All ambient bd selectors are replaced below with this resolved target.
 		target, err := contract.ResolveDoltConnectionTarget(fsys.OSFS{}, cityPath, dir)
 		if err != nil {
 			return nil, fmt.Errorf("resolving bd store target: %w", err)
 		}
-		overrides["GC_DOLT_HOST"] = target.Host
-		overrides["GC_DOLT_PORT"] = target.Port
-		overrides["GC_DOLT_USER"] = target.User
+		overrides["PC_DOLT_HOST"] = target.Host
+		overrides["PC_DOLT_PORT"] = target.Port
+		overrides["PC_DOLT_USER"] = target.User
 		overrides["BEADS_DOLT_SERVER_HOST"] = target.Host
 		overrides["BEADS_DOLT_SERVER_PORT"] = target.Port
 		overrides["BEADS_DOLT_SERVER_USER"] = target.User

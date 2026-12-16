@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/supervisor"
 )
 
 // fakeMaintenanceLoop is a deterministic MaintenanceProvider for handler
@@ -150,7 +150,7 @@ func TestHumaHandleMaintenanceTriggerDoltGC_WaitSuccess(t *testing.T) {
 	fs := maintenanceTestState(t, loop)
 	h := newTestCityHandler(t, fs)
 
-	req := newPostRequest(cityURL(fs, "/maintenance/dolt-gc")+"?wait=true", nil)
+	req := newPostRequest(cityURL(fs, "/maintenance/dolt-pc")+"?wait=true", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusAccepted {
@@ -189,7 +189,7 @@ func TestHumaHandleMaintenanceTriggerDoltGC_Conflict(t *testing.T) {
 	fs := maintenanceTestState(t, loop)
 	h := newTestCityHandler(t, fs)
 
-	req := newPostRequest(cityURL(fs, "/maintenance/dolt-gc"), nil)
+	req := newPostRequest(cityURL(fs, "/maintenance/dolt-pc"), nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusConflict {
@@ -217,7 +217,7 @@ func TestHumaHandleMaintenanceTriggerDoltGC_Disabled(t *testing.T) {
 	fs.maintenance = nil
 	h := newTestCityHandler(t, fs)
 
-	req := newPostRequest(cityURL(fs, "/maintenance/dolt-gc"), nil)
+	req := newPostRequest(cityURL(fs, "/maintenance/dolt-pc"), nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {

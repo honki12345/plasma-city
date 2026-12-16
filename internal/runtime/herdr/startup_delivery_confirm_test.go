@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // ── startup-delivery confirmation against the fake herdr (gas-90h) ───────────
@@ -26,12 +26,12 @@ func TestStartupDeliveryPromptsWithConfirmation(t *testing.T) {
 	p, state := newFakeHerdrProvider(t)
 	listenHerdrSocket(t, p)
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
 	calls := fakeCalls(t, state)
-	want := "agent prompt %5 Run gc hook --claim --json now. --wait --until working --until done --until blocked --timeout 60000"
+	want := "agent prompt %5 Run pc hook --claim --json now. --wait --until working --until done --until blocked --timeout 60000"
 	if !strings.Contains(calls, want) {
 		t.Fatalf("startup delivery did not request submission confirmation:\nwant %q in:\n%s", want, calls)
 	}
@@ -53,7 +53,7 @@ func TestStartupDeliveryStallRecoversWithEnter(t *testing.T) {
 	listenHerdrSocket(t, p)
 	setState(t, state, "prompt_stalled")
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -85,7 +85,7 @@ func TestStartupDeliveryUnconfirmedRecordsSidecarMarker(t *testing.T) {
 	setState(t, state, "prompt_stalled")
 	setState(t, state, "wait_times_out")
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestStartupDeliveryStallOnBlockedAgentWithholdsEnter(t *testing.T) {
 	setState(t, state, "prompt_stalled")
 	setState(t, state, "agent_blocked")
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -147,7 +147,7 @@ func TestStartupDeliveryTimeoutNeverBlindEnters(t *testing.T) {
 	listenHerdrSocket(t, p)
 	setState(t, state, "prompt_times_out")
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestStartupDeliveryBlockedConfirmsWithoutRecovery(t *testing.T) {
 	listenHerdrSocket(t, p)
 	setState(t, state, "prompt_blocked")
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -225,7 +225,7 @@ func TestStartupDeliveryConfirmedClearsStaleMarker(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestStartupDeliveryClearsStaleMarkerOnAdopt(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cfg := runtime.Config{Command: "claude", Nudge: "Run gc hook --claim --json now."}
+	cfg := runtime.Config{Command: "claude", Nudge: "Run pc hook --claim --json now."}
 	if err := p.Start(context.Background(), "gastown__witness", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}

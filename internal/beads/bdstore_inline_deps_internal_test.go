@@ -19,7 +19,7 @@ type bdLedgerRow struct {
 	assignee  string
 	deps      []Dep
 	// offscope marks a row bd's ledger HOLDS but this scope's cache never
-	// receives: gc routes relocated classes (the `gcg-` graph beads) to another
+	// receives: pc routes relocated classes (the `gcg-` graph beads) to another
 	// store, so `bd list` and `bd query` for this scope do not hand it over.
 	// bd's own answers — ready, sql, blocked — still see it, which is what
 	// makes an edge onto it invisible to the cache's predicate and visible to
@@ -221,7 +221,7 @@ func (f *fakeBdLedger) renderReadyProjection() ([]byte, error) {
 //     neither is dropped from bd's OUTPUT even though its column says blocked.
 //
 // Modeling (2) is the point. Without it every fixture row would come back and
-// a gc-side reader that mistook membership for the column would pass for the
+// a pc-side reader that mistook membership for the column would pass for the
 // wrong reason.
 func (f *fakeBdLedger) renderBlocked() ([]byte, error) {
 	live := make(map[string]struct{}, len(f.rows))
@@ -333,7 +333,7 @@ func (f *fakeBdLedger) callsNamed(sub ...string) [][]string {
 // fixture claims: bd's recompute joins the target table
 // (issueops.shouldBeBlockedDisjunction), so a dep onto an id bd cannot see
 // leaves is_blocked = 0 and bd's ready OFFERS the row. A cross-store blocker is
-// therefore a row bd holds and gc's class routing keeps out of THIS cache,
+// therefore a row bd holds and pc's class routing keeps out of THIS cache,
 // which is exactly what offscope models. It is itself blocked so bd's ready
 // hides it too, keeping every backing-verdict assertion in this file unchanged.
 //
@@ -366,7 +366,7 @@ func primedBdCache(t *testing.T, ledger *fakeBdLedger) (*CachingStore, *BdStore)
 }
 
 // primedBdCacheOnUnimplementedBackend primes the same fixture over a scope whose
-// metadata names a backend gc does not register — maintainer-city's shape. That
+// metadata names a backend pc does not register — maintainer-city's shape. That
 // scope's `bd sql` is withheld by the backend gate, so its is_blocked column can
 // only come from `bd blocked`.
 func primedBdCacheOnUnimplementedBackend(t *testing.T, ledger *fakeBdLedger) (*CachingStore, *BdStore) {
@@ -465,7 +465,7 @@ func TestBdBackedCachedReadyNeverOffersWorkTheBackingHides(t *testing.T) {
 
 	// The same invariant on the scope whose column comes from `bd blocked`
 	// instead of `bd sql` — maintainer-city's shape, where the backend gate
-	// withholds `bd sql` because gc does not implement the backend.
+	// withholds `bd sql` because pc does not implement the backend.
 	//
 	// Both halves are load-bearing and they pull in opposite directions.
 	// assertNeverExceedsBacking would pass vacuously on a cache that declined
@@ -483,7 +483,7 @@ func TestBdBackedCachedReadyNeverOffersWorkTheBackingHides(t *testing.T) {
 		stage.assertStillAnswers("bd blocked door, after prime")
 
 		// The gate's whole reason for withholding `bd sql` on an unregistered
-		// backend is that gc cannot assume that backend's SCHEMA. So the door
+		// backend is that pc cannot assume that backend's SCHEMA. So the door
 		// must not have been opened by accident.
 		if calls := ledger.callsNamed("sql"); len(calls) != 0 {
 			t.Fatalf("an unimplemented backend spent %v; the schema assumption behind `bd sql` is exactly what the gate refuses", calls)
@@ -846,7 +846,7 @@ func TestBdWithoutTheBlockedColumnSendsReadyToTheLiveVerdict(t *testing.T) {
 		t.Fatal("CachedList declined: the degrade must not make non-readiness reads unavailable")
 	}
 	// Every row bd hands THIS scope, which is every row but the relocated one:
-	// gc routes `gcg-` beads to another store, so `bd list`/`bd query` never
+	// pc routes `gcg-` beads to another store, so `bd list`/`bd query` never
 	// return them here.
 	resident := 0
 	for _, row := range oldBd.rows {

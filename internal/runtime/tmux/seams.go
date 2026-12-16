@@ -3,7 +3,7 @@ package tmux
 import (
 	"context"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // This file makes the local tmux provider satisfy the de-conflated typed seams

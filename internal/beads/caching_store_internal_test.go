@@ -1114,7 +1114,7 @@ func TestCachingStoreRecordsClosedEventVerificationErrorAndPreservesLocalReopen(
 
 func TestCachingStoreClosedEventRefreshesStalePayloadFromBacking(t *testing.T) {
 	backing := NewMemStore()
-	bead, err := backing.Create(Bead{Title: "close me", Metadata: map[string]string{"gc.step_ref": "old"}})
+	bead, err := backing.Create(Bead{Title: "close me", Metadata: map[string]string{"pc.step_ref": "old"}})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -1129,7 +1129,7 @@ func TestCachingStoreClosedEventRefreshesStalePayloadFromBacking(t *testing.T) {
 		Status: &status,
 		Metadata: map[string]string{
 			"ci.verdict": "done",
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	}); err != nil {
 		t.Fatalf("Update backing close metadata: %v", err)
@@ -1140,7 +1140,7 @@ func TestCachingStoreClosedEventRefreshesStalePayloadFromBacking(t *testing.T) {
 		Status:    "closed",
 		UpdatedAt: bead.UpdatedAt,
 		Metadata: map[string]string{
-			"gc.step_ref": "old",
+			"pc.step_ref": "old",
 		},
 	})
 	if err != nil {
@@ -1155,7 +1155,7 @@ func TestCachingStoreClosedEventRefreshesStalePayloadFromBacking(t *testing.T) {
 	if got.Status != "closed" {
 		t.Fatalf("Status after close event = %q, want closed", got.Status)
 	}
-	if got.Metadata["ci.verdict"] != "done" || got.Metadata["gc.outcome"] != "pass" {
+	if got.Metadata["ci.verdict"] != "done" || got.Metadata["pc.outcome"] != "pass" {
 		t.Fatalf("metadata after stale close event = %#v, want fresh backing metadata", got.Metadata)
 	}
 }
@@ -1204,7 +1204,7 @@ func TestCachingStoreClosedEventRefreshesBackingForMissingZeroOrEqualUpdatedAt(t
 			payload: func(t *testing.T, id string, fresh Bead) json.RawMessage {
 				t.Helper()
 				return json.RawMessage(fmt.Sprintf(
-					`{"id":%q,"status":"closed","updated_at":%q,"metadata":{"gc.step_ref":"new"}}`,
+					`{"id":%q,"status":"closed","updated_at":%q,"metadata":{"pc.step_ref":"new"}}`,
 					id,
 					fresh.UpdatedAt.Add(time.Nanosecond).Format(time.RFC3339Nano),
 				))
@@ -1216,7 +1216,7 @@ func TestCachingStoreClosedEventRefreshesBackingForMissingZeroOrEqualUpdatedAt(t
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			backing := NewMemStore()
-			bead, err := backing.Create(Bead{Title: "close me", Metadata: map[string]string{"gc.step_ref": "old"}})
+			bead, err := backing.Create(Bead{Title: "close me", Metadata: map[string]string{"pc.step_ref": "old"}})
 			if err != nil {
 				t.Fatalf("Create: %v", err)
 			}
@@ -1231,7 +1231,7 @@ func TestCachingStoreClosedEventRefreshesBackingForMissingZeroOrEqualUpdatedAt(t
 				Status: &status,
 				Metadata: map[string]string{
 					"ci.verdict": "done",
-					"gc.outcome": "pass",
+					"pc.outcome": "pass",
 				},
 			}); err != nil {
 				t.Fatalf("Update backing close metadata: %v", err)
@@ -1250,12 +1250,12 @@ func TestCachingStoreClosedEventRefreshesBackingForMissingZeroOrEqualUpdatedAt(t
 				t.Fatalf("Status after close event = %q, want closed", got.Status)
 			}
 			if tc.wantRef {
-				if got.Metadata["ci.verdict"] != "done" || got.Metadata["gc.outcome"] != "pass" {
+				if got.Metadata["ci.verdict"] != "done" || got.Metadata["pc.outcome"] != "pass" {
 					t.Fatalf("metadata after close event = %#v, want fresh backing metadata", got.Metadata)
 				}
 				return
 			}
-			if got.Metadata["gc.step_ref"] != "new" {
+			if got.Metadata["pc.step_ref"] != "new" {
 				t.Fatalf("metadata after newer close event = %#v, want newer payload metadata", got.Metadata)
 			}
 			if _, ok := got.Metadata["ci.verdict"]; ok {
@@ -1867,7 +1867,7 @@ func TestCachingStoreApplyEventRechecksRecentLocalAfterGetRefresh(t *testing.T) 
 }
 
 func TestCachingStoreApplyEventDropsRoutedEventOnConcurrentDepWrite(t *testing.T) {
-	// Regression for gastownhall/gascity#2210 follow-up: the verified-backing
+	// Regression for honki12345/plasma-city#2210 follow-up: the verified-backing
 	// path applies a conflicting metadata event for a bead flagged locally
 	// mutated only by a prior event. DepAdd/DepRemove mutate c.deps and bump the
 	// mutation seq WITHOUT touching c.beads[id], so a concurrent dep write that
@@ -1904,7 +1904,7 @@ func TestCachingStoreApplyEventDropsRoutedEventOnConcurrentDepWrite(t *testing.T
 				t.Fatalf("Prime: %v", err)
 			}
 
-			// `gc bd create` writes the bead (with its deps) to the backing store
+			// `pc bd create` writes the bead (with its deps) to the backing store
 			// in another process; the controller learns it via a bead.created
 			// event. Create after Prime so the apply sets the mutation seq
 			// (locallyMutated) with no local write and seeds c.deps.
@@ -1918,9 +1918,9 @@ func TestCachingStoreApplyEventDropsRoutedEventOnConcurrentDepWrite(t *testing.T
 			}
 			cache.ApplyEvent("bead.created", json.RawMessage(createdJSON))
 
-			// `gc sling` stamps gc.routed_to in the backing store and emits a
+			// `pc sling` stamps pc.routed_to in the backing store and emits a
 			// bead.updated event carrying the full bead (same deps, now routed).
-			if err := backing.SetMetadata(created.ID, "gc.routed_to", "pool/polecat"); err != nil {
+			if err := backing.SetMetadata(created.ID, "pc.routed_to", "pool/polecat"); err != nil {
 				t.Fatalf("SetMetadata: %v", err)
 			}
 			routed, err := backing.Get(created.ID)
@@ -4084,7 +4084,7 @@ func TestCachingStoreNotificationPreservesStatusBasedDeferral(t *testing.T) {
 		payload = append(payload[:0], got...)
 	})
 	cache.notifyChange("bead.updated", Bead{
-		ID:                   "gc-deferred",
+		ID:                   "pc-deferred",
 		Status:               "open",
 		Type:                 "task",
 		IndefinitelyDeferred: true,
@@ -4247,15 +4247,15 @@ func TestCachingStoreCompleteEmbeddedDepsAvoidPerIDDepList(t *testing.T) {
 	backing := &completeEmbeddedDepsStore{
 		Store: NewMemStore(),
 		beads: []Bead{
-			{ID: "gc-parent", Title: "parent", Status: "open", Type: "task"},
+			{ID: "pc-parent", Title: "parent", Status: "open", Type: "task"},
 			{
-				ID:     "gc-child",
+				ID:     "pc-child",
 				Title:  "child",
 				Status: "open",
 				Type:   "task",
 				Dependencies: []Dep{{
-					IssueID:     "gc-child",
-					DependsOnID: "gc-parent",
+					IssueID:     "pc-child",
+					DependsOnID: "pc-parent",
 					Type:        "blocks",
 				}},
 			},
@@ -4266,12 +4266,12 @@ func TestCachingStoreCompleteEmbeddedDepsAvoidPerIDDepList(t *testing.T) {
 		t.Fatalf("Prime: %v", err)
 	}
 
-	deps, err := cache.DepList("gc-child", "down")
+	deps, err := cache.DepList("pc-child", "down")
 	if err != nil {
 		t.Fatalf("DepList: %v", err)
 	}
-	if len(deps) != 1 || deps[0].IssueID != "gc-child" || deps[0].DependsOnID != "gc-parent" || deps[0].Type != "blocks" {
-		t.Fatalf("deps = %v, want embedded gc-child -> gc-parent", deps)
+	if len(deps) != 1 || deps[0].IssueID != "pc-child" || deps[0].DependsOnID != "pc-parent" || deps[0].Type != "blocks" {
+		t.Fatalf("deps = %v, want embedded pc-child -> pc-parent", deps)
 	}
 	if backing.depListCalls != 0 {
 		t.Fatalf("backing DepList calls = %d, want 0", backing.depListCalls)
@@ -4530,9 +4530,9 @@ func TestCachingStoreReadyReturnsCanonicalOrder(t *testing.T) {
 			t.Fatalf("Create ready-%d: %v", i, err)
 		}
 	}
-	// MemStore assigns sequential ids gc-1..gc-8 with non-decreasing
+	// MemStore assigns sequential ids pc-1..gc-8 with non-decreasing
 	// created_at, so canonical order groups by priority, then insertion.
-	want := []string{"gc-2", "gc-7", "gc-4", "gc-8", "gc-3", "gc-6", "gc-1", "gc-5"}
+	want := []string{"pc-2", "pc-7", "pc-4", "pc-8", "pc-3", "pc-6", "pc-1", "pc-5"}
 
 	readyIDs := func(rows []Bead) []string {
 		ids := make([]string, len(rows))

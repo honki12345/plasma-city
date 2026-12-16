@@ -1,4 +1,4 @@
-// Package resourcecensus checks Gas City's declared test-resource debt against
+// Package resourcecensus checks Plasma City's declared test-resource debt against
 // syntax-aware observations from tracked Go test files.
 package resourcecensus
 
@@ -25,7 +25,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 // Resource is a syntax-observable test resource.
@@ -40,7 +40,7 @@ const (
 	ResourceEnvironment Resource = "environment"
 	// ResourceCWD counts recognized process working-directory mutations.
 	ResourceCWD Resource = "cwd"
-	// ResourceSlowProcessGate counts the cmd/gc slow-process helper and calls.
+	// ResourceSlowProcessGate counts the cmd/pc slow-process helper and calls.
 	ResourceSlowProcessGate Resource = "slow_process_gate"
 	// ResourceHTTPTestServer counts loopback servers opened by net/http/httptest.
 	ResourceHTTPTestServer Resource = "http_test_server"
@@ -85,8 +85,8 @@ const (
 	ScopeAll Scope = "all"
 	// ScopeUntagged excludes explicitly and implicitly constrained files.
 	ScopeUntagged Scope = "untagged"
-	// ScopeCmdGCUntagged selects untagged test files beneath cmd/gc.
-	ScopeCmdGCUntagged Scope = "cmd/gc+untagged"
+	// ScopeCmdGCUntagged selects untagged test files beneath cmd/pc.
+	ScopeCmdGCUntagged Scope = "cmd/pc+untagged"
 )
 
 type baselineKey struct {
@@ -197,8 +197,8 @@ var bootstrapPolicy = Ledger{
 			ReportedCalls:   3960,
 			ReportedFiles:   184,
 			OwnerBead:       "ga-cp3hwi",
-			Invariant:       "untagged cmd/gc environment call/file totals cannot grow; reductions must lower this baseline",
-			ResourceOwner:   "cmd/gc callers restore or eliminate every recognized process-environment mutation",
+			Invariant:       "untagged cmd/pc environment call/file totals cannot grow; reductions must lower this baseline",
+			ResourceOwner:   "cmd/pc callers restore or eliminate every recognized process-environment mutation",
 			MigrationTarget: "D5/D6/E6",
 			Expires:         "2026-12-31",
 		},
@@ -210,8 +210,8 @@ var bootstrapPolicy = Ledger{
 			ReportedCalls:   98,
 			ReportedFiles:   13,
 			OwnerBead:       "ga-cp3hwi",
-			Invariant:       "untagged cmd/gc cwd call/file totals cannot grow; reductions must lower this baseline",
-			ResourceOwner:   "cmd/gc callers restore or eliminate every recognized cwd mutation",
+			Invariant:       "untagged cmd/pc cwd call/file totals cannot grow; reductions must lower this baseline",
+			ResourceOwner:   "cmd/pc callers restore or eliminate every recognized cwd mutation",
 			MigrationTarget: "D5/D6",
 			Expires:         "2026-12-31",
 		},
@@ -223,7 +223,7 @@ var bootstrapPolicy = Ledger{
 			ReportedCalls:   78,
 			ReportedFiles:   27,
 			OwnerBead:       "ga-cp3hwi",
-			Invariant:       "untagged cmd/gc slow-process marker totals cannot grow; reductions must lower this baseline",
+			Invariant:       "untagged cmd/pc slow-process marker totals cannot grow; reductions must lower this baseline",
 			ResourceOwner:   "the helper definition and every marked caller retain an explicit process-suite migration owner",
 			MigrationTarget: "D5/D6/E6",
 			Expires:         "2026-12-31",
@@ -344,29 +344,29 @@ var bootstrapPolicy = Ledger{
 			Expires:         "2026-12-31",
 		},
 		{
-			PackageDir:      "cmd/gc",
+			PackageDir:      "cmd/pc",
 			PackageName:     "main",
 			Owner:           "TestMain",
 			Resources:       []Resource{ResourceEnvironment, ResourceTmux},
 			OwnerBead:       "ga-cp3hwi",
-			Invariant:       "cmd/gc TestMain is the checked package-level Medium owner for process environment and tmux namespace setup",
+			Invariant:       "cmd/pc TestMain is the checked package-level Medium owner for process environment and tmux namespace setup",
 			ResourceOwner:   "only declared environment and tmux calls lexically inside TestMain leave Small debt",
 			MigrationTarget: "P0.4b/P0.4c-tmux",
 			Expires:         "2026-12-31",
 		},
 		{
-			PackageDir:      "cmd/gc",
+			PackageDir:      "cmd/pc",
 			PackageName:     "main",
 			Owner:           "TestPassthroughEnvWithholdsControllerTokenFromChildProcess",
 			Resources:       []Resource{ResourceSubprocess},
 			OwnerBead:       "ga-cp3hwi",
 			Invariant:       "the controller-token withholding proof is a checked Medium subprocess owner",
-			ResourceOwner:   "the one /bin/sh subprocess is confined to TestPassthroughEnvWithholdsControllerTokenFromChildProcess, which exists to read a credential back out of a real child process: the session env is an overlay, so only a real child can prove GC_CONTROLLER_TOKEN is absent rather than merely missing from a map",
+			ResourceOwner:   "the one /bin/sh subprocess is confined to TestPassthroughEnvWithholdsControllerTokenFromChildProcess, which exists to read a credential back out of a real child process: the session env is an overlay, so only a real child can prove PC_CONTROLLER_TOKEN is absent rather than merely missing from a map",
 			MigrationTarget: "P0.4b",
 			Expires:         "2026-12-31",
 		},
 		{
-			PackageDir:      "cmd/gc",
+			PackageDir:      "cmd/pc",
 			PackageName:     "main",
 			Owner:           "TestGcBeadsBdProviderOwnedLifecycleUsesBdBoundary",
 			Resources:       []Resource{ResourceSubprocess},
@@ -377,7 +377,7 @@ var bootstrapPolicy = Ledger{
 			Expires:         "2026-12-31",
 		},
 		{
-			PackageDir:      "cmd/gc",
+			PackageDir:      "cmd/pc",
 			PackageName:     "main",
 			Owner:           "TestGcBeadsBdReadyScopeLifecycleReadsItsPersistedTopology",
 			Resources:       []Resource{ResourceSubprocess},
@@ -388,7 +388,7 @@ var bootstrapPolicy = Ledger{
 			Expires:         "2026-12-31",
 		},
 		{
-			PackageDir:      "cmd/gc",
+			PackageDir:      "cmd/pc",
 			PackageName:     "main",
 			Owner:           "TestGcBeadsBdProviderOwnedRealLifecycleStopsOwnedProcesses",
 			Resources:       []Resource{ResourceSlowProcessGate, ResourceSubprocess},
@@ -500,28 +500,28 @@ var bootstrapPolicy = Ledger{
 	},
 	ReviewedHermeticBody: []ReviewedHermeticBody{
 		{
-			PackageDir:    "cmd/gc",
+			PackageDir:    "cmd/pc",
 			PackageName:   "main",
 			Owner:         "TestDoSessionWait_RegistersReadyWaitForRigDependency",
 			EffectiveSize: "medium",
 			MediumReason:  "package TestMain mutates process state",
 		},
 		{
-			PackageDir:    "cmd/gc",
+			PackageDir:    "cmd/pc",
 			PackageName:   "main",
 			Owner:         "TestDoSessionWake_PokesManagedControllerAfterStateChange",
 			EffectiveSize: "medium",
 			MediumReason:  "package TestMain mutates process state",
 		},
 		{
-			PackageDir:    "cmd/gc",
+			PackageDir:    "cmd/pc",
 			PackageName:   "main",
 			Owner:         "TestPrepareWaitWakeState_ResolvesRigDependencyBeads",
 			EffectiveSize: "medium",
 			MediumReason:  "package TestMain mutates process state",
 		},
 		{
-			PackageDir:    "cmd/gc",
+			PackageDir:    "cmd/pc",
 			PackageName:   "main",
 			Owner:         "TestDoMailInbox_RendersMessagesFromReader",
 			EffectiveSize: "medium",
@@ -563,7 +563,7 @@ var bootstrapPolicy = Ledger{
 			ReportedCalls:   4348,
 			ReportedFiles:   200,
 			OwnerBead:       "ga-cp3hwi",
-			Invariant:       "untagged Small cmd/gc environment call/file totals cannot grow; reductions must lower this baseline",
+			Invariant:       "untagged Small cmd/pc environment call/file totals cannot grow; reductions must lower this baseline",
 			ResourceOwner:   "non-Medium lexical owners restore or eliminate every process-environment mutation",
 			MigrationTarget: "D5/D6/E6",
 			Expires:         "2026-12-31",
@@ -576,7 +576,7 @@ var bootstrapPolicy = Ledger{
 			ReportedCalls:   284,
 			ReportedFiles:   43,
 			OwnerBead:       "ga-cp3hwi",
-			Invariant:       "untagged Small cmd/gc cwd call/file totals cannot grow; reductions must lower this baseline",
+			Invariant:       "untagged Small cmd/pc cwd call/file totals cannot grow; reductions must lower this baseline",
 			ResourceOwner:   "non-Medium lexical owners restore or eliminate every cwd mutation",
 			MigrationTarget: "D5/D6",
 			Expires:         "2026-12-31",
@@ -589,7 +589,7 @@ var bootstrapPolicy = Ledger{
 			ReportedCalls:   75,
 			ReportedFiles:   25,
 			OwnerBead:       "ga-cp3hwi",
-			Invariant:       "untagged Small cmd/gc slow-process marker totals cannot grow; reductions must lower this baseline",
+			Invariant:       "untagged Small cmd/pc slow-process marker totals cannot grow; reductions must lower this baseline",
 			ResourceOwner:   "each non-Medium marked caller retains an explicit process-suite migration owner",
 			MigrationTarget: "D5/D6/E6",
 			Expires:         "2026-12-31",
@@ -734,7 +734,7 @@ func scopeContains(scope Scope, occurrence Occurrence) bool {
 	case ScopeUntagged:
 		return !occurrence.Tagged
 	case ScopeCmdGCUntagged:
-		return !occurrence.Tagged && strings.HasPrefix(occurrence.Path, "cmd/gc/")
+		return !occurrence.Tagged && strings.HasPrefix(occurrence.Path, "cmd/pc/")
 	default:
 		return false
 	}
@@ -834,7 +834,7 @@ type listenerHelperPackageIdentity struct {
 
 var listenerHelperPackageIdentities = []listenerHelperPackageIdentity{
 	{
-		key: packageKey{directory: "cmd/gc", packageName: "main"},
+		key: packageKey{directory: "cmd/pc", packageName: "main"},
 		names: []string{
 			"managedDoltPortAvailableForHost",
 			"registryBrowserLogin",
@@ -845,12 +845,12 @@ var listenerHelperPackageIdentities = []listenerHelperPackageIdentity{
 		},
 	},
 	{
-		importPath: "github.com/gastownhall/gascity/internal/runtime/runtimecapability",
+		importPath: "github.com/honki12345/plasma-city/internal/runtime/runtimecapability",
 		key:        packageKey{directory: "internal/runtime/runtimecapability", packageName: "runtimecapability"},
 		names:      []string{"Run"},
 	},
 	{
-		importPath: "github.com/gastownhall/gascity/test/acceptance/helpers",
+		importPath: "github.com/honki12345/plasma-city/test/acceptance/helpers",
 		key:        packageKey{directory: "test/acceptance/helpers", packageName: "acceptancehelpers"},
 		names:      []string{"WriteSupervisorConfig"},
 	},
@@ -861,10 +861,10 @@ var listenerHelperPackageIdentities = []listenerHelperPackageIdentity{
 }
 
 var targetedDotImportPaths = map[string]struct{}{
-	"github.com/gastownhall/gascity/internal/runtime/runtimecapability": {},
-	"github.com/gastownhall/gascity/internal/runtime/tmux":              {},
-	"github.com/gastownhall/gascity/test/acceptance/helpers":            {},
-	"github.com/gastownhall/gascity/test/tmuxtest":                      {},
+	"github.com/honki12345/plasma-city/internal/runtime/runtimecapability": {},
+	"github.com/honki12345/plasma-city/internal/runtime/tmux":              {},
+	"github.com/honki12345/plasma-city/test/acceptance/helpers":            {},
+	"github.com/honki12345/plasma-city/test/tmuxtest":                      {},
 	"net":               {},
 	"net/http/httptest": {},
 	"os":                {},
@@ -2170,7 +2170,7 @@ func renderedSourceScope(scope Scope) string {
 	case ScopeUntagged:
 		return "all untagged test source"
 	case ScopeCmdGCUntagged:
-		return "`cmd/gc` untagged test source"
+		return "`cmd/pc` untagged test source"
 	default:
 		return string(scope)
 	}

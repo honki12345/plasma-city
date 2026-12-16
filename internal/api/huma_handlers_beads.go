@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // humaHandleBeadList is the Huma-typed handler for GET /v0/beads.
@@ -47,7 +47,7 @@ func (s *Server) humaHandleBeadList(ctx context.Context, input *BeadListInput) (
 	// the backing store) and are O(full history) per rig — seconds on a
 	// large city. Key their response cache on a time bucket so polls within
 	// a TTL window reuse the first completed rebuild instead of each
-	// rebuilding (#3208, same lever as /status in gascity#3186; there is no
+	// rebuilding (#3208, same lever as /status in plasmacity#3186; there is no
 	// single-flight, so simultaneous misses on a cold bucket still rebuild
 	// independently). Open-only reads are served from the in-memory cache
 	// and stay uncached here; blocking callers bypass so the body reflects
@@ -82,7 +82,7 @@ func (s *Server) humaHandleBeadList(ctx context.Context, input *BeadListInput) (
 
 	// all=true reads materialize closed history per rig, so the build is
 	// O(history) even though the caller only wants a recency-bounded page
-	// (gascity#3253). When a store can Count the query exactly, push the page
+	// (plasmacity#3253). When a store can Count the query exactly, push the page
 	// bound down so it returns only the rows this page needs and source its
 	// share of Total from a hydration-free Count instead of len(full history).
 	// This collapses the FIRST page (no seek boundary) to O(limit) at the store
@@ -108,7 +108,7 @@ func (s *Server) humaHandleBeadList(ctx context.Context, input *BeadListInput) (
 	}
 
 	// Bead ids are globally unique, so an id is one bead no matter how many legs
-	// hold a row for it. A migrated split city really does hold both: `gc storage
+	// hold a row for it. A migrated split city really does hold both: `pc storage
 	// migrate` copies infrastructure rows into the binding with their ids
 	// preserved (CreateWithForeignID) and never deletes them back, so the work
 	// store keeps its copy — convergence is DEFINED as that full overlap. First
@@ -174,7 +174,7 @@ func (s *Server) humaHandleBeadList(ctx context.Context, input *BeadListInput) (
 					// count risks under-advertising readable rows (silent data
 					// loss), strictly worse than the count's slight possible
 					// over-advertisement. Only a hard List failure (zero
-					// reachable rows, below) drops its count (gascity#3253).
+					// reachable rows, below) drops its count (plasmacity#3253).
 					pa.record(leg.label, err)
 					pa.success()
 				} else {
@@ -185,7 +185,7 @@ func (s *Server) humaHandleBeadList(ctx context.Context, input *BeadListInput) (
 						// `all`. Drop its count so Total counts only reachable
 						// rows — matching the full-scan accounting under the same
 						// partial failure (where total == rows returned) and
-						// keeping next_cursor from overshooting (gascity#3253).
+						// keeping next_cursor from overshooting (plasmacity#3253).
 						delete(boundedCounts, i)
 					}
 					continue
@@ -284,7 +284,7 @@ func beadListSeek(cursor string) (*beads.SeekBoundary, error) {
 // walk) and the extra overfetched row is the has-more signal. A degraded
 // (partial) rig can fall short of that signal, so a non-empty partial page
 // force-mints a resume cursor to keep the walk going past the degradation
-// (gascity#3253). Otherwise `all` is the complete un-seeked set: Total is its
+// (plasmacity#3253). Otherwise `all` is the complete un-seeked set: Total is its
 // length and the page is the contiguous suffix strictly after the Go-side seek
 // boundary.
 //
@@ -317,7 +317,7 @@ func resolveBeadListPage(all []beads.Bead, seek *beads.SeekBoundary, limit int, 
 	// request re-reads every rig un-seeked, so a degraded rig reproduces the
 	// same withheld rows on the next request and a resume cursor cannot recover
 	// them — unlike bounded mode, where each page is an independent per-rig
-	// bounded read that can recover on a later page (gascity#3253).
+	// bounded read that can recover on a later page (plasmacity#3253).
 	total = len(all)
 	start := 0
 	if seek != nil {
@@ -404,7 +404,7 @@ func beadListFanOut(state State, stores map[string]beads.Store, rigNames []strin
 // leg it could count (keyed by leg index, not pre-summed, so the caller can drop
 // the count of a leg whose subsequent List fails — Total must reflect only rows
 // actually reachable, matching the full-scan path under partial failure,
-// gascity#3253), and the legs that must hydrate instead.
+// plasmacity#3253), and the legs that must hydrate instead.
 //
 // The WORK legs are all-or-nothing, which is the #3211 Count-fallback contract:
 // one work store that cannot Count the query exactly means Total and the
@@ -484,7 +484,7 @@ func readyFederationQuery() beads.ReadyQuery {
 
 // humaHandleBeadReady is the Huma-typed handler for GET /v0/beads/ready.
 //
-// FEDERATION CONTRACT — the follow-on CLI federation (`gc ready`, ga-oxsyu) is
+// FEDERATION CONTRACT — the follow-on CLI federation (`pc ready`, ga-oxsyu) is
 // specified against this handler, so its conformance test can assert CLI == API
 // instead of inventing an oracle. The rules it has to match:
 //
@@ -557,14 +557,14 @@ func (s *Server) humaHandleBeadReady(ctx context.Context, input *BeadReadyInput)
 	// City-scope ready work (graph.v2 molecules in a single-HQ city, control
 	// beads) lives in the city store, so federate it explicitly first or HTTP
 	// `bd ready` would never surface it. In production BeadStores() also returns
-	// the city store keyed by CityName() (cmd/gc/api_state.go), so skip that
+	// the city store keyed by CityName() (cmd/pc/api_state.go), so skip that
 	// duplicate key in the rig loop below to avoid querying it twice.
 	federate("city", s.state.CityBeadStore())
 	cityName := s.state.CityName()
 	for _, rigName := range rigNames {
 		if rigName == cityName {
 			continue // city store already federated explicitly above; production
-			// BeadStores() also returns it under cityName (cmd/gc/api_state.go)
+			// BeadStores() also returns it under cityName (cmd/pc/api_state.go)
 		}
 		federate("rig "+rigName, stores[rigName])
 	}
@@ -912,10 +912,10 @@ func (s *Server) humaHandleBeadUpdate(ctx context.Context, input *BeadUpdateInpu
 // workflow root or scope at once through beads.Store.CloseAll rather than
 // through a per-bead route — run cancel and workflow delete/purge here, and the
 // convoy-cleanup and scope-abort paths on the CLI and dispatch side. They select
-// the subtree by gc.root_bead_id with no gc.kind filter, so they do close beads
+// the subtree by pc.root_bead_id with no pc.kind filter, so they do close beads
 // this contract otherwise covers, and they are ungated symmetrically on both
 // planes rather than leaking on one. That is deliberate: they stamp the disjoint
-// control-plane gc.outcome vocabulary (canceled, skipped) precisely because the
+// control-plane pc.outcome vocabulary (canceled, skipped) precisely because the
 // close does not assert completion — see skipScopeMembers in internal/dispatch —
 // and requiring a work record would make a run uncancellable and a workflow
 // impossible to tear down under enforcement. None is an escape hatch for a

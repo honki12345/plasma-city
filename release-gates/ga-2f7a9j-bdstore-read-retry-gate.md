@@ -54,7 +54,7 @@ internal/beads/bdstore_test.go
 ## Commands Run
 
 ```bash
-gc hook
+pc hook
 gh auth status
 bd show ga-2f7a9j
 bd show ga-8n54c3
@@ -73,5 +73,5 @@ make test-fast-parallel
 ## Decision
 
 Gate PASS. Push `fix/bdstore-read-retry-ga-53dcz7`, open a scoped PR to
-`gastownhall/gascity:main`, then route the merge-request to mayor/mpr. Do not
+`honki12345/plasma-city:main`, then route the merge-request to mayor/mpr. Do not
 merge from the deployer session.

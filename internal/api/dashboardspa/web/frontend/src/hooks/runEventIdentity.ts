@@ -54,11 +54,11 @@ function collectMetadataIdentity(
   identity: RunEventIdentity,
 ): void {
   if (!metadata) return;
-  addString(identity.runIds, metadata['gc.run_id']);
-  addString(identity.runIds, metadata['gc.workflow_id']);
+  addString(identity.runIds, metadata['pc.run_id']);
+  addString(identity.runIds, metadata['pc.workflow_id']);
   addString(identity.runIds, metadata.run_id);
   addString(identity.runIds, metadata.workflow_id);
-  addString(identity.rootBeadIds, metadata['gc.root_bead_id']);
+  addString(identity.rootBeadIds, metadata['pc.root_bead_id']);
   addString(identity.rootBeadIds, metadata.root_bead_id);
 }
 

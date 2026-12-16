@@ -33,7 +33,7 @@ pull request carrying the reviewed source.
 | 4 | No high-severity review findings open | **PASS** | Review steps report `style_findings: none`, no OWASP-relevant surface, no uncovered criteria, and a final PASS. Unresolved HIGH count: `0`. |
 | 5 | Final branch is clean | **PASS** | The reviewed source was tested in isolated worktree `/var/tmp/ga-j250d0-gate.fcoXlB/repo`; `git status --short --branch` reported only detached HEAD and no changes before this checklist was added. `git diff --check origin/main...48c0eb6c` produced no output. Repository hooks resolve to `.githooks`. |
 | 6 | Branch diverges cleanly from main | **PASS** | `git merge-tree --write-tree origin/main 48c0eb6cf380a6e0e075340b189e93748c532cd8` exited 0 and produced tree `4401e14821181eff58b24179917bd05e591342e5`; no self-rebase was needed. The reviewed SHA and both parent commits resolve in Git. |
-| 7 | Single feature theme | **PASS** | The two-commit TDD stack changes four files under `cmd/gc`, all within nudge dead-letter cleanup: the pruning behavior, its new regression test, and the two budget/backlog tests updated for the reduced store-operation count. No independent feature is bundled. |
+| 7 | Single feature theme | **PASS** | The two-commit TDD stack changes four files under `cmd/pc`, all within nudge dead-letter cleanup: the pruning behavior, its new regression test, and the two budget/backlog tests updated for the reduced store-operation count. No independent feature is bundled. |
 
 The mandatory ancestry-scope guard also passed before branch creation:
 
@@ -53,7 +53,7 @@ Environment setup before test execution:
 Commands and counts:
 
 - `make test-cmd-gc-process-parallel`: **7 PASS job scopes, 0 FAIL, 0 SKIP** (six process shards plus `productmetrics-testhook`).
-- `make test-fast-parallel`: **9 PASS job scopes, 1 attributed FAIL, 0 SKIP**; all six `cmd/gc` shards passed.
+- `make test-fast-parallel`: **9 PASS job scopes, 1 attributed FAIL, 0 SKIP**; all six `cmd/pc` shards passed.
 - Focused diff-owned run: **3 PASS, 0 FAIL, 0 SKIP**.
 - `make test-ci-policy`: **PASS**.
 - `go build ./...`: **PASS**.
@@ -80,7 +80,7 @@ diff-owned tests **3 PASS / 0 FAIL / 0 SKIP**.
 
 - `TestProviderLiveClaudeKindPath` -> `ga-cqq3hs.1`. The failing test is in
   `internal/runtime/herdr/kindpath_live_test.go`, while this diff touches only
-  four `cmd/gc` nudge files. A focused run at current
+  four `cmd/pc` nudge files. A focused run at current
   `origin/main@5bbbb643f8fee5b2736e534eae879158e9f6facd` failed with the same
   `agent_pane_busy` / `w1:p1 is not an available shell` signature. It is not
   diff-owned, has a live tracker, reproduces on the base, and has no path

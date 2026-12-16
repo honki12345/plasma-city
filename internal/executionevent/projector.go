@@ -13,11 +13,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/pkg/eventexport"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/pkg/eventexport"
 )
 
 var (
@@ -27,7 +27,7 @@ var (
 	// ErrInvalidRootReference means the selected root cannot be represented as
 	// an opaque execution run reference.
 	ErrInvalidRootReference = errors.New("executionevent: invalid root reference")
-	// ErrInvalidConvoyReference means gc.input_convoy_id is present but cannot be
+	// ErrInvalidConvoyReference means pc.input_convoy_id is present but cannot be
 	// represented as an opaque work reference.
 	ErrInvalidConvoyReference = errors.New("executionevent: invalid input convoy reference")
 )
@@ -93,7 +93,7 @@ type Projection struct {
 // is not acknowledged (a drop, or a recorder that cannot promise durability at
 // all, such as events.Discard) leaves the step unmarked and re-emitted next tick
 // — a duplicate step_defined is a tolerated repeatable snapshot fact; a
-// permanent miss is not. The offline full restate ('gc events reemit-execution')
+// permanent miss is not. The offline full restate ('pc events reemit-execution')
 // calls Events instead, which ignores the marker and re-states every step
 // deliberately.
 func EmitCurrent(recorder events.Recorder, graphStore beads.GraphStore, convoyStore beads.WorkStore, rootID, actor string) error {

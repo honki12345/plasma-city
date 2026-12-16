@@ -29,7 +29,7 @@ import (
 
 // EnvVar selects the enforcement mode. Unset means ModeGrace, so a lane that
 // scrubs the environment fails safe rather than silently strict.
-const EnvVar = "GC_WAIVER_CLOCK"
+const EnvVar = "PC_WAIVER_CLOCK"
 
 // Mode selects how a lapsed waiver is enforced.
 type Mode int

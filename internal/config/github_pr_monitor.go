@@ -30,7 +30,7 @@ type GitHubPRMonitor struct {
 	Repo string `toml:"repo" jsonschema:"required"`
 	// BaseBranches lists the base branches this monitor owns.
 	BaseBranches []string `toml:"base_branches" jsonschema:"required"`
-	// Rig is the Gas City rig that owns repair work for this repository.
+	// Rig is the Plasma City rig that owns repair work for this repository.
 	Rig string `toml:"rig" jsonschema:"required"`
 	// Notify lists session or mail recipients for readiness notifications.
 	Notify []string `toml:"notify,omitempty"`

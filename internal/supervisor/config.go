@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // isTestBinary reports whether the current process is a Go test binary.
@@ -21,7 +21,7 @@ func isTestBinary() bool {
 	}
 	// Bazel test binaries drop the .test suffix but export TEST_SRCDIR and
 	// name the binary <target>_test; testscript re-invocations rename it
-	// (e.g. "gc"), so require both markers to avoid scrubbing the child.
+	// (e.g. "pc"), so require both markers to avoid scrubbing the child.
 	if os.Getenv("TEST_SRCDIR") != "" && strings.HasSuffix(filepath.Base(os.Args[0]), "_test") {
 		return true
 	}
@@ -30,7 +30,7 @@ func isTestBinary() bool {
 }
 
 // Config holds machine-wide supervisor configuration loaded from
-// ~/.gc/supervisor.toml (or $GC_HOME/supervisor.toml).
+// ~/.pc/supervisor.toml (or $PC_HOME/supervisor.toml).
 type Config struct {
 	Supervisor  Section           `toml:"supervisor"`
 	Publication PublicationConfig `toml:"publication,omitempty"`
@@ -140,10 +140,10 @@ func (s Section) BindOrDefault() string {
 	return s.Bind
 }
 
-// PortOrDefault returns the API port, defaulting to 8372.
+// PortOrDefault returns the API port, defaulting to 8373.
 func (s Section) PortOrDefault() int {
 	if s.Port <= 0 {
-		return 8372
+		return 8373
 	}
 	return s.Port
 }
@@ -219,43 +219,43 @@ func LoadConfig(path string) (Config, error) {
 	return cfg, nil
 }
 
-// DefaultHome returns the default GC home directory (~/.gc). Respects
-// the GC_HOME environment variable override.
+// DefaultHome returns the default GC home directory (~/.pc). Respects
+// the PC_HOME environment variable override.
 //
-// Guard: in test binaries, GC_HOME must be set explicitly to prevent
-// silent fallback to the user's real ~/.gc directory.
+// Guard: in test binaries, PC_HOME must be set explicitly to prevent
+// silent fallback to the user's real ~/.pc directory.
 func DefaultHome() string {
-	if v := os.Getenv("GC_HOME"); v != "" {
+	if v := os.Getenv("PC_HOME"); v != "" {
 		return pathutil.NormalizePathForCompare(v)
 	}
 	if isTestBinary() {
-		panic("supervisor.DefaultHome: GC_HOME must be set during tests to prevent host supervisor interference")
+		panic("supervisor.DefaultHome: PC_HOME must be set during tests to prevent host supervisor interference")
 	}
 	return builtinDefaultHome()
 }
 
 func builtinDefaultHome() string {
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".gc")
+		return filepath.Join(home, ".pc")
 	}
-	// Home unresolved. Never fall back to a fixed os.TempDir()/.gc: that path
+	// Home unresolved. Never fall back to a fixed os.TempDir()/.pc: that path
 	// is shared and world-writable, so concurrent processes clobber each
 	// other's state and unrelated city scans pick it up as a real city
 	// (#3506). Hand out a process-unique directory instead.
-	if dir, err := os.MkdirTemp("", "gc-home-*"); err == nil {
+	if dir, err := os.MkdirTemp("", "pc-home-*"); err == nil {
 		return dir
 	}
 	// MkdirTemp failed, so the temp directory itself is unusable. Return a
 	// process-unique path under it rather than "" (which callers would join
 	// into a CWD-relative path, silently writing state to the wrong place) or
-	// the shared os.TempDir()/.gc that #3506 is about. The caller then fails
+	// the shared os.TempDir()/.pc that #3506 is about. The caller then fails
 	// loudly when it cannot create or write this path.
-	return filepath.Join(os.TempDir(), fmt.Sprintf("gc-home-%d", os.Getpid()))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("pc-home-%d", os.Getpid()))
 }
 
-// UsesIsolatedGCHomeOverride reports whether GC_HOME points away from the builtin ~/.gc default.
+// UsesIsolatedGCHomeOverride reports whether PC_HOME points away from the builtin ~/.pc default.
 func UsesIsolatedGCHomeOverride() bool {
-	gcHome := strings.TrimSpace(os.Getenv("GC_HOME"))
+	gcHome := strings.TrimSpace(os.Getenv("PC_HOME"))
 	if gcHome == "" {
 		return false
 	}
@@ -263,18 +263,18 @@ func UsesIsolatedGCHomeOverride() bool {
 }
 
 // RuntimeDir returns the directory for ephemeral runtime files (lock,
-// socket). Uses $XDG_RUNTIME_DIR/gc for the default machine-wide home, but
-// keeps isolated GC_HOME overrides self-contained under their own home so
+// socket). Uses $XDG_RUNTIME_DIR/pc for the default machine-wide home, but
+// keeps isolated PC_HOME overrides self-contained under their own home so
 // they do not collide with the host supervisor socket.
 //
-// Guard: in test binaries, XDG_RUNTIME_DIR or GC_HOME must be set to
+// Guard: in test binaries, XDG_RUNTIME_DIR or PC_HOME must be set to
 // prevent connecting to the host supervisor socket.
 func RuntimeDir() string {
 	if UsesIsolatedGCHomeOverride() {
 		return DefaultHome()
 	}
 	if v := os.Getenv("XDG_RUNTIME_DIR"); v != "" {
-		return filepath.Join(v, "gc")
+		return filepath.Join(v, "pc")
 	}
 	return DefaultHome() // DefaultHome has its own test guard
 }
@@ -291,7 +291,7 @@ func ConfigPath() string {
 
 // PublicationsPath returns the authoritative publication store path for a city
 // runtime when cityPath is set. When cityPath is empty, it falls back to the
-// legacy GC_HOME-scoped location.
+// legacy PC_HOME-scoped location.
 func PublicationsPath(cityPath string) string {
 	if cityPath != "" {
 		return citylayout.RuntimePath(cityPath, "supervisor", "publications.json")
@@ -329,11 +329,11 @@ func seedIsolatedSupervisorConfig(path string) (bool, error) {
 }
 
 func shouldSeedIsolatedSupervisorConfig(path string) bool {
-	// GC_ISOLATED=1 lets non-test CI/dev sandboxes seed private supervisor configs.
-	if !isTestBinary() && os.Getenv("GC_ISOLATED") != "1" {
+	// PC_ISOLATED=1 lets non-test CI/dev sandboxes seed private supervisor configs.
+	if !isTestBinary() && os.Getenv("PC_ISOLATED") != "1" {
 		return false
 	}
-	gcHome := os.Getenv("GC_HOME")
+	gcHome := os.Getenv("PC_HOME")
 	if gcHome == "" {
 		return false
 	}

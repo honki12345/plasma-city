@@ -4,7 +4,7 @@ import type { RunLane, RunLaneHealth } from 'gas-city-dashboard-shared';
 import { NowProvider } from '../contexts/NowContext';
 import { STALENESS_TIER_MS, STALENESS_THRESHOLD_MS, useStaleness } from './useStaleness';
 
-// gascity-dashboard-kb3: useStaleness owns the R9-strict client-side
+// plasmacity-dashboard-kb3: useStaleness owns the R9-strict client-side
 // staleness derivation. The server emits NO stalenessTier enum; it ships
 // the raw lane.updatedAt + lane.health.session.lastActive facts, and the
 // client crosses the threshold on its 1s clock.

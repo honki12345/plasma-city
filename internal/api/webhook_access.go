@@ -9,7 +9,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // webhookSourceAllowed enforces a hook's operator-declared allowed_cidrs source
@@ -75,7 +75,7 @@ func webhookRemoteIP(remoteAddr string) (netip.Addr, bool) {
 // alongside the signature (security review finding #2 — the documented control
 // was previously a no-op). When bearer_env is set, the resolved token must be
 // present and equal (constant-time) to the request's "Authorization: Bearer
-// <token>". bearer_env is validated at config load to live in the GC_WEBHOOK_*
+// <token>". bearer_env is validated at config load to live in the PC_WEBHOOK_*
 // operator namespace, so a pack cannot point it at an ambient variable. An
 // unset/empty bearer_env variable is an operator fault (503, fail closed); a
 // missing or mismatched token is a 401. Empty bearer_env is a no-op.

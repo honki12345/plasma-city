@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 func TestSessionHandleStartStopState(t *testing.T) {
@@ -1075,7 +1075,7 @@ func TestSessionHandleHistoryLoadsNormalizedTranscript(t *testing.T) {
 		Template: "probe",
 		Title:    "Probe",
 		Command:  "claude",
-		WorkDir:  "/tmp/gascity/phase1/claude",
+		WorkDir:  "/tmp/plasmacity/phase1/claude",
 		Provider: "claude",
 	})
 	handle.adapter.SearchPaths = []string{
@@ -1146,7 +1146,7 @@ func TestSessionHandleHistoryDoesNotPersistCodexResumeKeyFromTranscript(t *testi
 		t.Fatalf("History: %v", err)
 	}
 	if history.GCSessionID == resumeID {
-		t.Fatalf("History().GCSessionID = %q, want Gas City session id, not transcript-derived Codex resume id", history.GCSessionID)
+		t.Fatalf("History().GCSessionID = %q, want Plasma City session id, not transcript-derived Codex resume id", history.GCSessionID)
 	}
 	if history.LogicalConversationID == resumeID {
 		t.Fatalf("History().LogicalConversationID = %q, want non-Codex-derived logical id", history.LogicalConversationID)
@@ -1476,8 +1476,8 @@ func TestRuntimeHandleLiveObservationUsesRuntimeMetadataAndLiveness(t *testing.T
 	if err := sp.SetMeta("legacy-worker", "suspended", "true"); err != nil {
 		t.Fatalf("SetMeta(suspended): %v", err)
 	}
-	if err := sp.SetMeta("legacy-worker", "GC_SESSION_ID", "session-123"); err != nil {
-		t.Fatalf("SetMeta(GC_SESSION_ID): %v", err)
+	if err := sp.SetMeta("legacy-worker", "PC_SESSION_ID", "session-123"); err != nil {
+		t.Fatalf("SetMeta(PC_SESSION_ID): %v", err)
 	}
 	sp.SetAttached("legacy-worker", true)
 	lastActivity := time.Date(2026, time.April, 19, 9, 30, 0, 0, time.UTC)
@@ -2257,7 +2257,7 @@ func TestSessionHandleStartResolvedUsesProvidedRuntime(t *testing.T) {
 		Command: "gemini --resume existing-session",
 		WorkDir: t.TempDir(),
 		Env: map[string]string{
-			"GC_WORKER_BOUNDARY": "start_resolved",
+			"PC_WORKER_BOUNDARY": "start_resolved",
 		},
 	}
 	if err := handle.StartResolved(context.Background(), resolved.Command, resolved); err != nil {
@@ -2271,8 +2271,8 @@ func TestSessionHandleStartResolvedUsesProvidedRuntime(t *testing.T) {
 	if got := start.Config.Command; got != resolved.Command {
 		t.Fatalf("StartResolved command = %q, want %q", got, resolved.Command)
 	}
-	if got := start.Config.Env["GC_WORKER_BOUNDARY"]; got != "start_resolved" {
-		t.Fatalf("StartResolved env GC_WORKER_BOUNDARY = %q, want start_resolved", got)
+	if got := start.Config.Env["PC_WORKER_BOUNDARY"]; got != "start_resolved" {
+		t.Fatalf("StartResolved env PC_WORKER_BOUNDARY = %q, want start_resolved", got)
 	}
 }
 

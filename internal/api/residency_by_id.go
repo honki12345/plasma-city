@@ -7,7 +7,7 @@ package api
 // a hand-rolled candidate list this package built and eight handler loops
 // probed, each restating the ordering, the first-answer-wins rule and the
 // fail-fast policy. The list was also binding-BLIND outside a reserved
-// namespace: `gc storage migrate` preserves ids, so a bead relocated into the
+// namespace: `pc storage migrate` preserves ids, so a bead relocated into the
 // class binding kept its work-era prefix, the prefix arms routed it to a work
 // store that holds at most the migration's frozen copy, and every read AND
 // write of it 404'd or landed on the stale row (ga-axin6, #5245).
@@ -33,10 +33,10 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 // resolveBeadOwner pins the store that holds id and reads the bead from it.

@@ -3,7 +3,7 @@ import type {
   GetV0CityByCityNameEventsData,
   ListBodyWireEvent,
   TypedEventStreamEnvelope,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { supervisorApi } from './client';
 
 const EVENT_FETCH_LIMIT = 100;

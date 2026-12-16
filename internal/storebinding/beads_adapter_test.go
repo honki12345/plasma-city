@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/nudgequeue"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/nudgequeue"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func TestBeadsAdaptersExposeClosedFrontDoorsOverOneCanonicalStore(t *testing.T) {
@@ -217,7 +217,7 @@ func TestBeadsOrdersAdapterFindsGraphDependencyDescendantsAcrossSplitStores(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	child, err := graphStore.Create(beads.Bead{ID: "child", ParentID: root.ID, Metadata: map[string]string{"gc.root_bead_id": root.ID}})
+	child, err := graphStore.Create(beads.Bead{ID: "child", ParentID: root.ID, Metadata: map[string]string{"pc.root_bead_id": root.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}

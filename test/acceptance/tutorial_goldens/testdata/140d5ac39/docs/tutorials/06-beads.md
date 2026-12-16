@@ -6,11 +6,11 @@ description: Understand the universal work primitive that underlies sessions, ma
 
 If you've been following along, you've been creating beads without knowing it. When you started a session — that created a bead. When you sent mail — bead. When you cooked a formula — beads. When sling dispatched a wisp — bead.
 
-Beads are the universal work primitive in Gas City. Every trackable thing — tasks, messages, sessions, molecules, convoys — is a bead in the store. This tutorial peels back the layer and shows you what's underneath.
+Beads are the universal work primitive in Plasma City. Every trackable thing — tasks, messages, sessions, molecules, convoys — is a bead in the store. This tutorial peels back the layer and shows you what's underneath.
 
 We'll pick up where Tutorial 04 left off. You should have `my-city` running with `my-project` and `my-api` rigged, and agents for `mayor`, `helper`, `worker`, and `reviewer`.
 
-You don't need to understand beads to use Gas City productively. But if you want to understand *why* the system works the way it does, or if you want to query and manipulate work items directly, this is where it lives.
+You don't need to understand beads to use Plasma City productively. But if you want to understand *why* the system works the way it does, or if you want to query and manipulate work items directly, this is where it lives.
 
 ## What is a bead
 
@@ -47,22 +47,22 @@ The type determines what a bead represents:
 | Type | What it is | Created by |
 |---|---|---|
 | **task** | A unit of work | `bd create`, formula steps |
-| **message** | Inter-agent mail | `gc mail send` |
-| **session** | A running agent session | `gc session new` |
-| **molecule** | Persistent formula instance | `gc formula cook` |
-| **wisp** | Ephemeral formula instance | `gc sling --formula` |
-| **convoy** | Container grouping related beads | `gc convoy create`, auto-created by sling |
+| **message** | Inter-agent mail | `pc mail send` |
+| **session** | A running agent session | `pc session new` |
+| **molecule** | Persistent formula instance | `pc formula cook` |
+| **wisp** | Ephemeral formula instance | `pc sling --formula` |
+| **convoy** | Container grouping related beads | `pc convoy create`, auto-created by sling |
 
-The type system is simple by design. Gas City doesn't have separate storage for tasks vs. messages vs. sessions — they're all beads with different type labels. This is what makes the system composable: the same store, the same query interface, the same dependency model works for everything.
+The type system is simple by design. Plasma City doesn't have separate storage for tasks vs. messages vs. sessions — they're all beads with different type labels. This is what makes the system composable: the same store, the same query interface, the same dependency model works for everything.
 
 ## Creating beads
 
 Most beads are created indirectly:
 
-- `gc session new helper` creates a session bead
-- `gc mail send mayor "Subject" "Body"` creates a message bead
-- `gc formula cook review` creates molecule + step beads
-- `gc sling worker review --formula` creates a wisp bead + convoy
+- `pc session new helper` creates a session bead
+- `pc mail send mayor "Subject" "Body"` creates a message bead
+- `pc formula cook review` creates molecule + step beads
+- `pc sling worker review --formula` creates a wisp bead + convoy
 
 But you can use `bd` to create them manually:
 
@@ -118,7 +118,7 @@ $ bd list --status in_progress --flat
 ◐ mc-a4l [P2] [feature] - Refactor auth module
 ```
 
-This is what makes Gas City crash-safe. Work isn't held in memory or tracked by a running process — it's persisted in the store. If an agent dies, its beads stay open. When the agent restarts, its hooks discover the same work and pick up where it left off. If the whole city stops and restarts, the bead store is the ground truth for what was happening and what still needs to happen.
+This is what makes Plasma City crash-safe. Work isn't held in memory or tracked by a running process — it's persisted in the store. If an agent dies, its beads stay open. When the agent restarts, its hooks discover the same work and pick up where it left off. If the whole city stops and restarts, the bead store is the ground truth for what was happening and what still needs to happen.
 
 The rest of this chapter covers the details — how beads get organized, routed, grouped, and discovered by agents. You can skim these sections and come back when you need them.
 
@@ -140,11 +140,11 @@ $ bd list --label priority:high --flat
 
 `bd label add` takes a single label per call — apply multiples one at a time.
 
-Some labels have special meaning in Gas City:
+Some labels have special meaning in Plasma City:
 
 - **`pool:<agent-name>`** — used for pool agent routing. When work is slung to a pool, it gets this label so pool members can discover it.
-- **`gc:session`** — marks session beads
-- **`gc:message`** — marks mail beads
+- **`pc:session`** — marks session beads
+- **`pc:message`** — marks mail beads
 - **`thread:<id>`** — groups mail messages into conversations
 - **`read`** — marks a message as read
 
@@ -164,7 +164,7 @@ Metadata is used internally for things like session tracking (`session_name`, `a
 
 ## Dependencies
 
-Beads can depend on other beads. You've already seen this in formulas — when a step declares `needs = ["design"]`, that's a blocking dependency. The step bead can't start until the design bead closes. Dependencies are how Gas City enforces ordering without a central scheduler: each bead knows what it's waiting for, and agents only see work that's ready.
+Beads can depend on other beads. You've already seen this in formulas — when a step declares `needs = ["design"]`, that's a blocking dependency. The step bead can't start until the design bead closes. Dependencies are how Plasma City enforces ordering without a central scheduler: each bead knows what it's waiting for, and agents only see work that's ready.
 
 ```shell
 ~/my-city
@@ -180,13 +180,13 @@ Beads also have a separate *parent-child* relationship — a bead can set a `par
 
 ## Convoys
 
-If you've slung a formula, you've already created a convoy without knowing it — Gas City automatically wraps dispatched formula work in one. You'll see them in `bd list` as beads with type `convoy`, and in `gc convoy list` with progress summaries. They matter when you need to track a batch of related work as a unit: "are all five of these tasks done yet?" is a convoy question.
+If you've slung a formula, you've already created a convoy without knowing it — Plasma City automatically wraps dispatched formula work in one. You'll see them in `bd list` as beads with type `convoy`, and in `pc convoy list` with progress summaries. They matter when you need to track a batch of related work as a unit: "are all five of these tasks done yet?" is a convoy question.
 
 You can also create them by hand to group arbitrary work — say, a set of beads you want to track together as a sprint or a deploy:
 
 ```shell
 ~/my-city
-$ gc convoy create "Sprint 42" mc-ykp mc-a4l mc-xp7
+$ pc convoy create "Sprint 42" mc-ykp mc-a4l mc-xp7
 Created convoy mc-d4g "Sprint 42" tracking 3 issue(s)
 ```
 
@@ -194,7 +194,7 @@ The convoy is a bead with type `convoy`. The child beads are linked via their `P
 
 ```shell
 ~/my-city
-$ gc convoy status mc-d4g
+$ pc convoy status mc-d4g
 Convoy:   mc-d4g
 Title:    Sprint 42
 Status:   open
@@ -208,13 +208,13 @@ mc-xp7  Update API docs       open    -
 
 ### Auto-close
 
-When a bead closes, Gas City checks whether its parent is a convoy with all children now closed. If so, the convoy closes automatically. This happens in the background via the `on_close` hook — no polling, no manual intervention.
+When a bead closes, Plasma City checks whether its parent is a convoy with all children now closed. If so, the convoy closes automatically. This happens in the background via the `on_close` hook — no polling, no manual intervention.
 
 Convoys with the **owned** label skip auto-close. These are for workflows where you want explicit control over when the convoy completes:
 
 ```shell
 ~/my-city
-$ gc convoy create "Auth rewrite" --owned --target integration/auth
+$ pc convoy create "Auth rewrite" --owned --target integration/auth
 Created convoy mc-0ud "Auth rewrite"
 ```
 
@@ -222,7 +222,7 @@ When you're done, land it explicitly:
 
 ```shell
 ~/my-city
-$ gc convoy land mc-0ud
+$ pc convoy land mc-0ud
 Landed convoy mc-0ud
 ```
 
@@ -232,7 +232,7 @@ Sometimes work grows after a convoy is created — a new bug surfaces mid-sprint
 
 ```shell
 ~/my-city
-$ gc convoy add mc-d4g mc-xp7
+$ pc convoy add mc-d4g mc-xp7
 Added mc-xp7 to convoy mc-d4g
 ```
 
@@ -240,7 +240,7 @@ If a convoy should have auto-closed but didn't (say a hook misfired), you can re
 
 ```shell
 ~/my-city
-$ gc convoy check
+$ pc convoy check
 Auto-closed convoy mc-d4g "Sprint 42"
 1 convoy(s) auto-closed
 ```
@@ -251,7 +251,7 @@ To find open beads in convoys that have no assignee — work that's stuck waitin
 
 ```shell
 ~/my-city
-$ gc convoy stranded
+$ pc convoy stranded
 CONVOY  ISSUE   TITLE
 mc-d4g  mc-a4l  Refactor auth module
 mc-d4g  mc-xp7  Update API docs
@@ -270,7 +270,7 @@ These are set at creation time with flags:
 
 ```shell
 ~/my-city
-$ gc convoy create "Deploy v2" --owner mayor --merge mr --target main
+$ pc convoy create "Deploy v2" --owner mayor --merge mr --target main
 Created convoy mc-zk1 "Deploy v2"
 ```
 
@@ -278,7 +278,7 @@ Or update the target later:
 
 ```shell
 ~/my-city
-$ gc convoy target mc-zk1 develop
+$ pc convoy target mc-zk1 develop
 Set target of convoy mc-zk1 to develop
 ```
 
@@ -288,8 +288,8 @@ This is where beads connect to the runtime. Agents discover work through *hooks*
 
 The typical flow:
 
-1. Work is created (via `bd create`, `gc sling`, formula cook, etc.)
-2. Work is routed to an agent (via `gc sling`, pool labels, assignee)
+1. Work is created (via `bd create`, `pc sling`, formula cook, etc.)
+2. Work is routed to an agent (via `pc sling`, pool labels, assignee)
 3. Agent's hook runs a *work query*: `bd ready --assignee=<agent-name>`
 4. If work is found, the hook injects it into the agent's context as a system reminder
 5. The agent sees the work and acts on it (GUPP: "if you find work on your hook, you run it")
@@ -305,7 +305,7 @@ This is the "pull" model — agents check for work rather than having work pushe
 
 ## The bead store
 
-Beads are persisted in a store. Gas City supports several backends:
+Beads are persisted in a store. Plasma City supports several backends:
 
 - **bd** (default) — Dolt-backed database via the `bd` CLI. Full-featured, good for production.
 - **file** — JSON file on disk. Simple, good for tutorials and small setups.
@@ -322,7 +322,7 @@ For most users, the default works fine and you don't need to think about it.
 
 ---
 
-You don't usually work with beads directly. The higher-level commands — `gc session`, `gc mail`, `gc sling`, `gc formula` — handle bead creation and management for you. But when you want to query what work is outstanding across the city, create ad-hoc tasks for agents, inspect the dependency graph of a formula, or debug why an agent isn't picking up work — that's when you reach for `bd` directly.
+You don't usually work with beads directly. The higher-level commands — `pc session`, `pc mail`, `pc sling`, `pc formula` — handle bead creation and management for you. But when you want to query what work is outstanding across the city, create ad-hoc tasks for agents, inspect the dependency graph of a formula, or debug why an agent isn't picking up work — that's when you reach for `bd` directly.
 
 ```shell
 ~/my-city
@@ -351,7 +351,7 @@ $ bd close mc-a4l
 ✓ Closed mc-a4l — Refactor auth module: Closed
 ```
 
-Beads are the ground truth of the running state of the city. Everything else in Gas City — sessions, mail, formulas, convoys — is built on top of them.
+Beads are the ground truth of the running state of the city. Everything else in Plasma City — sessions, mail, formulas, convoys — is built on top of them.
 
 ## What's next
 
@@ -376,7 +376,7 @@ like Linear or GitHub Issues.
 
 ### Custom bead types
 
-The type field is a free-form string. Gas City reserves a few (task, message,
+The type field is a free-form string. Plasma City reserves a few (task, message,
 session, molecule, wisp, convoy) but you can create beads with any type:
 
 bd create "Security audit" --type audit
@@ -389,17 +389,17 @@ but they're useful for organizing domain-specific work.
 
 The unifying principle: beads are the persistence substrate for all domain state.
 
-When you gc session new helper, the system creates a bead with type session,
-labels it gc:session, and stores the session metadata (tmux name, alias,
+When you pc session new helper, the system creates a bead with type session,
+labels it pc:session, and stores the session metadata (tmux name, alias,
 provider, working directory) as bead metadata. When the session closes, the
 bead closes.
 
-When you gc mail send mayor "Subject" "Body", the system creates a bead with
+When you pc mail send mayor "Subject" "Body", the system creates a bead with
 type message, title set to the subject, description set to the body, assignee
 set to the recipient. Reading the message adds a read label. Replying creates
 a new bead in the same thread.
 
-When you gc sling worker review --formula, the system compiles the formula,
+When you pc sling worker review --formula, the system compiles the formula,
 creates a wisp bead as the root, optionally creates step beads as children,
 creates a convoy bead to group them, routes the root to the worker, and nudges
 the worker to check its hook.

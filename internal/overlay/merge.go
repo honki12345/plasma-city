@@ -17,7 +17,7 @@ var mergeablePaths = map[string]bool{
 	filepath.Join(".gemini", "settings.json"):         true,
 	filepath.Join(".codex", "hooks.json"):             true,
 	filepath.Join(".cursor", "hooks.json"):            true,
-	filepath.Join(".github", "hooks", "gascity.json"): true,
+	filepath.Join(".github", "hooks", "plasmacity.json"): true,
 }
 
 // wrapBareHookPaths is the set of settings files whose top-level hook entries

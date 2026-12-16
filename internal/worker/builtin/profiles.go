@@ -59,7 +59,7 @@ type BuiltinProviderSpec struct {
 	SessionIDFlag          string
 	// ForkFlag is the CLI flag that forks a resumed conversation into a new
 	// branch. Combined with ResumeFlag + SessionIDFlag it yields the fork-launch
-	// form (resume a parent brain, fork off it, bind gc's own session id). Empty
+	// form (resume a parent brain, fork off it, bind pc's own session id). Empty
 	// for providers with no fork verb (currently every provider except claude).
 	ForkFlag        string
 	PermissionModes map[string]string
@@ -244,7 +244,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		ResumeFlag:             "--resume",
 		ResumeStyle:            "flag",
 		// Claude Code accepts a caller-supplied UUID at fresh start
-		// (`claude --session-id <uuid>`), which is what lets gc generate the
+		// (`claude --session-id <uuid>`), which is what lets pc generate the
 		// durable session_key up front and hand it back as `--resume <uuid>`
 		// on restart. Without this the key is never generated and a restart
 		// silently launches a brand-new conversation.
@@ -435,7 +435,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		// ReadyPromptPrefix-based readiness detection can't be used here — the
 		// box would match and we'd send into a not-yet-listening TUI. A blind
 		// 5000ms delay raced that window: the initial nudge was lost and the
-		// worker idled forever at the welcome screen (never running `gc hook`).
+		// worker idled forever at the welcome screen (never running `pc hook`).
 		// 12000ms clears the ready threshold with margin for spawn-time load.
 		// Empirically verified against grok 0.2.32: send-keys is dropped at 5s
 		// and lands reliably from ~6s onward.
@@ -516,7 +516,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		// AWS Kiro: KIRO_API_KEY for headless (ksk_…; login is the default). No
 		// documented serving base-URL override env.
 		UpstreamAPIKeyEnv: "KIRO_API_KEY",
-		Args:              []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"},
+		Args:              []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"},
 		PromptMode:        "arg",
 		ReadyDelayMs:      5000,
 		ProcessNames:      []string{"kiro-cli", "kiro", "node"},
@@ -526,7 +526,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		SupportsACP:          true,
 		SupportsHooks:        true,
 		InstructionsFile:     "AGENTS.md",
-		ACPArgs:              []string{"acp", "--agent", "gascity"},
+		ACPArgs:              []string{"acp", "--agent", "plasmacity"},
 	},
 	"cursor": {
 		DisplayName: "Cursor Agent",
@@ -588,7 +588,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		// positional prompt arguments ("error: too many arguments"). The old
 		// 0.0.x line accepted argv prompts; the rewrite in 1.0 made -p the
 		// only non-interactive entry, but -p exits after completion and
-		// breaks the long-running session contract gascity needs. Using
+		// breaks the long-running session contract plasmacity needs. Using
 		// "none" + send-keys preserves the interactive REPL.
 		PromptMode:        "none",
 		ReadyPromptPrefix: "\u276f ",
@@ -603,7 +603,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		// Hook mechanism: Amp CLI's plugin system (session.start,
 		// tool.call) is documented at https://ampcode.com/manual.
 		// Gas Town has not yet wired hook installation for amp —
-		// tracked as gap 4 of gastownhall/gascity#672. Nudges still
+		// tracked as gap 4 of honki12345/plasma-city#672. Nudges still
 		// drain via the supervisor dispatcher / per-session poller
 		// without requiring provider hooks; the remaining work is
 		// event-driven coordination (session-start priming,
@@ -689,7 +689,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		// which has no public release — so the pane runs the engine's own
 		// adapter (internal/worker/adapters/zcode), a persistent REPL that
 		// turns each send-keys prompt into a headless `--json --prompt=` call.
-		// Install it onto PATH with `gc`'s worker-inference setup script or
+		// Install it onto PATH with `pc`'s worker-inference setup script or
 		// zcode.Install(binDir); the adapter needs ZCODE_CJS (the CLI bundle)
 		// and ZCODE_API_KEY, and reads ZCODE_MODEL / ZCODE_BASE_URL.
 		//
@@ -698,9 +698,9 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		//
 		// No resume_flag / resume_style / session_id_flag: restart continuity
 		// is adapter-internal. ZCode's session ids are minted by the CLI and
-		// its sessions live in a sqlite database gc cannot key, so the adapter
+		// its sessions live in a sqlite database pc cannot key, so the adapter
 		// persists the provider session id under XDG_STATE_HOME and replays it
-		// with --resume on the next process's first turn. Handing gc a resume
+		// with --resume on the next process's first turn. Handing pc a resume
 		// flag here would compose a launch flag the adapter does not take.
 		DisplayName:          "ZCode (Z.ai GLM harness)",
 		Command:              "zcode-repl",
@@ -771,7 +771,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 		// Town's per-workdir installation model — wiring auggie hooks
 		// requires either merging into the user's existing config or
 		// designing a per-rig override mechanism. Tracked as gap 4 of
-		// gastownhall/gascity#672. Nudges still drain via the supervisor
+		// honki12345/plasma-city#672. Nudges still drain via the supervisor
 		// dispatcher / per-session poller without requiring provider
 		// hooks.
 		DisplayName:      "Auggie CLI",
@@ -786,7 +786,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 	"pi": {
 		DisplayName:      "Pi Coding Agent",
 		Command:          "pi",
-		Args:             []string{"-e", ".pi/extensions/gc-hooks.js"},
+		Args:             []string{"-e", ".pi/extensions/pc-hooks.js"},
 		PromptMode:       "arg",
 		ReadyDelayMs:     8000,
 		ProcessNames:     []string{"pi", "node", "bun"},
@@ -809,7 +809,7 @@ var builtinProviderSpecs = map[string]BuiltinProviderSpec{
 	"omp": {
 		DisplayName:      "Oh My Pi (OMP)",
 		Command:          "omp",
-		Args:             []string{"--hook", ".omp/hooks/gc-hook.ts"},
+		Args:             []string{"--hook", ".omp/hooks/pc-hook.ts"},
 		PromptMode:       "arg",
 		ProcessNames:     []string{"omp", "node", "bun"},
 		SupportsHooks:    true,

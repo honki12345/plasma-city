@@ -13,9 +13,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func main() {
@@ -24,7 +24,7 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	realBD := strings.TrimSpace(os.Getenv("GC_INTEGRATION_REAL_BD"))
+	realBD := strings.TrimSpace(os.Getenv("PC_INTEGRATION_REAL_BD"))
 	if len(args) == 0 {
 		return proxy(realBD, args, stdout, stderr)
 	}
@@ -47,7 +47,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 func proxy(realBD string, args []string, stdout, stderr io.Writer) int {
 	if realBD == "" {
-		fmt.Fprintln(stderr, "bd shim: GC_INTEGRATION_REAL_BD not set") //nolint:errcheck
+		fmt.Fprintln(stderr, "bd shim: PC_INTEGRATION_REAL_BD not set") //nolint:errcheck
 		return 1
 	}
 	cmd := exec.Command(realBD, args...)
@@ -67,12 +67,12 @@ func proxy(realBD string, args []string, stdout, stderr io.Writer) int {
 }
 
 func detectFileStoreCity() (string, bool) {
-	if strings.TrimSpace(os.Getenv("GC_BEADS")) != "file" {
+	if strings.TrimSpace(os.Getenv("PC_BEADS")) != "file" {
 		return "", false
 	}
 	candidates := []string{
-		strings.TrimSpace(os.Getenv("GC_CITY")),
-		strings.TrimSpace(os.Getenv("GC_CITY_PATH")),
+		strings.TrimSpace(os.Getenv("PC_CITY")),
+		strings.TrimSpace(os.Getenv("PC_CITY_PATH")),
 	}
 	for _, cand := range candidates {
 		if cand == "" {
@@ -99,7 +99,7 @@ func detectFileStoreCity() (string, bool) {
 }
 
 func hasFileStore(dir string) bool {
-	_, err := os.Stat(filepath.Join(dir, ".gc", "beads.json"))
+	_, err := os.Stat(filepath.Join(dir, ".pc", "beads.json"))
 	return err == nil
 }
 
@@ -387,12 +387,12 @@ func parseUpdateArgs(args []string) (id string, opts beads.UpdateOpts, jsonOut b
 }
 
 func openFileStore(cityDir string) (beads.Store, *events.FileRecorder, error) {
-	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".gc", "beads.json"))
+	store, err := beads.OpenFileStore(fsys.OSFS{}, filepath.Join(cityDir, ".pc", "beads.json"))
 	if err != nil {
 		return nil, nil, err
 	}
-	store.SetLocker(beads.NewFileFlock(filepath.Join(cityDir, ".gc", "beads.json.lock")))
-	recorder, err := events.NewFileRecorder(filepath.Join(cityDir, ".gc", "events.jsonl"), io.Discard)
+	store.SetLocker(beads.NewFileFlock(filepath.Join(cityDir, ".pc", "beads.json.lock")))
+	recorder, err := events.NewFileRecorder(filepath.Join(cityDir, ".pc", "events.jsonl"), io.Discard)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -400,7 +400,7 @@ func openFileStore(cityDir string) (beads.Store, *events.FileRecorder, error) {
 }
 
 func actor() string {
-	for _, key := range []string{"BEADS_ACTOR", "GC_SESSION_NAME", "GC_AGENT"} {
+	for _, key := range []string{"BEADS_ACTOR", "PC_SESSION_NAME", "PC_AGENT"} {
 		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
 			return v
 		}

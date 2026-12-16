@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 func TestCanAttributeSessionUsesResolvedWorkDir(t *testing.T) {
@@ -13,8 +13,8 @@ func TestCanAttributeSessionUsesResolvedWorkDir(t *testing.T) {
 		Workspace: config.Workspace{Name: "gastown", Provider: "claude"},
 		Rigs:      []config.Rig{{Name: "demo", Path: filepath.Join(cityPath, "repos", "demo")}},
 		Agents: []config.Agent{
-			{Name: "refinery", Dir: "demo", WorkDir: ".gc/worktrees/{{.Rig}}/refinery", MaxActiveSessions: intPtr(1)},
-			{Name: "witness", Dir: "demo", WorkDir: ".gc/agents/{{.Rig}}/witness", MaxActiveSessions: intPtr(1)},
+			{Name: "refinery", Dir: "demo", WorkDir: ".pc/worktrees/{{.Rig}}/refinery", MaxActiveSessions: intPtr(1)},
+			{Name: "witness", Dir: "demo", WorkDir: ".pc/agents/{{.Rig}}/witness", MaxActiveSessions: intPtr(1)},
 		},
 	}
 
@@ -46,11 +46,11 @@ func TestCanAttributeSessionRejectsSharedPoolTemplateEvenWhenItMentionsAgentIden
 		Workspace: config.Workspace{Provider: "claude"},
 		Rigs:      []config.Rig{{Name: "demo", Path: filepath.Join(cityPath, "repos", "demo")}},
 		Agents: []config.Agent{
-			{Name: "refinery", Dir: "demo", WorkDir: ".gc/shared", MaxActiveSessions: intPtr(1)},
+			{Name: "refinery", Dir: "demo", WorkDir: ".pc/shared", MaxActiveSessions: intPtr(1)},
 			{
 				Name:              "polecat",
 				Dir:               "demo",
-				WorkDir:           `{{if .AgentBase}}.gc/shared{{end}}`,
+				WorkDir:           `{{if .AgentBase}}.pc/shared{{end}}`,
 				MinActiveSessions: intPtr(0), MaxActiveSessions: intPtr(2),
 			},
 		},
@@ -67,11 +67,11 @@ func TestCanAttributeSessionRejectsSharedSingleSlotPoolTemplate(t *testing.T) {
 		Workspace: config.Workspace{Provider: "claude"},
 		Rigs:      []config.Rig{{Name: "demo", Path: filepath.Join(cityPath, "repos", "demo")}},
 		Agents: []config.Agent{
-			{Name: "observer", Dir: "demo", WorkDir: ".gc/shared/polecat", MaxActiveSessions: intPtr(1)},
+			{Name: "observer", Dir: "demo", WorkDir: ".pc/shared/polecat", MaxActiveSessions: intPtr(1)},
 			{
 				Name:              "polecat",
 				Dir:               "demo",
-				WorkDir:           ".gc/shared/{{.AgentBase}}",
+				WorkDir:           ".pc/shared/{{.AgentBase}}",
 				MinActiveSessions: intPtr(0), MaxActiveSessions: intPtr(1),
 			},
 		},
@@ -84,7 +84,7 @@ func TestCanAttributeSessionRejectsSharedSingleSlotPoolTemplate(t *testing.T) {
 
 func TestResolveSessionTemplateUsesConfiguredWorkDir(t *testing.T) {
 	state := newFakeState(t)
-	state.cfg.Agents[0].WorkDir = ".gc/worktrees/{{.Rig}}/{{.AgentBase}}"
+	state.cfg.Agents[0].WorkDir = ".pc/worktrees/{{.Rig}}/{{.AgentBase}}"
 	srv := New(state)
 
 	_, workDir, _, _, err := srv.resolveSessionTemplate("myrig/worker")
@@ -92,7 +92,7 @@ func TestResolveSessionTemplateUsesConfiguredWorkDir(t *testing.T) {
 		t.Fatalf("resolveSessionTemplate: %v", err)
 	}
 
-	want := filepath.Join(state.cityPath, ".gc", "worktrees", "myrig", "worker")
+	want := filepath.Join(state.cityPath, ".pc", "worktrees", "myrig", "worker")
 	if workDir != want {
 		t.Fatalf("resolveSessionTemplate() workDir = %q, want %q", workDir, want)
 	}
@@ -101,7 +101,7 @@ func TestResolveSessionTemplateUsesConfiguredWorkDir(t *testing.T) {
 func TestResolveSessionTemplateUsesCityNameFallbackForWorkDirTemplates(t *testing.T) {
 	state := newFakeState(t)
 	state.cfg.Workspace.Name = ""
-	state.cfg.Agents[0].WorkDir = ".gc/agents/{{.CityName}}/{{.AgentBase}}"
+	state.cfg.Agents[0].WorkDir = ".pc/agents/{{.CityName}}/{{.AgentBase}}"
 	srv := New(state)
 
 	_, workDir, _, _, err := srv.resolveSessionTemplate("myrig/worker")
@@ -109,7 +109,7 @@ func TestResolveSessionTemplateUsesCityNameFallbackForWorkDirTemplates(t *testin
 		t.Fatalf("resolveSessionTemplate: %v", err)
 	}
 
-	want := filepath.Join(state.cityPath, ".gc", "agents", filepath.Base(state.cityPath), "worker")
+	want := filepath.Join(state.cityPath, ".pc", "agents", filepath.Base(state.cityPath), "worker")
 	if workDir != want {
 		t.Fatalf("resolveSessionTemplate() workDir = %q, want %q", workDir, want)
 	}
@@ -117,7 +117,7 @@ func TestResolveSessionTemplateUsesCityNameFallbackForWorkDirTemplates(t *testin
 
 func TestResolveSessionTemplateUsesQualifiedNameForWorkDirTemplates(t *testing.T) {
 	state := newFakeState(t)
-	state.cfg.Agents[0].WorkDir = ".gc/worktrees/{{.Agent}}"
+	state.cfg.Agents[0].WorkDir = ".pc/worktrees/{{.Agent}}"
 	srv := New(state)
 
 	_, workDir, _, _, err := srv.resolveSessionTemplate("myrig/worker")
@@ -125,7 +125,7 @@ func TestResolveSessionTemplateUsesQualifiedNameForWorkDirTemplates(t *testing.T
 		t.Fatalf("resolveSessionTemplate: %v", err)
 	}
 
-	want := filepath.Join(state.cityPath, ".gc", "worktrees", "myrig", "worker")
+	want := filepath.Join(state.cityPath, ".pc", "worktrees", "myrig", "worker")
 	if workDir != want {
 		t.Fatalf("resolveSessionTemplate() workDir = %q, want %q", workDir, want)
 	}

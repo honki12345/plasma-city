@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ClassRouting describes ONE relocated coordination class for by-id candidate
@@ -57,7 +57,7 @@ type PrefixedStore struct {
 //
 //   - Nil unless the class is actually relocated. "Relocated" is decided by
 //     STORE IDENTITY — Class != nil && Class != Work, the same question
-//     cmd/gc's resolveClassStore answers — never by a marker file or a
+//     cmd/pc's resolveClassStore answers — never by a marker file or a
 //     migration flag. A city whose class store IS its work store gets nil here
 //     and keeps its legacy resolution byte-identical.
 //   - Nil unless id is inside the class namespace (IDInNamespace).
@@ -89,13 +89,13 @@ type PrefixedStore struct {
 // # NOT covered: a relocated bead that kept a legacy id
 //
 // IDInNamespace gates BEFORE the list is built, so this resolver only ever sees
-// ids inside the class namespace. `gc storage migrate` preserves ids
-// (cmd/gc/infra_class_migrate.go), so a bead it relocated keeps its HQ/rig-era
+// ids inside the class namespace. `pc storage migrate` preserves ids
+// (cmd/pc/infra_class_migrate.go), so a bead it relocated keeps its HQ/rig-era
 // prefix, is outside the namespace, and gets nil back here. This resolver does
 // not cover that bead and must not be described as if it does.
 //
 // What covers it is a residence probe — asking the class store about EVERY id
-// rather than only about prefixed ones. cmd/gc/cmd_bd_by_id.go's
+// rather than only about prefixed ones. cmd/pc/cmd_bd_by_id.go's
 // bdByIDClassDoor.resolve does exactly that, for exactly this reason. Nothing
 // on the internal/api by-id path does, so there a legacy-prefixed relocated
 // bead is still answered from the work store's retained pre-migration copy (the

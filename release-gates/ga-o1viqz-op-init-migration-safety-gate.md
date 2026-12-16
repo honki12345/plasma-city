@@ -2,7 +2,7 @@
 
 **Verdict:** **PASS**
 
-- Bead: ga-o1viqz; designated build/fix bead: ga-3jssfa (gc.fixes_tracker=ga-lejnse).
+- Bead: ga-o1viqz; designated build/fix bead: ga-3jssfa (pc.fixes_tracker=ga-lejnse).
 - Reviewed source: `0330b86507e9101f015dc91159fc66fe4ec5f329`; provenance branch: builder/ga-3jssfa.
 - Deploy branch: deploy/ga-o1viqz-gate; DEPLOY_MODE=remote; PUSH_REMOTE=fork.
 - Evaluated: 2026-09-26T04:48:09.978227+00:00.
@@ -34,7 +34,7 @@ policy_lane: `make test-ci-policy` PASS; `make lint-affected fmt-check-changed L
 
 Additional preflight: `make check-gomod-replace check-native-dependency-surface check-eventexport-isolation check-core-boundary test-native-doltlite-beads` PASS. Native dependency binary: 177692187 bytes. Native DoltLite package: 17.947s. Canonical merge materialization ran the active pre-commit hook; `go build ./...` and `go vet ./...` PASS. `make check-hooks` PASS.
 
-CI coverage: documented full local union covers cmd/gc process, productmetrics-testhook, integration package/runtime shards, review-formula basic/retry/recovery, beads-store, REST smoke and full REST lanes; independent static/policy/native guards cover preflight. `ci_lane_run: n/a (no CI-config change in this diff)`.
+CI coverage: documented full local union covers cmd/pc process, productmetrics-testhook, integration package/runtime shards, review-formula basic/retry/recovery, beads-store, REST smoke and full REST lanes; independent static/policy/native guards cover preflight. `ci_lane_run: n/a (no CI-config change in this diff)`.
 
 load_threshold: 15
 load_waited_seconds: 0

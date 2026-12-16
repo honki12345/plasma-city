@@ -53,7 +53,7 @@ describe('buildBeadGraph — forward / inverse edges', () => {
     expect(graph.nodes.get('A')?.blocks.map((x) => x.bead.id)).toEqual(['B']);
   });
 
-  it('preserves the forward edge kind on the inverse blocks[] edge (gascity#4365)', () => {
+  it('preserves the forward edge kind on the inverse blocks[] edge (plasmacity#4365)', () => {
     // A tracks B (a non-blocking relation): forward edge on A has kind
     // 'tracks'. The inverse edge on B must carry that same kind, not
     // collapse to an untyped blocker — a reciprocal blocks+tracks fixture,

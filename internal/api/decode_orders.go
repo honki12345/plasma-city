@@ -1,9 +1,9 @@
 package api
 
-import "github.com/gastownhall/gascity/internal/api/genclient"
+import "github.com/honki12345/plasma-city/internal/api/genclient"
 
-// OrderHistoryView is the CLI-facing shape for `gc order history` rows. It
-// mirrors the subset of fields the CLI formatter reads so cmd/gc/ never
+// OrderHistoryView is the CLI-facing shape for `pc order history` rows. It
+// mirrors the subset of fields the CLI formatter reads so cmd/pc/ never
 // imports genclient directly.
 type OrderHistoryView struct {
 	BeadID     string

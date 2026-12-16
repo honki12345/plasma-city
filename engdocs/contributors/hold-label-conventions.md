@@ -76,7 +76,7 @@ worth a bug report, not a pattern to follow.
 | `human-hold` | `hold:mayor` | Named the "next actor is mayor" state as a bare label. Bare `human` is not a hold label — see the out-of-scope list. |
 | `blocked-on-external` | `hold:external` | Direct predecessor of `hold:external`; carry forward any `blocker_scope`/`external_blocker`/`external_pr`/`pr`/`repo` metadata unchanged. |
 | `blocked` | none — use native `status=blocked` | Redundant with the bead's own `Status` field; keeping both invites drift between them. |
-| `arch-hold` | none — owned by the `maintainer-pr-review` pack | Not a generic bd hold; it's that pack's own gate, cleared via `gc maintainer-pr-review clear-hold`. It only looked like one of ours because it lacks the `mpr-` prefix its sibling `mpr-human-hold` carries. |
+| `arch-hold` | none — owned by the `maintainer-pr-review` pack | Not a generic bd hold; it's that pack's own gate, cleared via `pc maintainer-pr-review clear-hold`. It only looked like one of ours because it lacks the `mpr-` prefix its sibling `mpr-human-hold` carries. |
 | `blocked-prereq` | none today; if it recurs, use a dependency edge (prerequisite is a bd bead) or `hold:external` with PR numbers recorded in metadata (prerequisite is bare GitHub PR numbers) | Historical: blocked on specific GitHub PRs merging first, with no corresponding bd bead. |
 | `on-hold` | none — already superseded | Any bead needing this should already carry the canonical `hold:mayor`/`hold:external` in its place. |
 
@@ -105,7 +105,7 @@ bd data, and *which* value to reach for is enforced by convention — this
 document, PR review, and `bd set-state`'s dimension semantics — not by SDK
 code.
 
-Gas City's "ZERO hardcoded roles" invariant is unaffected. The dispatcher does
+Plasma City's "ZERO hardcoded roles" invariant is unaffected. The dispatcher does
 read these two values, from the single shared definition in
 `internal/beadmeta/hold_labels.go` (`DispatchHoldLabels`), so that a bead
 parked on a hold is not handed to a worker as actionable work. That is a check

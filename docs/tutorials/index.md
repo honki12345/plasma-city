@@ -1,9 +1,9 @@
 ---
 title: Overview
-description: The guided, sequential path that teaches the Gas City model by building one city up.
+description: The guided, sequential path that teaches the Plasma City model by building one city up.
 ---
 
-The Tutorials are the guided, end-to-end path through Gas City: numbered,
+The Tutorials are the guided, end-to-end path through Plasma City: numbered,
 sequential, every command runnable. Each one builds on the last, taking a
 single city from empty workspace to orchestrator-driven coordination so you
 learn the model by doing — cities, agents, and sessions get you to a working

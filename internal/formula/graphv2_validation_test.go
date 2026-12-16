@@ -462,7 +462,7 @@ description_file = "desc.md"
 		t.Fatal(err)
 	}
 
-	t.Setenv("GC_FORMULA_REF", "main")
+	t.Setenv("PC_FORMULA_REF", "main")
 	loaded, err := NewParser(formulaDir).SetSource(SourceFromEnv()).LoadByName("graph-desc")
 	if err != nil {
 		t.Fatalf("LoadByName: %v", err)
@@ -615,17 +615,17 @@ func TestValidateGraphV2RecipeRejectsZeroDrainMaxUnits(t *testing.T) {
 			ID:     "root",
 			IsRoot: true,
 			Metadata: map[string]string{
-				"gc.formula_contract": "graph.v2",
+				"pc.formula_contract": "graph.v2",
 			},
 		},
 		{
 			ID: "root.drain",
 			Metadata: map[string]string{
-				"gc.kind":                "drain",
-				"gc.drain_context":       "separate",
-				"gc.drain_formula":       "item",
-				"gc.drain_member_access": "read",
-				"gc.drain_max_units":     "0",
+				"pc.kind":                "drain",
+				"pc.drain_context":       "separate",
+				"pc.drain_formula":       "item",
+				"pc.drain_member_access": "read",
+				"pc.drain_max_units":     "0",
 			},
 		},
 	}}
@@ -645,16 +645,16 @@ func TestValidateGraphV2RecipeRejectsDrainWithGate(t *testing.T) {
 			ID:     "root",
 			IsRoot: true,
 			Metadata: map[string]string{
-				"gc.formula_contract": "graph.v2",
+				"pc.formula_contract": "graph.v2",
 			},
 		},
 		{
 			ID: "root.drain",
 			Metadata: map[string]string{
-				"gc.kind":                "drain",
-				"gc.drain_context":       "separate",
-				"gc.drain_formula":       "item",
-				"gc.drain_member_access": "read",
+				"pc.kind":                "drain",
+				"pc.drain_context":       "separate",
+				"pc.drain_formula":       "item",
+				"pc.drain_member_access": "read",
 			},
 			Gate: &RecipeGate{Type: "manual"},
 		},
@@ -690,10 +690,10 @@ contract = "graph.v2"
 id = "worker"
 prompt = "do work"
 [steps.metadata]
-"gc.output_json_required" = "true"
+"pc.output_json_required" = "true"
 `,
 			wantCount: 1,
-			wantMsg:   "gc.output_json is deprecated; use drain in v2 formulas",
+			wantMsg:   "pc.output_json is deprecated; use drain in v2 formulas",
 		},
 		{
 			name: "graph.v1 step with output_json_required does not warn",
@@ -704,7 +704,7 @@ version = 1
 id = "worker"
 prompt = "do work"
 [steps.metadata]
-"gc.output_json_required" = "true"
+"pc.output_json_required" = "true"
 `,
 			wantCount: 0,
 		},
@@ -746,7 +746,7 @@ contract = "graph.v2"
 id = "my-step"
 prompt = "do work"
 [steps.metadata]
-"gc.output_json_required" = "true"
+"pc.output_json_required" = "true"
 `,
 			wantCount: 1,
 			wantMsg:   "formula my-formula step my-step",

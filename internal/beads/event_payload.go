@@ -4,7 +4,7 @@ import "encoding/json"
 
 // EncodeBeadEventPayload marshals a canonical raw bead-event snapshot. A bd
 // status-based indefinite deferral is restored only for its normalized open
-// state; explicit Gas City transitions such as close or claim must win over a
+// state; explicit Plasma City transitions such as close or claim must win over a
 // stale internal marker.
 func EncodeBeadEventPayload(b Bead) (json.RawMessage, error) {
 	if b.Status == "open" && b.IndefinitelyDeferred {
@@ -22,7 +22,7 @@ func EncodeBeadEventPayload(b Bead) (json.RawMessage, error) {
 // internal indefinite deferral as status="deferred" on this wire; every
 // consumer that decodes through this package normalizes it again here. A
 // reader that consumes the stored bytes directly does not — see
-// Bead.IndefinitelyDeferred, which documents that a direct .gc/events.jsonl
+// Bead.IndefinitelyDeferred, which documents that a direct .pc/events.jsonl
 // reader sees the status="deferred" this wire carries. Do not widen the
 // encoder's rewrite without auditing those raw readers. The wrapped
 // {"bead":<snapshot>} shape (the registered BeadEventPayload contract) is

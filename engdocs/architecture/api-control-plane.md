@@ -1,6 +1,6 @@
 ---
 title: "API Control Plane"
-description: "Current-state architecture for Gas City's CLI, HTTP, SSE, generated client, and typed-wire contract."
+description: "Current-state architecture for Plasma City's CLI, HTTP, SSE, generated client, and typed-wire contract."
 ---
 
 > Last verified against code: 2026-04-22
@@ -31,7 +31,7 @@ below call into it; neither re-implements validation, routing, or
 invariants.
 
 City initialization is a worked example: the HTTP handler for
-`POST /v0/city` does **not** shell out to `gc init`; it calls
+`POST /v0/city` does **not** shell out to `pc init`; it calls
 `cityinit.Service.Scaffold` in-process, and the CLI drives the same
 `cityinit.Service.Init` contract. The scaffolded city registers with
 the supervisor synchronously before `202 Accepted` returns; the
@@ -47,7 +47,7 @@ failure — subscribers watch the event stream instead of polling.
 See `engdocs/design/async-request-result.md` for the full pattern.
 
 ```
-cmd/gc/cmd_*.go               internal/api/handler_*.go
+cmd/pc/cmd_*.go               internal/api/handler_*.go
   (arg parsing,                 (Huma input/output types,
    text formatting,              handler bodies,
    exit codes)                   typed error returns)
@@ -80,13 +80,13 @@ cmd/gc/cmd_*.go               internal/api/handler_*.go
 
 ## 2. Projections: CLI and HTTP + SSE API
 
-### CLI projection (`cmd/gc/`)
+### CLI projection (`cmd/pc/`)
 
 The CLI calls the core library directly. It is not a generic
 remote client; it coexists with a local supervisor in the same city
 by routing through HTTP only when lock coordination requires it.
 
-Concretely, `cmd/gc/apiroute.go:apiClient()` implements this rule:
+Concretely, `cmd/pc/apiroute.go:apiClient()` implements this rule:
 
 - **No running local supervisor** → CLI calls the core library
   directly against the on-disk stores.
@@ -126,13 +126,13 @@ at the adapter seam.** Anything that fails either test goes through
 `internal/api/client.go`.
 
 1. **CLI mutation coordination** via `internal/api/client.go`, used
-   by `cmd/gc/apiroute.go` as described above. This is the only
+   by `cmd/pc/apiroute.go` as described above. This is the only
    consumer for paths that mutate state and could race an in-process
    supervisor, or that need domain-type conversion (e.g. typed
    `session.SubmitIntent` from a string wire field). The adapter
    also owns local-file fallback when the controller isn't running.
 2. **Read/stream CLI surfaces that import genclient directly** —
-   currently `cmd/gc/cmd_events.go`, which calls typed methods for
+   currently `cmd/pc/cmd_events.go`, which calls typed methods for
    event listing and SSE following. Events have no write-side
    fallback (no bus without a controller) and need no domain-type
    conversion, so they satisfy the structural rule. Future
@@ -234,7 +234,7 @@ in scope for this principle. The carve-out is direction-symmetric
 and covers two specific files: `internal/api/sse.go` (emitter)
 hand-writes the SSE protocol-text lines around a typed
 `encoder.Encode(data)` call on a registered struct, and
-`cmd/gc/cmd_events.go:sseDecoder` (consumer) hand-parses the same
+`cmd/pc/cmd_events.go:sseDecoder` (consumer) hand-parses the same
 SSE protocol-text lines and `json.Unmarshal`s the `data:` payload
 into typed `genclient.*` structs. In both directions the domain
 payload IS framework-encoded/decoded; the surrounding protocol
@@ -411,7 +411,7 @@ keyed by the provider identifier on the envelope.
 
 The single JSON-pass-through wire type is `SessionRawMessageFrame`
 (`internal/api/session_frame_types.go`). Its Schema method emits
-an "any JSON value" schema because Gas City does not own the
+an "any JSON value" schema because Plasma City does not own the
 shape of provider frames. Publishing typed wire schemas for
 provider frames would claim a contract we don't own: a provider
 could change its frame shape tomorrow and the spec would silently
@@ -441,7 +441,7 @@ per well-known error, no runtime `json.Marshal`. The constants
 live in `internal/api/middleware.go` as `problemBody` values.
 
 **Machine-readable codes: the `apierr` registry.** Every error carries a
-stable machine identity — an RFC 9457 `type` URN (`urn:gascity:error:<code>`)
+stable machine identity — an RFC 9457 `type` URN (`urn:plasmacity:error:<code>`)
 plus a convenience `code` member — so an autonomous consumer branches on a
 registered identifier instead of parsing `detail` prose. `internal/api/apierr`
 is the single source of truth, mirroring the typed-events registry
@@ -460,16 +460,16 @@ is wrapped verbatim with an empty (omitted) `code`, byte-identical on the wire,
 where absence of a code marks an as-yet-unconverted legacy path. Because
 `defineErrors` derives the error schema from `NewError`, `apierr.ErrorModel` is
 the sole error schema for the whole API; `documentProblemTypes` publishes the
-catalog as `x-gascity-problem-types` on `ErrorModel.type`.
+catalog as `x-plasmacity-problem-types` on `ErrorModel.type`.
 
 Operations opt into an enumerated error contract with `errorStatuses(...)` (or
 `Operation.Errors`), which turns their catch-all `default` response into one
 problem+json response per status (Huma auto-appends 422/500). The bead and sling
 endpoints are the first such pilot. Two CI guards keep it honest:
-`TestEveryEmittedErrorCodeIsRegistered` (no `urn:gascity:error:` literal outside
+`TestEveryEmittedErrorCodeIsRegistered` (no `urn:plasmacity:error:` literal outside
 `apierr/`; every emitted URN resolves in the registry — the analog of
 `TestEveryKnownEventTypeHasRegisteredPayload`) and `TestErrorModelSpecProjection`
-(the published `x-gascity-problem-types` equals the sorted registry).
+(the published `x-plasmacity-problem-types` equals the sorted registry).
 
 ### 3.9 The carved-out non-typed paths
 
@@ -591,7 +591,7 @@ generator produces a workable Go type from envelope-level
 `oneOf`:
 
 - **oapi-codegen** collapses the envelope to a `json.RawMessage`
-  wrapper that loses all field access — `cmd/gc/cmd_events.go`'s
+  wrapper that loses all field access — `cmd/pc/cmd_events.go`'s
   field-based construction breaks.
 - **ogen** drops `text/event-stream` operations entirely —
   the events streams disappear from the generated client.
@@ -603,11 +603,11 @@ See §6 for the full tooling note.
 
 ### Sibling discipline: the bead-metadata vocabulary
 
-The same declared-vocabulary discipline applies to the `gc.*`
+The same declared-vocabulary discipline applies to the `pc.*`
 bead-metadata keys the API reads off beads (e.g.
-`gc.workflow_id`, `gc.root_bead_id` in the convoy stream): every
+`pc.workflow_id`, `pc.root_bead_id` in the convoy stream): every
 engine-owned key is a constant in `internal/beadmeta`, and
-`TestNoUndeclaredMetadataKeys` fails CI on any raw `gc.*` key
+`TestNoUndeclaredMetadataKeys` fails CI on any raw `pc.*` key
 literal in non-test Go. Unlike the events registry this is a
 const block plus a static source guard, not a runtime
 registration — bead metadata is `map[string]string` with no
@@ -632,7 +632,7 @@ else.
    `docs/reference/schema/openapi.json`, and the generated Go client under
    `internal/api/genclient/`. The dashboard's generated TypeScript supervisor
    client lives under
-   `internal/api/dashboardspa/web/shared/src/generated/gc-supervisor-client/`;
+   `internal/api/dashboardspa/web/shared/src/generated/pc-supervisor-client/`;
    it is not regenerated by this spec pre-commit step. Mintlify publishes the
    spec on the next docs build.
 
@@ -683,13 +683,13 @@ per language.
   envelope-level `oneOf`, it generates `struct { union
   json.RawMessage }` with `AsX`/`FromX`/`MergeX` accessor methods.
   That shape breaks field-based construction in
-  `cmd/gc/cmd_events.go`. It does generate typed request methods
+  `cmd/pc/cmd_events.go`. It does generate typed request methods
   for SSE endpoints, but does not parse SSE frames — the caller
   handles framing.
 - **ogen** — evaluated via spike. Refuses `text/event-stream`
   content type entirely; every SSE endpoint is dropped from the
   generated client. With `ignore_not_implemented: all`, ogen
-  produces clean REST types but drops SSE operations Gas City is
+  produces clean REST types but drops SSE operations Plasma City is
   built on. Not viable.
 - **openapi-generator** (Java-based) — breaks the pure-Go toolchain
   and generates less-idiomatic Go.
@@ -755,7 +755,7 @@ type guard in the SPA.
 Every file-path citation in this document is load-bearing. If you
 rename or remove a cited symbol (`events.KnownEventTypes`,
 `EventPayloadUnion`, `TestEveryKnownEventTypeHasRegisteredPayload`,
-`cmd/gc/apiroute.go:apiClient()`, `addMutationCSRFParam`,
+`cmd/pc/apiroute.go:apiClient()`, `addMutationCSRFParam`,
 `registerFrameworkHeaders`, `sseResponseHeaders`,
 `OptionalParam`, `cityinit.Service`, `cityinit.InitRequest`,
 `cityinit.InitResult`, `cityinit.UnregisterRequest`,

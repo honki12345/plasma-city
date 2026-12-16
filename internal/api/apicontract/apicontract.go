@@ -2,7 +2,7 @@
 // OpenAPI document and maps requests back to the operationIds they exercise.
 //
 // It is test support shared by the in-process API contract suite
-// (cmd/gc), the internal/api response-validation breadth check, and the
+// (cmd/pc), the internal/api response-validation breadth check, and the
 // black-box live contract test (test/integration). Keeping one validator and
 // one operation matcher means every layer agrees on what "matches the spec"
 // and on which operation a request exercised.

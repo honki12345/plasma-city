@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pidutil"
 )
 
 // ManagedCityHostEnv lets deployments override the host used to reach a
@@ -23,16 +23,16 @@ import (
 // "host.docker.internal" because 127.0.0.1 inside the container is the
 // container's own loopback, not the Dolt-hosting machine.
 //
-// Name matches gc's existing GC_DOLT_HOST convention; the bd-side env
-// (BEADS_DOLT_SERVER_HOST) is already derived from GC_DOLT_HOST by
-// cmd/gc/bd_env.go#mirrorBeadsDoltEnv, so a single env var serves both
-// the gc-internal direct connection (this helper) and bd subprocesses.
-// Ambient GC_DOLT_HOST redirects managed-city targets too; unset it when
+// Name matches pc's existing PC_DOLT_HOST convention; the bd-side env
+// (BEADS_DOLT_SERVER_HOST) is already derived from PC_DOLT_HOST by
+// cmd/pc/bd_env.go#mirrorBeadsDoltEnv, so a single env var serves both
+// the pc-internal direct connection (this helper) and bd subprocesses.
+// Ambient PC_DOLT_HOST redirects managed-city targets too; unset it when
 // default managed loopback behavior is desired.
-const ManagedCityHostEnv = "GC_DOLT_HOST"
+const ManagedCityHostEnv = "PC_DOLT_HOST"
 
 // managedCityHost returns the host to use for managed-city Dolt
-// connections. Honors GC_DOLT_HOST as an override so containerised
+// connections. Honors PC_DOLT_HOST as an override so containerised
 // callers can redirect away from loopback.
 func managedCityHost() string {
 	if host := strings.TrimSpace(os.Getenv(ManagedCityHostEnv)); host != "" {
@@ -132,14 +132,14 @@ func ResolveDoltConnectionTarget(fs fsys.FS, cityRoot, scopeRoot string) (DoltCo
 	} else {
 		cfg = ConfigState{}
 	}
-	// Whether the scope's own config.yaml literally carries gc's
-	// `gc.endpoint_origin: managed_city` marker, read before
+	// Whether the scope's own config.yaml literally carries pc's
+	// `pc.endpoint_origin: managed_city` marker, read before
 	// deriveLegacyConnectionConfig synthesizes an origin for a bd-shaped config
-	// that has none. Only gc writes that key, and gc never writes it into a
+	// that has none. Only pc writes that key, and pc never writes it into a
 	// scope bd owns — so it is the discriminator the bd-owned fallbacks below
 	// need. See the EndpointOriginManagedCity arm below.
 	gcCanonicalManagedCity := ok && cfg.EndpointOrigin == EndpointOriginManagedCity
-	// The same discriminator for a rig. gc writes `gc.endpoint_origin:
+	// The same discriminator for a rig. pc writes `pc.endpoint_origin:
 	// inherited_city` only into a rig whose endpoint it resolves from the city
 	// it manages; a rig bd owns keeps bd's own config.yaml. See
 	// resolveInheritedCityConnectionTarget for what it decides.
@@ -194,21 +194,21 @@ func ResolveDoltConnectionTarget(fs fsys.FS, cityRoot, scopeRoot string) (DoltCo
 		}
 		port, err := readManagedRuntimePort(fs, cityRoot)
 		if err != nil {
-			// No runtime state of gc's own. A scope whose store bd owns never
+			// No runtime state of pc's own. A scope whose store bd owns never
 			// has one: bd records the server it started, or the upstream it was
 			// pointed at, in the scope itself. Reading those records is the
 			// difference between the documented direct topologies working and
 			// every command on them reporting the store as down.
 			//
-			// Only for a scope gc did not claim, though. The discriminator the
+			// Only for a scope pc did not claim, though. The discriminator the
 			// fallbacks rest on is "a live .beads/dolt-server.pid beside a
-			// reachable .beads/dolt-server.port", and gc's own lifecycle writes
+			// reachable .beads/dolt-server.port", and pc's own lifecycle writes
 			// only the port — but a bd auto-started standalone server writes
 			// exactly that pair, over the same .beads/dolt a GC-managed city
 			// owns. That is the condition dolt_standalone_conflict.go exists to
-			// reject: adopting it would have gc read and write through a process
-			// the next `gc start` refuses to coexist with, and doctor bless it.
-			// A gc-canonical managed_city scope keeps failing closed.
+			// reject: adopting it would have pc read and write through a process
+			// the next `pc start` refuses to coexist with, and doctor bless it.
+			// A pc-canonical managed_city scope keeps failing closed.
 			if IsManagedRuntimeUnavailable(err) && !gcCanonicalManagedCity {
 				if bdPort, ok := readProviderOwnedServerPort(fs, scopeRoot); ok {
 					return localServerTarget(target, bdPort), nil
@@ -343,10 +343,10 @@ func ValidateCanonicalConfigState(fs fsys.FS, cityRoot, scopeRoot string, cfg Co
 //
 // metadata.json is the topology authority (D1): bd persists the mode only
 // there, and it is the only file bd rewrites when a mode migration commits.
-// config.yaml's dolt.mode is a legacy gc-owned mirror bd never updates, so it
+// config.yaml's dolt.mode is a legacy pc-owned mirror bd never updates, so it
 // answers only for scopes whose metadata predates the field — reading it first
 // shadows a migrated scope with its pre-migration mode, which sends a proxied
-// scope down the managed-runtime path and fails on the dolt-state.json gc no
+// scope down the managed-runtime path and fails on the dolt-state.json pc no
 // longer publishes.
 func authoritativeScopeDoltMode(fs fsys.FS, scopeRoot, configMode string) (string, error) {
 	mode, ok, err := ReadDoltMode(fs, filepath.Join(scopeRoot, ".beads", "metadata.json"))
@@ -371,7 +371,7 @@ func ResolveAuthoritativeConfigState(fs fsys.FS, cityRoot, scopeRoot, issuePrefi
 	}
 	// The mode this scope is authoritatively in is metadata.json's answer, not
 	// config.yaml's — same rule as ResolveDoltConnectionTarget. Without this,
-	// the state gc canonicalises from is the pre-migration one, and every
+	// the state pc canonicalises from is the pre-migration one, and every
 	// canonical write would reinstate the stale `dolt.mode: server` a migrated
 	// scope just had removed.
 	if existing.DoltMode, err = authoritativeScopeDoltMode(fs, scopeRoot, existing.DoltMode); err != nil {
@@ -685,12 +685,12 @@ func resolveInheritedCityConnectionTarget(fs fsys.FS, cityRoot, scopeRoot string
 		return localServerTarget(target, port), nil
 	}
 	// bd's persisted binding is the whole upstream for a rig bd owns and a
-	// stale copy of gc's own server for a rig gc canonicalised: bd 1.3.0's
-	// `init --server` records whichever server it was pointed at, gc's managed
-	// server included, and gc brings that server back on a fresh port every
-	// start. Only gc writes the inherited_city marker, so a rig carrying it
+	// stale copy of pc's own server for a rig pc canonicalised: bd 1.3.0's
+	// `init --server` records whichever server it was pointed at, pc's managed
+	// server included, and pc brings that server back on a fresh port every
+	// start. Only pc writes the inherited_city marker, so a rig carrying it
 	// resolves through the city's live runtime and fails closed without one,
-	// exactly as a gc-canonical managed city keeps its runtime over a binding.
+	// exactly as a pc-canonical managed city keeps its runtime over a binding.
 	if !gcCanonicalRig {
 		if resolved, ok, err := bdExternalBindingTarget(fs, cityRoot, scopeRoot, target); err != nil {
 			return DoltConnectionTarget{}, err
@@ -886,27 +886,27 @@ func validateSocketTarget(socket, host, port string) error {
 }
 
 // ScopeCarriesBdOwnedDirectBinding reports whether a scope's own artifacts say
-// bd bound it, in direct (server) mode, to a server gc does not run.
+// bd bound it, in direct (server) mode, to a server pc does not run.
 //
 // Two facts together make that call, and neither is enough alone:
 //
 //   - metadata.json carries a usable persisted server binding naming a host
-//     that is neither loopback nor gc's own managed host. A gc-managed legacy
+//     that is neither loopback nor pc's own managed host. A pc-managed legacy
 //     scope also carries a binding — bd's `init --server` records whichever
-//     server it was pointed at, gc's included — so the host is what separates
-//     "someone else's server" from "a stale copy of gc's".
-//   - config.yaml is not gc-authoritative. gc writes its endpoint keys into
+//     server it was pointed at, pc's included — so the host is what separates
+//     "someone else's server" from "a stale copy of pc's".
+//   - config.yaml is not pc-authoritative. pc writes its endpoint keys into
 //     every scope it canonicalises; a scope carrying only bd's template (or no
 //     config at all) has never been claimed.
 //
 // Callers use it to keep the boot-time canonicalizer off such a scope. Stamping
-// gc's endpoint origin into it is not merely cosmetic: `gc.endpoint_origin` is
+// pc's endpoint origin into it is not merely cosmetic: `pc.endpoint_origin` is
 // the discriminator ResolveDoltConnectionTarget's bd-owned fallbacks rest on,
 // so the stamp makes the preserved binding permanently unreachable and re-homes
-// the scope onto gc's own empty store.
+// the scope onto pc's own empty store.
 //
 // A socket-only binding answers false: it names a server on this host, which is
-// the shape gc's own managed runtime and a bd-started local server share, and
+// the shape pc's own managed runtime and a bd-started local server share, and
 // this predicate fails closed rather than guessing.
 func ScopeCarriesBdOwnedDirectBinding(fs fsys.FS, cityRoot, scopeRoot, issuePrefix string) (bool, error) {
 	binding, ok, err := ReadPersistedServerBinding(fs, filepath.Join(scopeRoot, ".beads", "metadata.json"))
@@ -924,7 +924,7 @@ func ScopeCarriesBdOwnedDirectBinding(fs fsys.FS, cityRoot, scopeRoot, issuePref
 }
 
 // bindingNamesForeignServer reports whether a persisted binding points at a
-// server outside gc's managed lifecycle.
+// server outside pc's managed lifecycle.
 func bindingNamesForeignServer(binding ConfigState) bool {
 	if strings.TrimSpace(binding.DoltSocket) != "" {
 		return false
@@ -944,9 +944,9 @@ func bindingNamesForeignServer(binding ConfigState) bool {
 //
 // `bd init --server --external --server-host <h> --server-port <p>` writes
 // dolt_server_host/dolt_server_port (or dolt_server_socket) into the scope's
-// metadata.json, and that is the only place the endpoint lives. gc deliberately
+// metadata.json, and that is the only place the endpoint lives. pc deliberately
 // leaves a provider-owned scope's config.yaml alone, so a direct-external city
-// carries no gc endpoint keys at all and used to resolve as a managed city with
+// carries no pc endpoint keys at all and used to resolve as a managed city with
 // no runtime state.
 //
 // It ranks below a live local server for the same reason the sidecar ranks
@@ -974,7 +974,7 @@ func bdExternalBindingTarget(fs fsys.FS, cityRoot, scopeRoot string, target Dolt
 // scope out of its metadata.json — dolt_server_host and dolt_server_port, or
 // dolt_server_socket. `bd init --server --external --server-host <h>
 // --server-port <p>` writes them, and that is the only place the endpoint
-// lives: gc leaves a provider-owned scope's config.yaml alone, so nothing else
+// lives: pc leaves a provider-owned scope's config.yaml alone, so nothing else
 // records which server the scope is bound to.
 //
 // Absent or malformed metadata reports no binding. This is a discovery step,
@@ -1026,7 +1026,7 @@ func localServerTarget(target DoltConnectionTarget, port string) DoltConnectionT
 // readProviderOwnedServerPort reads the server-mode Dolt bd owns for a scope.
 //
 // bd records a server it started in the scope's own .beads/dolt-server.pid
-// and .beads/dolt-server.port. Gas City's managed lifecycle writes no pid file
+// and .beads/dolt-server.port. Plasma City's managed lifecycle writes no pid file
 // there — it mirrors only the port — so requiring the pair is what keeps a
 // stale mirror from a stopped managed city out of this path. The record counts
 // only while the process it names is alive and its port answers; anything less
@@ -1076,7 +1076,7 @@ type managedRuntimeState struct {
 }
 
 func readManagedRuntimeState(fs fsys.FS, cityRoot string) (managedRuntimeState, error) {
-	data, err := fs.ReadFile(filepath.Join(cityRoot, ".gc", "runtime", "packs", "dolt", "dolt-state.json"))
+	data, err := fs.ReadFile(filepath.Join(cityRoot, ".pc", "runtime", "packs", "dolt", "dolt-state.json"))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return managedRuntimeState{}, fmt.Errorf("read dolt runtime state: %w: %w", ErrManagedRuntimeUnavailable, err)

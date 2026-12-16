@@ -31,7 +31,7 @@ func TestNativeDoltStoreCreateDelegatesToUpstreamStorage(t *testing.T) {
 		createIssue: func(_ context.Context, issue *beadslib.Issue, actor string) error {
 			captured = cloneNativeIssueForTest(issue)
 			capturedActor = actor
-			issue.ID = "gc-native"
+			issue.ID = "pc-native"
 			issue.CreatedAt = createdAt
 			issue.UpdatedAt = createdAt
 			return nil
@@ -43,9 +43,9 @@ func TestNativeDoltStoreCreateDelegatesToUpstreamStorage(t *testing.T) {
 		Title:       "native create",
 		Priority:    &priority,
 		Description: "created through native store",
-		Assignee:    "gascity/builder",
+		Assignee:    "plasmacity/builder",
 		Labels:      []string{"native", "dolt"},
-		Metadata:    map[string]string{"gc.step_ref": "build"},
+		Metadata:    map[string]string{"pc.step_ref": "build"},
 		Needs:       []string{"blocks:ga-parent"},
 	})
 	if err != nil {
@@ -70,8 +70,8 @@ func TestNativeDoltStoreCreateDelegatesToUpstreamStorage(t *testing.T) {
 	if !json.Valid(captured.Metadata) {
 		t.Fatalf("upstream metadata is invalid JSON: %q", captured.Metadata)
 	}
-	if got.ID != "gc-native" {
-		t.Fatalf("created ID = %q, want gc-native", got.ID)
+	if got.ID != "pc-native" {
+		t.Fatalf("created ID = %q, want pc-native", got.ID)
 	}
 	if got.Status != "open" {
 		t.Fatalf("created status = %q, want open", got.Status)
@@ -79,8 +79,8 @@ func TestNativeDoltStoreCreateDelegatesToUpstreamStorage(t *testing.T) {
 	if got.Type != "task" {
 		t.Fatalf("created type = %q, want task", got.Type)
 	}
-	if got.Metadata["gc.step_ref"] != "build" {
-		t.Fatalf("created metadata = %#v, want gc.step_ref=build", got.Metadata)
+	if got.Metadata["pc.step_ref"] != "build" {
+		t.Fatalf("created metadata = %#v, want pc.step_ref=build", got.Metadata)
 	}
 }
 
@@ -196,14 +196,14 @@ func TestNativeDoltStoreGetPropagatesUpstreamError(t *testing.T) {
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if _, err := store.Get("gc-missing"); !errors.Is(err, wantErr) {
+	if _, err := store.Get("pc-missing"); !errors.Is(err, wantErr) {
 		t.Fatalf("Get error = %v, want %v", err, wantErr)
 	}
 }
 
 func TestNativeDoltStoreConvertsDefaultPriorityAsUnset(t *testing.T) {
 	bead, err := beadFromNativeIssue(&beadslib.Issue{
-		ID:        "gc-unset-priority",
+		ID:        "pc-unset-priority",
 		Title:     "unset priority",
 		Status:    beadslib.StatusOpen,
 		IssueType: beadslib.TypeTask,
@@ -217,7 +217,7 @@ func TestNativeDoltStoreConvertsDefaultPriorityAsUnset(t *testing.T) {
 	}
 
 	bead, err = beadFromNativeIssue(&beadslib.Issue{
-		ID:        "gc-explicit-priority",
+		ID:        "pc-explicit-priority",
 		Title:     "explicit priority",
 		Status:    beadslib.StatusOpen,
 		IssueType: beadslib.TypeTask,
@@ -249,7 +249,7 @@ func TestNativeDoltStoreMapsUpstreamStatusesToGasCityContract(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(string(tt.upstream), func(t *testing.T) {
 			bead, err := beadFromNativeIssue(&beadslib.Issue{
-				ID:        "gc-status",
+				ID:        "pc-status",
 				Title:     "status mapping",
 				Status:    tt.upstream,
 				IssueType: beadslib.TypeTask,
@@ -269,14 +269,14 @@ func TestNativeDoltStoreMapsUpstreamStatusesToGasCityContract(t *testing.T) {
 
 func TestNativeDoltStoreListStatusOpenMatchesOpenNormalizedUpstreamStatuses(t *testing.T) {
 	issues := []*beadslib.Issue{
-		{ID: "gc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-blocked", Title: "blocked", Status: beadslib.StatusBlocked, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-deferred", Title: "deferred", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-pinned", Title: "pinned", Status: beadslib.Status("pinned"), IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-hooked", Title: "hooked", Status: beadslib.Status("hooked"), IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-review", Title: "review", Status: beadslib.Status("review"), IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-active", Title: "active", Status: beadslib.StatusInProgress, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-closed", Title: "closed", Status: beadslib.StatusClosed, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-blocked", Title: "blocked", Status: beadslib.StatusBlocked, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-deferred", Title: "deferred", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-pinned", Title: "pinned", Status: beadslib.Status("pinned"), IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-hooked", Title: "hooked", Status: beadslib.Status("hooked"), IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-review", Title: "review", Status: beadslib.Status("review"), IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-active", Title: "active", Status: beadslib.StatusInProgress, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-closed", Title: "closed", Status: beadslib.StatusClosed, IssueType: beadslib.TypeTask, Priority: 2},
 	}
 	storage := &nativeDoltStorageSpy{
 		searchIssues: func(_ context.Context, _ string, filter beadslib.IssueFilter) ([]*beadslib.Issue, error) {
@@ -291,8 +291,8 @@ func TestNativeDoltStoreListStatusOpenMatchesOpenNormalizedUpstreamStatuses(t *t
 	}
 
 	wantIDs := map[string]bool{
-		"gc-open": true, "gc-blocked": true, "gc-deferred": true,
-		"gc-pinned": true, "gc-hooked": true, "gc-review": true,
+		"pc-open": true, "pc-blocked": true, "pc-deferred": true,
+		"pc-pinned": true, "pc-hooked": true, "pc-review": true,
 	}
 	if len(got) != len(wantIDs) {
 		t.Fatalf("List(Status: open) len = %d, want %d; got %+v", len(got), len(wantIDs), got)
@@ -318,8 +318,8 @@ func TestNativeDoltStoreListStatusOpenExcludesClosedBeadsFromUpstreamDrift(t *te
 	storage := &nativeDoltStorageSpy{
 		searchIssues: func(_ context.Context, _ string, _ beadslib.IssueFilter) ([]*beadslib.Issue, error) {
 			return []*beadslib.Issue{
-				{ID: "gc-closed-drift", Title: "closed but leaking from index", Status: beadslib.StatusClosed, IssueType: beadslib.TypeTask, Priority: 2},
-				{ID: "gc-open", Title: "genuinely open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+				{ID: "pc-closed-drift", Title: "closed but leaking from index", Status: beadslib.StatusClosed, IssueType: beadslib.TypeTask, Priority: 2},
+				{ID: "pc-open", Title: "genuinely open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
 			}, nil
 		},
 	}
@@ -333,8 +333,8 @@ func TestNativeDoltStoreListStatusOpenExcludesClosedBeadsFromUpstreamDrift(t *te
 	if len(got) != 1 {
 		t.Fatalf("List(Status: open) len = %d, want 1 (closed drift bead must be excluded); got %+v", len(got), got)
 	}
-	if got[0].ID != "gc-open" {
-		t.Fatalf("List(Status: open) returned unexpected bead %q, want gc-open", got[0].ID)
+	if got[0].ID != "pc-open" {
+		t.Fatalf("List(Status: open) returned unexpected bead %q, want pc-open", got[0].ID)
 	}
 }
 
@@ -347,20 +347,20 @@ func TestNativeDoltStoreReadyOnlyIncludesOpenAndDeferredUpstreamStatuses(t *test
 	// issue set intentionally includes a blocked bead whose dependency
 	// graph the spy treats as fully satisfied (it is returned unconditionally
 	// whenever queried by status), to prove Ready() must never surface it
-	// even when GetReadyWork would happily return it if asked. gc-deferred
+	// even when GetReadyWork would happily return it if asked. pc-deferred
 	// carries a past DeferUntil to represent an expired time-bound deferral;
 	// the no-DeferUntil (indefinite) case is covered separately by
 	// TestNativeDoltStoreReadyExcludesIndefinitelyDeferredBeads.
 	past := time.Now().UTC().Add(-24 * time.Hour)
 	issues := []*beadslib.Issue{
-		{ID: "gc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-blocked", Title: "blocked", Status: beadslib.StatusBlocked, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-deferred", Title: "deferred", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2, DeferUntil: &past},
-		{ID: "gc-pinned", Title: "pinned", Status: beadslib.Status("pinned"), IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-hooked", Title: "hooked", Status: beadslib.Status("hooked"), IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-review", Title: "review", Status: beadslib.Status("review"), IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-active", Title: "active", Status: beadslib.StatusInProgress, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-closed", Title: "closed", Status: beadslib.StatusClosed, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-blocked", Title: "blocked", Status: beadslib.StatusBlocked, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-deferred", Title: "deferred", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2, DeferUntil: &past},
+		{ID: "pc-pinned", Title: "pinned", Status: beadslib.Status("pinned"), IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-hooked", Title: "hooked", Status: beadslib.Status("hooked"), IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-review", Title: "review", Status: beadslib.Status("review"), IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-active", Title: "active", Status: beadslib.StatusInProgress, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-closed", Title: "closed", Status: beadslib.StatusClosed, IssueType: beadslib.TypeTask, Priority: 2},
 	}
 	storage := &nativeDoltStorageSpy{
 		getReadyWork: func(_ context.Context, filter beadslib.WorkFilter) ([]*beadslib.Issue, error) {
@@ -382,7 +382,7 @@ func TestNativeDoltStoreReadyOnlyIncludesOpenAndDeferredUpstreamStatuses(t *test
 	}
 
 	wantIDs := map[string]bool{
-		"gc-open": true, "gc-deferred": true,
+		"pc-open": true, "pc-deferred": true,
 	}
 	if len(got) != len(wantIDs) {
 		t.Fatalf("Ready len = %d, want %d; got %+v", len(got), len(wantIDs), got)
@@ -443,9 +443,9 @@ func TestNativeDoltStoreReadyExcludesFutureDeferredBeads(t *testing.T) {
 func TestNativeDoltStoreReadyExcludesIndefinitelyDeferredBeads(t *testing.T) {
 	past := time.Now().UTC().Add(-24 * time.Hour)
 	issues := []*beadslib.Issue{
-		{ID: "gc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-deferred-indefinite", Title: "indefinite", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2},
-		{ID: "gc-deferred-expired", Title: "expired", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2, DeferUntil: &past},
+		{ID: "pc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-deferred-indefinite", Title: "indefinite", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2},
+		{ID: "pc-deferred-expired", Title: "expired", Status: beadslib.StatusDeferred, IssueType: beadslib.TypeTask, Priority: 2, DeferUntil: &past},
 	}
 	storage := &nativeDoltStorageSpy{
 		getReadyWork: func(_ context.Context, filter beadslib.WorkFilter) ([]*beadslib.Issue, error) {
@@ -466,7 +466,7 @@ func TestNativeDoltStoreReadyExcludesIndefinitelyDeferredBeads(t *testing.T) {
 		t.Fatalf("Ready: %v", err)
 	}
 
-	wantIDs := map[string]bool{"gc-open": true, "gc-deferred-expired": true}
+	wantIDs := map[string]bool{"pc-open": true, "pc-deferred-expired": true}
 	if len(got) != len(wantIDs) {
 		t.Fatalf("Ready len = %d, want %d; got %+v", len(got), len(wantIDs), got)
 	}
@@ -519,36 +519,36 @@ func TestNativeDoltStoreNormalizesUpstreamNotFoundErrors(t *testing.T) {
 		call func() error
 	}{
 		{name: "Get", call: func() error {
-			_, err := store.Get("gc-missing")
+			_, err := store.Get("pc-missing")
 			return err
 		}},
 		{name: "Update", call: func() error {
-			return store.Update("gc-missing", UpdateOpts{Title: &title})
+			return store.Update("pc-missing", UpdateOpts{Title: &title})
 		}},
 		{name: "Close", call: func() error {
-			return store.Close("gc-missing")
+			return store.Close("pc-missing")
 		}},
 		{name: "Reopen", call: func() error {
-			return store.Reopen("gc-missing")
+			return store.Reopen("pc-missing")
 		}},
 		{name: "SetMetadataBatch", call: func() error {
-			return store.SetMetadataBatch("gc-missing", map[string]string{"k": "v"})
+			return store.SetMetadataBatch("pc-missing", map[string]string{"k": "v"})
 		}},
 		{name: "Delete", call: func() error {
-			return store.Delete("gc-missing")
+			return store.Delete("pc-missing")
 		}},
 		{name: "DepAdd", call: func() error {
-			return store.DepAdd("gc-missing", "gc-target", "blocks")
+			return store.DepAdd("pc-missing", "pc-target", "blocks")
 		}},
 		{name: "DepRemove", call: func() error {
-			return store.DepRemove("gc-missing", "gc-target")
+			return store.DepRemove("pc-missing", "pc-target")
 		}},
 		{name: "DepListDown", call: func() error {
-			_, err := store.DepList("gc-missing", "down")
+			_, err := store.DepList("pc-missing", "down")
 			return err
 		}},
 		{name: "DepListUp", call: func() error {
-			_, err := store.DepList("gc-missing", "up")
+			_, err := store.DepList("pc-missing", "up")
 			return err
 		}},
 	}
@@ -560,7 +560,7 @@ func TestNativeDoltStoreNormalizesUpstreamNotFoundErrors(t *testing.T) {
 		})
 	}
 
-	if err := nativeStoreError("gc-schema", errors.New("label not found in schema: open")); errors.Is(err, ErrNotFound) {
+	if err := nativeStoreError("pc-schema", errors.New("label not found in schema: open")); errors.Is(err, ErrNotFound) {
 		t.Fatalf("non-missing upstream error was normalized to ErrNotFound: %v", err)
 	}
 }
@@ -577,7 +577,7 @@ func TestNativeDoltStoreCloseForwardsMetadataCloseReason(t *testing.T) {
 				t.Fatalf("metadataRawFromMap: %v", err)
 			}
 			return &beadslib.Issue{
-				ID:        "gc-close",
+				ID:        "pc-close",
 				Title:     "close me",
 				Status:    beadslib.StatusOpen,
 				IssueType: beadslib.TypeTask,
@@ -592,7 +592,7 @@ func TestNativeDoltStoreCloseForwardsMetadataCloseReason(t *testing.T) {
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if err := store.Close("gc-close"); err != nil {
+	if err := store.Close("pc-close"); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
 	if gotReason != wantReason {
@@ -606,7 +606,7 @@ func TestNativeDoltStoreCloseTreatsMalformedMetadataAsEmptyReason(t *testing.T) 
 	storage := &nativeDoltStorageSpy{
 		getIssue: func(context.Context, string) (*beadslib.Issue, error) {
 			return &beadslib.Issue{
-				ID:        "gc-close",
+				ID:        "pc-close",
 				Title:     "close me",
 				Status:    beadslib.StatusOpen,
 				IssueType: beadslib.TypeTask,
@@ -622,7 +622,7 @@ func TestNativeDoltStoreCloseTreatsMalformedMetadataAsEmptyReason(t *testing.T) 
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if err := store.Close("gc-close"); err != nil {
+	if err := store.Close("pc-close"); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
 	if !closeCalled {
@@ -663,15 +663,15 @@ func TestNativeDoltStoreCloseAllForwardsMetadataCloseReason(t *testing.T) {
 func TestNativeDoltStoreTranslationTableNormalizesNotFoundText(t *testing.T) {
 	for _, msg := range []string{
 		"not found",
-		"not found: issue gc-missing",
-		"issue gc-missing: not found",
-		"issue not found: gc-missing",
-		"issue gc-missing not found",
+		"not found: issue pc-missing",
+		"issue pc-missing: not found",
+		"issue not found: pc-missing",
+		"issue pc-missing not found",
 		"no rows in result set",
 		"sql: no rows in result set",
 	} {
 		t.Run(msg, func(t *testing.T) {
-			if err := nativeStoreError("gc-missing", errors.New(msg)); !errors.Is(err, ErrNotFound) {
+			if err := nativeStoreError("pc-missing", errors.New(msg)); !errors.Is(err, ErrNotFound) {
 				t.Fatalf("nativeStoreError(%q) = %v, want ErrNotFound", msg, err)
 			}
 		})
@@ -689,7 +689,7 @@ func TestNativeDoltStoreNormalizesRealUpstreamMissingIssueErrors(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-test", "gc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-test", "pc")
 	title := "changed"
 
 	checks := []struct {
@@ -697,20 +697,20 @@ func TestNativeDoltStoreNormalizesRealUpstreamMissingIssueErrors(t *testing.T) {
 		call func() error
 	}{
 		{name: "Get", call: func() error {
-			_, err := store.Get("gc-missing")
+			_, err := store.Get("pc-missing")
 			return err
 		}},
 		{name: "Close", call: func() error {
-			return store.Close("gc-missing")
+			return store.Close("pc-missing")
 		}},
 		{name: "Update", call: func() error {
-			return store.Update("gc-missing", UpdateOpts{Title: &title})
+			return store.Update("pc-missing", UpdateOpts{Title: &title})
 		}},
 		{name: "SetMetadataBatch", call: func() error {
-			return store.SetMetadataBatch("gc-missing", map[string]string{"k": "v"})
+			return store.SetMetadataBatch("pc-missing", map[string]string{"k": "v"})
 		}},
 		{name: "DepAdd", call: func() error {
-			return store.DepAdd("gc-missing", "gc-target", "blocks")
+			return store.DepAdd("pc-missing", "pc-target", "blocks")
 		}},
 	}
 	for _, tc := range checks {
@@ -730,7 +730,7 @@ func TestNativeDoltStoreCloseStoreWaitsForInFlightOperation(t *testing.T) {
 		getIssue: func(context.Context, string) (*beadslib.Issue, error) {
 			close(entered)
 			<-release
-			return &beadslib.Issue{ID: "gc-open", Status: beadslib.StatusOpen}, nil
+			return &beadslib.Issue{ID: "pc-open", Status: beadslib.StatusOpen}, nil
 		},
 		closeIssue: func(context.Context, string, string, string, string) error {
 			return nil
@@ -745,7 +745,7 @@ func TestNativeDoltStoreCloseStoreWaitsForInFlightOperation(t *testing.T) {
 	opErr := make(chan error, 1)
 
 	go func() {
-		opErr <- store.Close("gc-open")
+		opErr <- store.Close("pc-open")
 	}()
 	<-entered
 	go func() {
@@ -770,7 +770,7 @@ func TestNativeDoltStoreCloseStoreWaitsForInFlightOperation(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("CloseStore did not close the backing after the operation finished")
 	}
-	if _, err := store.Get("gc-open"); !errors.Is(err, ErrStoreClosed) {
+	if _, err := store.Get("pc-open"); !errors.Is(err, ErrStoreClosed) {
 		t.Fatalf("Get after CloseStore = %v, want ErrStoreClosed", err)
 	}
 }
@@ -779,7 +779,7 @@ func TestNativeDoltStoreReopenAlreadyOpenSkipsUpstreamCall(t *testing.T) {
 	var reopened bool
 	storage := &nativeDoltStorageSpy{
 		getIssue: func(context.Context, string) (*beadslib.Issue, error) {
-			return &beadslib.Issue{ID: "gc-open", Status: beadslib.StatusOpen}, nil
+			return &beadslib.Issue{ID: "pc-open", Status: beadslib.StatusOpen}, nil
 		},
 		reopenIssue: func(context.Context, string, string, string) error {
 			reopened = true
@@ -788,7 +788,7 @@ func TestNativeDoltStoreReopenAlreadyOpenSkipsUpstreamCall(t *testing.T) {
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if err := store.Reopen("gc-open"); err != nil {
+	if err := store.Reopen("pc-open"); err != nil {
 		t.Fatalf("Reopen(open): %v", err)
 	}
 	if reopened {
@@ -800,22 +800,22 @@ func TestNativeDoltStoreGetRejectsInvalidMetadata(t *testing.T) {
 	storage := &nativeDoltStorageSpy{
 		searchIssues: func(context.Context, string, beadslib.IssueFilter) ([]*beadslib.Issue, error) {
 			return []*beadslib.Issue{{
-				ID:        "gc-corrupt",
+				ID:        "pc-corrupt",
 				Title:     "corrupt metadata",
 				Status:    beadslib.StatusOpen,
 				IssueType: beadslib.TypeTask,
 				Priority:  2,
-				Metadata:  json.RawMessage(`{"gc.step_ref":`),
+				Metadata:  json.RawMessage(`{"pc.step_ref":`),
 			}}, nil
 		},
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if _, err := store.Get("gc-corrupt"); err == nil {
+	if _, err := store.Get("pc-corrupt"); err == nil {
 		t.Fatal("Get error = nil, want invalid metadata error")
 	} else if !errors.Is(err, ErrMetadataParse) {
 		t.Fatalf("Get error = %v, want ErrMetadataParse", err)
-	} else if !strings.Contains(err.Error(), `parsing metadata for bead "gc-corrupt"`) {
+	} else if !strings.Contains(err.Error(), `parsing metadata for bead "pc-corrupt"`) {
 		t.Fatalf("Get error = %v, want bead metadata context", err)
 	}
 }
@@ -824,7 +824,7 @@ func TestNativeDoltStorePreservesNonStringMetadataAsJSONText(t *testing.T) {
 	storage := &nativeDoltStorageSpy{
 		searchIssues: func(context.Context, string, beadslib.IssueFilter) ([]*beadslib.Issue, error) {
 			return []*beadslib.Issue{{
-				ID:        "gc-metadata",
+				ID:        "pc-metadata",
 				Title:     "metadata",
 				Status:    beadslib.StatusOpen,
 				IssueType: beadslib.TypeTask,
@@ -835,7 +835,7 @@ func TestNativeDoltStorePreservesNonStringMetadataAsJSONText(t *testing.T) {
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	got, err := store.Get("gc-metadata")
+	got, err := store.Get("pc-metadata")
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
@@ -859,15 +859,15 @@ func TestNativeDoltStoreListDelegatesAndConvertsIssues(t *testing.T) {
 		searchIssues: func(_ context.Context, _ string, filter beadslib.IssueFilter) ([]*beadslib.Issue, error) {
 			capturedFilter = filter
 			return []*beadslib.Issue{{
-				ID:          "gc-listed",
+				ID:          "pc-listed",
 				Title:       "listed through native store",
 				Status:      beadslib.StatusOpen,
 				IssueType:   beadslib.TypeTask,
 				Priority:    2,
 				CreatedAt:   createdAt,
-				Assignee:    "gascity/builder",
+				Assignee:    "plasmacity/builder",
 				Labels:      []string{"native"},
-				Metadata:    json.RawMessage(`{"gc.step_ref":"list"}`),
+				Metadata:    json.RawMessage(`{"pc.step_ref":"list"}`),
 				Description: "native list",
 			}}, nil
 		},
@@ -884,17 +884,17 @@ func TestNativeDoltStoreListDelegatesAndConvertsIssues(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("List len = %d, want 1", len(got))
 	}
-	if got[0].ID != "gc-listed" || got[0].Title != "listed through native store" {
+	if got[0].ID != "pc-listed" || got[0].Title != "listed through native store" {
 		t.Fatalf("listed bead = %#v, want converted upstream issue", got[0])
 	}
-	if got[0].Metadata["gc.step_ref"] != "list" {
-		t.Fatalf("metadata = %#v, want gc.step_ref=list", got[0].Metadata)
+	if got[0].Metadata["pc.step_ref"] != "list" {
+		t.Fatalf("metadata = %#v, want pc.step_ref=list", got[0].Metadata)
 	}
 }
 
 func TestNativeDoltStoreListSkipsInvalidMetadataRows(t *testing.T) {
 	corrupt := &beadslib.Issue{
-		ID:        "gc-corrupt",
+		ID:        "pc-corrupt",
 		Title:     "corrupt metadata",
 		Status:    beadslib.StatusOpen,
 		IssueType: beadslib.IssueType("convoy"),
@@ -903,18 +903,18 @@ func TestNativeDoltStoreListSkipsInvalidMetadataRows(t *testing.T) {
 	}
 	storage := &nativeDoltStorageSpy{
 		searchIssues: func(_ context.Context, query string, _ beadslib.IssueFilter) ([]*beadslib.Issue, error) {
-			if query == "gc-corrupt" {
+			if query == "pc-corrupt" {
 				return []*beadslib.Issue{corrupt}, nil
 			}
 			return []*beadslib.Issue{
 				corrupt,
 				{
-					ID:        "gc-listed",
+					ID:        "pc-listed",
 					Title:     "valid convoy",
 					Status:    beadslib.StatusOpen,
 					IssueType: beadslib.IssueType("convoy"),
 					Priority:  2,
-					Metadata:  json.RawMessage(`{"gc.step_ref":"list"}`),
+					Metadata:  json.RawMessage(`{"pc.step_ref":"list"}`),
 				},
 			}, nil
 		},
@@ -928,12 +928,12 @@ func TestNativeDoltStoreListSkipsInvalidMetadataRows(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("List len = %d, want only valid rows: %#v", len(got), got)
 	}
-	if got[0].ID != "gc-listed" {
-		t.Fatalf("List[0].ID = %q, want gc-listed", got[0].ID)
+	if got[0].ID != "pc-listed" {
+		t.Fatalf("List[0].ID = %q, want pc-listed", got[0].ID)
 	}
-	if _, err := store.Get("gc-corrupt"); err == nil {
+	if _, err := store.Get("pc-corrupt"); err == nil {
 		t.Fatal("Get error = nil, want invalid metadata error")
-	} else if !strings.Contains(err.Error(), `parsing metadata for bead "gc-corrupt"`) {
+	} else if !strings.Contains(err.Error(), `parsing metadata for bead "pc-corrupt"`) {
 		t.Fatalf("Get error = %v, want bead metadata context", err)
 	}
 }
@@ -946,9 +946,9 @@ func TestNativeDoltStoreListSkipsInvalidMetadataRows(t *testing.T) {
 // ApplyListQuery re-sort is a stable no-op over the returned page.
 func TestNativeDoltStoreListPushesLimitOnlyWithSort(t *testing.T) {
 	createdAt := time.Date(2026, 5, 17, 11, 0, 0, 0, time.UTC)
-	newIssue := &beadslib.Issue{ID: "gc-new", Title: "new", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: createdAt.Add(2 * time.Minute)}
-	oldIssue := &beadslib.Issue{ID: "gc-old", Title: "old", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: createdAt}
-	midIssue := &beadslib.Issue{ID: "gc-mid", Title: "mid", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: createdAt.Add(time.Minute)}
+	newIssue := &beadslib.Issue{ID: "pc-new", Title: "new", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: createdAt.Add(2 * time.Minute)}
+	oldIssue := &beadslib.Issue{ID: "pc-old", Title: "old", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: createdAt}
+	midIssue := &beadslib.Issue{ID: "pc-mid", Title: "mid", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: createdAt.Add(time.Minute)}
 	storage := &nativeDoltStorageSpy{
 		searchIssues: func(_ context.Context, _ string, filter beadslib.IssueFilter) ([]*beadslib.Issue, error) {
 			if filter.Limit != 0 && filter.SortBy == "" {
@@ -969,7 +969,7 @@ func TestNativeDoltStoreListPushesLimitOnlyWithSort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List asc: %v", err)
 	}
-	if len(asc) != 1 || asc[0].ID != "gc-old" {
+	if len(asc) != 1 || asc[0].ID != "pc-old" {
 		t.Fatalf("List asc = %+v, want oldest bead", asc)
 	}
 
@@ -977,16 +977,16 @@ func TestNativeDoltStoreListPushesLimitOnlyWithSort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List desc: %v", err)
 	}
-	if len(desc) != 1 || desc[0].ID != "gc-new" {
+	if len(desc) != 1 || desc[0].ID != "pc-new" {
 		t.Fatalf("List desc = %+v, want newest bead", desc)
 	}
 }
 
 func TestNativeDoltStoreListTierWispsIncludesNoHistoryAndEphemeralRows(t *testing.T) {
 	issues, err := nativeIssuesFromBeads([]Bead{
-		{ID: "gc-history", Title: "history-backed row"},
-		{ID: "gc-no-history", Title: "no-history wisp", NoHistory: true},
-		{ID: "gc-ephemeral", Title: "ephemeral wisp", Ephemeral: true},
+		{ID: "pc-history", Title: "history-backed row"},
+		{ID: "pc-no-history", Title: "no-history wisp", NoHistory: true},
+		{ID: "pc-ephemeral", Title: "ephemeral wisp", Ephemeral: true},
 	})
 	if err != nil {
 		t.Fatalf("nativeIssuesFromBeads: %v", err)
@@ -1002,7 +1002,7 @@ func TestNativeDoltStoreListTierWispsIncludesNoHistoryAndEphemeralRows(t *testin
 	if err != nil {
 		t.Fatalf("List(TierWisps): %v", err)
 	}
-	if len(got) != 2 || got[0].ID != "gc-no-history" || got[1].ID != "gc-ephemeral" {
+	if len(got) != 2 || got[0].ID != "pc-no-history" || got[1].ID != "pc-ephemeral" {
 		t.Fatalf("List(TierWisps) = %+v, want no-history and ephemeral rows", got)
 	}
 	if !got[0].NoHistory || got[0].Ephemeral {
@@ -1018,7 +1018,7 @@ func TestNativeDoltStoreSetMetadataBatchRejectsInvalidExistingMetadata(t *testin
 	storage := &nativeDoltStorageSpy{
 		getIssue: func(context.Context, string) (*beadslib.Issue, error) {
 			return &beadslib.Issue{
-				ID:        "gc-corrupt",
+				ID:        "pc-corrupt",
 				Title:     "corrupt metadata",
 				Status:    beadslib.StatusOpen,
 				IssueType: beadslib.TypeTask,
@@ -1033,9 +1033,9 @@ func TestNativeDoltStoreSetMetadataBatchRejectsInvalidExistingMetadata(t *testin
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if err := store.SetMetadataBatch("gc-corrupt", map[string]string{"gc.step_ref": "build"}); err == nil {
+	if err := store.SetMetadataBatch("pc-corrupt", map[string]string{"pc.step_ref": "build"}); err == nil {
 		t.Fatal("SetMetadataBatch error = nil, want invalid metadata error")
-	} else if !strings.Contains(err.Error(), `parsing metadata for bead "gc-corrupt"`) {
+	} else if !strings.Contains(err.Error(), `parsing metadata for bead "pc-corrupt"`) {
 		t.Fatalf("SetMetadataBatch error = %v, want bead metadata context", err)
 	}
 	if updateCalled {
@@ -1056,7 +1056,7 @@ func TestNativeDoltStoreSetMetadataBatchRetriesSerializationConflictFromFreshSta
 				metadata = json.RawMessage(`{"concurrent":"preserved"}`)
 			}
 			return &beadslib.Issue{
-				ID:         "gc-conflict",
+				ID:         "pc-conflict",
 				Title:      "metadata conflict",
 				Status:     beadslib.StatusOpen,
 				IssueType:  beadslib.TypeTask,
@@ -1084,7 +1084,7 @@ func TestNativeDoltStoreSetMetadataBatchRetriesSerializationConflictFromFreshSta
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if err := store.SetMetadataBatch("gc-conflict", map[string]string{"requested": "written"}); err != nil {
+	if err := store.SetMetadataBatch("pc-conflict", map[string]string{"requested": "written"}); err != nil {
 		t.Fatalf("SetMetadataBatch: %v", err)
 	}
 	if getCalls != 2 {
@@ -1113,7 +1113,7 @@ func TestNativeDoltStoreSetMetadataBatchDoesNotRetryPermanentWriteError(t *testi
 	storage := &nativeDoltStorageSpy{
 		getIssue: func(context.Context, string) (*beadslib.Issue, error) {
 			getCalls++
-			return &beadslib.Issue{ID: "gc-permanent", Metadata: json.RawMessage(`{"existing":"kept"}`)}, nil
+			return &beadslib.Issue{ID: "pc-permanent", Metadata: json.RawMessage(`{"existing":"kept"}`)}, nil
 		},
 		updateIssueChecked: func(context.Context, string, map[string]interface{}, string, beadslib.UpdateIssueOptions) error {
 			updateCalls++
@@ -1122,7 +1122,7 @@ func TestNativeDoltStoreSetMetadataBatchDoesNotRetryPermanentWriteError(t *testi
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	err := store.SetMetadataBatch("gc-permanent", map[string]string{"requested": "written"})
+	err := store.SetMetadataBatch("pc-permanent", map[string]string{"requested": "written"})
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("SetMetadataBatch error = %v, want %v", err, wantErr)
 	}
@@ -1138,7 +1138,7 @@ func TestNativeDoltStoreSetMetadataBatchStopsAfterThreeSerializationConflicts(t 
 	storage := &nativeDoltStorageSpy{
 		getIssue: func(context.Context, string) (*beadslib.Issue, error) {
 			getCalls++
-			return &beadslib.Issue{ID: "gc-persistent-conflict"}, nil
+			return &beadslib.Issue{ID: "pc-persistent-conflict"}, nil
 		},
 		updateIssueChecked: func(context.Context, string, map[string]interface{}, string, beadslib.UpdateIssueOptions) error {
 			updateCalls++
@@ -1147,7 +1147,7 @@ func TestNativeDoltStoreSetMetadataBatchStopsAfterThreeSerializationConflicts(t 
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	err := store.SetMetadataBatch("gc-persistent-conflict", map[string]string{"requested": "written"})
+	err := store.SetMetadataBatch("pc-persistent-conflict", map[string]string{"requested": "written"})
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("SetMetadataBatch error = %v, want %v", err, wantErr)
 	}
@@ -1350,13 +1350,13 @@ func TestNativeDoltStoreReadyFiltersGasCityExcludedTypesBeforeLimit(t *testing.T
 	storage := &nativeDoltStorageSpy{
 		getReadyWork: func(_ context.Context, filter beadslib.WorkFilter) ([]*beadslib.Issue, error) {
 			if filter.Limit != 0 {
-				t.Fatalf("upstream ready limit = %d, want 0 so Gas City filters before limiting", filter.Limit)
+				t.Fatalf("upstream ready limit = %d, want 0 so Plasma City filters before limiting", filter.Limit)
 			}
 			return []*beadslib.Issue{
-				{ID: "gc-step", Title: "step", Status: beadslib.StatusOpen, IssueType: "step", Priority: 2},
-				{ID: "gc-session", Title: "session", Status: beadslib.StatusOpen, IssueType: "session", Priority: 2},
-				{ID: "gc-task-1", Title: "task 1", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
-				{ID: "gc-task-2", Title: "task 2", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+				{ID: "pc-step", Title: "step", Status: beadslib.StatusOpen, IssueType: "step", Priority: 2},
+				{ID: "pc-session", Title: "session", Status: beadslib.StatusOpen, IssueType: "session", Priority: 2},
+				{ID: "pc-task-1", Title: "task 1", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+				{ID: "pc-task-2", Title: "task 2", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
 			}, nil
 		},
 	}
@@ -1366,8 +1366,8 @@ func TestNativeDoltStoreReadyFiltersGasCityExcludedTypesBeforeLimit(t *testing.T
 	if err != nil {
 		t.Fatalf("Ready: %v", err)
 	}
-	if len(got) != 1 || got[0].ID != "gc-task-1" {
-		t.Fatalf("Ready(limit=1) = %+v, want only gc-task-1 after filtering infra types", got)
+	if len(got) != 1 || got[0].ID != "pc-task-1" {
+		t.Fatalf("Ready(limit=1) = %+v, want only pc-task-1 after filtering infra types", got)
 	}
 }
 
@@ -1604,7 +1604,7 @@ func TestNativeDoltStoreCloseWithMetadataIfMatchReturnsZeroOnMalformedMetadata(t
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	closed, err := store.CloseWithMetadataIfMatch("gc-malformed", 17, map[string]string{"state": "drained"})
+	closed, err := store.CloseWithMetadataIfMatch("pc-malformed", 17, map[string]string{"state": "drained"})
 	if err == nil {
 		t.Fatal("CloseWithMetadataIfMatch error = nil, want malformed metadata error")
 	}
@@ -1824,7 +1824,7 @@ func TestNativeDoltStoreCreateWithMissingDependencyDoesNotLeavePartialIssue(t *t
 
 	_, err := store.Create(Bead{
 		Title: "create child",
-		Needs: []string{"blocks:gc-missing"},
+		Needs: []string{"blocks:pc-missing"},
 	})
 	if err == nil {
 		t.Fatal("Create error = nil, want missing dependency error")
@@ -1854,7 +1854,7 @@ func TestNativeDoltStoreFailedReparentKeepsOldParent(t *testing.T) {
 		t.Fatalf("Create child: %v", err)
 	}
 
-	missingParent := "gc-missing"
+	missingParent := "pc-missing"
 	err = store.Update(child.ID, UpdateOpts{ParentID: &missingParent})
 	if err == nil {
 		t.Fatal("Update reparent error = nil, want missing parent error")
@@ -1890,7 +1890,7 @@ func TestNativeDoltStoreMixedUpdateWithMissingParentLeavesBeadUnchanged(t *testi
 
 	newTitle := "new title"
 	newAssignee := "new-agent"
-	missingParent := "gc-missing"
+	missingParent := "pc-missing"
 	err = store.Update(child.ID, UpdateOpts{
 		Title:        &newTitle,
 		Assignee:     &newAssignee,
@@ -2094,12 +2094,12 @@ func TestNativeDoltStoreUsesBoundedOperationContext(t *testing.T) {
 			if _, ok := ctx.Deadline(); !ok {
 				t.Fatal("native storage context has no deadline")
 			}
-			return []*beadslib.Issue{{ID: "gc-1", Title: "bounded", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2}}, nil
+			return []*beadslib.Issue{{ID: "pc-1", Title: "bounded", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2}}, nil
 		},
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	if _, err := store.Get("gc-1"); err != nil {
+	if _, err := store.Get("pc-1"); err != nil {
 		t.Fatalf("Get: %v", err)
 	}
 }
@@ -2134,7 +2134,7 @@ func TestOpenNativeDoltStoreAtProjectsScopedEnvDuringOpen(t *testing.T) {
 		}
 		return &nativeDoltStorageSpy{
 			getConfig: func(context.Context, string) (string, error) {
-				return "gc", nil
+				return "pc", nil
 			},
 		}, nil
 	}
@@ -2147,8 +2147,8 @@ func TestOpenNativeDoltStoreAtProjectsScopedEnvDuringOpen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenNativeDoltStoreAt: %v", err)
 	}
-	if store.IDPrefix() != "gc" {
-		t.Fatalf("IDPrefix = %q, want gc", store.IDPrefix())
+	if store.IDPrefix() != "pc" {
+		t.Fatalf("IDPrefix = %q, want pc", store.IDPrefix())
 	}
 	if got := os.Getenv("BEADS_DOLT_SERVER_HOST"); got != "ambient.example.com" {
 		t.Fatalf("BEADS_DOLT_SERVER_HOST after open = %q, want ambient restored", got)
@@ -2175,7 +2175,7 @@ func TestOpenNativeDoltStoreAtPersistsLocalStringsAcrossReopen(t *testing.T) {
 	})
 	nativeDoltOpenBestAvailable = func(context.Context, string) (beadslib.Storage, error) {
 		return &nativeDoltStorageSpy{
-			getConfig: func(context.Context, string) (string, error) { return "gc", nil },
+			getConfig: func(context.Context, string) (string, error) { return "pc", nil },
 		}, nil
 	}
 
@@ -2183,7 +2183,7 @@ func TestOpenNativeDoltStoreAtPersistsLocalStringsAcrossReopen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenNativeDoltStoreAt (first open): %v", err)
 	}
-	if err := store.SetLocalString("gc-1", "last_woke_at", "2026-07-14T00:00:00Z"); err != nil {
+	if err := store.SetLocalString("pc-1", "last_woke_at", "2026-07-14T00:00:00Z"); err != nil {
 		t.Fatalf("SetLocalString: %v", err)
 	}
 
@@ -2196,7 +2196,7 @@ func TestOpenNativeDoltStoreAtPersistsLocalStringsAcrossReopen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("OpenNativeDoltStoreAt (reopen): %v", err)
 	}
-	got, err := reopened.GetLocalString("gc-1", "last_woke_at")
+	got, err := reopened.GetLocalString("pc-1", "last_woke_at")
 	if err != nil {
 		t.Fatalf("GetLocalString after reopen: %v", err)
 	}
@@ -2288,7 +2288,7 @@ func TestOrdinaryNativeOpenWaitsForWholeBeadsNamespaceRestore(t *testing.T) {
 	nativeDoltOpenBestAvailable = func(context.Context, string) (beadslib.Storage, error) {
 		seen <- os.Getenv("BEADS_FUTURE_AUTHORITY")
 		return &nativeDoltStorageSpy{
-			getConfig: func(context.Context, string) (string, error) { return "gc", nil },
+			getConfig: func(context.Context, string) (string, error) { return "pc", nil },
 		}, nil
 	}
 
@@ -2470,17 +2470,17 @@ func TestNativeDoltStoreApplyGraphPlanWithStorageEphemeral(t *testing.T) {
 	store := newNativeDoltStoreForTest(newNativeDoltMemStorage())
 
 	result, err := store.ApplyGraphPlanWithStorage(t.Context(), &GraphApplyPlan{
-		CommitMessage: "gc: native ephemeral graph",
+		CommitMessage: "pc: native ephemeral graph",
 		Nodes: []GraphApplyNode{
-			{Key: "root", Title: "Root", Metadata: map[string]string{"gc.kind": "wisp"}},
+			{Key: "root", Title: "Root", Metadata: map[string]string{"pc.kind": "wisp"}},
 			{Key: "blocker", Title: "Blocker"},
 			{
 				Key:               "child",
 				Title:             "Child",
 				ParentKey:         "root",
-				Assignee:          "gascity/worker",
+				Assignee:          "plasmacity/worker",
 				AssignAfterCreate: true,
-				MetadataRefs:      map[string]string{"gc.root_bead_id": "root", "gc.blocker_id": "blocker"},
+				MetadataRefs:      map[string]string{"pc.root_bead_id": "root", "pc.blocker_id": "blocker"},
 			},
 		},
 		Edges: []GraphApplyEdge{
@@ -2512,10 +2512,10 @@ func TestNativeDoltStoreApplyGraphPlanWithStorageEphemeral(t *testing.T) {
 			t.Fatalf("bead %s NoHistory = true, want false", bead.ID)
 		}
 	}
-	if child.Assignee != "gascity/worker" {
-		t.Fatalf("child.Assignee = %q, want gascity/worker", child.Assignee)
+	if child.Assignee != "plasmacity/worker" {
+		t.Fatalf("child.Assignee = %q, want plasmacity/worker", child.Assignee)
 	}
-	if child.Metadata["gc.root_bead_id"] != root.ID || child.Metadata["gc.blocker_id"] != blocker.ID {
+	if child.Metadata["pc.root_bead_id"] != root.ID || child.Metadata["pc.blocker_id"] != blocker.ID {
 		t.Fatalf("child metadata refs = %#v, want root/blocker IDs", child.Metadata)
 	}
 	if child.ParentID != root.ID {
@@ -3083,7 +3083,7 @@ func (s *nativeDoltMemStorage) GetDependentsWithMetadata(_ context.Context, issu
 // the fixture is to pin which key the create-path prefix read asks for.
 func (s *nativeDoltMemStorage) GetConfig(_ context.Context, key string) (string, error) {
 	if key == "issue_prefix" {
-		return "gc", nil
+		return "pc", nil
 	}
 	return "", nil
 }
@@ -3389,14 +3389,14 @@ func TestOpenNativeDoltStoreAtWithoutAmbientEnvWithCredentialCommandProjectsOnly
 	}
 
 	store, err := OpenNativeDoltStoreAtWithoutAmbientEnvWithCredentialCommand(
-		context.Background(), filepath.Join(t.TempDir(), "scope"), "/selected/gc internal beads-credential")
+		context.Background(), filepath.Join(t.TempDir(), "scope"), "/selected/pc internal beads-credential")
 	if err != nil {
 		t.Fatalf("OpenNativeDoltStoreAtWithoutAmbientEnvWithCredentialCommand: %v", err)
 	}
 	if err := store.CloseStore(); err != nil {
 		t.Fatalf("CloseStore: %v", err)
 	}
-	if got := seen["BEADS_DOLT_CREDENTIAL_COMMAND"]; got != "/selected/gc internal beads-credential" {
+	if got := seen["BEADS_DOLT_CREDENTIAL_COMMAND"]; got != "/selected/pc internal beads-credential" {
 		t.Errorf("BEADS_DOLT_CREDENTIAL_COMMAND during the open = %q, want the selected command", got)
 	}
 	for _, key := range []string{"BEADS_DB", "BEADS_DOLT_SERVER_HOST"} {
@@ -3440,7 +3440,7 @@ func nativeReadyGateBlocker(id string, status beadslib.Status, depType beadslib.
 }
 
 // TestNativeDoltStoreReadyWorkOutcomeFilterToleratesOpenGates pins that the
-// gc.work_outcome post-filter is a NARROW veto layered on GetReadyWork's
+// pc.work_outcome post-filter is a NARROW veto layered on GetReadyWork's
 // verdict, not a from-scratch recompute of blocking status.
 //
 // The backing store's gating is richer than "the blocker is closed": a pinned
@@ -3458,27 +3458,27 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterToleratesOpenGates(t *testing.T) {
 	}{
 		{
 			name:    "pinned blocks blocker satisfies (beadslib treats pinned as satisfying)",
-			blocker: nativeReadyGateBlocker("gc-pinned", beadslib.Status("pinned"), beadslib.DependencyType("blocks"), ""),
+			blocker: nativeReadyGateBlocker("pc-pinned", beadslib.Status("pinned"), beadslib.DependencyType("blocks"), ""),
 			want:    true,
 		},
 		{
 			name:    "open waits-for spawner satisfies (the gate opens on its children)",
-			blocker: nativeReadyGateBlocker("gc-spawner", beadslib.StatusOpen, beadslib.DependencyType("waits-for"), ""),
+			blocker: nativeReadyGateBlocker("pc-spawner", beadslib.StatusOpen, beadslib.DependencyType("waits-for"), ""),
 			want:    true,
 		},
 		{
 			name:    "closed blocker with no work outcome satisfies",
-			blocker: nativeReadyGateBlocker("gc-done", beadslib.StatusClosed, beadslib.DependencyType("blocks"), ""),
+			blocker: nativeReadyGateBlocker("pc-done", beadslib.StatusClosed, beadslib.DependencyType("blocks"), ""),
 			want:    true,
 		},
 		{
 			name:    "closed blocker with a non-blocked work outcome satisfies",
-			blocker: nativeReadyGateBlocker("gc-shipped", beadslib.StatusClosed, beadslib.DependencyType("blocks"), `{"gc.work_outcome":"shipped"}`),
+			blocker: nativeReadyGateBlocker("pc-shipped", beadslib.StatusClosed, beadslib.DependencyType("blocks"), `{"pc.work_outcome":"shipped"}`),
 			want:    true,
 		},
 		{
-			name:    "closed blocker recorded gc.work_outcome=blocked vetoes",
-			blocker: nativeReadyGateBlocker("gc-gaveup", beadslib.StatusClosed, beadslib.DependencyType("blocks"), `{"gc.work_outcome":"blocked"}`),
+			name:    "closed blocker recorded pc.work_outcome=blocked vetoes",
+			blocker: nativeReadyGateBlocker("pc-gaveup", beadslib.StatusClosed, beadslib.DependencyType("blocks"), `{"pc.work_outcome":"blocked"}`),
 			want:    false,
 		},
 	}
@@ -3487,11 +3487,11 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterToleratesOpenGates(t *testing.T) {
 			storage := &nativeDoltStorageSpy{
 				getReadyWork: func(_ context.Context, _ beadslib.WorkFilter) ([]*beadslib.Issue, error) {
 					return []*beadslib.Issue{
-						{ID: "gc-candidate", Title: "candidate", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+						{ID: "pc-candidate", Title: "candidate", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
 					}, nil
 				},
 				getDependenciesWithMetadata: func(_ context.Context, id string) ([]*beadslib.IssueWithDependencyMetadata, error) {
-					if id != "gc-candidate" {
+					if id != "pc-candidate" {
 						return nil, nil
 					}
 					return []*beadslib.IssueWithDependencyMetadata{tt.blocker}, nil
@@ -3503,11 +3503,11 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterToleratesOpenGates(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Ready: %v", err)
 			}
-			if tt.want && (len(got) != 1 || got[0].ID != "gc-candidate") {
-				t.Fatalf("Ready = %+v, want [gc-candidate]: GetReadyWork already cleared this gate, so the work-outcome filter must not re-block it", got)
+			if tt.want && (len(got) != 1 || got[0].ID != "pc-candidate") {
+				t.Fatalf("Ready = %+v, want [pc-candidate]: GetReadyWork already cleared this gate, so the work-outcome filter must not re-block it", got)
 			}
 			if !tt.want && len(got) != 0 {
-				t.Fatalf("Ready = %+v, want empty: a blocker closed with gc.work_outcome=blocked must veto its dependent", got)
+				t.Fatalf("Ready = %+v, want empty: a blocker closed with pc.work_outcome=blocked must veto its dependent", got)
 			}
 		})
 	}
@@ -3519,7 +3519,7 @@ func TestNativeDoltStoreReadyWorkOutcomeFilterToleratesOpenGates(t *testing.T) {
 // library never loads .beads/config.yaml. So a type declared only in YAML is
 // still rejected; only registering it in the database makes the create pass.
 // The start-time shell heal (INSERT IGNORE into custom_types) is covered end to
-// end by TestEnsureBdRuntimeCustomTypesHealsUpgradedNativeStore in cmd/gc.
+// end by TestEnsureBdRuntimeCustomTypesHealsUpgradedNativeStore in cmd/pc.
 func TestNativeDoltStoreCustomTypesComeFromTheDatabaseNotYAML(t *testing.T) {
 	ctx := context.Background()
 	beadsDir := filepath.Join(t.TempDir(), ".beads")
@@ -3532,7 +3532,7 @@ func TestNativeDoltStoreCustomTypesComeFromTheDatabaseNotYAML(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("SetConfig(issue_prefix): %v", err)
 	}
 	// The v1.4.2 registration: row and table both hold a list without the type.
@@ -3543,13 +3543,13 @@ func TestNativeDoltStoreCustomTypesComeFromTheDatabaseNotYAML(t *testing.T) {
 		[]byte("types.custom: molecule,session,ops-extra,startup-health-episode\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-test", "gc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-test", "pc")
 
 	if _, err := store.Create(Bead{Title: "yaml only", Type: "startup-health-episode"}); err == nil || !strings.Contains(err.Error(), "invalid issue type") {
 		t.Fatalf("Create with a YAML-only type: err = %v, want invalid issue type", err)
 	}
 
-	// Registering the type in the database (row and table, as gc doctor --fix
+	// Registering the type in the database (row and table, as pc doctor --fix
 	// and the provider-owned start path do) is what the validator honors.
 	if err := storage.SetConfig(ctx, "types.custom", "molecule,session,ops-extra,startup-health-episode"); err != nil {
 		t.Fatalf("SetConfig(types.custom merged): %v", err)

@@ -20,9 +20,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	runtimepkg "github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	runtimepkg "github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
 )
 
 // testSocketName is the dedicated tmux socket used by this integration test
@@ -98,11 +98,11 @@ func TestNewSessionNoServerProbeDoesNotClobberLiveNamedSocket(t *testing.T) {
 		})
 
 		const instanceToken = "live-server-instance-token"
-		original := fmt.Sprintf("gc-live-original-%d", time.Now().UnixNano())
+		original := fmt.Sprintf("pc-live-original-%d", time.Now().UnixNano())
 		if err := tm.NewSession(original, ""); err != nil {
 			t.Fatalf("create original session: %v", err)
 		}
-		if err := tm.SetEnvironment(original, "GC_INSTANCE_TOKEN", instanceToken); err != nil {
+		if err := tm.SetEnvironment(original, "PC_INSTANCE_TOKEN", instanceToken); err != nil {
 			t.Fatalf("seed original instance token: %v", err)
 		}
 		serverPID, err := tm.run("display-message", "-p", "#{pid}")
@@ -122,7 +122,7 @@ func TestNewSessionNoServerProbeDoesNotClobberLiveNamedSocket(t *testing.T) {
 		guarded.Tmux().exec = &noServerPreflightExecutor{}
 		err = guarded.Start(context.Background(), original, runtimepkg.Config{
 			Command: "sleep 600",
-			Env:     map[string]string{"GC_INSTANCE_TOKEN": instanceToken},
+			Env:     map[string]string{"PC_INSTANCE_TOKEN": instanceToken},
 		})
 		if !errors.Is(err, ErrServerDegraded) {
 			t.Fatalf("Provider.Start error = %v, want ErrServerDegraded", err)
@@ -182,7 +182,7 @@ func TestNewSessionNoServerProbeDoesNotClobberLiveNamedSocket(t *testing.T) {
 			t.Fatalf("remove prior socket %q: %v", socketPath, err)
 		}
 
-		session := fmt.Sprintf("gc-absent-socket-%d", time.Now().UnixNano())
+		session := fmt.Sprintf("pc-absent-socket-%d", time.Now().UnixNano())
 		if err := tm.NewSession(session, ""); err != nil {
 			t.Fatalf("NewSession with absent socket: %v", err)
 		}
@@ -211,7 +211,7 @@ func TestNewSessionNoServerProbeDoesNotClobberLiveNamedSocket(t *testing.T) {
 			t.Fatalf("close stale socket listener: %v", err)
 		}
 
-		session := fmt.Sprintf("gc-stale-socket-%d", time.Now().UnixNano())
+		session := fmt.Sprintf("pc-stale-socket-%d", time.Now().UnixNano())
 		if err := tm.NewSession(session, ""); err != nil {
 			t.Fatalf("NewSession with stale refused socket: %v", err)
 		}
@@ -222,7 +222,7 @@ func TestNewSessionNoServerProbeDoesNotClobberLiveNamedSocket(t *testing.T) {
 	})
 }
 
-// TestNewSessionSucceedsOnDrainedLiveServer covers gc's normal drained state:
+// TestNewSessionSucceedsOnDrainedLiveServer covers pc's normal drained state:
 // exit-empty is off, so killing the last session leaves the server alive with
 // zero sessions and the socket still bound. tmux answers the preflight probe
 // with "no current target" — the server DID answer, so new-session attaches
@@ -241,7 +241,7 @@ func TestNewSessionSucceedsOnDrainedLiveServer(t *testing.T) {
 		_ = os.Remove(socketPath)
 	})
 
-	first := fmt.Sprintf("gc-drained-first-%d", time.Now().UnixNano())
+	first := fmt.Sprintf("pc-drained-first-%d", time.Now().UnixNano())
 	if err := tm.NewSession(first, ""); err != nil {
 		t.Fatalf("create first session: %v", err)
 	}
@@ -263,7 +263,7 @@ func TestNewSessionSucceedsOnDrainedLiveServer(t *testing.T) {
 		t.Fatalf("socket %q missing after drain: %v", socketPath, err)
 	}
 
-	second := fmt.Sprintf("gc-drained-second-%d", time.Now().UnixNano())
+	second := fmt.Sprintf("pc-drained-second-%d", time.Now().UnixNano())
 	if err := tm.NewSession(second, ""); err != nil {
 		t.Fatalf("NewSession on drained live server: %v", err)
 	}
@@ -1006,7 +1006,7 @@ func TestGetPaneCommand_MultiPane(t *testing.T) {
 }
 
 func TestHasDescendantWithNames(t *testing.T) {
-	if os.Getenv("GC_TMUX_DESCENDANT_HELPER") == "1" {
+	if os.Getenv("PC_TMUX_DESCENDANT_HELPER") == "1" {
 		time.Sleep(time.Minute)
 		return
 	}
@@ -1062,7 +1062,7 @@ func startDescendantTestProcess(t *testing.T) *exec.Cmd {
 	t.Helper()
 
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHasDescendantWithNames$")
-	cmd.Env = append(os.Environ(), "GC_TMUX_DESCENDANT_HELPER=1")
+	cmd.Env = append(os.Environ(), "PC_TMUX_DESCENDANT_HELPER=1")
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start descendant helper: %v", err)
 	}
@@ -2064,12 +2064,12 @@ func TestSetGetRemoveEnvironment(t *testing.T) {
 	defer func() { _ = tm.KillSession(sessionName) }()
 
 	// Set a variable.
-	if err := tm.SetEnvironment(sessionName, "GC_TEST_VAR", "hello"); err != nil {
+	if err := tm.SetEnvironment(sessionName, "PC_TEST_VAR", "hello"); err != nil {
 		t.Fatalf("SetEnvironment: %v", err)
 	}
 
 	// Get it back.
-	val, err := tm.GetEnvironment(sessionName, "GC_TEST_VAR")
+	val, err := tm.GetEnvironment(sessionName, "PC_TEST_VAR")
 	if err != nil {
 		t.Fatalf("GetEnvironment: %v", err)
 	}
@@ -2078,18 +2078,18 @@ func TestSetGetRemoveEnvironment(t *testing.T) {
 	}
 
 	// Remove it.
-	if err := tm.RemoveEnvironment(sessionName, "GC_TEST_VAR"); err != nil {
+	if err := tm.RemoveEnvironment(sessionName, "PC_TEST_VAR"); err != nil {
 		t.Fatalf("RemoveEnvironment: %v", err)
 	}
 
 	// Get should now fail (variable unset).
-	_, err = tm.GetEnvironment(sessionName, "GC_TEST_VAR")
+	_, err = tm.GetEnvironment(sessionName, "PC_TEST_VAR")
 	if err == nil {
 		t.Error("GetEnvironment after RemoveEnvironment should return error")
 	}
 
 	// Removing a variable that doesn't exist should not error.
-	if err := tm.RemoveEnvironment(sessionName, "GC_NONEXISTENT"); err != nil {
+	if err := tm.RemoveEnvironment(sessionName, "PC_NONEXISTENT"); err != nil {
 		t.Errorf("RemoveEnvironment(nonexistent) = %v, want nil", err)
 	}
 }
@@ -2155,7 +2155,7 @@ func TestNudgeSubmitDebounceUsesKimiProviderHint(t *testing.T) {
 	}
 	defer func() { _ = tm.KillSession(sessionName) }()
 
-	if err := tm.SetEnvironment(sessionName, "GC_PROVIDER", "kimi"); err != nil {
+	if err := tm.SetEnvironment(sessionName, "PC_PROVIDER", "kimi"); err != nil {
 		t.Fatalf("SetEnvironment: %v", err)
 	}
 	if got, want := tm.nudgeSubmitDebounce(sessionName), 1500*time.Millisecond; got != want {
@@ -2402,7 +2402,7 @@ func TestNudgeStartupWithoutProviderUsesOrdinaryDelivery(t *testing.T) {
 	}
 
 	if err := tm.nudgeStartupSession(sessionName, "startup prompt"); err != nil {
-		t.Fatalf("nudgeStartupSession without GC_PROVIDER: %v", err)
+		t.Fatalf("nudgeStartupSession without PC_PROVIDER: %v", err)
 	}
 }
 
@@ -2526,7 +2526,7 @@ func TestNudgeSessionFallbackRecordsUnconfirmedDiagnostic(t *testing.T) {
 	defer func() { _ = tm.KillSession(sessionName) }()
 	time.Sleep(200 * time.Millisecond)
 
-	// A plain shell pane (no GC_PROVIDER) takes the fallback path, which can
+	// A plain shell pane (no PC_PROVIDER) takes the fallback path, which can
 	// never confirm delivery. The send must still report success...
 	if err := tm.NudgeSession(sessionName, "test message"); err != nil {
 		t.Fatalf("NudgeSession() = %v, want nil", err)
@@ -2554,7 +2554,7 @@ func TestNudgeSessionSkipsEscapeForCodex(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, os.TempDir(), "cat -v", map[string]string{
-		"GC_PROVIDER": "codex",
+		"PC_PROVIDER": "codex",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
@@ -2671,7 +2671,7 @@ func TestNudgeSessionSkipsEscapeForClaude(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, os.TempDir(), "cat -v", map[string]string{
-		"GC_PROVIDER": "claude",
+		"PC_PROVIDER": "claude",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
@@ -2709,7 +2709,7 @@ func TestNudgeSessionSkipsEscapeForOpenCode(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, os.TempDir(), "cat -v", map[string]string{
-		"GC_PROVIDER": "opencode",
+		"PC_PROVIDER": "opencode",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
@@ -3130,7 +3130,7 @@ func TestGetSessionActivity_AdvancesOnDetachedOutput(t *testing.T) {
 	// detached output should produce a strictly newer timestamp.
 	time.Sleep(1100 * time.Millisecond)
 
-	if err := tm.SendKeys(sessionName, "echo GC_ACTIVITY_ADVANCE_MARKER"); err != nil {
+	if err := tm.SendKeys(sessionName, "echo PC_ACTIVITY_ADVANCE_MARKER"); err != nil {
 		t.Fatalf("SendKeys: %v", err)
 	}
 
@@ -3230,14 +3230,14 @@ func TestNewSessionSet_Nil(t *testing.T) {
 }
 
 func TestSessionPrefixPattern_AlwaysIncludesGCAndHQ(t *testing.T) {
-	// Even without PrefixResolver, the pattern should include gc and hq as safe defaults.
+	// Even without PrefixResolver, the pattern should include pc and hq as safe defaults.
 	old := PrefixResolver
 	PrefixResolver = nil
 	defer func() { PrefixResolver = old }()
 
 	pattern := sessionPrefixPattern()
-	if !strings.Contains(pattern, "gc") {
-		t.Errorf("pattern %q missing 'gc'", pattern)
+	if !strings.Contains(pattern, "pc") {
+		t.Errorf("pattern %q missing 'pc'", pattern)
 	}
 	if !strings.Contains(pattern, "hq") {
 		t.Errorf("pattern %q missing 'hq'", pattern)
@@ -3419,8 +3419,8 @@ func TestSessionPrefixPattern_WithPrefixResolver(t *testing.T) {
 	defer func() { PrefixResolver = old }()
 
 	pattern := sessionPrefixPattern()
-	// Must include defaults (gc, hq) plus injected prefixes.
-	for _, want := range []string{"gc", "hq", "ab", "cd"} {
+	// Must include defaults (pc, hq) plus injected prefixes.
+	for _, want := range []string{"pc", "hq", "ab", "cd"} {
 		if !strings.Contains(pattern, want) {
 			t.Errorf("pattern %q missing %q", pattern, want)
 		}
@@ -3639,7 +3639,7 @@ func TestSelfCloseExcludedInPaneCallerSurvivesCleanup(t *testing.T) {
 	t.Cleanup(func() { _ = provider.TeardownServer() })
 
 	// The pane stands in for a self-closing session: the pane leader spawns the
-	// caller that drives teardown, exactly as `gc session close` runs as a
+	// caller that drives teardown, exactly as `pc session close` runs as a
 	// descendant of the agent it is tearing down. The caller ignores SIGHUP so
 	// that its survival is evidence of the exclusion rather than of tmux's own
 	// teardown losing a race with the assertion below.
@@ -3941,7 +3941,7 @@ func TestNewSessionWithCommandAndEnvWithholdsEmptyVarFromPaneChild(t *testing.T)
 		t.Skip("tmux not installed")
 	}
 	const (
-		tokenVar = "GC_CONTROLLER_TOKEN"
+		tokenVar = "PC_CONTROLLER_TOKEN"
 		token    = "super-secret-controller-token"
 	)
 	t.Setenv(tokenVar, token)
@@ -3955,7 +3955,7 @@ func TestNewSessionWithCommandAndEnvWithholdsEmptyVarFromPaneChild(t *testing.T)
 
 	dir := t.TempDir()
 	report := filepath.Join(dir, "child-token")
-	sessionName := "gc-test-token-pin"
+	sessionName := "pc-test-token-pin"
 	defer func() { _ = tm.KillSession(sessionName) }()
 
 	command := fmt.Sprintf(`sh -c 'printf %%s "[${%s-ABSENT}]" > %s; sleep 30'`, tokenVar, report)

@@ -2,7 +2,7 @@
 
 package beads
 
-import "github.com/gastownhall/gascity/internal/testutil"
+import "github.com/honki12345/plasma-city/internal/testutil"
 
 // beadsSequenceFloorHangBudget bounds the pure hang-detector wait in
 // sqlite_store_sequence_floor_process_linux_test.go's (*sqliteSequenceFloorChild).line:

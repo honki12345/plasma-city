@@ -1,8 +1,8 @@
 #!/bin/bash
-# smoke-macos.sh — verify a released gc binary works on macOS.
+# smoke-macos.sh — verify a released pc binary works on macOS.
 # Run before tagging a release to catch packaging/platform regressions.
 #
-# By default the gc binary runs inside a macOS sandbox-exec jail:
+# By default the pc binary runs inside a macOS sandbox-exec jail:
 #   - Filesystem writes restricted to a temp directory
 #   - Network access denied
 #   - All artifacts cleaned up on exit
@@ -11,58 +11,58 @@
 #
 # Usage:
 #   ./scripts/smoke-macos.sh                        # latest release, arm64
-#   GC_VERSION=v0.13.4 ./scripts/smoke-macos.sh     # specific version
-#   GC_ARCH=amd64 ./scripts/smoke-macos.sh          # Intel binary
-#   GC_NO_SANDBOX=1 ./scripts/smoke-macos.sh        # skip sandbox-exec jail
+#   PC_VERSION=v0.13.4 ./scripts/smoke-macos.sh     # specific version
+#   PC_ARCH=amd64 ./scripts/smoke-macos.sh          # Intel binary
+#   PC_NO_SANDBOX=1 ./scripts/smoke-macos.sh        # skip sandbox-exec jail
 #
-# Set GC_NO_SANDBOX=1 to run without the sandbox-exec jail. This allows
-# gc init to start the supervisor and dolt-server, so you can follow up
-# with "cd <city-dir> && gc doctor" for a full integration check.
+# Set PC_NO_SANDBOX=1 to run without the sandbox-exec jail. This allows
+# pc init to start the supervisor and dolt-server, so you can follow up
+# with "cd <city-dir> && pc doctor" for a full integration check.
 #
 # Example output (with all deps on PATH):
 #
-#   === Gas City macOS Smoke Test ===
-#   Sandbox:      /var/folders/.../gc-smoke-XXXXXX.abc123
+#   === Plasma City macOS Smoke Test ===
+#   Sandbox:      /var/folders/.../pc-smoke-XXXXXX.abc123
 #   Arch:         arm64
 #   Containment:  sandbox-exec (no network, writes restricted)
 #
-#   --- Download gc binary ---
+#   --- Download pc binary ---
 #   Release: v0.13.4
 #   URL:     https://github.com/.../gascity_0.13.4_darwin_arm64.tar.gz
 #     PASS  download + extract
 #
-#   --- Test: gc version ---
+#   --- Test: pc version ---
 #     0.13.4
 #     PASS  version
 #
-#   --- Test: gc version --long ---
+#   --- Test: pc version --long ---
 #     PASS  version --long
 #
-#   --- Test: gc help ---
+#   --- Test: pc help ---
 #     PASS  help
 #
-#   --- Test: gc doctor ---
-#   gc doctor: not in a city directory (no city.toml or .gc/ found)
+#   --- Test: pc doctor ---
+#   pc doctor: not in a city directory (no city.toml or .pc/ found)
 #     PASS  doctor (runs; dependency warnings expected)
 #
-#   --- Test: gc init ---
+#   --- Test: pc init ---
 #   - Claude Code: is not installed
 #     Fix: install Claude Code
 #
-#   Next: cd .../test-city && gc start
+#   Next: cd .../test-city && pc start
 #     PASS  init (created city dir)
 #
 #   ===========================================
 #     Results: 6 passed, 0 failed, 0 skipped
-#     Binary:  gc-darwin-arm64 (v0.13.4)
+#     Binary:  pc-darwin-arm64 (v0.13.4)
 #   ===========================================
 
 set -euo pipefail
 
-ARCH="${GC_ARCH:-arm64}"
-VERSION="${GC_VERSION:-latest}"
-REPO="gastownhall/gascity"
-NO_SANDBOX="${GC_NO_SANDBOX:-}"
+ARCH="${PC_ARCH:-arm64}"
+VERSION="${PC_VERSION:-latest}"
+REPO="honki12345/plasma-city"
+NO_SANDBOX="${PC_NO_SANDBOX:-}"
 
 # --- Platform gate ---
 if [[ "$(uname)" != "Darwin" ]]; then
@@ -71,7 +71,7 @@ if [[ "$(uname)" != "Darwin" ]]; then
 fi
 
 # --- Sandbox ---
-SANDBOX=$(mktemp -d -t gc-smoke-XXXXXX)
+SANDBOX=$(mktemp -d -t pc-smoke-XXXXXX)
 # macOS symlinks /var -> /private/var; sandbox-exec needs both paths.
 SANDBOX_REAL=$(cd "$SANDBOX" && pwd -P)
 
@@ -81,7 +81,7 @@ export XDG_DATA_HOME="$SANDBOX/data"
 export XDG_CACHE_HOME="$SANDBOX/cache"
 mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"
 
-GC="$SANDBOX/gc"
+GC="$SANDBOX/pc"
 PASS=0
 FAIL=0
 SKIP=0
@@ -102,10 +102,10 @@ result() {
 
 # --- Containment setup ---
 if [[ -n "$NO_SANDBOX" ]]; then
-    gc_run() { "$GC" "$@"; }
-    CONTAINMENT="none (GC_NO_SANDBOX=1)"
+    pc_run() { "$GC" "$@"; }
+    CONTAINMENT="none (PC_NO_SANDBOX=1)"
 else
-    SBPROFILE="$SANDBOX/gc-smoke.sb"
+    SBPROFILE="$SANDBOX/pc-smoke.sb"
     cat > "$SBPROFILE" <<SBEOF
 (version 1)
 (deny default)
@@ -118,7 +118,7 @@ else
 (allow file-write* (subpath "$SANDBOX_REAL"))
 (allow file-write* (subpath "/dev"))
 
-;; Process execution (gc may fork for doctor checks, init, etc.)
+;; Process execution (pc may fork for doctor checks, init, etc.)
 (allow process-exec)
 (allow process-fork)
 
@@ -129,18 +129,18 @@ else
 ;; No network access — the binary should not phone home
 (deny network*)
 SBEOF
-    gc_run() { sandbox-exec -f "$SBPROFILE" "$GC" "$@"; }
+    pc_run() { sandbox-exec -f "$SBPROFILE" "$GC" "$@"; }
     CONTAINMENT="sandbox-exec (no network, writes restricted)"
 fi
 
-echo "=== Gas City macOS Smoke Test ==="
+echo "=== Plasma City macOS Smoke Test ==="
 echo "Sandbox:      $SANDBOX"
 echo "Arch:         $ARCH"
 echo "Containment:  $CONTAINMENT"
 echo ""
 
 # --- Download (outside sandbox — needs network) ---
-echo "--- Download gc binary ---"
+echo "--- Download pc binary ---"
 if [[ "$VERSION" == "latest" ]]; then
     TAG=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
         | grep '"tag_name"' | head -1 | cut -d'"' -f4)
@@ -166,7 +166,7 @@ fi
 
 tar -xzf "$SANDBOX/$ARCHIVE" -C "$SANDBOX"
 if [[ ! -x "$GC" ]]; then
-    echo "ERROR: gc binary not found after extraction" >&2
+    echo "ERROR: pc binary not found after extraction" >&2
     exit 1
 fi
 
@@ -174,12 +174,12 @@ fi
 xattr -d com.apple.quarantine "$GC" 2>/dev/null || true
 result pass "download + extract"
 
-# --- All tests below run gc with the configured containment ---
+# --- All tests below run pc with the configured containment ---
 
 # --- Test: version ---
 echo ""
-echo "--- Test: gc version ---"
-VERSION_OUT=$(gc_run version 2>&1) || true
+echo "--- Test: pc version ---"
+VERSION_OUT=$(pc_run version 2>&1) || true
 if [[ -n "$VERSION_OUT" ]]; then
     echo "  $VERSION_OUT"
     result pass "version"
@@ -189,8 +189,8 @@ fi
 
 # --- Test: version --long ---
 echo ""
-echo "--- Test: gc version --long ---"
-if gc_run version --long >/dev/null 2>&1; then
+echo "--- Test: pc version --long ---"
+if pc_run version --long >/dev/null 2>&1; then
     result pass "version --long"
 else
     result skip "version --long (flag not supported)"
@@ -198,8 +198,8 @@ fi
 
 # --- Test: help ---
 echo ""
-echo "--- Test: gc help ---"
-if gc_run help >/dev/null 2>&1; then
+echo "--- Test: pc help ---"
+if pc_run help >/dev/null 2>&1; then
     result pass "help"
 else
     result fail "help"
@@ -207,10 +207,10 @@ fi
 
 # --- Test: doctor ---
 echo ""
-echo "--- Test: gc doctor ---"
-if gc_run doctor --help >/dev/null 2>&1; then
+echo "--- Test: pc doctor ---"
+if pc_run doctor --help >/dev/null 2>&1; then
     # doctor will report missing deps on a clean machine — that's expected.
-    gc_run doctor 2>&1 | head -30 || true
+    pc_run doctor 2>&1 | head -30 || true
     result pass "doctor (runs; dependency warnings expected)"
 else
     result skip "doctor (not available)"
@@ -218,12 +218,12 @@ fi
 
 # --- Test: init ---
 echo ""
-echo "--- Test: gc init ---"
+echo "--- Test: pc init ---"
 INIT_DIR="$SANDBOX/test-city"
-# gc init is interactive; pipe empty stdin so it falls back to defaults.
+# pc init is interactive; pipe empty stdin so it falls back to defaults.
 # init may exit non-zero if optional deps (bd, flock) are missing — that's OK
 # as long as it scaffolds the city directory.
-gc_run init "$INIT_DIR" </dev/null 2>&1 | tail -5 || true
+pc_run init "$INIT_DIR" </dev/null 2>&1 | tail -5 || true
 if [[ -d "$INIT_DIR" ]]; then
     result pass "init (created city dir)"
 else
@@ -231,11 +231,11 @@ else
 fi
 
 # --- Test: doctor in city (no-sandbox mode only) ---
-if [[ -n "$NO_SANDBOX" ]] && [[ -d "$INIT_DIR/.gc" ]]; then
+if [[ -n "$NO_SANDBOX" ]] && [[ -d "$INIT_DIR/.pc" ]]; then
     echo ""
-    echo "--- Test: gc doctor (in city) ---"
+    echo "--- Test: pc doctor (in city) ---"
     pushd "$INIT_DIR" >/dev/null
-    gc_run doctor 2>&1 | tail -5 || true
+    pc_run doctor 2>&1 | tail -5 || true
     DOCTOR_EXIT=$?
     popd >/dev/null
     if [[ $DOCTOR_EXIT -eq 0 ]]; then
@@ -249,7 +249,7 @@ fi
 echo ""
 echo "==========================================="
 echo "  Results: $PASS passed, $FAIL failed, $SKIP skipped"
-echo "  Binary:  gc-darwin-$ARCH ($TAG)"
+echo "  Binary:  pc-darwin-$ARCH ($TAG)"
 echo "==========================================="
 
 if [[ $FAIL -gt 0 ]]; then

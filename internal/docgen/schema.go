@@ -1,5 +1,5 @@
 // Package docgen generates JSON Schema and markdown documentation from
-// Gas City's Go config structs.
+// Plasma City's Go config structs.
 package docgen
 
 import (
@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/git"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/git"
 	"github.com/invopop/jsonschema"
 )
 
@@ -62,11 +62,11 @@ func gitTrackedTopLevelDirs(root string) (map[string]bool, bool) {
 // git-tracked top-level directory under root, skipping any directory whose
 // name begins with ".". CWD must already be set to root before calling.
 //
-// This avoids the TOCTOU failure where .gc/*/pr-checkout/ dirs are deleted by
+// This avoids the TOCTOU failure where .pc/*/pr-checkout/ dirs are deleted by
 // mpr cleanup while filepath.Walk is in progress: r.AddGoComments("module",
-// ".") walks the entire tree including .gc/; if a directory disappears
+// ".") walks the entire tree including .pc/; if a directory disappears
 // mid-scan the walk surfaces an I/O error that propagates up and fails schema
-// generation. By enumerating only visible top-level dirs, we never enter .gc/.
+// generation. By enumerating only visible top-level dirs, we never enter .pc/.
 //
 // It also bounds the walk to directories git actually tracks at root (see
 // ga-vfurlv): stray untracked directories accumulating at the module root —
@@ -122,7 +122,7 @@ func newReflector() (*jsonschema.Reflector, error) {
 	r := &jsonschema.Reflector{
 		FieldNameTag: "toml",
 	}
-	if err := addGoCommentsFiltered(r, "github.com/gastownhall/gascity", "."); err != nil {
+	if err := addGoCommentsFiltered(r, "github.com/honki12345/plasma-city", "."); err != nil {
 		return nil, fmt.Errorf("extracting Go comments: %w", err)
 	}
 	return r, nil
@@ -137,12 +137,12 @@ func GenerateCitySchema() (*jsonschema.Schema, error) {
 		return nil, err
 	}
 	s := r.Reflect(&config.City{})
-	s.Title = "Gas City Configuration"
-	s.Description = "Schema for city.toml — the deployment file for a Gas City instance. " +
+	s.Title = "Plasma City Configuration"
+	s.Description = "Schema for city.toml — the deployment file for a Plasma City instance. " +
 		"Pack definitions live in pack.toml and conventional pack directories such as agents/, formulas/, orders/, and commands/. " +
 		"Use [imports.*] for pack composition; legacy includes and [[agent]] fields remain visible for migration compatibility. " +
 		"Legacy [packs.*] entries are still accepted by the runtime for migration/fetch compatibility but are intentionally omitted from this public schema.\n\n" +
-		"> **Pack format source of truth:** Public pack format and loader semantics are specified in [Gas City Pack Specification](/reference/specs/pack-spec)."
+		"> **Pack format source of truth:** Public pack format and loader semantics are specified in [Plasma City Pack Specification](/reference/specs/pack-spec)."
 	removeRequiredField(s, "DaemonConfig", "formula_v2")
 	return s, nil
 }
@@ -156,7 +156,7 @@ func GeneratePackSchema() (*jsonschema.Schema, error) {
 		return nil, err
 	}
 	s := r.Reflect(&config.PackConfig{})
-	s.Title = "Gas City Pack Manifest"
+	s.Title = "Plasma City Pack Manifest"
 	s.Description = "Schema for pack.toml — the manifest that declares " +
 		"a pack's metadata, providers, services, commands, and import surface. " +
 		"Current agent authoring uses agents/<name>/agent.toml; inline [[agent]] " +

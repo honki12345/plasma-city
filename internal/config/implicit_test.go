@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestReadImplicitImports_MissingFile(t *testing.T) {
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 
 	imports, path, err := ReadImplicitImports()
 	if err != nil {
@@ -24,16 +24,16 @@ func TestReadImplicitImports_MissingFile(t *testing.T) {
 }
 
 func TestLoadWithIncludes_IgnoresImplicitImports(t *testing.T) {
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 
-	gcHome := os.Getenv("GC_HOME")
-	cacheDir := GlobalRepoCachePath(gcHome, "github.com/gastownhall/gc-import", "abc123")
+	gcHome := os.Getenv("PC_HOME")
+	cacheDir := GlobalRepoCachePath(gcHome, "github.com/gastownhall/pc-import", "abc123")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cacheDir, "pack.toml"), []byte(`
 [pack]
-name = "gc-import"
+name = "pc-import"
 schema = 1
 
 [[agent]]
@@ -46,7 +46,7 @@ scope = "city"
 schema = 1
 
 [imports.import]
-source = "github.com/gastownhall/gc-import"
+source = "github.com/gastownhall/pc-import"
 version = "0.2.0"
 commit = "abc123"
 `), 0o644); err != nil {

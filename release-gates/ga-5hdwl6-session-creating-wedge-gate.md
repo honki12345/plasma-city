@@ -44,22 +44,22 @@ scratch.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | `ga-uco1ol`'s notes contain `VERDICT: PASS` from a full independent re-review dated 2026-07-28, reviewed at `df22e72d`. `git patch-id --stable` on `origin/builder/ga-uco1ol~2..origin/builder/ga-uco1ol` (the reviewed range) and on this branch's `HEAD~2..HEAD` (the rebased range) both produce `42a9356eedb69bf3304a3c0ba11988280e0389b8` — the diff content is byte-identical, only the base commit changed. The PASS verdict transfers unchanged. |
-| 2 | Acceptance criteria met | PASS | Per `ga-uco1ol`'s SPEC COMPLIANCE finding: `projectRuntimeProjection` (`internal/session/lifecycle_projection.go`) no longer returns `RuntimeProjectionUnknown` unconditionally when `Runtime.Observed` is false — it now checks `creatingUnobservedExpired` first when `base == BaseStateCreating`, closing the short-circuit-before-staleness-heal gap. `creatingStateIsStale`'s `StaleCreatingAfter<=0` branch (the second gap, on the wake path) now falls back to `creatingUnobservedExpired` instead of hardcoding false. `cmd_session_wake.go`'s new switch arm makes `gc session wake` fail loudly instead of silently no-oping on a wedged session. The GREEN-phase zero-`Now` regression guard (`creatingUnobservedExpired` treats a zero `input.Now` as "cannot assess", not `time.Now()`) is present. |
-| 3 | Tests pass | PASS | See Test evidence below. Covers unit build/vet, the feature's own new tests, the originally-flaky test in isolation, the full fast-parallel lane, a skip-hazard double-check on the CI-required `cmd_gc_process` filter's `TestTutorial01` path (`GC_FAST_UNIT=0`), and the full `make test-cmd-gc-process-parallel` run — the last of these was explicitly *not* run by the original reviewer (judged a narrower scoped double-check proportionate instead); this retry runs it in full per `engdocs/contributors/release-gate-criteria-conventions.md`. |
+| 2 | Acceptance criteria met | PASS | Per `ga-uco1ol`'s SPEC COMPLIANCE finding: `projectRuntimeProjection` (`internal/session/lifecycle_projection.go`) no longer returns `RuntimeProjectionUnknown` unconditionally when `Runtime.Observed` is false — it now checks `creatingUnobservedExpired` first when `base == BaseStateCreating`, closing the short-circuit-before-staleness-heal gap. `creatingStateIsStale`'s `StaleCreatingAfter<=0` branch (the second gap, on the wake path) now falls back to `creatingUnobservedExpired` instead of hardcoding false. `cmd_session_wake.go`'s new switch arm makes `pc session wake` fail loudly instead of silently no-oping on a wedged session. The GREEN-phase zero-`Now` regression guard (`creatingUnobservedExpired` treats a zero `input.Now` as "cannot assess", not `time.Now()`) is present. |
+| 3 | Tests pass | PASS | See Test evidence below. Covers unit build/vet, the feature's own new tests, the originally-flaky test in isolation, the full fast-parallel lane, a skip-hazard double-check on the CI-required `cmd_gc_process` filter's `TestTutorial01` path (`PC_FAST_UNIT=0`), and the full `make test-cmd-gc-process-parallel` run — the last of these was explicitly *not* run by the original reviewer (judged a narrower scoped double-check proportionate instead); this retry runs it in full per `engdocs/contributors/release-gate-criteria-conventions.md`. |
 | 4 | No high-severity review findings open | PASS | Zero HIGH findings in `ga-uco1ol`'s OWASP-style security walk. One non-blocking finding: `cmd_session_wake.go`'s new loud-failure path (`sessionWakeStuckInFlightInfo` switch arm) has no direct test coverage; tracked separately as `ga-feuu02` (P3, non-blocking fast-follow), not required for this gate. |
 | 5 | Final branch is clean | PASS | `git status --porcelain` is empty after committing this gate file on `builder/ga-5hdwl6-session-creating-wedge`. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main HEAD` succeeded with tree `57d58705330f2b4323f61ab90a885f0190da003c` against current `origin/main` tip `5fd0545f0` (one unrelated commit ahead: a push-ownership-guard deploy-gate fix, `ga-anwmtr` / #4761). No conflicts; no further rebase needed. |
-| 7 | Single feature theme | PASS | Two commits: RED (failing repro test) then GREEN (fix) for one session-lifecycle defect. Patch-id-identical to the originally reviewed diff (criterion 1), so this holds unchanged from review: `cmd/gc/cmd_session_wake.go`, `internal/session/lifecycle_projection.go`, `internal/session/wedge_repro_test.go` — no unrelated changes. |
+| 7 | Single feature theme | PASS | Two commits: RED (failing repro test) then GREEN (fix) for one session-lifecycle defect. Patch-id-identical to the originally reviewed diff (criterion 1), so this holds unchanged from review: `cmd/pc/cmd_session_wake.go`, `internal/session/lifecycle_projection.go`, `internal/session/wedge_repro_test.go` — no unrelated changes. |
 
 ## Round 1 reviewed history
 
 ```text
 eb87748d3 feat: green — Fix: sessions wedge in 'creating' forever when Runtime.Observed=false short-circuits the staleness heal (refs ga-uco1ol)
 3504c2362 test(feat): red — Fix: sessions wedge in 'creating' forever when Runtime.Observed=false short-circuits the staleness heal (refs ga-uco1ol)
-679e6e463 test(gc): migrate controller hang deadlines to shared wait helpers (#4745)
+679e6e463 test(pc): migrate controller hang deadlines to shared wait helpers (#4745)
 ```
 
-The commit set touches three files: `cmd/gc/cmd_session_wake.go`,
+The commit set touches three files: `cmd/pc/cmd_session_wake.go`,
 `internal/session/lifecycle_projection.go`, and the new
 `internal/session/wedge_repro_test.go`. It does not change configuration,
 HTTP/API schemas, generated assets, dashboard code, or CI workflow files.
@@ -99,13 +99,13 @@ Running 9 fast job(s) with LOCAL_TEST_JOBS=16
 All fast jobs passed
 EXIT:0
 
-go test ./cmd/gc/... -run 'Wake|Creating' -v -count=1        (GC_FAST_UNIT unset)
+go test ./cmd/pc/... -run 'Wake|Creating' -v -count=1        (PC_FAST_UNIT unset)
 262 PASS, 0 FAIL, 0 SKIP
 
-GC_FAST_UNIT=0 go test ./cmd/gc/... -run 'Wake|Creating' -v -count=1
+PC_FAST_UNIT=0 go test ./cmd/pc/... -run 'Wake|Creating' -v -count=1
 262 PASS, 0 FAIL, 0 SKIP
 
-make test-cmd-gc-process-parallel        (GC_FAST_UNIT=0, includes TestTutorial01)
+make test-cmd-gc-process-parallel        (PC_FAST_UNIT=0, includes TestTutorial01)
 Running 7 cmd-gc-process job(s) with LOCAL_TEST_JOBS=14
 [cmd-gc-process-1-of-6] ok
 [cmd-gc-process-2-of-6] ok
@@ -118,7 +118,7 @@ All cmd-gc-process jobs passed
 EXIT:0
 ```
 
-The unset-vs-`GC_FAST_UNIT=0` comparison on the `Wake|Creating` scope
+The unset-vs-`PC_FAST_UNIT=0` comparison on the `Wake|Creating` scope
 reproduces the reviewer's own skip-hazard double-check (precedent
 `ga-7jmqyx`/`ga-5bjrbd`) fresh on the rebased commit: identical PASS/FAIL/SKIP
 counts either way confirm no test in that scope is silently skipped. The
@@ -136,14 +136,14 @@ verbatim on `ga-5hdwl6`'s comment thread. Three findings:
 
 1. The projection fix (round 1) targets a mechanism that cannot occur in
    production: both production `RuntimeFacts{...}` construction sites
-   (`cmd/gc/session_reconcile.go:887`, `cmd/gc/session_sleep.go:144-145`)
+   (`cmd/pc/session_reconcile.go:887`, `cmd/pc/session_sleep.go:144-145`)
    hardcode `Observed: true`, so the new `!input.Runtime.Observed` branch in
    `projectRuntimeProjection` is unreachable from production, and every new
    test drives `Runtime{Observed: false}` — an input shape no production
    caller constructs. Mayor judged this **harmless defense-in-depth**, not a
    blocker: "The projection half is harmless defense-in-depth and can stay."
 2. Round 1's CLI change (`cmd_session_wake.go`'s new switch arm) is a
-   **confirmed regression**: `gc session wake` exits 1 on a *healthy*
+   **confirmed regression**: `pc session wake` exits 1 on a *healthy*
    in-flight create, with no age check and no runtime probe, worsened by
    `sessionWakeHasRunnableTemplateInfo` returning `true` whenever
    `cfg == nil`. Zero test coverage existed for the new arm. **This is the
@@ -163,7 +163,7 @@ Mayor's WHAT TO DO list (verbatim, four items) and this round's disposition:
 
 | Item | Instruction | Disposition |
 |------|-------------|-------------|
-| 1 | Age-gate the CLI arm using the *existing* `isStaleCreatingInfo` helper (`cmd/gc/city_runtime.go:2927`), not a new one — "keeps the CLI and the sweep agreeing" | Done: `isStaleCreatingInfo(res.Info)` added as a third conjunct on the `hasRunnableTemplate && sessionWakeStuckInFlightInfo(...)` switch case. `sessionWakeStuckInFlightInfo` itself is untouched. |
+| 1 | Age-gate the CLI arm using the *existing* `isStaleCreatingInfo` helper (`cmd/pc/city_runtime.go:2927`), not a new one — "keeps the CLI and the sweep agreeing" | Done: `isStaleCreatingInfo(res.Info)` added as a third conjunct on the `hasRunnableTemplate && sessionWakeStuckInFlightInfo(...)` switch case. `sessionWakeStuckInFlightInfo` itself is untouched. |
 | 2 | Add `cmd_session_wake_test.go` coverage for the new arm, landing *with* this change, not deferred | Done: `TestDoSessionWake_StuckInFlightAgeGate`, 5 subtests at the shipped head (fresh creating/start-pending wake normally; stale creating/start-pending reject; leased never-started create wakes normally). Four of those landed in this round at `8eb3b4a11`; the fifth, plus the mirror test `TestDoSessionWake_NoRunnableTemplateAgeGate`, landed in round 3 — see the Round 3 section. `ga-feuu02` (the P3 bead that had deferred this) closed as done-elsewhere. |
 | 3 | Reword the failure message to state only what was checked — "has been in state X since TIMESTAMP without completing its create" — not "no live runtime", which the path never probes | Done: message now reads `session %s has been in state %q since %s without completing its create`, sourced from new helper `stuckCreatingSinceInfo` (mirrors `isStaleCreatingInfo`'s anchor preference — `PendingCreateStartedAt` else `CreatedAt` — purely to pick what to print, not to re-decide staleness). |
 | 4 | The projection half is harmless defense-in-depth and can stay | Done (by omission): `internal/session/lifecycle_projection.go` is untouched this round. |
@@ -174,11 +174,11 @@ Mayor's WHAT TO DO list (verbatim, four items) and this round's disposition:
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS (resolved in round 3) | The patch-id-identical projection-fix portion retains `ga-uco1ol`'s round-1 PASS (verified unchanged below). The CLI age-gate rework (`0fcb4406c`, `8eb3b4a11`) was unreviewed when this section was written; it was subsequently reviewed on PR #4772 and merged, together with the round-3 commits listed below. |
 | 2 | Acceptance criteria met | PASS | All four WHAT TO DO items addressed — see table above. |
-| 3 | Tests pass | PASS | See Round 2 test evidence below: build/vet, the new test in isolation, full `cmd/gc`+`internal/session` suite, `Wake\|Creating` scope with and without `GC_FAST_UNIT=0` (skip-hazard double-check), `make test-fast-parallel` (10/10), `make test-cmd-gc-process-parallel` (7/7, includes `TestTutorial01`). |
+| 3 | Tests pass | PASS | See Round 2 test evidence below: build/vet, the new test in isolation, full `cmd/pc`+`internal/session` suite, `Wake\|Creating` scope with and without `PC_FAST_UNIT=0` (skip-hazard double-check), `make test-fast-parallel` (10/10), `make test-cmd-gc-process-parallel` (7/7, includes `TestTutorial01`). |
 | 4 | No high-severity review findings open | PASS (resolved in round 3) | Mayor's finding 2 (the blocking one) is addressed this round. Finding 3 (root-cause uncertainty) is informational, tracked on `ga-uco1ol`, explicitly out of scope per mayor's own item 4. No new HIGH findings self-identified. The round-3 review on PR #4772 opened no high-severity findings either; the production wedge root cause remains open under `ga-pofwv9.1`. |
 | 5 | Final branch is clean | PASS | `git status --porcelain` empty after each commit on `builder/ga-5hdwl6-session-creating-wedge`. |
 | 6 | Branch diverges cleanly from main | PASS | Rebased onto `origin/main` @ `08bba7a3a63faaece48cf88976e11c51727fb4e6` with zero conflicts (`Successfully rebased and updated refs/heads/builder/ga-5hdwl6-session-creating-wedge`). `git merge-tree --write-tree origin/main HEAD` succeeds with tree `5445643ced265e6cdccb26e3068de9ceafaed0ed`. |
-| 7 | Single feature theme | PASS | Two new commits, RED then GREEN, touching exactly `cmd/gc/cmd_session_wake.go` and `cmd/gc/cmd_session_wake_test.go` — the CLI-arm regression mayor flagged, nothing else. The carried-forward round-1 diff remains patch-id-identical (criterion below), so no unrelated drift was introduced by the rebase. |
+| 7 | Single feature theme | PASS | Two new commits, RED then GREEN, touching exactly `cmd/pc/cmd_session_wake.go` and `cmd/pc/cmd_session_wake_test.go` — the CLI-arm regression mayor flagged, nothing else. The carried-forward round-1 diff remains patch-id-identical (criterion below), so no unrelated drift was introduced by the rebase. |
 
 **Patch-id continuity check:** `git patch-id --stable` on the round-1
 reviewed range (`2b191d9aa~1..7bb30ddf8` post-rebase) reproduces
@@ -189,8 +189,8 @@ base commit changed; the reviewed content did not.
 ## Round 2 history
 
 ```text
-8eb3b4a11 fix: green — age-gate gc session wake's stuck-in-flight rejection via isStaleCreatingInfo (refs ga-5hdwl6)
-0fcb4406c test(fix): red — gc session wake exits 1 on a healthy in-flight create with no age check (refs ga-5hdwl6)
+8eb3b4a11 fix: green — age-gate pc session wake's stuck-in-flight rejection via isStaleCreatingInfo (refs ga-5hdwl6)
+0fcb4406c test(fix): red — pc session wake exits 1 on a healthy in-flight create with no age check (refs ga-5hdwl6)
 74505eb6e docs(release-gates): add retry gate evidence for ga-5hdwl6
 7bb30ddf8 feat: green — Fix: sessions wedge in 'creating' forever when Runtime.Observed=false short-circuits the staleness heal (refs ga-uco1ol)
 2b191d9aa test(feat): red — Fix: sessions wedge in 'creating' forever when Runtime.Observed=false short-circuits the staleness heal (refs ga-uco1ol)
@@ -198,7 +198,7 @@ base commit changed; the reviewed content did not.
 ```
 
 Two new commits on top of the unchanged round-1 pair, touching only
-`cmd/gc/cmd_session_wake.go` and `cmd/gc/cmd_session_wake_test.go`. No
+`cmd/pc/cmd_session_wake.go` and `cmd/pc/cmd_session_wake_test.go`. No
 configuration, HTTP/API schema, generated asset, dashboard, or CI workflow
 files touched.
 
@@ -211,24 +211,24 @@ BUILD OK
 go vet ./...
 VET OK
 
-go test ./cmd/gc/... -run 'TestDoSessionWake_StuckInFlightAgeGate' -v -count=1
+go test ./cmd/pc/... -run 'TestDoSessionWake_StuckInFlightAgeGate' -v -count=1
 --- PASS: TestDoSessionWake_StuckInFlightAgeGate (0.00s)
     --- PASS: .../fresh_creating_wakes_normally (0.00s)
     --- PASS: .../fresh_start-pending_wakes_normally (0.00s)
     --- PASS: .../stale_creating_rejects_wake (0.00s)
     --- PASS: .../stale_start-pending_rejects_wake (0.00s)
 PASS
-ok  	github.com/gastownhall/gascity/cmd/gc	0.252s
+ok  	github.com/honki12345/plasma-city/cmd/pc	0.252s
 
-go test ./cmd/gc/... ./internal/session/... -count=1
-ok  	github.com/gastownhall/gascity/cmd/gc	329.384s
-ok  	github.com/gastownhall/gascity/internal/session	0.680s
-ok  	github.com/gastownhall/gascity/internal/session/sessiontest	0.019s
+go test ./cmd/pc/... ./internal/session/... -count=1
+ok  	github.com/honki12345/plasma-city/cmd/pc	329.384s
+ok  	github.com/honki12345/plasma-city/internal/session	0.680s
+ok  	github.com/honki12345/plasma-city/internal/session/sessiontest	0.019s
 
-go test ./cmd/gc/... -run 'Wake|Creating' -v -count=1        (GC_FAST_UNIT unset)
+go test ./cmd/pc/... -run 'Wake|Creating' -v -count=1        (PC_FAST_UNIT unset)
 263 PASS, 0 FAIL, 0 SKIP
 
-GC_FAST_UNIT=0 go test ./cmd/gc/... -run 'Wake|Creating' -v -count=1
+PC_FAST_UNIT=0 go test ./cmd/pc/... -run 'Wake|Creating' -v -count=1
 263 PASS, 0 FAIL, 0 SKIP
 
 make test-fast-parallel
@@ -263,7 +263,7 @@ EXIT:0
 new top-level test (`TestDoSessionWake_StuckInFlightAgeGate`); its four
 subtests are indented `--- PASS` lines and are not double-counted by the
 `^--- (PASS|FAIL|SKIP)` anchor used for this count, consistent with round 1's
-methodology. Identical counts with `GC_FAST_UNIT` unset vs `=0` again confirm
+methodology. Identical counts with `PC_FAST_UNIT` unset vs `=0` again confirm
 no skip-hazard in this scope. `local-concurrency-selftest` in the fast-parallel
 output is a job added to `main` since round 1 (unrelated to this diff) — not
 a regression in this branch.
@@ -283,18 +283,18 @@ arms and extend their coverage.
 
 ```text
 cad296949 fix(session): say the wake was recorded on the stuck-in-flight reject
-cc96e759c fix(session): gate gc session wake's create arms on the pending-create lease
+cc96e759c fix(session): gate pc session wake's create arms on the pending-create lease
 77afdfc9b Merge remote-tracking branch 'origin/main' (3db4ed265)
 8ed9f21af fix(lint): spell `canceled` the way misspell wants in session-wake
 10fa1122c fix(session): withdraw queued wait nudges on the stuck-in-flight wake reject
-66548ecbc fix(session): age-gate the no-runnable-template arm of gc session wake
+66548ecbc fix(session): age-gate the no-runnable-template arm of pc session wake
 2a30cda3d Merge remote-tracking branch 'origin/main' (ad4d0ab4a)
 8325bafca docs(release-gates): add round 2 gate evidence for ga-5hdwl6 (mayor rework)
-8eb3b4a11 fix: green — age-gate gc session wake's stuck-in-flight rejection via isStaleCreatingInfo
+8eb3b4a11 fix: green — age-gate pc session wake's stuck-in-flight rejection via isStaleCreatingInfo
 ```
 
 Still only the same four files plus this gate doc:
-`cmd/gc/cmd_session_wake.go`, `cmd/gc/cmd_session_wake_test.go`,
+`cmd/pc/cmd_session_wake.go`, `cmd/pc/cmd_session_wake_test.go`,
 `internal/session/lifecycle_projection.go`,
 `internal/session/wedge_repro_test.go`. No configuration, HTTP/API schema,
 generated asset, dashboard, or CI workflow files touched.
@@ -308,7 +308,7 @@ generated asset, dashboard, or CI workflow files touched.
    factored into `sessionWakeCreateAbandonedInfo(info, startupTimeout)`, whose
    conjuncts run in the sweep's own order — lease first via
    `!pendingCreateClaimStillLeasedForSweepInfo(info, startupTimeout)`, staleness
-   second — mirroring `cmd/gc/city_runtime.go:2853-2857`. `startupTimeout` comes
+   second — mirroring `cmd/pc/city_runtime.go:2853-2857`. `startupTimeout` comes
    from `deps.cfg.Session.StartupTimeoutDuration()`, or `0` when `cfg == nil`,
    which the lease helper clamps to the 1-minute config default.
 2. **`leased never-started create wakes normally`** — a fifth subtest on
@@ -353,9 +353,9 @@ generated asset, dashboard, or CI workflow files touched.
 
 ```text
 GitHub Actions run 30962072171, head cad2969 — GREEN
-  https://github.com/gastownhall/gascity/actions/runs/30962072171
+  https://github.com/honki12345/plasma-city/actions/runs/30962072171
   8 workflows, ~50 executed check-runs green, including:
-    - 12 cmd/gc process shards
+    - 12 cmd/pc process shards
     - integration
     - acceptance
     - CI / required
@@ -364,7 +364,7 @@ GitHub Actions run 30962072171, head cad2969 — GREEN
 ```
 
 **Not re-run at this head:** the local `make test-fast-parallel` and
-`make test-cmd-gc-process-parallel` sweeps, and the `GC_FAST_UNIT` skip-hazard
+`make test-cmd-gc-process-parallel` sweeps, and the `PC_FAST_UNIT` skip-hazard
 double-check. Those numbers appear in the Round 1 and Round 2 evidence blocks
 and belong to `eb87748d3` and `8eb3b4a11` respectively; they are **not**
 evidence for `cad296949`. The CI run above is what covers the shipped head, and
@@ -379,7 +379,7 @@ local targets do.
 - **The projection half remains inert defense-in-depth at this head.** Both
   non-test `RuntimeFacts{...}` construction sites set `Observed: true`, and the
   sole consumer of the fields the new `!input.Runtime.Observed` branch sets
-  (`cmd/gc/session_reconcile.go`) sets `Observed: true` as well. The
+  (`cmd/pc/session_reconcile.go`) sets `Observed: true` as well. The
   `internal/session` tests therefore drive an input shape no production caller
   constructs: they are legitimate contract pins for a future consumer that
   builds a projection without runtime facts, and they demonstrate nothing about

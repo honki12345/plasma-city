@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 // writeRoutesJSONL writes a routes.jsonl into scopeDir/.beads/, creating the
@@ -82,7 +82,7 @@ func TestBeadStoresForIDClassAwareGraphArm(t *testing.T) {
 
 // relocatedGraphRouteState builds a relocated-graph city with one rig, and
 // returns the state plus the graph, city and rig stores. The graph store lives
-// at <city>/.gc/infra, which is NOT a registered rig path.
+// at <city>/.pc/infra, which is NOT a registered rig path.
 func relocatedGraphRouteState(t *testing.T) (*fakeState, beads.Store, beads.Store, beads.Store) {
 	t.Helper()
 	st := newFakeState(t)
@@ -110,7 +110,7 @@ func TestBeadStoresForIDClassArmBeatsRigRouteCapture(t *testing.T) {
 	// relocated graph store directory.
 	writeRoutesJSONL(t, st.cfg.Rigs[0].Path,
 		`{"prefix":"mr","path":"."}`,
-		`{"prefix":"`+prefix+`","path":"../../.gc/infra"}`,
+		`{"prefix":"`+prefix+`","path":"../../.pc/infra"}`,
 	)
 
 	s := New(st)
@@ -246,7 +246,7 @@ func TestBeadGetSurvivesAShadowingRigOutage(t *testing.T) {
 // TestClassArmStillDoesNotCoverMigratedLegacyIDs pins the limitation of the
 // NAMESPACE rule specifically, which the residence probe does not remove.
 //
-// `gc storage migrate` copies the work store's infrastructure slice with ids
+// `pc storage migrate` copies the work store's infrastructure slice with ids
 // PRESERVED and never deletes the source (infra_class_migrate.go). So a
 // relocated bead can carry an HQ-prefixed id, which is OUTSIDE the class
 // namespace — and the namespace rule declines it, as it must: it answers a
@@ -347,9 +347,9 @@ func TestBeadStoresForIDShadowingRigPrefixStillWinsOnDefaultCity(t *testing.T) {
 //
 // That refusal fires when a bd-ledger read names a relocated class's id
 // namespace, and it has to name a read that DOES resolve such an id. It used to
-// name `gc bd show` / `gc bd dep tree`, which are raw bd passthroughs against
+// name `pc bd show` / `pc bd dep tree`, which are raw bd passthroughs against
 // the same blind ledger — following the advice reproduced the bug being
-// reported. The verb it names now, `gc beads show <id>`, routes through this
+// reported. The verb it names now, `pc beads show <id>`, routes through this
 // handler (GET /v0/city/{cityName}/bead/{id}), so this test drives the handler
 // end to end against a bead that exists ONLY in the relocated graph store. If it
 // ever stops resolving, the refusal is giving bad advice again.

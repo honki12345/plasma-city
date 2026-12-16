@@ -46,25 +46,25 @@ func TestCycleScriptGroupsBySeparator(t *testing.T) {
 	}{
 		{
 			name:      "rig: witness with dormant infra reaches crew",
-			current:   "gascity--witness",
+			current:   "plasmacity--witness",
 			direction: "next",
 			sessions: []string{
-				"gascity--control-dispatcher",
-				"gascity--navani",
-				"gascity--witness",
+				"plasmacity--control-dispatcher",
+				"plasmacity--navani",
+				"plasmacity--witness",
 			},
-			wantTarget: "gascity--control-dispatcher", // wrap from end
+			wantTarget: "plasmacity--control-dispatcher", // wrap from end
 		},
 		{
 			name:      "rig: prev from witness rotates to crew member",
-			current:   "gascity--witness",
+			current:   "plasmacity--witness",
 			direction: "prev",
 			sessions: []string{
-				"gascity--control-dispatcher",
-				"gascity--navani",
-				"gascity--witness",
+				"plasmacity--control-dispatcher",
+				"plasmacity--navani",
+				"plasmacity--witness",
 			},
-			wantTarget: "gascity--navani",
+			wantTarget: "plasmacity--navani",
 		},
 		{
 			name:      "rig: cycle from crew rotates within rig",
@@ -155,7 +155,7 @@ func TestCycleScriptGroupsBySeparator(t *testing.T) {
 			sessionList := strings.Join(tt.sessions, "\n") + "\n"
 			writeExecutable(t, filepath.Join(binDir, "tmux"), `#!/bin/sh
 # Drop a leading "-L <socket>" pair if present (cycle.sh sets it via
-# GC_TMUX_SOCKET when configured; we leave that env unset here, but be
+# PC_TMUX_SOCKET when configured; we leave that env unset here, but be
 # defensive in case the harness changes).
 if [ "$1" = "-L" ]; then
     shift 2
@@ -175,7 +175,7 @@ exit 0
 			env := map[string]string{
 				"PATH":            binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 				"TMUX_SWITCH_LOG": switchLog,
-				"GC_TMUX_SOCKET":  "", // disable -L flag so stub sees clean argv
+				"PC_TMUX_SOCKET":  "", // disable -L flag so stub sees clean argv
 			}
 
 			cmd := exec.Command(cycleScript, tt.direction, tt.current, "/dev/pts/test")

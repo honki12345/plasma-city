@@ -49,7 +49,7 @@ b3f78c3c40d15ea75464206ed781e4f176cbd36b fix(providerledger): name the K8s API/p
 Paths are confined to `internal/testutil/providerledger/ledger.go` and the
 generated `TESTING.md` ledger table. The change leaves the waiver owner,
 expiry, disposition, constructor reference, runtime registration, and every
-test target unchanged. A repository search confirmed that neither `cmd/gc/**`
+test target unchanged. A repository search confirmed that neither `cmd/pc/**`
 nor `test/integration/**` imports `internal/testutil/providerledger`; the four
 failing test paths therefore cannot execute the changed ledger value.
 
@@ -74,17 +74,17 @@ make test-local-full-parallel
 - Top-level Go test events: 49,910 PASS / 4 FAIL / 210 SKIP.
 - All Go test and subtest events: 88,268 PASS / 4 FAIL / 300 SKIP.
 - Full command log: `/var/tmp/ga-glynup-full-suite.log`
-- Per-job logs: `/var/tmp/gc-local-tests.uv7i2n`
+- Per-job logs: `/var/tmp/pc-local-tests.uv7i2n`
 - `diff_tests_executed: none (no test files in diff)`
 - Acceptance-specific existing test: `TestCatalogMatchesProductionWiringAndDocumentation` — PASS twice, in `unit-core` and `integration-packages-core-3-of-4`.
-- `skip_justification`: expected platform, privilege, opt-in live-provider, helper-process, persistence-contract, and shard-control skips. In particular, `TestK8sSessionConformance` skips without `GC_SESSION_K8S_SCRIPT`; this change accurately retains a waiver precisely because no direct runnable production-constructor harness exists. No diff-owned test was added or modified.
+- `skip_justification`: expected platform, privilege, opt-in live-provider, helper-process, persistence-contract, and shard-control skips. In particular, `TestK8sSessionConformance` skips without `PC_SESSION_K8S_SCRIPT`; this change accurately retains a waiver precisely because no direct runnable production-constructor harness exists. No diff-owned test was added or modified.
 - `waiver_ref: none`
 
 ## Failure attribution
 
 | Raw result | Test | Tracker and proof |
 | --- | --- | --- |
-| **FAIL — ATTRIBUTED** | `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `ga-esyijp`, open since 2026-08-29. Clause 3(a), mechanism: external `bd init` refused shared-server migration `v57 -> v66`. The candidate's provider-ledger reason is not imported by `cmd/gc/**` and cannot affect schema initialization. No path overlap. |
+| **FAIL — ATTRIBUTED** | `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` | `ga-esyijp`, open since 2026-08-29. Clause 3(a), mechanism: external `bd init` refused shared-server migration `v57 -> v66`. The candidate's provider-ledger reason is not imported by `cmd/pc/**` and cannot affect schema initialization. No path overlap. |
 | **FAIL — ATTRIBUTED** | `TestGCLiveContract_BeadsAndEvents` | `ga-esyijp`. Clause 3(a), same mechanism: external `bd init` refused shared-server migration `v48 -> v66` before the live-contract assertion. The candidate is unreachable from `test/integration/**`. No path overlap. |
 | **FAIL — ATTRIBUTED** | `TestE2E_SuspendResume_City` | `ga-dc9utn`, open before this run with the root cause and fix owner recorded. Clause 3(a), mechanism: the 93.62-second missing `citysus.report` timeout exercises session suspend/resume; neither failing path imports or reads the changed provider ledger. No path overlap. |
 | **FAIL — ATTRIBUTED** | `TestControllerDiscoversAddedCronOrderWithoutRestart` | `ga-bf90h9`, open since 2026-08-19 and dedicated to this exact initial-reconcile timeout. Clause 3(a), mechanism: order discovery timed out after 5.90 seconds waiting for the initial controller reconcile; the test path does not import or read `internal/testutil/providerledger`. No path overlap. |

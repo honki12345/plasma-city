@@ -7,20 +7,20 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // ZCode (Z.ai's GLM harness) keeps its sessions in a sqlite database under
-// $HOME/.zcode that it will not relocate, so transcripts reach gc through the
+// $HOME/.zcode that it will not relocate, so transcripts reach pc through the
 // export mirror the zcode-repl adapter writes after every completed turn
 // (internal/worker/adapters/zcode). The mirror is authored in OpenCode's
 // `{info, messages}` shape byte-for-byte, so the readers delegate to the
 // OpenCode parse/convert helpers. The only ZCode-specific surface is the mirror
-// location: ~/.local/share/gascity/zcode-transcripts (env override
-// GC_ZCODE_TRANSCRIPT_DIR on the adapter side).
+// location: ~/.local/share/plasmacity/zcode-transcripts (env override
+// PC_ZCODE_TRANSCRIPT_DIR on the adapter side).
 
 // ReadZCodeFile reads a ZCode session export JSON file and converts it to the
-// standard Session format used by gc session logs.
+// standard Session format used by pc session logs.
 func ReadZCodeFile(path string, tailCompactions int) (*Session, error) {
 	return ReadOpenCodeFile(path, tailCompactions)
 }
@@ -41,28 +41,28 @@ func mergeZCodeSearchPaths(extraPaths []string) []string {
 // It is deliberately a different tree from the live mirror root: the live root
 // is what the model browses, so a stale conversation sitting beside the fresh
 // one there is the leak that was actually observed. Discovery still unions the
-// archive, because gc's reset contract reads the pre-reset transcript AFTER the
+// archive, because pc's reset contract reads the pre-reset transcript AFTER the
 // reset is issued — a rotated conversation has to stay resolvable by its own
 // scope even though it is no longer the current one.
 func DefaultZCodeArchiveSearchPaths() []string {
 	if state := strings.TrimSpace(os.Getenv("XDG_STATE_HOME")); state != "" {
-		return []string{filepath.Join(state, "gascity", "zcode", "archived-transcripts")}
+		return []string{filepath.Join(state, "plasmacity", "zcode", "archived-transcripts")}
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil
 	}
-	return []string{filepath.Join(home, ".local", "state", "gascity", "zcode", "archived-transcripts")}
+	return []string{filepath.Join(home, ".local", "state", "plasmacity", "zcode", "archived-transcripts")}
 }
 
-// DefaultZCodeSearchPaths returns Gas City's default ZCode transcript mirror
+// DefaultZCodeSearchPaths returns Plasma City's default ZCode transcript mirror
 // directory.
 func DefaultZCodeSearchPaths() []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil
 	}
-	return []string{filepath.Join(home, ".local", "share", "gascity", "zcode-transcripts")}
+	return []string{filepath.Join(home, ".local", "share", "plasmacity", "zcode-transcripts")}
 }
 
 // FindZCodeSessionFileByID resolves a ZCode mirror by provider session id. The
@@ -133,8 +133,8 @@ func ZCodeMirrorScope(sessionName, continuationEpoch string) string {
 // Two seats can share a session name and continuation epoch — a pool slot
 // re-seated within one run does exactly that — so the name-only scope
 // collapsed both onto one mirror and one seat's transcript showed for both.
-// The adapter therefore keys its state by the session bead id gc exports to
-// the pane as GC_SESSION_ID whenever it has one; a resumed seat keeps its bead
+// The adapter therefore keys its state by the session bead id pc exports to
+// the pane as PC_SESSION_ID whenever it has one; a resumed seat keeps its bead
 // id, which is what makes the key stable across restarts. "@" cannot survive
 // the adapter's component sanitization, so it is an unambiguous delimiter.
 // Returns "" when any part is missing, so a caller falls back to the name-only
@@ -167,7 +167,7 @@ func zcodeScopeEpoch(continuationEpoch string) string {
 // FindZCodeSessionFileByScope resolves the mirror for a session by the identity
 // the adapter actually persists.
 //
-// gc never learns zcode's provider session id — the family has no session-id
+// pc never learns zcode's provider session id — the family has no session-id
 // flag and no hook plugin, so session_key stays empty and every id-keyed lookup
 // misses. But the adapter names its mirror directory from the session name,
 // the session bead id and the continuation epoch (ZCodeSeatMirrorScope), and

@@ -3,13 +3,13 @@ package dolt_test
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/workdir"
 )
 
 // TestDogAgentWorkDirDoesNotResolveToCityRoot is a regression guard for
-// gascity#4077: the bundled dog agent is scope=city with no configured
+// plasmacity#4077: the bundled dog agent is scope=city with no configured
 // rig, so an omitted work_dir/dir falls back to workdir.ResolveDirPath's
 // dir=="" case, which returns the city root itself. Every per-run artifact
 // the dog session creates relative to its cwd then leaks into the

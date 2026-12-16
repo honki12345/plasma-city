@@ -13,7 +13,7 @@ func TestReadZCodeFileNormalizesMirroredTurns(t *testing.T) {
 	body := `{
   "info": {
     "id": "sess_zcode_phase1",
-    "directory": "/tmp/gascity/phase1/zcode"
+    "directory": "/tmp/plasmacity/phase1/zcode"
   },
   "messages": [
     {
@@ -154,7 +154,7 @@ func TestDefaultZCodeSearchPaths(t *testing.T) {
 	if len(paths) != 1 {
 		t.Fatalf("DefaultZCodeSearchPaths() = %v, want one entry", paths)
 	}
-	want := filepath.Join(home, ".local", "share", "gascity", "zcode-transcripts")
+	want := filepath.Join(home, ".local", "share", "plasmacity", "zcode-transcripts")
 	if paths[0] != want {
 		t.Fatalf("DefaultZCodeSearchPaths()[0] = %q, want %q", paths[0], want)
 	}
@@ -233,7 +233,7 @@ func TestFindZCodeSessionFileByIDResolvesSymlinkedWorkDir(t *testing.T) {
 	}
 }
 
-// gc never learns zcode's provider session id, so the mirror has to be
+// pc never learns zcode's provider session id, so the mirror has to be
 // resolvable from the identity the session bead does hold.
 func TestFindZCodeSessionFileByScopeSeparatesSameWorkDirSessions(t *testing.T) {
 	root := t.TempDir()
@@ -275,7 +275,7 @@ func TestFindZCodeSessionFileByScopeSeparatesSameWorkDirSessions(t *testing.T) {
 	}
 	// A name needing sanitization resolves the same way the adapter wrote it.
 	slashed := write("gascity_gc.worker-9#1", "sess_slashed")
-	if got := FindZCodeSessionFileByScope([]string{root}, workDir, "gascity/gc.worker-9", "", "1"); got != slashed {
+	if got := FindZCodeSessionFileByScope([]string{root}, workDir, "plasmacity/pc.worker-9", "", "1"); got != slashed {
 		t.Fatalf("sanitized scope resolved %q, want %q", got, slashed)
 	}
 }
@@ -289,7 +289,7 @@ func TestFindZCodeSessionFileByScopeResolvesArchivedConversations(t *testing.T) 
 	home := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", filepath.Join(home, "state"))
 	live := filepath.Join(home, "live")
-	archive := filepath.Join(home, "state", "gascity", "zcode", "archived-transcripts")
+	archive := filepath.Join(home, "state", "plasmacity", "zcode", "archived-transcripts")
 	workDir := filepath.Join(t.TempDir(), "project")
 
 	write := func(root, scope, id string) string {
@@ -375,14 +375,14 @@ func TestZCodeSeatMirrorScope(t *testing.T) {
 	cases := []struct {
 		name, id, epoch, want string
 	}{
-		{"beads--gc__reviewer-1-pool", "gcg-session-575a839d", "1", "beads--gc__reviewer-1-pool@gcg-session-575a839d#1"},
-		{"beads--gc__reviewer-1-pool", "gcg-session-575a839d", "", "beads--gc__reviewer-1-pool@gcg-session-575a839d#1"},
-		{"gascity/gc.worker-9", "gc:session/1", "3", "gascity_gc.worker-9@gc_session_1#3"},
+		{"beads--pc__reviewer-1-pool", "gcg-session-575a839d", "1", "beads--pc__reviewer-1-pool@gcg-session-575a839d#1"},
+		{"beads--pc__reviewer-1-pool", "gcg-session-575a839d", "", "beads--pc__reviewer-1-pool@gcg-session-575a839d#1"},
+		{"plasmacity/pc.worker-9", "pc:session/1", "3", "gascity_gc.worker-9@pc_session_1#3"},
 		// Without a bead id there is no seat scope; the caller falls back to
 		// the name-only scope instead.
-		{"beads--gc__reviewer-1-pool", "", "1", ""},
+		{"beads--pc__reviewer-1-pool", "", "1", ""},
 		{"", "gcg-session-575a839d", "1", ""},
-		{"beads--gc__reviewer-1-pool", "gcg-session-575a839d", "x", ""},
+		{"beads--pc__reviewer-1-pool", "gcg-session-575a839d", "x", ""},
 	}
 	for _, tc := range cases {
 		if got := ZCodeSeatMirrorScope(tc.name, tc.id, tc.epoch); got != tc.want {
@@ -406,7 +406,7 @@ func TestFindZCodeSessionFileByScopeSeparatesSeatsSharingASessionName(t *testing
 		}
 		return path
 	}
-	const name = "beads--gc__implementation-reviewer-1-pool"
+	const name = "beads--pc__implementation-reviewer-1-pool"
 	seatA := write(name+"@gcg-session-575a839d#1", "sess_a")
 	seatB := write(name+"@gcg-session-b2f5746a#1", "sess_b")
 
@@ -487,7 +487,7 @@ func TestZCodeScopeSanitizesByteWiseLikeTheAdapter(t *testing.T) {
 	cases := []struct{ in, want string }{
 		{"wörker", "w__rker"}, // U+00F6 is two UTF-8 bytes
 		{"作業-1", "______-1"},  // two three-byte runes
-		{"gascity/gc.worker-9", "gascity_gc.worker-9"},
+		{"plasmacity/pc.worker-9", "gascity_gc.worker-9"},
 		{"plain_ok.name-1", "plain_ok.name-1"},
 	}
 	for _, tc := range cases {

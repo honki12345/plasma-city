@@ -3,7 +3,7 @@ package formula
 import (
 	"encoding/json"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // ApplyGraphControls applies graph control metadata to steps in the formula.
@@ -200,7 +200,7 @@ func graphSinkStepIDs(steps []*Step) []string {
 		// that loop into a settlement deadlock — finalize waits on the
 		// teardown, the teardown waits on the outcome finalize would have
 		// written. Retry/ralph controls minted from a teardown step retain
-		// gc.scope_role=teardown, so one predicate covers the raw step and
+		// pc.scope_role=teardown, so one predicate covers the raw step and
 		// every control shape derived from it.
 		if step.Metadata[beadmeta.ScopeRoleMetadataKey] == beadmeta.ScopeRoleTeardown {
 			continue

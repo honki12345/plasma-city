@@ -24,7 +24,7 @@ func (c *City) StartWithSupervisor() {
 
 	out, err := RunGC(c.Env, c.Dir, "start", c.Dir)
 	if err != nil {
-		c.t.Fatalf("gc start failed: %v\n%s", err, out)
+		c.t.Fatalf("pc start failed: %v\n%s", err, out)
 	}
 	c.started = true
 	c.usedSupervisor = true
@@ -34,9 +34,9 @@ func (c *City) StartWithSupervisor() {
 	})
 }
 
-// StartForeground starts gc in --foreground mode in the background and
+// StartForeground starts pc in --foreground mode in the background and
 // leaves it running until Stop is called. The controller log is written
-// to .gc/acceptance-controller.log inside the city.
+// to .pc/acceptance-controller.log inside the city.
 func (c *City) StartForeground() {
 	c.t.Helper()
 	if c.started {
@@ -48,7 +48,7 @@ func (c *City) StartForeground() {
 		c.t.Fatal(err)
 	}
 
-	logPath := filepath.Join(c.Dir, ".gc", "acceptance-controller.log")
+	logPath := filepath.Join(c.Dir, ".pc", "acceptance-controller.log")
 	logFile, err := os.Create(logPath)
 	if err != nil {
 		c.t.Fatalf("creating foreground controller log: %v", err)
@@ -61,7 +61,7 @@ func (c *City) StartForeground() {
 	cmd.Stderr = logFile
 	if err := cmd.Start(); err != nil {
 		_ = logFile.Close()
-		c.t.Fatalf("starting gc --foreground: %v", err)
+		c.t.Fatalf("starting pc --foreground: %v", err)
 	}
 
 	c.cmd = cmd
@@ -75,12 +75,12 @@ func (c *City) StartForeground() {
 // Returns the start_command string to use in agent config.
 func (c *City) WriteReportScript(name string, drain bool) string {
 	c.t.Helper()
-	scriptsDir := filepath.Join(c.Dir, ".gc", "scripts")
+	scriptsDir := filepath.Join(c.Dir, ".pc", "scripts")
 	if err := os.MkdirAll(scriptsDir, 0o755); err != nil {
 		c.t.Fatal(err)
 	}
 
-	reportDir := filepath.Join(c.Dir, ".gc", "reports")
+	reportDir := filepath.Join(c.Dir, ".pc", "reports")
 	if err := os.MkdirAll(reportDir, 0o755); err != nil {
 		c.t.Fatal(err)
 	}
@@ -88,18 +88,18 @@ func (c *City) WriteReportScript(name string, drain bool) string {
 	reportFile := filepath.Join(reportDir, name+".env")
 	var drainLine string
 	if drain {
-		drainLine = "\n# Find gc in PATH\ngc runtime drain-ack 2>/dev/null || true"
+		drainLine = "\n# Find pc in PATH\ngc runtime drain-ack 2>/dev/null || true"
 	}
 
 	script := fmt.Sprintf(`#!/bin/sh
 # Acceptance test report script for agent %q.
-# Dumps GC_* and other relevant env vars to a report file.
+# Dumps PC_* and other relevant env vars to a report file.
 # No set -e: grep returns 1 on no match, which would abort before
 # writing REPORT_DONE and cause a 60s timeout instead of a clear failure.
 
 REPORT=%q
 
-env | grep -E '^(GC_|GT_|BEADS_)' | sort > "$REPORT" || true
+env | grep -E '^(PC_|GT_|BEADS_)' | sort > "$REPORT" || true
 echo "CWD=$(pwd)" >> "$REPORT"
 echo "REPORT_DONE=true" >> "$REPORT"
 %s
@@ -121,7 +121,7 @@ exit 0
 // REPORT_DONE=true, or times out.
 func (c *City) WaitForReport(name string, timeout time.Duration) map[string]string {
 	c.t.Helper()
-	reportFile := filepath.Join(c.Dir, ".gc", "reports", name+".env")
+	reportFile := filepath.Join(c.Dir, ".pc", "reports", name+".env")
 	deadline := time.Now().Add(timeout)
 
 	for time.Now().Before(deadline) {
@@ -147,7 +147,7 @@ func (c *City) WaitForReport(name string, timeout time.Duration) map[string]stri
 
 // dumpDiagnostics prints useful debugging info when a report wait fails.
 // Each external command is bounded by diagTimeout so a wedged diagnostic
-// (e.g. an unresponsive supervisor under gc status) cannot convert a
+// (e.g. an unresponsive supervisor under pc status) cannot convert a
 // ~60s report-wait failure into an indefinite CI stall.
 func (c *City) dumpDiagnostics(name string) {
 	c.t.Helper()
@@ -155,19 +155,19 @@ func (c *City) dumpDiagnostics(name string) {
 
 	const diagTimeout = 10 * time.Second
 
-	// List .gc dir contents. Direct exec (no shell), so paths with spaces
+	// List .pc dir contents. Direct exec (no shell), so paths with spaces
 	// or glob metacharacters in TMPDIR don't break the diagnostic itself.
 	ctx, cancel := context.WithTimeout(context.Background(), diagTimeout)
-	if out, err := exec.CommandContext(ctx, "find", filepath.Join(c.Dir, ".gc"), "-maxdepth", "4", "-type", "f").CombinedOutput(); err == nil {
+	if out, err := exec.CommandContext(ctx, "find", filepath.Join(c.Dir, ".pc"), "-maxdepth", "4", "-type", "f").CombinedOutput(); err == nil {
 		lines := strings.SplitN(string(out), "\n", 41)
 		if len(lines) > 40 {
 			lines = lines[:40]
 		}
-		c.t.Logf(".gc files:\n%s", strings.Join(lines, "\n"))
+		c.t.Logf(".pc files:\n%s", strings.Join(lines, "\n"))
 	}
 	cancel()
 
-	// gc status. RunGC takes no context, so bound it via a goroutine timer.
+	// pc status. RunGC takes no context, so bound it via a goroutine timer.
 	statusCh := make(chan string, 1)
 	go func() {
 		out, err := c.GC("status", "--city", c.Dir)
@@ -180,14 +180,14 @@ func (c *City) dumpDiagnostics(name string) {
 	select {
 	case out := <-statusCh:
 		if out != "" {
-			c.t.Logf("gc status:\n%s", out)
+			c.t.Logf("pc status:\n%s", out)
 		}
 	case <-time.After(diagTimeout):
-		c.t.Logf("gc status: timed out after %s", diagTimeout)
+		c.t.Logf("pc status: timed out after %s", diagTimeout)
 	}
 
 	// Supervisor log tail.
-	if gcHome := c.Env.vars["GC_HOME"]; gcHome != "" {
+	if gcHome := c.Env.vars["PC_HOME"]; gcHome != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), diagTimeout)
 		if out, err := exec.CommandContext(ctx, "tail", "-n", "200", filepath.Join(gcHome, "supervisor.log")).CombinedOutput(); err == nil {
 			c.t.Logf("supervisor.log tail:\n%s", out)
@@ -199,8 +199,8 @@ func (c *City) dumpDiagnostics(name string) {
 	// and so each tail is individually time-bounded.
 	var logs []string
 	for _, pat := range []string{
-		filepath.Join(c.Dir, ".gc", "*.log"),
-		filepath.Join(c.Dir, ".gc", "runtime", "*.log"),
+		filepath.Join(c.Dir, ".pc", "*.log"),
+		filepath.Join(c.Dir, ".pc", "runtime", "*.log"),
 	} {
 		matches, _ := filepath.Glob(pat)
 		logs = append(logs, matches...)

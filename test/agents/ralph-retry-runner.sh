@@ -3,21 +3,21 @@
 # Writes a failing artifact on attempt 1 and a passing artifact on attempt 2.
 
 set -euo pipefail
-cd "$GC_CITY"
+cd "$PC_CITY"
 
 while true; do
-    assigned=$(bd list --assignee="$GC_AGENT" --status=open --json 2>/dev/null || true)
+    assigned=$(bd list --assignee="$PC_AGENT" --status=open --json 2>/dev/null || true)
     bead_id=$(echo "$assigned" | sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
     if [ -n "$bead_id" ]; then
         bead_json=$(bd show --json "$bead_id")
-        attempt=$(echo "$bead_json" | sed -n 's/.*"gc.attempt"[[:space:]]*:[[:space:]]*"\([0-9][0-9]*\)".*/\1/p' | head -1)
+        attempt=$(echo "$bead_json" | sed -n 's/.*"pc.attempt"[[:space:]]*:[[:space:]]*"\([0-9][0-9]*\)".*/\1/p' | head -1)
         if [ -z "$attempt" ]; then
             attempt=1
         fi
         if [ "$attempt" = "1" ]; then
-            printf 'fail\n' > "$GC_CITY/ralph-retry-demo.txt"
+            printf 'fail\n' > "$PC_CITY/ralph-retry-demo.txt"
         else
-            printf 'pass\n' > "$GC_CITY/ralph-retry-demo.txt"
+            printf 'pass\n' > "$PC_CITY/ralph-retry-demo.txt"
         fi
         bd close "$bead_id"
         exit 0

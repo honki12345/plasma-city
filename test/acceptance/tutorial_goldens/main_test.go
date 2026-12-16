@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
-	"github.com/gastownhall/gascity/test/dolttest"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/test/dolttest"
 )
 
 const canonicalTutorialRoot = "docs/tutorials"
@@ -47,7 +47,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic("tutorial-goldens: creating temp dir: " + err.Error())
 	}
-	if os.Getenv("GC_ACCEPTANCE_KEEP") != "1" {
+	if os.Getenv("PC_ACCEPTANCE_KEEP") != "1" {
 		defer os.RemoveAll(tmpDir)
 	}
 
@@ -88,9 +88,9 @@ func tutorialTmuxTmpDir(runtimeDir string) string {
 
 func newTutorialBaseEnv(gcBinary, home, runtimeDir string) *helpers.Env {
 	env := helpers.NewEnv(gcBinary, home, runtimeDir).
-		Without("GC_SESSION").
-		Without("GC_BEADS").
-		Without("GC_DOLT").
+		Without("PC_SESSION").
+		Without("PC_BEADS").
+		Without("PC_DOLT").
 		With("DOLT_ROOT_PATH", home)
 	env.With("PATH", filepath.Join(home, ".local", "bin")+":"+env.Get("PATH"))
 	// Tutorial cities all use the same workspace name (`my-city`), so without an
@@ -171,7 +171,7 @@ func newTutorialEnv(t *testing.T) *tutorialEnv {
 	if err := os.MkdirAll(filepath.Join(home, ".dolt"), 0o755); err != nil {
 		t.Fatalf("creating dolt dir: %v", err)
 	}
-	doltCfg := `{"user.name":"gc-test","user.email":"gc-test@test.local"}`
+	doltCfg := `{"user.name":"pc-test","user.email":"pc-test@test.local"}`
 	if err := os.WriteFile(filepath.Join(home, ".dolt", "config_global.json"), []byte(doltCfg), 0o644); err != nil {
 		t.Fatalf("writing dolt config: %v", err)
 	}
@@ -317,7 +317,7 @@ func startTutorialSupervisor(env *tutorialEnv) error {
 
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		out, err := runEnvCommandWithTimeout(env, env.Home, 2*time.Second, "gc", "supervisor", "status")
+		out, err := runEnvCommandWithTimeout(env, env.Home, 2*time.Second, "pc", "supervisor", "status")
 		if err == nil && strings.Contains(out, "Supervisor is running") {
 			return nil
 		}
@@ -348,7 +348,7 @@ func TestStartTutorialSupervisorUsesAcceptanceBinaryForStatus(t *testing.T) {
 
 	fakeBinDir := filepath.Join(home, "bin")
 	mustMkdirAll(t, fakeBinDir)
-	fakeGC := filepath.Join(fakeBinDir, "gc")
+	fakeGC := filepath.Join(fakeBinDir, "pc")
 	writeFile(t, fakeGC, `#!/bin/sh
 set -eu
 case "$1 $2" in
@@ -393,7 +393,7 @@ esac
 func TestNewTutorialBaseEnvSetsIsolatedTmuxTmpDir(t *testing.T) {
 	home := t.TempDir()
 	runtimeDir := filepath.Join(home, "runtime")
-	got := newTutorialBaseEnv("/tmp/fake-gc", home, runtimeDir)
+	got := newTutorialBaseEnv("/tmp/fake-pc", home, runtimeDir)
 
 	wantTmux := filepath.Join(runtimeDir, "tmux")
 	if got.Get("TMUX_TMPDIR") != wantTmux {
@@ -434,7 +434,7 @@ func stopTutorialSupervisor(env *tutorialEnv) {
 		return
 	}
 	if env.Env != nil && env.Home != "" {
-		_, _ = runEnvCommandWithTimeout(env, env.Home, 15*time.Second, "gc", "supervisor", "stop", "--wait")
+		_, _ = runEnvCommandWithTimeout(env, env.Home, 15*time.Second, "pc", "supervisor", "stop", "--wait")
 	}
 	if env.supervisorDone != nil {
 		select {
@@ -588,7 +588,7 @@ func shellQuote(s string) string {
 }
 
 func acceptanceTempRoot() (string, error) {
-	root := strings.TrimSpace(os.Getenv("GC_ACCEPTANCE_TMPDIR"))
+	root := strings.TrimSpace(os.Getenv("PC_ACCEPTANCE_TMPDIR"))
 	if root == "" {
 		root = filepath.Join("/tmp", "gcac")
 		if err := os.MkdirAll(root, 0o755); err != nil {
@@ -602,7 +602,7 @@ func acceptanceTempRoot() (string, error) {
 }
 
 func useClaudeForCodex() bool {
-	return strings.TrimSpace(os.Getenv("GC_TUTORIAL_GOLDENS_USE_CLAUDE_FOR_CODEX")) == "1"
+	return strings.TrimSpace(os.Getenv("PC_TUTORIAL_GOLDENS_USE_CLAUDE_FOR_CODEX")) == "1"
 }
 
 func tutorialReviewerProvider() string {

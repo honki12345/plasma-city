@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 // OrderListBody is the response body for GET /v0/orders.
@@ -396,9 +396,9 @@ const ordersClassStoreRefPrefix = "orders"
 // store list, unless the list already reads it.
 //
 // The controller creates every order-tracking bead in this store, so a read that
-// skips it reports a split city's orders as never having run — `gc order check`
+// skips it reports a split city's orders as never having run — `pc order check`
 // through the API sees no last run and calls a just-fired order due, and
-// `gc order history` returns nothing. The scope stores stay in the list because a
+// `pc order history` returns nothing. The scope stores stay in the list because a
 // converged city holds the pre-cutover history in them.
 //
 // Skipped whenever the binding is one of the stores already present, which is

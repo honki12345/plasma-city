@@ -1,5 +1,5 @@
 #!/bin/sh
-# gc dolt compact — flatten Dolt commit history on managed databases.
+# pc dolt compact — flatten Dolt commit history on managed databases.
 #
 # Why this exists: every bead mutation creates a Dolt commit. Over time
 # this builds an enormous commit graph (thousands of commits/day on busy
@@ -15,11 +15,11 @@
 #
 # Algorithm (flatten mode):
 #   0. Version a dirty dolt_ignore in its own commit, so the flatten's -Am
-#      cannot first-commit it (gc's read-only health probe registers its probe
+#      cannot first-commit it (pc's read-only health probe registers its probe
 #      table there and leaves the row uncommitted).
 #   1. Pre-flight: record row counts and value hashes for all user tables and
 #      require HEAD to remain stable across a bounded retry loop.
-#   2. Soft-reset to the history-provenance watermark (the gc-compact-base
+#   2. Soft-reset to the history-provenance watermark (the pc-compact-base
 #      tag; see "History protection" below); all data stays staged.
 #   3. Commit everything as a single "compaction: flatten history" commit.
 #   4. Re-check post-flatten row counts, table value hashes, and database
@@ -68,15 +68,15 @@
 # is flattened for all of them when this city's managed runtime holds it or
 # this city reaches it over loopback. An external endpoint on a non-loopback
 # host is skipped before connecting (no flatten, no GC, no watermark); the
-# managed runtime is compacted whatever GC_DOLT_HOST names it. See #7896.
+# managed runtime is compacted whatever PC_DOLT_HOST names it. See #7896.
 #   * Shared-history guard: a database with ANY configured Dolt remote may share
 #     its history with other clones (a team remote, bd's refs/dolt/data, a
 #     federated city), so it is never flattened or force-pushed. It gets a bare
 #     working-set CALL DOLT_GC() instead. .no-sync and --skip-fetch do not
-#     bypass this; GC_DOLT_COMPACT_ALLOW_FEDERATED=1 does (announced windows
+#     bypass this; PC_DOLT_COMPACT_ALLOW_FEDERATED=1 does (announced windows
 #     only). A pending-GC retry still runs its local DOLT_GC --full but drops the
 #     deferred push; a pending-push marker is held for operator review.
-#   * Provenance watermark: the Dolt tag gc-compact-base, stamped the first time
+#   * Provenance watermark: the Dolt tag pc-compact-base, stamped the first time
 #     the compactor sees a database (never under --dry-run). It goes on the root
 #     commit when root's child is a "compaction: flatten history" commit (a
 #     database this compactor already manages) or when the operator created
@@ -93,15 +93,15 @@
 # Runs from the dolt pack's mol-dog-compactor order.
 #
 # Environment:
-#   GC_CITY_PATH                          (required) — city root
-#   GC_DOLT_PORT                          (required) — managed dolt port
-#   GC_DOLT_HOST                          (default: 127.0.0.1)
-#   GC_DOLT_USER                          (default: root)
-#   GC_DOLT_PASSWORD                      (optional)
-#   GC_DOLT_COMPACT_THRESHOLD_COMMITS
+#   PC_CITY_PATH                          (required) — city root
+#   PC_DOLT_PORT                          (required) — managed dolt port
+#   PC_DOLT_HOST                          (default: 127.0.0.1)
+#   PC_DOLT_USER                          (default: root)
+#   PC_DOLT_PASSWORD                      (optional)
+#   PC_DOLT_COMPACT_THRESHOLD_COMMITS
 #     (default: 2000) — skip databases with fewer commits than this since
-#                     the gc-compact-base watermark.
-#   GC_DOLT_COMPACT_ALLOW_FEDERATED       (optional) — truthy (1, true, yes)
+#                     the pc-compact-base watermark.
+#   PC_DOLT_COMPACT_ALLOW_FEDERATED       (optional) — truthy (1, true, yes)
 #                                         lifts the shared-history guard:
 #                                         databases with configured remotes
 #                                         are flattened and the rewritten
@@ -109,21 +109,21 @@
 #                                         remote. Use only during a
 #                                         compaction window announced to
 #                                         every clone of that history.
-#   GC_DOLT_COMPACT_CALL_TIMEOUT_SECS
+#   PC_DOLT_COMPACT_CALL_TIMEOUT_SECS
 #     (default: 1800) — wall-clock bound for each SQL CALL.
-#   GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS
+#   PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS
 #     (default: 120) — wall-clock bound for remote compare-and-push
 #                     after local compaction. Push failures are recorded for
 #                     repair but do not fail local compaction.
-#   GC_DOLT_RIG_LIST_TIMEOUT_SECS
-#     (default: 30) — wall-clock bound for `gc rig list --json` rig
+#   PC_DOLT_RIG_LIST_TIMEOUT_SECS
+#     (default: 30) — wall-clock bound for `pc rig list --json` rig
 #                     discovery. Shared with the health command; the
 #                     default lives in runtime.sh.
-#   GC_DOLT_COMPACT_PENDING_PUSH_MAX_AGE_SECS
+#   PC_DOLT_COMPACT_PENDING_PUSH_MAX_AGE_SECS
 #     (default: 172800) — maximum age for automatic pending remote-push retry.
 #                       Older markers require manual review before push.
-#   GC_DOLT_COMPACT_RENOTIFY_BACKSTOP_SECS
-#     (default: 86400) — once a quarantine, pending-push, or pending-gc
+#   PC_DOLT_COMPACT_RENOTIFY_BACKSTOP_SECS
+#     (default: 86400) — once a quarantine, pending-push, or pending-pc
 #                       marker has mailed an alert for an unchanged reason,
 #                       suppress repeat mail until this many seconds have
 #                       elapsed since the last notification, then send
@@ -131,28 +131,28 @@
 #                       notify-once-per-reason-forever (the marker never
 #                       re-mails on its own once a given reason has been
 #                       reported, even if left unresolved indefinitely).
-#   GC_DOLT_COMPACT_REMOTE               (optional) — remote to fetch/push.
+#   PC_DOLT_COMPACT_REMOTE               (optional) — remote to fetch/push.
 #                                         Defaults to origin when present;
 #                                         ambiguous multi-remote stores fail.
-#   GC_DOLT_COMPACT_DRY_RUN              (optional) — when set, prints
+#   PC_DOLT_COMPACT_DRY_RUN              (optional) — when set, prints
 #                                         what would happen but does not
 #                                         execute any DOLT_RESET / COMMIT.
-#   GC_DOLT_COMPACT_ONLY_DBS              (optional) — comma-separated list of
+#   PC_DOLT_COMPACT_ONLY_DBS              (optional) — comma-separated list of
 #                                         database names to compact. When set,
 #                                         all other databases are skipped.
-#   GC_DOLT_MANAGED_LOCAL                 (optional) — 1 for gc-managed local
+#   PC_DOLT_MANAGED_LOCAL                 (optional) — 1 for pc-managed local
 #                                         runtime validation; 0 allows explicit
 #                                         loopback host/port targets and skips
 #                                         non-local external targets.
-#   GC_DOLT_REFSPEC_<DB_UPPER>            (optional) — compact remote push
+#   PC_DOLT_REFSPEC_<DB_UPPER>            (optional) — compact remote push
 #                                         refspec in <local>:<remote> form.
 #                                         DB name is uppercased with '-'
 #                                         replaced by '_' to derive the env
 #                                         key; DB names that differ only by
 #                                         '-' vs '_' share that key.
-#   GC_DOLT_COMPACT_BARE_GC               (optional) — when set to a truthy
+#   PC_DOLT_COMPACT_BARE_GC               (optional) — when set to a truthy
 #                                         value (1, true, yes — matching
-#                                         the GC_DOLT_MANAGED_LOCAL style),
+#                                         the PC_DOLT_MANAGED_LOCAL style),
 #                                         skip the commit-count threshold
 #                                         AND the flatten/full-GC path
 #                                         entirely, and run a bare
@@ -165,19 +165,19 @@
 #                                         flatten, so a memory-pressure
 #                                         caller can run a short-cadence
 #                                         GC without rewriting history.
-#                                         Honors GC_DOLT_COMPACT_ONLY_DBS,
-#                                         GC_DOLT_COMPACT_DRY_RUN, and the
+#                                         Honors PC_DOLT_COMPACT_ONLY_DBS,
+#                                         PC_DOLT_COMPACT_DRY_RUN, and the
 #                                         per-db quarantine marker; does
 #                                         NOT write pending-GC /
 #                                         pending-push markers (those are
 #                                         flatten-remediation state).
 set -eu
 
-: "${GC_CITY_PATH:?GC_CITY_PATH must be set}"
+: "${PC_CITY_PATH:?PC_CITY_PATH must be set}"
 
-# CLI flags. The discovered-command bridge forwards `gc dolt compact` argv here
+# CLI flags. The discovered-command bridge forwards `pc dolt compact` argv here
 # with flag-parsing disabled, so this script owns its option parsing. Flags map
-# onto the GC_DOLT_COMPACT_* environment defaults (and the gc_only mode) read
+# onto the PC_DOLT_COMPACT_* environment defaults (and the pc_only mode) read
 # below, giving operators a discoverable, sanctioned reclaim path without
 # exporting environment variables. --help is intercepted by the bridge.
 #   --gc-only          reclaim orphaned chunks via CALL DOLT_GC('--full') on
@@ -185,18 +185,18 @@ set -eu
 #                      the flatten path — recovery for a database stranded below
 #                      the threshold with orphaned oldgen archives.
 #   --only-db <name>   restrict to the named database (repeatable; augments
-#                      GC_DOLT_COMPACT_ONLY_DBS).
+#                      PC_DOLT_COMPACT_ONLY_DBS).
 #   --dry-run          print intended actions without mutating Dolt.
 #   --skip-fetch       bypass CALL DOLT_FETCH for every database (sets
-#                      GC_DOLT_COMPACT_SKIP_FETCH=1) — opt-out for cities whose
+#                      PC_DOLT_COMPACT_SKIP_FETCH=1) — opt-out for cities whose
 #                      remote is uncredentialed, where the fetch would crash the
 #                      managed dolt server. Compaction proceeds from the local
 #                      source of truth and any remote push is deferred.
-gc_only=0
+pc_only=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --gc-only)
-      gc_only=1
+      pc_only=1
       shift
       ;;
     --only-db)
@@ -204,10 +204,10 @@ while [ "$#" -gt 0 ]; do
         printf 'compact: --only-db requires a database name\n' >&2
         exit 2
       fi
-      if [ -n "${GC_DOLT_COMPACT_ONLY_DBS:-}" ]; then
-        GC_DOLT_COMPACT_ONLY_DBS="${GC_DOLT_COMPACT_ONLY_DBS},$2"
+      if [ -n "${PC_DOLT_COMPACT_ONLY_DBS:-}" ]; then
+        PC_DOLT_COMPACT_ONLY_DBS="${PC_DOLT_COMPACT_ONLY_DBS},$2"
       else
-        GC_DOLT_COMPACT_ONLY_DBS="$2"
+        PC_DOLT_COMPACT_ONLY_DBS="$2"
       fi
       shift 2
       ;;
@@ -217,19 +217,19 @@ while [ "$#" -gt 0 ]; do
         printf 'compact: --only-db requires a database name\n' >&2
         exit 2
       fi
-      if [ -n "${GC_DOLT_COMPACT_ONLY_DBS:-}" ]; then
-        GC_DOLT_COMPACT_ONLY_DBS="${GC_DOLT_COMPACT_ONLY_DBS},${only_db_flag_value}"
+      if [ -n "${PC_DOLT_COMPACT_ONLY_DBS:-}" ]; then
+        PC_DOLT_COMPACT_ONLY_DBS="${PC_DOLT_COMPACT_ONLY_DBS},${only_db_flag_value}"
       else
-        GC_DOLT_COMPACT_ONLY_DBS="${only_db_flag_value}"
+        PC_DOLT_COMPACT_ONLY_DBS="${only_db_flag_value}"
       fi
       shift
       ;;
     --dry-run)
-      GC_DOLT_COMPACT_DRY_RUN=1
+      PC_DOLT_COMPACT_DRY_RUN=1
       shift
       ;;
     --skip-fetch)
-      GC_DOLT_COMPACT_SKIP_FETCH=1
+      PC_DOLT_COMPACT_SKIP_FETCH=1
       shift
       ;;
     --)
@@ -247,9 +247,9 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-: "${GC_DOLT_PORT:=}"
-gc_dolt_port_input="$GC_DOLT_PORT"
-gc_dolt_host_input="${GC_DOLT_HOST:-}"
+: "${PC_DOLT_PORT:=}"
+pc_dolt_port_input="$PC_DOLT_PORT"
+pc_dolt_host_input="${PC_DOLT_HOST:-}"
 
 compact_dolt_host_is_local() (
   compact_host=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
@@ -277,87 +277,87 @@ compact_dolt_host_is_local() (
 )
 
 explicit_external_local_dolt=0
-case "${GC_DOLT_MANAGED_LOCAL:-}" in
+case "${PC_DOLT_MANAGED_LOCAL:-}" in
   0|false|FALSE|no|NO)
-    if [ -z "$gc_dolt_port_input" ]; then
-      printf 'compact: managed local Dolt runtime is not applicable and GC_DOLT_PORT is empty — skip\n'
+    if [ -z "$pc_dolt_port_input" ]; then
+      printf 'compact: managed local Dolt runtime is not applicable and PC_DOLT_PORT is empty — skip\n'
       exit 0
     fi
-    if compact_dolt_host_is_local "$gc_dolt_host_input"; then
-      GC_DOLT_PORT="$gc_dolt_port_input"
+    if compact_dolt_host_is_local "$pc_dolt_host_input"; then
+      PC_DOLT_PORT="$pc_dolt_port_input"
       explicit_external_local_dolt=1
     else
-      printf 'compact: GC_DOLT_HOST=%s is not a local Dolt compaction target — skip\n' \
-        "$gc_dolt_host_input"
+      printf 'compact: PC_DOLT_HOST=%s is not a local Dolt compaction target — skip\n' \
+        "$pc_dolt_host_input"
       exit 0
     fi
     ;;
 esac
 
-PACK_DIR="${GC_PACK_DIR:-$(unset CDPATH; cd -- "$(dirname "$0")/.." && pwd)}"
+PACK_DIR="${PC_PACK_DIR:-$(unset CDPATH; cd -- "$(dirname "$0")/.." && pwd)}"
 # shellcheck disable=SC1091
 . "$PACK_DIR/assets/scripts/runtime.sh"
 # shellcheck disable=SC1091
 . "$PACK_DIR/assets/scripts/compact-gain-drift-proof.sh"
 
-if [ "${GC_DOLT_MANAGED_LOCAL:-}" = "1" ]; then
+if [ "${PC_DOLT_MANAGED_LOCAL:-}" = "1" ]; then
   managed_port=$(managed_runtime_port "$DOLT_STATE_FILE" "$DOLT_DATA_DIR" || true)
   if [ -n "$managed_port" ]; then
-    if [ -n "$gc_dolt_port_input" ] && [ "$gc_dolt_port_input" != "$managed_port" ]; then
-      printf 'compact: GC_DOLT_PORT=%s does not match managed runtime port=%s for data_dir=%s — skip\n' \
-        "$gc_dolt_port_input" "$managed_port" "$DOLT_DATA_DIR"
+    if [ -n "$pc_dolt_port_input" ] && [ "$pc_dolt_port_input" != "$managed_port" ]; then
+      printf 'compact: PC_DOLT_PORT=%s does not match managed runtime port=%s for data_dir=%s — skip\n' \
+        "$pc_dolt_port_input" "$managed_port" "$DOLT_DATA_DIR"
       exit 0
     fi
-    GC_DOLT_PORT="$managed_port"
-  elif [ -z "$gc_dolt_port_input" ]; then
+    PC_DOLT_PORT="$managed_port"
+  elif [ -z "$pc_dolt_port_input" ]; then
     printf 'compact: managed local Dolt runtime is not active for data_dir=%s — skip\n' \
       "$DOLT_DATA_DIR"
     exit 0
   else
-    GC_DOLT_PORT="$gc_dolt_port_input"
+    PC_DOLT_PORT="$pc_dolt_port_input"
   fi
 elif [ "$explicit_external_local_dolt" = "1" ]; then
   :
-elif [ -n "$gc_dolt_port_input" ]; then
-  if ! compact_dolt_host_is_local "$gc_dolt_host_input"; then
-    printf 'compact: GC_DOLT_HOST=%s is not a local managed Dolt host — skip\n' \
-      "$gc_dolt_host_input"
+elif [ -n "$pc_dolt_port_input" ]; then
+  if ! compact_dolt_host_is_local "$pc_dolt_host_input"; then
+    printf 'compact: PC_DOLT_HOST=%s is not a local managed Dolt host — skip\n' \
+      "$pc_dolt_host_input"
     exit 0
   fi
   managed_port=$(managed_runtime_port "$DOLT_STATE_FILE" "$DOLT_DATA_DIR" || true)
-  if [ -z "$managed_port" ] || [ "$gc_dolt_port_input" != "$managed_port" ]; then
-    printf 'compact: GC_DOLT_PORT=%s does not match managed runtime port=%s for data_dir=%s — skip\n' \
-      "$gc_dolt_port_input" "${managed_port:-<inactive>}" "$DOLT_DATA_DIR"
+  if [ -z "$managed_port" ] || [ "$pc_dolt_port_input" != "$managed_port" ]; then
+    printf 'compact: PC_DOLT_PORT=%s does not match managed runtime port=%s for data_dir=%s — skip\n' \
+      "$pc_dolt_port_input" "${managed_port:-<inactive>}" "$DOLT_DATA_DIR"
     exit 0
   fi
-  GC_DOLT_PORT="$managed_port"
-elif [ -z "$gc_dolt_port_input" ]; then
+  PC_DOLT_PORT="$managed_port"
+elif [ -z "$pc_dolt_port_input" ]; then
   managed_port=$(managed_runtime_port "$DOLT_STATE_FILE" "$DOLT_DATA_DIR" || true)
   if [ -z "$managed_port" ]; then
     printf 'compact: managed local Dolt runtime is not active for data_dir=%s — skip\n' \
       "$DOLT_DATA_DIR"
     exit 0
   fi
-  GC_DOLT_PORT="$managed_port"
+  PC_DOLT_PORT="$managed_port"
 fi
 
-: "${GC_DOLT_PORT:?GC_DOLT_PORT must be set}"
-: "${GC_DOLT_USER:=root}"
+: "${PC_DOLT_PORT:?PC_DOLT_PORT must be set}"
+: "${PC_DOLT_USER:=root}"
 
-host="${GC_DOLT_HOST:-127.0.0.1}"
-threshold_commits="${GC_DOLT_COMPACT_THRESHOLD_COMMITS:-2000}"
-call_timeout="${GC_DOLT_COMPACT_CALL_TIMEOUT_SECS:-1800}"
-push_timeout="${GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS:-120}"
-pending_push_max_age_secs="${GC_DOLT_COMPACT_PENDING_PUSH_MAX_AGE_SECS:-172800}"
-compact_renotify_backstop_secs="${GC_DOLT_COMPACT_RENOTIFY_BACKSTOP_SECS:-86400}"
-compact_remote="${GC_DOLT_COMPACT_REMOTE:-}"
-dry_run="${GC_DOLT_COMPACT_DRY_RUN:-}"
-only_dbs="${GC_DOLT_COMPACT_ONLY_DBS:-}"
-bare_gc_input="${GC_DOLT_COMPACT_BARE_GC:-}"
-skip_fetch_input="${GC_DOLT_COMPACT_SKIP_FETCH:-}"
-allow_federated_input="${GC_DOLT_COMPACT_ALLOW_FEDERATED:-}"
-skip_fetch_dbs="${GC_DOLT_COMPACT_SKIP_FETCH_DBS:-}"
-compact_alert_to="${GC_DOLT_COMPACT_ALERT_TO:-mayor}"
+host="${PC_DOLT_HOST:-127.0.0.1}"
+threshold_commits="${PC_DOLT_COMPACT_THRESHOLD_COMMITS:-2000}"
+call_timeout="${PC_DOLT_COMPACT_CALL_TIMEOUT_SECS:-1800}"
+push_timeout="${PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS:-120}"
+pending_push_max_age_secs="${PC_DOLT_COMPACT_PENDING_PUSH_MAX_AGE_SECS:-172800}"
+compact_renotify_backstop_secs="${PC_DOLT_COMPACT_RENOTIFY_BACKSTOP_SECS:-86400}"
+compact_remote="${PC_DOLT_COMPACT_REMOTE:-}"
+dry_run="${PC_DOLT_COMPACT_DRY_RUN:-}"
+only_dbs="${PC_DOLT_COMPACT_ONLY_DBS:-}"
+bare_gc_input="${PC_DOLT_COMPACT_BARE_GC:-}"
+skip_fetch_input="${PC_DOLT_COMPACT_SKIP_FETCH:-}"
+allow_federated_input="${PC_DOLT_COMPACT_ALLOW_FEDERATED:-}"
+skip_fetch_dbs="${PC_DOLT_COMPACT_SKIP_FETCH_DBS:-}"
+compact_alert_to="${PC_DOLT_COMPACT_ALERT_TO:-mayor}"
 case "$bare_gc_input" in
   ''|0|false|FALSE|no|NO)
     bare_gc=0
@@ -366,7 +366,7 @@ case "$bare_gc_input" in
     bare_gc=1
     ;;
   *)
-    printf 'compact: invalid GC_DOLT_COMPACT_BARE_GC=%s (must be 1/true/yes or 0/false/no)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_BARE_GC=%s (must be 1/true/yes or 0/false/no)\n' \
       "$bare_gc_input" >&2
     exit 2
     ;;
@@ -380,7 +380,7 @@ case "$skip_fetch_input" in
     skip_fetch=1
     ;;
   *)
-    printf 'compact: invalid GC_DOLT_COMPACT_SKIP_FETCH=%s (must be 1/true/yes or 0/false/no)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_SKIP_FETCH=%s (must be 1/true/yes or 0/false/no)\n' \
       "$skip_fetch_input" >&2
     exit 2
     ;;
@@ -394,20 +394,20 @@ case "$allow_federated_input" in
     allow_federated=1
     ;;
   *)
-    printf 'compact: invalid GC_DOLT_COMPACT_ALLOW_FEDERATED=%s (must be 1/true/yes or 0/false/no)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_ALLOW_FEDERATED=%s (must be 1/true/yes or 0/false/no)\n' \
       "$allow_federated_input" >&2
     exit 2
     ;;
 esac
 
-if [ "$gc_only" = "1" ] && [ "$bare_gc" = "1" ]; then
-  printf 'compact: --gc-only cannot be combined with bare GC (GC_DOLT_COMPACT_BARE_GC) — choose one reclaim mode\n' >&2
+if [ "$pc_only" = "1" ] && [ "$bare_gc" = "1" ]; then
+  printf 'compact: --gc-only cannot be combined with bare GC (PC_DOLT_COMPACT_BARE_GC) — choose one reclaim mode\n' >&2
   exit 2
 fi
 
 case "$threshold_commits" in
   ''|*[!0-9]*)
-    printf 'compact: invalid GC_DOLT_COMPACT_THRESHOLD_COMMITS=%s (must be a non-negative integer)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_THRESHOLD_COMMITS=%s (must be a non-negative integer)\n' \
       "$threshold_commits" >&2
     exit 2
     ;;
@@ -415,7 +415,7 @@ esac
 
 case "$call_timeout" in
   ''|*[!0-9]*|0)
-    printf 'compact: invalid GC_DOLT_COMPACT_CALL_TIMEOUT_SECS=%s (must be a positive integer)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_CALL_TIMEOUT_SECS=%s (must be a positive integer)\n' \
       "$call_timeout" >&2
     exit 2
     ;;
@@ -423,23 +423,23 @@ esac
 
 case "$push_timeout" in
   ''|*[!0-9]*|0)
-    printf 'compact: invalid GC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=%s (must be a positive integer)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_PUSH_TIMEOUT_SECS=%s (must be a positive integer)\n' \
       "$push_timeout" >&2
     exit 2
     ;;
 esac
 
-case "$GC_DOLT_RIG_LIST_TIMEOUT_SECS" in
+case "$PC_DOLT_RIG_LIST_TIMEOUT_SECS" in
   ''|*[!0-9]*|0)
-    printf 'compact: invalid GC_DOLT_RIG_LIST_TIMEOUT_SECS=%s (must be a positive integer)\n' \
-      "$GC_DOLT_RIG_LIST_TIMEOUT_SECS" >&2
+    printf 'compact: invalid PC_DOLT_RIG_LIST_TIMEOUT_SECS=%s (must be a positive integer)\n' \
+      "$PC_DOLT_RIG_LIST_TIMEOUT_SECS" >&2
     exit 2
     ;;
 esac
 
 case "$pending_push_max_age_secs" in
   ''|*[!0-9]*)
-    printf 'compact: invalid GC_DOLT_COMPACT_PENDING_PUSH_MAX_AGE_SECS=%s (must be a non-negative integer)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_PENDING_PUSH_MAX_AGE_SECS=%s (must be a non-negative integer)\n' \
       "$pending_push_max_age_secs" >&2
     exit 2
     ;;
@@ -447,7 +447,7 @@ esac
 
 case "$compact_renotify_backstop_secs" in
   ''|*[!0-9]*)
-    printf 'compact: invalid GC_DOLT_COMPACT_RENOTIFY_BACKSTOP_SECS=%s (must be a non-negative integer)\n' \
+    printf 'compact: invalid PC_DOLT_COMPACT_RENOTIFY_BACKSTOP_SECS=%s (must be a non-negative integer)\n' \
       "$compact_renotify_backstop_secs" >&2
     exit 2
     ;;
@@ -457,13 +457,13 @@ case "$compact_remote" in
   ''|[A-Za-z0-9_.-]*)
     case "$compact_remote" in
       *[!A-Za-z0-9_.-]*)
-        printf 'compact: invalid GC_DOLT_COMPACT_REMOTE=%s\n' "$compact_remote" >&2
+        printf 'compact: invalid PC_DOLT_COMPACT_REMOTE=%s\n' "$compact_remote" >&2
         exit 2
         ;;
     esac
     ;;
   *)
-    printf 'compact: invalid GC_DOLT_COMPACT_REMOTE=%s\n' "$compact_remote" >&2
+    printf 'compact: invalid PC_DOLT_COMPACT_REMOTE=%s\n' "$compact_remote" >&2
     exit 2
     ;;
 esac
@@ -478,8 +478,8 @@ if compact_dolt_host_is_local "$lock_host"; then
   # safer than allowing two compaction jobs to interleave on one local runtime.
   lock_host="127.0.0.1"
 fi
-lock_key=$(printf '%s-%s' "$lock_host" "$GC_DOLT_PORT" | tr -c 'A-Za-z0-9_.-' '-')
-lock_root="/tmp/gc-dolt-compact"
+lock_key=$(printf '%s-%s' "$lock_host" "$PC_DOLT_PORT" | tr -c 'A-Za-z0-9_.-' '-')
+lock_root="/tmp/pc-dolt-compact"
 old_umask=$(umask)
 umask 077
 mkdir -p "$lock_root" || {
@@ -496,25 +496,25 @@ lock_path="$lock_root/${lock_key}.lock"
 lock_dir="$lock_root/${lock_key}.dir"
 lock_pid_path="$lock_dir/pid"
 lock_cmd_path="$lock_dir/cmd"
-pending_gc_dir="$PACK_STATE_DIR/compact-pending-gc"
+pending_gc_dir="$PACK_STATE_DIR/compact-pending-pc"
 pending_push_dir="$PACK_STATE_DIR/compact-pending-push"
 pending_push_backup_dir="$PACK_STATE_DIR/compact-pending-push-backup"
 quarantine_dir="$PACK_STATE_DIR/compact-quarantine"
 notify_state_root="$PACK_STATE_DIR/compact-notify-state"
 
 # DB discovery uses rig metadata.json files first (authoritative), with a
-# filesystem-scan fallback when gc itself is unavailable.
+# filesystem-scan fallback when pc itself is unavailable.
 #
-# The rig-list bound must absorb a slow-but-healthy gc on a busy host
+# The rig-list bound must absorb a slow-but-healthy pc on a busy host
 # (~16s observed): the fallback scan only sees the city directory, so a
 # premature timeout silently drops every external rig database from
-# compaction (gascity#2740). The default lives in runtime.sh, shared with
+# compaction (plasmacity#2740). The default lives in runtime.sh, shared with
 # the health command.
-rig_list_timeout="$GC_DOLT_RIG_LIST_TIMEOUT_SECS"
+rig_list_timeout="$PC_DOLT_RIG_LIST_TIMEOUT_SECS"
 metadata_files() {
-  printf '%s\n' "$GC_CITY_PATH/.beads/metadata.json"
-  if command -v gc >/dev/null 2>&1; then
-    if rig_json=$(run_bounded "$rig_list_timeout" gc rig list --json 2>/dev/null); then
+  printf '%s\n' "$PC_CITY_PATH/.beads/metadata.json"
+  if command -v pc >/dev/null 2>&1; then
+    if rig_json=$(run_bounded "$rig_list_timeout" pc rig list --json 2>/dev/null); then
       rig_paths=$(printf '%s\n' "$rig_json" \
         | if command -v jq >/dev/null 2>&1; then
             jq -r '.rigs[].path' 2>/dev/null
@@ -530,14 +530,14 @@ metadata_files() {
     else
       rig_status=$?
       if [ "$rig_status" -eq 124 ]; then
-        printf 'compact: gc rig list timed out after %ss; falling back to local filesystem metadata scan\n' "$rig_list_timeout" >&2
+        printf 'compact: pc rig list timed out after %ss; falling back to local filesystem metadata scan\n' "$rig_list_timeout" >&2
       else
-        printf 'compact: gc rig list failed rc=%s; falling back to local filesystem metadata scan\n' "$rig_status" >&2
+        printf 'compact: pc rig list failed rc=%s; falling back to local filesystem metadata scan\n' "$rig_status" >&2
       fi
     fi
   fi
-  find "$GC_CITY_PATH" \
-    \( -path "$GC_CITY_PATH/.gc" -o -path "$GC_CITY_PATH/.git" \) -prune -o \
+  find "$PC_CITY_PATH" \
+    \( -path "$PC_CITY_PATH/.pc" -o -path "$PC_CITY_PATH/.git" \) -prune -o \
     -path '*/.beads/metadata.json' -print 2>/dev/null || true
 }
 
@@ -611,7 +611,7 @@ refspec_env_value() {
   case "$key" in
     *[!A-Z0-9_]*) return 0 ;;
   esac
-  eval "printf '%s' \"\${GC_DOLT_REFSPEC_$key:-}\""
+  eval "printf '%s' \"\${PC_DOLT_REFSPEC_$key:-}\""
 }
 
 refspec_parts() {
@@ -659,17 +659,17 @@ emit_database_name() {
 }
 
 # Scope endpoints. Discovery collects a database name from every scope's
-# metadata.json, but this run compacts exactly one server: $host:$GC_DOLT_PORT.
-# A rig pinned to another Dolt endpoint (`gc rig set-endpoint --external` or
+# metadata.json, but this run compacts exactly one server: $host:$PC_DOLT_PORT.
+# A rig pinned to another Dolt endpoint (`pc rig set-endpoint --external` or
 # --self, [[rigs]] dolt_host/dolt_port, or bd's own binding to a remote host)
 # keeps its database there, not here. Asking this server for it fails with
 # Error 1049, and a same-named database this server does hold is not that
-# rig's store. Such scopes are skipped, as a non-local GC_DOLT_HOST skips the
-# whole run: gc never compacts a server it does not manage. The test below is
-# compact's own approximation of the endpoint policy that `gc dolt cleanup`
-# (rigSharesResolvedDoltServer in cmd/gc) and
+# rig's store. Such scopes are skipped, as a non-local PC_DOLT_HOST skips the
+# whole run: pc never compacts a server it does not manage. The test below is
+# compact's own approximation of the endpoint policy that `pc dolt cleanup`
+# (rigSharesResolvedDoltServer in cmd/pc) and
 # contract.ResolveDoltConnectionTarget apply, not the same rule;
-# scope_pinned_endpoint lists where it differs. See gascity#7994.
+# scope_pinned_endpoint lists where it differs. See plasmacity#7994.
 
 # compact_unknown_endpoint stands in for the endpoint of a scope whose
 # config.yaml cannot be read.
@@ -687,13 +687,13 @@ compact_same_dolt_host() {
 # scope_pinned_endpoint META — print the endpoint of the Dolt server that the
 # scope owning META is pinned to, when that server is not this run's target.
 # Print nothing when the scope follows the city endpoint. The evidence:
-#   1. gc's pin, gc.endpoint_origin=explicit in config.yaml: its dolt.socket,
+#   1. pc's pin, pc.endpoint_origin=explicit in config.yaml: its dolt.socket,
 #      or dolt.host (default 127.0.0.1) and dolt.port. The pin names this
 #      target only when the port matches and the host is the same.
-#   2. No gc.endpoint_origin, so gc never claimed the scope: a legacy
+#   2. No pc.endpoint_origin, so pc never claimed the scope: a legacy
 #      config.yaml dolt.socket or dolt.host, else bd's dolt_server_host
 #      binding in metadata.json. A loopback host follows the city on any port,
-#      since it may be a stale copy of gc's own server. Any other host counts
+#      since it may be a stale copy of pc's own server. Any other host counts
 #      unless it is the target's host with the target's port or no port.
 # A socket always counts: this run reaches its target over TCP and cannot
 # tell which server owns a socket. Every other origin follows the city
@@ -703,7 +703,7 @@ compact_same_dolt_host() {
 # rather than risk compacting a same-named copy, and set -e does not end the
 # whole run on one rig's file.
 #
-# The Go side draws these lines differently. `gc dolt cleanup` compares only
+# The Go side draws these lines differently. `pc dolt cleanup` compares only
 # the resolved port, where this also compares hosts. The resolver treats a
 # loopback legacy host on another port as an explicit pin and honors bd's
 # binding to one, where this lets both follow. It lets a legacy socket that
@@ -716,9 +716,9 @@ compact_same_dolt_host() {
 # another port.
 scope_pinned_endpoint() {
   _spe_scope=$(dirname "$(dirname "$1")")
-  [ "$_spe_scope" = "$GC_CITY_PATH" ] && return 0
+  [ "$_spe_scope" = "$PC_CITY_PATH" ] && return 0
   _spe_cfg="$(dirname "$1")/config.yaml"
-  if ! _spe_origin=$(beads_config_value "$_spe_cfg" gc.endpoint_origin); then
+  if ! _spe_origin=$(beads_config_value "$_spe_cfg" pc.endpoint_origin); then
     printf 'compact: scope=%s WARN: cannot read %s, so its Dolt endpoint is unknown\n' \
       "$_spe_scope" "$_spe_cfg" >&2
     printf '%s\n' "$compact_unknown_endpoint"
@@ -737,7 +737,7 @@ scope_pinned_endpoint() {
   _spe_port=$(beads_config_value "$_spe_cfg" dolt.port)
   if [ "$_spe_origin" = explicit ]; then
     [ -n "$_spe_host" ] || _spe_host="127.0.0.1"
-    if [ "$_spe_port" = "$GC_DOLT_PORT" ] && compact_same_dolt_host "$_spe_host" "$host"; then
+    if [ "$_spe_port" = "$PC_DOLT_PORT" ] && compact_same_dolt_host "$_spe_host" "$host"; then
       return 0
     fi
   else
@@ -749,7 +749,7 @@ scope_pinned_endpoint() {
     compact_dolt_host_is_local "$_spe_host" && return 0
     if compact_same_dolt_host "$_spe_host" "$host"; then
       case "$_spe_port" in
-        ''|"$GC_DOLT_PORT") return 0 ;;
+        ''|"$PC_DOLT_PORT") return 0 ;;
       esac
     fi
   fi
@@ -793,10 +793,10 @@ emit_scope_database_name() {
   _esd_scope=$(dirname "$(dirname "$1")")
   if [ "$_esd_endpoint" = "$compact_unknown_endpoint" ]; then
     printf 'compact: db=%s scope=%s has an unknown Dolt endpoint, which may not be this compaction target %s:%s — skip\n' \
-      "$2" "$_esd_scope" "$host" "$GC_DOLT_PORT" >&2
+      "$2" "$_esd_scope" "$host" "$PC_DOLT_PORT" >&2
   else
     printf 'compact: db=%s scope=%s is pinned to Dolt endpoint %s, not this compaction target %s:%s — skip\n' \
-      "$2" "$_esd_scope" "$_esd_endpoint" "$host" "$GC_DOLT_PORT" >&2
+      "$2" "$_esd_scope" "$_esd_endpoint" "$host" "$PC_DOLT_PORT" >&2
   fi
   valid_database_name "$2" || return 0
   compact_pinned_dbs="$compact_pinned_dbs$2$compact_tab$_esd_scope$compact_tab$_esd_endpoint
@@ -808,7 +808,7 @@ emit_scope_database_name() {
 # unknown-endpoint scopes claim its name. Then it is not, or may not be, their
 # store: warn and skip it. A scope pinned to a socket, or to another port on
 # this host, may still keep its live store here: the socket may be this
-# server's, and the port may be stale, as bd's binding is once gc's server
+# server's, and the port may be stale, as bd's binding is once pc's server
 # restarts on a new one. Then the warning says to check before dropping the
 # database rather than calling it a copy.
 emit_server_database_name() {
@@ -842,7 +842,7 @@ emit_server_database_name() {
         "$1" "$2" "$_esn_scope" "$_esn_endpoint" "$_esn_doubt" >&2
     else
       printf 'compact: db=%s WARN: requested by name, but it is the database of scope=%s, whose Dolt endpoint %s is %s; this server, %s:%s, may still hold its live store — skip; check which server the scope uses first\n' \
-        "$1" "$_esn_scope" "$_esn_endpoint" "$_esn_doubt" "$host" "$GC_DOLT_PORT" >&2
+        "$1" "$_esn_scope" "$_esn_endpoint" "$_esn_doubt" "$host" "$PC_DOLT_PORT" >&2
     fi
     return 0
   fi
@@ -850,8 +850,8 @@ emit_server_database_name() {
     printf 'compact: db=%s WARN: %s on this server is not the store of scope=%s, which is pinned to Dolt endpoint %s — skip; drop or archive the copy if it is stale\n' \
       "$1" "$2" "$_esn_scope" "$_esn_endpoint" >&2
   else
-    printf 'compact: db=%s WARN: requested by name, but it is the database of scope=%s, which is pinned to Dolt endpoint %s; gc compacts only %s:%s — skip\n' \
-      "$1" "$_esn_scope" "$_esn_endpoint" "$host" "$GC_DOLT_PORT" >&2
+    printf 'compact: db=%s WARN: requested by name, but it is the database of scope=%s, which is pinned to Dolt endpoint %s; pc compacts only %s:%s — skip\n' \
+      "$1" "$_esn_scope" "$_esn_endpoint" "$host" "$PC_DOLT_PORT" >&2
   fi
 }
 
@@ -890,10 +890,10 @@ discover_database_names() {
 dolt_query() {
   db="$1"
   query="$2"
-  export DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}"
+  export DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}"
   run_bounded "$call_timeout" \
-    dolt --host "$host" --port "$GC_DOLT_PORT" \
-    --user "$GC_DOLT_USER" --no-tls \
+    dolt --host "$host" --port "$PC_DOLT_PORT" \
+    --user "$PC_DOLT_USER" --no-tls \
     --use-db "$db" \
     sql -r tabular -q "$query"
 }
@@ -996,7 +996,7 @@ root_count() {
 
 # head_commit — the current branch HEAD. Resolved by ref, never by commit date:
 # a future-dated commit (clock skew) would otherwise masquerade as HEAD and
-# misplace the gc-compact-base watermark and the HEAD-stability checks (#5958).
+# misplace the pc-compact-base watermark and the HEAD-stability checks (#5958).
 head_commit() {
   db="$1"
   query_single_cell "$db" "HEAD commit probe failed" \
@@ -1066,7 +1066,7 @@ dolt_ignore_patterns() {
 }
 
 # version_dirty_dolt_ignore — commit a dirty dolt_ignore before the flatten.
-# gc's read-only health probe registers its probe table in dolt_ignore, which
+# pc's read-only health probe registers its probe table in dolt_ignore, which
 # leaves an uncommitted dolt_ignore row on every database it touches. The
 # flatten's -Am commits a dirty dolt_ignore like any other tracked table, so
 # the committed root drifts on a table no per-table check covers and the run
@@ -1222,7 +1222,7 @@ select_remote() {
     printf 'origin\n'
     return 0
   fi
-  printf 'compact: db=%s multiple remotes found without origin; set GC_DOLT_COMPACT_REMOTE — fail\n' \
+  printf 'compact: db=%s multiple remotes found without origin; set PC_DOLT_COMPACT_REMOTE — fail\n' \
     "$db" >&2
   return 1
 }
@@ -1259,8 +1259,8 @@ fetch_remote() {
 }
 
 # skip_fetch_for_db reports whether CALL DOLT_FETCH must be bypassed for the
-# given database. True when the global GC_DOLT_COMPACT_SKIP_FETCH opt-out is set
-# or when <db> appears in the GC_DOLT_COMPACT_SKIP_FETCH_DBS allowlist. The
+# given database. True when the global PC_DOLT_COMPACT_SKIP_FETCH opt-out is set
+# or when <db> appears in the PC_DOLT_COMPACT_SKIP_FETCH_DBS allowlist. The
 # fetch crashes the managed dolt server for uncredentialed remotes (issue
 # #2361), so this opt-out keeps one misconfigured remote from cascading.
 skip_fetch_for_db() {
@@ -1304,10 +1304,10 @@ push_remote_refspec() {
   else
     refspec_arg="$local_branch:$remote_branch"
   fi
-  export DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}"
+  export DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}"
   run_bounded "$push_timeout" \
-    dolt --host "$host" --port "$GC_DOLT_PORT" \
-    --user "$GC_DOLT_USER" --no-tls \
+    dolt --host "$host" --port "$PC_DOLT_PORT" \
+    --user "$PC_DOLT_USER" --no-tls \
     --use-db "$db" \
     sql -r tabular -q "CALL DOLT_PUSH('--force', '--set-upstream', '$remote', '$refspec_arg')"
 }
@@ -1670,7 +1670,7 @@ diff_stat_preserved_tables() {
 # 2. Preflight-excluded (preflight_excluded_tables), which holds both of the
 #    categories preflight_counts drops: a table absent from the committed root
 #    at the pre-flight head, which the -Am first-commits when it is not
-#    dolt_ignore'd (gc's own __gc_read_only_probe is exactly this shape); and a
+#    dolt_ignore'd (pc's own __gc_read_only_probe is exactly this shape); and a
 #    dolt_ignore'd table a force-healed store inlined into the committed root
 #    (#3541, dolt#11131). For both the load-bearing preservation proof is the
 #    added-only content diff: nothing committed at <from> was deleted or
@@ -1906,7 +1906,7 @@ emit_compact_quarantine_event() {
   _ca_reason="$4"
   _ca_created_at="${5:-<unknown>}"
   _ca_msg="db=$_ca_db type=$_ca_type marker=$_ca_path reason=$_ca_reason created_at=$_ca_created_at recipient=$compact_alert_to"
-  gc event emit dolt.compact.quarantine --actor controller --message "$_ca_msg" || true
+  pc event emit dolt.compact.quarantine --actor controller --message "$_ca_msg" || true
 }
 
 # quarantine_notify_error holds why the last alert did not land, for the
@@ -1917,7 +1917,7 @@ quarantine_notify_error=""
 #   Send the quarantine alert; return 0 on delivery, 1 on a failed send with
 #   the reason recorded in quarantine_notify_error. CONTRACT: call this ONLY as
 #   a condition (e.g. `if mail_compact_quarantine_alert ...`), never as a bare
-#   statement. The internal _ca_err=$(gc mail send ...) capture runs under
+#   statement. The internal _ca_err=$(pc mail send ...) capture runs under
 #   `set -eu`, so a bare-statement call would abort the whole compaction run on
 #   a failed send -- the exact silent mid-cycle failure this alert exists to
 #   prevent.
@@ -1930,7 +1930,7 @@ mail_compact_quarantine_alert() {
   _ca_msg="db=$_ca_db type=$_ca_type marker=$_ca_path reason=$_ca_reason created_at=$_ca_created_at recipient=$compact_alert_to"
   quarantine_notify_error=""
   exec 4>&1
-  _ca_err=$(gc mail send "$compact_alert_to" --from controller -s "dolt compact quarantine: $_ca_db $_ca_type" -m "$_ca_msg" 2>&1 1>&4)
+  _ca_err=$(pc mail send "$compact_alert_to" --from controller -s "dolt compact quarantine: $_ca_db $_ca_type" -m "$_ca_msg" 2>&1 1>&4)
   _ca_status=$?
   exec 4>&-
   if [ "$_ca_status" -eq 0 ]; then
@@ -1954,10 +1954,10 @@ mail_compact_quarantine_alert() {
 #   disables the backstop re-notify
 #   (dedup holds forever once a reason has been notified, matching the
 #   original notify-once-per-distinct-state contract). Shared by quarantine,
-#   pending-push, and pending-gc markers — their sidecars carry the same
+#   pending-push, and pending-pc markers — their sidecars carry the same
 #   seen_count/notify_count/last_notified_ts/last_notified_reason shape.
 #   Mirrors the notify-once-per-distinct-state marker shape in
-#   gc-management's packs/maintainer-pr-review/scripts/hold-notice-lib.sh,
+#   pc-management's packs/maintainer-pr-review/scripts/hold-notice-lib.sh,
 #   extended with a time backstop so an unresolved condition cannot go
 #   silent forever.
 marker_should_notify() {
@@ -2074,7 +2074,7 @@ record_marker_notify_state() {
 }
 
 # report_existing_quarantine DB
-#   Diagnostic + alert path for a compact/bare-gc invocation that hit an
+#   Diagnostic + alert path for a compact/bare-pc invocation that hit an
 #   already-quarantined database. The event still fires every cycle; the
 #   mail is gated by marker_should_notify so a stable quarantine reason
 #   pages on discovery and then again only after the renotify backstop
@@ -2215,7 +2215,7 @@ print_existing_quarantine_marker() {
     "$(compact_marker_summary_value "$quarantine_dir" "$db" flatten_head)" \
     "$(compact_marker_summary_value "$quarantine_dir" "$db" flatten_post_verify_head)" \
     "$(compact_marker_summary_value "$quarantine_dir" "$db" decision)" >&2
-  printf 'compact: db=%s quarantine recovery: keep marker unless git status is clean, the Dolt server is reachable, live bead queries are healthy, and marker diff/hash evidence proves no data loss; then remove %s and rerun gc dolt compact --gc-only --only-db %s\n' \
+  printf 'compact: db=%s quarantine recovery: keep marker unless git status is clean, the Dolt server is reachable, live bead queries are healthy, and marker diff/hash evidence proves no data loss; then remove %s and rerun pc dolt compact --gc-only --only-db %s\n' \
     "$db" "$marker" "$db" >&2
 }
 
@@ -2385,19 +2385,19 @@ run_full_gc() {
   start="$4"
 
   printf 'compact: db=%s — running DOLT_GC --full...\n' "$db"
-  gc_rc=0
-  gc_err_tmp=$(mktemp)
-  dolt_query "$db" "CALL DOLT_GC('--full')" >/dev/null 2>"$gc_err_tmp" || gc_rc=$?
+  pc_rc=0
+  pc_err_tmp=$(mktemp)
+  dolt_query "$db" "CALL DOLT_GC('--full')" >/dev/null 2>"$pc_err_tmp" || pc_rc=$?
 
   elapsed=$(( $(date +%s) - start ))
-  if [ "$gc_rc" -ne 0 ]; then
+  if [ "$pc_rc" -ne 0 ]; then
     printf 'compact: db=%s %s DOLT_GC failed rc=%s duration=%ss\n' \
-      "$db" "$failure_prefix" "$gc_rc" "$elapsed" >&2
-    emit_error_file "$db" "$gc_err_tmp"
-    rm -f "$gc_err_tmp"
+      "$db" "$failure_prefix" "$pc_rc" "$elapsed" >&2
+    emit_error_file "$db" "$pc_err_tmp"
+    rm -f "$pc_err_tmp"
     return 1
   fi
-  rm -f "$gc_err_tmp"
+  rm -f "$pc_err_tmp"
 
   printf 'compact: db=%s %s duration=%ss — ok\n' \
     "$db" "$success_prefix" "$elapsed"
@@ -2689,14 +2689,14 @@ defer_writer_race_after_flatten() {
 # --- History protection (#5958) ---------------------------------------------
 #
 # The compactor may only squash history after its watermark, the Dolt tag
-# gc-compact-base. The watermark is a position, not an author: commits from any
+# pc-compact-base. The watermark is a position, not an author: commits from any
 # writer after it are squashed. The tag is stored IN the database: it survives
 # runtime-state wipes, travels with dolt backups, and keeps the protected
 # history reachable through DOLT_GC --full. Branch pushes never carry it.
-compact_base_tag="gc-compact-base"
+compact_base_tag="pc-compact-base"
 compact_flatten_message="compaction: flatten history"
 
-# compact_base_tag_hash prints the commit gc-compact-base points at, or an
+# compact_base_tag_hash prints the commit pc-compact-base points at, or an
 # empty line when the tag does not exist yet.
 compact_base_tag_hash() {
   db="$1"
@@ -2806,7 +2806,7 @@ resolve_compact_base() {
     return 0
   fi
   tag_err_tmp=$(mktemp)
-  if ! dolt_query "$db" "CALL DOLT_TAG('-m', 'gc dolt compact provenance watermark: flatten never rewrites history at or before this commit', '$compact_base_tag', '$compact_base')" >/dev/null 2>"$tag_err_tmp"; then
+  if ! dolt_query "$db" "CALL DOLT_TAG('-m', 'pc dolt compact provenance watermark: flatten never rewrites history at or before this commit', '$compact_base_tag', '$compact_base')" >/dev/null 2>"$tag_err_tmp"; then
     printf 'compact: db=%s failed to set %s=%s — refusing flatten\n' \
       "$db" "$compact_base_tag" "$compact_base" >&2
     emit_error_file "$db" "$tag_err_tmp"
@@ -2824,20 +2824,20 @@ resolve_compact_base() {
 run_bare_gc() {
   db="$1"
   start=$(date +%s)
-  gc_rc=0
-  gc_err_tmp=$(mktemp)
-  dolt_query "$db" "CALL DOLT_GC()" >/dev/null 2>"$gc_err_tmp" || gc_rc=$?
+  pc_rc=0
+  pc_err_tmp=$(mktemp)
+  dolt_query "$db" "CALL DOLT_GC()" >/dev/null 2>"$pc_err_tmp" || pc_rc=$?
   elapsed=$(( $(date +%s) - start ))
-  if [ "$gc_rc" -ne 0 ]; then
-    printf 'compact: db=%s bare-gc failed rc=%s duration=%ss\n' \
-      "$db" "$gc_rc" "$elapsed" >&2
-    emit_error_file "$db" "$gc_err_tmp"
-    rm -f "$gc_err_tmp"
+  if [ "$pc_rc" -ne 0 ]; then
+    printf 'compact: db=%s bare-pc failed rc=%s duration=%ss\n' \
+      "$db" "$pc_rc" "$elapsed" >&2
+    emit_error_file "$db" "$pc_err_tmp"
+    rm -f "$pc_err_tmp"
     return 1
   fi
-  rm -f "$gc_err_tmp"
+  rm -f "$pc_err_tmp"
 
-  printf 'compact: db=%s bare-gc duration=%ss — ok\n' "$db" "$elapsed"
+  printf 'compact: db=%s bare-pc duration=%ss — ok\n' "$db" "$elapsed"
   return 0
 }
 
@@ -2851,7 +2851,7 @@ report_held_pending_push() {
   held_remote="$2"
   held_marker=$(compact_marker_path "$pending_push_dir" "$held_db")
   held_created_at=$(compact_marker_value "$pending_push_dir" "$held_db" created_at || true)
-  held_reason="pending push to remote=$held_remote held by shared-history guard; reconcile manually or push during an announced window with GC_DOLT_COMPACT_ALLOW_FEDERATED=1"
+  held_reason="pending push to remote=$held_remote held by shared-history guard; reconcile manually or push during an announced window with PC_DOLT_COMPACT_ALLOW_FEDERATED=1"
   emit_compact_quarantine_event "$held_db" "compact-pending-push-held" "$held_marker" "$held_reason" "${held_created_at:-<unknown>}"
   if marker_should_notify "$pending_push_dir" "$held_db" "$held_reason" "$compact_renotify_backstop_secs"; then
     quarantine_notify_error=""
@@ -2875,7 +2875,7 @@ compact_shared_history_database() {
   db="$1"
   guard_remote_count="$2"
   guard_remote="$3"
-  printf 'compact: db=%s remote=%s remotes=%s — history may be shared with other clones; skipping flatten and remote push (set GC_DOLT_COMPACT_ALLOW_FEDERATED=1 only during a compaction window announced to every clone)\n' \
+  printf 'compact: db=%s remote=%s remotes=%s — history may be shared with other clones; skipping flatten and remote push (set PC_DOLT_COMPACT_ALLOW_FEDERATED=1 only during a compaction window announced to every clone)\n' \
     "$db" "$guard_remote" "$guard_remote_count"
 
   if has_compact_marker "$pending_gc_dir" "$db"; then
@@ -2896,7 +2896,7 @@ compact_shared_history_database() {
     fi
     clear_compact_marker "$pending_gc_dir" "$db"
     if [ -n "$guard_pending_remote" ]; then
-      printf 'compact: db=%s an earlier run flattened this database locally but never pushed it; remote=%s still holds the full shared history, so gc dolt sync will report diverged until an operator reconciles (see docs/troubleshooting/dolt-bloat-recovery.md "Databases with remotes")\n' \
+      printf 'compact: db=%s an earlier run flattened this database locally but never pushed it; remote=%s still holds the full shared history, so pc dolt sync will report diverged until an operator reconciles (see docs/troubleshooting/dolt-bloat-recovery.md "Databases with remotes")\n' \
         "$db" "$guard_pending_remote" >&2
     fi
     return 0
@@ -2904,7 +2904,7 @@ compact_shared_history_database() {
 
   if has_compact_marker "$pending_push_dir" "$db"; then
     guard_pending_remote=$(compact_marker_value "$pending_push_dir" "$db" remote || true)
-    printf 'compact: db=%s pending_push=present remote=%s — NOT force-pushing: the shared-history guard holds %s for operator review. Reconcile the flattened local history manually, or re-run with GC_DOLT_COMPACT_ALLOW_FEDERATED=1 during an announced window to force-push it (see docs/troubleshooting/dolt-bloat-recovery.md "Databases with remotes")\n' \
+    printf 'compact: db=%s pending_push=present remote=%s — NOT force-pushing: the shared-history guard holds %s for operator review. Reconcile the flattened local history manually, or re-run with PC_DOLT_COMPACT_ALLOW_FEDERATED=1 during an announced window to force-push it (see docs/troubleshooting/dolt-bloat-recovery.md "Databases with remotes")\n' \
       "$db" "${guard_pending_remote:-<unknown>}" "$(compact_marker_path "$pending_push_dir" "$db")" >&2
     if [ -z "$dry_run" ]; then
       report_held_pending_push "$db" "${guard_pending_remote:-<unknown>}"
@@ -2945,7 +2945,7 @@ flatten_database() {
     case ",$only_dbs," in
       *,"$db",*) ;;
       *)
-        printf 'compact: db=%s not in GC_DOLT_COMPACT_ONLY_DBS — skip\n' "$db"
+        printf 'compact: db=%s not in PC_DOLT_COMPACT_ONLY_DBS — skip\n' "$db"
         return 0
         ;;
     esac
@@ -3215,7 +3215,7 @@ flatten_database() {
 
   if [ "$compactable_count" -lt "$threshold_commits" ]; then
     if oldgen_has_files "$db"; then
-      printf 'compact: db=%s commits=%s%s below_threshold=%s oldgen_archives=present pending_gc=absent — skip (run "gc dolt compact --gc-only" to reclaim if these archives are orphaned)\n' \
+      printf 'compact: db=%s commits=%s%s below_threshold=%s oldgen_archives=present pending_gc=absent — skip (run "pc dolt compact --gc-only" to reclaim if these archives are orphaned)\n' \
         "$db" "$count" "$base_detail" "$threshold_commits"
       return 0
     fi
@@ -3709,7 +3709,7 @@ flatten_database() {
       # state on a tracked table that the flatten's -Am committed (observed
       # on a production hq: one dirty cursor cell in `config`) and tables the
       # -Am first-committed because they were never in the committed root
-      # (gc's __gc_read_only_probe; daa 2026-08-04). Prove each drifted table
+      # (pc's __gc_read_only_probe; daa 2026-08-04). Prove each drifted table
       # belongs to one of those categories; defer exactly as the proven
       # writer-race paths do. Anything else stays quarantined.
       if db_root_drift_within_verified_tables "$db" "$head" "$flatten_head" "$preflight_tmp"; then
@@ -3801,7 +3801,7 @@ bare_gc_database() {
     case ",$only_dbs," in
       *,"$db",*) ;;
       *)
-        printf 'compact: db=%s not in GC_DOLT_COMPACT_ONLY_DBS — skip\n' "$db"
+        printf 'compact: db=%s not in PC_DOLT_COMPACT_ONLY_DBS — skip\n' "$db"
         return 0
         ;;
     esac
@@ -3820,7 +3820,7 @@ bare_gc_database() {
   run_bare_gc "$db"
 }
 
-# gc_only_database — reclaim orphaned chunks on one database via a full
+# pc_only_database — reclaim orphaned chunks on one database via a full
 # CALL DOLT_GC('--full'), with no flatten and no commit-count threshold. This is
 # the operator-invoked reclaim path (--gc-only) for a database stranded below
 # the flatten threshold with orphaned oldgen archives: a prior flatten dropped
@@ -3829,17 +3829,17 @@ bare_gc_database() {
 # threshold-gated compactor skips it forever and never reclaims the orphaned
 # chunks. Unlike bare-GC (working-set CALL DOLT_GC()), --full rewrites oldgen so
 # the orphaned history is actually reclaimed (see
-# docs/troubleshooting/dolt-bloat-recovery.md). Honors GC_DOLT_COMPACT_ONLY_DBS,
-# GC_DOLT_COMPACT_DRY_RUN, and the per-db quarantine marker; does NOT write
+# docs/troubleshooting/dolt-bloat-recovery.md). Honors PC_DOLT_COMPACT_ONLY_DBS,
+# PC_DOLT_COMPACT_DRY_RUN, and the per-db quarantine marker; does NOT write
 # pending-GC / pending-push markers (those are flatten-remediation state).
-gc_only_database() {
+pc_only_database() {
   db="$1"
 
   if [ -n "$only_dbs" ]; then
     case ",$only_dbs," in
       *,"$db",*) ;;
       *)
-        printf 'compact: db=%s not in GC_DOLT_COMPACT_ONLY_DBS — skip\n' "$db"
+        printf 'compact: db=%s not in PC_DOLT_COMPACT_ONLY_DBS — skip\n' "$db"
         return 0
         ;;
     esac
@@ -3858,7 +3858,7 @@ gc_only_database() {
   fi
 
   start=$(date +%s)
-  run_full_gc "$db" "gc-only reclaim" "gc-only reclaim" "$start"
+  run_full_gc "$db" "pc-only reclaim" "pc-only reclaim" "$start"
 }
 
 # shellcheck disable=SC2317
@@ -4008,7 +4008,7 @@ main() {
   # compactor is handling this Dolt server.
   if ! acquire_lock; then
     printf 'compact: another compaction already running for %s:%s — skipping\n' \
-      "$host" "$GC_DOLT_PORT"
+      "$host" "$PC_DOLT_PORT"
     exit 0
   fi
 
@@ -4030,16 +4030,16 @@ main() {
   done < "$_db_tmp"
 
   failed_count=0
-  if [ "$gc_only" = "1" ]; then
+  if [ "$pc_only" = "1" ]; then
     while IFS= read -r db; do
       [ -n "$db" ] || continue
-      if ! gc_only_database "$db"; then
+      if ! pc_only_database "$db"; then
         failed_count=$((failed_count + 1))
       fi
     done < "$_unique_db_tmp"
 
     if [ "$failed_count" -gt 0 ]; then
-      printf 'compact: %s database(s) failed gc-only reclaim\n' "$failed_count" >&2
+      printf 'compact: %s database(s) failed pc-only reclaim\n' "$failed_count" >&2
       exit 1
     fi
     exit 0

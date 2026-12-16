@@ -12,12 +12,12 @@ title: "Worker Conformance & Canonical Worker API"
 
 ## Summary
 
-Gas City needs a canonical, testable worker contract for tier-1 agent
+Plasma City needs a canonical, testable worker contract for tier-1 agent
 providers. Today, provider behavior is spread across provider presets,
 config resolution, runtime startup logic, transcript readers, and
 session-management code. The existing `runtime.Provider` conformance
 suite proves low-level runtime mechanics, but it does not prove the
-behavioral contract that Gas City actually depends on for interactive
+behavioral contract that Plasma City actually depends on for interactive
 workers. This design's first slice used Claude, Codex, and Gemini as the
 initial canonical profiles; later structured-session work extends rich typed
 transcript validation to OpenCode-compatible providers, Grok ACP capture, and
@@ -30,7 +30,7 @@ Worker API.
 The design has four pillars:
 
 1. `WorkerCore`: required, deterministic, non-inference conformance for
-   the worker behaviors Gas City actually relies on.
+   the worker behaviors Plasma City actually relies on.
 2. `WorkerInference`: nightly live certification against real providers,
    using aggressive multi-turn and tool-using workflows.
 3. A canonical normalized transcript and interaction contract, treated
@@ -52,7 +52,7 @@ real support gaps explicit, stable, and actionable.
 
 ### Pain today
 
-1. Gas City has no single canonical worker contract for tier-1
+1. Plasma City has no single canonical worker contract for tier-1
    interactive providers.
 2. The existing runtime conformance suite validates substrate behavior
    such as start/stop/metadata/peek, but not worker behaviors such as
@@ -61,7 +61,7 @@ real support gaps explicit, stable, and actionable.
 3. Support for Claude, Codex, and Gemini is fragmented across:
    - built-in provider definitions in `internal/config/provider.go`
    - config and startup materialization in `internal/config/resolve.go`
-     and `cmd/gc/template_resolve.go`
+     and `cmd/pc/template_resolve.go`
    - transport/runtime behavior in `internal/runtime`
    - transcript discovery and normalization in `internal/sessionlog`
 4. Transcript handling is tier-1 product functionality, not just a
@@ -75,7 +75,7 @@ real support gaps explicit, stable, and actionable.
 ### Why `runtime.Provider` is not enough
 
 `runtime.Provider` remains important, but it is the transport substrate,
-not the product-level worker contract. Gas City needs a stricter
+not the product-level worker contract. Plasma City needs a stricter
 boundary above it for fully managed interactive coding-agent workers.
 
 Examples of behaviors that belong to the worker contract rather than the
@@ -104,7 +104,7 @@ runtime substrate:
 - Produce a machine-readable support matrix plus human-readable CI
   summaries and evidence bundles.
 - Ground fake-worker profiles in upstream provider reality, not only in
-  Gas City’s current assumptions.
+  Plasma City’s current assumptions.
 
 ## Non-goals
 
@@ -157,7 +157,7 @@ The worker program is defined in layers:
    - Aggressive multi-turn and tool-using workflows
 4. **Thin E2E worker smoke**
    - Reuses the same contract vocabulary
-   - Verifies that `gc` and controller/session wiring can drive the same
+   - Verifies that `pc` and controller/session wiring can drive the same
      worker behavior end to end
 
 `runtime.Provider` remains the substrate. The future canonical Worker
@@ -179,7 +179,7 @@ an untracked second writer alongside `runtime`, `config`, or
 | Transport process/session lifecycle | `internal/runtime` | `internal/runtime` | Worker requirements depend on substrate behavior but do not duplicate pane/process/container control. |
 | Launch materialization from city config | `internal/config` plus template/session materialization | `internal/worker` built-in profile plus `internal/config` override materialization | Until Phase 4, `WorkerClaims` is derived from materialized config and runtime metadata; it is not a second hand-authored source. |
 | Worker semantic contract, claims, requirement catalog, transcript contract | `internal/worker` | `internal/worker` | New canonical behavioral boundary. |
-| Session/bead persistence and controller reconciliation state | `internal/session` plus `cmd/gc/session_*` | `internal/session` plus `cmd/gc/session_*` | `internal/worker` returns observations and state transitions; it does not write bead/session metadata directly. |
+| Session/bead persistence and controller reconciliation state | `internal/session` plus `cmd/pc/session_*` | `internal/session` plus `cmd/pc/session_*` | `internal/worker` returns observations and state transitions; it does not write bead/session metadata directly. |
 | Transcript discovery and normalization | `internal/sessionlog` implementation wrapped by `internal/worker` contract | `internal/worker` | Code may migrate, but the contract becomes explicit immediately. |
 
 #### 1.3 Identity layers
@@ -188,8 +188,8 @@ The design distinguishes the following identities explicitly:
 
 | Identity layer | Meaning | Current primary owner | Long-term owner |
 |---|---|---|---|
-| GC session identity | Stable Gas City session row / `session_key` used by UI, controller, and persistence | `internal/session` | `internal/session` |
-| GC continuation orchestration state | GC-local decision state such as `continuation_epoch` and `continuation_reset_pending` | `internal/session` plus `cmd/gc/session_*` | `internal/session` |
+| GC session identity | Stable Plasma City session row / `session_key` used by UI, controller, and persistence | `internal/session` | `internal/session` |
+| GC continuation orchestration state | GC-local decision state such as `continuation_epoch` and `continuation_reset_pending` | `internal/session` plus `cmd/pc/session_*` | `internal/session` |
 | Logical conversation identity | Canonical notion of “same conversation” across restarts | implicit today | `internal/worker` |
 | Provider continuation handle | Provider-native resume token, session ID, SDK handle, or equivalent | provider launch/adapter path | `internal/worker` profile adapter |
 | Runtime instance identity | Process/pane/container instance currently executing the worker | `internal/runtime` | `internal/runtime` |
@@ -223,7 +223,7 @@ The intended end state is composition, not dual authority:
 - `session.Manager` persists and routes state transitions returned by
   that contract
 - no new worker behavior may be introduced directly in
-  `session.Manager`, `cmd/gc/session_*`, or `internal/sessionlog`
+  `session.Manager`, `cmd/pc/session_*`, or `internal/sessionlog`
   without a corresponding `internal/worker` contract entry
 
 #### 1.5 Concrete extraction target: Worker handle API
@@ -307,7 +307,7 @@ Current branch API-to-test traceability:
   `Attach`, `Reset`, `State`, `Stop`, `Kill`, `Close`, `Rename`, `Peek`)
   - deterministic coverage lives in `internal/worker/handle_test.go`
   - top-level caller boundary coverage lives in
-    `cmd/gc/worker_boundary_import_test.go` and
+    `cmd/pc/worker_boundary_import_test.go` and
     `internal/api/worker_boundary_test.go`
 - turn delivery (`Message`, `Interrupt`, `Nudge`)
   - deterministic worker coverage lives in `internal/worker/handle_test.go`
@@ -359,13 +359,13 @@ The layering rule is:
 - `internal/worker/*` conformance proves worker semantics such as
   startup state, message delivery, continuation, interrupt/recover,
   transcript/history behavior, and structured interactions
-- thin `gc` and supervisor E2E smoke proves that config materialization
+- thin `pc` and supervisor E2E smoke proves that config materialization
   and orchestration can drive the same worker semantics end to end
 
 Worker-level conformance may use repo-owned setup adapters and worker
 factories, but it must not directly depend on:
 
-- shelling `gc start` / `gc stop` for core behavioral assertions
+- shelling `pc start` / `pc stop` for core behavioral assertions
 - supervisor process management details
 - tmux pane scraping or tmux-session existence checks
 - provider transcript file-path discovery
@@ -380,7 +380,7 @@ Phase 4 promotion means more than moving profile definitions under
 `internal/worker`. It also requires that the shared conformance corpus
 drive the real worker handle rather than a mix of:
 
-- `gc` CLI orchestration
+- `pc` CLI orchestration
 - supervisor lifecycle helpers
 - direct `runtime.Provider` calls
 - transport-specific evidence probes
@@ -389,7 +389,7 @@ The desired post-cutover shape is:
 
 - worker tests call the worker handle
 - runtime tests call the runtime substrate
-- E2E tests call `gc`
+- E2E tests call `pc`
 
 No single suite should be the authority for all three layers at once.
 
@@ -398,7 +398,7 @@ No single suite should be the authority for all three layers at once.
 `WorkerCore` contains two required sublayers:
 
 1. **Worker behavioral requirements**
-   - the user-visible behavior Gas City depends on
+   - the user-visible behavior Plasma City depends on
 2. **Worker adapter/materialization requirements**
    - the config-to-worker translation, env/auth/workspace/hook staging,
      and other launch semantics required to produce that behavior
@@ -567,7 +567,7 @@ denominator message list.
 
 Each normalized history snapshot must carry:
 
-- `gc_session_id`
+- `pc_session_id`
 - `logical_conversation_id`
 - `transcript_stream_id`
 - `generation`
@@ -594,7 +594,7 @@ Each normalized entry must distinguish:
   - these must be marked as derived, not treated as provider-native fact
 - **provider-specific extensions**
   - provider-native IDs, event types, metadata, and richer structures
-    that Gas City may need for UX, support, or future features
+    that Plasma City may need for UX, support, or future features
 
 The contract must explicitly name which core fields are semantically
 meaningful for every provider and which are derived conveniences added
@@ -1294,8 +1294,8 @@ The path filter should be broad across worker-affecting areas:
 - `internal/runtime/**`
 - `internal/sessionlog/**`
 - `internal/config/**`
-- `cmd/gc/template_resolve*.go`
-- `cmd/gc/session_*`
+- `cmd/pc/template_resolve*.go`
+- `cmd/pc/session_*`
 - relevant transcript/session APIs
 - `.github/workflows/**`
 - `Makefile`
@@ -1524,8 +1524,8 @@ Deliverables:
 - make `internal/sessionlog` an implementation detail of
   `internal/worker` or remove it as an independent contract owner
 - move the shared worker conformance corpus onto the worker handle
-  rather than raw `gc` / supervisor / tmux orchestration
-- reduce worker-level `gc` and supervisor coverage to thin E2E wiring
+  rather than raw `pc` / supervisor / tmux orchestration
+- reduce worker-level `pc` and supervisor coverage to thin E2E wiring
   proofs
 
 Current branch progress:
@@ -1538,7 +1538,7 @@ Current branch progress:
 - worker handles stamp explicit profile identity and certification
   fingerprint metadata into production session beads
 - transcript discovery policy now routes through
-  `internal/worker/transcript` for worker, API, and `gc session logs`
+  `internal/worker/transcript` for worker, API, and `pc session logs`
 - API submit / background-nudge / stop-turn / respond paths now call the
   worker handle rather than invoking `session.Manager` semantics
   directly
@@ -1548,17 +1548,17 @@ Current branch progress:
 - session transcript streaming now projects from worker-history reads
   through the concrete handle instead of parsing provider files directly
   in the production stream path
-- API and `gc` callers no longer depend on concrete
+- API and `pc` callers no longer depend on concrete
   `*worker.SessionHandle` or `worker.SessionLogAdapter`; they consume the
   canonical `worker.Handle` / `worker.Factory` surfaces instead
-- managed fresh-restart requests (`gc session reset`, runtime
+- managed fresh-restart requests (`pc session reset`, runtime
   `request-restart`, self-handoff restart persistence) now route through
   `worker.Handle.Reset` rather than writing restart metadata directly from
   CLI call sites
 - reconciler/controller start fallback for runtime-only targets now routes
   through `worker.NewRuntimeHandle` rather than calling `runtime.Provider`
-  directly from `cmd/gc`
-- `gc session list` attachment-dependent reason projection now uses a
+  directly from `cmd/pc`
+- `pc session list` attachment-dependent reason projection now uses a
   worker-observation cache rather than raw runtime attachment fallback in
   the CLI surface
 
@@ -1571,7 +1571,7 @@ Remaining branch-local Phase 4 gaps:
 
 Done when:
 
-- the shared worker corpus no longer shells `gc start` / `gc stop` or
+- the shared worker corpus no longer shells `pc start` / `pc stop` or
   inspects tmux state directly for worker-semantic assertions
 - built-in profile behavior is no longer defined outside
   `internal/worker`

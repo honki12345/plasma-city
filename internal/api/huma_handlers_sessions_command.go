@@ -14,13 +14,13 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 // Command-side session handlers (create, patch, submit, message, stop, kill,
@@ -997,13 +997,13 @@ func (s *Server) humaHandleSessionClose(ctx context.Context, input *SessionClose
 	// Nudge withdrawal reads the nudges class, so it sources the typed
 	// NudgesBeadStore (identity to the work store until that class relocates).
 	if err := withdrawQueuedWaitNudges(s.state.NudgesBeadStore(), s.state.CityPath(), closeResult.WaitNudgeIDs); err != nil {
-		log.Printf("gc api: withdrawing queued wait nudges after close %s: %v", id, err)
+		log.Printf("pc api: withdrawing queued wait nudges after close %s: %v", id, err)
 	}
 
 	// Optional: permanently delete the bead after closing.
 	if input.Delete {
 		if err := deleteSessionBeadAfterClose(store.Store, id); err != nil {
-			log.Printf("gc api: deleting bead after close %s: %v", id, err)
+			log.Printf("pc api: deleting bead after close %s: %v", id, err)
 			return nil, apierr.Internal.Msg("closed but delete failed: " + err.Error())
 		}
 	}
@@ -1046,7 +1046,7 @@ func (s *Server) humaHandleSessionWake(ctx context.Context, input *SessionIDInpu
 	// Nudge withdrawal reads the nudges class, so it sources the typed
 	// NudgesBeadStore (identity to the work store until that class relocates).
 	if err := withdrawQueuedWaitNudges(s.state.NudgesBeadStore(), s.state.CityPath(), res.NudgeIDs); err != nil {
-		log.Printf("gc api: withdrawing queued wait nudges after wake %s: %v", id, err)
+		log.Printf("pc api: withdrawing queued wait nudges after wake %s: %v", id, err)
 	}
 	// RAW SessionNameMetadata (not Info.SessionName, which falls back to
 	// sessionNameFor(ID)) to preserve the skip-when-unset behavior. res.Info is
@@ -1066,7 +1066,7 @@ func (s *Server) humaHandleSessionWake(ctx context.Context, input *SessionIDInpu
 	}
 	go func() {
 		if err := handle.Start(context.Background()); err != nil {
-			log.Printf("gc api: waking session %s: %v", id, err)
+			log.Printf("pc api: waking session %s: %v", id, err)
 		}
 	}()
 

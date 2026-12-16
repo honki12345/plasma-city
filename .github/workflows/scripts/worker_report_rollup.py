@@ -9,7 +9,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 
-SCHEMA_VERSION = "gc.worker.conformance.rollup.v2"
+SCHEMA_VERSION = "pc.worker.conformance.rollup.v2"
 KNOWN_STATUSES = [
     "pass",
     "fail",

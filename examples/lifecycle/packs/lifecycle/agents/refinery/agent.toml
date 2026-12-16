@@ -1,5 +1,5 @@
 scope = "rig"
-start_command = "gc agent-script --script {{.ConfigDir}}/assets/scripts/lifecycle-refinery-merge.yaml"
+start_command = "pc agent-script --script {{.ConfigDir}}/assets/scripts/lifecycle-refinery-merge.yaml"
 lifecycle = "one_shot"
 nudge = "Check for merge-ready beads and merge them to main."
 idle_timeout = "10m"

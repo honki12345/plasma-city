@@ -9,7 +9,7 @@ Gate result: **PASS with attributed ambient failures**
 - Reviewed deploy source: `9f4eb6fffe6cd62825bd7efd62cb26f0aafcef68`
 - Source branch: `fix/ga-dei7xx-orphan-sweep-city-pool-selfprobe` (provenance only)
 - Deploy branch: `deploy/ga-wlwk8p-gate`
-- Source PR pre-flight: [#6320](https://github.com/gastownhall/gascity/pull/6320) is OPEN at the exact reviewed head SHA
+- Source PR pre-flight: [#6320](https://github.com/honki12345/plasma-city/pull/6320) is OPEN at the exact reviewed head SHA
 
 ## Checklist
 
@@ -17,7 +17,7 @@ Gate result: **PASS with attributed ambient failures**
 |---|---|---|---|
 | 1 | Reviewer PASS present | **PASS** | The recovered deploy handoff records reviewed + PASSED at exact head `9f4eb6fffe6cd62825bd7efd62cb26f0aafcef68`. PR #6320's MPR synthesis records Qwen, Claude, and Codex all `ok`, verdict `auto-merge`, with no blocking finding. |
 | 2 | Acceptance criteria met | **PASS** | The reviewed change reconstructs configured pool-seat session names using both structural separators, preserves city-scope `__` seats when a self-probe cannot resolve, and does not broadly exempt dead ephemeral `__` sessions. The three focused name-shape cases pass, and the three synchronized resource-census sources agree. |
-| 3 | Tests pass | **PASS with attribution** | `make test-fast-parallel` completed 10/10 jobs PASS. The documented full local union completed 35/40 jobs PASS, 5/40 FAIL, with 0 explicit test SKIP. Four red jobs failed during fixture initialization because installed `bd` refused pending shared-server schema migrations before scenario logic ran; tracked by `ga-esyijp`. One `cmd/gc` shard reproduced the exact two-subtest `async starts did not finish` load failure already recorded on an unrelated PR; tracked by `ga-rh76sz`. Neither failure class is diff-owned. Focused candidate tests are green as recorded below. |
+| 3 | Tests pass | **PASS with attribution** | `make test-fast-parallel` completed 10/10 jobs PASS. The documented full local union completed 35/40 jobs PASS, 5/40 FAIL, with 0 explicit test SKIP. Four red jobs failed during fixture initialization because installed `bd` refused pending shared-server schema migrations before scenario logic ran; tracked by `ga-esyijp`. One `cmd/pc` shard reproduced the exact two-subtest `async starts did not finish` load failure already recorded on an unrelated PR; tracked by `ga-rh76sz`. Neither failure class is diff-owned. Focused candidate tests are green as recorded below. |
 | 3b | Policy/lint lane | **PASS** | `make test-ci-policy`, merge-base-scoped `make lint-affected` (0 issues), `make fmt-check-changed`, `go vet ./...`, `make build`, `bash -n`, `shellcheck`, and `git diff --check` all pass. |
 | 3c | CI-config lane run | **PASS / n/a** | No CI job, matrix, timeout, required-check list, workflow, or other CI configuration changed. Existing PR #6320 required checks are all green at the reviewed head. |
 | 4 | No high-severity review findings open | **PASS** | MPR's ensemble review reports all three reviewers `ok` and an `auto-merge` verdict. Its only follow-up observation is explicitly non-blocking and concerns previously unprotected overlength/singleton session names outside this fix. |
@@ -51,7 +51,7 @@ Gate result: **PASS with attributed ambient failures**
   - Clause 4: no path overlap with the changed orphan-sweep script/test or census ledger paths.
 - `TestSessionReconcilerTraceGH1654WorkRequestedStartCandidates/{named_session_post-kill,pool_respawn_after_drain}` -> `ga-rh76sz`
   - Clause 3(b), cross-PR: the tracker records the identical two-subtest `async starts did not finish` failure under shard-parallel load on 2026-09-11 for unrelated candidate `ga-2yq3p5`. The tracker predates this run; this sighting was appended.
-  - Clause 4: no path overlap with `cmd/gc/session_reconciler_trace_integration_test.go` or its production path.
+  - Clause 4: no path overlap with `cmd/pc/session_reconciler_trace_integration_test.go` or its production path.
 
 ## Static and focused evidence
 

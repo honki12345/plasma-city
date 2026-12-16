@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc worktree cleanup --json success result",
+  "title": "pc worktree cleanup --json success result",
   "type": "object",
   "required": [
     "schema_version",

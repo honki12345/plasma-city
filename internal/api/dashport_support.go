@@ -11,17 +11,17 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/dashboardbff"
-	"github.com/gastownhall/gascity/internal/api/dashboardspa"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/usage"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/api/dashboardbff"
+	"github.com/honki12345/plasma-city/internal/api/dashboardspa"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/usage"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // SeededCityDeps carries the pre-seeded stores and providers a single city is
@@ -39,7 +39,7 @@ type SeededCityDeps struct {
 	CityName string
 
 	// CityPath is the city root directory on disk. The host-side run tailers
-	// read the seeded event log from CityPath/.gc/events.jsonl, so a harness
+	// read the seeded event log from CityPath/.pc/events.jsonl, so a harness
 	// that exercises the run views must write its events there.
 	CityPath string
 
@@ -138,7 +138,7 @@ func ServeSeededCity(ctx context.Context, deps SeededCityDeps, baseURL string) (
 
 // singleCityPathResolver resolves exactly one city name to its seeded root path
 // for the host-side /api plane, mirroring the supervisor's dashboardCityResolver
-// without importing the cmd/gc registry.
+// without importing the cmd/pc registry.
 type singleCityPathResolver struct {
 	name string
 	path string
@@ -155,7 +155,7 @@ func (r singleCityPathResolver) CityPath(name string) (string, bool) {
 // stores and providers. It is the production analog of the _test.go-only
 // fakeState: an immutable snapshot with no controller loop, no hot-reload lock,
 // and no Dolt/subprocess wiring, so an external harness can serve a realistic
-// city without the cmd/gc controllerState machinery. It implements only the read
+// city without the cmd/pc controllerState machinery. It implements only the read
 // surface (State); mutation endpoints are inert because it does not implement
 // StateMutator.
 type seededState struct {

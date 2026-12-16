@@ -16,7 +16,7 @@ import (
 
 // City is the acceptance test DSL. It wraps a city directory and the
 // isolated environment, providing high-level methods that shell out to
-// the real gc binary.
+// the real pc binary.
 type City struct {
 	t              *testing.T
 	Dir            string
@@ -61,7 +61,7 @@ func NewCityAt(t *testing.T, env *Env, cityDir string) *City {
 	return &City{t: t, Dir: cityDir, Env: env}
 }
 
-// Init runs gc init with the given provider (non-interactive).
+// Init runs pc init with the given provider (non-interactive).
 func (c *City) Init(provider string) {
 	c.t.Helper()
 	args := []string{"init", "--skip-provider-readiness"}
@@ -71,14 +71,14 @@ func (c *City) Init(provider string) {
 	args = append(args, c.Dir)
 	out, err := RunGC(c.Env, "", args...)
 	if err != nil {
-		c.t.Fatalf("gc init failed: %v\n%s", err, out)
+		c.t.Fatalf("pc init failed: %v\n%s", err, out)
 	}
 	c.t.Cleanup(func() {
 		c.cleanupRuntime()
 	})
 }
 
-// InitNoStart runs gc init without registering or starting the city.
+// InitNoStart runs pc init without registering or starting the city.
 func (c *City) InitNoStart(provider string) {
 	c.t.Helper()
 	args := []string{"init", "--skip-provider-readiness", "--no-start"}
@@ -88,40 +88,40 @@ func (c *City) InitNoStart(provider string) {
 	args = append(args, c.Dir)
 	out, err := RunGC(c.Env, "", args...)
 	if err != nil {
-		c.t.Fatalf("gc init --no-start failed: %v\n%s", err, out)
+		c.t.Fatalf("pc init --no-start failed: %v\n%s", err, out)
 	}
 	c.t.Cleanup(func() {
 		c.cleanupScaffoldOnly()
 	})
 }
 
-// InitFrom runs gc init --from to copy an example city directory.
+// InitFrom runs pc init --from to copy an example city directory.
 func (c *City) InitFrom(srcDir string) {
 	c.t.Helper()
 	out, err := RunGC(c.Env, "", "init", "--from", srcDir, "--skip-provider-readiness", c.Dir)
 	if err != nil {
-		c.t.Fatalf("gc init --from %s failed: %v\n%s", srcDir, err, out)
+		c.t.Fatalf("pc init --from %s failed: %v\n%s", srcDir, err, out)
 	}
 	c.t.Cleanup(func() {
 		c.cleanupRuntime()
 	})
 }
 
-// InitFromNoStart runs gc init --from without registering or starting the city.
+// InitFromNoStart runs pc init --from without registering or starting the city.
 func (c *City) InitFromNoStart(srcDir string) {
 	c.t.Helper()
 	out, err := RunGC(c.Env, "", "init", "--from", srcDir, "--skip-provider-readiness", "--no-start", c.Dir)
 	if err != nil {
-		c.t.Fatalf("gc init --from %s --no-start failed: %v\n%s", srcDir, err, out)
+		c.t.Fatalf("pc init --from %s --no-start failed: %v\n%s", srcDir, err, out)
 	}
 	c.t.Cleanup(func() {
 		c.cleanupScaffoldOnly()
 	})
 }
 
-// RigAdd runs gc rig add to register a rig directory. This initializes
+// RigAdd runs pc rig add to register a rig directory. This initializes
 // beads, installs hooks, and generates routes — the same as a customer
-// running "gc rig add" on their box.
+// running "pc rig add" on their box.
 func (c *City) RigAdd(rigPath string, include string) {
 	c.t.Helper()
 	args := []string{"rig", "add", rigPath}
@@ -130,7 +130,7 @@ func (c *City) RigAdd(rigPath string, include string) {
 	}
 	out, err := RunGC(c.Env, c.Dir, args...)
 	if err != nil {
-		c.t.Fatalf("gc rig add failed: %v\n%s", err, out)
+		c.t.Fatalf("pc rig add failed: %v\n%s", err, out)
 	}
 	if err := EnsureClaudeProjectState(c.Env, rigPath); err != nil {
 		c.t.Fatalf("acceptance: seeding Claude state for rig %s: %v", rigPath, err)
@@ -209,12 +209,12 @@ func (c *City) WriteV2AgentDir(name string, fields ...string) {
 	}
 }
 
-// StartExpectingFatal runs gc start and returns its captured failure output.
+// StartExpectingFatal runs pc start and returns its captured failure output.
 func (c *City) StartExpectingFatal(t *testing.T) string {
 	t.Helper()
 	out, err := c.GC("start", c.Dir)
 	if err == nil {
-		t.Fatalf("gc start succeeded; want fatal failure\n%s", out)
+		t.Fatalf("pc start succeeded; want fatal failure\n%s", out)
 	}
 	last := lastVisuallyDistinctLine(out)
 	if !fatalLinePrefixRE.MatchString(last) {
@@ -223,7 +223,7 @@ func (c *City) StartExpectingFatal(t *testing.T) string {
 	return out
 }
 
-// Stop runs gc stop.
+// Stop runs pc stop.
 func (c *City) Stop() {
 	if !c.started {
 		return
@@ -260,23 +260,23 @@ func (c *City) Stop() {
 func (c *City) cleanupRuntime() {
 	c.t.Helper()
 	if out, err := RunGC(c.Env, c.Dir, "stop", c.Dir); err != nil {
-		c.t.Logf("cleanup: gc stop %s: %v\n%s", c.Dir, err, out)
+		c.t.Logf("cleanup: pc stop %s: %v\n%s", c.Dir, err, out)
 	}
 	if out, err := RunGC(c.Env, c.Dir, "unregister", c.Dir); err != nil {
-		c.t.Logf("cleanup: gc unregister %s: %v\n%s", c.Dir, err, out)
+		c.t.Logf("cleanup: pc unregister %s: %v\n%s", c.Dir, err, out)
 	}
 	if out, err := RunGC(c.Env, "", "supervisor", "stop", "--wait"); err != nil {
-		c.t.Logf("cleanup: gc supervisor stop --wait: %v\n%s", err, out)
+		c.t.Logf("cleanup: pc supervisor stop --wait: %v\n%s", err, out)
 	}
 }
 
 func (c *City) cleanupScaffoldOnly() {
 	c.t.Helper()
 	if out, err := RunGC(c.Env, c.Dir, "stop", c.Dir); err != nil {
-		c.t.Logf("cleanup: gc stop %s: %v\n%s", c.Dir, err, out)
+		c.t.Logf("cleanup: pc stop %s: %v\n%s", c.Dir, err, out)
 	}
 	if out, err := RunGC(c.Env, c.Dir, "unregister", c.Dir); err != nil {
-		c.t.Logf("cleanup: gc unregister %s: %v\n%s", c.Dir, err, out)
+		c.t.Logf("cleanup: pc unregister %s: %v\n%s", c.Dir, err, out)
 	}
 }
 
@@ -287,12 +287,12 @@ func (c *City) CleanupRuntime() {
 }
 
 // AgentEnv reads an agent's environment by inspecting the session metadata.
-// Uses gc agent env <name> which dumps the resolved env for the agent.
+// Uses pc agent env <name> which dumps the resolved env for the agent.
 func (c *City) AgentEnv(name string) map[string]string {
 	c.t.Helper()
 	out, err := RunGC(c.Env, c.Dir, "config", "explain", "--agent", name)
 	if err != nil {
-		c.t.Fatalf("gc config explain --agent %s: %v\n%s", name, err, out)
+		c.t.Fatalf("pc config explain --agent %s: %v\n%s", name, err, out)
 	}
 	return parseKeyValues(out)
 }
@@ -325,12 +325,12 @@ func (c *City) WaitForFile(rel string, timeout time.Duration) bool {
 	return false
 }
 
-// GC runs an arbitrary gc command in the city directory.
+// GC runs an arbitrary pc command in the city directory.
 func (c *City) GC(args ...string) (string, error) {
 	return RunGC(c.Env, c.Dir, args...)
 }
 
-// GCStdout runs a gc command and returns only stdout. Prefer this over GC
+// GCStdout runs a pc command and returns only stdout. Prefer this over GC
 // when parsing output positionally.
 func (c *City) GCStdout(args ...string) (string, error) {
 	stdout, _, err := RunGCStreams(c.Env, c.Dir, args...)
@@ -350,7 +350,7 @@ func parseKeyValues(s string) map[string]string {
 
 var (
 	ansiEscapeRE      = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
-	fatalLinePrefixRE = regexp.MustCompile(`^(FATAL:|gc-fatal:)`)
+	fatalLinePrefixRE = regexp.MustCompile(`^(FATAL:|pc-fatal:)`)
 )
 
 func hasTOMLFieldKey(fields []string, key string) bool {
@@ -395,7 +395,7 @@ func uniqueName() string {
 
 func acceptanceTempDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("", "gc-acceptance-*")
+	dir, err := os.MkdirTemp("", "pc-acceptance-*")
 	if err != nil {
 		t.Fatalf("acceptance: creating temp dir: %v", err)
 	}

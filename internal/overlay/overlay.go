@@ -50,23 +50,23 @@ func CopyDir(srcDir, dstDir string, stderr io.Writer) error {
 
 type preserveExistingFunc func(relPath string) bool
 
-// skipRuntimeMirror reports whether relPath is the runtime `.gc` mirror (the
+// skipRuntimeMirror reports whether relPath is the runtime `.pc` mirror (the
 // entry itself or anything beneath it) at the root of a copy operation, so it is
 // never staged into an overlay destination. It is intentionally placed in the
 // shared copyDirRecursive walk, so it applies to every copyDir caller —
 // CopyDir, StageDir, stageDirStrict, CopyFileOrDir, and the provider-aware
 // CopyDirForProvider(s) — not only the provider-specific staging paths. That is
 // correct for today's callers, which are all overlay-to-workdir staging paths
-// where a top-level `.gc/` mirror must never be copied; a future caller that
-// legitimately needs to copy a tree containing a top-level `.gc/` would need a
-// variant that does not carry this guard. Names merely prefixed with ".gc"
+// where a top-level `.pc/` mirror must never be copied; a future caller that
+// legitimately needs to copy a tree containing a top-level `.pc/` would need a
+// variant that does not carry this guard. Names merely prefixed with ".pc"
 // (e.g. ".gcignore") are not matched.
 //
 // It is unconditional: a caller-supplied SkipFunc can only skip more, never
 // re-enable staging of the runtime mirror.
 func skipRuntimeMirror(relPath string) bool {
 	clean := filepath.Clean(relPath)
-	return clean == ".gc" || strings.HasPrefix(clean, ".gc"+string(filepath.Separator))
+	return clean == ".pc" || strings.HasPrefix(clean, ".pc"+string(filepath.Separator))
 }
 
 func copyDir(srcDir, dstDir string, stderr io.Writer, preserveExisting preserveExistingFunc, skip SkipFunc) error {
@@ -84,7 +84,7 @@ func copyDir(srcDir, dstDir string, stderr io.Writer, preserveExisting preserveE
 }
 
 // copyDirRecursive walks srcBase/rel and copies files into dstBase/rel. The
-// runtime `.gc` mirror is always skipped. When skip is non-nil, entries for
+// runtime `.pc` mirror is always skipped. When skip is non-nil, entries for
 // which it returns true are additionally omitted (files and whole subtrees),
 // matching CopyDirWithSkip semantics on the best-effort path.
 func copyDirRecursive(srcBase, dstBase, rel string, stderr io.Writer, preserveExisting preserveExistingFunc, skip SkipFunc) error {
@@ -213,7 +213,7 @@ const PerProviderDir = "per-provider"
 // HasProviderDir reports whether srcDir contains a per-provider overlay
 // directory for providerName (per-provider/<providerName>/). Staging uses it to
 // decide whether a concrete provider overlay exists before falling back to the
-// launch family overlay (gc-6bw8o).
+// launch family overlay (pc-6bw8o).
 func HasProviderDir(srcDir, providerName string) bool {
 	if srcDir == "" || providerName == "" {
 		return false
@@ -233,7 +233,7 @@ func isPerProviderPath(relPath string) bool {
 // universalOverlaySkip composes the skips for the universal (non per-provider)
 // copy phase. That phase runs through CopyDirWithSkip, which does not carry
 // copyDirRecursive's unconditional runtime-mirror guard, so the guard is
-// applied here explicitly: the runtime `.gc` mirror is never staged, the
+// applied here explicitly: the runtime `.pc` mirror is never staged, the
 // per-provider/ subtree is deferred to the resolved provider slots, and the
 // caller's optional skip may only skip more.
 func universalOverlaySkip(skip SkipFunc) SkipFunc {
@@ -463,7 +463,7 @@ func copyFile(src, dst string) error {
 	}
 
 	// Remote build workers materialize action inputs read-only; copies made
-	// for later in-place editing (gc init over an example template) must be
+	// for later in-place editing (pc init over an example template) must be
 	// owner-writable regardless of the source mode.
 	dstFile, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, info.Mode().Perm()|0o200)
 	if err != nil {

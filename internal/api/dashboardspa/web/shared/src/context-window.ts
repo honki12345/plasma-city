@@ -12,7 +12,7 @@ import type { DashboardSession } from './dashboard-sessions.js';
  * resolvers in agreement. A dated, upper-cased, or vendor-prefixed variant of
  * a listed generation (`claude-opus-5-20260724`, `CLAUDE-OPUS-5`,
  * `us.anthropic.claude-opus-5`) resolves to the same window as the bare marker
- * instead of silently failing open to gc's unscaled 200k denominator, while a
+ * instead of silently failing open to pc's unscaled 200k denominator, while a
  * Go-Default family such as Sonnet 4.5 (`claude-sonnet-4-5-20250929`) or Opus
  * 4.5 (`claude-opus-4-5`) carries no marker and is left to fail open exactly as
  * Go leaves it at 200k. The parity test in `index.test.ts` reads
@@ -61,8 +61,8 @@ export function trueContextWindowForModel(model: string | undefined): number | u
 
 /**
  * Returns the session's context usage as a percentage of its TRUE
- * context window (not gc's hardcoded denominator). Returns `undefined`
- * when no usable signal is available; returns the raw gc value
+ * context window (not pc's hardcoded denominator). Returns `undefined`
+ * when no usable signal is available; returns the raw pc value
  * unchanged when the model is unknown or `context_window` is missing
  * (fail-open so we don't guess).
  *
@@ -83,7 +83,7 @@ export function effectiveContextPct(
     gcWindow <= 0 ||
     trueWindow <= 0
   ) {
-    // No scale factor available. Fail open to gc's value rather than
+    // No scale factor available. Fail open to pc's value rather than
     // invent one. Still clamp to [0, 100] for display sanity.
     return clampPct(pct);
   }

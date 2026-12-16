@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // TestIdentitySeparatorContractDocExists guards the acceptance criteria for
 // docs/reference/specs/identity-separator-contract-v1.md: the doc must exist
 // and must document the separator alphabet, the two-axis encoding table, the
-// minting-vs-comparing split between gascity and beads, the non-collapsing
+// minting-vs-comparing split between plasmacity and beads, the non-collapsing
 // requirement for a canonicalizer, and a citation back to this package's
 // replacers as the source of truth.
 func TestIdentitySeparatorContractDocExists(t *testing.T) {
@@ -32,7 +32,7 @@ func TestIdentitySeparatorContractDocExists(t *testing.T) {
 		"`.`",
 		"`__`",
 		"never part of a name",
-		"gascity",
+		"plasmacity",
 		"beads",
 		"MUST NOT collapse",
 		"internal/agent/session_name.go",

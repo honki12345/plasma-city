@@ -7,7 +7,7 @@ import (
 )
 
 // TestDecodeBeadEventPayloadRawCanonical proves the canonical raw-bead shape
-// emitted by EncodeBeadEventPayload and stored in .gc/events.jsonl decodes with
+// emitted by EncodeBeadEventPayload and stored in .pc/events.jsonl decodes with
 // full field fidelity.
 func TestDecodeBeadEventPayloadRawCanonical(t *testing.T) {
 	prio := 3
@@ -26,7 +26,7 @@ func TestDecodeBeadEventPayloadRawCanonical(t *testing.T) {
 		Needs:       []string{"step-x"},
 		Description: "instructions",
 		Labels:      []string{"lane:a"},
-		Metadata:    map[string]string{"gc.kind": "run", "gc.step_id": "gcg-step-1"},
+		Metadata:    map[string]string{"pc.kind": "run", "pc.step_id": "gcg-step-1"},
 		Dependencies: []Dep{
 			{IssueID: "gcg-1", DependsOnID: "gcg-dep", Type: "blocks"},
 		},
@@ -57,8 +57,8 @@ func TestDecodeBeadEventPayloadRawCanonical(t *testing.T) {
 	if len(got.Labels) != 1 || got.Labels[0] != "lane:a" {
 		t.Errorf("labels = %v, want [lane:a]", got.Labels)
 	}
-	if got.Metadata["gc.kind"] != "run" || got.Metadata["gc.step_id"] != "gcg-step-1" {
-		t.Errorf("metadata = %v, want gc.kind=run gc.step_id=gcg-step-1", got.Metadata)
+	if got.Metadata["pc.kind"] != "run" || got.Metadata["pc.step_id"] != "gcg-step-1" {
+		t.Errorf("metadata = %v, want pc.kind=run pc.step_id=gcg-step-1", got.Metadata)
 	}
 	if len(got.Dependencies) != 1 || got.Dependencies[0].DependsOnID != "gcg-dep" {
 		t.Errorf("dependencies = %v, want one dep on gcg-dep", got.Dependencies)
@@ -234,12 +234,12 @@ func TestDecodeBeadEventPayloadTypeCompat(t *testing.T) {
 // TestDecodeBeadEventPayloadNonStringMetadata proves StringMap coercion survives
 // the shared decoder (bd CLI type-inference emits bool/number metadata values).
 func TestDecodeBeadEventPayloadNonStringMetadata(t *testing.T) {
-	got, ok := DecodeBeadEventPayload([]byte(`{"id":"gcg-5","metadata":{"gc.iteration":3,"done":true}}`))
+	got, ok := DecodeBeadEventPayload([]byte(`{"id":"gcg-5","metadata":{"pc.iteration":3,"done":true}}`))
 	if !ok {
 		t.Fatal("non-string metadata decode returned ok=false")
 	}
-	if got.Metadata["gc.iteration"] != "3" || got.Metadata["done"] != "true" {
-		t.Errorf("metadata = %v, want gc.iteration=3 done=true (coerced)", got.Metadata)
+	if got.Metadata["pc.iteration"] != "3" || got.Metadata["done"] != "true" {
+		t.Errorf("metadata = %v, want pc.iteration=3 done=true (coerced)", got.Metadata)
 	}
 }
 

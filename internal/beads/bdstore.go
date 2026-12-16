@@ -20,8 +20,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/telemetry"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/telemetry"
 )
 
 const (
@@ -44,7 +44,7 @@ var (
 	// outer command budgets so transient Dolt stalls can retry or fall back.
 	bdGraphApplyCommandTimeout = 45 * time.Second
 	// bdQueryCommandTimeout bounds the `bd query` subcommand, which reads the
-	// ephemeral (wisp) tier. gc reload and gc doctor run a sequence of these
+	// ephemeral (wisp) tier. pc reload and pc doctor run a sequence of these
 	// ephemeral/order-run reads; under the 120s general timeout an
 	// intermittently slow child blocked those commands for minutes (#3191).
 	// A bound well below that lets the runner kill the slow child quickly so
@@ -82,7 +82,7 @@ func ExecCommandRunnerWithEnvWithoutAmbientBeads(env map[string]string) CommandR
 // ExecCommandRunnerWithEnvContext is like ExecCommandRunnerWithEnv but binds
 // every command it runs to ctx, so each command exits at the sooner of ctx's
 // deadline and the per-command bd timeout. Callers with a short best-effort
-// budget (for example the claim-time gc.current_run_id decoration) use this so a
+// budget (for example the claim-time pc.current_run_id decoration) use this so a
 // slow or stuck bd child cannot outlast that budget.
 func ExecCommandRunnerWithEnvContext(ctx context.Context, env map[string]string) CommandRunner {
 	return execCommandRunnerWithEnv(ctx, env, false)
@@ -184,16 +184,16 @@ func effectiveEnvValue(baseEnv []string, overrides map[string]string, key string
 }
 
 // newBDExecTrace returns the legacy line-format trace callback for one command
-// invocation. It is a no-op when GC_BD_TRACE is unset, or when GC_BD_TRACE_JSON
+// invocation. It is a no-op when PC_BD_TRACE is unset, or when PC_BD_TRACE_JSON
 // has claimed tracing (the structured JSONL trace in bdtrace.go) so the two
 // formats never interleave incompatible records when an operator points both
 // env vars at the same file. The returned callback appends one
 // "status=… dur=… cmd=… err=…" line per call.
 func newBDExecTrace(start time.Time, dir, name string, args []string) func(status string, err error) {
-	if strings.TrimSpace(os.Getenv("GC_BD_TRACE_JSON")) != "" {
+	if strings.TrimSpace(os.Getenv("PC_BD_TRACE_JSON")) != "" {
 		return func(string, error) {}
 	}
-	path := strings.TrimSpace(os.Getenv("GC_BD_TRACE"))
+	path := strings.TrimSpace(os.Getenv("PC_BD_TRACE"))
 	if path == "" {
 		return func(string, error) {}
 	}
@@ -217,7 +217,7 @@ func newBDExecTrace(start time.Time, dir, name string, args []string) func(statu
 // other command. The trace exit code is the child's exit status, or -1 when the
 // failure was not an *exec.ExitError (for example a context kill or a spawn
 // failure). It is independent of the legacy line-format trace (gated by
-// GC_BD_TRACE_JSON, not GC_BD_TRACE).
+// PC_BD_TRACE_JSON, not PC_BD_TRACE).
 func recordBDExecTelemetry(name, dir string, args []string, start time.Time, out []byte, stderr string, err error) {
 	if name != "bd" {
 		return
@@ -272,7 +272,7 @@ func classifyBDExecResult(parent, ctx context.Context, name string, timeout time
 // BD_OTEL_* deprecation warning is the live example — so on a bd that both nags
 // and fails, stderr's FIRST line is the nag and the line saying what actually
 // broke sits below it. Every single-line render of the wrapped error (the cache
-// problem tile, `gc status`, a journal grep) then shows the nag. That is how a
+// problem tile, `pc status`, a journal grep) then shows the nag. That is how a
 // permanently failing `bd sql ready projection` on maintainer-city read as a
 // telemetry warning for a night while the controller starved.
 //
@@ -332,7 +332,7 @@ func isBdErrorLine(line string) bool {
 // expired, attributed to whichever budget actually won the race. ctx's
 // effective deadline is min(parent deadline, start+timeout): when the caller's
 // parent deadline is the binding one (for example the short claim-time
-// gc.current_run_id write budget), it reports that effective budget so the
+// pc.current_run_id write budget), it reports that effective budget so the
 // failure is not misreported as the much larger per-command bd timeout; when
 // the per-command timer wins, it reports that timeout unchanged.
 func bdExecTimeoutError(parent context.Context, timeout time.Duration, start time.Time) error {
@@ -347,7 +347,7 @@ func bdExecTimeoutError(parent context.Context, timeout time.Duration, start tim
 }
 
 func bdTelemetryAgentID(env map[string]string) string {
-	for _, key := range []string{"GC_ALIAS", "GC_AGENT"} {
+	for _, key := range []string{"PC_ALIAS", "PC_AGENT"} {
 		if env != nil {
 			if value := strings.TrimSpace(env[key]); value != "" {
 				return value
@@ -446,7 +446,7 @@ type BdStore struct {
 	readyProjectionVersionErr error
 	// readyProjectionScope memoizes, per SCOPE PATH, the verdict that this
 	// ledger cannot serve the ready projection at all. Shared with every other
-	// store rooted at the same directory, because cmd/gc rebuilds a store per
+	// store rooted at the same directory, because cmd/pc rebuilds a store per
 	// request and the control dispatcher rebuilds one every few seconds. See
 	// bdstore_ready_projection.go.
 	readyProjectionScope *readyProjectionScopeGuard
@@ -753,7 +753,7 @@ func truncateRawOutput(data []byte, maxBytes int) string {
 // nearly every bd invocation, with no retention). A stuck-looping
 // backup_export sync was the root cause of the 2026-06-08 town-wide wedge
 // (ga-0eq), and the unrotated archives reached 210GB on one dev store
-// (ga-yfbs28). gc's projected envs already opt out (cmd/gc applyBdAutoBackupOptOut);
+// (ga-yfbs28). pc's projected envs already opt out (cmd/pc applyBdAutoBackupOptOut);
 // injecting it here covers every other runner-spawned bd call — hook claim,
 // store bridge, t3bridge, libstore, provider lifecycle — current and future.
 const bdAutoBackupOptOutEnvKey = "BD_BACKUP_ENABLED"
@@ -877,7 +877,7 @@ func (r *bdRevision) UnmarshalJSON(data []byte) error {
 }
 
 // bdIssue is the JSON shape returned by bd CLI commands. We decode only the
-// fields Gas City cares about; all others are silently ignored.
+// fields Plasma City cares about; all others are silently ignored.
 type bdIssue struct {
 	ID           string       `json:"id"`
 	Title        string       `json:"title"`
@@ -1020,7 +1020,7 @@ func parseIssuesTolerant(data []byte) ([]bdIssue, error) {
 	raw, err := bdListIssueRows(data)
 	if err != nil {
 		// Include a snippet of the raw bd output so the failure surface is
-		// diagnosable. Historical case (gascity #1726): bd returned the
+		// diagnosable. Historical case (plasmacity #1726): bd returned the
 		// literal string "None" and the unwrapped error was the opaque
 		// "invalid character 'N' looking for beginning of value" with no
 		// hint that the offending byte was a Python None text.
@@ -1075,7 +1075,7 @@ func bdListIssueRows(data []byte) ([]json.RawMessage, error) {
 	return raw, nil
 }
 
-// toBead converts a bdIssue to a Gas City Bead. CreatedAt is truncated to
+// toBead converts a bdIssue to a Plasma City Bead. CreatedAt is truncated to
 // second precision because dolt stores timestamps at second granularity —
 // bd create may return sub-second precision that bd show then truncates.
 func (b *bdIssue) toBead() Bead {
@@ -1228,8 +1228,8 @@ func isBdClaimConflictMessage(msg string) bool {
 		strings.Contains(msg, "claim conflict")
 }
 
-// mapBdStatus maps bd's statuses to Gas City's 3. bd uses: open,
-// in_progress, blocked, review, testing, closed. Gas City uses:
+// mapBdStatus maps bd's statuses to Plasma City's 3. bd uses: open,
+// in_progress, blocked, review, testing, closed. Plasma City uses:
 // open, in_progress, closed.
 func mapBdStatus(s string) string {
 	switch s {
@@ -1243,7 +1243,7 @@ func mapBdStatus(s string) string {
 }
 
 // normalizedBdReadState preserves bd's status-based indefinite deferral after
-// richer bd statuses collapse to Gas City's three-state model. A time-bound
+// richer bd statuses collapse to Plasma City's three-state model. A time-bound
 // deferral remains governed by DeferUntil so it can become ready after expiry.
 func normalizedBdReadState(status string, deferUntil *time.Time) (string, bool) {
 	return mapBdStatus(status), status == "deferred" && deferUntil == nil
@@ -1430,7 +1430,7 @@ func (s *BdStore) Get(id string) (Bead, error) {
 		// bd show only queries the issues table; ephemeral beads live in the
 		// wisps table and are invisible to it. Fall back to bd query with
 		// ephemeral=true and id=<id> so Get succeeds for wisp-tier beads
-		// (e.g. auto-handoff mail created by gc handoff --auto). Only IDs
+		// (e.g. auto-handoff mail created by pc handoff --auto). Only IDs
 		// that look like bead IDs are eligible: callers also pass through
 		// non-bead names (e.g. slash-qualified session recipients), which
 		// must not leak into a supplemental wisp query.
@@ -1459,9 +1459,9 @@ func (s *BdStore) Get(id string) (Bead, error) {
 	}
 	bead := issues[0].toBead()
 	// Guard against bd's fuzzy/substring ID resolution silently returning a
-	// different bead than requested (gascity#gcy-g4o). bd may resolve a short
+	// different bead than requested (plasmacity#gcy-g4o). bd may resolve a short
 	// ID like "gcy-dv7" to an unrelated bead whose ID contains "dv7" as a
-	// substring (e.g. "gcy-wisp-dv78"). Since gc always passes full bead IDs,
+	// substring (e.g. "gcy-wisp-dv78"). Since pc always passes full bead IDs,
 	// a mismatch means the requested bead does not exist in this store.
 	if bead.ID != id {
 		// bd resolved a DIFFERENT bead (substring collision): the requested ID
@@ -1560,7 +1560,7 @@ func (s *BdStore) Update(id string, opts UpdateOpts) error {
 // releaseIfCurrentViaEmbeddedDoltSQL fallback), while embedded dolt WITH a
 // configured directory services the CAS through that fallback directly. Callers
 // treat ErrConditionalReleaseUnsupported as "take a conditional recheck
-// fallback" (see cmd/gc releasePoolAssignmentIfCurrent), which is why the verb
+// fallback" (see cmd/pc releasePoolAssignmentIfCurrent), which is why the verb
 // path never returns it for a precondition miss.
 //
 // id must be a canonical full bead ID, the same requirement Update documents.
@@ -3284,7 +3284,7 @@ func (s *BdStore) Ready(query ...ReadyQuery) ([]Bead, error) {
 }
 
 // filterReadyByWorkOutcome removes candidates whose blocking dependencies are
-// closed but recorded gc.work_outcome=blocked. bd's own "bd ready" answer only
+// closed but recorded pc.work_outcome=blocked. bd's own "bd ready" answer only
 // checks status==closed, so it does not know that a blocked-outcome close
 // should not satisfy a blocking dependency.
 //
@@ -3295,7 +3295,7 @@ func (s *BdStore) Ready(query ...ReadyQuery) ([]Bead, error) {
 // a waits-for gate that opens through bd-native state independent of the
 // target's status — see bdReadyDisagreementLedger's bd-gate-open). So this
 // only vetoes a candidate when a blocking dependency IS closed (satisfying
-// bd's own check) yet recorded gc.work_outcome=blocked, a signal bd's binary
+// bd's own check) yet recorded pc.work_outcome=blocked, a signal bd's binary
 // cannot see. It never re-blocks on a dependency bd already looked at and
 // offered the candidate despite — that would silently override bd's answer
 // instead of narrowly extending it. DependencySatisfied (the canonical rule)
@@ -3394,7 +3394,7 @@ func bdReadyArgs(q ReadyQuery, includeEphemeral bool) []string {
 
 // crossStoreDependencyError reports a non-nil error when issueID and
 // dependsOnID carry different, well-formed bead-ID prefixes -- i.e. they
-// belong to different stores. gc bd dep add has no cross-store dependency
+// belong to different stores. pc bd dep add has no cross-store dependency
 // model: such a pair must fail loudly instead of silently no-oping.
 //
 // The parent-child short-circuit immediately below in DepAdd must stay ABOVE

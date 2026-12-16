@@ -7,7 +7,7 @@ audits of the live `gasworks-platform` STS + `crucible` control plane.*
 
 ## 0. Decision (TL;DR)
 
-Model the CLI credential path on **`docker login`**: the OSS `gc` CLI holds a
+Model the CLI credential path on **`docker login`**: the OSS `pc` CLI holds a
 **dumb, long-lived, per-service bearer** (a *session handle*) and does **no
 crypto** — no proof-of-possession, no JWT parsing, no token minting. The real
 per-action credentials are **short-lived, per-audience, minted server-side** and
@@ -15,7 +15,7 @@ verified offline by each product. The one piece that does not exist yet is a
 **public, human/CLI identity edge** that turns the CLI bearer into those
 credentials. Build that edge; keep the OSS CLI a dumb bearer client.
 
-1. **Dumb bearer in the CLI** — `gc login` stores an opaque session handle per
+1. **Dumb bearer in the CLI** — `pc login` stores an opaque session handle per
    service (done). The CLI never parses it and holds no signing/DPoP key.
 2. **No proof-of-possession on the human path.** The shipped STS binds sessions
    to a DPoP key; adopting that forces a keypair + proof signing into the OSS
@@ -31,8 +31,8 @@ credentials. Build that edge; keep the OSS CLI a dumb bearer client.
 
 ## 1. The problem
 
-`gc login` (PR #4135) stores an opaque bearer and sends `Authorization: Bearer`
-to `/gc/v0/*`. The audit shows "the CLI holds a dumb bearer; the edge does
+`pc login` (PR #4135) stores an opaque bearer and sends `Authorization: Bearer`
+to `/pc/v0/*`. The audit shows "the CLI holds a dumb bearer; the edge does
 everything" is only half-true against the real infrastructure:
 
 - **STS** (`gasworks-platform/internal/sts`) is **client-driven and DPoP-bound**:
@@ -62,9 +62,9 @@ Docker's registry auth is the same shape, minus proof-of-possession:
   (presenting the stored credential), then retries. The registry **verifies the
   token offline** and checks the scope — it never sees the password.
 
-| Docker | Gas City |
+| Docker | Plasma City |
 | --- | --- |
-| stored PAT/password (per registry, keychain) | opaque session handle `gc login` stores |
+| stored PAT/password (per registry, keychain) | opaque session handle `pc login` stores |
 | token server (`realm`, often a *different* host) | the identity edge's token endpoint |
 | short-lived scoped token (~min) | short-lived per-audience credential (offline-verified) |
 | `repository:ubuntu:pull` scope | opaque server-defined scope strings |
@@ -83,12 +83,12 @@ A **public, human/CLI-facing identity edge** (private repo, at
 `works.gascity.com`) issues CLI sessions and turns them into per-audience
 credentials. It is **stateful** — the red-team's key correction. Its surface:
 
-- **Session issuance riding the existing browser trust.** `GET /gc/v0/auth/cli`
+- **Session issuance riding the existing browser trust.** `GET /pc/v0/auth/cli`
   (and the device-code pair) render behind the existing apex-cookie/BFF browser
   session — the input class `identityedge` already trusts — and mint an opaque
   **CLI session** the browser callback hands back. Plus a **session store with
   server-side revocation** and a **device-code store**.
-- **Identity.** `GET /gc/v0/me` validates the **session** (not a minted
+- **Identity.** `GET /pc/v0/me` validates the **session** (not a minted
   credential) — this is the login-validity oracle the CLI polls.
 - **Per-action mint (Variant A, default).** For a product path the edge
   **resolves** the session → org/subject/entitlement ceiling (no DPoP), **mints**
@@ -96,7 +96,7 @@ credentials. It is **stateful** — the red-team's key correction. Its surface:
   strips inbound `Authorization`, **injects** the identity header, and proxies to
   the product. The **CLI is byte-identical to today** — it just sends its session
   bearer.
-- **Cities translation (stateful).** `POST /gc/v0/cities` → crucible
+- **Cities translation (stateful).** `POST /pc/v0/cities` → crucible
   `POST /v0/cities`; the edge holds a **`request_id` → `city_id` idempotency
   table** (crucible dedupes on `(org,name)`, so map or derive the crucible name
   deterministically from `(org, request_id)`), and **synthesizes** the
@@ -105,8 +105,8 @@ credentials. It is **stateful** — the red-team's key correction. Its surface:
   not 202).
 
 **Variant B (client-fetched scoped token)** — the literal Docker model, for when
-the client must *hold* a scoped credential (e.g. `gc auth token-helper` feeding
-the remote-gc client). Deferred; reserved in the spec (§4), implemented only when
+the client must *hold* a scoped credential (e.g. `pc auth token-helper` feeding
+the remote-pc client). Deferred; reserved in the spec (§4), implemented only when
 a client-held token is actually needed (two-implementations rule).
 
 ## 4. The challenge shape (spec: reserved, not normative for v0)
@@ -116,13 +116,13 @@ When a client must fetch its own token (Variant B), the server declares it with 
 
 ```
 HTTP/1.1 401 Unauthorized
-WWW-Authenticate: Bearer realm="https://…/gc/v0/auth/token", scope="example:resource.action", audience="example"
+WWW-Authenticate: Bearer realm="https://…/pc/v0/auth/token", scope="example:resource.action", audience="example"
 ```
 
 Trust anchor (closes the confused-deputy hole): **the client sends its session
 bearer to a `realm` only if that realm's origin is (a) the same origin it logged
 into, or (b) named by the login origin's own discovery document
-(`/.well-known/gascity-service`, which gains a `token_endpoint` field).** Trust
+(`/.well-known/plasmacity-service`, which gains a `token_endpoint` field).** Trust
 flows from the origin the user logged into — **never from the challenge header
 alone, and there is no server- or challenge-supplied allowlist.** Scopes are
 opaque strings the client echoes verbatim; the CLI hardcodes none.
@@ -148,7 +148,7 @@ via Keycloak).
    issuance (riding apex/BFF) + session store + revocation + device-code store +
    `/me` + the cities idempotency/wizard state (§3). This is the bulk.
 2. **Crucible must trust edge-issued human credentials.** `identityedge` stamps
-   `iss=edge.gascity.internal` (≠ STS `iss`), and the only deployed public leg
+   `iss=edge.plasmacity.internal` (≠ STS `iss`), and the only deployed public leg
    (`eia-machine-proxy`) **403s human EIAs** (`subject_type==service` +
    `org_internal`). **Verify/adjust crucible's verifier** to accept the edge's
    `iss` + `subject_type=user` on `city.create`, and give the edge its **own
@@ -189,7 +189,7 @@ the TTL/revocation model — is resolved to concrete numbers here.*
 ### 6.2 The tradeoff, honestly (decision 2)
 
 "Good enough for Docker" holds for the **auth shape**, not the **authorization
-consequences**. A stolen `~/.gc/credentials.json` mints, for the session's life:
+consequences**. A stolen `~/.pc/credentials.json` mints, for the session's life:
 `city.create` (hosted compute + trial credits = free-tier fraud economics that
 hit GitHub Actions / Heroku / GitLab CI), `beads.write` (inject work autonomous
 agents execute), and `config.write` (**≈ RCE** on the hosted controller, per the
@@ -201,8 +201,8 @@ safe **only** with the §6.4 controls; the design does not claim DPoP parity.
 | Knob | Policy |
 | --- | --- |
 | **Session lifetime** | **7-day idle (sliding) / 30-day absolute, non-extendable.** Trial/unverified orgs: **72h idle / 7d absolute** until verified, then upgrade in place. **No non-expiring sessions.** |
-| **Renewal** | **Server-side sliding only** — the edge bumps `last_used` per resolve (throttled ~1 write / 5 min). **No refresh-token rotation in v0** (it forces write-after-use into the dumb client and races/corrupts `credentials.json` across parallel `gc`/CI copies). At the 30-day cap → full re-login (seconds, ~monthly). |
-| **Revocation** | Tombstone the session row, **checked synchronously on every resolve/mint, fail-closed.** Kill is effectively instant (next mint denied); total residual = the already-minted **≤90s** credential → a hard **≤90s (≤2.5 min worst-case) containment SLA**. Triggers: `gc logout`, web per-session + revoke-all, password/SSO change, secret-scan hit, anomaly, org offboarding. |
+| **Renewal** | **Server-side sliding only** — the edge bumps `last_used` per resolve (throttled ~1 write / 5 min). **No refresh-token rotation in v0** (it forces write-after-use into the dumb client and races/corrupts `credentials.json` across parallel `pc`/CI copies). At the 30-day cap → full re-login (seconds, ~monthly). |
+| **Revocation** | Tombstone the session row, **checked synchronously on every resolve/mint, fail-closed.** Kill is effectively instant (next mint denied); total residual = the already-minted **≤90s** credential → a hard **≤90s (≤2.5 min worst-case) containment SLA**. Triggers: `pc logout`, web per-session + revoke-all, password/SSO change, secret-scan hit, anomaly, org offboarding. |
 
 **⚠ Protected invariant — "validity checked on every resolve."** The entire
 no-DPoP posture rests on this. The first engineer who adds a session cache or
@@ -228,7 +228,7 @@ Ship **with** the edge, not after:
    `city.create` ≤2/h/session and ≤5/day/org, signup-velocity checks.
 3. **24h interactive-auth freshness (sudo-mode)** on `city.create` +
    `config.write` — shrinks the highest-value replay window from the session TTL
-   to a day, with **zero CLI change** (edge returns 401 → `gc login`).
+   to a day, with **zero CLI change** (edge returns 401 → `pc login`).
 4. **Per-session mint-rate limits + anomaly detection** (new-ASN / impossible-
    travel → auto-suspend + notify).
 5. **Session inventory** — a web session/device list (created / last-used / geo)
@@ -238,14 +238,14 @@ Ship **with** the edge, not after:
 
 Revocation is the containment, so the kill switch and visibility are not optional:
 
-- **`gc logout [service] [--all]`** — server-revoke (DELETE the session) then
+- **`pc logout [service] [--all]`** — server-revoke (DELETE the session) then
   delete the local entry; revoke-first, always-delete-locally.
-- **`gc whoami`** surfaces session `created` / `expires` / `last_used` + a
+- **`pc whoami`** surfaces session `created` / `expires` / `last_used` + a
   fingerprint (display-only — never parses the token) + a `<72h` warning.
-- **401/403 split** so a revoked/expired session says "run `gc login`" not a loop
+- **401/403 split** so a revoked/expired session says "run `pc login`" not a loop
   — ✅ shipped in #4135.
-- **CI / non-TTY warning at `gc login`** — steer automation to a machine principal,
-  never a pasted human session; plus an "exclude `~/.gc` from dotfile/backup sync"
+- **CI / non-TTY warning at `pc login`** — steer automation to a machine principal,
+  never a pasted human session; plus an "exclude `~/.pc` from dotfile/backup sync"
   notice.
 - **Rotation-header acceptance** — reserve the response header in the v0 spec now;
   the CLI atomically re-stores a replacement handle (fast-follow).
@@ -255,7 +255,7 @@ opt in. v0 human onboarding does not.
 
 ## 7. OSS vs private split
 
-**OSS `gc` / spec (this repo), now:** the dumb bearer client (done) + the three
+**OSS `pc` / spec (this repo), now:** the dumb bearer client (done) + the three
 transport fixes (HTTPS-only, redirect hardening, mandatory service-match) + the
 401/403 error split (§8) + generic spec wording (session handle; server-side
 exchange is invisible; **no EIA/X-Gc-Identity/STS/crucible-scope vocabulary**) +
@@ -267,9 +267,9 @@ stays a pure get/store/erase exec contract.
 revocation + resolve/mint/inject + cities translation), per-product signers, the
 `city.create` role + grant, all authorization policy, and any DPoP.
 
-## 8. Changes for the `gc login` PR (#4135) — the must-fix list
+## 8. Changes for the `pc login` PR (#4135) — the must-fix list
 
-**Client (`internal/cliauth`, `cmd/gc/cmd_login.go`):**
+**Client (`internal/cliauth`, `cmd/pc/cmd_login.go`):**
 1. **Enforce HTTPS** in `normalizeServiceBaseURL` — reject `http://` except
    loopback/localhost.
 2. **Redirect hardening** — a `CheckRedirect` on the protocol client that refuses
@@ -278,12 +278,12 @@ revocation + resolve/mint/inject + cities translation), per-product signers, the
 3. **Mandatory callback `service`-match** — reject on absent or mismatched
    `service`.
 4. **401/403 split** — the error paths classify: `401`/`invalid_token` → "not
-   logged in; run `gc login`"; `403`/`forbidden`/`insufficient_scope` →
+   logged in; run `pc login`"; `403`/`forbidden`/`insufficient_scope` →
    authenticated-but-unauthorized, print the server `message` verbatim, do **not**
    advise re-login; `5xx` → server failure, retryable (no re-login advice).
-5. **`gc logout` + session visibility** (the containment kill switch, §6.5):
-   `gc logout [service] [--all]` server-revokes then deletes locally, and
-   `gc whoami` surfaces session `created`/`expires`/`last_used` (display-only).
+5. **`pc logout` + session visibility** (the containment kill switch, §6.5):
+   `pc logout [service] [--all]` server-revokes then deletes locally, and
+   `pc whoami` surfaces session `created`/`expires`/`last_used` (display-only).
    Best-effort server-revoke until the edge lands; the local delete always works.
 
 **Spec (`service-protocol-v0.md`):**

@@ -14,8 +14,8 @@ import (
 
 	execerr "k8s.io/client-go/util/exec"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 func TestProviderImplementsInterface(_ *testing.T) {
@@ -24,8 +24,8 @@ func TestProviderImplementsInterface(_ *testing.T) {
 }
 
 func TestManagedServiceAliasDefaults(t *testing.T) {
-	t.Setenv("GC_DOLT_HOST", "canonical-dolt.example.com")
-	t.Setenv("GC_DOLT_PORT", "4407")
+	t.Setenv("PC_DOLT_HOST", "canonical-dolt.example.com")
+	t.Setenv("PC_DOLT_PORT", "4407")
 
 	host, port, err := managedServiceAlias()
 	if err != nil {
@@ -40,10 +40,10 @@ func TestManagedServiceAliasDefaults(t *testing.T) {
 }
 
 func TestManagedServiceAliasCompatOverride(t *testing.T) {
-	t.Setenv("GC_DOLT_HOST", "canonical-dolt.example.com")
-	t.Setenv("GC_DOLT_PORT", "4407")
-	t.Setenv("GC_K8S_DOLT_HOST", "legacy-dolt.example.com")
-	t.Setenv("GC_K8S_DOLT_PORT", "3308")
+	t.Setenv("PC_DOLT_HOST", "canonical-dolt.example.com")
+	t.Setenv("PC_DOLT_PORT", "4407")
+	t.Setenv("PC_K8S_DOLT_HOST", "legacy-dolt.example.com")
+	t.Setenv("PC_K8S_DOLT_PORT", "3308")
 
 	host, port, err := managedServiceAlias()
 	if err != nil {
@@ -58,30 +58,30 @@ func TestManagedServiceAliasCompatOverride(t *testing.T) {
 }
 
 func TestManagedServiceAliasRejectsPartialCompatOverride(t *testing.T) {
-	t.Setenv("GC_K8S_DOLT_HOST", "legacy-dolt.example.com")
+	t.Setenv("PC_K8S_DOLT_HOST", "legacy-dolt.example.com")
 
 	_, _, err := managedServiceAlias()
 	if err == nil {
 		t.Fatal("expected partial compatibility override to fail")
 	}
-	if got := err.Error(); got != "requires both GC_K8S_DOLT_HOST and GC_K8S_DOLT_PORT when either is set" {
+	if got := err.Error(); got != "requires both PC_K8S_DOLT_HOST and PC_K8S_DOLT_PORT when either is set" {
 		t.Fatalf("managedServiceAlias() error = %q", got)
 	}
 }
 
 func TestParseSchedulingEnvHappyPath(t *testing.T) {
 	clearSchedulingEnv(t)
-	t.Setenv("GC_K8S_NODE_SELECTOR", `{"workload":"gc-agents"}`)
-	t.Setenv("GC_K8S_TOLERATIONS", `[{"key":"gc-agents","operator":"Exists","effect":"NoSchedule","tolerationSeconds":60}]`)
-	t.Setenv("GC_K8S_AFFINITY", `{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"node-type","operator":"In","values":["gpu"]}]}]}}}`)
-	t.Setenv("GC_K8S_PRIORITY_CLASS_NAME", "gc-agent-high")
+	t.Setenv("PC_K8S_NODE_SELECTOR", `{"workload":"pc-agents"}`)
+	t.Setenv("PC_K8S_TOLERATIONS", `[{"key":"pc-agents","operator":"Exists","effect":"NoSchedule","tolerationSeconds":60}]`)
+	t.Setenv("PC_K8S_AFFINITY", `{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"node-type","operator":"In","values":["gpu"]}]}]}}}`)
+	t.Setenv("PC_K8S_PRIORITY_CLASS_NAME", "pc-agent-high")
 
 	scheduling, err := parseSchedulingEnv()
 	if err != nil {
 		t.Fatalf("parseSchedulingEnv: %v", err)
 	}
-	if scheduling.nodeSelector["workload"] != "gc-agents" {
-		t.Fatalf("nodeSelector[workload] = %q, want gc-agents", scheduling.nodeSelector["workload"])
+	if scheduling.nodeSelector["workload"] != "pc-agents" {
+		t.Fatalf("nodeSelector[workload] = %q, want pc-agents", scheduling.nodeSelector["workload"])
 	}
 	if len(scheduling.tolerations) != 1 {
 		t.Fatalf("len(tolerations) = %d, want 1", len(scheduling.tolerations))
@@ -94,8 +94,8 @@ func TestParseSchedulingEnvHappyPath(t *testing.T) {
 		scheduling.affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution == nil {
 		t.Fatalf("affinity did not parse required node affinity: %#v", scheduling.affinity)
 	}
-	if got := scheduling.priorityClassName; got != "gc-agent-high" {
-		t.Fatalf("priorityClassName = %q, want gc-agent-high", got)
+	if got := scheduling.priorityClassName; got != "pc-agent-high" {
+		t.Fatalf("priorityClassName = %q, want pc-agent-high", got)
 	}
 }
 
@@ -104,9 +104,9 @@ func TestParseSchedulingEnvRejectsMalformedJSON(t *testing.T) {
 		name string
 		key  string
 	}{
-		{name: "node selector", key: "GC_K8S_NODE_SELECTOR"},
-		{name: "tolerations", key: "GC_K8S_TOLERATIONS"},
-		{name: "affinity", key: "GC_K8S_AFFINITY"},
+		{name: "node selector", key: "PC_K8S_NODE_SELECTOR"},
+		{name: "tolerations", key: "PC_K8S_TOLERATIONS"},
+		{name: "affinity", key: "PC_K8S_AFFINITY"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			clearSchedulingEnv(t)
@@ -147,7 +147,7 @@ func TestParseSchedulingEnvEmptyAndNullAffinitySemantics(t *testing.T) {
 
 	t.Run("affinity null is unset", func(t *testing.T) {
 		clearSchedulingEnv(t)
-		t.Setenv("GC_K8S_AFFINITY", "null")
+		t.Setenv("PC_K8S_AFFINITY", "null")
 
 		scheduling, err := parseSchedulingEnv()
 		if err != nil {
@@ -160,7 +160,7 @@ func TestParseSchedulingEnvEmptyAndNullAffinitySemantics(t *testing.T) {
 
 	t.Run("affinity empty object is explicit empty", func(t *testing.T) {
 		clearSchedulingEnv(t)
-		t.Setenv("GC_K8S_AFFINITY", "{}")
+		t.Setenv("PC_K8S_AFFINITY", "{}")
 
 		scheduling, err := parseSchedulingEnv()
 		if err != nil {
@@ -178,10 +178,10 @@ func TestParseSchedulingEnvEmptyAndNullAffinitySemantics(t *testing.T) {
 func clearSchedulingEnv(t *testing.T) {
 	t.Helper()
 	for _, key := range []string{
-		"GC_K8S_NODE_SELECTOR",
-		"GC_K8S_TOLERATIONS",
-		"GC_K8S_AFFINITY",
-		"GC_K8S_PRIORITY_CLASS_NAME",
+		"PC_K8S_NODE_SELECTOR",
+		"PC_K8S_TOLERATIONS",
+		"PC_K8S_AFFINITY",
+		"PC_K8S_PRIORITY_CLASS_NAME",
 	} {
 		t.Setenv(key, "")
 	}
@@ -191,8 +191,8 @@ func TestProjectedPodStoreRootPrefersGCStoreRoot(t *testing.T) {
 	cfg := runtime.Config{
 		WorkDir: "/host/city/workspaces/agent",
 		Env: map[string]string{
-			"GC_CITY":       "/host/city",
-			"GC_STORE_ROOT": "/host/city/rigs/frontend",
+			"PC_CITY":       "/host/city",
+			"PC_STORE_ROOT": "/host/city/rigs/frontend",
 		},
 	}
 
@@ -210,23 +210,23 @@ func TestIsRunning(t *testing.T) {
 	p := newProviderWithOps(fake)
 
 	// No pod → not running.
-	if p.IsRunning("gc-test-agent") {
+	if p.IsRunning("pc-test-agent") {
 		t.Error("IsRunning returned true for non-existent session")
 	}
 
 	// Pod exists + tmux alive → running.
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	fake.setExecResult("gc-test-agent", []string{"tmux", "has-session", "-t", "main"}, "", nil)
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	fake.setExecResult("pc-test-agent", []string{"tmux", "has-session", "-t", "main"}, "", nil)
 
-	if !p.IsRunning("gc-test-agent") {
+	if !p.IsRunning("pc-test-agent") {
 		t.Error("IsRunning returned false for running session")
 	}
 
 	// Pod exists but tmux dead → not running.
-	fake.setExecResult("gc-test-agent", []string{"tmux", "has-session", "-t", "main"}, "",
+	fake.setExecResult("pc-test-agent", []string{"tmux", "has-session", "-t", "main"}, "",
 		fmt.Errorf("no session: main"))
 
-	if p.IsRunning("gc-test-agent") {
+	if p.IsRunning("pc-test-agent") {
 		t.Error("IsRunning returned true for session with dead tmux")
 	}
 }
@@ -241,13 +241,13 @@ func TestStop(t *testing.T) {
 	}
 
 	// Stop existing pod.
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	if err := p.Stop("gc-test-agent"); err != nil {
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	if err := p.Stop("pc-test-agent"); err != nil {
 		t.Fatalf("Stop: %v", err)
 	}
 
 	// Verify pod was deleted.
-	if _, exists := fake.pods["gc-test-agent"]; exists {
+	if _, exists := fake.pods["pc-test-agent"]; exists {
 		t.Error("pod still exists after Stop")
 	}
 }
@@ -257,7 +257,7 @@ func TestListRunning(t *testing.T) {
 	p := newProviderWithOps(fake)
 
 	// Empty list.
-	names, err := p.ListRunning("gc-test-")
+	names, err := p.ListRunning("pc-test-")
 	if err != nil {
 		t.Fatalf("ListRunning: %v", err)
 	}
@@ -266,11 +266,11 @@ func TestListRunning(t *testing.T) {
 	}
 
 	// Add two running pods with annotations.
-	addRunningPodWithAnnotation(fake, "gc-test-mayor", "gc-test-mayor", "gc-test-mayor")
-	addRunningPodWithAnnotation(fake, "gc-test-polecat", "gc-test-polecat", "gc-test-polecat")
-	addRunningPodWithAnnotation(fake, "gc-other-agent", "gc-other-agent", "gc-other-agent")
+	addRunningPodWithAnnotation(fake, "pc-test-mayor", "pc-test-mayor", "pc-test-mayor")
+	addRunningPodWithAnnotation(fake, "pc-test-polecat", "pc-test-polecat", "pc-test-polecat")
+	addRunningPodWithAnnotation(fake, "pc-other-agent", "pc-other-agent", "pc-other-agent")
 
-	names, err = p.ListRunning("gc-test-")
+	names, err = p.ListRunning("pc-test-")
 	if err != nil {
 		t.Fatalf("ListRunning: %v", err)
 	}
@@ -292,9 +292,9 @@ func TestNudge(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
-	err := p.Nudge("gc-test-agent", runtime.TextContent("hello world"))
+	err := p.Nudge("pc-test-agent", runtime.TextContent("hello world"))
 	if err != nil {
 		t.Fatalf("Nudge: %v", err)
 	}
@@ -329,9 +329,9 @@ func TestSendKeys(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
-	err := p.SendKeys("gc-test-agent", "Down", "Enter")
+	err := p.SendKeys("pc-test-agent", "Down", "Enter")
 	if err != nil {
 		t.Fatalf("SendKeys: %v", err)
 	}
@@ -355,7 +355,7 @@ func TestSendKeys(t *testing.T) {
 // TestNudgePropagatesTransportError verifies that a transport failure (no
 // running pod for the session) surfaces as a non-nil error instead of being
 // swallowed — Nudge is not best-effort at the delivery layer, callers up
-// through worker.RuntimeHandle.Nudge and `gc session nudge` rely on this
+// through worker.RuntimeHandle.Nudge and `pc session nudge` rely on this
 // error to report failed delivery (#4389). It also verifies the missing-pod
 // case is specifically [runtime.ErrSessionNotFound] — distinct from a live
 // pod's exec-stream failure — so callers like internal/session/chat.go and
@@ -366,7 +366,7 @@ func TestNudgePropagatesTransportError(t *testing.T) {
 	p := newProviderWithOps(fake)
 
 	// No pod registered for this session name, so findRunningPod fails.
-	err := p.Nudge("gc-missing-agent", runtime.TextContent("hello world"))
+	err := p.Nudge("pc-missing-agent", runtime.TextContent("hello world"))
 	if err == nil {
 		t.Fatal("Nudge: expected error for missing pod, got nil")
 	}
@@ -385,7 +385,7 @@ func TestSendKeysMissingSessionIsNoOp(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	err := p.SendKeys("gc-missing-agent", "Down", "Enter")
+	err := p.SendKeys("pc-missing-agent", "Down", "Enter")
 	if err != nil {
 		t.Fatalf("SendKeys: expected nil for missing pod (best-effort contract), got %v", err)
 	}
@@ -401,12 +401,12 @@ func TestNudgeExecStreamFailureIsNotErrSessionNotFound(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	fake.setExecResult("gc-test-agent",
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "send-keys", "-t", "main", "-l", "hello world"},
 		"", errors.New("stream error: broken pipe"))
 
-	err := p.Nudge("gc-test-agent", runtime.TextContent("hello world"))
+	err := p.Nudge("pc-test-agent", runtime.TextContent("hello world"))
 	if err == nil {
 		t.Fatal("Nudge: expected error for exec-stream failure, got nil")
 	}
@@ -421,12 +421,12 @@ func TestSendKeysExecStreamFailureIsNotErrSessionNotFound(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	fake.setExecResult("gc-test-agent",
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "send-keys", "-t", "main", "Down", "Enter"},
 		"", errors.New("stream error: broken pipe"))
 
-	err := p.SendKeys("gc-test-agent", "Down", "Enter")
+	err := p.SendKeys("pc-test-agent", "Down", "Enter")
 	if err == nil {
 		t.Fatal("SendKeys: expected error for exec-stream failure, got nil")
 	}
@@ -444,8 +444,8 @@ func TestInterrupt(t *testing.T) {
 		t.Fatalf("Interrupt non-existent: %v", err)
 	}
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	if err := p.Interrupt("gc-test-agent"); err != nil {
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	if err := p.Interrupt("pc-test-agent"); err != nil {
 		t.Fatalf("Interrupt: %v", err)
 	}
 
@@ -468,19 +468,19 @@ func TestMetaOps(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
 	// SetMeta.
-	if err := p.SetMeta("gc-test-agent", "GC_DRAIN", "true"); err != nil {
+	if err := p.SetMeta("pc-test-agent", "PC_DRAIN", "true"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
 
 	// GetMeta — configure fake to return the value.
-	fake.setExecResult("gc-test-agent",
-		[]string{"tmux", "show-environment", "-t", "main", "GC_DRAIN"},
-		"GC_DRAIN=true\n", nil)
+	fake.setExecResult("pc-test-agent",
+		[]string{"tmux", "show-environment", "-t", "main", "PC_DRAIN"},
+		"PC_DRAIN=true\n", nil)
 
-	val, err := p.GetMeta("gc-test-agent", "GC_DRAIN")
+	val, err := p.GetMeta("pc-test-agent", "PC_DRAIN")
 	if err != nil {
 		t.Fatalf("GetMeta: %v", err)
 	}
@@ -489,11 +489,11 @@ func TestMetaOps(t *testing.T) {
 	}
 
 	// GetMeta with unset key.
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "show-environment", "-t", "main", "MISSING"},
 		"-MISSING\n", nil)
 
-	val, err = p.GetMeta("gc-test-agent", "MISSING")
+	val, err = p.GetMeta("pc-test-agent", "MISSING")
 	if err != nil {
 		t.Fatalf("GetMeta unset: %v", err)
 	}
@@ -502,7 +502,7 @@ func TestMetaOps(t *testing.T) {
 	}
 
 	// RemoveMeta.
-	if err := p.RemoveMeta("gc-test-agent", "GC_DRAIN"); err != nil {
+	if err := p.RemoveMeta("pc-test-agent", "PC_DRAIN"); err != nil {
 		t.Fatalf("RemoveMeta: %v", err)
 	}
 }
@@ -511,14 +511,14 @@ func TestPeek(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
 	// Configure fake to return captured output.
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "capture-pane", "-t", "main", "-p", "-S", "-50"},
 		"line1\nline2\nline3\n", nil)
 
-	output, err := p.Peek("gc-test-agent", 50)
+	output, err := p.Peek("pc-test-agent", 50)
 	if err != nil {
 		t.Fatalf("Peek: %v", err)
 	}
@@ -531,14 +531,14 @@ func TestGetLastActivity(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
 	// Configure fake to return epoch timestamp.
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "display-message", "-t", "main", "-p", "#{session_activity}"},
 		"1709300000\n", nil)
 
-	activity, err := p.GetLastActivity("gc-test-agent")
+	activity, err := p.GetLastActivity("pc-test-agent")
 	if err != nil {
 		t.Fatalf("GetLastActivity: %v", err)
 	}
@@ -561,9 +561,9 @@ func TestClearScrollback(t *testing.T) {
 	fake := newFakeK8sOps()
 	p := newProviderWithOps(fake)
 
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
 
-	if err := p.ClearScrollback("gc-test-agent"); err != nil {
+	if err := p.ClearScrollback("pc-test-agent"); err != nil {
 		t.Fatalf("ClearScrollback: %v", err)
 	}
 
@@ -595,18 +595,18 @@ func TestProcessAlive(t *testing.T) {
 	}
 
 	// Pod with process running.
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	fake.setExecResult("gc-test-agent", []string{"pgrep", "-f", "claude"}, "1234\n", nil)
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	fake.setExecResult("pc-test-agent", []string{"pgrep", "-f", "claude"}, "1234\n", nil)
 
-	if !p.ProcessAlive("gc-test-agent", []string{"claude"}) {
+	if !p.ProcessAlive("pc-test-agent", []string{"claude"}) {
 		t.Error("ProcessAlive returned false when process is running")
 	}
 
 	// Pod being deleted (has deletionTimestamp).
 	now := metav1.Now()
-	fake.pods["gc-test-agent"].DeletionTimestamp = &now
+	fake.pods["pc-test-agent"].DeletionTimestamp = &now
 
-	if p.ProcessAlive("gc-test-agent", []string{"claude"}) {
+	if p.ProcessAlive("pc-test-agent", []string{"claude"}) {
 		t.Error("ProcessAlive returned true for terminating pod")
 	}
 }
@@ -620,7 +620,7 @@ func TestStartRequiresImage(t *testing.T) {
 	if err == nil {
 		t.Fatal("Start should fail without image")
 	}
-	if want := "GC_K8S_IMAGE is required"; !contains(err.Error(), want) {
+	if want := "PC_K8S_IMAGE is required"; !contains(err.Error(), want) {
 		t.Errorf("error = %q, want containing %q", err, want)
 	}
 }
@@ -631,37 +631,37 @@ func TestStartCreatesPodsAndWaits(t *testing.T) {
 
 	// Configure fake to make tmux has-session succeed immediately.
 	// The fake createPod sets phase=Running automatically.
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
-		Command:      "claude --settings .gc/settings.json",
+		Command:      "claude --settings .pc/settings.json",
 		ProcessNames: []string{"claude"},
 		Env: map[string]string{
-			"GC_AGENT": "mayor",
-			"GC_CITY":  "/workspace",
+			"PC_AGENT": "mayor",
+			"PC_CITY":  "/workspace",
 		},
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err != nil {
 		t.Fatalf("Start: %v", err)
 	}
 
 	// Verify pod was created.
-	if _, exists := fake.pods["gc-test-agent"]; !exists {
+	if _, exists := fake.pods["pc-test-agent"]; !exists {
 		t.Error("pod not created")
 	}
 
 	// Verify labels on the created pod.
-	pod := fake.pods["gc-test-agent"]
-	if pod.Labels["app"] != "gc-agent" {
-		t.Errorf("label app = %q, want gc-agent", pod.Labels["app"])
+	pod := fake.pods["pc-test-agent"]
+	if pod.Labels["app"] != "pc-agent" {
+		t.Errorf("label app = %q, want pc-agent", pod.Labels["app"])
 	}
-	if pod.Labels["gc-session"] != "gc-test-agent" {
-		t.Errorf("label gc-session = %q, want gc-test-agent", pod.Labels["gc-session"])
+	if pod.Labels["pc-session"] != "pc-test-agent" {
+		t.Errorf("label pc-session = %q, want pc-test-agent", pod.Labels["pc-session"])
 	}
-	if pod.Annotations["gc-session-name"] != "gc-test-agent" {
-		t.Errorf("annotation gc-session-name = %q, want gc-test-agent", pod.Annotations["gc-session-name"])
+	if pod.Annotations["pc-session-name"] != "pc-test-agent" {
+		t.Errorf("annotation pc-session-name = %q, want pc-test-agent", pod.Annotations["pc-session-name"])
 	}
 }
 
@@ -671,27 +671,27 @@ func TestStartDetectsStalePod(t *testing.T) {
 
 	// Add a stale pod in Failed phase. This avoids the tmux liveness check
 	// (only done for Running pods) and goes straight to delete+recreate.
-	fake.pods["gc-test-agent"] = &corev1.Pod{
+	fake.pods["pc-test-agent"] = &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:   "gc-test-agent",
-			Labels: map[string]string{"app": "gc-agent", "gc-session": "gc-test-agent"},
+			Name:   "pc-test-agent",
+			Labels: map[string]string{"app": "pc-agent", "pc-session": "pc-test-agent"},
 		},
 		Status: corev1.PodStatus{Phase: corev1.PodFailed},
 	}
 
 	// After deletion and recreation, tmux works.
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
 		Command:      "claude",
 		ProcessNames: []string{"claude"},
 		Env: map[string]string{
-			"GC_AGENT": "mayor",
-			"GC_CITY":  "/workspace",
+			"PC_AGENT": "mayor",
+			"PC_CITY":  "/workspace",
 		},
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err != nil {
 		t.Fatalf("Start with stale pod: %v", err)
 	}
@@ -699,7 +699,7 @@ func TestStartDetectsStalePod(t *testing.T) {
 	// Verify deletePod was called (to remove stale pod).
 	found := false
 	for _, c := range fake.calls {
-		if c.method == "deletePod" && c.pod == "gc-test-agent" {
+		if c.method == "deletePod" && c.pod == "pc-test-agent" {
 			found = true
 		}
 	}
@@ -713,16 +713,16 @@ func TestStartRejectsExistingLiveSession(t *testing.T) {
 	p := newProviderWithOps(fake)
 
 	// Pre-existing pod with live tmux.
-	addRunningPod(fake, "gc-test-agent", "gc-test-agent")
-	fake.setExecResult("gc-test-agent",
+	addRunningPod(fake, "pc-test-agent", "pc-test-agent")
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
 		Command:      "claude",
 		ProcessNames: []string{"claude"},
-		Env:          map[string]string{"GC_AGENT": "mayor", "GC_CITY": "/workspace"},
+		Env:          map[string]string{"PC_AGENT": "mayor", "PC_CITY": "/workspace"},
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err == nil {
 		t.Fatal("Start should fail for existing live session")
 	}
@@ -736,25 +736,25 @@ func TestStartTreatsYoungPodWithDeadTmuxAsInitializing(t *testing.T) {
 	p := newProviderWithOps(fake)
 
 	// Pod created recently — still within startup grace period.
-	fake.pods["gc-test-agent"] = &corev1.Pod{
+	fake.pods["pc-test-agent"] = &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:              "gc-test-agent",
-			Labels:            map[string]string{"app": "gc-agent", "gc-session": "gc-test-agent"},
+			Name:              "pc-test-agent",
+			Labels:            map[string]string{"app": "pc-agent", "pc-session": "pc-test-agent"},
 			CreationTimestamp: metav1.Now(),
 		},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning},
 	}
 	// tmux not up yet (workspace init still blocking).
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "",
 		fmt.Errorf("no server running on /tmp/tmux-1000/default"))
 
 	cfg := runtime.Config{
 		Command:      "claude",
 		ProcessNames: []string{"claude"},
-		Env:          map[string]string{"GC_AGENT": "mayor", "GC_CITY": "/workspace"},
+		Env:          map[string]string{"PC_AGENT": "mayor", "PC_CITY": "/workspace"},
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err == nil {
 		t.Fatal("Start should return error for initializing pod")
 	}
@@ -764,7 +764,7 @@ func TestStartTreatsYoungPodWithDeadTmuxAsInitializing(t *testing.T) {
 
 	// Must NOT have deleted the pod — it's still initializing.
 	for _, c := range fake.calls {
-		if c.method == "deletePod" && c.pod == "gc-test-agent" {
+		if c.method == "deletePod" && c.pod == "pc-test-agent" {
 			t.Error("young pod was deleted despite still initializing")
 		}
 	}
@@ -775,10 +775,10 @@ func TestStartDeletesOldPodWithDeadTmux(t *testing.T) {
 	p := newProviderWithOps(fake)
 
 	// Pod created long ago — well past the startup grace period.
-	fake.pods["gc-test-agent"] = &corev1.Pod{
+	fake.pods["pc-test-agent"] = &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:              "gc-test-agent",
-			Labels:            map[string]string{"app": "gc-agent", "gc-session": "gc-test-agent"},
+			Name:              "pc-test-agent",
+			Labels:            map[string]string{"app": "pc-agent", "pc-session": "pc-test-agent"},
 			CreationTimestamp: metav1.NewTime(time.Now().Add(-10 * time.Minute)),
 		},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning},
@@ -788,7 +788,7 @@ func TestStartDeletesOldPodWithDeadTmux(t *testing.T) {
 	// unreachable one; the real execInPod surfaces that as a client-go
 	// ExitError wrapping tmux's stderr, and Start now requires that
 	// distinction before it will delete a Running pod (ga-vcjr9).
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "",
 		execerr.CodeExitError{Err: fmt.Errorf("no server running on /tmp/tmux-1000/default"), Code: 1})
 
@@ -800,16 +800,16 @@ func TestStartDeletesOldPodWithDeadTmux(t *testing.T) {
 		Command:      "claude",
 		ProcessNames: []string{"claude"},
 		Env: map[string]string{
-			"GC_AGENT": "mayor",
-			"GC_CITY":  "/workspace",
+			"PC_AGENT": "mayor",
+			"PC_CITY":  "/workspace",
 		},
 	}
-	_ = p.Start(context.Background(), "gc-test-agent", cfg)
+	_ = p.Start(context.Background(), "pc-test-agent", cfg)
 
 	// Must have deleted the stale pod.
 	found := false
 	for _, c := range fake.calls {
-		if c.method == "deletePod" && c.pod == "gc-test-agent" {
+		if c.method == "deletePod" && c.pod == "pc-test-agent" {
 			found = true
 		}
 	}
@@ -822,15 +822,15 @@ func TestPodManifestCompatibility(t *testing.T) {
 	p := newProviderWithOps(newFakeK8sOps())
 
 	cfg := runtime.Config{
-		Command: "claude --settings .gc/settings.json",
+		Command: "claude --settings .pc/settings.json",
 		WorkDir: "/city/demo-rig",
 		Env: map[string]string{
-			"GC_AGENT": "demo-rig/polecat",
-			"GC_CITY":  "/city",
+			"PC_AGENT": "demo-rig/polecat",
+			"PC_CITY":  "/city",
 		},
 	}
 
-	pod, err := buildPod("gc-bright-demo-rig-polecat", cfg, p)
+	pod, err := buildPod("pc-bright-demo-rig-polecat", cfg, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -848,9 +848,9 @@ func TestPodManifestCompatibility(t *testing.T) {
 		t.Errorf("init container name = %q, want %q", pod.Spec.InitContainers[0].Name, "stage")
 	}
 
-	// Labels must match gc-session-k8s format.
-	if pod.Labels["app"] != "gc-agent" {
-		t.Errorf("label app = %q, want gc-agent", pod.Labels["app"])
+	// Labels must match pc-session-k8s format.
+	if pod.Labels["app"] != "pc-agent" {
+		t.Errorf("label app = %q, want pc-agent", pod.Labels["app"])
 	}
 
 	// Verify volume names.
@@ -866,7 +866,7 @@ func TestPodManifestCompatibility(t *testing.T) {
 
 	// The manifest's workingDir is the workspace root, which always exists —
 	// the kubelet chdirs there before the entrypoint runs. The pod-mapped agent
-	// directory is entered by the entrypoint instead. gc-session-k8s builds its
+	// directory is entered by the entrypoint instead. pc-session-k8s builds its
 	// manifest the same way, so the two providers stay interchangeable.
 	if pod.Spec.Containers[0].WorkingDir != podWorkspaceRoot {
 		t.Errorf("workingDir = %q, want %q",
@@ -886,7 +886,7 @@ func TestWorkspaceVolumeMountsAtRoot(t *testing.T) {
 	}{
 		{"default workspace", "/city"},
 		{"rig subdirectory", "/city/demo-rig"},
-		{"deep gc subdirectory", "/city/.gc/agents/deacon"},
+		{"deep pc subdirectory", "/city/.pc/agents/deacon"},
 	}
 
 	for _, tt := range tests {
@@ -895,12 +895,12 @@ func TestWorkspaceVolumeMountsAtRoot(t *testing.T) {
 				Command: "claude",
 				WorkDir: tt.workDir,
 				Env: map[string]string{
-					"GC_AGENT": "test/agent",
-					"GC_CITY":  "/city",
+					"PC_AGENT": "test/agent",
+					"PC_CITY":  "/city",
 				},
 			}
 
-			pod, err := buildPod("gc-test-agent", cfg, p)
+			pod, err := buildPod("pc-test-agent", cfg, p)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -932,33 +932,33 @@ func mustBuildPodEnv(t *testing.T, cfgEnv map[string]string, podWorkDir, managed
 
 func TestBuildPodEnvRemapsVars(t *testing.T) {
 	cfgEnv := map[string]string{
-		"GC_AGENT":                            "mayor",
-		"GC_CITY":                             "/host/city",
-		"GC_CITY_PATH":                        "/host/city",
-		"GC_DIR":                              "/host/city/rig",
-		"GC_RIG_ROOT":                         "/host/city/rig",
-		"GC_STORE_ROOT":                       "/host/city/rig",
+		"PC_AGENT":                            "mayor",
+		"PC_CITY":                             "/host/city",
+		"PC_CITY_PATH":                        "/host/city",
+		"PC_DIR":                              "/host/city/rig",
+		"PC_RIG_ROOT":                         "/host/city/rig",
+		"PC_STORE_ROOT":                       "/host/city/rig",
 		"BEADS_DIR":                           "/host/city/rig/.beads",
 		"GT_ROOT":                             "/host/city",
-		"GC_CITY_RUNTIME_DIR":                 "/host/city/.gc/runtime",
-		"GC_CONTROL_DISPATCHER_TRACE_DEFAULT": "/host/city/.gc/runtime/control-dispatcher-trace.log",
-		"GC_PACK_STATE_DIR":                   "/host/city/.gc/runtime/packs/rlm",
-		"GC_PACK_DIR":                         "/host/city/packs/maintenance",
-		"GC_SESSION":                          "exec:gc-session-k8s",
-		"GC_BEADS":                            "exec:something",
-		"GC_EVENTS":                           "exec:other",
-		"GC_DOLT_HOST":                        "",
-		"GC_DOLT_PORT":                        "3307",
+		"PC_CITY_RUNTIME_DIR":                 "/host/city/.pc/runtime",
+		"PC_CONTROL_DISPATCHER_TRACE_DEFAULT": "/host/city/.pc/runtime/control-dispatcher-trace.log",
+		"PC_PACK_STATE_DIR":                   "/host/city/.pc/runtime/packs/rlm",
+		"PC_PACK_DIR":                         "/host/city/packs/maintenance",
+		"PC_SESSION":                          "exec:pc-session-k8s",
+		"PC_BEADS":                            "exec:something",
+		"PC_EVENTS":                           "exec:other",
+		"PC_DOLT_HOST":                        "",
+		"PC_DOLT_PORT":                        "3307",
 		"BEADS_DOLT_SERVER_HOST":              "",
 		"BEADS_DOLT_SERVER_PORT":              "3307",
-		"GC_K8S_DOLT_HOST":                    "legacy-dolt.example.com",
-		"GC_K8S_DOLT_PORT":                    "3308",
-		"GC_DOLT_USER":                        "admin",
-		"GC_DOLT_PASSWORD":                    "secret",
+		"PC_K8S_DOLT_HOST":                    "legacy-dolt.example.com",
+		"PC_K8S_DOLT_PORT":                    "3308",
+		"PC_DOLT_USER":                        "admin",
+		"PC_DOLT_PASSWORD":                    "secret",
 		"BEADS_DOLT_SERVER_USER":              "admin",
 		"BEADS_DOLT_PASSWORD":                 "secret",
-		"GC_MAIL":                             "exec:mail",
-		"GC_MCP_MAIL_URL":                     "http://localhost:8765",
+		"PC_MAIL":                             "exec:mail",
+		"PC_MCP_MAIL_URL":                     "http://localhost:8765",
 		"CUSTOM_VAR":                          "preserved",
 	}
 
@@ -969,27 +969,27 @@ func TestBuildPodEnvRemapsVars(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	// GC_CITY should be remapped to /workspace.
-	if envMap["GC_CITY"] != "/workspace" {
-		t.Errorf("GC_CITY = %q, want /workspace", envMap["GC_CITY"])
+	// PC_CITY should be remapped to /workspace.
+	if envMap["PC_CITY"] != "/workspace" {
+		t.Errorf("PC_CITY = %q, want /workspace", envMap["PC_CITY"])
 	}
-	if envMap["GC_CITY_PATH"] != "/workspace" {
-		t.Errorf("GC_CITY_PATH = %q, want /workspace", envMap["GC_CITY_PATH"])
-	}
-
-	// GC_DIR should be remapped to pod work dir.
-	if envMap["GC_DIR"] != "/workspace/rig" {
-		t.Errorf("GC_DIR = %q, want /workspace/rig", envMap["GC_DIR"])
+	if envMap["PC_CITY_PATH"] != "/workspace" {
+		t.Errorf("PC_CITY_PATH = %q, want /workspace", envMap["PC_CITY_PATH"])
 	}
 
-	// GC_RIG_ROOT should be remapped from controller city path to /workspace.
-	if envMap["GC_RIG_ROOT"] != "/workspace/rig" {
-		t.Errorf("GC_RIG_ROOT = %q, want /workspace/rig", envMap["GC_RIG_ROOT"])
+	// PC_DIR should be remapped to pod work dir.
+	if envMap["PC_DIR"] != "/workspace/rig" {
+		t.Errorf("PC_DIR = %q, want /workspace/rig", envMap["PC_DIR"])
 	}
 
-	// GC_STORE_ROOT should be remapped from controller city path to /workspace.
-	if envMap["GC_STORE_ROOT"] != "/workspace/rig" {
-		t.Errorf("GC_STORE_ROOT = %q, want /workspace/rig", envMap["GC_STORE_ROOT"])
+	// PC_RIG_ROOT should be remapped from controller city path to /workspace.
+	if envMap["PC_RIG_ROOT"] != "/workspace/rig" {
+		t.Errorf("PC_RIG_ROOT = %q, want /workspace/rig", envMap["PC_RIG_ROOT"])
+	}
+
+	// PC_STORE_ROOT should be remapped from controller city path to /workspace.
+	if envMap["PC_STORE_ROOT"] != "/workspace/rig" {
+		t.Errorf("PC_STORE_ROOT = %q, want /workspace/rig", envMap["PC_STORE_ROOT"])
 	}
 
 	// BEADS_DIR should be remapped from controller city path to /workspace.
@@ -1002,45 +1002,45 @@ func TestBuildPodEnvRemapsVars(t *testing.T) {
 		t.Errorf("GT_ROOT = %q, want /workspace", envMap["GT_ROOT"])
 	}
 
-	// GC_CITY_RUNTIME_DIR should be remapped.
-	if envMap["GC_CITY_RUNTIME_DIR"] != "/workspace/.gc/runtime" {
-		t.Errorf("GC_CITY_RUNTIME_DIR = %q, want /workspace/.gc/runtime", envMap["GC_CITY_RUNTIME_DIR"])
+	// PC_CITY_RUNTIME_DIR should be remapped.
+	if envMap["PC_CITY_RUNTIME_DIR"] != "/workspace/.pc/runtime" {
+		t.Errorf("PC_CITY_RUNTIME_DIR = %q, want /workspace/.pc/runtime", envMap["PC_CITY_RUNTIME_DIR"])
 	}
 
-	// GC_CONTROL_DISPATCHER_TRACE_DEFAULT should be remapped.
-	if envMap["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"] != "/workspace/.gc/runtime/control-dispatcher-trace.log" {
-		t.Errorf("GC_CONTROL_DISPATCHER_TRACE_DEFAULT = %q, want /workspace/.gc/runtime/control-dispatcher-trace.log", envMap["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"])
+	// PC_CONTROL_DISPATCHER_TRACE_DEFAULT should be remapped.
+	if envMap["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"] != "/workspace/.pc/runtime/control-dispatcher-trace.log" {
+		t.Errorf("PC_CONTROL_DISPATCHER_TRACE_DEFAULT = %q, want /workspace/.pc/runtime/control-dispatcher-trace.log", envMap["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"])
 	}
 
-	// GC_PACK_STATE_DIR should be remapped.
-	if envMap["GC_PACK_STATE_DIR"] != "/workspace/.gc/runtime/packs/rlm" {
-		t.Errorf("GC_PACK_STATE_DIR = %q, want /workspace/.gc/runtime/packs/rlm", envMap["GC_PACK_STATE_DIR"])
+	// PC_PACK_STATE_DIR should be remapped.
+	if envMap["PC_PACK_STATE_DIR"] != "/workspace/.pc/runtime/packs/rlm" {
+		t.Errorf("PC_PACK_STATE_DIR = %q, want /workspace/.pc/runtime/packs/rlm", envMap["PC_PACK_STATE_DIR"])
 	}
 
-	// GC_PACK_DIR should be remapped.
-	if envMap["GC_PACK_DIR"] != "/workspace/packs/maintenance" {
-		t.Errorf("GC_PACK_DIR = %q, want /workspace/packs/maintenance", envMap["GC_PACK_DIR"])
+	// PC_PACK_DIR should be remapped.
+	if envMap["PC_PACK_DIR"] != "/workspace/packs/maintenance" {
+		t.Errorf("PC_PACK_DIR = %q, want /workspace/packs/maintenance", envMap["PC_PACK_DIR"])
 	}
 
 	// Controller-only vars should be removed. The pod adapter reprojects the
 	// canonical GC target and derives the BEADS host/port mirror from it.
-	for _, key := range []string{"GC_SESSION", "GC_BEADS", "GC_EVENTS", "GC_K8S_DOLT_HOST", "GC_K8S_DOLT_PORT"} {
+	for _, key := range []string{"PC_SESSION", "PC_BEADS", "PC_EVENTS", "PC_K8S_DOLT_HOST", "PC_K8S_DOLT_PORT"} {
 		if _, exists := envMap[key]; exists {
 			t.Errorf("controller-only var %s should be removed", key)
 		}
 	}
 	// Canonical Dolt connection vars should remain present, and local/controller
 	// endpoints should be reprojected to the in-cluster managed service target.
-	for _, key := range []string{"GC_DOLT_HOST", "GC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT", "GC_DOLT_USER", "GC_DOLT_PASSWORD", "BEADS_DOLT_SERVER_USER", "BEADS_DOLT_PASSWORD"} {
+	for _, key := range []string{"PC_DOLT_HOST", "PC_DOLT_PORT", "BEADS_DOLT_SERVER_HOST", "BEADS_DOLT_SERVER_PORT", "PC_DOLT_USER", "PC_DOLT_PASSWORD", "BEADS_DOLT_SERVER_USER", "BEADS_DOLT_PASSWORD"} {
 		if _, exists := envMap[key]; !exists {
 			t.Errorf("connection var %s should be preserved in agent pods", key)
 		}
 	}
-	if envMap["GC_DOLT_HOST"] != podManagedDoltHost {
-		t.Errorf("GC_DOLT_HOST = %q, want %q", envMap["GC_DOLT_HOST"], podManagedDoltHost)
+	if envMap["PC_DOLT_HOST"] != podManagedDoltHost {
+		t.Errorf("PC_DOLT_HOST = %q, want %q", envMap["PC_DOLT_HOST"], podManagedDoltHost)
 	}
-	if envMap["GC_DOLT_PORT"] != podManagedDoltPort {
-		t.Errorf("GC_DOLT_PORT = %q, want %q", envMap["GC_DOLT_PORT"], podManagedDoltPort)
+	if envMap["PC_DOLT_PORT"] != podManagedDoltPort {
+		t.Errorf("PC_DOLT_PORT = %q, want %q", envMap["PC_DOLT_PORT"], podManagedDoltPort)
 	}
 	if envMap["BEADS_DOLT_SERVER_HOST"] != podManagedDoltHost {
 		t.Errorf("BEADS_DOLT_SERVER_HOST = %q, want %q", envMap["BEADS_DOLT_SERVER_HOST"], podManagedDoltHost)
@@ -1050,11 +1050,11 @@ func TestBuildPodEnvRemapsVars(t *testing.T) {
 	}
 
 	// Mail vars should be passed through to agent pods.
-	if envMap["GC_MAIL"] != "exec:mail" {
-		t.Errorf("GC_MAIL = %q, want exec:mail", envMap["GC_MAIL"])
+	if envMap["PC_MAIL"] != "exec:mail" {
+		t.Errorf("PC_MAIL = %q, want exec:mail", envMap["PC_MAIL"])
 	}
-	if envMap["GC_MCP_MAIL_URL"] != "http://localhost:8765" {
-		t.Errorf("GC_MCP_MAIL_URL = %q, want http://localhost:8765", envMap["GC_MCP_MAIL_URL"])
+	if envMap["PC_MCP_MAIL_URL"] != "http://localhost:8765" {
+		t.Errorf("PC_MCP_MAIL_URL = %q, want http://localhost:8765", envMap["PC_MCP_MAIL_URL"])
 	}
 
 	// Custom vars should be preserved.
@@ -1062,19 +1062,19 @@ func TestBuildPodEnvRemapsVars(t *testing.T) {
 		t.Errorf("CUSTOM_VAR = %q, want preserved", envMap["CUSTOM_VAR"])
 	}
 
-	// GC_TMUX_SESSION should be added.
-	if envMap["GC_TMUX_SESSION"] != "main" {
-		t.Errorf("GC_TMUX_SESSION = %q, want main", envMap["GC_TMUX_SESSION"])
+	// PC_TMUX_SESSION should be added.
+	if envMap["PC_TMUX_SESSION"] != "main" {
+		t.Errorf("PC_TMUX_SESSION = %q, want main", envMap["PC_TMUX_SESSION"])
 	}
 }
 
 func TestBuildPodEnvReprojectsExternalRuntimeRoots(t *testing.T) {
 	cfgEnv := map[string]string{
-		"GC_CITY":                             "/host/city",
-		"GC_CITY_PATH":                        "/host/city",
-		"GC_CITY_RUNTIME_DIR":                 "/var/tmp/gascity-runtime",
-		"GC_CONTROL_DISPATCHER_TRACE_DEFAULT": "/var/tmp/gascity-runtime/control-dispatcher-trace.log",
-		"GC_PACK_STATE_DIR":                   "/var/tmp/gascity-runtime/packs/rlm",
+		"PC_CITY":                             "/host/city",
+		"PC_CITY_PATH":                        "/host/city",
+		"PC_CITY_RUNTIME_DIR":                 "/var/tmp/plasmacity-runtime",
+		"PC_CONTROL_DISPATCHER_TRACE_DEFAULT": "/var/tmp/plasmacity-runtime/control-dispatcher-trace.log",
+		"PC_PACK_STATE_DIR":                   "/var/tmp/plasmacity-runtime/packs/rlm",
 	}
 
 	env := mustBuildPodEnv(t, cfgEnv, "/workspace", podManagedDoltHost, podManagedDoltPort)
@@ -1084,22 +1084,22 @@ func TestBuildPodEnvReprojectsExternalRuntimeRoots(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_CITY_RUNTIME_DIR"] != "/workspace/.gc/runtime" {
-		t.Fatalf("GC_CITY_RUNTIME_DIR = %q, want /workspace/.gc/runtime", envMap["GC_CITY_RUNTIME_DIR"])
+	if envMap["PC_CITY_RUNTIME_DIR"] != "/workspace/.pc/runtime" {
+		t.Fatalf("PC_CITY_RUNTIME_DIR = %q, want /workspace/.pc/runtime", envMap["PC_CITY_RUNTIME_DIR"])
 	}
-	if envMap["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"] != "/workspace/.gc/runtime/control-dispatcher-trace.log" {
-		t.Fatalf("GC_CONTROL_DISPATCHER_TRACE_DEFAULT = %q, want /workspace/.gc/runtime/control-dispatcher-trace.log", envMap["GC_CONTROL_DISPATCHER_TRACE_DEFAULT"])
+	if envMap["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"] != "/workspace/.pc/runtime/control-dispatcher-trace.log" {
+		t.Fatalf("PC_CONTROL_DISPATCHER_TRACE_DEFAULT = %q, want /workspace/.pc/runtime/control-dispatcher-trace.log", envMap["PC_CONTROL_DISPATCHER_TRACE_DEFAULT"])
 	}
-	if envMap["GC_PACK_STATE_DIR"] != "/workspace/.gc/runtime/packs/rlm" {
-		t.Fatalf("GC_PACK_STATE_DIR = %q, want /workspace/.gc/runtime/packs/rlm", envMap["GC_PACK_STATE_DIR"])
+	if envMap["PC_PACK_STATE_DIR"] != "/workspace/.pc/runtime/packs/rlm" {
+		t.Fatalf("PC_PACK_STATE_DIR = %q, want /workspace/.pc/runtime/packs/rlm", envMap["PC_PACK_STATE_DIR"])
 	}
 }
 
 func TestBuildPodEnvProjectsManagedDoltEndpoint(t *testing.T) {
 	cfgEnv := map[string]string{
-		"GC_AGENT":               "worker",
-		"GC_DOLT_HOST":           "",
-		"GC_DOLT_PORT":           "4123",
+		"PC_AGENT":               "worker",
+		"PC_DOLT_HOST":           "",
+		"PC_DOLT_PORT":           "4123",
 		"BEADS_DOLT_SERVER_HOST": "",
 		"BEADS_DOLT_SERVER_PORT": "4123",
 	}
@@ -1110,11 +1110,11 @@ func TestBuildPodEnvProjectsManagedDoltEndpoint(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_DOLT_HOST"] != podManagedDoltHost {
-		t.Errorf("GC_DOLT_HOST = %q, want %q", envMap["GC_DOLT_HOST"], podManagedDoltHost)
+	if envMap["PC_DOLT_HOST"] != podManagedDoltHost {
+		t.Errorf("PC_DOLT_HOST = %q, want %q", envMap["PC_DOLT_HOST"], podManagedDoltHost)
 	}
-	if envMap["GC_DOLT_PORT"] != podManagedDoltPort {
-		t.Errorf("GC_DOLT_PORT = %q, want %q", envMap["GC_DOLT_PORT"], podManagedDoltPort)
+	if envMap["PC_DOLT_PORT"] != podManagedDoltPort {
+		t.Errorf("PC_DOLT_PORT = %q, want %q", envMap["PC_DOLT_PORT"], podManagedDoltPort)
 	}
 	if envMap["BEADS_DOLT_SERVER_HOST"] != podManagedDoltHost {
 		t.Errorf("BEADS_DOLT_SERVER_HOST = %q, want %q", envMap["BEADS_DOLT_SERVER_HOST"], podManagedDoltHost)
@@ -1126,10 +1126,10 @@ func TestBuildPodEnvProjectsManagedDoltEndpoint(t *testing.T) {
 
 func TestBuildPodEnvProjectsManagedLocalDoltTarget(t *testing.T) {
 	env := mustBuildPodEnv(t, map[string]string{
-		"GC_AGENT":         "worker",
-		"GC_DOLT_PORT":     "31364",
-		"GC_K8S_DOLT_HOST": "legacy-dolt.example.com",
-		"GC_K8S_DOLT_PORT": "3309",
+		"PC_AGENT":         "worker",
+		"PC_DOLT_PORT":     "31364",
+		"PC_K8S_DOLT_HOST": "legacy-dolt.example.com",
+		"PC_K8S_DOLT_PORT": "3309",
 	}, "/workspace", podManagedDoltHost, podManagedDoltPort)
 
 	envMap := map[string]string{}
@@ -1137,11 +1137,11 @@ func TestBuildPodEnvProjectsManagedLocalDoltTarget(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_DOLT_HOST"] != podManagedDoltHost {
-		t.Fatalf("GC_DOLT_HOST = %q, want %q", envMap["GC_DOLT_HOST"], podManagedDoltHost)
+	if envMap["PC_DOLT_HOST"] != podManagedDoltHost {
+		t.Fatalf("PC_DOLT_HOST = %q, want %q", envMap["PC_DOLT_HOST"], podManagedDoltHost)
 	}
-	if envMap["GC_DOLT_PORT"] != podManagedDoltPort {
-		t.Fatalf("GC_DOLT_PORT = %q, want %q", envMap["GC_DOLT_PORT"], podManagedDoltPort)
+	if envMap["PC_DOLT_PORT"] != podManagedDoltPort {
+		t.Fatalf("PC_DOLT_PORT = %q, want %q", envMap["PC_DOLT_PORT"], podManagedDoltPort)
 	}
 	if envMap["BEADS_DOLT_SERVER_HOST"] != podManagedDoltHost {
 		t.Fatalf("BEADS_DOLT_SERVER_HOST = %q, want %q", envMap["BEADS_DOLT_SERVER_HOST"], podManagedDoltHost)
@@ -1153,26 +1153,26 @@ func TestBuildPodEnvProjectsManagedLocalDoltTarget(t *testing.T) {
 
 func TestBuildPodEnvRejectsHostOnlyProjectedTarget(t *testing.T) {
 	_, err := buildPodEnv(map[string]string{
-		"GC_AGENT":     "worker",
-		"GC_DOLT_HOST": "canonical-dolt.example.com",
+		"PC_AGENT":     "worker",
+		"PC_DOLT_HOST": "canonical-dolt.example.com",
 	}, "/workspace", podManagedDoltHost, podManagedDoltPort)
 	if err == nil {
-		t.Fatal("expected host-only GC_DOLT_* projection to fail")
+		t.Fatal("expected host-only PC_DOLT_* projection to fail")
 	}
-	if got := err.Error(); got != "requires both GC_DOLT_HOST and GC_DOLT_PORT when GC_DOLT_HOST is set" {
+	if got := err.Error(); got != "requires both PC_DOLT_HOST and PC_DOLT_PORT when PC_DOLT_HOST is set" {
 		t.Fatalf("buildPodEnv error = %q", got)
 	}
 }
 
 func TestBuildPodEnvPreservesExplicitDoltVars(t *testing.T) {
 	cfgEnv := map[string]string{
-		"GC_AGENT":               "worker",
-		"GC_DOLT_HOST":           "custom-dolt.example.com",
-		"GC_DOLT_PORT":           "3308",
+		"PC_AGENT":               "worker",
+		"PC_DOLT_HOST":           "custom-dolt.example.com",
+		"PC_DOLT_PORT":           "3308",
 		"BEADS_DOLT_SERVER_HOST": "custom-dolt.example.com",
 		"BEADS_DOLT_SERVER_PORT": "3308",
-		"GC_K8S_DOLT_HOST":       "legacy-dolt.example.com",
-		"GC_K8S_DOLT_PORT":       "3309",
+		"PC_K8S_DOLT_HOST":       "legacy-dolt.example.com",
+		"PC_K8S_DOLT_PORT":       "3309",
 	}
 
 	env := mustBuildPodEnv(t, cfgEnv, "/workspace", podManagedDoltHost, podManagedDoltPort)
@@ -1184,11 +1184,11 @@ func TestBuildPodEnvPreservesExplicitDoltVars(t *testing.T) {
 
 	// Explicit canonical values should pass through unchanged and the legacy
 	// K8s-only aliases should be stripped.
-	if envMap["GC_DOLT_HOST"] != "custom-dolt.example.com" {
-		t.Errorf("GC_DOLT_HOST = %q, want custom-dolt.example.com", envMap["GC_DOLT_HOST"])
+	if envMap["PC_DOLT_HOST"] != "custom-dolt.example.com" {
+		t.Errorf("PC_DOLT_HOST = %q, want custom-dolt.example.com", envMap["PC_DOLT_HOST"])
 	}
-	if envMap["GC_DOLT_PORT"] != "3308" {
-		t.Errorf("GC_DOLT_PORT = %q, want 3308", envMap["GC_DOLT_PORT"])
+	if envMap["PC_DOLT_PORT"] != "3308" {
+		t.Errorf("PC_DOLT_PORT = %q, want 3308", envMap["PC_DOLT_PORT"])
 	}
 	if envMap["BEADS_DOLT_SERVER_HOST"] != "custom-dolt.example.com" {
 		t.Errorf("BEADS_DOLT_SERVER_HOST = %q, want custom-dolt.example.com", envMap["BEADS_DOLT_SERVER_HOST"])
@@ -1196,19 +1196,19 @@ func TestBuildPodEnvPreservesExplicitDoltVars(t *testing.T) {
 	if envMap["BEADS_DOLT_SERVER_PORT"] != "3308" {
 		t.Errorf("BEADS_DOLT_SERVER_PORT = %q, want 3308", envMap["BEADS_DOLT_SERVER_PORT"])
 	}
-	if _, exists := envMap["GC_K8S_DOLT_HOST"]; exists {
-		t.Error("GC_K8S_DOLT_HOST should be stripped")
+	if _, exists := envMap["PC_K8S_DOLT_HOST"]; exists {
+		t.Error("PC_K8S_DOLT_HOST should be stripped")
 	}
-	if _, exists := envMap["GC_K8S_DOLT_PORT"]; exists {
-		t.Error("GC_K8S_DOLT_PORT should be stripped")
+	if _, exists := envMap["PC_K8S_DOLT_PORT"]; exists {
+		t.Error("PC_K8S_DOLT_PORT should be stripped")
 	}
 }
 
 func TestBuildPodEnvMirrorsBeadsEndpointFromProjectedGCDoltVars(t *testing.T) {
 	cfgEnv := map[string]string{
-		"GC_AGENT":               "worker",
-		"GC_DOLT_HOST":           "canonical-dolt.example.com",
-		"GC_DOLT_PORT":           "3308",
+		"PC_AGENT":               "worker",
+		"PC_DOLT_HOST":           "canonical-dolt.example.com",
+		"PC_DOLT_PORT":           "3308",
 		"BEADS_DOLT_SERVER_HOST": "stale-beads.example.com",
 		"BEADS_DOLT_SERVER_PORT": "9911",
 	}
@@ -1219,11 +1219,11 @@ func TestBuildPodEnvMirrorsBeadsEndpointFromProjectedGCDoltVars(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_DOLT_HOST"] != "canonical-dolt.example.com" {
-		t.Fatalf("GC_DOLT_HOST = %q, want canonical-dolt.example.com", envMap["GC_DOLT_HOST"])
+	if envMap["PC_DOLT_HOST"] != "canonical-dolt.example.com" {
+		t.Fatalf("PC_DOLT_HOST = %q, want canonical-dolt.example.com", envMap["PC_DOLT_HOST"])
 	}
-	if envMap["GC_DOLT_PORT"] != "3308" {
-		t.Fatalf("GC_DOLT_PORT = %q, want 3308", envMap["GC_DOLT_PORT"])
+	if envMap["PC_DOLT_PORT"] != "3308" {
+		t.Fatalf("PC_DOLT_PORT = %q, want 3308", envMap["PC_DOLT_PORT"])
 	}
 	if envMap["BEADS_DOLT_SERVER_HOST"] != "canonical-dolt.example.com" {
 		t.Fatalf("BEADS_DOLT_SERVER_HOST = %q, want mirrored canonical host", envMap["BEADS_DOLT_SERVER_HOST"])
@@ -1235,8 +1235,8 @@ func TestBuildPodEnvMirrorsBeadsEndpointFromProjectedGCDoltVars(t *testing.T) {
 
 func TestBuildPodEnvUsesProviderManagedAlias(t *testing.T) {
 	cfgEnv := map[string]string{
-		"GC_AGENT":     "worker",
-		"GC_DOLT_PORT": "31364",
+		"PC_AGENT":     "worker",
+		"PC_DOLT_PORT": "31364",
 	}
 
 	env := mustBuildPodEnv(t, cfgEnv, "/workspace", "pod-dolt.internal", "4407")
@@ -1245,11 +1245,11 @@ func TestBuildPodEnvUsesProviderManagedAlias(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_DOLT_HOST"] != "pod-dolt.internal" {
-		t.Fatalf("GC_DOLT_HOST = %q, want pod-dolt.internal", envMap["GC_DOLT_HOST"])
+	if envMap["PC_DOLT_HOST"] != "pod-dolt.internal" {
+		t.Fatalf("PC_DOLT_HOST = %q, want pod-dolt.internal", envMap["PC_DOLT_HOST"])
 	}
-	if envMap["GC_DOLT_PORT"] != "4407" {
-		t.Fatalf("GC_DOLT_PORT = %q, want 4407", envMap["GC_DOLT_PORT"])
+	if envMap["PC_DOLT_PORT"] != "4407" {
+		t.Fatalf("PC_DOLT_PORT = %q, want 4407", envMap["PC_DOLT_PORT"])
 	}
 	if envMap["BEADS_DOLT_SERVER_HOST"] != "pod-dolt.internal" {
 		t.Fatalf("BEADS_DOLT_SERVER_HOST = %q, want pod-dolt.internal", envMap["BEADS_DOLT_SERVER_HOST"])
@@ -1261,9 +1261,9 @@ func TestBuildPodEnvUsesProviderManagedAlias(t *testing.T) {
 
 func TestBuildPodEnvRemapsLoopbackDoltTargetToManagedService(t *testing.T) {
 	cfgEnv := map[string]string{
-		"GC_AGENT":     "worker",
-		"GC_DOLT_HOST": "127.0.0.1",
-		"GC_DOLT_PORT": "3308",
+		"PC_AGENT":     "worker",
+		"PC_DOLT_HOST": "127.0.0.1",
+		"PC_DOLT_PORT": "3308",
 	}
 
 	env := mustBuildPodEnv(t, cfgEnv, "/workspace", "pod-dolt.internal", "4407")
@@ -1272,11 +1272,11 @@ func TestBuildPodEnvRemapsLoopbackDoltTargetToManagedService(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_DOLT_HOST"] != "pod-dolt.internal" {
-		t.Fatalf("GC_DOLT_HOST = %q, want pod-dolt.internal", envMap["GC_DOLT_HOST"])
+	if envMap["PC_DOLT_HOST"] != "pod-dolt.internal" {
+		t.Fatalf("PC_DOLT_HOST = %q, want pod-dolt.internal", envMap["PC_DOLT_HOST"])
 	}
-	if envMap["GC_DOLT_PORT"] != "4407" {
-		t.Fatalf("GC_DOLT_PORT = %q, want 4407", envMap["GC_DOLT_PORT"])
+	if envMap["PC_DOLT_PORT"] != "4407" {
+		t.Fatalf("PC_DOLT_PORT = %q, want 4407", envMap["PC_DOLT_PORT"])
 	}
 	if envMap["BEADS_DOLT_SERVER_HOST"] != "pod-dolt.internal" {
 		t.Fatalf("BEADS_DOLT_SERVER_HOST = %q, want pod-dolt.internal", envMap["BEADS_DOLT_SERVER_HOST"])
@@ -1287,10 +1287,10 @@ func TestBuildPodEnvRemapsLoopbackDoltTargetToManagedService(t *testing.T) {
 }
 
 func TestBuildPodEnvFallbackCityPath(t *testing.T) {
-	// When GC_CITY is absent, the remap should fall back to GC_CITY_PATH.
+	// When PC_CITY is absent, the remap should fall back to PC_CITY_PATH.
 	cfgEnv := map[string]string{
-		"GC_CITY_PATH": "/host/city",
-		"GC_RIG_ROOT":  "/host/city/rig",
+		"PC_CITY_PATH": "/host/city",
+		"PC_RIG_ROOT":  "/host/city/rig",
 		"BEADS_DIR":    "/host/city/rig/.beads",
 		"GT_ROOT":      "/host/city",
 	}
@@ -1301,8 +1301,8 @@ func TestBuildPodEnvFallbackCityPath(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_RIG_ROOT"] != "/workspace/rig" {
-		t.Errorf("GC_RIG_ROOT = %q, want /workspace/rig", envMap["GC_RIG_ROOT"])
+	if envMap["PC_RIG_ROOT"] != "/workspace/rig" {
+		t.Errorf("PC_RIG_ROOT = %q, want /workspace/rig", envMap["PC_RIG_ROOT"])
 	}
 	if envMap["BEADS_DIR"] != "/workspace/rig/.beads" {
 		t.Errorf("BEADS_DIR = %q, want /workspace/rig/.beads", envMap["BEADS_DIR"])
@@ -1313,10 +1313,10 @@ func TestBuildPodEnvFallbackCityPath(t *testing.T) {
 }
 
 func TestBuildPodEnvFallbackCityRoot(t *testing.T) {
-	// When both GC_CITY and GC_CITY_PATH are absent, fall back to GC_CITY_ROOT.
+	// When both PC_CITY and PC_CITY_PATH are absent, fall back to PC_CITY_ROOT.
 	cfgEnv := map[string]string{
-		"GC_CITY_ROOT": "/host/city",
-		"GC_RIG_ROOT":  "/host/city/rig",
+		"PC_CITY_ROOT": "/host/city",
+		"PC_RIG_ROOT":  "/host/city/rig",
 		"BEADS_DIR":    "/host/city/rig/.beads",
 	}
 
@@ -1326,8 +1326,8 @@ func TestBuildPodEnvFallbackCityRoot(t *testing.T) {
 		envMap[e.Name] = e.Value
 	}
 
-	if envMap["GC_RIG_ROOT"] != "/workspace/rig" {
-		t.Errorf("GC_RIG_ROOT = %q, want /workspace/rig", envMap["GC_RIG_ROOT"])
+	if envMap["PC_RIG_ROOT"] != "/workspace/rig" {
+		t.Errorf("PC_RIG_ROOT = %q, want /workspace/rig", envMap["PC_RIG_ROOT"])
 	}
 	if envMap["BEADS_DIR"] != "/workspace/rig/.beads" {
 		t.Errorf("BEADS_DIR = %q, want /workspace/rig/.beads", envMap["BEADS_DIR"])
@@ -1390,17 +1390,17 @@ func TestPodManifestAddsInitContainerForPackOverlayCityAgent(t *testing.T) {
 	p := newProviderWithOps(newFakeK8sOps())
 
 	cfg := runtime.Config{
-		Command:         "kiro-cli chat --no-interactive --agent gascity",
+		Command:         "kiro-cli chat --no-interactive --agent plasmacity",
 		WorkDir:         "/city",
 		ProviderName:    "kiro",
 		PackOverlayDirs: []string{"/packs/core/overlay"},
 		Env: map[string]string{
-			"GC_AGENT": "mayor",
-			"GC_CITY":  "/city",
+			"PC_AGENT": "mayor",
+			"PC_CITY":  "/city",
 		},
 	}
 
-	pod, err := buildPod("gc-city-mayor", cfg, p)
+	pod, err := buildPod("pc-city-mayor", cfg, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1418,16 +1418,16 @@ func TestBuildPodPrebaked(t *testing.T) {
 	p.prebaked = true
 
 	cfg := runtime.Config{
-		Command: "claude --settings .gc/settings.json",
+		Command: "claude --settings .pc/settings.json",
 		WorkDir: "/city/demo-rig",
 		Env: map[string]string{
-			"GC_AGENT": "demo-rig/polecat",
-			"GC_CITY":  "/city",
+			"PC_AGENT": "demo-rig/polecat",
+			"PC_CITY":  "/city",
 		},
 		OverlayDir: "/some/overlay", // would normally trigger staging
 	}
 
-	pod, err := buildPod("gc-bright-demo-rig-polecat", cfg, p)
+	pod, err := buildPod("pc-bright-demo-rig-polecat", cfg, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1477,15 +1477,15 @@ func TestInitBeadsInPodUsesProjectedStoreRootAndPrefix(t *testing.T) {
 	cfg := runtime.Config{
 		WorkDir: "/host/city/rigs/frontend",
 		Env: map[string]string{
-			"GC_CITY":         "/host/city",
-			"GC_STORE_ROOT":   "/host/city/custom-scope",
-			"GC_BEADS_PREFIX": "cs",
-			"GC_DOLT_HOST":    "canonical-dolt.example.com",
-			"GC_DOLT_PORT":    "3308",
+			"PC_CITY":         "/host/city",
+			"PC_STORE_ROOT":   "/host/city/custom-scope",
+			"PC_BEADS_PREFIX": "cs",
+			"PC_DOLT_HOST":    "canonical-dolt.example.com",
+			"PC_DOLT_PORT":    "3308",
 		},
 	}
 	podWorkDir := projectedPodWorkDir(cfg)
-	if err := initBeadsInPod(context.Background(), fake, "gc-test-pod", cfg, podWorkDir, podManagedDoltHost, podManagedDoltPort); err != nil {
+	if err := initBeadsInPod(context.Background(), fake, "pc-test-pod", cfg, podWorkDir, podManagedDoltHost, podManagedDoltPort); err != nil {
 		t.Fatalf("initBeadsInPod: %v", err)
 	}
 	wantStoreRootB64 := base64.StdEncoding.EncodeToString([]byte("/workspace/custom-scope"))
@@ -1520,13 +1520,13 @@ func TestVerifyBeadsInPodChecksCanonicalFiles(t *testing.T) {
 	fake := newFakeK8sOps()
 	cfg := runtime.Config{
 		Env: map[string]string{
-			"GC_STORE_ROOT": "/host/city/frontend",
-			"GC_DOLT_HOST":  "dolt.gc.svc.cluster.local",
-			"GC_DOLT_PORT":  "3307",
+			"PC_STORE_ROOT": "/host/city/frontend",
+			"PC_DOLT_HOST":  "dolt.gc.svc.cluster.local",
+			"PC_DOLT_PORT":  "3307",
 		},
 	}
 
-	if err := verifyBeadsInPod(context.Background(), fake, "gc-test-pod", cfg, "/workspace/frontend", podManagedDoltHost, podManagedDoltPort); err != nil {
+	if err := verifyBeadsInPod(context.Background(), fake, "pc-test-pod", cfg, "/workspace/frontend", podManagedDoltHost, podManagedDoltPort); err != nil {
 		t.Fatalf("verifyBeadsInPod: %v", err)
 	}
 
@@ -1555,7 +1555,7 @@ func TestVerifyBeadsInPodRunsForManagedProjection(t *testing.T) {
 	fake := newFakeK8sOps()
 	cfg := runtime.Config{
 		Env: map[string]string{
-			"GC_DOLT_PORT": "31364",
+			"PC_DOLT_PORT": "31364",
 		},
 	}
 
@@ -1583,15 +1583,15 @@ func TestVerifyBeadsInPodRejectsHostOnlyProjectedTarget(t *testing.T) {
 	fake := newFakeK8sOps()
 	cfg := runtime.Config{
 		Env: map[string]string{
-			"GC_DOLT_HOST": "canonical-dolt.example.com",
+			"PC_DOLT_HOST": "canonical-dolt.example.com",
 		},
 	}
 
 	err := verifyBeadsInPod(context.Background(), fake, "test-pod", cfg, "/workspace/frontend", podManagedDoltHost, podManagedDoltPort)
 	if err == nil {
-		t.Fatal("expected host-only GC_DOLT_* projection to fail")
+		t.Fatal("expected host-only PC_DOLT_* projection to fail")
 	}
-	if got := err.Error(); got != "requires both GC_DOLT_HOST and GC_DOLT_PORT when GC_DOLT_HOST is set" {
+	if got := err.Error(); got != "requires both PC_DOLT_HOST and PC_DOLT_PORT when PC_DOLT_HOST is set" {
 		t.Fatalf("verifyBeadsInPod error = %q", got)
 	}
 	if len(fake.calls) != 0 {
@@ -1605,21 +1605,21 @@ func TestStartUsesPodBeadsRepairScript(t *testing.T) {
 	p.prebaked = true
 	p.postStartSettle = 0
 
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
-		Command: "claude --settings .gc/settings.json",
+		Command: "claude --settings .pc/settings.json",
 		WorkDir: "/city/rig",
 		Env: map[string]string{
-			"GC_AGENT":        "rig/polecat",
-			"GC_CITY":         "/city",
-			"GC_STORE_ROOT":   "/city/custom-scope",
-			"GC_BEADS_PREFIX": "cs",
-			"GC_DOLT_PORT":    "31364",
+			"PC_AGENT":        "rig/polecat",
+			"PC_CITY":         "/city",
+			"PC_STORE_ROOT":   "/city/custom-scope",
+			"PC_BEADS_PREFIX": "cs",
+			"PC_DOLT_PORT":    "31364",
 		},
 	}
-	if err := p.Start(context.Background(), "gc-test-agent", cfg); err != nil {
+	if err := p.Start(context.Background(), "pc-test-agent", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
 
@@ -1654,19 +1654,19 @@ func TestStartWarnsWhenInitBeadsInPodFails(t *testing.T) {
 		}
 		return "", nil
 	}
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
-		Command: "claude --settings .gc/settings.json",
+		Command: "claude --settings .pc/settings.json",
 		WorkDir: "/city/rig",
 		Env: map[string]string{
-			"GC_AGENT":     "rig/polecat",
-			"GC_CITY":      "/city",
-			"GC_DOLT_PORT": "31364",
+			"PC_AGENT":     "rig/polecat",
+			"PC_CITY":      "/city",
+			"PC_DOLT_PORT": "31364",
 		},
 	}
-	if err := p.Start(context.Background(), "gc-test-agent", cfg); err != nil {
+	if err := p.Start(context.Background(), "pc-test-agent", cfg); err != nil {
 		t.Fatalf("Start should warn and continue when pod beads repair fails: %v", err)
 	}
 }
@@ -1678,12 +1678,12 @@ func TestInitBeadsInPodBdInitSetsBEADSDIR(t *testing.T) {
 	fake := newFakeK8sOps()
 	cfg := runtime.Config{
 		Env: map[string]string{
-			"GC_DOLT_HOST":    podManagedDoltHost,
-			"GC_DOLT_PORT":    podManagedDoltPort,
-			"GC_BEADS_PREFIX": "demo",
+			"PC_DOLT_HOST":    podManagedDoltHost,
+			"PC_DOLT_PORT":    podManagedDoltPort,
+			"PC_BEADS_PREFIX": "demo",
 		},
 	}
-	if err := initBeadsInPod(context.Background(), fake, "gc-test-pod", cfg, "/workspace/demo-repo", podManagedDoltHost, podManagedDoltPort); err != nil {
+	if err := initBeadsInPod(context.Background(), fake, "pc-test-pod", cfg, "/workspace/demo-repo", podManagedDoltHost, podManagedDoltPort); err != nil {
 		t.Fatalf("initBeadsInPod: %v", err)
 	}
 	var script string
@@ -1711,13 +1711,13 @@ func TestInitBeadsInPodStripsProjectIDFromMetadata(t *testing.T) {
 	fake := newFakeK8sOps()
 	cfg := runtime.Config{
 		Env: map[string]string{
-			"GC_DOLT_HOST":    podManagedDoltHost,
-			"GC_DOLT_PORT":    podManagedDoltPort,
-			"GC_BEADS_PREFIX": "demo",
+			"PC_DOLT_HOST":    podManagedDoltHost,
+			"PC_DOLT_PORT":    podManagedDoltPort,
+			"PC_BEADS_PREFIX": "demo",
 		},
 	}
 
-	if err := initBeadsInPod(context.Background(), fake, "gc-test-pod", cfg, "/workspace/demo-repo", podManagedDoltHost, podManagedDoltPort); err != nil {
+	if err := initBeadsInPod(context.Background(), fake, "pc-test-pod", cfg, "/workspace/demo-repo", podManagedDoltHost, podManagedDoltPort); err != nil {
 		t.Fatalf("initBeadsInPod: %v", err)
 	}
 
@@ -1753,19 +1753,19 @@ func TestStartSkipsStagingWhenPrebaked(t *testing.T) {
 	p.prebaked = true
 
 	// Configure fake so tmux check succeeds.
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
-		Command: "claude --settings .gc/settings.json",
+		Command: "claude --settings .pc/settings.json",
 		WorkDir: "/city/rig",
 		Env: map[string]string{
-			"GC_AGENT": "rig/polecat",
-			"GC_CITY":  "/city",
+			"PC_AGENT": "rig/polecat",
+			"PC_CITY":  "/city",
 		},
 		OverlayDir: "/some/overlay",
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err != nil {
 		t.Fatalf("Start prebaked: %v", err)
 	}
@@ -1777,9 +1777,9 @@ func TestStartSkipsStagingWhenPrebaked(t *testing.T) {
 			if len(c.cmd) >= 2 && c.cmd[0] == "touch" && containsStr(c.cmd[1], ".gc-workspace-ready") {
 				t.Error("prebaked Start should not touch .gc-workspace-ready")
 			}
-			// Should not see gc init
-			if len(c.cmd) >= 2 && c.cmd[0] == "gc" && c.cmd[1] == "init" {
-				t.Error("prebaked Start should not run gc init")
+			// Should not see pc init
+			if len(c.cmd) >= 2 && c.cmd[0] == "pc" && c.cmd[1] == "init" {
+				t.Error("prebaked Start should not run pc init")
 			}
 		}
 	}
@@ -1805,10 +1805,10 @@ func TestStartDetectsImmediateSessionDeath(t *testing.T) {
 
 	cfg := runtime.Config{
 		Command:      "claude --resume stale-key",
-		Env:          map[string]string{"GC_AGENT": "deacon", "GC_CITY": "/workspace"},
+		Env:          map[string]string{"PC_AGENT": "deacon", "PC_CITY": "/workspace"},
 		ProcessNames: []string{"claude"},
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err == nil {
 		t.Fatal("Start should fail when session dies immediately after startup")
 	}
@@ -1817,7 +1817,7 @@ func TestStartDetectsImmediateSessionDeath(t *testing.T) {
 	}
 
 	// Pod should have been cleaned up.
-	if _, exists := fake.pods["gc-test-agent"]; exists {
+	if _, exists := fake.pods["pc-test-agent"]; exists {
 		t.Error("pod should have been deleted after immediate session death")
 	}
 }
@@ -1829,11 +1829,11 @@ func TestStartAllowsOneShotLifecycleCommands(t *testing.T) {
 	}{
 		{
 			name:    "direct agent script",
-			command: "gc agent-script --script /workspace/rig/assets/scripts/hyperscale-worker.yaml",
+			command: "pc agent-script --script /workspace/rig/assets/scripts/hyperscale-worker.yaml",
 		},
 		{
 			name:    "wrapped one shot",
-			command: "env GC_LOG_LEVEL=debug custom-once --work",
+			command: "env PC_LOG_LEVEL=debug custom-once --work",
 		},
 	}
 	for _, tt := range tests {
@@ -1856,13 +1856,13 @@ func TestStartAllowsOneShotLifecycleCommands(t *testing.T) {
 
 			cfg := runtime.Config{
 				Command:   tt.command,
-				Env:       map[string]string{"GC_AGENT": "hyperscale/worker", "GC_CITY": "/workspace"},
+				Env:       map[string]string{"PC_AGENT": "hyperscale/worker", "PC_CITY": "/workspace"},
 				Lifecycle: runtime.LifecycleOneShot,
 				Nudge:     "Check your hook for work.",
 			}
 
 			started := time.Now()
-			err := p.Start(context.Background(), "gc-test-agent", cfg)
+			err := p.Start(context.Background(), "pc-test-agent", cfg)
 			if err != nil {
 				t.Fatalf("Start should allow one-shot lifecycle command: %v", err)
 			}
@@ -1872,7 +1872,7 @@ func TestStartAllowsOneShotLifecycleCommands(t *testing.T) {
 			if hasSessionCalls != 1 {
 				t.Fatalf("tmux has-session calls = %d, want only waitForTmux check", hasSessionCalls)
 			}
-			if _, exists := fake.pods["gc-test-agent"]; !exists {
+			if _, exists := fake.pods["pc-test-agent"]; !exists {
 				t.Fatal("pod should remain for normal session reconciliation after one-shot command")
 			}
 		})
@@ -1897,11 +1897,11 @@ func TestStartChecksLivenessForScriptCommandWithoutOneShotLifecycle(t *testing.T
 	}
 
 	cfg := runtime.Config{
-		Command: "gc agent-script --script /workspace/rig/assets/scripts/hyperscale-worker.yaml",
-		Env:     map[string]string{"GC_AGENT": "hyperscale/worker", "GC_CITY": "/workspace"},
+		Command: "pc agent-script --script /workspace/rig/assets/scripts/hyperscale-worker.yaml",
+		Env:     map[string]string{"PC_AGENT": "hyperscale/worker", "PC_CITY": "/workspace"},
 		Nudge:   "Check your hook for work.",
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if !errors.Is(err, runtime.ErrSessionDiedDuringStartup) {
 		t.Fatalf("Start error = %v, want ErrSessionDiedDuringStartup", err)
 	}
@@ -1930,18 +1930,18 @@ func TestStartChecksLivenessForCustomCommandWithSetupAndNudgeHints(t *testing.T)
 
 	cfg := runtime.Config{
 		Command:      "custom-agent --interactive",
-		Env:          map[string]string{"GC_AGENT": "custom/worker", "GC_CITY": "/workspace"},
+		Env:          map[string]string{"PC_AGENT": "custom/worker", "PC_CITY": "/workspace"},
 		SessionSetup: []string{"printf setup-ready >/tmp/agent-ready"},
 		Nudge:        "Check your hook for work.",
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if !errors.Is(err, runtime.ErrSessionDiedDuringStartup) {
 		t.Fatalf("Start error = %v, want ErrSessionDiedDuringStartup", err)
 	}
 	if hasSessionCalls != 2 {
 		t.Fatalf("tmux has-session calls = %d, want waitForTmux and post-start liveness checks", hasSessionCalls)
 	}
-	if _, exists := fake.pods["gc-test-agent"]; exists {
+	if _, exists := fake.pods["pc-test-agent"]; exists {
 		t.Error("pod should have been deleted after immediate session death")
 	}
 }
@@ -1952,15 +1952,15 @@ func TestStartSucceedsWhenSessionStaysAlive(t *testing.T) {
 	p.postStartSettle = 0
 
 	// tmux has-session always succeeds.
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
 		Command:      "claude --session-id fresh-key",
-		Env:          map[string]string{"GC_AGENT": "deacon", "GC_CITY": "/workspace"},
+		Env:          map[string]string{"PC_AGENT": "deacon", "PC_CITY": "/workspace"},
 		ProcessNames: []string{"claude"},
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err != nil {
 		t.Fatalf("Start should succeed when session stays alive: %v", err)
 	}
@@ -1987,12 +1987,12 @@ func TestStartHonorsCancellationDuringPostStartSettle(t *testing.T) {
 
 	cfg := runtime.Config{
 		Command:      "claude --session-id fresh-key",
-		Env:          map[string]string{"GC_AGENT": "deacon", "GC_CITY": "/workspace"},
+		Env:          map[string]string{"PC_AGENT": "deacon", "PC_CITY": "/workspace"},
 		ProcessNames: []string{"claude"},
 	}
 
 	started := time.Now()
-	err := p.Start(ctx, "gc-test-agent", cfg)
+	err := p.Start(ctx, "pc-test-agent", cfg)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("Start error = %v, want context canceled", err)
 	}
@@ -2002,7 +2002,7 @@ func TestStartHonorsCancellationDuringPostStartSettle(t *testing.T) {
 	if hasSessionCalls != 1 {
 		t.Fatalf("tmux has-session calls = %d, want 1 before settle cancellation", hasSessionCalls)
 	}
-	if _, exists := fake.pods["gc-test-agent"]; exists {
+	if _, exists := fake.pods["pc-test-agent"]; exists {
 		t.Error("pod should have been deleted after settle cancellation")
 	}
 }
@@ -2012,18 +2012,18 @@ func TestStartSendsNudge(t *testing.T) {
 	p := newProviderWithOps(fake)
 	p.postStartSettle = 0
 
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
-		Command: "claude --settings .gc/settings.json",
+		Command: "claude --settings .pc/settings.json",
 		Env: map[string]string{
-			"GC_AGENT": "deacon",
-			"GC_CITY":  "/workspace",
+			"PC_AGENT": "deacon",
+			"PC_CITY":  "/workspace",
 		},
-		Nudge: "Run 'gc prime' to check patrol status.",
+		Nudge: "Run 'pc prime' to check patrol status.",
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -2057,17 +2057,17 @@ func TestStartSkipsNudgeWhenEmpty(t *testing.T) {
 	p := newProviderWithOps(fake)
 	p.postStartSettle = 0
 
-	fake.setExecResult("gc-test-agent",
+	fake.setExecResult("pc-test-agent",
 		[]string{"tmux", "has-session", "-t", "main"}, "", nil)
 
 	cfg := runtime.Config{
-		Command: "claude --settings .gc/settings.json",
+		Command: "claude --settings .pc/settings.json",
 		Env: map[string]string{
-			"GC_AGENT": "mayor",
-			"GC_CITY":  "/workspace",
+			"PC_AGENT": "mayor",
+			"PC_CITY":  "/workspace",
 		},
 	}
-	err := p.Start(context.Background(), "gc-test-agent", cfg)
+	err := p.Start(context.Background(), "pc-test-agent", cfg)
 	if err != nil {
 		t.Fatalf("Start: %v", err)
 	}
@@ -2181,7 +2181,7 @@ func addRunningPod(fake *fakeK8sOps, name, sessionLabel string) { //nolint:unpar
 	fake.pods[name] = &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   name,
-			Labels: map[string]string{"app": "gc-agent", "gc-session": sessionLabel},
+			Labels: map[string]string{"app": "pc-agent", "pc-session": sessionLabel},
 		},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning},
 	}
@@ -2193,7 +2193,7 @@ func addFailedPod(fake *fakeK8sOps, name, sessionLabel string) { //nolint:unpara
 	fake.pods[name] = &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:   name,
-			Labels: map[string]string{"app": "gc-agent", "gc-session": sessionLabel},
+			Labels: map[string]string{"app": "pc-agent", "pc-session": sessionLabel},
 		},
 		Status: corev1.PodStatus{Phase: corev1.PodFailed},
 	}
@@ -2203,8 +2203,8 @@ func addRunningPodWithAnnotation(fake *fakeK8sOps, name, sessionLabel, sessionNa
 	fake.pods[name] = &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:        name,
-			Labels:      map[string]string{"app": "gc-agent", "gc-session": sessionLabel},
-			Annotations: map[string]string{"gc-session-name": sessionName},
+			Labels:      map[string]string{"app": "pc-agent", "pc-session": sessionLabel},
+			Annotations: map[string]string{"pc-session-name": sessionName},
 		},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning},
 	}
@@ -2226,19 +2226,19 @@ func containsStr(s, sub string) bool {
 func TestBuildPodServiceAccount(t *testing.T) {
 	cfg := runtime.Config{
 		Command: "/bin/bash",
-		Env:     map[string]string{"GC_AGENT": "test"},
+		Env:     map[string]string{"PC_AGENT": "test"},
 	}
 
 	t.Run("sets ServiceAccountName when configured", func(t *testing.T) {
 		p := newProviderWithOps(newFakeK8sOps())
-		p.serviceAccount = "gc-agent"
+		p.serviceAccount = "pc-agent"
 
 		pod, err := buildPod("test-pod", cfg, p)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if pod.Spec.ServiceAccountName != "gc-agent" {
-			t.Errorf("ServiceAccountName = %q, want %q", pod.Spec.ServiceAccountName, "gc-agent")
+		if pod.Spec.ServiceAccountName != "pc-agent" {
+			t.Errorf("ServiceAccountName = %q, want %q", pod.Spec.ServiceAccountName, "pc-agent")
 		}
 	})
 
@@ -2258,19 +2258,19 @@ func TestBuildPodServiceAccount(t *testing.T) {
 func TestInitCityInPodSkipsDolt(t *testing.T) {
 	fake := newFakeK8sOps()
 
-	err := initCityInPod(context.Background(), fake, "gc-mayor", "/city")
+	err := initCityInPod(context.Background(), fake, "pc-mayor", "/city")
 	if err != nil {
 		t.Fatalf("initCityInPod: %v", err)
 	}
 
-	// gc init must run with GC_DOLT=skip so it does not attempt to start a
+	// pc init must run with PC_DOLT=skip so it does not attempt to start a
 	// local Dolt server. In K8s pods, the in-cluster Dolt service is set up
 	// separately by verifyBeadsInPod.
 	var gcInitCmd []string
 	for _, c := range fake.calls {
 		if c.method == "execInPod" && len(c.cmd) > 0 {
 			for _, arg := range c.cmd {
-				if arg == "gc" {
+				if arg == "pc" {
 					gcInitCmd = c.cmd
 					break
 				}
@@ -2281,18 +2281,18 @@ func TestInitCityInPodSkipsDolt(t *testing.T) {
 		}
 	}
 	if gcInitCmd == nil {
-		t.Fatal("gc init command not found in exec calls")
+		t.Fatal("pc init command not found in exec calls")
 	}
 
 	hasSkip := false
 	for _, arg := range gcInitCmd {
-		if arg == "GC_DOLT=skip" {
+		if arg == "PC_DOLT=skip" {
 			hasSkip = true
 			break
 		}
 	}
 	if !hasSkip {
-		t.Errorf("gc init should run with GC_DOLT=skip; got cmd=%v", gcInitCmd)
+		t.Errorf("pc init should run with PC_DOLT=skip; got cmd=%v", gcInitCmd)
 	}
 
 	// Pod-local init only scaffolds a session filesystem; it must not register
@@ -2308,7 +2308,7 @@ func TestInitCityInPodSkipsDolt(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Errorf("gc init should run with %s; got cmd=%v", flag, gcInitCmd)
+			t.Errorf("pc init should run with %s; got cmd=%v", flag, gcInitCmd)
 		}
 	}
 }

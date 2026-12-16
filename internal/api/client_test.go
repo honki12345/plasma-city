@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 func writeSSEEnvelope(t *testing.T, w http.ResponseWriter, typ string, payload any) {
@@ -194,7 +194,7 @@ func TestClientWaitForEventReportsScannerError(t *testing.T) {
 func TestClientWaitForEventHandlesMultiLineDataFrames(t *testing.T) {
 	frame := "event: tagged_event\n" +
 		`data: {"type":"request.result.session.message","payload":` + "\n" +
-		`data: {"request_id":"req-1","session_id":"gc-1"}}` + "\n\n"
+		`data: {"request_id":"req-1","session_id":"pc-1"}}` + "\n\n"
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = w.Write([]byte(frame))
@@ -213,7 +213,7 @@ func TestClientWaitForEventHandlesMultiLineDataFrames(t *testing.T) {
 
 func TestClientWaitForEventHandlesEventFieldWithoutSpace(t *testing.T) {
 	frame := "event:tagged_event\n" +
-		`data: {"type":"request.result.session.message","payload":{"request_id":"req-1","session_id":"gc-1"}}` + "\n\n"
+		`data: {"type":"request.result.session.message","payload":{"request_id":"req-1","session_id":"pc-1"}}` + "\n\n"
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = w.Write([]byte(frame))
@@ -586,7 +586,7 @@ func TestClientEnumeratedErrorResponseCarriesProblemDetail(t *testing.T) {
 		if r.URL.Path == "/v0/city/alpha/beads" {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-				"type":   "urn:gascity:error:store-unavailable",
+				"type":   "urn:plasmacity:error:store-unavailable",
 				"code":   "store-unavailable",
 				"title":  "Store Unavailable",
 				"status": http.StatusServiceUnavailable,
@@ -596,7 +596,7 @@ func TestClientEnumeratedErrorResponseCarriesProblemDetail(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-			"type":   "urn:gascity:error:bead-not-found",
+			"type":   "urn:plasmacity:error:bead-not-found",
 			"code":   "bead-not-found",
 			"title":  "Bead Not Found",
 			"status": http.StatusNotFound,
@@ -1028,7 +1028,7 @@ func TestClientListSessions(t *testing.T) {
 			json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
 				"items": []map[string]any{
 					{
-						"id":           "gc-abc",
+						"id":           "pc-abc",
 						"template":     "mayor",
 						"state":        "active",
 						"title":        "Overseer",
@@ -1049,7 +1049,7 @@ func TestClientListSessions(t *testing.T) {
 			json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
 				"items": []map[string]any{
 					{
-						"id":           "gc-def",
+						"id":           "pc-def",
 						"template":     "polecat",
 						"state":        "active",
 						"title":        "Worker",
@@ -1079,8 +1079,8 @@ func TestClientListSessions(t *testing.T) {
 	if len(got.Body) != 2 {
 		t.Fatalf("items = %d, want 2 (both pages merged)", len(got.Body))
 	}
-	if got.Body[0].ID != "gc-abc" || got.Body[1].ID != "gc-def" {
-		t.Errorf("merged ids = %q,%q; want gc-abc,gc-def", got.Body[0].ID, got.Body[1].ID)
+	if got.Body[0].ID != "pc-abc" || got.Body[1].ID != "pc-def" {
+		t.Errorf("merged ids = %q,%q; want pc-abc,pc-def", got.Body[0].ID, got.Body[1].ID)
 	}
 	if got.AgeSeconds != 2.5 {
 		t.Errorf("AgeSeconds = %v, want 2.5 (first page's age)", got.AgeSeconds)
@@ -1123,7 +1123,7 @@ func TestClientGetSession(t *testing.T) {
 		w.Header().Set("X-GC-Cache-Age-S", "0.5")
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-			"id":           "gc-xyz",
+			"id":           "pc-xyz",
 			"template":     "mayor",
 			"state":        "active",
 			"title":        "",
@@ -1142,7 +1142,7 @@ func TestClientGetSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSession: %v", err)
 	}
-	if got.Body.ID != "gc-xyz" || got.Body.LastOutput != "hello\n" {
+	if got.Body.ID != "pc-xyz" || got.Body.LastOutput != "hello\n" {
 		t.Errorf("body = %+v", got.Body)
 	}
 	if got.AgeSeconds != 0.5 {
@@ -1159,7 +1159,7 @@ func TestClientListConvoys(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
 			"items": []map[string]any{
-				{"id": "gc-1", "title": "deploy", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
+				{"id": "pc-1", "title": "deploy", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
 			},
 			"total": 1,
 		})
@@ -1174,7 +1174,7 @@ func TestClientListConvoys(t *testing.T) {
 	if len(got.Body) != 1 {
 		t.Fatalf("items = %d, want 1", len(got.Body))
 	}
-	if got.Body[0].ID != "gc-1" || got.Body[0].Title != "deploy" || got.Body[0].Type != "convoy" {
+	if got.Body[0].ID != "pc-1" || got.Body[0].Title != "deploy" || got.Body[0].Type != "convoy" {
 		t.Errorf("got[0] = %+v", got.Body[0])
 	}
 	if got.AgeSeconds != 1.25 {
@@ -1220,28 +1220,28 @@ func TestClientListConvoys_ConnErrorFallback(t *testing.T) {
 
 func TestClientGetConvoy(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v0/city/alpha/convoy/gc-1" {
-			t.Fatalf("path = %q, want /v0/city/alpha/convoy/gc-1", r.URL.Path)
+		if r.URL.Path != "/v0/city/alpha/convoy/pc-1" {
+			t.Fatalf("path = %q, want /v0/city/alpha/convoy/pc-1", r.URL.Path)
 		}
 		w.Header().Set("X-GC-Cache-Age-S", "3")
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-			"convoy":   map[string]any{"id": "gc-1", "title": "deploy", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
-			"children": []map[string]any{{"id": "gc-2", "title": "task a", "issue_type": "task", "status": "closed", "created_at": "2026-04-23T10:00:00Z"}},
+			"convoy":   map[string]any{"id": "pc-1", "title": "deploy", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
+			"children": []map[string]any{{"id": "pc-2", "title": "task a", "issue_type": "task", "status": "closed", "created_at": "2026-04-23T10:00:00Z"}},
 			"progress": map[string]any{"total": 1, "closed": 1},
 		})
 	}))
 	defer ts.Close()
 
 	c := NewCityScopedClient(ts.URL, "alpha")
-	got, err := c.GetConvoy("gc-1")
+	got, err := c.GetConvoy("pc-1")
 	if err != nil {
 		t.Fatalf("GetConvoy: %v", err)
 	}
-	if got.Body.Convoy.ID != "gc-1" || got.Body.Convoy.Title != "deploy" {
+	if got.Body.Convoy.ID != "pc-1" || got.Body.Convoy.Title != "deploy" {
 		t.Errorf("Convoy = %+v", got.Body.Convoy)
 	}
-	if len(got.Body.Children) != 1 || got.Body.Children[0].ID != "gc-2" {
+	if len(got.Body.Children) != 1 || got.Body.Children[0].ID != "pc-2" {
 		t.Errorf("Children = %+v", got.Body.Children)
 	}
 	if got.Body.Progress.Total != 1 || got.Body.Progress.Closed != 1 {
@@ -1254,13 +1254,13 @@ func TestClientGetConvoy(t *testing.T) {
 
 func TestClientCheckConvoy(t *testing.T) {
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v0/city/alpha/convoy/gc-1/check" {
-			t.Fatalf("path = %q, want /v0/city/alpha/convoy/gc-1/check", r.URL.Path)
+		if r.URL.Path != "/v0/city/alpha/convoy/pc-1/check" {
+			t.Fatalf("path = %q, want /v0/city/alpha/convoy/pc-1/check", r.URL.Path)
 		}
 		w.Header().Set("X-GC-Cache-Age-S", "0")
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-			"convoy_id": "gc-1",
+			"convoy_id": "pc-1",
 			"total":     2,
 			"closed":    2,
 			"complete":  true,
@@ -1269,11 +1269,11 @@ func TestClientCheckConvoy(t *testing.T) {
 	defer ts.Close()
 
 	c := NewCityScopedClient(ts.URL, "alpha")
-	got, err := c.CheckConvoy("gc-1")
+	got, err := c.CheckConvoy("pc-1")
 	if err != nil {
 		t.Fatalf("CheckConvoy: %v", err)
 	}
-	if got.Body.ConvoyID != "gc-1" || got.Body.Total != 2 || got.Body.Closed != 2 || !got.Body.Complete {
+	if got.Body.ConvoyID != "pc-1" || got.Body.Total != 2 || got.Body.Closed != 2 || !got.Body.Complete {
 		t.Errorf("Body = %+v", got.Body)
 	}
 }

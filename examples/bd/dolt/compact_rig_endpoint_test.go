@@ -9,7 +9,7 @@ import (
 )
 
 // Fake-Dolt regressions for a city on managed Dolt whose rig is pinned to a
-// different Dolt endpoint (`gc rig set-endpoint <rig> --external` or --self,
+// different Dolt endpoint (`pc rig set-endpoint <rig> --external` or --self,
 // a legacy config.yaml host or socket, or bd's binding to a remote host). The
 // compactor talks only to the city's compaction target, and the pinned rig's
 // database does not live there. It must be skipped with a log line: never
@@ -33,12 +33,12 @@ const (
 const compactUnknownEndpointSkip = "has an unknown Dolt endpoint"
 
 // compactCloudPinConfig is the canonical .beads/config.yaml that
-// `gc rig set-endpoint <rig> --external --host beads.dolt-cloud.example
+// `pc rig set-endpoint <rig> --external --host beads.dolt-cloud.example
 // --port 3306` writes.
 func compactCloudPinConfig(prefix string) string {
 	return "issue_prefix: " + prefix + "\n" +
-		"gc.endpoint_origin: explicit\n" +
-		"gc.endpoint_status: verified\n" +
+		"pc.endpoint_origin: explicit\n" +
+		"pc.endpoint_status: verified\n" +
 		"dolt.host: " + compactCloudDoltHost + "\n" +
 		"dolt.port: 3306\n"
 }
@@ -47,8 +47,8 @@ func compactCloudPinConfig(prefix string) string {
 // inherits a managed city's endpoint: no host or port of its own.
 func compactInheritedConfig(prefix string) string {
 	return "issue_prefix: " + prefix + "\n" +
-		"gc.endpoint_origin: inherited_city\n" +
-		"gc.endpoint_status: verified\n"
+		"pc.endpoint_origin: inherited_city\n" +
+		"pc.endpoint_status: verified\n"
 }
 
 // writeCompactRigScope creates a rig scope at dir: a server-mode
@@ -72,7 +72,7 @@ func writeCompactRigScope(t *testing.T, dir, db, configYAML string) string {
 	return dir
 }
 
-// installCompactRigListGC replaces the fixture's fake gc so `gc rig list
+// installCompactRigListGC replaces the fixture's fake pc so `pc rig list
 // --json` reports the HQ row plus rigPaths. Rows go one per line so the
 // script's jq and grep/sed parsers both read every path. Every other call is
 // logged and succeeds, as in writeCompactFakeGC.
@@ -83,8 +83,8 @@ func installCompactRigListGC(t *testing.T, fixture compactScriptFixture, rigPath
 		rows = append(rows, fmt.Sprintf(`{"name":"rig%d","path":%q,"hq":false}`, i, path))
 	}
 	rigListJSON := "{\"rigs\":[\n" + strings.Join(rows, ",\n") + "\n]}"
-	writeExecutable(t, filepath.Join(fixture.binDir, "gc"), fmt.Sprintf(`#!/bin/sh
-printf 'gc %%s\n' "$*" >> %s
+	writeExecutable(t, filepath.Join(fixture.binDir, "pc"), fmt.Sprintf(`#!/bin/sh
+printf 'pc %%s\n' "$*" >> %s
 if [ "${1:-}" = "rig" ] && [ "${2:-}" = "list" ]; then
   cat <<'RIGS'
 %s
@@ -92,7 +92,7 @@ RIGS
   exit 0
 fi
 if [ "${1:-}" = "mail" ] && [ "${2:-}" = "send" ]; then
-  printf 'gc mail send: message sent\n'
+  printf 'pc mail send: message sent\n'
 fi
 exit 0
 `, shellQuote(fixture.gcLog), rigListJSON))
@@ -182,21 +182,21 @@ func TestCompactScriptSkipsRigPinnedToExternalDoltEndpoint(t *testing.T) {
 	}{
 		{
 			name:      "scheduled flatten",
-			env:       []string{"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500"},
+			env:       []string{"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500"},
 			wantLocal: []string{"db=beads commits=600->600", "db=localrig commits=600->600"},
 		},
 		{
-			name:      "gc-only reclaim",
+			name:      "pc-only reclaim",
 			args:      []string{"--gc-only"},
-			wantLocal: []string{"db=beads gc-only reclaim duration=", "db=localrig gc-only reclaim duration="},
+			wantLocal: []string{"db=beads pc-only reclaim duration=", "db=localrig pc-only reclaim duration="},
 		},
 		{
 			name:      "bare working-set GC",
-			env:       []string{"GC_DOLT_COMPACT_BARE_GC=1"},
-			wantLocal: []string{"db=beads bare-gc duration=", "db=localrig bare-gc duration="},
+			env:       []string{"PC_DOLT_COMPACT_BARE_GC=1"},
+			wantLocal: []string{"db=beads bare-pc duration=", "db=localrig bare-pc duration="},
 		},
 		{
-			name:      "gc-only dry run",
+			name:      "pc-only dry run",
 			args:      []string{"--gc-only", "--dry-run"},
 			wantLocal: []string{"db=beads — dry-run (would reclaim", "db=localrig — dry-run (would reclaim"},
 			notWant:   []string{"db=cloudrig — dry-run"},
@@ -248,7 +248,7 @@ func TestCompactScriptSkipsManagedCopyOfPinnedRigDatabase(t *testing.T) {
 	cloudRig := writeCompactRigScope(t, t.TempDir(), "cloudrig", compactCloudPinConfig("cr"))
 	installCompactRigListGC(t, fixture, cloudRig)
 
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
@@ -268,7 +268,7 @@ func TestCompactScriptSkipsManagedCopyOfPinnedRigDatabase(t *testing.T) {
 
 // A rig pinned to a Unix socket, which may be this server's, or to another
 // port on this server's host, which may be stale, as bd's binding is once
-// gc's server restarts on a fresh port, is skipped like any pinned rig. But
+// pc's server restarts on a fresh port, is skipped like any pinned rig. But
 // the database of its name here may be its live store, so the warning asks
 // for a check instead of calling that database a copy to drop. A rig pinned
 // to another host keeps the copy wording. Both hold for --only-db too.
@@ -278,7 +278,7 @@ func TestCompactScriptWarnsPinnedRigDatabaseHereMayBeLive(t *testing.T) {
 	const otherPortToken = "{{other_port}}"
 	cases := []struct {
 		name string
-		// runHost is the run's GC_DOLT_HOST; empty means the fixture's
+		// runHost is the run's PC_DOLT_HOST; empty means the fixture's
 		// 127.0.0.1.
 		runHost  string
 		metadata string
@@ -298,7 +298,7 @@ func TestCompactScriptWarnsPinnedRigDatabaseHereMayBeLive(t *testing.T) {
 		},
 		{
 			name:     "rig-local server on another loopback port (--self)",
-			config:   "gc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
+			config:   "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
 			endpoint: "127.0.0.1:28232",
 			doubt:    "another port on this host and may be stale",
 		},
@@ -335,10 +335,10 @@ func TestCompactScriptWarnsPinnedRigDatabaseHereMayBeLive(t *testing.T) {
 					t.Fatalf("mkdir managed rigdb: %v", err)
 				}
 				runHost := "127.0.0.1"
-				env := []string{"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500"}
+				env := []string{"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500"}
 				if tc.runHost != "" {
 					runHost = tc.runHost
-					env = append(env, "GC_DOLT_HOST="+tc.runHost)
+					env = append(env, "PC_DOLT_HOST="+tc.runHost)
 				}
 
 				out, err := fixture.runWithArgs(t, "success", args, env...)
@@ -362,14 +362,14 @@ func TestCompactScriptWarnsPinnedRigDatabaseHereMayBeLive(t *testing.T) {
 						", whose Dolt endpoint " + endpoint + " is " + tc.doubt +
 						"; this server, " + runHost + ":" + fmt.Sprint(fixture.port) +
 						", may still hold its live store — skip; check which server the scope uses first"
-					unwanted = "gc compacts only"
+					unwanted = "pc compacts only"
 				case !onlyDB:
 					want = "compact: db=rigdb WARN: " + copyPath + " on this server is not the store of scope=" + rig +
 						", which is pinned to Dolt endpoint " + endpoint + " — skip; drop or archive the copy if it is stale"
 					unwanted = "may still be the live store"
 				default:
 					want = "compact: db=rigdb WARN: requested by name, but it is the database of scope=" + rig +
-						", which is pinned to Dolt endpoint " + endpoint + "; gc compacts only " + runHost + ":" + fmt.Sprint(fixture.port) + " — skip"
+						", which is pinned to Dolt endpoint " + endpoint + "; pc compacts only " + runHost + ":" + fmt.Sprint(fixture.port) + " — skip"
 					unwanted = "may still hold its live store"
 				}
 				if !strings.Contains(out, want) {
@@ -395,7 +395,7 @@ func TestCompactScriptClassifiesRigEndpoints(t *testing.T) {
 	)
 	cases := []struct {
 		name string
-		// runHost is the run's GC_DOLT_HOST; empty means the fixture's
+		// runHost is the run's PC_DOLT_HOST; empty means the fixture's
 		// loopback host.
 		runHost string
 		// metadata is the rig's metadata.json; empty means the server-mode
@@ -419,32 +419,32 @@ func TestCompactScriptClassifiesRigEndpoints(t *testing.T) {
 		},
 		{
 			name:         "external pin, unverified and mixed-case host",
-			config:       "gc.endpoint_origin: explicit\ngc.endpoint_status: unverified\ndolt.host: Beads.Dolt-Cloud.Example\ndolt.port: 3306\n",
+			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: unverified\ndolt.host: Beads.Dolt-Cloud.Example\ndolt.port: 3306\n",
 			wantEndpoint: "Beads.Dolt-Cloud.Example:3306",
 		},
 		{
 			name:         "rig-local server on another loopback port (--self)",
-			config:       "gc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
+			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
 			wantEndpoint: "127.0.0.1:28232",
 		},
 		{
 			name:         "external pin to another host on the managed port",
-			config:       "gc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: " + compactCloudDoltHost + "\ndolt.port: " + portToken + "\n",
+			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: " + compactCloudDoltHost + "\ndolt.port: " + portToken + "\n",
 			wantEndpoint: compactCloudDoltHost + ":" + portToken,
 		},
 		{
 			name:    "explicit pin naming a non-loopback managed host itself",
 			runHost: compactCityDoltHost,
-			config:  "gc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: Dolt.City.Example\ndolt.port: " + portToken + "\n",
+			config:  "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: Dolt.City.Example\ndolt.port: " + portToken + "\n",
 		},
 		{
 			name:         "socket pin",
-			config:       "gc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.socket: /run/rig-dolt/mysql.sock\n",
+			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.socket: /run/rig-dolt/mysql.sock\n",
 			wantEndpoint: "unix:/run/rig-dolt/mysql.sock",
 		},
 		{
 			name:   "explicit pin naming the managed server itself",
-			config: "gc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: localhost\ndolt.port: " + portToken + "\n",
+			config: "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: localhost\ndolt.port: " + portToken + "\n",
 		},
 		{
 			name:   "inherited rig",
@@ -555,9 +555,9 @@ func TestCompactScriptClassifiesRigEndpoints(t *testing.T) {
 			}
 			serveOnlyCompactDatabases(t, fixture, served...)
 
-			env := []string{"GC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "GC_DOLT_COMPACT_DRY_RUN=1"}
+			env := []string{"PC_DOLT_COMPACT_THRESHOLD_COMMITS=500", "PC_DOLT_COMPACT_DRY_RUN=1"}
 			if tc.runHost != "" {
-				env = append(env, "GC_DOLT_HOST="+tc.runHost)
+				env = append(env, "PC_DOLT_HOST="+tc.runHost)
 			}
 			out, err := fixture.run(t, "success", env...)
 			if err != nil {
@@ -618,7 +618,7 @@ func TestCompactScriptUnreadableRigConfigSkipsRig(t *testing.T) {
 			configPath := makeCompactRigConfigUnreadable(t, rig)
 			installCompactRigListGC(t, fixture, rig)
 
-			out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 			if err != nil {
 				t.Fatalf("an unreadable rig config.yaml must not fail the run: %v\n%s", err, out)
 			}
@@ -710,7 +710,7 @@ func TestCompactScriptPinnedRigDoesNotShadowManagedDatabaseOfTheSameName(t *test
 	}
 	installCompactRigListGC(t, fixture, cloudRig)
 
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
@@ -720,16 +720,16 @@ func TestCompactScriptPinnedRigDoesNotShadowManagedDatabaseOfTheSameName(t *test
 	}
 }
 
-// When `gc rig list` fails, discovery falls back to scanning the city
+// When `pc rig list` fails, discovery falls back to scanning the city
 // directory, and a pinned rig found there is skipped the same way.
 func TestCompactScriptSkipsPinnedRigFoundByFilesystemFallback(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	writeExecutable(t, filepath.Join(fixture.binDir, "gc"), "#!/bin/sh\nexit 1\n")
+	writeExecutable(t, filepath.Join(fixture.binDir, "pc"), "#!/bin/sh\nexit 1\n")
 	cloudRig := writeCompactRigScope(t, filepath.Join(fixture.cityPath, "rigs", "cloudrig"), "cloudrig",
 		compactCloudPinConfig("cr"))
 	serveOnlyCompactDatabases(t, fixture, "beads")
 
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}

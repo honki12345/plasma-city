@@ -8,7 +8,7 @@ import (
 // TestAgentAliveFromStatus pins the core of the claude-2.1.x singleton
 // restart-loop fix: liveness is derived from herdr's own agent_status, so an
 // active status (idle/working/done/…) reads alive without any dependency on
-// matching a process name or reading GC_SESSION_ID out of the agent's
+// matching a process name or reading PC_SESSION_ID out of the agent's
 // environment. Only an explicit terminal status reads dead, and unknown/empty
 // statuses fail safe toward alive (a live singleton misread as dead is the
 // destructive direction this fix exists to prevent).

@@ -1,6 +1,6 @@
 # Dependency Cycle Detection at Sling Time
 
-Gas City rejects sling operations that would create a deadlock in the bead
+Plasma City rejects sling operations that would create a deadlock in the bead
 dependency graph. The check runs as part of the standard preflight pass — before
 any work is dispatched, before any session is woken, and before any bead state
 changes.
@@ -79,7 +79,7 @@ Pass `--force` to skip cycle detection when you know what you are doing (e.g.
 breaking a cycle by hand, or testing recovery from a corrupted dependency state).
 
 ```
-gc sling my-agent bead-xyz --force
+pc sling my-agent bead-xyz --force
 ```
 
 ## Implementation

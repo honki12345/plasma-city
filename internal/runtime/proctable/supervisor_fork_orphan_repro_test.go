@@ -13,10 +13,10 @@ import (
 
 // spawnReparentedChild starts a long-lived `sleep` from a short-lived shell so
 // the sleep outlives its immediate parent and is reparented to init (or the
-// user-manager subreaper). That is exactly the shape `gc supervisor start`
-// leaves behind: doSupervisorStartJSON forks `gc supervisor run` and then
+// user-manager subreaper). That is exactly the shape `pc supervisor start`
+// leaves behind: doSupervisorStartJSON forks `pc supervisor run` and then
 // returns, abandoning the child. env is handed to the child verbatim, mirroring
-// the `child.Env = os.Environ()` in cmd/gc/cmd_supervisor_lifecycle.go.
+// the `child.Env = os.Environ()` in cmd/pc/cmd_supervisor_lifecycle.go.
 func spawnReparentedChild(t *testing.T, env []string) int {
 	t.Helper()
 	launcher := exec.Command("sh", "-c", "sleep 300 >/dev/null 2>&1 & echo $!")
@@ -51,8 +51,8 @@ func scanFindsPID(t *testing.T, sessionID string, pid int) bool {
 
 // TestBareForkedSupervisorIsSelectedAsOrphanKillTarget reproduces ga-s434i0.
 //
-// A supervisor forked by `gc supervisor start` from inside an agent's tmux pane
-// inherits that pane's GC_SESSION_ID. Once its launcher exits, the supervisor is
+// A supervisor forked by `pc supervisor start` from inside an agent's tmux pane
+// inherits that pane's PC_SESSION_ID. Once its launcher exits, the supervisor is
 // reparented, which makes isRootWithSessionID classify it as an *agent root*.
 // Manager.killExistingOrphans then selects it at the next pre-start of that same
 // session bead and proctable.KillByPID SIGTERMs it.
@@ -64,17 +64,17 @@ func TestBareForkedSupervisorIsSelectedAsOrphanKillTarget(t *testing.T) {
 	cityPath := t.TempDir()
 
 	paneEnv := append(os.Environ(),
-		"GC_SESSION_ID="+sessionID,
-		"GC_CITY_PATH="+cityPath,
+		"PC_SESSION_ID="+sessionID,
+		"PC_CITY_PATH="+cityPath,
 	)
 	pid := spawnReparentedChild(t, paneEnv)
 
 	if !scanFindsPID(t, sessionID, pid) {
-		t.Fatalf("pid %d carrying GC_SESSION_ID=%s was NOT returned by the orphan scan; "+
+		t.Fatalf("pid %d carrying PC_SESSION_ID=%s was NOT returned by the orphan scan; "+
 			"the ga-s434i0 mechanism did not reproduce", pid, sessionID)
 	}
 	t.Logf("REPRODUCED: pid %d (a non-agent process) is selected as an orphan "+
-		"kill target for session %s solely because it inherited GC_SESSION_ID", pid, sessionID)
+		"kill target for session %s solely because it inherited PC_SESSION_ID", pid, sessionID)
 }
 
 // TestScrubbedForkedSupervisorIsNotSelected is the fix oracle: with the
@@ -85,7 +85,7 @@ func TestScrubbedForkedSupervisorIsNotSelected(t *testing.T) {
 
 	var scrubbed []string
 	for _, kv := range os.Environ() {
-		if strings.HasPrefix(kv, "GC_SESSION_ID=") {
+		if strings.HasPrefix(kv, "PC_SESSION_ID=") {
 			continue
 		}
 		scrubbed = append(scrubbed, kv)
@@ -93,9 +93,9 @@ func TestScrubbedForkedSupervisorIsNotSelected(t *testing.T) {
 	pid := spawnReparentedChild(t, scrubbed)
 
 	if scanFindsPID(t, sessionID, pid) {
-		t.Fatalf("pid %d was selected despite a scrubbed GC_SESSION_ID", pid)
+		t.Fatalf("pid %d was selected despite a scrubbed PC_SESSION_ID", pid)
 	}
-	t.Logf("FIX ORACLE: pid %d with GC_SESSION_ID scrubbed is not an orphan kill target", pid)
+	t.Logf("FIX ORACLE: pid %d with PC_SESSION_ID scrubbed is not an orphan kill target", pid)
 }
 
 // TestSetsidDoesNotPreventOrphanSelection refutes the ga-s434i0 filing's
@@ -107,7 +107,7 @@ func TestScrubbedForkedSupervisorIsNotSelected(t *testing.T) {
 // terminal. It does nothing here, because this kill path never targets a group
 // it inferred from the pane:
 //
-//   - selection reads /proc/<pid>/environ for GC_SESSION_ID and classifies
+//   - selection reads /proc/<pid>/environ for PC_SESSION_ID and classifies
 //     rootness from PPID (scan_linux.go:83, :160-176). Neither is affected by
 //     setsid.
 //   - delivery is proctable.signalPIDWith (kill_unix.go), which tries
@@ -123,7 +123,7 @@ func TestSetsidDoesNotPreventOrphanSelection(t *testing.T) {
 	sessionID := "ga-repro-s434i0-setsid-" + strconv.Itoa(os.Getpid())
 
 	launcher := exec.Command("sh", "-c", "setsid sleep 300 >/dev/null 2>&1 & sleep 0.2; pgrep -f 'sleep 300' | tail -1")
-	launcher.Env = append(os.Environ(), "GC_SESSION_ID="+sessionID)
+	launcher.Env = append(os.Environ(), "PC_SESSION_ID="+sessionID)
 	out, err := launcher.Output()
 	if err != nil {
 		t.Fatalf("spawn setsid child: %v", err)

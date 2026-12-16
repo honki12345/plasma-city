@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // githubPROpened is a trimmed capture of a real GitHub pull_request "opened"
@@ -175,7 +175,7 @@ func TestMatch_PrefixAndPresence(t *testing.T) {
 }
 
 // R4: a payload value that looks like a shell/command injection is extracted as
-// an inert literal string, and lands under the GC_WEBHOOK_ARG_ namespace when
+// an inert literal string, and lands under the PC_WEBHOOK_ARG_ namespace when
 // routed through ExecEnvVars.
 func TestMatch_MaliciousPayloadValueIsInertLiteral(t *testing.T) {
 	evil := `; rm -rf / #`
@@ -215,8 +215,8 @@ func TestMatch_MaliciousPayloadValueIsInertLiteral(t *testing.T) {
 	}
 	// Exec-env view is namespaced: no key can shadow a controller var.
 	env := ExecEnvVars(res.Vars)
-	if env["GC_WEBHOOK_ARG_cmd"] != evil {
-		t.Errorf("env[GC_WEBHOOK_ARG_cmd] = %q, want %q", env["GC_WEBHOOK_ARG_cmd"], evil)
+	if env["PC_WEBHOOK_ARG_cmd"] != evil {
+		t.Errorf("env[PC_WEBHOOK_ARG_cmd] = %q, want %q", env["PC_WEBHOOK_ARG_cmd"], evil)
 	}
 	for k := range env {
 		if !strings.HasPrefix(k, ExecEnvArgPrefix) {
@@ -232,7 +232,7 @@ func TestMatch_ReservedArgNameSkippedAtExtraction(t *testing.T) {
 		Event: "*",
 		Order: "o",
 		Args: map[string]string{
-			"GC_CITY": "{{action}}", // reserved controller key
+			"PC_CITY": "{{action}}", // reserved controller key
 			"repo":    "{{action}}", // legitimate
 		},
 	}
@@ -241,8 +241,8 @@ func TestMatch_ReservedArgNameSkippedAtExtraction(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("Match ok=%v err=%v", ok, err)
 	}
-	if _, present := res.Vars["GC_CITY"]; present {
-		t.Error("reserved arg GC_CITY was extracted, want skipped")
+	if _, present := res.Vars["PC_CITY"]; present {
+		t.Error("reserved arg PC_CITY was extracted, want skipped")
 	}
 	if res.Vars["repo"] != "opened" {
 		t.Errorf("vars[repo] = %q, want opened", res.Vars["repo"])

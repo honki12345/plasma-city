@@ -13,12 +13,12 @@ import (
 
 // These tests replay the bd contract corpus — the canonicalized golden-JSON
 // blobs produced by the beads producer suite (cmd/bd/protocol) and vendored
-// under testdata/corpus/ — against gascity's REAL decoder paths. They run
-// offline (no bd, no Dolt) so every PR cheaply re-asserts that gascity still
+// under testdata/corpus/ — against plasmacity's REAL decoder paths. They run
+// offline (no bd, no Dolt) so every PR cheaply re-asserts that plasmacity still
 // decodes the bd --json shapes it depends on, and surfaces the v2.0 envelope
 // migration the moment bd flips it. Refresh the corpus with `make sync-bd-corpus`
 // during a deliberate bd pin bump (see
-// engdocs/design/beads-gascity-contract-test-system.md).
+// engdocs/design/beads-plasmacity-contract-test-system.md).
 
 const corpusDir = "testdata/corpus"
 
@@ -33,7 +33,7 @@ const corpusDir = "testdata/corpus"
 // bare number here would test a shape bd no longer sends.
 //
 // version.json's "<VERSION>"/"<BRANCH>"/"<BUILD>" are deliberately not handled —
-// no gascity decoder reads that blob, so rehydrating them would be dead code.
+// no plasmacity decoder reads that blob, so rehydrating them would be dead code.
 func rehydratePlaceholders(b []byte) []byte {
 	b = bytes.ReplaceAll(b, []byte(`"<TS>"`), []byte(`"2026-01-01T00:00:00Z"`))
 	return bytes.ReplaceAll(b, []byte(`"<REVISION>"`), []byte(`"1767225600000000001"`))
@@ -48,7 +48,7 @@ func loadCorpusBlob(t *testing.T, rel string) []byte {
 	return b
 }
 
-// TestCorpusFlatShowDecodes proves gascity's list/show decoder parses the
+// TestCorpusFlatShowDecodes proves plasmacity's list/show decoder parses the
 // committed bd show shape into a fully-populated bdIssue, including the nested
 // dependency. A bd wire change to any of these fields breaks this offline.
 func TestCorpusFlatShowDecodes(t *testing.T) {
@@ -81,7 +81,7 @@ func TestCorpusFlatShowDecodes(t *testing.T) {
 }
 
 // TestCorpusFlatListReadyDecode confirms the array-returning read commands
-// decode cleanly through the same tolerant parser gascity uses in production.
+// decode cleanly through the same tolerant parser plasmacity uses in production.
 func TestCorpusFlatListReadyDecode(t *testing.T) {
 	for _, name := range []string{"flat/list.json", "flat/ready.json"} {
 		if _, err := parseIssuesTolerant(rehydratePlaceholders(loadCorpusBlob(t, name))); err != nil {
@@ -91,7 +91,7 @@ func TestCorpusFlatListReadyDecode(t *testing.T) {
 }
 
 // TestCorpusCreateDecodesSingleIssue covers the create path, which returns a
-// bare issue object (not an array) that gascity decodes as a single bdIssue.
+// bare issue object (not an array) that plasmacity decodes as a single bdIssue.
 func TestCorpusCreateDecodesSingleIssue(t *testing.T) {
 	var issue bdIssue
 	if err := json.Unmarshal(rehydratePlaceholders(loadCorpusBlob(t, "flat/create_root.json")), &issue); err != nil {
@@ -106,7 +106,7 @@ func TestCorpusCreateDecodesSingleIssue(t *testing.T) {
 }
 
 // TestCorpusErrorEnvelopeClassified pins the {error, schema_version} not-found
-// envelope to gascity's two classifiers that depend on it.
+// envelope to plasmacity's two classifiers that depend on it.
 func TestCorpusErrorEnvelopeClassified(t *testing.T) {
 	detail := bdStdoutErrorDetail(loadCorpusBlob(t, "flat/error.json"))
 	if detail == "" {
@@ -118,17 +118,17 @@ func TestCorpusErrorEnvelopeClassified(t *testing.T) {
 }
 
 // TestCorpusV2EnvelopeIsForwardIncompatible documents — as an executable fact —
-// that gascity's current decoder does NOT understand the v2.0
+// that plasmacity's current decoder does NOT understand the v2.0
 // {schema_version, data} envelope. When bd flips BD_JSON_ENVELOPE on by default
-// and gascity adds matching support, these expectations flip; the failure is
+// and plasmacity adds matching support, these expectations flip; the failure is
 // the signal to update them as part of the coordinated migration, not a
 // surprise in production.
 func TestCorpusV2EnvelopeIsForwardIncompatible(t *testing.T) {
 	if _, err := parseIssuesTolerant(rehydratePlaceholders(loadCorpusBlob(t, "envelope/show.json"))); err == nil {
-		t.Fatal("decoder parsed the v2 {schema_version,data} envelope; gascity gained v2 support — update the forward-compat expectations and the coordination protocol")
+		t.Fatal("decoder parsed the v2 {schema_version,data} envelope; plasmacity gained v2 support — update the forward-compat expectations and the coordination protocol")
 	}
 	if detail := bdStdoutErrorDetail(loadCorpusBlob(t, "envelope/error.json")); detail != "" {
-		t.Fatalf("bdStdoutErrorDetail read the v2 error envelope (%q); gascity gained v2 error support — update expectations", detail)
+		t.Fatalf("bdStdoutErrorDetail read the v2 error envelope (%q); plasmacity gained v2 error support — update expectations", detail)
 	}
 }
 
@@ -138,14 +138,14 @@ func TestCorpusV2EnvelopeIsForwardIncompatible(t *testing.T) {
 // forcing a deliberate decision — model it or ignore it with a reason — instead
 // of silently dropping a capability.
 func TestCorpusFieldsAreModeledOrExplicitlyIgnored(t *testing.T) {
-	// bd-emitted fields gascity intentionally does not model. Each carries the
+	// bd-emitted fields plasmacity intentionally does not model. Each carries the
 	// reason so a future reader knows the omission is deliberate.
 	ignored := map[string]string{
-		"comment_count":    "display-only count; gc reads comments via a separate path",
-		"created_by":       "provenance; gc does not consume the creator identity",
-		"owner":            "bd-internal ownership; gc uses assignee instead",
-		"dependency_count": "derivable from dependencies; gc recomputes",
-		"dependent_count":  "reverse-dependency count; gc does not consume it",
+		"comment_count":    "display-only count; pc reads comments via a separate path",
+		"created_by":       "provenance; pc does not consume the creator identity",
+		"owner":            "bd-internal ownership; pc uses assignee instead",
+		"dependency_count": "derivable from dependencies; pc recomputes",
+		"dependent_count":  "reverse-dependency count; pc does not consume it",
 	}
 	known := bdIssueJSONTags(t)
 
@@ -163,7 +163,7 @@ func TestCorpusFieldsAreModeledOrExplicitlyIgnored(t *testing.T) {
 		if _, ok := ignored[field]; ok {
 			continue
 		}
-		t.Errorf("bd emits field %q that gascity neither decodes (bdIssue) nor explicitly ignores; model it or add it to the ignore set with a reason", field)
+		t.Errorf("bd emits field %q that plasmacity neither decodes (bdIssue) nor explicitly ignores; model it or add it to the ignore set with a reason", field)
 	}
 }
 

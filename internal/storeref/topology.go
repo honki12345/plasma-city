@@ -14,7 +14,7 @@ package storeref
 // resolver built from config would hand it a work-only plan that reads the work
 // ledger and reports "no work" forever. A resolver built from the opened routes
 // gets the refusal, and fails loud with the sentence that names the remedy.
-// (cmd/gc/class_store.go's cityQueryTopology carries the same lesson for the
+// (cmd/pc/class_store.go's cityQueryTopology carries the same lesson for the
 // generated work_query.)
 
 import (
@@ -23,8 +23,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // StoreRef is the stable identity of one leg. It is the vocabulary a persisted
@@ -115,7 +115,7 @@ type ClassBinding struct {
 	MintsReserved bool
 
 	// HasLegacyResidents reports whether the binding is known to hold beads
-	// minted outside the reserved namespace — the relics `gc storage migrate`
+	// minted outside the reserved namespace — the relics `pc storage migrate`
 	// produced by preserving ids. The residence probe retires only when the
 	// binding both mints truthfully AND holds no such relic.
 	//
@@ -337,7 +337,7 @@ func (b ClassBinding) probeRetired() bool { return b.MintsReserved && !b.holdsLe
 // BuildBindings already raises HasLegacyResidents on proof, so for a binding it
 // built the two clauses agree and this reads the same field twice. It is here
 // for the bindings it did not build. ClassBinding is exported and planes
-// assemble one by hand — cmd/gc's refused-city topology does — so the
+// assemble one by hand — cmd/pc's refused-city topology does — so the
 // contradictory shape (proven, yet pessimistically clean) is spellable, and it
 // would be silent: a retired probe answers "no such bead" for precisely the ids
 // the proof is about. Enforcing the implication where the decision is made costs

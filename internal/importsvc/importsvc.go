@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/packman"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/packman"
 )
 
 // Typed errors let callers map a failure to a transport-appropriate status
@@ -61,7 +61,7 @@ type AddResult struct {
 	// has a lock entry); false for plain local path imports.
 	GitBacked bool
 	// RegistryRelease names the registry release the import was locked to
-	// (for example "main:gascity 0.1.6"); empty when the lock entry is not a
+	// (for example "main:plasmacity 0.1.6"); empty when the lock entry is not a
 	// registry release.
 	RegistryRelease string
 }
@@ -204,7 +204,7 @@ func (d Deps) fenceSource(source string) error {
 // constraint outright. localHead marks a source promoted from a local git
 // worktree: absent an explicit constraint, it locks to the worktree's current
 // HEAD commit rather than the repo's latest semver tag, which may predate the
-// pack existing in the tree at all (gastownhall/gascity#3659). The returned
+// pack existing in the tree at all (honki12345/plasma-city#3659). The returned
 // error already carries the transport-mapped sentinel (ErrInvalidSource or
 // ErrVersionResolveFailed).
 func (d Deps) resolveImportVersion(cityRoot, source, versionConstraint string, gitBacked, localHead bool) (string, error) {

@@ -22,7 +22,7 @@ documented test commands in `TESTING.md`.
 | 4 | No high-severity review findings open | PASS | The reviewer recorded no security or correctness finding and only a non-blocking style preference. Unresolved HIGH findings: 0. |
 | 5 | Final branch is clean | PASS | `git status --porcelain` was empty before adding this gate record; gofmt and `git diff --check origin/main...63e786ef...` pass. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main 63e786ef...` succeeded against `origin/main@fae58763...`, producing tree `b7ce79f43a678fd3186b45286fa93930193935db`. `assert_deploy_ancestry_scope` passed for `ga-qn9ux4` and `ga-uswva7`. |
-| 7 | Single feature theme | PASS | Two commits modify three `cmd/gc` test files for one fixture-startup timeout issue. No production or unrelated subsystem change is present. |
+| 7 | Single feature theme | PASS | Two commits modify three `cmd/pc` test files for one fixture-startup timeout issue. No production or unrelated subsystem change is present. |
 
 ## Acceptance Evidence
 
@@ -40,7 +40,7 @@ documented test commands in `TESTING.md`.
 ## Test Evidence
 
 ```text
-test_cmd: GC_FAST_UNIT=0 go test -count=1 -run '^(TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox|TestBdRigWorktreeStoreConsistentAcrossRawBdGcBdAndProviderStore|TestNativeStorageFixtureBootTimeoutSurvivesShardContention)$' -v -timeout 5m ./cmd/gc/...
+test_cmd: PC_FAST_UNIT=0 go test -count=1 -run '^(TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox|TestBdRigWorktreeStoreConsistentAcrossRawBdGcBdAndProviderStore|TestNativeStorageFixtureBootTimeoutSurvivesShardContention)$' -v -timeout 5m ./cmd/pc/...
 test_counts: 3 PASS, 0 FAIL, 0 SKIP
 diff_tests_executed:
   TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox PASS
@@ -51,7 +51,7 @@ waiver_ref: none for diff-owned tests
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true make test-local-full-parallel
 test_counts: 28 PASS jobs, 12 FAIL jobs, 0 job-level SKIP (40 total)
 cmd_gc_process_shards: 6 PASS, 0 FAIL, 0 SKIP
-full_logs: /var/tmp/gc-local-tests.XzPpJZ
+full_logs: /var/tmp/pc-local-tests.XzPpJZ
 
 policy_lane: make test-ci-policy — PASS
 static_lane: go vet ./... — PASS
@@ -63,8 +63,8 @@ diff_check: git diff --check origin/main...63e786ef83024ba1090f0717be7a9bf6cc216
 ### Raw failures and attribution
 
 The failures below remain failures in the raw output. None is diff-owned. The
-candidate changes only three `cmd/gc/*_test.go` files, which Go compiles only
-into the `cmd/gc` test binary. It therefore cannot execute in
+candidate changes only three `cmd/pc/*_test.go` files, which Go compiles only
+into the `cmd/pc` test binary. It therefore cannot execute in
 `internal/doctor`, `examples/gastown`, `internal/bdflags`,
 `internal/runtime/tmux`, or `test/integration`. Those packages also have no
 path overlap with the diff. All six candidate-owned `cmd-gc-process` shards
@@ -119,7 +119,7 @@ SKIP. The sole raw failure was
 by `waiver_ref=mayor-2026-08-20-herdr-pane-standing`; the specific-head push
 used an explicit SHA-pinned `--force-with-lease` and `--no-verify` under the
 shared pre-push attribution protocol. Log:
-`/var/tmp/gc-local-tests.iIkLix/unit-core.log`.
+`/var/tmp/pc-local-tests.iIkLix/unit-core.log`.
 
 ## Pre-flight
 
@@ -136,7 +136,7 @@ git fetch origin main
 git merge-tree --write-tree origin/main 63e786ef83024ba1090f0717be7a9bf6cc216d91
 assert_deploy_ancestry_scope origin/main 63e786ef83024ba1090f0717be7a9bf6cc216d91 ga-qn9ux4 ga-uswva7
 git diff --check origin/main...63e786ef83024ba1090f0717be7a9bf6cc216d91
-GC_FAST_UNIT=0 go test -count=1 -run '^(TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox|TestBdRigWorktreeStoreConsistentAcrossRawBdGcBdAndProviderStore|TestNativeStorageFixtureBootTimeoutSurvivesShardContention)$' -v -timeout 5m ./cmd/gc/...
+PC_FAST_UNIT=0 go test -count=1 -run '^(TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox|TestBdRigWorktreeStoreConsistentAcrossRawBdGcBdAndProviderStore|TestNativeStorageFixtureBootTimeoutSurvivesShardContention)$' -v -timeout 5m ./cmd/pc/...
 DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true make test-local-full-parallel
 make test-ci-policy
 go vet ./...

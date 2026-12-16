@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // initTestRepo creates a git repo with one commit in a temp directory.
@@ -220,7 +220,7 @@ func TestDefaultBranch_FromOriginHEAD(t *testing.T) {
 }
 
 // TestDefaultBranch_OriginHEADUnsetWithMasterRef covers the master-default
-// rig case from gc-8cowk: a clone where refs/remotes/origin/HEAD is not set
+// rig case from pc-8cowk: a clone where refs/remotes/origin/HEAD is not set
 // but refs/remotes/origin/master exists. The hardcoded "main" fallback
 // strands polecats on master-default rigs (added before PR#1554) with
 // metadata.target=main, causing refinery rejection loops.
@@ -269,7 +269,7 @@ func TestDefaultBranch_OriginHEADUnsetWithMasterRef(t *testing.T) {
 
 			// Populate refs/remotes/origin/<name> for each requested ref
 			// but DO NOT wire refs/remotes/origin/HEAD. This mirrors the
-			// state of rig clones added before gc rig add auto-detected
+			// state of rig clones added before pc rig add auto-detected
 			// the default branch.
 			for _, ref := range tt.remoteRefs {
 				runGit(t, clone, "update-ref", "refs/remotes/origin/"+ref, "HEAD")

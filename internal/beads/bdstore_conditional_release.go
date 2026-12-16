@@ -119,7 +119,7 @@ func (s *BdStore) releaseIfCurrentViaBdVerb(id, expectedAssignee string) (releas
 // because bd evaluates them against the bead it resolved rather than the one the
 // caller named, and a worker usually holds several beads, so a sibling satisfies
 // them. That is the incident shape gcy-g4o records ("gcy-dv7" → "gcy-wisp-dv78"),
-// and gascity is systematically exposed to it because formula steps run as
+// and plasmacity is systematically exposed to it because formula steps run as
 // <prefix>-wisp-<suffix> wisps.
 //
 // Get already enforces the exact match and reports ErrIDCollision, so the guard
@@ -206,7 +206,7 @@ func bdExitCode(err error) int {
 // It is ANCHORED to the flag name immediately following the parser's marker. A
 // cobra usage echo lists every flag in its help block on ANY flag error, so a
 // floating "contains --if-assignee" check would latch a CAPABLE bd the moment
-// gascity passed some unrelated bad flag — the exact silent degrade the latch
+// plasmacity passed some unrelated bad flag — the exact silent degrade the latch
 // exists to avoid. isBdUnknownIfRevisionFlag applies the same rule to the
 // revision-CAS probe.
 func isBdUnknownFlagError(msg, flag string) bool {

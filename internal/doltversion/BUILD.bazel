@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "doltversion",
     srcs = ["doltversion.go"],
-    importpath = "github.com/gastownhall/gascity/internal/doltversion",
+    importpath = "github.com/honki12345/plasma-city/internal/doltversion",
     visibility = ["//:__subpackages__"],
 )
 

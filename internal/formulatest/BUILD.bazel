@@ -6,7 +6,7 @@ go_library(
         "env.go",
         "v2.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/formulatest",
+    importpath = "github.com/honki12345/plasma-city/internal/formulatest",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/formula"],
 )

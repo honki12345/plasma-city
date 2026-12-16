@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { UsageBody } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { UsageBody } from 'gas-city-dashboard-shared/pc-supervisor';
 import { MemoryRouter } from 'react-router-dom';
 import type { RunSummarySubscription } from '../runs/runSummarySubscription';
 import { invalidate } from '../api/cache';
@@ -288,7 +288,7 @@ describe('<CockpitHomePage>', () => {
   });
 
   it('renders the whole cockpit when a skewed server or public-front proxy omits last_24h', async () => {
-    // Deploy-order safety: the SPA ships in the gc-front shield binary while the
+    // Deploy-order safety: the SPA ships in the pc-front shield binary while the
     // API is the supervisor behind a proxy that re-marshals usage without
     // last_24h. A 200 lacking the field must degrade the 24h tiles to
     // unavailable — never throw a render-time TypeError that latches the route

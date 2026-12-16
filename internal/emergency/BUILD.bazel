@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "emergency",
     srcs = ["emergency.go"],
-    importpath = "github.com/gastownhall/gascity/internal/emergency",
+    importpath = "github.com/honki12345/plasma-city/internal/emergency",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/citylayout",

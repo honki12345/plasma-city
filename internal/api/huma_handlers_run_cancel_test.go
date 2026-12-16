@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // closeFailStore delegates every read to an embedded store but fails CloseAll,
@@ -27,7 +27,7 @@ func (closeFailStore) CloseAll([]string, map[string]string) (int, error) {
 // Its transactional Close fails for failCloseID, standing in for a run root whose
 // close fails AFTER its cancel-marker metadata was written in the same Tx. Because
 // the Tx is atomic, that failure must roll the marker back, so the root never
-// lingers open carrying gc.cancel_requested / gc.outcome=canceled.
+// lingers open carrying pc.cancel_requested / pc.outcome=canceled.
 type txCloseFailStore struct {
 	beads.Store
 	failCloseID string
@@ -102,8 +102,8 @@ func newWorkflowRun(t *testing.T) (*Server, beads.Store, string) {
 		Title: "run root",
 		Type:  "molecule",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -112,7 +112,7 @@ func newWorkflowRun(t *testing.T) (*Server, beads.Store, string) {
 	if _, err := store.Create(beads.Bead{
 		Title:    "step 1",
 		Type:     "task",
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -144,17 +144,17 @@ func TestRunCancelClosesRun(t *testing.T) {
 	if root.Status != "closed" {
 		t.Errorf("root status = %q, want closed", root.Status)
 	}
-	if root.Metadata["gc.outcome"] != "canceled" {
-		t.Errorf("root gc.outcome = %q, want canceled", root.Metadata["gc.outcome"])
+	if root.Metadata["pc.outcome"] != "canceled" {
+		t.Errorf("root pc.outcome = %q, want canceled", root.Metadata["pc.outcome"])
 	}
-	if root.Metadata["gc.cancel_requested"] != "true" {
-		t.Errorf("root gc.cancel_requested = %q, want true", root.Metadata["gc.cancel_requested"])
+	if root.Metadata["pc.cancel_requested"] != "true" {
+		t.Errorf("root pc.cancel_requested = %q, want true", root.Metadata["pc.cancel_requested"])
 	}
 
 	// The cancel-intent marker is root-only: members close as canceled but must
-	// not be smeared with gc.cancel_requested.
+	// not be smeared with pc.cancel_requested.
 	members, err := store.List(beads.ListQuery{
-		Metadata:      map[string]string{"gc.root_bead_id": runID},
+		Metadata:      map[string]string{"pc.root_bead_id": runID},
 		IncludeClosed: true,
 	})
 	if err != nil {
@@ -164,11 +164,11 @@ func TestRunCancelClosesRun(t *testing.T) {
 		t.Fatal("expected at least one member step under the run root")
 	}
 	for _, m := range members {
-		if m.Metadata["gc.outcome"] != "canceled" {
-			t.Errorf("member %s gc.outcome = %q, want canceled", m.ID, m.Metadata["gc.outcome"])
+		if m.Metadata["pc.outcome"] != "canceled" {
+			t.Errorf("member %s pc.outcome = %q, want canceled", m.ID, m.Metadata["pc.outcome"])
 		}
-		if got := m.Metadata["gc.cancel_requested"]; got != "" {
-			t.Errorf("member %s gc.cancel_requested = %q, want empty (root-only marker)", m.ID, got)
+		if got := m.Metadata["pc.cancel_requested"]; got != "" {
+			t.Errorf("member %s pc.cancel_requested = %q, want empty (root-only marker)", m.ID, got)
 		}
 	}
 }
@@ -182,19 +182,19 @@ func TestRunCancelLeavesCompletedStepsUntouched(t *testing.T) {
 	root, err := store.Create(beads.Bead{
 		Title:    "run root",
 		Type:     "molecule",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+		Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	done, err := store.Create(beads.Bead{Title: "done step", Type: "task", Metadata: map[string]string{"gc.root_bead_id": root.ID}})
+	done, err := store.Create(beads.Bead{Title: "done step", Type: "task", Metadata: map[string]string{"pc.root_bead_id": root.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.CloseAll([]string{done.ID}, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if _, err := store.CloseAll([]string{done.ID}, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Create(beads.Bead{Title: "open step", Type: "task", Metadata: map[string]string{"gc.root_bead_id": root.ID}}); err != nil {
+	if _, err := store.Create(beads.Bead{Title: "open step", Type: "task", Metadata: map[string]string{"pc.root_bead_id": root.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	s := &Server{state: fs}
@@ -214,8 +214,8 @@ func TestRunCancelLeavesCompletedStepsUntouched(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if doneAfter.Metadata["gc.outcome"] != "pass" {
-		t.Errorf("completed step outcome = %q, want it left as pass (not rewritten to canceled)", doneAfter.Metadata["gc.outcome"])
+	if doneAfter.Metadata["pc.outcome"] != "pass" {
+		t.Errorf("completed step outcome = %q, want it left as pass (not rewritten to canceled)", doneAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -227,7 +227,7 @@ func TestRunCancelStoreFailureReports503(t *testing.T) {
 	root, err := mem.Create(beads.Bead{
 		Title:    "run root",
 		Type:     "molecule",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+		Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -258,7 +258,7 @@ func TestRunCancelStoreFailureReports503(t *testing.T) {
 // TestRunCancelAtomicRootCloseFailureRollsBackMarker guards the partial-close
 // finding on an atomic store: when the root's close fails AFTER its cancel marker
 // was written in the same transaction, the atomic Tx rolls the marker back. The
-// root stays open with no half-set gc.cancel_requested / gc.outcome=canceled, so
+// root stays open with no half-set pc.cancel_requested / pc.outcome=canceled, so
 // nothing strands it projecting "canceling"; the caller still gets a retryable
 // 5xx. This exercises the metadata-write-succeeds-then-close-fails path that a
 // fake failing CloseAll before mutation cannot reach.
@@ -268,12 +268,12 @@ func TestRunCancelAtomicRootCloseFailureRollsBackMarker(t *testing.T) {
 	root, err := mem.Create(beads.Bead{
 		Title:    "run root",
 		Type:     "molecule",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+		Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := mem.Create(beads.Bead{Title: "open step", Type: "task", Metadata: map[string]string{"gc.root_bead_id": root.ID}}); err != nil {
+	if _, err := mem.Create(beads.Bead{Title: "open step", Type: "task", Metadata: map[string]string{"pc.root_bead_id": root.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	// Reads and the descendant close batch use the real store; the root's
@@ -300,23 +300,23 @@ func TestRunCancelAtomicRootCloseFailureRollsBackMarker(t *testing.T) {
 	if after.Status == "closed" {
 		t.Error("root was closed despite the reported close failure")
 	}
-	if got := after.Metadata["gc.cancel_requested"]; got != "" {
-		t.Errorf("root gc.cancel_requested = %q, want empty — the atomic Tx must roll the marker back on a failed close", got)
+	if got := after.Metadata["pc.cancel_requested"]; got != "" {
+		t.Errorf("root pc.cancel_requested = %q, want empty — the atomic Tx must roll the marker back on a failed close", got)
 	}
-	if got := after.Metadata["gc.outcome"]; got == "canceled" {
-		t.Error("root gc.outcome was rewritten to canceled despite the close failing; the marker must roll back")
+	if got := after.Metadata["pc.outcome"]; got == "canceled" {
+		t.Error("root pc.outcome was rewritten to canceled despite the close failing; the marker must roll back")
 	}
 }
 
 // TestRunCancelGraphV2OnlyRoot guards the false-404 finding: a run root marked
-// only by gc.formula_contract=graph.v2 (no gc.kind=workflow) is still cancellable.
+// only by pc.formula_contract=graph.v2 (no pc.kind=workflow) is still cancellable.
 func TestRunCancelGraphV2OnlyRoot(t *testing.T) {
 	fs := newFakeState(t)
 	store := fs.stores["myrig"]
 	root, err := store.Create(beads.Bead{
 		Title:    "graph-only root",
 		Type:     "molecule",
-		Metadata: map[string]string{"gc.formula_contract": "graph.v2"}, // NO gc.kind=workflow
+		Metadata: map[string]string{"pc.formula_contract": "graph.v2"}, // NO pc.kind=workflow
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -375,7 +375,7 @@ func TestRunCancelWireRoute(t *testing.T) {
 	root, err := store.Create(beads.Bead{
 		Title:    "run root",
 		Type:     "molecule",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+		Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -420,7 +420,7 @@ func TestRunCancelLeavesTeardownStepOpenToExecute(t *testing.T) {
 	root, err := store.Create(beads.Bead{
 		Title:    "run root",
 		Type:     "molecule",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+		Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -428,7 +428,7 @@ func TestRunCancelLeavesTeardownStepOpenToExecute(t *testing.T) {
 	openStep, err := store.Create(beads.Bead{
 		Title:    "ordinary step",
 		Type:     "task",
-		Metadata: map[string]string{"gc.root_bead_id": root.ID},
+		Metadata: map[string]string{"pc.root_bead_id": root.ID},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -437,9 +437,9 @@ func TestRunCancelLeavesTeardownStepOpenToExecute(t *testing.T) {
 		Title: "cleanup",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
-			"gc.scope_role":   "teardown",
-			"gc.step_id":      "cleanup",
+			"pc.root_bead_id": root.ID,
+			"pc.scope_role":   "teardown",
+			"pc.step_id":      "cleanup",
 		},
 	})
 	if err != nil {
@@ -470,7 +470,7 @@ func TestRunCancelLeavesTeardownStepOpenToExecute(t *testing.T) {
 	if afterCancel.Status == "closed" {
 		t.Fatal("teardown step was force-closed by run cancel; it must stay open so it can still execute")
 	}
-	if got := afterCancel.Metadata["gc.outcome"]; got == "canceled" {
+	if got := afterCancel.Metadata["pc.outcome"]; got == "canceled" {
 		t.Fatal("teardown step was stamped canceled by run cancel; it never ran")
 	}
 
@@ -480,28 +480,28 @@ func TestRunCancelLeavesTeardownStepOpenToExecute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if openAfter.Status != "closed" || openAfter.Metadata["gc.outcome"] != "canceled" {
-		t.Errorf("ordinary step = %+v, want closed with gc.outcome=canceled", openAfter)
+	if openAfter.Status != "closed" || openAfter.Metadata["pc.outcome"] != "canceled" {
+		t.Errorf("ordinary step = %+v, want closed with pc.outcome=canceled", openAfter)
 	}
 
 	// The teardown step is still executable: it can now run to completion and
 	// record a real outcome, proving cancel did not strand it half-wound-down.
-	if _, err := store.CloseAll([]string{teardown.ID}, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if _, err := store.CloseAll([]string{teardown.ID}, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("closing teardown step after cancel: %v", err)
 	}
 	executed, err := store.Get(teardown.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if executed.Status != "closed" || executed.Metadata["gc.outcome"] != "pass" {
-		t.Errorf("executed teardown step = %+v, want closed with gc.outcome=pass", executed)
+	if executed.Status != "closed" || executed.Metadata["pc.outcome"] != "pass" {
+		t.Errorf("executed teardown step = %+v, want closed with pc.outcome=pass", executed)
 	}
 }
 
 func TestRunCancelAlreadyTerminalConflict(t *testing.T) {
 	s, store, runID := newWorkflowRun(t)
 	// Close the root before canceling — the run is already terminal.
-	if _, err := store.CloseAll([]string{runID}, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if _, err := store.CloseAll([]string{runID}, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatal(err)
 	}
 

@@ -12,7 +12,7 @@ import (
 
 const (
 	pauseAction        = "pause-through-metrics-epoch"
-	pauseDomainPrefix  = "gascity-product-metrics-pause-v1\x00"
+	pauseDomainPrefix  = "plasmacity-product-metrics-pause-v1\x00"
 	maxPauseKeyIDBytes = 64
 	maxJCSSafeInteger  = uint64(1<<53 - 1)
 )
@@ -28,7 +28,7 @@ type pausePublicKeySet map[string]ed25519.PublicKey
 
 const (
 	// productionPauseKeyID names the compiled signed-pause (kill-switch) key.
-	productionPauseKeyID = "gc-pause-2026-1"
+	productionPauseKeyID = "pc-pause-2026-1"
 	// productionPauseKeyBase64 is the ed25519 public key (base64 raw-std, 32
 	// bytes). Its private seed is held in OpenBao and is used only to sign a
 	// pause envelope that halts uploads for a release_version + metrics_epoch.

@@ -44,7 +44,7 @@ Full command:
 LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 40 jobs selected: 33 PASS, 7 FAIL, 0 SKIP
 raw exit: 2 (tracked attribution and standing dispositions below)
-logs: /var/tmp/gc-local-tests.gLE424
+logs: /var/tmp/pc-local-tests.gLE424
 ```
 
 Focused candidate-owned commands:
@@ -87,7 +87,7 @@ failed.
   it has no mechanism to affect the spawned `bd config` stdout path. The
   tracker records the same signature on current main and multiple unrelated
   candidates. Candidate log:
-  `/var/tmp/gc-local-tests.gLE424/integration-rest-full-1-of-8.log`.
+  `/var/tmp/pc-local-tests.gLE424/integration-rest-full-1-of-8.log`.
 - `TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix` and
   `TestGCLiveContract_BeadsAndEvents` → tracker `ga-lpfjhc`; both carry the
   exact `gastownhall/beads#4566` dirty-table schema-migration signature. The

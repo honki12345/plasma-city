@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestLoadWithIncludes_ComposesImportedPackCommandsAndDoctors(t *testing.T) {
@@ -549,16 +549,16 @@ source = "../a"
 
 func TestLoadWithIncludes_ImplicitImportsDoNotComposeCommandsAndDoctors(t *testing.T) {
 	gcHome := t.TempDir()
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 
-	cacheDir := GlobalRepoCachePath(gcHome, "github.com/gastownhall/gc-import", "abc123")
+	cacheDir := GlobalRepoCachePath(gcHome, "github.com/gastownhall/pc-import", "abc123")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 
 	writeTestFile(t, cacheDir, "pack.toml", `
 [pack]
-name = "gc-import"
+name = "pc-import"
 schema = 1
 `)
 	writeTestFile(t, cacheDir, "commands/list/run.sh", "#!/bin/sh\nexit 0\n")
@@ -568,7 +568,7 @@ schema = 1
 schema = 1
 
 [imports.import]
-source = "github.com/gastownhall/gc-import"
+source = "github.com/gastownhall/pc-import"
 version = "0.2.0"
 commit = "abc123"
 `)
@@ -603,7 +603,7 @@ name = "test-city"
 // `path` and no explicit `includes`.
 //
 // Regression test for ga-dil: packV2 migration creates agents/<name>/ dirs
-// inside a rig's root directory but gc sling / gc status didn't find them
+// inside a rig's root directory but pc sling / pc status didn't find them
 // because expandPacks skipped rigs with no includes/imports.
 func TestExpandPacks_RigPathConventionAgentsRegistered(t *testing.T) {
 	dir := t.TempDir()

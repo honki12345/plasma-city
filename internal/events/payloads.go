@@ -9,7 +9,7 @@ import "encoding/json"
 // loop and its CLI/API projections (beads ga-e3s, ga-zn8, ga-p5n).
 
 // StoreMaintenanceDonePayload is the typed payload for
-// gc.store.maintenance.done events. Emitted after a successful
+// pc.store.maintenance.done events. Emitted after a successful
 // maintenance cycle (backup snapshot + CALL DOLT_GC + smoke test).
 type StoreMaintenanceDonePayload struct {
 	DurationSeconds float64 `json:"duration_s"`
@@ -22,8 +22,8 @@ type StoreMaintenanceDonePayload struct {
 func (StoreMaintenanceDonePayload) IsEventPayload() {}
 
 // StoreMaintenanceFailedPayload is the typed payload for
-// gc.store.maintenance.failed events. Emitted when a maintenance stage
-// returns an error. Stage names the failing phase ("backup" | "gc" |
+// pc.store.maintenance.failed events. Emitted when a maintenance stage
+// returns an error. Stage names the failing phase ("backup" | "pc" |
 // "smoke-test" | "prune"); ErrorMsg carries the human-readable cause;
 // SnapshotPath is populated when the backup stage completed before a
 // later stage failed (so operators can recover from the snapshot).
@@ -67,7 +67,7 @@ func (BeadWorktreeReapSkippedPayload) IsEventPayload() {}
 // (ADR-0009). Emitted when AttemptedClaimant tries to claim BeadID while it is
 // already live-claimed by ExistingClaimant; the second claim is rejected as an
 // idempotent no-op. The payload makes the lost-claim race observable for
-// eval/audit (RCA gc-typpc: one bead concurrently claimed by four workers).
+// eval/audit (RCA pc-typpc: one bead concurrently claimed by four workers).
 type BeadClaimRejectedPayload struct {
 	BeadID            string `json:"bead_id"`
 	ExistingClaimant  string `json:"existing_claimant"`
@@ -115,9 +115,9 @@ func init() {
 	RegisterPayload(BeadsSchemaMigrationPending, BeadsSchemaMigrationPendingPayload{})
 }
 
-// StoreDiskWarnPayload is the typed payload for gc.store.disk_warn events.
-// Emitted before CALL DOLT_GC when free space is below GC_DOLT_WARN_FREE_BYTES
-// but above GC_DOLT_MIN_FREE_BYTES; the GC proceeds.
+// StoreDiskWarnPayload is the typed payload for pc.store.disk_warn events.
+// Emitted before CALL DOLT_GC when free space is below PC_DOLT_WARN_FREE_BYTES
+// but above PC_DOLT_MIN_FREE_BYTES; the GC proceeds.
 type StoreDiskWarnPayload struct {
 	FreeBytes  int64  `json:"free_bytes"`
 	WarnBytes  int64  `json:"warn_bytes"`
@@ -128,9 +128,9 @@ type StoreDiskWarnPayload struct {
 // IsEventPayload marks StoreDiskWarnPayload as an events.Payload variant.
 func (StoreDiskWarnPayload) IsEventPayload() {}
 
-// StoreDiskCriticalPayload is the typed payload for gc.store.disk_critical
+// StoreDiskCriticalPayload is the typed payload for pc.store.disk_critical
 // events. Emitted before CALL DOLT_GC when free space is below
-// GC_DOLT_MIN_FREE_BYTES; the GC is skipped to avoid growing the store.
+// PC_DOLT_MIN_FREE_BYTES; the GC is skipped to avoid growing the store.
 type StoreDiskCriticalPayload struct {
 	FreeBytes  int64  `json:"free_bytes"`
 	FloorBytes int64  `json:"floor_bytes"`
@@ -229,7 +229,7 @@ func init() {
 }
 
 // BlockedRecomputedPayload is the typed payload for beads.blocked.recomputed
-// events: gc start ran `bd recompute-blocked` over one scope because the scope
+// events: pc start ran `bd recompute-blocked` over one scope because the scope
 // had not yet been repaired under the running bd version.
 type BlockedRecomputedPayload struct {
 	// Scope names the repaired scope: "city" or "rig/<name>".
@@ -257,24 +257,24 @@ type BeadsSchemaMigrationPendingPayload struct {
 	// beads.blocked.recomputed names it. Empty when the init failure does not
 	// identify the scope.
 	Scope string `json:"scope"`
-	// Command is the operator's migration command for that scope, as gc
+	// Command is the operator's migration command for that scope, as pc
 	// start prints it: "cd <store dir> && BEADS_DIR=<store dir>/.beads bd
-	// migrate schema" for a store bd reaches itself, "cd <city> && gc bd
-	// --city <city> migrate schema" or "cd <city> && gc bd --city <city>
-	// --rig <name> migrate schema" for a store on gc's managed Dolt server,
+	// migrate schema" for a store bd reaches itself, "cd <city> && pc bd
+	// --city <city> migrate schema" or "cd <city> && pc bd --city <city>
+	// --rig <name> migrate schema" for a store on pc's managed Dolt server,
 	// with --force for a store that syncs with a Dolt remote (run on one
 	// clone of that remote only). When the scope is not identified, or is
-	// not among the stores gc lists for the city (Scope still names it
+	// not among the stores pc lists for the city (Scope still names it
 	// then), the bare per-store verb run with the city's bd: "bd migrate
 	// schema" (or --force), with a pinned bd's path in place of "bd". A
-	// store on gc's managed Dolt server whose `gc bd` runs another bd gets
+	// store on pc's managed Dolt server whose `pc bd` runs another bd gets
 	// that bare verb too when the city pins a bd PATH cannot select (not
 	// named bd, or in a directory whose path holds the PATH list
-	// separator): gc start prints the store's `gc bd` row with a note on
+	// separator): pc start prints the store's `pc bd` row with a note on
 	// running the pin, and the row alone would migrate the store with the
 	// other bd. The bare form names no store, so it is not a command to run
 	// as it stands: run from a shell that exports BEADS_DIR, it acts on the
-	// store BEADS_DIR names. gc never runs it.
+	// store BEADS_DIR names. pc never runs it.
 	Command string `json:"command"`
 }
 

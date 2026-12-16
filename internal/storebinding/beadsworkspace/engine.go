@@ -20,11 +20,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/shellquote"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 var _ storebinding.EngineOpener = (*workspaceProvider)(nil)
@@ -81,7 +81,7 @@ func (p *workspaceProvider) OpenEngine(spec storebinding.BindingSpec, classes st
 
 // openWorkspace withholds the ambient BEADS_ namespace from every open. The
 // exact remote credential-provider selector adds only a command that calls
-// back into this running gc binary; local workspaces and other auth forms stay
+// back into this running pc binary; local workspaces and other auth forms stay
 // fully hermetic.
 //
 // Every path out of here is fenced to the namespaces the assigned classes
@@ -203,19 +203,19 @@ func (p *workspaceProvider) refuseSchemaAhead(engine workspaceEngine) error {
 }
 
 func (p *workspaceProvider) schemaRefusal(cause string) error {
-	return fmt.Errorf("%w: storage binding %q uses the linked beads library (schema v%d); %s. Move the binding to the bd provider or use gc >= 1.6",
+	return fmt.Errorf("%w: storage binding %q uses the linked beads library (schema v%d); %s. Move the binding to the bd provider or use pc >= 1.6",
 		ErrWorkspaceSchemaUnsupported, p.spec.Name, beads.SchemaCursorMain, cause)
 }
 
 // standDownRefusal is the error every operation on this binding's engine
-// returns once gc stands its native handle down mid-run (the controller's
+// returns once pc stands its native handle down mid-run (the controller's
 // stand-down monitor, or the control dispatcher's serve loop, each in its own
 // process): bd moved to a newer release series, or the store moved ahead of
 // the linked library, after the open-time gate passed. The binding has no bd
 // CLI engine to fall back to, so the classes it serves refuse with the same
 // unsupported-schema error an open would, naming the way out.
 func (p *workspaceProvider) standDownRefusal(record beads.NativeStandDown) error {
-	return p.schemaRefusal(fmt.Sprintf("gc stood its native handle down mid-run (%s check)", record.Gate))
+	return p.schemaRefusal(fmt.Sprintf("pc stood its native handle down mid-run (%s check)", record.Gate))
 }
 
 // openWorkspaceLibrary is the library open itself, after the schema gate. The
@@ -229,15 +229,15 @@ func (p *workspaceProvider) openWorkspaceLibrary(spec storebinding.BindingSpec, 
 	}
 	executable, err := workspaceExecutable()
 	if err != nil {
-		return nil, fmt.Errorf("resolving the running gc executable for the credential provider: %w", err)
+		return nil, fmt.Errorf("resolving the running pc executable for the credential provider: %w", err)
 	}
 	if strings.TrimSpace(executable) == "" {
-		return nil, errors.New("resolving the running gc executable for the credential provider: empty path")
+		return nil, errors.New("resolving the running pc executable for the credential provider: empty path")
 	}
 	if !filepath.IsAbs(executable) {
 		executable, err = filepath.Abs(executable)
 		if err != nil {
-			return nil, fmt.Errorf("resolving the running gc executable to an absolute path: %w", err)
+			return nil, fmt.Errorf("resolving the running pc executable to an absolute path: %w", err)
 		}
 	}
 	command := shellquote.Quote(executable) + " internal beads-credential"

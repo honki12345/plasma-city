@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // writeRigMetadata writes a minimal .beads/metadata.json for a rig with the
@@ -314,7 +314,7 @@ func TestDoltBackupCheck_BdDefaultDestinationAtArtifactDir_OK(t *testing.T) {
 }
 
 // A "default" destination elsewhere is the operator's own policy and is not
-// evidence that the gc artifact dir is being populated.
+// evidence that the pc artifact dir is being populated.
 func TestDoltBackupCheck_BdDefaultDestinationElsewhere_Warns(t *testing.T) {
 	cityPath := t.TempDir()
 	doltDataDir := filepath.Join(cityPath, ".beads", "dolt")

@@ -4,15 +4,15 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 // ExecEnvArgPrefix namespaces webhook-extracted args when they are overlaid onto
 // an exec order's environment. Prefixing every key makes it structurally
 // impossible for a payload-derived arg to shadow a controller-owned variable
-// (GC_CITY, BEADS_DIR, ...): the reserved keys never begin with this prefix.
-const ExecEnvArgPrefix = "GC_WEBHOOK_ARG_"
+// (PC_CITY, BEADS_DIR, ...): the reserved keys never begin with this prefix.
+const ExecEnvArgPrefix = "PC_WEBHOOK_ARG_"
 
 // ExecEnvKey returns the exec-env variable name for a raw arg name.
 func ExecEnvKey(argName string) string {

@@ -9,20 +9,20 @@ import "strings"
 // bd writes dolt_mode=proxied-server into metadata.json while the journal is
 // still at `prepared` and removes the journal only after `committed`, so the
 // journal's presence — not the mode — is what says whether the migration
-// finished. gc watches for it under bd's name; bd's `--json` result reports the
+// finished. pc watches for it under bd's name; bd's `--json` result reports the
 // requested transition, not the phase it reached, so there is nothing structured
 // to prefer over the filename. TestMigrateJournalFileMatchesPinnedBeads keeps
 // this constant honest against the pinned module.
 const MigrateDoltModeJournalFile = "dolt-mode-migration.json"
 
-// IsDoltBackend reports whether backend uses Gas City's Dolt contract.
+// IsDoltBackend reports whether backend uses Plasma City's Dolt contract.
 func IsDoltBackend(backend string) bool {
 	backend = strings.ToLower(strings.TrimSpace(backend))
 	return backend == "" || backend == "dolt" || backend == "bd"
 }
 
 // IsProxiedDoltMode reports whether mode selects Beads' proxied-server path
-// for a backend that Gas City treats as Dolt.
+// for a backend that Plasma City treats as Dolt.
 func IsProxiedDoltMode(backend, mode string) bool {
 	if !IsDoltBackend(backend) {
 		return false

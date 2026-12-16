@@ -7,7 +7,7 @@ import "strings"
 // constructed from a session Info snapshot, never holding a store. All
 // persisted keys are unchanged on disk; this type only centralizes the reads
 // and the transition decisions that were previously scattered across the
-// async-start staleness helpers in cmd/gc.
+// async-start staleness helpers in cmd/pc.
 type PendingCreateLease struct {
 	Closed bool // Info.Closed (bead Status == "closed")
 
@@ -61,7 +61,7 @@ const (
 // "start-pending", "creating", "asleep", and "drained" all indicate the
 // session was pending a spawn; "awake" is treated as equivalent to "active"
 // and intentionally not restamped; every other state is left alone. This is
-// the single home for that frozen pending-start state set: cmd/gc's
+// the single home for that frozen pending-start state set: cmd/pc's
 // confirmPendingStart is a thin string adapter that delegates here.
 func StateConfirmsPendingStart(s State) bool {
 	switch s {

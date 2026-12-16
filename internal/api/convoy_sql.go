@@ -14,14 +14,14 @@ import (
 
 	mysql "github.com/go-sql-driver/mysql"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/doltauth"
-	"github.com/gastownhall/gascity/internal/doltpool"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/sling"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/doltauth"
+	"github.com/honki12345/plasma-city/internal/doltpool"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/sling"
 )
 
 type workflowSQLStoreCandidate struct {
@@ -118,7 +118,7 @@ func workflowSQLSnapshot(user, password, host string, port int, database, rootID
 }
 
 // workflowSQLQueryWorkflowBeads is beads.MembershipDirectRootID expressed as a
-// WHERE clause: the root row, plus every row whose gc.root_bead_id metadata
+// WHERE clause: the root row, plus every row whose pc.root_bead_id metadata
 // equals the root id. It runs over every available table set, issues and wisps
 // alike, which is what makes it tier-complete like beads.DirectMembers.
 //
@@ -425,7 +425,7 @@ func workflowSQLDepFromRow(issueID, dependsOnID, depType sql.NullString) beads.D
 // workflow store to consult" outcome — distinct from a SQL store that exists
 // but could not be reached or did not contain the workflow. The caller
 // (buildWorkflowSnapshot) uses errors.Is to keep the routine no-SQL fallback
-// quiet while still surfacing genuine fast-path failures (gascity#2940).
+// quiet while still surfacing genuine fast-path failures (plasmacity#2940).
 var errNoSQLWorkflowStores = errors.New("no sql workflow stores")
 
 func (s *Server) tryFullWorkflowSQL(workflowID, fallbackScopeKind, fallbackScopeRef string, snapshotIndex uint64) (*workflowSnapshotResponse, error) {
@@ -652,7 +652,7 @@ func workflowSQLRouteCandidate(state State, prefix string) (workflowSQLStoreCand
 
 func workflowStorePath(state State, info workflowStoreInfo) (string, bool) {
 	// A class ref names a storage binding, not a scope root: the graph and orders
-	// bindings live at their own legacy .gc/ location (or a gcg Postgres schema),
+	// bindings live at their own legacy .pc/ location (or a gcg Postgres schema),
 	// not at a rig/city path derivable here. They carry the city scope as their
 	// fallback, so answering the city path here would run the SQL fast path against
 	// the wrong database. Skip them; the slow store-scan reads the binding directly.

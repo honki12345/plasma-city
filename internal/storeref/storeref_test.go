@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // prefixedStore wraps a MemStore and reports an IDPrefix(), standing in for the
@@ -48,7 +48,7 @@ func TestPrefixOwner(t *testing.T) {
 	}{
 		{"gcg-1", graph},
 		{"gco-42", orders},
-		{"gc-7", nil}, // no store claims the work prefix here
+		{"pc-7", nil}, // no store claims the work prefix here
 		{"zz-9", nil}, // unknown prefix
 		{"gcg", nil},  // missing the namespace separator
 		{"orphan", nil},

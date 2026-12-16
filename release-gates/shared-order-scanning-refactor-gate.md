@@ -2,7 +2,7 @@
 
 Bead: ga-34btiu
 Source bead: ga-gse1pe.2
-PR: gastownhall/gascity#2378
+PR: honki12345/plasma-city#2378
 Branch: builder/ga-gse1pe-2
 Review workflow root: ga-nb75kag
 Review attempt: 1
@@ -17,21 +17,21 @@ after the fixup commit.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Acceptance criteria met | PASS | `cmd/gc` order/API dispatch surfaces and `internal/doctor` use `internal/orderdiscovery`; `internal/doctor` does not import `cmd/gc`; caller-owned filtering still happens after discovery. |
+| 1 | Acceptance criteria met | PASS | `cmd/pc` order/API dispatch surfaces and `internal/doctor` use `internal/orderdiscovery`; `internal/doctor` does not import `cmd/pc`; caller-owned filtering still happens after discovery. |
 | 2 | Direct shared-package coverage present | PASS | `internal/orderdiscovery/discovery_test.go` covers nil config/default filesystem discovery, deterministic rig ordering, `OnRigScanError` continue/abort/default behavior, `OnOverrideError` continue/abort behavior, partial-order return after a swallowed override error, `CityOrderRoots`, and `RigExclusiveLayers`; `testenv_import_test.go` provides the repo-required testenv scrubber import. |
-| 3 | Command consumer contracts covered | PASS | `cmd/gc/order_scan_contract_test.go` covers city roots, rig-exclusive layers, override application before return, disabled overrides, rig-scoped overrides, manual-order visibility, and dispatcher filtering. |
-| 4 | Focused tests pass | PASS | `git diff --check`; `go test ./internal/orderdiscovery`; `go test ./cmd/gc -run TestOrderScanContract`; `go test ./internal/doctor`. |
+| 3 | Command consumer contracts covered | PASS | `cmd/pc/order_scan_contract_test.go` covers city roots, rig-exclusive layers, override application before return, disabled overrides, rig-scoped overrides, manual-order visibility, and dispatcher filtering. |
+| 4 | Focused tests pass | PASS | `git diff --check`; `go test ./internal/orderdiscovery`; `go test ./cmd/pc -run TestOrderScanContract`; `go test ./internal/doctor`. |
 | 5 | Review evidence is current | PASS | Removed stale commit IDs and the prior vacuous `internal/orderdiscovery` no-test claim; test evidence now names the direct package tests added for this review fix. |
 
 ## Acceptance Evidence
 
-- Changed files: `cmd/gc/api_state.go`, `cmd/gc/cmd_order.go`, `cmd/gc/order_dispatch.go`, `cmd/gc/order_scan_contract_test.go`, `internal/doctor/checks_order_firing.go`, `internal/orderdiscovery/discovery.go`, `internal/orderdiscovery/discovery_test.go`, `internal/orderdiscovery/testenv_import_test.go`, `release-gates/shared-order-scanning-refactor-gate.md`.
-- `internal/orderdiscovery` imports only lower-level packages and is consumed by both `cmd/gc` and `internal/doctor`.
+- Changed files: `cmd/pc/api_state.go`, `cmd/pc/cmd_order.go`, `cmd/pc/order_dispatch.go`, `cmd/pc/order_scan_contract_test.go`, `internal/doctor/checks_order_firing.go`, `internal/orderdiscovery/discovery.go`, `internal/orderdiscovery/discovery_test.go`, `internal/orderdiscovery/testenv_import_test.go`, `release-gates/shared-order-scanning-refactor-gate.md`.
+- `internal/orderdiscovery` imports only lower-level packages and is consumed by both `cmd/pc` and `internal/doctor`.
 - `scanAllOrders` is documented as returning the post-override discovery view; direct package tests now pin override continue/abort behavior and partial return semantics.
 
 ## Test Evidence
 
 - `git diff --check`: PASS.
 - `go test ./internal/orderdiscovery`: PASS.
-- `go test ./cmd/gc -run TestOrderScanContract`: PASS.
+- `go test ./cmd/pc -run TestOrderScanContract`: PASS.
 - `go test ./internal/doctor`: PASS.

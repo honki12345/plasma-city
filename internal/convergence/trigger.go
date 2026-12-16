@@ -104,7 +104,7 @@ func (h *Handler) HandleTrigger(ctx context.Context, rootBeadID string) (Handler
 // TriggerConditionEnv builds the ConditionEnv used to evaluate a trigger
 // condition for nextIteration — the iteration the trigger gates and pours when
 // it passes. HandleTrigger (live controller evaluation) and the
-// `gc converge test-trigger` dry-run both call this so the dry-run cannot drift
+// `pc converge test-trigger` dry-run both call this so the dry-run cannot drift
 // from production: same iteration source (closed wisps + 1, computed by the
 // caller), same artifact dir, same doc-path and max-iterations wiring.
 func TriggerConditionEnv(meta map[string]string, beadID, cityPath, storePath string, nextIteration int) ConditionEnv {

@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/processgroup/processgrouptest"
+	"github.com/honki12345/plasma-city/internal/processgroup/processgrouptest"
 )
 
-const integrationCredentialJSON = `{"version":"gascity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]}`
+const integrationCredentialJSON = `{"version":"plasmacity.dev/credential-provider/v1","kind":"Credential","access_token":"opaque-token","authorization_scheme":"Bearer","expires_at":"2026-07-16T12:05:00Z","audience":"manifold","scopes":["manifold:pool:acme","manifold:proxy"]}`
 
 func TestRunCommandDoesNotInterpretArgvAsShell(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "must-not-exist")
@@ -40,7 +40,7 @@ func TestRunCommandDoesNotInterpretArgvAsShell(t *testing.T) {
 }
 
 func TestRunCommandDeliversExactStdin(t *testing.T) {
-	payload := []byte(`{"version":"gascity.dev/credential-provider/v1","audience":"manifold","required_scopes":["manifold:proxy"],"org":"org-acme","force_refresh":false,"interactive":false}`)
+	payload := []byte(`{"version":"plasmacity.dev/credential-provider/v1","audience":"manifold","required_scopes":["manifold:proxy"],"org":"org-acme","force_refresh":false,"interactive":false}`)
 	output, err := runCommand(
 		context.Background(),
 		[]string{"cat"},

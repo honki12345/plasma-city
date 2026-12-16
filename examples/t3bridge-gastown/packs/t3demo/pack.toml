@@ -1,7 +1,7 @@
 # Minimal, self-contained Gas Town-style pack for the t3bridge example.
 #
 # This is deliberately standalone — no maintenance import and no asset
-# scripts — so the city initializes cleanly via `gc init --from` without
+# scripts — so the city initializes cleanly via `pc init --from` without
 # reaching outside the example directory. It exists to exercise the native
 # T3 bridge provider against a Gas-Town-shaped roster (mayor + witness,
 # refinery, polecat), not to mirror the full-featured pack.

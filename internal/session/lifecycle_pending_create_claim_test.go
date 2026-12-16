@@ -12,7 +12,7 @@ import (
 // ever reached, so identical projections there prove nothing about the branch.
 //
 // Observed:true is the only value either production RuntimeFacts construction
-// site uses (cmd/gc/session_reconcile.go:887, cmd/gc/session_sleep.go:144), so
+// site uses (cmd/pc/session_reconcile.go:887, cmd/pc/session_sleep.go:144), so
 // this is the path that actually runs. Here the claim IS load-bearing: it
 // selects a start-requested projection that never consults creatingStateIsStale.
 func TestPendingCreateClaimIsLoadBearingOnObservedRuntime(t *testing.T) {

@@ -1,13 +1,13 @@
 package cliauth
 
-// Wire types for the Gas City Service Protocol v0 (auth + identity surface).
+// Wire types for the Plasma City Service Protocol v0 (auth + identity surface).
 // These are the client's view of the protocol. They are deliberately
 // vendor-neutral: no account/commercial field (trial, billing, credit, plan,
 // quota, …) ever appears here — such policy travels only in the opaque Message
 // and Links fields the CLI prints verbatim (spec §5). The field set is pinned by
 // TestWireFieldsAreStableAndVendorNeutral and by check-core-boundary.sh (f).
 
-// meResponse is the GET /gc/v0/me response.
+// meResponse is the GET /pc/v0/me response.
 type meResponse struct {
 	User    meUser            `json:"user"`
 	Session sessionInfo       `json:"session"`
@@ -40,7 +40,7 @@ type apiError struct {
 	Message string `json:"message"`
 }
 
-// deviceCodeResponse is the POST /gc/v0/auth/device/code response (RFC-8628 shape).
+// deviceCodeResponse is the POST /pc/v0/auth/device/code response (RFC-8628 shape).
 type deviceCodeResponse struct {
 	DeviceCode              string   `json:"device_code"`
 	UserCode                string   `json:"user_code"`
@@ -51,7 +51,7 @@ type deviceCodeResponse struct {
 	Error                   apiError `json:"error"`
 }
 
-// deviceTokenResponse is the POST /gc/v0/auth/device/token response.
+// deviceTokenResponse is the POST /pc/v0/auth/device/token response.
 type deviceTokenResponse struct {
 	AccessToken string `json:"access_token"`
 	TokenType   string `json:"token_type"`

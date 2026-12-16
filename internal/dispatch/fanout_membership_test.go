@@ -3,14 +3,14 @@ package dispatch
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestFanoutMembershipIsDirectRootIDNotDepReachability pins the membership the
 // control dispatcher runs on. Fan-out, retry, ralph, drain and scope all
 // resolve their member set through beads.DirectMembers
-// (beads.MembershipDirectRootID), and this is why: a gc.kind=spec sidecar
+// (beads.MembershipDirectRootID), and this is why: a pc.kind=spec sidecar
 // carries the root id and NOTHING else — formula.newSourceSpecStep builds it as
 // a fresh Step literal that never sets DependsOn, Needs or WaitsFor — so a
 // dependency walk cannot see it, while
@@ -74,7 +74,7 @@ func TestFanoutMembershipIsDirectRootIDNotDepReachability(t *testing.T) {
 			spec.ID, beads.MembershipDirectRootID)
 	}
 	if inMembers[outsider.ID] {
-		t.Errorf("the fan-out member set contains %s, which carries no gc.root_bead_id — %s does not follow edges out of the molecule",
+		t.Errorf("the fan-out member set contains %s, which carries no pc.root_bead_id — %s does not follow edges out of the molecule",
 			outsider.ID, beads.MembershipDirectRootID)
 	}
 

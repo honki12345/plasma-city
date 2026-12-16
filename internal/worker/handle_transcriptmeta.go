@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/transcriptmeta"
+	"github.com/honki12345/plasma-city/internal/transcriptmeta"
 )
 
 const (
@@ -65,7 +65,7 @@ func (h *SessionHandle) scheduleTranscriptSessionMetaRetry() {
 	})
 }
 
-// writeTranscriptSessionMeta records the worker's gc session id in a sidecar
+// writeTranscriptSessionMeta records the worker's pc session id in a sidecar
 // next to its provider transcript, so an out-of-band reader that sees only the
 // transcript file can correlate it with this session. It is a cheap no-op
 // unless correlation is enabled for the process, and is safe to call repeatedly
@@ -75,7 +75,7 @@ func (h *SessionHandle) scheduleTranscriptSessionMetaRetry() {
 // until the transcript exists on disk.
 //
 // It resolves the transcript via the manager's KEYED path only — written solely
-// when gc can map the transcript to this session 1:1 by a captured per-session
+// when pc can map the transcript to this session 1:1 by a captured per-session
 // id (claude/kimi/pi/antigravity by keyed path, and codex by its rollout-id
 // filename suffix). It is skipped for gemini/opencode/mimocode, which have no
 // 1:1 by-id lookup, so only the ambiguous workdir/mtime fallback would be

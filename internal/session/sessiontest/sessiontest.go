@@ -2,7 +2,7 @@
 // session.Info fixtures the way production does: seed a bead into a
 // memstore-backed session front door and read the typed Info back through it.
 //
-// It exists so black-box tests in cmd/gc, internal/api, and internal/worker can
+// It exists so black-box tests in cmd/pc, internal/api, and internal/worker can
 // stop hand-crafting beads.Bead literals and cracking them with the raw session
 // projection codec — the codec belongs at the store edge, not in test setup.
 // Reading a fixture back through session.Store.Get runs that exact codec
@@ -25,8 +25,8 @@ package sessiontest
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // Store returns a memstore-backed session front door together with the raw

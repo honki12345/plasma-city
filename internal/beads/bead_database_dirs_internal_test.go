@@ -15,9 +15,9 @@ func makeDoltRepo(t *testing.T, scopeRoot, sub, database string) string {
 	return path
 }
 
-// TestBeadDatabaseDirForDoltModeIsTheSharedFact keeps the warning gc prints
+// TestBeadDatabaseDirForDoltModeIsTheSharedFact keeps the warning pc prints
 // when it re-points a workspace pointing at the directory that mode actually
-// selects. Two answers to "which database does this mode use" would let gc warn
+// selects. Two answers to "which database does this mode use" would let pc warn
 // about one path while the scope reads another.
 func TestBeadDatabaseDirForDoltModeIsTheSharedFact(t *testing.T) {
 	scope := t.TempDir()
@@ -49,7 +49,7 @@ func TestBeadDatabaseDirForDoltModeReportsAbsentForEveryUndecidableShape(t *test
 
 	for name, probe := range map[string]struct{ root, mode, database string }{
 		"no scope root at all":            {"", "embedded", "jc"},
-		"a mode gc cannot classify":       {scope, "sqlite", "jc"},
+		"a mode pc cannot classify":       {scope, "sqlite", "jc"},
 		"no mode at all":                  {scope, "", "jc"},
 		"no database name":                {scope, "embedded", ""},
 		"a database name that is a path":  {scope, "embedded", "../jc"},

@@ -51,20 +51,20 @@ func TestCommandOutputTail(t *testing.T) {
 }
 
 // TestRunSetupCommandUsesGCDIRAsWorkingDirectory pins the cwd contract: the
-// command runs in env["GC_DIR"] when set, so relative paths in a setup
+// command runs in env["PC_DIR"] when set, so relative paths in a setup
 // command resolve against the session directory.
 func TestRunSetupCommandUsesGCDIRAsWorkingDirectory(t *testing.T) {
 	tmpDir := t.TempDir()
 
 	if err := RunSetupCommand(context.Background(), "pwd > out.txt", map[string]string{
-		"GC_DIR": tmpDir,
+		"PC_DIR": tmpDir,
 	}, 5*time.Second); err != nil {
 		t.Fatalf("RunSetupCommand: %v", err)
 	}
 
 	data, err := os.ReadFile(filepath.Join(tmpDir, "out.txt"))
 	if err != nil {
-		t.Fatalf("out.txt not created in GC_DIR: %v", err)
+		t.Fatalf("out.txt not created in PC_DIR: %v", err)
 	}
 	// t.TempDir can hand back a symlinked path (macOS /var -> /private/var);
 	// pwd reports the resolved one, so compare resolved forms.
@@ -84,8 +84,8 @@ func TestRunSetupCommandUsesGCDIRAsWorkingDirectory(t *testing.T) {
 // TestRunSetupCommandAppendsEnvOverlay pins that env entries reach the
 // command on top of the inherited process environment.
 func TestRunSetupCommandAppendsEnvOverlay(t *testing.T) {
-	if err := RunSetupCommand(context.Background(), `[ "$GC_TEST_KEY" = v ]`, map[string]string{
-		"GC_TEST_KEY": "v",
+	if err := RunSetupCommand(context.Background(), `[ "$PC_TEST_KEY" = v ]`, map[string]string{
+		"PC_TEST_KEY": "v",
 	}, 5*time.Second); err != nil {
 		t.Fatalf("env overlay not visible to command: %v", err)
 	}

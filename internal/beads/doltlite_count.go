@@ -14,7 +14,7 @@ import (
 // SELECT COUNT(*): no rows are scanned into Bead values, no metadata JSON is
 // parsed, and no per-row label subquery runs. This backs bounded reads that
 // need an accurate total without materializing full closed history
-// (gascity#3253), mirroring the hydration-free status counter from #3211.
+// (plasmacity#3253), mirroring the hydration-free status counter from #3211.
 //
 // Count answers only the query shapes it can satisfy exactly with column and
 // EXISTS predicates. TierIssues counts span the durable issues table plus the

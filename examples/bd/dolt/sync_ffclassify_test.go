@@ -1,6 +1,6 @@
 package dolt_test
 
-// Fast-forward-only sync classification (gc-6ommo). `gc dolt sync` must not
+// Fast-forward-only sync classification (pc-6ommo). `pc dolt sync` must not
 // blind-push a shared multi-writer DB: it fetches, classifies local vs the
 // remote-tracking ref, and pushes only when the local branch is strictly ahead
 // (a fast-forward). behind / diverged refuse with an actionable status; a
@@ -23,9 +23,9 @@ import (
 )
 
 // runFFSyncEnv sets up a one-DB ("app") SQL-mode city with the fake dolt
-// already installed in binDir, runs `gc dolt sync <args>` with extraEnv
+// already installed in binDir, runs `pc dolt sync <args>` with extraEnv
 // appended after the base sync env (so an override such as
-// GC_DOLT_REMOTE_<DB> takes effect), and returns combined output plus the
+// PC_DOLT_REMOTE_<DB> takes effect), and returns combined output plus the
 // command's error so callers that must assert the sync itself did not fail
 // (as opposed to merely producing unexpected output) can do so.
 func runFFSyncEnv(t *testing.T, binDir string, extraEnv []string, args ...string) (string, error) {
@@ -45,12 +45,12 @@ func runFFSyncEnv(t *testing.T, binDir string, extraEnv []string, args ...string
 	cmd := exec.Command("sh", append([]string{script}, args...)...)
 	cmd.Env = append(syncFilteredEnv(),
 		"PATH="+binDir+":"+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_DATA_DIR="+dataDir,
-		fmt.Sprintf("GC_DOLT_PORT=%d", port),
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_DATA_DIR="+dataDir,
+		fmt.Sprintf("PC_DOLT_PORT=%d", port),
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
 	out, err := cmd.CombinedOutput()
@@ -239,13 +239,13 @@ func TestSyncEmptyRemoteFirstPushPushes(t *testing.T) {
 	}
 }
 
-// --- gc-fqi7kq: deterministic, opt-in-gated remote selection ---
+// --- pc-fqi7kq: deterministic, opt-in-gated remote selection ---
 //
 // find_remote_sql (and the CLI-mode equivalent) must resolve the SAME remote
 // for a given database regardless of what order dolt_remotes rows arrive in;
 // must never auto-select a non-file:// remote when a file:// alternative
 // exists, or when no local alternative exists at all (skip with a stated
-// reason instead); and must honor an explicit GC_DOLT_REMOTE_<DB> override —
+// reason instead); and must honor an explicit PC_DOLT_REMOTE_<DB> override —
 // even over a non-local remote. These tests run --force --dry-run so the
 // fake dolt only needs to answer the remote-lookup + active_branch queries;
 // ff-classification is already covered by the tests above.
@@ -253,7 +253,7 @@ func TestSyncEmptyRemoteFirstPushPushes(t *testing.T) {
 // writeSyncFakeDoltMultiRemote installs a fake dolt that answers the
 // remote-lookup query with remoteRows ("name,url" pairs) in exactly the
 // order given, and active_branch() with "main". Callers only need the
-// installed binary (they assert on gc dolt sync's stdout), not the log
+// installed binary (they assert on pc dolt sync's stdout), not the log
 // path, so unlike the other fixture builders in this file this one returns
 // nothing.
 func writeSyncFakeDoltMultiRemote(t *testing.T, dir string, remoteRows []string) {
@@ -277,7 +277,7 @@ exit 0
 	}
 }
 
-// TestSyncRemoteSelectionIsOrderIndependent is the RED test from gc-fqi7kq: a
+// TestSyncRemoteSelectionIsOrderIndependent is the RED test from pc-fqi7kq: a
 // db whose dolt_remotes returns rows in varying order must resolve the same
 // remote every time. Mirrors the real incident's remote set (a git+https
 // upstream plus two file:// backups) across three distinct row orderings.
@@ -341,7 +341,7 @@ func TestSyncMultiRemotePrefersLocalOverGitHttpsRemote(t *testing.T) {
 	}
 }
 
-// TestSyncRemoteEnvOverridePinsNonLocalRemote verifies that GC_DOLT_REMOTE_<DB>
+// TestSyncRemoteEnvOverridePinsNonLocalRemote verifies that PC_DOLT_REMOTE_<DB>
 // pins remote selection even to a non-local (git+https) remote that the
 // default policy would otherwise skip past in favor of a file:// alternative.
 func TestSyncRemoteEnvOverridePinsNonLocalRemote(t *testing.T) {
@@ -352,12 +352,12 @@ func TestSyncRemoteEnvOverridePinsNonLocalRemote(t *testing.T) {
 		"usb,file:///mnt/usb/beads",
 	})
 
-	out, err := runFFSyncEnv(t, binDir, []string{"GC_DOLT_REMOTE_APP=origin"}, "--db", "app", "--force", "--dry-run")
+	out, err := runFFSyncEnv(t, binDir, []string{"PC_DOLT_REMOTE_APP=origin"}, "--db", "app", "--force", "--dry-run")
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "-> origin:main (git+https://github.com/gastownhall/beads)") {
-		t.Fatalf("GC_DOLT_REMOTE_APP=origin should pin selection to origin even though usb (file://) is available.\nout:\n%s", out)
+		t.Fatalf("PC_DOLT_REMOTE_APP=origin should pin selection to origin even though usb (file://) is available.\nout:\n%s", out)
 	}
 }
 
@@ -385,7 +385,7 @@ func TestSyncSoleNonLocalRemoteSkipsAndNeverPushes(t *testing.T) {
 }
 
 // TestSyncSQLUnknownRemoteOverrideFailsWithStatedReason covers the one path
-// where select_remote returns non-zero: GC_DOLT_REMOTE_<DB> names a remote
+// where select_remote returns non-zero: PC_DOLT_REMOTE_<DB> names a remote
 // that is not configured. The database must fail (not silently fall back to
 // the default policy), the stderr must name the offending override, and the
 // trailing failure summary must attribute the failure to the refusal rather
@@ -398,11 +398,11 @@ func TestSyncSQLUnknownRemoteOverrideFailsWithStatedReason(t *testing.T) {
 		"usb,file:///mnt/usb/beads",
 	})
 
-	out, err := runFFSyncEnv(t, binDir, []string{"GC_DOLT_REMOTE_APP=nope"}, "--db", "app", "--force", "--dry-run")
+	out, err := runFFSyncEnv(t, binDir, []string{"PC_DOLT_REMOTE_APP=nope"}, "--db", "app", "--force", "--dry-run")
 	if err == nil {
 		t.Fatalf("an override naming an unconfigured remote must fail the database.\nout:\n%s", out)
 	}
-	if !strings.Contains(out, "GC_DOLT_REMOTE override 'nope' does not match any configured remote") {
+	if !strings.Contains(out, "PC_DOLT_REMOTE override 'nope' does not match any configured remote") {
 		t.Fatalf("expected the specific unknown-override error.\nout:\n%s", out)
 	}
 	if !strings.Contains(out, "remote selection refused") {
@@ -449,9 +449,9 @@ func TestSyncCLIMultiRemotePrefersLocal(t *testing.T) {
 	_ = writeSyncFakeDolt(t, binDir)
 	_ = writeSyncFakeBeadsBD(t, cityPath)
 
-	out, err := runSync(t, binDir, cityPath, []string{"GC_DOLT_REMOTE_APP="}, "--db", "app", "--dry-run")
+	out, err := runSync(t, binDir, cityPath, []string{"PC_DOLT_REMOTE_APP="}, "--db", "app", "--dry-run")
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "-> usb:main (file:///mnt/usb/beads)") {
 		t.Fatalf("CLI mode should prefer the local (file://) remote over git+https.\nout:\n%s", out)
@@ -472,7 +472,7 @@ func TestSyncCLISoleNonLocalRemoteSkips(t *testing.T) {
 	_ = writeSyncFakeDolt(t, binDir)
 	_ = writeSyncFakeBeadsBD(t, cityPath)
 
-	out, err := runSync(t, binDir, cityPath, []string{"GC_DOLT_REMOTE_APP="}, "--db", "app", "--dry-run")
+	out, err := runSync(t, binDir, cityPath, []string{"PC_DOLT_REMOTE_APP="}, "--db", "app", "--dry-run")
 	if err != nil {
 		t.Fatalf("a skip is not a failure; sync should exit 0: %v\n%s", err, out)
 	}
@@ -494,16 +494,16 @@ func TestSyncCLIRemoteOverridePinsNonLocal(t *testing.T) {
 	_ = writeSyncFakeDolt(t, binDir)
 	_ = writeSyncFakeBeadsBD(t, cityPath)
 
-	out, err := runSync(t, binDir, cityPath, []string{"GC_DOLT_REMOTE_APP=origin"}, "--db", "app", "--dry-run")
+	out, err := runSync(t, binDir, cityPath, []string{"PC_DOLT_REMOTE_APP=origin"}, "--db", "app", "--dry-run")
 	if err != nil {
-		t.Fatalf("gc dolt sync failed: %v\n%s", err, out)
+		t.Fatalf("pc dolt sync failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, "-> origin:main (git+https://github.com/gastownhall/beads)") {
-		t.Fatalf("GC_DOLT_REMOTE_APP=origin should pin selection to origin even though usb (file://) is available.\nout:\n%s", out)
+		t.Fatalf("PC_DOLT_REMOTE_APP=origin should pin selection to origin even though usb (file://) is available.\nout:\n%s", out)
 	}
 }
 
-// TestSyncRejectsInvalidFetchTimeout covers the GC_DOLT_SYNC_FETCH_TIMEOUT_SECS
+// TestSyncRejectsInvalidFetchTimeout covers the PC_DOLT_SYNC_FETCH_TIMEOUT_SECS
 // validator (the twin of the push-timeout validator): the bound is checked at
 // startup before any database is touched, and an empty / non-numeric / all-zero
 // value aborts with exit 2 rather than running the fetch unbounded.
@@ -517,20 +517,20 @@ func TestSyncRejectsInvalidFetchTimeout(t *testing.T) {
 		cmd := exec.Command("sh", script, "--db", "app")
 		cmd.Env = append(syncFilteredEnv(),
 			"PATH="+binDir+":"+os.Getenv("PATH"),
-			"GC_CITY_PATH="+cityPath,
-			"GC_PACK_DIR="+root,
-			"GC_DOLT_DATA_DIR="+filepath.Join(cityPath, "data"),
-			"GC_DOLT_PORT=1",
-			"GC_DOLT_USER=root",
-			"GC_DOLT_PASSWORD=",
-			"GC_DOLT_SYNC_FETCH_TIMEOUT_SECS="+bad,
+			"PC_CITY_PATH="+cityPath,
+			"PC_PACK_DIR="+root,
+			"PC_DOLT_DATA_DIR="+filepath.Join(cityPath, "data"),
+			"PC_DOLT_PORT=1",
+			"PC_DOLT_USER=root",
+			"PC_DOLT_PASSWORD=",
+			"PC_DOLT_SYNC_FETCH_TIMEOUT_SECS="+bad,
 		)
 		out, err := cmd.CombinedOutput()
 		var ee *exec.ExitError
 		if !errors.As(err, &ee) || ee.ExitCode() != 2 {
 			t.Errorf("fetch timeout %q: want exit 2, got err=%v\nout: %s", bad, err, out)
 		}
-		if !strings.Contains(string(out), "invalid GC_DOLT_SYNC_FETCH_TIMEOUT_SECS") {
+		if !strings.Contains(string(out), "invalid PC_DOLT_SYNC_FETCH_TIMEOUT_SECS") {
 			t.Errorf("fetch timeout %q: want validation message\nout: %s", bad, out)
 		}
 	}

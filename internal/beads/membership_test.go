@@ -5,16 +5,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // The live-city measurement this file pins. Molecule root gcg-arn, read four
 // ways on the same graph at the same moment:
 //
-//	gcgArnDirectMembers  beads carrying gc.root_bead_id == gcg-arn
-//	gcgArnGraphSize      what `gc bd graph gcg-arn --json` returned
-//	gcgArnDepTreeSize    what `gc bd dep tree gcg-arn --json` returned
-//	gcgArnSpecSidecars   in graph but not in dep tree; every one gc.kind=spec
+//	gcgArnDirectMembers  beads carrying pc.root_bead_id == gcg-arn
+//	gcgArnGraphSize      what `pc bd graph gcg-arn --json` returned
+//	gcgArnDepTreeSize    what `pc bd dep tree gcg-arn --json` returned
+//	gcgArnSpecSidecars   in graph but not in dep tree; every one pc.kind=spec
 //
 // gcgArnDirectMembers - gcgArnSpecSidecars + 1 == gcgArnDepTreeSize, which is
 // exactly the trap: a dependency walk returned the set the adopt-pr driver
@@ -33,7 +33,7 @@ const (
 const gcgArnRootID = "gcg-arn"
 
 // buildGcgArnShape reconstructs the measured gcg-arn molecule: one root, 60
-// beads carrying gc.root_bead_id == root, of which 13 are gc.kind=spec
+// beads carrying pc.root_bead_id == root, of which 13 are pc.kind=spec
 // sidecars with no dependency edge of any kind — the shape
 // formula.newSourceSpecStep produces, since it builds the sidecar as a fresh
 // Step literal and never sets DependsOn, Needs or WaitsFor on it. The
@@ -101,10 +101,10 @@ func TestMoleculeMembershipPinsTheMeasuredGcgArnShape(t *testing.T) {
 			IncludeClosed: true,
 		})
 		if err != nil {
-			t.Fatalf("list by gc.root_bead_id: %v", err)
+			t.Fatalf("list by pc.root_bead_id: %v", err)
 		}
 		if len(carrying) != gcgArnDirectMembers {
-			t.Fatalf("beads carrying gc.root_bead_id == %s = %d, want %d — the fixture no longer reproduces the live shape the rest of this test reasons about",
+			t.Fatalf("beads carrying pc.root_bead_id == %s = %d, want %d — the fixture no longer reproduces the live shape the rest of this test reasons about",
 				gcgArnRootID, len(carrying), gcgArnDirectMembers)
 		}
 	})
@@ -133,7 +133,7 @@ func TestMoleculeMembershipPinsTheMeasuredGcgArnShape(t *testing.T) {
 			}
 		}
 		if specs != gcgArnSpecSidecars {
-			t.Errorf("DirectMembers returned %d gc.kind=spec sidecars, want %d — direct membership must NOT filter; consumers filter (pr_review.py's is_frontier_candidate already excludes specs itself)", specs, gcgArnSpecSidecars)
+			t.Errorf("DirectMembers returned %d pc.kind=spec sidecars, want %d — direct membership must NOT filter; consumers filter (pr_review.py's is_frontier_candidate already excludes specs itself)", specs, gcgArnSpecSidecars)
 		}
 		if closed == 0 {
 			t.Errorf("DirectMembers returned no closed members; the fixture closes half of them and IncludeClosed must be honored, or a finished molecule reads as a smaller live one")
@@ -148,7 +148,7 @@ func TestMoleculeMembershipPinsTheMeasuredGcgArnShape(t *testing.T) {
 		}
 		reachable := depReachable(t, store)
 		if len(reachable) != gcgArnDepTreeSize {
-			t.Fatalf("dependency reachability from %s = %d beads, want %d — this is the number `gc bd dep tree` returned on the live molecule",
+			t.Fatalf("dependency reachability from %s = %d beads, want %d — this is the number `pc bd dep tree` returned on the live molecule",
 				gcgArnRootID, len(reachable), gcgArnDepTreeSize)
 		}
 
@@ -157,7 +157,7 @@ func TestMoleculeMembershipPinsTheMeasuredGcgArnShape(t *testing.T) {
 			if !reachable[m.ID] {
 				missed = append(missed, m.ID)
 				if kind := m.Metadata[beadmeta.KindMetadataKey]; kind != beadmeta.KindSpec {
-					t.Errorf("dep-reachability dropped member %s with gc.kind=%q, not %q — the live measurement found the dropped set to be ALL spec sidecars; a non-spec drop means %s is now losing real work",
+					t.Errorf("dep-reachability dropped member %s with pc.kind=%q, not %q — the live measurement found the dropped set to be ALL spec sidecars; a non-spec drop means %s is now losing real work",
 						m.ID, kind, beadmeta.KindSpec, MembershipDepReachable)
 				}
 			}
@@ -196,7 +196,7 @@ func TestMoleculeMembershipPinsTheMeasuredGcgArnShape(t *testing.T) {
 	t.Run("dep-reachability-drops-a-non-spec-member-that-carries-the-root-id", func(t *testing.T) {
 		store := buildGcgArnShape(t)
 		// A member created before its edges were wired: the fan-out control
-		// bead persists gc.fanout_state=spawning, instantiates fragments, and
+		// bead persists pc.fanout_state=spawning, instantiates fragments, and
 		// wires the sink blockers afterwards, so a crash in between leaves an
 		// ordinary work bead carrying the root id and nothing else.
 		orphan := mustCreate(t, store, Bead{
@@ -210,7 +210,7 @@ func TestMoleculeMembershipPinsTheMeasuredGcgArnShape(t *testing.T) {
 			t.Fatalf("DirectMembers: %v", err)
 		}
 		if !containsBead(members, orphan.ID) {
-			t.Fatalf("DirectMembers dropped %s, which carries gc.root_bead_id == %s — that is the whole rule", orphan.ID, gcgArnRootID)
+			t.Fatalf("DirectMembers dropped %s, which carries pc.root_bead_id == %s — that is the whole rule", orphan.ID, gcgArnRootID)
 		}
 		if reachable := depReachable(t, store); reachable[orphan.ID] {
 			t.Fatalf("dep-reachability found %s, which has no dependency edges; the fixture no longer shows that a dep walk loses real, non-spec work", orphan.ID)
@@ -230,7 +230,7 @@ func TestMoleculeMembershipPinsTheMeasuredGcgArnShape(t *testing.T) {
 			t.Fatalf("DirectMembers: %v", err)
 		}
 		if containsBead(members, outsider.ID) {
-			t.Fatalf("DirectMembers returned %s, which carries no gc.root_bead_id — direct membership must not follow edges", outsider.ID)
+			t.Fatalf("DirectMembers returned %s, which carries no pc.root_bead_id — direct membership must not follow edges", outsider.ID)
 		}
 		if reachable := depReachable(t, store); !reachable[outsider.ID] {
 			t.Fatalf("dep-reachability missed %s; the fixture no longer shows that a dep walk admits out-of-molecule beads", outsider.ID)

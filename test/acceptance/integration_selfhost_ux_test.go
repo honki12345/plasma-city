@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/logutil"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/logutil"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestSelfhostUX_PackV1V2Collision(t *testing.T) {
-	t.Skip("pending ga-cwdaqv: supervised gc start does not validate config pre-registration")
+	t.Skip("pending ga-cwdaqv: supervised pc start does not validate config pre-registration")
 
 	c := helpers.NewCity(t, testEnv)
 	c.Init("claude")
@@ -22,8 +22,8 @@ func TestSelfhostUX_PackV1V2Collision(t *testing.T) {
 
 	start := time.Now()
 	out := c.StartExpectingFatal(t)
-	if elapsed := time.Since(start); elapsed > durationFromEnv(t, "GC_TEST_GC_START_BUDGET", 30*time.Second) {
-		t.Fatalf("gc start fatal path took %s; output:\n%s", elapsed, out)
+	if elapsed := time.Since(start); elapsed > durationFromEnv(t, "PC_TEST_GC_START_BUDGET", 30*time.Second) {
+		t.Fatalf("pc start fatal path took %s; output:\n%s", elapsed, out)
 	}
 	for _, want := range []string{
 		"pack v1/v2 layout collision",
@@ -32,10 +32,10 @@ func TestSelfhostUX_PackV1V2Collision(t *testing.T) {
 		logutil.WalkthroughURL["duplicate_name_v1v2"],
 	} {
 		if !strings.Contains(out, want) {
-			t.Fatalf("gc start fatal output missing %q:\n%s", want, out)
+			t.Fatalf("pc start fatal output missing %q:\n%s", want, out)
 		}
 	}
-	// TODO(ga-q0bf.1): assert structured trailing line once the gc-start summary ships.
+	// TODO(ga-q0bf.1): assert structured trailing line once the pc-start summary ships.
 }
 
 func TestSelfhostUX_GcStopBypassValidation(t *testing.T) {
@@ -46,7 +46,7 @@ func TestSelfhostUX_GcStopBypassValidation(t *testing.T) {
 
 	out, err := c.GC("stop", c.Dir)
 	if err != nil {
-		t.Fatalf("gc stop should bypass broken config validation: %v\n%s", err, out)
+		t.Fatalf("pc stop should bypass broken config validation: %v\n%s", err, out)
 	}
 }
 
@@ -58,21 +58,21 @@ func TestSelfhostUX_BinaryDriftRestart(t *testing.T) {
 
 	initialBinary, err := helpers.ResolveGCPath(testEnv)
 	if err != nil {
-		t.Fatalf("resolve initial gc binary: %v", err)
+		t.Fatalf("resolve initial pc binary: %v", err)
 	}
 	initialOut, err := c.GC("start", c.Dir)
 	if err != nil {
-		t.Fatalf("initial gc start: %v\n%s", err, initialOut)
+		t.Fatalf("initial pc start: %v\n%s", err, initialOut)
 	}
 
 	rebuiltBinary := helpers.BuildGC(t.TempDir())
 	if rebuiltBinary == initialBinary {
 		t.Fatalf("rebuilt binary path should differ from initial path %q", initialBinary)
 	}
-	driftEnv := helpers.NewEnv(rebuiltBinary, testEnv.Get("GC_HOME"), testEnv.Get("XDG_RUNTIME_DIR"))
+	driftEnv := helpers.NewEnv(rebuiltBinary, testEnv.Get("PC_HOME"), testEnv.Get("XDG_RUNTIME_DIR"))
 	out, err := helpers.RunGC(driftEnv, c.Dir, "start", c.Dir)
 	if err != nil {
-		t.Fatalf("gc start after binary drift: %v\n%s", err, out)
+		t.Fatalf("pc start after binary drift: %v\n%s", err, out)
 	}
 	for _, want := range []string{"binary drift", rebuiltBinary, "Supervisor:"} {
 		if !strings.Contains(out, want) {
@@ -82,13 +82,13 @@ func TestSelfhostUX_BinaryDriftRestart(t *testing.T) {
 }
 
 func TestSelfhostUX_OpInitFastPath(t *testing.T) {
-	budget := durationFromEnv(t, "GC_TEST_GC_INIT_FAST_BUDGET", 5*time.Second)
+	budget := durationFromEnv(t, "PC_TEST_GC_INIT_FAST_BUDGET", 5*time.Second)
 	c := helpers.NewCity(t, testEnv)
 
 	start := time.Now()
 	c.Init("claude")
 	if elapsed := time.Since(start); elapsed > budget {
-		t.Fatalf("gc init took %s, want <= %s", elapsed, budget)
+		t.Fatalf("pc init took %s, want <= %s", elapsed, budget)
 	}
 }
 

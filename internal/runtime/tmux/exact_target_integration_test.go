@@ -8,11 +8,11 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
-// tmux resolves a bare "-t name" by unique prefix. Once gc-test-worker-1 has
-// exited, gc-test-worker-10 is its only prefix match, so a bare-target Stop
+// tmux resolves a bare "-t name" by unique prefix. Once pc-test-worker-1 has
+// exited, pc-test-worker-10 is its only prefix match, so a bare-target Stop
 // killed worker-10 (its pane process first, via the kill plan) and meta reads
 // and writes landed in worker-10's environment. Against a real server, every
 // operation on the exited session must now miss, and worker-10 must be
@@ -28,13 +28,13 @@ func TestExactTargetsNeverReachPrefixMatchedSessionRealTmux(t *testing.T) {
 	tm := p.Tmux()
 	t.Cleanup(func() { _ = tm.TeardownServer() })
 
-	const gone, live = "gc-test-worker-1", "gc-test-worker-10"
+	const gone, live = "pc-test-worker-1", "pc-test-worker-10"
 	for _, name := range []string{gone, live} {
 		if err := tm.NewSessionWithCommand(name, t.TempDir(), "sleep 300"); err != nil {
 			t.Fatalf("NewSessionWithCommand(%s): %v", name, err)
 		}
 	}
-	if err := tm.SetEnvironment(live, "GC_EXACT_PROBE", "live"); err != nil {
+	if err := tm.SetEnvironment(live, "PC_EXACT_PROBE", "live"); err != nil {
 		t.Fatalf("SetEnvironment(%s): %v", live, err)
 	}
 	livePID, err := tm.GetPanePID(live)
@@ -45,13 +45,13 @@ func TestExactTargetsNeverReachPrefixMatchedSessionRealTmux(t *testing.T) {
 		t.Fatalf("KillSession(%s): %v", gone, err)
 	}
 
-	if val, err := p.GetMeta(gone, "GC_EXACT_PROBE"); !errors.Is(err, runtime.ErrSessionNotFound) {
+	if val, err := p.GetMeta(gone, "PC_EXACT_PROBE"); !errors.Is(err, runtime.ErrSessionNotFound) {
 		t.Errorf("GetMeta(%s) = (%q, %v), want runtime.ErrSessionNotFound", gone, val, err)
 	}
-	if err := p.SetMeta(gone, "GC_EXACT_PROBE", "stale"); !errors.Is(err, ErrSessionNotFound) {
+	if err := p.SetMeta(gone, "PC_EXACT_PROBE", "stale"); !errors.Is(err, ErrSessionNotFound) {
 		t.Errorf("SetMeta(%s) = %v, want ErrSessionNotFound", gone, err)
 	}
-	if err := p.RemoveMeta(gone, "GC_EXACT_PROBE"); !errors.Is(err, ErrSessionNotFound) {
+	if err := p.RemoveMeta(gone, "PC_EXACT_PROBE"); !errors.Is(err, ErrSessionNotFound) {
 		t.Errorf("RemoveMeta(%s) = %v, want ErrSessionNotFound", gone, err)
 	}
 	if out, err := p.Peek(gone, 5); !errors.Is(err, ErrSessionNotFound) {
@@ -74,19 +74,19 @@ func TestExactTargetsNeverReachPrefixMatchedSessionRealTmux(t *testing.T) {
 	if err := syscall.Kill(pid, 0); err != nil {
 		t.Errorf("pane process %d of %s: %v, want it still running", pid, live, err)
 	}
-	if val, err := p.GetMeta(live, "GC_EXACT_PROBE"); err != nil || val != "live" {
+	if val, err := p.GetMeta(live, "PC_EXACT_PROBE"); err != nil || val != "live" {
 		t.Errorf("GetMeta(%s) = (%q, %v), want (\"live\", nil)", live, val, err)
 	}
 
 	// tmux's own "unset" answers: "unknown variable" for a key never set, and
 	// "-KEY" for one marked for removal.
-	if val, err := p.GetMeta(live, "GC_EXACT_NEVER_SET"); err != nil || val != "" {
+	if val, err := p.GetMeta(live, "PC_EXACT_NEVER_SET"); err != nil || val != "" {
 		t.Errorf("GetMeta(%s, never set) = (%q, %v), want (\"\", nil)", live, val, err)
 	}
-	if err := tm.markSessionEnvRemoved(live, []string{"GC_EXACT_PROBE"}); err != nil {
+	if err := tm.markSessionEnvRemoved(live, []string{"PC_EXACT_PROBE"}); err != nil {
 		t.Fatalf("markSessionEnvRemoved(%s): %v", live, err)
 	}
-	if val, err := p.GetMeta(live, "GC_EXACT_PROBE"); err != nil || val != "" {
+	if val, err := p.GetMeta(live, "PC_EXACT_PROBE"); err != nil || val != "" {
 		t.Errorf("GetMeta(%s, marked removed) = (%q, %v), want (\"\", nil)", live, val, err)
 	}
 }

@@ -25,9 +25,9 @@ artifact `472674043` onto `e26cdef5d` as `28c0b031d`.
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Reviewer PASS verdict in bead notes | PASS | `gascity/reviewer` PASS at HEAD `79b3e64a` (per gm-k19yck). |
+| 1 | Reviewer PASS verdict in bead notes | PASS | `plasmacity/reviewer` PASS at HEAD `79b3e64a` (per gm-k19yck). |
 | 2 | Acceptance criteria met | PASS | Helper added and applied via `writeCityRuntimeConfig*` writers in the original helper branch; the helper code is already present on `main`, so this PR now records the release gate only. |
-| 3 | Tests pass on final branch | PASS | Original helper validation passed `go test ./cmd/gc/ -run '^TestCityRuntimeReload' -count=1` (13/13); post-rebase artifact validation passed `go test ./test/docsync/...`. |
+| 3 | Tests pass on final branch | PASS | Original helper validation passed `go test ./cmd/pc/ -run '^TestCityRuntimeReload' -count=1` (13/13); post-rebase artifact validation passed `go test ./test/docsync/...`. |
 | 4 | No high-severity review findings open | PASS | No findings in routing message. |
 | 5 | Working tree clean | PASS | `git status` clean before gate-file commit. |
 | 6 | Branch diverges cleanly from main | PASS | Post-rebase review head carries the replayed artifact commit plus maintainer provenance fixup on current `main`; the original helper and identity-chain commits are already in `main`. |
@@ -36,8 +36,8 @@ artifact `472674043` onto `e26cdef5d` as `28c0b031d`.
 
 - `go build ./...` — clean
 - `go vet ./...` — clean
-- `golangci-lint run ./cmd/gc/` — 0 issues
-- `go test ./cmd/gc/ -run '^TestCityRuntimeReload' -count=1` — PASS (13/13 in 2.96s)
+- `golangci-lint run ./cmd/pc/` — 0 issues
+- `go test ./cmd/pc/ -run '^TestCityRuntimeReload' -count=1` — PASS (13/13 in 2.96s)
 
 ## Post-rebase artifact validation
 
@@ -46,5 +46,5 @@ artifact `472674043` onto `e26cdef5d` as `28c0b031d`.
 
 ## Push target
 
-Pushing to fork (`quad341/gascity`); PR cross-repo. No longer stacked after
+Pushing to fork (`quad341/plasmacity`); PR cross-repo. No longer stacked after
 the duplicate helper and lower identity-chain commits reached `main`.

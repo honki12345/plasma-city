@@ -15,14 +15,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 	"github.com/google/uuid"
 	"golang.org/x/term"
 )
 
 const (
 	envDoNotTrack          = "DO_NOT_TRACK"
-	envDisableUsageMetrics = "GC_DISABLE_USAGE_METRICS"
+	envDisableUsageMetrics = "PC_DISABLE_USAGE_METRICS"
 	stateLockName          = "state.lock"
 	stateLockTimeout       = 12 * time.Second
 )
@@ -66,7 +66,7 @@ const (
 	ReasonServerPauseCoversEpoch    StateReason = "server-pause-covers-epoch"
 	ReasonGreaterEpochResumeNeeded  StateReason = "greater-epoch-resume-required"
 	ReasonDoNotTrack                StateReason = "do-not-track"
-	ReasonGCDisable                 StateReason = "gc-disable-usage-metrics"
+	ReasonGCDisable                 StateReason = "pc-disable-usage-metrics"
 	ReasonUnofficialBuild           StateReason = "unofficial-build"
 	ReasonUnsupportedPlatform       StateReason = "unsupported-platform"
 	ReasonEndpointMissing           StateReason = "endpoint-missing"
@@ -81,7 +81,7 @@ const (
 )
 
 // ProductionOptions contains only runtime-unoverrideable release identity and
-// a provenance-bearing Gas City home. It deliberately has no endpoint,
+// a provenance-bearing Plasma City home. It deliberately has no endpoint,
 // notice, transport, clock, or entropy injection surface.
 type ProductionOptions struct {
 	Home    gchome.ResolvedHome
@@ -89,7 +89,7 @@ type ProductionOptions struct {
 }
 
 // InvocationContext is the immutable product-metrics classification captured
-// for one gc invocation. False is the conservative default for eligibility.
+// for one pc invocation. False is the conservative default for eligibility.
 type InvocationContext struct {
 	DoNotTrack          string
 	DisableUsageMetrics string

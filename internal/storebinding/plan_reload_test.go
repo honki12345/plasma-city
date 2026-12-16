@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 func TestPlanRequiresRestartComparesFrozenFactsWithoutTouchingAProvider(t *testing.T) {
@@ -51,7 +51,7 @@ func TestPlanRequiresRestartDetectsEveryFrozenFactChange(t *testing.T) {
 			name: "provider configuration",
 			storage: func() config.StorageConfig {
 				storage := planReloadConfig()
-				storage.Bindings["infra"] = config.StorageBindingConfig{Provider: "infra-provider", Path: ".gc/relocated"}
+				storage.Bindings["infra"] = config.StorageBindingConfig{Provider: "infra-provider", Path: ".pc/relocated"}
 				return storage
 			},
 		},
@@ -118,8 +118,8 @@ func planReloadConfig() config.StorageConfig {
 		coordclass.ClassOrders:    "orders",
 		coordclass.ClassNudges:    "infra",
 	}, map[string]config.StorageBindingConfig{
-		"infra":  {Provider: "infra-provider", Path: ".gc/store"},
-		"orders": {Provider: "infra-provider", Path: ".gc/orders"},
+		"infra":  {Provider: "infra-provider", Path: ".pc/store"},
+		"orders": {Provider: "infra-provider", Path: ".pc/orders"},
 	})
 }
 

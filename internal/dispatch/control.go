@@ -10,15 +10,15 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 // attemptDisposition is the normalized outcome of a closed attempt/iteration,
@@ -113,7 +113,7 @@ func processRalphControl(store beads.Store, bead beads.Bead, opts ProcessOptions
 func processAttemptControl(store beads.Store, bead beads.Bead, opts ProcessOptions, strategy controlAttemptStrategy) (ControlResult, error) {
 	maxAttempts, err := strconv.Atoi(bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
 	if err != nil || maxAttempts < 1 {
-		return ControlResult{}, fmt.Errorf("%s: invalid gc.max_attempts %q", bead.ID, bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
+		return ControlResult{}, fmt.Errorf("%s: invalid pc.max_attempts %q", bead.ID, bead.Metadata[beadmeta.MaxAttemptsMetadataKey])
 	}
 
 	// Find the most recent attempt.
@@ -126,7 +126,7 @@ func processAttemptControl(store beads.Store, bead beads.Bead, opts ProcessOptio
 		// the graph is malformed (missing seed or a seed attach marked
 		// molecule_failed). Classify for the dispatcher quarantine instead of
 		// fataling the serve loop, which crash-looped all dispatch for the rig.
-		// See gastownhall/gascity#2798.
+		// See honki12345/plasma-city#2798.
 		opts.tracef("process-control bead=%s kind=%s quarantine reason=no_%s_found root=%s",
 			bead.ID, strategy.kind, strategy.subjectNoun, bead.Metadata[beadmeta.RootBeadIDMetadataKey])
 		return ControlResult{}, fmt.Errorf("%w: %s: %s", ErrControlGraphMalformed, bead.ID, strategy.missingNoun)
@@ -135,8 +135,8 @@ func processAttemptControl(store beads.Store, bead beads.Bead, opts ProcessOptio
 		return ensurePendingAttemptConverges(store, bead, attempt, strategy, opts)
 	}
 
-	// A retry attempt counts in gc.retry_attempt; a ralph iteration root never
-	// carries that key, so it falls back to gc.attempt, which there IS the
+	// A retry attempt counts in pc.retry_attempt; a ralph iteration root never
+	// carries that key, so it falls back to pc.attempt, which there IS the
 	// iteration. RetryAttemptNumber encodes both, plus the legacy fallback for
 	// retry attempts minted before the key existed.
 	attemptNum := beadmeta.RetryAttemptNumber(attempt.Metadata)
@@ -277,15 +277,15 @@ func evaluateRetryAttempt(store beads.Store, bead, attempt beads.Bead, _ int, op
 	return eval, nil
 }
 
-// evaluateRalphIteration propagates the iteration's non-gc metadata onto the
+// evaluateRalphIteration propagates the iteration's non-pc metadata onto the
 // ralph control, reloads the control so the check sees the updated values, and
 // runs the check script. A GatePass closes the control; anything else spawns
 // the next iteration or exhausts.
 func evaluateRalphIteration(store beads.Store, bead, iteration beads.Bead, iterationNum int, opts ProcessOptions) (attemptEvaluation, error) {
-	// Propagate non-gc metadata from the iteration to the ralph control BEFORE
+	// Propagate non-pc metadata from the iteration to the ralph control BEFORE
 	// running the check. This makes the iteration's output (e.g.,
 	// review.verdict) visible on the ralph bead for check scripts that read
-	// $GC_BEAD_ID metadata.
+	// $PC_BEAD_ID metadata.
 	if err := propagateRetrySubjectMetadata(store, bead.ID, iteration); err != nil {
 		return attemptEvaluation{}, fmt.Errorf("%s: propagating iteration metadata: %w", bead.ID, err)
 	}
@@ -294,7 +294,7 @@ func evaluateRalphIteration(store beads.Store, bead, iteration beads.Bead, itera
 	if err != nil {
 		return attemptEvaluation{}, fmt.Errorf("%s: reloading after propagation: %w", bead.ID, err)
 	}
-	// The control bead carries the check config (gc.check_path etc), and the
+	// The control bead carries the check config (pc.check_path etc), and the
 	// iteration is the subject whose output is being checked.
 	checkResult, err := runRalphCheck(store, reloaded, iteration, iterationNum, opts)
 	if err != nil {
@@ -513,7 +513,7 @@ var transientNeedles = []transientNeedle{
 	// right now. #5020 classified this as transient on the premise that "a
 	// workflow root may remain blocked briefly while sibling work closes" —
 	// but in all seven pairs of its own motivating evidence
-	// (gastownhall/gascity#4975) the bead being quarantined IS the bead named
+	// (honki12345/plasma-city#4975) the bead being quarantined IS the bead named
 	// as the blocker, so no sibling was ever going to close it. The premise
 	// holds for a genuine sibling race, which is why the classification stays;
 	// what it must never imply again is UNBOUNDED, which is why it is Tier B.
@@ -529,7 +529,7 @@ var transientNeedles = []transientNeedle{
 	// work-query path (6d74360fc5); scoping it to that one message prefix left
 	// every other caller quarantining on the first refusal — most visibly
 	// processWorkflowFinalize's outcome read, whose wrapper is "resolving
-	// workflow outcome" (gastownhall/gascity#5729).
+	// workflow outcome" (honki12345/plasma-city#5729).
 	{needle: "timed out after", tier: TierAvailability},
 }
 
@@ -818,7 +818,7 @@ func qualifyAttemptTargetWithSourceRoute(target, sourceRoute, rigContext string,
 	}
 	// The source route carried no rig qualifier of its own (for example a
 	// nested/runtime-minted retry control, which never gets
-	// gc.execution_routed_to stamped — only compile-time graphroute
+	// pc.execution_routed_to stamped — only compile-time graphroute
 	// decoration does). Fall back to the step's own execution rig context,
 	// which is always backfilled onto attempt-spawned steps, so a
 	// rig-scoped bare target does not lose its rig qualifier on retry.
@@ -828,7 +828,7 @@ func qualifyAttemptTargetWithSourceRoute(target, sourceRoute, rigContext string,
 	return target
 }
 
-// setIterationMetadata records gc.iteration, or removes it when the step has no
+// setIterationMetadata records pc.iteration, or removes it when the step has no
 // iteration to speak of. A plain retry outside any loop is the second case, and
 // leaving a stale key there would name a directory that belongs to some other
 // molecule's loop.
@@ -841,7 +841,7 @@ func setIterationMetadata(meta map[string]string, iteration string) {
 }
 
 // attemptIteration returns which loop iteration an attempt's sub-DAG belongs to,
-// tracked separately from gc.attempt. A ralph step's attempts ARE its
+// tracked separately from pc.attempt. A ralph step's attempts ARE its
 // iterations, so it defines the value; every other step inherits it from its
 // control, which is the only way a retry nested inside a ralph body learns which
 // iteration it is retrying within. Derived from the live control chain and never
@@ -859,8 +859,8 @@ func attemptIteration(step *formula.Step, control beads.Bead, attemptNum int) st
 // is retrying within; setIterationMetadata clears it for a non-loop child. A
 // ralph body child additionally resets its retry counter to the child's own
 // spec attempt each iteration (RalphBodyChildAttempt), so an iteration-N child
-// is not born exhausted, and namespaces a bare gc.control_for under this attempt
-// so sibling attempt roots stop colliding on a shared gc.step_id across
+// is not born exhausted, and namespaces a bare pc.control_for under this attempt
+// so sibling attempt roots stop colliding on a shared pc.step_id across
 // iterations.
 func applyRalphBodyChildControls(childMeta map[string]string, step, child *formula.Step, attemptNum int, iteration, attemptPrefix string) {
 	setIterationMetadata(childMeta, iteration)
@@ -875,10 +875,10 @@ func applyRalphBodyChildControls(childMeta map[string]string, step, child *formu
 	}
 	// Same S38 rewrite namespaceRalphBodySteps applies at compile time, extended
 	// to the shape it missed. A frozen ralph body arrives already retry-expanded,
-	// so a nested control's attempt root carries gc.control_for as the BARE child
+	// so a nested control's attempt root carries pc.control_for as the BARE child
 	// id — identical in every outer iteration. Left bare, each iteration's
 	// control matches all its siblings' attempt roots through the shared
-	// gc.step_id identity member, and only max(gc.attempt) told them apart. That
+	// pc.step_id identity member, and only max(pc.attempt) told them apart. That
 	// tiebreak was the iteration index being stamped as an attempt number, so it
 	// disappears with the counter split; the ref has to carry the distinction it
 	// was always supposed to carry. buildNestedControlSeed already yields this
@@ -943,26 +943,26 @@ func buildAttemptRecipe(step *formula.Step, control beads.Bead, attemptNum int) 
 	rootMeta[beadmeta.KindMetadataKey] = rootKind
 	rootMeta[beadmeta.StepIDMetadataKey] = stepID
 	rootMeta[beadmeta.StepRefMetadataKey] = attemptPrefix
-	// gc.control_for is the durable lineage pointer back to the control bead.
+	// pc.control_for is the durable lineage pointer back to the control bead.
 	// Written AFTER the step.Metadata copy loop so a formula-authored value
 	// cannot shadow it. control.ID is a real store bead ID for top-level mints
 	// and the control's namespaced step ref for nested seeds
 	// (buildNestedControlSeed) — both are covered by findLatestAttempt's
 	// identity set.
 	rootMeta[beadmeta.ControlForMetadataKey] = control.ID
-	// gc.logical_bead_id mirrors gc.control_for so isRetryAttemptSubject (v1
+	// pc.logical_bead_id mirrors pc.control_for so isRetryAttemptSubject (v1
 	// pattern check via runtime.go) recognizes this attempt root as
 	// retry-managed. Without it, a deliverable attempt that bare-closes with
-	// no flat gc.outcome (its result is carried by the logical retry/iteration
+	// no flat pc.outcome (its result is carried by the logical retry/iteration
 	// evaluation, not the attempt itself) is misclassified as an
 	// abort_scope-triggering failure by beadOutcomeFailed instead of being
-	// exempted as a retry attempt. See gc-yydp6f.
+	// exempted as a retry attempt. See pc-yydp6f.
 	rootMeta[beadmeta.LogicalBeadIDMetadataKey] = control.ID
 	setIterationMetadata(rootMeta, iteration)
-	// Counters are written after gc.iteration so StampRetryAttempt can see it.
-	// A ralph iteration root counts iterations in gc.attempt and has no retry
-	// counter; a retry attempt root counts in gc.retry_attempt and keeps the
-	// enclosing iteration (if any) in gc.attempt.
+	// Counters are written after pc.iteration so StampRetryAttempt can see it.
+	// A ralph iteration root counts iterations in pc.attempt and has no retry
+	// counter; a retry attempt root counts in pc.retry_attempt and keeps the
+	// enclosing iteration (if any) in pc.attempt.
 	if step.Ralph != nil {
 		rootMeta[beadmeta.AttemptMetadataKey] = strconv.Itoa(attemptNum)
 		delete(rootMeta, beadmeta.RetryAttemptMetadataKey)
@@ -1003,7 +1003,7 @@ func buildAttemptRecipe(step *formula.Step, control beads.Bead, attemptNum int) 
 
 	// For steps with children (scoped ralph), add children as sub-steps.
 	// Children may have retry/ralph config — propagate their metadata
-	// so the beads get the correct gc.kind for logical grouping.
+	// so the beads get the correct pc.kind for logical grouping.
 	if len(step.Children) > 0 {
 		// Collect top-level child IDs so the scope bead blocks on them.
 		var topChildIDs []string
@@ -1038,13 +1038,13 @@ func buildAttemptRecipe(step *formula.Step, control beads.Bead, attemptNum int) 
 			}
 			// Rewrite the counters and lineage a ralph body child must take from
 			// the live control chain rather than its frozen spec. Applied after
-			// the copy loop, for the same reason gc.control_for is on the root: a
+			// the copy loop, for the same reason pc.control_for is on the root: a
 			// value carried in a frozen spec must not shadow them.
 			applyRalphBodyChildControls(childMeta, step, child, attemptNum, iteration, attemptPrefix)
 			if child.OnComplete != nil {
 				childMeta[beadmeta.OutputJSONRequiredMetadataKey] = "true"
 			}
-			// Derive gc.kind and control metadata from retry/ralph config.
+			// Derive pc.kind and control metadata from retry/ralph config.
 			if child.Retry != nil {
 				childMeta[beadmeta.KindMetadataKey] = beadmeta.KindRetry
 				childMeta[beadmeta.MaxAttemptsMetadataKey] = strconv.Itoa(child.Retry.MaxAttempts)
@@ -1081,23 +1081,23 @@ func buildAttemptRecipe(step *formula.Step, control beads.Bead, attemptNum int) 
 				// every outer iteration, not just the first. Without this seed,
 				// processRalphControl's findLatestAttempt returns empty and fatals
 				// ("no iteration found"), crash-looping all dispatch for the rig.
-				// See gastownhall/gascity#2798.
+				// See honki12345/plasma-city#2798.
 				seedSteps, seedDeps := buildNestedControlSeed(child, childID)
 				nestedSeedSteps = append(nestedSeedSteps, seedSteps...)
 				nestedSeedDeps = append(nestedSeedDeps, seedDeps...)
 			}
 			// Drain children are themselves control beads: re-apply the
-			// compiler's drain contract (gc.kind=drain + gc.drain_* keys) so
+			// compiler's drain contract (pc.kind=drain + pc.drain_* keys) so
 			// re-spawned iterations keep the shape minted by flattenSteps.
 			// Validation forbids combining drain with retry/ralph, so this
 			// never overwrites the nested-control kinds above.
 			formula.ApplyDrainControlMetadata(childMeta, child.Drain)
 			// A plain child (none of Retry/Ralph/Drain) reaches here with no
-			// gc.kind at all, unlike the root above which always gets one.
+			// pc.kind at all, unlike the root above which always gets one.
 			// Default it to task, mirroring rootMeta's unconditional stamp,
-			// so isWorkRecordGatedBead's (Type=="task" && gc.kind=="") test
+			// so isWorkRecordGatedBead's (Type=="task" && pc.kind=="") test
 			// does not wrongly sweep it into the ADR-0009 work-record close
-			// gate. See gastownhall/gascity#5246.
+			// gate. See honki12345/plasma-city#5246.
 			if childMeta[beadmeta.KindMetadataKey] == "" {
 				childMeta[beadmeta.KindMetadataKey] = beadmeta.KindTask
 			}
@@ -1120,7 +1120,7 @@ func buildAttemptRecipe(step *formula.Step, control beads.Bead, attemptNum int) 
 			}
 			// No parent-child dep to the iteration scope — it creates a
 			// deadlock (scope waits for children, children wait for scope).
-			// Children are associated with the iteration via gc.scope_ref
+			// Children are associated with the iteration via pc.scope_ref
 			// metadata, and their execution order comes from blocks deps.
 
 			// Wire inter-child deps.
@@ -1153,7 +1153,7 @@ func buildAttemptRecipe(step *formula.Step, control beads.Bead, attemptNum int) 
 // state on every outer iteration. childID is the fully namespaced ID of the inner
 // control bead (for example "mol.outer.iteration.2.inner"). The returned steps and
 // deps must be merged after the caller's scope-check pass, since the seed already
-// carries its own scope-checks. See gastownhall/gascity#2798.
+// carries its own scope-checks. See honki12345/plasma-city#2798.
 func buildNestedControlSeed(child *formula.Step, childID string) ([]formula.RecipeStep, []formula.RecipeDep) {
 	synthetic := beads.Bead{
 		ID: childID,
@@ -1171,7 +1171,7 @@ func buildNestedControlSeed(child *formula.Step, childID string) ([]formula.Reci
 	// nested seed would corrupt the iteration bead's type/ref/parent and break
 	// dependency wiring. Clear it on every returned seed step. RootStep() below
 	// returns Steps[0] regardless of the flag, so the blocks dep wiring is
-	// unaffected. See gastownhall/gascity#2798.
+	// unaffected. See honki12345/plasma-city#2798.
 	for i := range seed.Steps {
 		seed.Steps[i].IsRoot = false
 	}
@@ -1362,7 +1362,7 @@ func applyAttemptStepRoute(step *formula.RecipeStep, target string, cfg *config.
 	}
 
 	// Target not found in config — route via metadata only and clear assignee
-	// to avoid stale routing. Work discovery relies on gc.routed_to (tier 3).
+	// to avoid stale routing. Work discovery relies on pc.routed_to (tier 3).
 	step.Metadata[beadmeta.RoutedToMetadataKey] = target
 	step.Metadata[beadmeta.ExecutionRoutedToMetadataKey] = target
 	step.Labels = removeAttemptPoolLabels(step.Labels)
@@ -1549,19 +1549,19 @@ func removeAttemptPoolLabels(labels []string) []string {
 }
 
 // findSpecBead locates the spec bead for a control (retry/ralph) bead.
-// The spec bead has gc.kind=spec and gc.spec_for matching the control's
+// The spec bead has pc.kind=spec and pc.spec_for matching the control's
 // step ID, under the same workflow root.
 func findSpecBead(store beads.Store, control beads.Bead) (beads.Bead, error) {
 	rootID := control.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
-		return beads.Bead{}, fmt.Errorf("missing gc.root_bead_id")
+		return beads.Bead{}, fmt.Errorf("missing pc.root_bead_id")
 	}
 	stepID := control.Metadata[beadmeta.StepIDMetadataKey]
 	if stepID == "" {
 		stepID = control.Metadata[beadmeta.StepRefMetadataKey]
 	}
 	if stepID == "" {
-		return beads.Bead{}, fmt.Errorf("missing gc.step_id")
+		return beads.Bead{}, fmt.Errorf("missing pc.step_id")
 	}
 	stepRef := control.Metadata[beadmeta.StepRefMetadataKey]
 
@@ -1713,8 +1713,8 @@ func isFailedPartialMolecule(bead beads.Bead) bool {
 // findLatestAttempt finds the most recent attempt/iteration child of a control
 // bead. It lists beads under the workflow root and, on empty result, walks the
 // control's blocks-dependencies; both feed latestAttemptFromCandidates, which
-// matches the durable gc.control_for lineage stamp (with a legacy ref-string
-// fallback for pre-S38 molecules) and returns the max gc.attempt.
+// matches the durable pc.control_for lineage stamp (with a legacy ref-string
+// fallback for pre-S38 molecules) and returns the max pc.attempt.
 func findLatestAttempt(store beads.Store, control beads.Bead) (beads.Bead, error) {
 	rootID := control.Metadata[beadmeta.RootBeadIDMetadataKey]
 	if rootID == "" {
@@ -1764,7 +1764,7 @@ func latestAttemptFromDependencies(store beads.Store, control beads.Bead) (beads
 // latestAttemptFromCandidates selects the control's latest attempt/iteration
 // root among candidates.
 //
-// Primary path (S38): match the durable gc.control_for lineage stamp against
+// Primary path (S38): match the durable pc.control_for lineage stamp against
 // the control's identity set — one string equality plus an integer max, no ref
 // parsing. Every attempt/iteration root minted since S38 carries this stamp
 // (buildAttemptRecipe and the compile-time first-attempt seeds). When no
@@ -1815,21 +1815,21 @@ func latestAttemptFromCandidates(control beads.Bead, candidates []beads.Bead) be
 
 // controlIdentitySet returns the non-empty members of the control's identity:
 // its store bead ID plus its namespaced step ref and bare step id. A
-// gc.control_for stamp equal to any member points at this control (bead-ID
+// pc.control_for stamp equal to any member points at this control (bead-ID
 // stamps come from runtime top-level mints; step-ref/step-id stamps come from
 // compile-time and nested seeds — see S38).
 // controlIdentitySets splits the values an attempt root may carry in
-// gc.control_for by how precisely each one names THIS control.
+// pc.control_for by how precisely each one names THIS control.
 //
-// The store bead ID and the namespaced gc.step_ref belong to exactly one
-// control. The bare gc.step_id does not: every outer ralph iteration mints an
+// The store bead ID and the namespaced pc.step_ref belong to exactly one
+// control. The bare pc.step_id does not: every outer ralph iteration mints an
 // inner control with the same step id, so a bare stamp names all of them at
 // once. Attempt roots minted before the namespaced stamp existed carry only the
 // bare form, which is why it is still matched — but it has to rank below a
 // precise match, because a molecule that spans a deploy holds both shapes and
 // the older siblings are the ones with the bare stamp.
 //
-// max(gc.attempt) used to paper over the ambiguity: body children were stamped
+// max(pc.attempt) used to paper over the ambiguity: body children were stamped
 // with their outer iteration index, so a later iteration always outscored an
 // earlier one. Splitting the iteration and attempt counters removes that
 // accident — a current iteration's first attempt is now 1, which loses to a
@@ -1853,7 +1853,7 @@ func controlIdentitySets(control beads.Bead) (precise, bare map[string]bool) {
 }
 
 // legacyAttemptLineageHits counts attempt-lineage recoveries served by the
-// deprecated pre-S38 ref-string cascade rather than the gc.control_for stamp.
+// deprecated pre-S38 ref-string cascade rather than the pc.control_for stamp.
 // It is an in-process test hook, not a production operator surface: the
 // deletion gate for the legacy cascade (S38 Phase 4) is enforced by the
 // shadow-parity tests proving the primary stamp path subsumes the cascade,
@@ -1872,7 +1872,7 @@ func legacyAttemptLineageHitCount() int64 {
 // parsing dotted step refs through a four-stage cascade.
 //
 // Deprecated: remove after the release following S38 — serves only molecules
-// minted before the gc.control_for stamp existed. New attempts resolve on the
+// minted before the pc.control_for stamp existed. New attempts resolve on the
 // primary equality path in latestAttemptFromCandidates.
 func latestAttemptFromCandidatesLegacyRefSurgery(control beads.Bead, candidates []beads.Bead) beads.Bead {
 	controlRef := control.Metadata[beadmeta.StepRefMetadataKey]
@@ -1958,7 +1958,7 @@ func latestAttemptFromCandidatesLegacyRefSurgery(control beads.Bead, candidates 
 }
 
 // appendAttemptLog records a retry/ralph decision to the control bead's
-// gc.attempt_log metadata.
+// pc.attempt_log metadata.
 func appendAttemptLog(store beads.Store, controlID string, attempt int, outcome, reason string) error {
 	control, err := store.Get(controlID)
 	if err != nil {

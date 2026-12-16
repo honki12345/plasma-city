@@ -1,6 +1,6 @@
 package extmsg
 
-import "github.com/gastownhall/gascity/internal/promptsafe"
+import "github.com/honki12345/plasma-city/internal/promptsafe"
 
 // SanitizeForSystemReminder strips literal <system-reminder> open and close
 // tag sequences from user-controlled text before it is interpolated into a
@@ -14,7 +14,7 @@ import "github.com/gastownhall/gascity/internal/promptsafe"
 // reminders in internal/session and internal/worker). It is retained here so
 // existing extmsg callers keep a stable entry point.
 //
-// See gastownhall/gascity#2195.
+// See honki12345/plasma-city#2195.
 func SanitizeForSystemReminder(s string) string {
 	return promptsafe.SanitizeForSystemReminder(s)
 }

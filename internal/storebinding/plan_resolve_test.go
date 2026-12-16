@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 func TestResolveStoragePlanLooksUpEachProviderExactlyOnce(t *testing.T) {
@@ -22,8 +22,8 @@ func TestResolveStoragePlanLooksUpEachProviderExactlyOnce(t *testing.T) {
 		coordclass.ClassNudges:    "infra",
 	}, map[string]config.StorageBindingConfig{
 		"task-beads": {Provider: "task-beads-provider", ConfigRef: "work-production"},
-		"infra":      {Provider: "infra-provider", Path: ".gc/store"},
-		"orders":     {Provider: "infra-provider", Path: ".gc/orders"},
+		"infra":      {Provider: "infra-provider", Path: ".pc/store"},
+		"orders":     {Provider: "infra-provider", Path: ".pc/orders"},
 	})
 
 	plan, err := resolveStoragePlan(lookup, storage, planWorkPins(), "")
@@ -71,7 +71,7 @@ func TestResolveStoragePlanLooksUpEachProviderExactlyOnce(t *testing.T) {
 	if !ok {
 		t.Fatalf("orders binding resolved to %T", planBinding(t, plan, "orders").Provider)
 	}
-	if ordersProvider.spec.Name != "orders" || ordersProvider.spec.Path != ".gc/orders" {
+	if ordersProvider.spec.Name != "orders" || ordersProvider.spec.Path != ".pc/orders" {
 		t.Fatalf("orders provider constructed from %#v, want its own binding specification", ordersProvider.spec)
 	}
 	if infraBinding.Provider == planBinding(t, plan, "orders").Provider {
@@ -108,7 +108,7 @@ func TestResolveStoragePlanStopsAtFirstProviderFailure(t *testing.T) {
 }
 
 func TestResolveStoragePlanRejectsInexactConfigurationBeforeAnyProviderMutation(t *testing.T) {
-	valid := map[string]config.StorageBindingConfig{"infra": {Provider: "infra-provider", Path: ".gc/store"}}
+	valid := map[string]config.StorageBindingConfig{"infra": {Provider: "infra-provider", Path: ".pc/store"}}
 	cases := []struct {
 		name    string
 		classes map[coordclass.Class]string
@@ -388,8 +388,8 @@ func planMixedPlan(t *testing.T) *StoragePlan {
 		coordclass.ClassNudges:    "infra",
 	}, map[string]config.StorageBindingConfig{
 		"task-beads": {Provider: "task-beads-provider", ConfigRef: "work-production"},
-		"infra":      {Provider: "infra-provider", Path: ".gc/store"},
-		"orders":     {Provider: "infra-provider", Path: ".gc/orders"},
+		"infra":      {Provider: "infra-provider", Path: ".pc/store"},
+		"orders":     {Provider: "infra-provider", Path: ".pc/orders"},
 	})
 	// The reserved binding still serves Sessions so the mixed plan exercises a
 	// four-participant program.
@@ -418,7 +418,7 @@ func planMovedWorkPlan(t *testing.T) *StoragePlan {
 		coordclass.ClassNudges:    "infra",
 	}, map[string]config.StorageBindingConfig{
 		"task-beads": {Provider: "task-beads-provider", ConfigRef: "work-production"},
-		"infra":      {Provider: "infra-provider", Path: ".gc/store"},
+		"infra":      {Provider: "infra-provider", Path: ".pc/store"},
 	})
 	plan, err := ResolveStoragePlan(registry, storage, planWorkPins(), "")
 	if err != nil {

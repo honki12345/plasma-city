@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 var witnessEpoch = time.Date(2026, 3, 4, 5, 6, 7, 8, time.UTC)
@@ -57,9 +57,9 @@ func seedWitnessGraph(t *testing.T, front storebinding.GraphStore, seeds []witne
 
 func canonicalWitnessSeeds() []witnessSeed {
 	return []witnessSeed{
-		{id: "gcg-10", title: "root", beadType: "molecule", labels: []string{"gc:root", "formula:build"}, metadata: map[string]string{"gc.kind": "workflow", "gc.step_ref": "root"}},
-		{id: "gcg-11", title: "first step", beadType: "step", parent: "gcg-10", metadata: map[string]string{"gc.root_bead_id": "gcg-10"}},
-		{id: "gcg-12", title: "second step", beadType: "step", parent: "gcg-10", labels: []string{"gc:step"}},
+		{id: "gcg-10", title: "root", beadType: "molecule", labels: []string{"pc:root", "formula:build"}, metadata: map[string]string{"pc.kind": "workflow", "pc.step_ref": "root"}},
+		{id: "gcg-11", title: "first step", beadType: "step", parent: "gcg-10", metadata: map[string]string{"pc.root_bead_id": "gcg-10"}},
+		{id: "gcg-12", title: "second step", beadType: "step", parent: "gcg-10", labels: []string{"pc:step"}},
 	}
 }
 
@@ -174,12 +174,12 @@ func TestGraphWitnessMovesForEveryContractedField(t *testing.T) {
 			}
 		},
 		"label": func(t *testing.T, front storebinding.GraphStore) {
-			if err := front.Update("gcg-10", beads.UpdateOpts{Labels: []string{"gc:extra"}}); err != nil {
+			if err := front.Update("gcg-10", beads.UpdateOpts{Labels: []string{"pc:extra"}}); err != nil {
 				t.Fatalf("Update(label): %v", err)
 			}
 		},
 		"metadata": func(t *testing.T, front storebinding.GraphStore) {
-			if err := front.SetMetadata("gcg-11", "gc.phase", "done"); err != nil {
+			if err := front.SetMetadata("gcg-11", "pc.phase", "done"); err != nil {
 				t.Fatalf("SetMetadata: %v", err)
 			}
 		},
@@ -349,7 +349,7 @@ func TestGraphWitnessBlocksOnDamagedState(t *testing.T) {
 		front := openGraphFrontDoor(t)
 		if _, err := front.Create(beads.Bead{
 			ID: "gcg-20", Title: "damaged", Type: "task",
-			Labels:    []string{"gc:dup", "gc:dup"},
+			Labels:    []string{"pc:dup", "pc:dup"},
 			CreatedAt: witnessEpoch, UpdatedAt: witnessEpoch,
 		}); err != nil {
 			t.Fatalf("Create: %v", err)
@@ -554,7 +554,7 @@ func TestSemanticWitnessValidationRejectsMalformedValues(t *testing.T) {
 	for name, mutate := range map[string]func(w *storebinding.SemanticWitness){
 		"version":          func(w *storebinding.SemanticWitness) { w.Version = 2 },
 		"class":            func(w *storebinding.SemanticWitness) { w.Class = coordclass.ClassWork },
-		"algorithm":        func(w *storebinding.SemanticWitness) { w.Algorithm = "gascity.storage-semantic-witness.v0" },
+		"algorithm":        func(w *storebinding.SemanticWitness) { w.Algorithm = "plasmacity.storage-semantic-witness.v0" },
 		"contract":         func(w *storebinding.SemanticWitness) { w.Contract = "" },
 		"digest":           func(w *storebinding.SemanticWitness) { w.Digest = "deadbeef" },
 		"unnamed family":   func(w *storebinding.SemanticWitness) { w.Families[0].Name = "" },

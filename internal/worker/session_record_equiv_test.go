@@ -6,10 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/session/sessiontest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/session/sessiontest"
 )
 
 // buildEquivFactory returns a factory whose resolved-runtime hook records the
@@ -120,7 +120,7 @@ func TestSessionByHandleCharacterizesResolverAndSpec(t *testing.T) {
 
 // TestSessionByRecordMatchesSessionByHandle pins that the two surviving worker
 // construction entrypoints agree: the resolve+construct path
-// (ResolveSessionRecordByExactID + SessionByRecord, used by cmd/gc/worker_handle.go)
+// (ResolveSessionRecordByExactID + SessionByRecord, used by cmd/pc/worker_handle.go)
 // feeds the resolved-runtime hook the same sessionKind, metadata map, and Info
 // as the by-id path (SessionByHandle), and builds the same handle spec.
 func TestSessionByRecordMatchesSessionByHandle(t *testing.T) {
@@ -195,7 +195,7 @@ func TestResolveSessionRecordByExactIDMatchesBeadForm(t *testing.T) {
 }
 
 // TestResolveSessionRecordByExactIDNormalizesRepairableType pins the in-memory
-// empty-type normalize: a label-only repairable bead (empty Type, gc:session
+// empty-type normalize: a label-only repairable bead (empty Type, pc:session
 // label) resolves to a record whose Info.Type is the canonical session type,
 // WITHOUT writing the repair back to the store (read-only resolution normalizes
 // in memory; RepairEmptyType is the mutating path). Deleting normalizeEmptyType
@@ -212,7 +212,7 @@ func TestResolveSessionRecordByExactIDNormalizesRepairableType(t *testing.T) {
 		t.Fatalf("create repairable bead: %v", err)
 	}
 	// MemStore.Create defaults an empty Type to "task"; rewrite to empty so the
-	// crash/migration-damaged repairable shape (empty Type + gc:session label) is
+	// crash/migration-damaged repairable shape (empty Type + pc:session label) is
 	// preserved for the normalize path.
 	empty := ""
 	if err := store.Update(created.ID, beads.UpdateOpts{Type: &empty}); err != nil {
@@ -249,7 +249,7 @@ func TestSessionRecordViaManagerBridgesErrorContract(t *testing.T) {
 	sp := runtime.NewFake()
 	manager := sessionpkg.NewManagerWithOptions(store, sp)
 
-	// A present bead that is NOT a session bead (no session type, no gc:session
+	// A present bead that is NOT a session bead (no session type, no pc:session
 	// label) — the resolve-then-Get race the factory lane can hit.
 	nonSession, err := store.Create(beads.Bead{
 		Title:    "task",

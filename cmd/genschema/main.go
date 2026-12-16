@@ -1,5 +1,5 @@
 // Command genschema generates JSON Schema and markdown reference docs
-// from Gas City's Go config structs. Run from the repository root:
+// from Plasma City's Go config structs. Run from the repository root:
 //
 //	go run ./cmd/genschema
 //
@@ -20,7 +20,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/gastownhall/gascity/internal/docgen"
+	"github.com/honki12345/plasma-city/internal/docgen"
 	"github.com/invopop/jsonschema"
 )
 
@@ -72,8 +72,8 @@ func run() error {
 		return fmt.Errorf("writing config.md: %w", err)
 	}
 
-	// Generate CLI reference via "gc gen-doc" (has access to real command tree).
-	genDoc := exec.Command("go", "run", "./cmd/gc", "gen-doc")
+	// Generate CLI reference via "pc gen-doc" (has access to real command tree).
+	genDoc := exec.Command("go", "run", "./cmd/pc", "gen-doc")
 	genDoc.Stdout = os.Stdout
 	genDoc.Stderr = os.Stderr
 	if err := genDoc.Run(); err != nil {

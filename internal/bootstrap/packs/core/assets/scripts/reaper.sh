@@ -3,21 +3,21 @@
 # auto-close stale and TTL-expired issues, and prune closed session beads.
 #
 # Core exec order. Every bead scope (the city and each rig) is visited through
-# `gc bd --city <city> [--rig <rig>]`, and bd picks the transport for it, so
+# `pc bd --city <city> [--rig <rig>]`, and bd picks the transport for it, so
 # this script is the same for proxied, direct-server and mixed cities.
-# Selections that no gc bd verb can express run as read-only `gc bd sql` queries;
-# every mutation is a gc bd verb (close, update, purge, prune, delete) that owns
+# Selections that no pc bd verb can express run as read-only `pc bd sql` queries;
+# every mutation is a pc bd verb (close, update, purge, prune, delete) that owns
 # its own commit.
 #
 # Runs as an exec order (no LLM, no agent, no wisp).
 set -euo pipefail
 
-# Trace bd invocations to $GC_BD_TRACE when set (no-op otherwise).
+# Trace bd invocations to $PC_BD_TRACE when set (no-op otherwise).
 __SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
 . "$__SCRIPT_DIR/_bd_trace.sh" "reaper"
 
-CITY="${GC_CITY_PATH:-${GC_CITY:-.}}"
+CITY="${PC_CITY_PATH:-${PC_CITY:-.}}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CITY_ABS="$(cd "$CITY" 2>/dev/null && pwd -P || printf '%s\n' "$CITY")"
 CITY_BEADS_DIR="$CITY_ABS/.beads"
@@ -34,13 +34,13 @@ fi
 resolve_escalate_script() {
     local candidate
     local pack
-    local system_packs="${GC_SYSTEM_PACKS_DIR:-$CITY/.gc/system/packs}"
+    local system_packs="${PC_SYSTEM_PACKS_DIR:-$CITY/.pc/system/packs}"
 
-    if [ -n "${GC_ESCALATE_SCRIPT:-}" ]; then
-        printf '%s\n' "$GC_ESCALATE_SCRIPT"
+    if [ -n "${PC_ESCALATE_SCRIPT:-}" ]; then
+        printf '%s\n' "$PC_ESCALATE_SCRIPT"
         return
     fi
-    for pack in ${GC_ESCALATE_SEARCH_PACKS:-gastown maintenance bd core}; do
+    for pack in ${PC_ESCALATE_SEARCH_PACKS:-gastown maintenance bd core}; do
         candidate="$system_packs/$pack/assets/scripts/escalate.sh"
         if [ -x "$candidate" ]; then
             printf '%s\n' "$candidate"
@@ -103,43 +103,43 @@ resolve_incident() {
 
 maintenance_done() {
     local summary="$1"
-    local target="${GC_MAINTENANCE_DONE_TARGET:-}"
+    local target="${PC_MAINTENANCE_DONE_TARGET:-}"
 
     [ -n "$target" ] || return 0
-    gc session nudge "$target" "MAINTENANCE_DONE: $summary" 2>/dev/null || true
+    pc session nudge "$target" "MAINTENANCE_DONE: $summary" 2>/dev/null || true
 }
 
 # Configurable thresholds.
-MAX_AGE="${GC_REAPER_MAX_AGE:-24h}"
-PURGE_AGE="${GC_REAPER_PURGE_AGE:-168h}"
-STALE_ISSUE_AGE="${GC_REAPER_STALE_ISSUE_AGE:-720h}"
-SESSION_PURGE_AGE="${GC_REAPER_SESSION_PURGE_AGE:-720h}"
-SESSION_BEAD_PATTERN="${GC_REAPER_SESSION_BEAD_PATTERN-gm-*}"
-SESSION_STATE_PRUNE_AGE="${GC_REAPER_SESSION_STATE_PRUNE_AGE:-24h}"
-ALERT_THRESHOLD="${GC_REAPER_ALERT_THRESHOLD:-500}"
-MAIL_ALERT_THRESHOLD="${GC_REAPER_MAIL_ALERT_THRESHOLD:-0}"  # 0 = disabled
-DRY_RUN="${GC_REAPER_DRY_RUN:-}"
-# Ids handed to one gc bd verb invocation (close/update/delete).
-VERB_BATCH="${GC_REAPER_VERB_BATCH:-200}"
+MAX_AGE="${PC_REAPER_MAX_AGE:-24h}"
+PURGE_AGE="${PC_REAPER_PURGE_AGE:-168h}"
+STALE_ISSUE_AGE="${PC_REAPER_STALE_ISSUE_AGE:-720h}"
+SESSION_PURGE_AGE="${PC_REAPER_SESSION_PURGE_AGE:-720h}"
+SESSION_BEAD_PATTERN="${PC_REAPER_SESSION_BEAD_PATTERN-gm-*}"
+SESSION_STATE_PRUNE_AGE="${PC_REAPER_SESSION_STATE_PRUNE_AGE:-24h}"
+ALERT_THRESHOLD="${PC_REAPER_ALERT_THRESHOLD:-500}"
+MAIL_ALERT_THRESHOLD="${PC_REAPER_MAIL_ALERT_THRESHOLD:-0}"  # 0 = disabled
+DRY_RUN="${PC_REAPER_DRY_RUN:-}"
+# Ids handed to one pc bd verb invocation (close/update/delete).
+VERB_BATCH="${PC_REAPER_VERB_BATCH:-200}"
 case "$VERB_BATCH" in ''|*[!0-9]*|0) VERB_BATCH=200 ;; esac
 # Closing follows only ownership edges. `blocks` is sequencing, not ownership.
-WISP_CLOSE_EDGE_PREDICATE="(d.type = 'parent-child' OR (d.type = 'tracks' AND JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"gc.root_bead_id\"')) = COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external)))"
+WISP_CLOSE_EDGE_PREDICATE="(d.type = 'parent-child' OR (d.type = 'tracks' AND JSON_UNQUOTE(JSON_EXTRACT(w.metadata, '$.\"pc.root_bead_id\"')) = COALESCE(d.depends_on_issue_id, d.depends_on_wisp_id, d.depends_on_external)))"
 WORKFLOW_ROOT_CLOSE_STATUSES="'open', 'hooked', 'in_progress'"
 WORKFLOW_ROOT_LIVE_STATUSES="'open', 'hooked', 'in_progress', 'blocked', 'deferred', 'pinned', 'review', 'testing'"
 WORKFLOW_ROOT_DESCENDANT_DEP_TYPES="'parent-child', 'tracks', 'blocks'"
 WORKFLOW_ROOT_CLOSE_REASON="stale inactive workflow root auto-closed by reaper"
 STALE_WISP_CLOSE_REASON="stale wisp whose owning parent or root is closed, auto-closed by reaper"
 # Step 3 purges the whole wisps plane (including --no-history rows, which is
-# where gc keeps order-tracking beads) and relies on gc bd purge to keep a closed
+# where pc keeps order-tracking beads) and relies on pc bd purge to keep a closed
 # wisp that an open, hooked or in-progress wisp still depends on through
 # parent-child, tracks or blocks.
-PURGE_PLANE_FLAG="${GC_REAPER_PURGE_PLANE_FLAG:---wisps-plane}"
+PURGE_PLANE_FLAG="${PC_REAPER_PURGE_PLANE_FLAG:---wisps-plane}"
 # Closed wisps deleted per bd purge call, and the wall-clock budget (seconds,
 # shared by every scope) the purge step may spend per run. Both keep a large
 # backlog from outrunning the order timeout.
-PURGE_BATCH="${GC_REAPER_PURGE_BATCH:-500}"
+PURGE_BATCH="${PC_REAPER_PURGE_BATCH:-500}"
 case "$PURGE_BATCH" in ''|*[!0-9]*|0) PURGE_BATCH=500 ;; esac
-PURGE_BUDGET_SECS="${GC_REAPER_PURGE_BUDGET_SECS:-300}"
+PURGE_BUDGET_SECS="${PC_REAPER_PURGE_BUDGET_SECS:-300}"
 case "$PURGE_BUDGET_SECS" in ''|*[!0-9]*) PURGE_BUDGET_SECS=300 ;; esac
 # The purge budget starts with the first purge call (Step 3), not with the run.
 PURGE_DEADLINE=""
@@ -148,7 +148,7 @@ PURGE_DEADLINE=""
 # partial outcome, and the next run picks up where this one stopped (every
 # selection is recomputed from the store). A killed run would instead record
 # order.failed with no outcome and starve the scopes after it.
-RUN_BUDGET_SECS="${GC_REAPER_RUN_BUDGET_SECS:-780}"
+RUN_BUDGET_SECS="${PC_REAPER_RUN_BUDGET_SECS:-780}"
 case "$RUN_BUDGET_SECS" in ''|*[!0-9]*) RUN_BUDGET_SECS=780 ;; esac
 RUN_DEADLINE=$(( $(date +%s) + RUN_BUDGET_SECS ))
 # scope_bd_each_chunk (scope_bd.sh) stops issuing verb chunks at this deadline.
@@ -223,24 +223,24 @@ scope_anomaly() {
 }
 
 # workflow_root_store_ref_local_condition keeps workflow roots whose
-# gc.root_store_ref names this scope (or is unset). Roots stamped for another
+# pc.root_store_ref names this scope (or is unset). Roots stamped for another
 # store are skipped: their subtrees need cross-store traversal first.
 workflow_root_store_ref_local_condition() {
     local db="$1"
     local alias="$2"
 
     cat <<SQL
-                COALESCE(JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."gc.root_store_ref"')), '') = ''
-                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."gc.root_store_ref"')) = '$db'
+                COALESCE(JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."pc.root_store_ref"')), '') = ''
+                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."pc.root_store_ref"')) = '$db'
 SQL
     if [ "$SCOPE_KIND" = "city" ]; then
         cat <<SQL
-                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."gc.root_store_ref"')) LIKE 'city:%'
+                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."pc.root_store_ref"')) LIKE 'city:%'
 SQL
     fi
     if [ -n "$SCOPE_RIG_REFS" ]; then
         cat <<SQL
-                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."gc.root_store_ref"')) IN ($SCOPE_RIG_REFS)
+                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."pc.root_store_ref"')) IN ($SCOPE_RIG_REFS)
 SQL
     fi
 }
@@ -309,7 +309,7 @@ count_lines() {
 }
 
 # close_ids <label> <ids> <reason> [force] closes ids in the current scope
-# through `gc bd close`, in chunks. Pass a non-empty fourth argument for --force:
+# through `pc bd close`, in chunks. Pass a non-empty fourth argument for --force:
 # bd's close-authority guard (gastownhall/beads#3734) refuses a cross-actor
 # close without it, so rows another actor still holds need it, while rows
 # that were unassigned at selection stay bare so the guard still rejects a
@@ -340,7 +340,7 @@ close_ids() {
         run_budget_exhausted || true
     fi
     if [ "$SCOPE_CHUNK_FAILED" -gt 0 ]; then
-        scope_anomaly "$label: gc bd close failed for $SCOPE_CHUNK_FAILED bead(s) in $SCOPE_DB ($(sanitize_output "$SCOPE_CHUNK_FAILED_IDS")): $(sanitize_output "$SCOPE_CHUNK_ERRORS")"
+        scope_anomaly "$label: pc bd close failed for $SCOPE_CHUNK_FAILED bead(s) in $SCOPE_DB ($(sanitize_output "$SCOPE_CHUNK_FAILED_IDS")): $(sanitize_output "$SCOPE_CHUNK_ERRORS")"
     fi
 }
 
@@ -382,10 +382,10 @@ workflow_root_candidates_cte() {
             AND $alias.created_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL $MAX_AGE_H HOUR)
             AND COALESCE($alias.updated_at, $alias.created_at) < DATE_SUB(UTC_TIMESTAMP(), INTERVAL $MAX_AGE_H HOUR)
             AND (
-                JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."gc.kind"')) = 'workflow'
-                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."gc.formula_contract"')) = 'graph.v2'
+                JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."pc.kind"')) = 'workflow'
+                OR JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."pc.formula_contract"')) = 'graph.v2'
             )
-            AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."gc.root_bead_id"')), '') IN ('', $alias.id)
+            AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT($alias.metadata, '$."pc.root_bead_id"')), '') IN ('', $alias.id)
         ),
         $candidate_cte(id) AS (
             SELECT base.id
@@ -400,13 +400,13 @@ $(workflow_root_store_ref_local_condition "$db" "$alias")
             FROM $candidate_cte root
             INNER JOIN \`$db\`.wisps child_wisp
                 ON child_wisp.id != root.id
-                AND JSON_UNQUOTE(JSON_EXTRACT(child_wisp.metadata, '$."gc.root_bead_id"')) = root.id
+                AND JSON_UNQUOTE(JSON_EXTRACT(child_wisp.metadata, '$."pc.root_bead_id"')) = root.id
             UNION
             SELECT root.id, child_issue.id
             FROM $candidate_cte root
             INNER JOIN \`$db\`.issues child_issue
                 ON child_issue.id != root.id
-                AND JSON_UNQUOTE(JSON_EXTRACT(child_issue.metadata, '$."gc.root_bead_id"')) = root.id
+                AND JSON_UNQUOTE(JSON_EXTRACT(child_issue.metadata, '$."pc.root_bead_id"')) = root.id
             UNION
             SELECT root.id, child_dep.issue_id
             FROM $candidate_cte root
@@ -717,7 +717,7 @@ reap_scope() {
     # Step 2: close stale inactive workflow roots. This is the finalize-crash
     # safety net: it only reaps old, unassigned topology roots whose stamped
     # and parent-child subtree has no live descendants. Roots stamped with
-    # gc.root_store_ref for another store are skipped; cross-store subtrees
+    # pc.root_store_ref for another store are skipped; cross-store subtrees
     # need cross-store traversal before reaping can be safe. Wisp roots are
     # closed in every scope; issue roots are city issues and close only in the
     # city scope.
@@ -738,7 +738,7 @@ reap_scope() {
                 ids_file=$(mktemp)
                 printf '%s\n' "$ids" >"$ids_file"
                 scope_bd_each_chunk "$VERB_BATCH" "$ids_file" update \
-                    --set-metadata "gc.outcome=skipped" \
+                    --set-metadata "pc.outcome=skipped" \
                     --set-metadata "close_reason=$WORKFLOW_ROOT_CLOSE_REASON"
                 rm -f "$ids_file"
                 if [ "$SCOPE_CHUNK_FAILED" -gt 0 ]; then
@@ -773,7 +773,7 @@ reap_scope() {
 
     run_budget_exhausted && return 0
 
-    # Step 3: purge closed wisps past purge_age through gc bd purge, which keeps
+    # Step 3: purge closed wisps past purge_age through pc bd purge, which keeps
     # a closed wisp that a live wisp still depends on (parent-child, tracks,
     # blocks) and removes each purged wisp's labels, dependencies, comments
     # and events with it.
@@ -781,20 +781,20 @@ reap_scope() {
 
     run_budget_exhausted && return 0
 
-    # Step 4: close gc:nudge beads whose metadata.expires_at is in the past.
-    # Only beads labelled gc:nudge are candidates — other bead types that stamp
-    # expires_at (e.g. gc:extmsg-binding session bindings) must not be closed
+    # Step 4: close pc:nudge beads whose metadata.expires_at is in the past.
+    # Only beads labelled pc:nudge are candidates — other bead types that stamp
+    # expires_at (e.g. pc:extmsg-binding session bindings) must not be closed
     # here. The COALESCE handles whole-second RFC3339+Z, microsecond-width
     # RFC3339 (MySQL %f tops out at 6 fractional digits), and full
     # RFC3339Nano (7-9 fractional digits) by truncating the fractional part to
     # whole seconds for parsing. Rows where every pattern fails STR_TO_DATE
     # return NULL and are recorded as anomalies rather than silently skipped.
     # Nudge shadows land in the sling target's store (a rig for a rig-scoped
-    # sling, gastownhall/gascity#5285), so this runs in every scope.
+    # sling, honki12345/plasma-city#5285), so this runs in every scope.
     if get_sql_rows "expired nudge bead with parse anomaly" "
         SELECT i.id
         FROM \`$DB\`.issues i
-        INNER JOIN \`$DB\`.labels lbl ON lbl.issue_id = i.id AND lbl.label = 'gc:nudge'
+        INNER JOIN \`$DB\`.labels lbl ON lbl.issue_id = i.id AND lbl.label = 'pc:nudge'
         WHERE i.status IN ('open', 'in_progress')
         AND JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.expires_at')) IS NOT NULL
         AND JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.expires_at')) != ''
@@ -819,7 +819,7 @@ reap_scope() {
     if get_sql_rows "expired nudge bead" "
         SELECT i.id
         FROM \`$DB\`.issues i
-        INNER JOIN \`$DB\`.labels lbl ON lbl.issue_id = i.id AND lbl.label = 'gc:nudge'
+        INNER JOIN \`$DB\`.labels lbl ON lbl.issue_id = i.id AND lbl.label = 'pc:nudge'
         WHERE i.status IN ('open', 'in_progress')
         AND COALESCE(i.assignee, '') = ''
         AND JSON_UNQUOTE(JSON_EXTRACT(i.metadata, '$.expires_at')) IS NOT NULL
@@ -861,12 +861,12 @@ reap_scope() {
             SELECT 1 FROM \`$DB\`.labels lbl
             WHERE lbl.issue_id = \`$DB\`.issues.id
             AND lbl.label IN (
-                'gc:extmsg-group',
-                'gc:extmsg-participant',
-                'gc:extmsg-binding',
-                'gc:extmsg-membership',
-                'gc:extmsg-transcript-state',
-                'gc:extmsg-transcript'
+                'pc:extmsg-group',
+                'pc:extmsg-participant',
+                'pc:extmsg-binding',
+                'pc:extmsg-membership',
+                'pc:extmsg-transcript-state',
+                'pc:extmsg-transcript'
             )
         )
         AND id NOT IN (
@@ -972,7 +972,7 @@ reap_scope_purge() {
         count=$(printf '%s' "$out" | jq -r '.purged_count // 0' 2>/dev/null || echo "")
         case "$count" in
             ''|*[!0-9]*)
-                scope_anomaly "gc bd purge returned an unreadable result for $SCOPE_DB: $(sanitize_output "$out")"
+                scope_anomaly "pc bd purge returned an unreadable result for $SCOPE_DB: $(sanitize_output "$out")"
                 break
                 ;;
         esac
@@ -1008,7 +1008,7 @@ resolve_scope_row() {
             order_outcome_scope_skipped "$SCOPE_LABEL" "not a bd bead store"
             return 0
         fi
-        record_anomaly "$SCOPE_LABEL" "bead store unreachable through gc bd: $(sanitize_output "$SCOPE_LAST_ERROR")"
+        record_anomaly "$SCOPE_LABEL" "bead store unreachable through pc bd: $(sanitize_output "$SCOPE_LAST_ERROR")"
         order_outcome_scope_skipped "$SCOPE_LABEL" "bead store unreachable"
         return 0
     fi
@@ -1023,7 +1023,7 @@ if RIG_NAMES=$(core_rig_names); then
         resolve_scope_row rig "$rig_name"
     done <<< "$RIG_NAMES"
 else
-    record_anomaly "rigs" "gc rig list failed; rig scopes were not reaped this run"
+    record_anomaly "rigs" "pc rig list failed; rig scopes were not reaped this run"
     order_outcome_scope_skipped "rigs" "rig list unavailable"
 fi
 
@@ -1050,23 +1050,23 @@ while IFS= read -r scope_db; do
 done < <(printf '%s' "$SCOPE_TABLE" | awk -F'|' '!seen[$1]++ { print $1 }')
 
 # Step 6: prune closed session beads from the city store.
-# GC_REAPER_SESSION_BEAD_PATTERN defaults to 'gm-*' (legacy Gas Manager prefix).
+# PC_REAPER_SESSION_BEAD_PATTERN defaults to 'gm-*' (legacy Gas Manager prefix).
 # Set it to the empty string to use the type-safe path (issue_type=session only).
 #
 # On a split city, agent sessions (gcg-session-*, gcs-*) live in the sqlite
-# infra ledger (.gc/store/graph/beads.sqlite), which bd does not serve here.
+# infra ledger (.pc/store/graph/beads.sqlite), which bd does not serve here.
 # Those rows are purged by the daemon wisp GC (purgeClosedInfraSessions) after
-# GC_INFRA_SESSION_PURGE_AGE (default 72h), only when the city's sessions class
+# PC_INFRA_SESSION_PURGE_AGE (default 72h), only when the city's sessions class
 # is relocated onto that SQLite ledger and wisp_ttl is set; it reads that
 # variable from the controller's environment, not this order's. This step's
-# own clock stays GC_REAPER_SESSION_PURGE_AGE (default 720h). On an unsplit
+# own clock stays PC_REAPER_SESSION_PURGE_AGE (default 720h). On an unsplit
 # city the wisp GC leaves sessions alone and this step is the only session
 # prune.
 if [ -n "$CITY_DB" ] && [ -d "$CITY_BEADS_DIR" ]; then
     scope_select city
     SCOPE_DB="$CITY_DB"
     if [ -n "$SESSION_BEAD_PATTERN" ]; then
-        # ── gc bd prune path (pattern-configurable) ──────────────────────────────
+        # ── pc bd prune path (pattern-configurable) ──────────────────────────────
         # The pattern is checked first, then the prune's own candidates are
         # counted; the backup-age and type-scope gates guard only a prune that
         # has something to delete.
@@ -1097,7 +1097,7 @@ if [ -n "$CITY_DB" ] && [ -d "$CITY_BEADS_DIR" ]; then
         _PRUNE_AGE_H=$(printf '%s' "$SESSION_PURGE_AGE" | sed 's/h$//')
         case "$_PRUNE_AGE_H" in ''|*[!0-9]*) _PRUNE_AGE_H=0 ;; esac
 
-        # Candidate count: `gc bd prune` deletes closed, non-ephemeral beads
+        # Candidate count: `pc bd prune` deletes closed, non-ephemeral beads
         # that match the pattern and closed before its cutoff, in the issues
         # table and among the no-history rows of the wisps table. This counts
         # every closed match in both tables, which covers that set. With none,
@@ -1124,8 +1124,8 @@ if [ -n "$CITY_DB" ] && [ -d "$CITY_BEADS_DIR" ]; then
 
         # Backup-age gate: skip bulk prune unless bd reports a backup of the
         # city store newer than the threshold. bd owns the backup (the dolt
-        # pack's backup order runs `gc bd backup sync` per scope), so
-        # `gc bd backup status` is the evidence; a scope bd cannot back up
+        # pack's backup order runs `pc bd backup sync` per scope), so
+        # `pc bd backup status` is the evidence; a scope bd cannot back up
         # reports no evidence and the prune waits. Which record decides
         # mirrors doctor's scanBackupFreshness: a scope with a Dolt backup
         # destination configured is judged on its Dolt sync time only (a fresh
@@ -1133,7 +1133,7 @@ if [ -n "$CITY_DB" ] && [ -d "$CITY_BEADS_DIR" ]; then
         # is stale or never ran); only a scope with no Dolt destination is
         # judged on bd's legacy backup state.
         if [ "$_PRUNE_SKIP" -eq 0 ]; then
-            _PRUNE_MAX_AGE="${GC_REAPER_BACKUP_MAX_AGE:-${GC_BACKUP_MAX_AGE_FOR_BULK_DELETE:-86400}}"
+            _PRUNE_MAX_AGE="${PC_REAPER_BACKUP_MAX_AGE:-${PC_BACKUP_MAX_AGE_FOR_BULK_DELETE:-86400}}"
             case "$_PRUNE_MAX_AGE" in ''|*[!0-9]*) _PRUNE_MAX_AGE=86400 ;; esac
             _PRUNE_SKIP_REASON=""
             _PRUNE_BACKUP_UNSUPPORTED=0
@@ -1213,16 +1213,16 @@ if [ -n "$CITY_DB" ] && [ -d "$CITY_BEADS_DIR" ]; then
                 AND closed_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL $_PRUNE_AGE_H HOUR)
                 AND issue_type != 'session'
             "; then
-                record_anomaly "$SESSION_PRUNE_ANOMALY_SCOPE" "bulk prune skipped: type-scope guard count could not be computed (type scope guard); set GC_REAPER_SESSION_BEAD_PATTERN=\"\" to use the type-safe session-only path"
+                record_anomaly "$SESSION_PRUNE_ANOMALY_SCOPE" "bulk prune skipped: type-scope guard count could not be computed (type scope guard); set PC_REAPER_SESSION_BEAD_PATTERN=\"\" to use the type-safe session-only path"
                 _PRUNE_SKIP=1
             elif [ "$SQL_COUNT_RESULT" -gt 0 ]; then
-                record_anomaly "$SESSION_PRUNE_ANOMALY_SCOPE" "bulk prune skipped: $SQL_COUNT_RESULT non-session bead(s) matching pattern=$SESSION_BEAD_PATTERN would be caught by prune (type scope guard); set GC_REAPER_SESSION_BEAD_PATTERN=\"\" to use the type-safe session-only path"
+                record_anomaly "$SESSION_PRUNE_ANOMALY_SCOPE" "bulk prune skipped: $SQL_COUNT_RESULT non-session bead(s) matching pattern=$SESSION_BEAD_PATTERN would be caught by prune (type scope guard); set PC_REAPER_SESSION_BEAD_PATTERN=\"\" to use the type-safe session-only path"
                 _PRUNE_SKIP=1
             fi
         fi
 
         BD_PRUNE_ARGS=(prune --pattern "$SESSION_BEAD_PATTERN" --older-than "$SESSION_PURGE_AGE")
-        # Without --force `gc bd prune` refuses (exit 1, "would prune N"), so a dry
+        # Without --force `pc bd prune` refuses (exit 1, "would prune N"), so a dry
         # run asks for bd's own preview instead.
         if [ -z "$DRY_RUN" ]; then BD_PRUNE_ARGS+=(--force); else BD_PRUNE_ARGS+=(--dry-run); fi
         BD_PRUNE_ARGS+=(--json)
@@ -1250,7 +1250,7 @@ if [ -n "$CITY_DB" ] && [ -d "$CITY_BEADS_DIR" ]; then
         fi
     else
         # ── type-safe path (issue_type=session only) ──────────────────────────
-        # Activated when GC_REAPER_SESSION_BEAD_PATTERN="". Selects only rows
+        # Activated when PC_REAPER_SESSION_BEAD_PATTERN="". Selects only rows
         # with issue_type='session' so it cannot prune non-session beads, and
         # deletes them through bd in batches of 500.
         SESSION_AGE_H=$(printf '%s' "$SESSION_PURGE_AGE" | sed 's/h$//')
@@ -1293,9 +1293,9 @@ if [ -n "$CITY_DB" ] && [ -d "$CITY_BEADS_DIR" ]; then
     fi
 fi
 
-if [ -d "$CITY_BEADS_DIR" ] && [ -z "$DRY_RUN" ] && command -v gc >/dev/null 2>&1; then
+if [ -d "$CITY_BEADS_DIR" ] && [ -z "$DRY_RUN" ] && command -v pc >/dev/null 2>&1; then
     if SESSION_STATE_PRUNE_JSON=$( (
-        cd "$CITY_ABS" && BEADS_DIR="$CITY_BEADS_DIR" gc session prune --state drained --before "$SESSION_STATE_PRUNE_AGE" --json
+        cd "$CITY_ABS" && BEADS_DIR="$CITY_BEADS_DIR" pc session prune --state drained --before "$SESSION_STATE_PRUNE_AGE" --json
     ) 2>&1); then
         :
     else

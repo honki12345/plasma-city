@@ -68,8 +68,8 @@ def _glob_to_regex_body(pattern: str) -> str:
     every glob shape the ``ci.yml`` filters actually use:
 
       * ``*`` matches any run of characters within a single path segment
-        (it never crosses ``/``) — e.g. ``cmd/gc/session_*`` or the mid-path
-        ``cmd/gc/template_resolve*.go``.
+        (it never crosses ``/``) — e.g. ``cmd/pc/session_*`` or the mid-path
+        ``cmd/pc/template_resolve*.go``.
       * ``**`` matches across path segments.
       * A leading ``**/`` collapses to zero-or-more segments, so ``**/*.go``
         matches both ``main.go`` at the repo root and nested ``a/b/c.go``.
@@ -107,7 +107,7 @@ def _glob_to_regex(pattern: str) -> "re.Pattern[str]":
 
     Translating to a regex (rather than hand-casing a few prefixes) keeps the
     simulator faithful to dorny for the full set of shapes, closing the
-    silent-under-fire gap where a real glob like ``cmd/gc/template_resolve*.go``
+    silent-under-fire gap where a real glob like ``cmd/pc/template_resolve*.go``
     matched nothing.
     """
     return re.compile(_glob_to_regex_body(pattern) + r"\Z")

@@ -19,18 +19,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/testutil"
 	"golang.org/x/sys/unix"
 )
 
 const (
-	sqliteFenceChildModeEnv = "GC_SQLITE_FENCE_CHILD_MODE"
-	sqliteFenceChildPathEnv = "GC_SQLITE_FENCE_CHILD_PATH"
-	sqliteFenceChildGenEnv  = "GC_SQLITE_FENCE_CHILD_GENERATION"
-	sqliteFenceChildPlanEnv = "GC_SQLITE_FENCE_CHILD_PLAN"
-	sqliteFenceBoundaryEnv  = "GC_SQLITE_FENCE_BOUNDARY"
+	sqliteFenceChildModeEnv = "PC_SQLITE_FENCE_CHILD_MODE"
+	sqliteFenceChildPathEnv = "PC_SQLITE_FENCE_CHILD_PATH"
+	sqliteFenceChildGenEnv  = "PC_SQLITE_FENCE_CHILD_GENERATION"
+	sqliteFenceChildPlanEnv = "PC_SQLITE_FENCE_CHILD_PLAN"
+	sqliteFenceBoundaryEnv  = "PC_SQLITE_FENCE_BOUNDARY"
 
 	sqliteFenceChildSource         = "source"
 	sqliteFenceChildBoundaryHolder = "boundary-holder"
@@ -56,7 +56,7 @@ const (
 // 44 child spawn sites and 43 boundary subtests. Measured latency stayed under 3.02s even at 48
 // concurrent children; a >10s gate observation coincided with concurrent Go link steps at ~2.3 GB
 // RSS each and swap at 30/39 GB used, i.e. concurrency plus memory pressure, not pure CPU
-// starvation. Mirrors the precedent in cmd/gc/hangbudget_test.go (hangBudget = 6 *
+// starvation. Mirrors the precedent in cmd/pc/hangbudget_test.go (hangBudget = 6 *
 // testutil.GoroutineRaceTimeout); 6x ExecRaceTimeout is 60s, well under the 20m gate package
 // timeout.
 const sqliteFenceHangBudget = 6 * testutil.ExecRaceTimeout
@@ -114,7 +114,7 @@ func TestSQLiteLegacySnapshotSIGKILLAtBoundaries(t *testing.T) {
 	} {
 		t.Run(boundary, func(t *testing.T) {
 			city := t.TempDir()
-			databasePath := filepath.Join(city, ".gc", "infra", ".beads", legacyCombinedDatabaseFilename)
+			databasePath := filepath.Join(city, ".pc", "infra", ".beads", legacyCombinedDatabaseFilename)
 			source := startSQLiteFenceChild(t,
 				exec.Command(os.Args[0], "-test.run=^TestSQLiteFenceHelperProcess$"),
 				sqliteFenceChildSource, databasePath, true,
@@ -459,7 +459,7 @@ func TestSQLiteSourceCensusPermitsContinuousReaderMarkChurn(t *testing.T) {
 		{
 			name: "legacy combined",
 			path: func(root string) string {
-				return filepath.Join(root, ".gc", "infra", ".beads", legacyCombinedDatabaseFilename)
+				return filepath.Join(root, ".pc", "infra", ".beads", legacyCombinedDatabaseFilename)
 			},
 			capture: func(databasePath string) (any, error) {
 				return captureLegacyCombinedSource(filepath.Dir(databasePath))
@@ -756,7 +756,7 @@ func TestSQLiteWriterFenceProcessComposition(t *testing.T) {
 
 	t.Run("legacy live WAL snapshot fences child writer and preserves source record", func(t *testing.T) {
 		city := t.TempDir()
-		databasePath := filepath.Join(city, ".gc", "infra", ".beads", legacyCombinedDatabaseFilename)
+		databasePath := filepath.Join(city, ".pc", "infra", ".beads", legacyCombinedDatabaseFilename)
 		source := startSQLiteFenceChild(t,
 			exec.Command(os.Args[0], "-test.run=^TestSQLiteFenceHelperProcess$"),
 			sqliteFenceChildSource, databasePath, true,
@@ -1048,7 +1048,7 @@ func TestSQLiteWriterFenceProcessComposition(t *testing.T) {
 		if err := writer.CloseStore(); err != nil {
 			t.Fatalf("closing Graph source: %v", err)
 		}
-		if err := os.MkdirAll(filepath.Join(root, ".gc"), 0o700); err != nil {
+		if err := os.MkdirAll(filepath.Join(root, ".pc"), 0o700); err != nil {
 			t.Fatalf("creating city guard directory: %v", err)
 		}
 		databasePath := filepath.Join(graphDir, graphFilename)
@@ -1347,7 +1347,7 @@ func runSQLiteFenceLegacySnapshotChild(t *testing.T, databasePath string) {
 func acquireCapturedProcessGraphFence(t *testing.T, root string, generation storebinding.Generation) (storebinding.WriterFence, storebinding.Inspection) {
 	t.Helper()
 	inspection := inspectProcessGraph(t, root)
-	cityGCDir := filepath.Join(root, ".gc")
+	cityGCDir := filepath.Join(root, ".pc")
 	if err := os.MkdirAll(cityGCDir, 0o700); err != nil {
 		t.Fatalf("creating captured-fence guard directory: %v", err)
 	}
@@ -1394,7 +1394,7 @@ func acquireCapturedLegacyFence(t *testing.T, databasePath string, generation st
 	if err != nil {
 		t.Fatalf("creating captured legacy fence request: %v", err)
 	}
-	cityGCDir := filepath.Join(city, ".gc")
+	cityGCDir := filepath.Join(city, ".pc")
 	scope, err := storebinding.NewMigrationGuardScope(cityGCDir)
 	if err != nil {
 		t.Fatalf("creating captured legacy guard scope: %v", err)
@@ -1603,7 +1603,7 @@ func runSQLiteFenceCheckpointChild(t *testing.T, databasePath string) {
 
 func runSQLiteFenceHolderChild(t *testing.T, databasePath string) {
 	root := filepath.Dir(filepath.Dir(databasePath))
-	cityGCDir := filepath.Join(root, ".gc")
+	cityGCDir := filepath.Join(root, ".pc")
 	if err := os.MkdirAll(cityGCDir, 0o700); err != nil {
 		t.Fatalf("creating child city guard directory: %v", err)
 	}

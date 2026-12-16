@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/configedit"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/configedit"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // stripTOMLComments returns s as a slice of non-blank lines with any
@@ -85,7 +85,7 @@ func stringSlicesEqual(a, b []string) bool {
 // comment and can materialize absent tables as explicit zero values.
 func TestSuspendAgent_Inline_PreservesComments(t *testing.T) {
 	dir := t.TempDir()
-	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for gascity.
+	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for plasmacity.
 [workspace]
 name = "test-city"
 
@@ -106,7 +106,7 @@ pre_start = ["echo starting", "echo ready"]
 	after := string(mustReadFile(t, path))
 
 	for _, want := range []string{
-		"# City-level rationale: primary orchestration city for gascity.",
+		"# City-level rationale: primary orchestration city for plasmacity.",
 		"# The mayor plans; coding agents work. Kept inline so patches never",
 		"# shadow its suspended state.",
 	} {
@@ -138,7 +138,7 @@ pre_start = ["echo starting", "echo ready"]
 // nothing else should move.
 func TestResumeAgent_Inline_PreservesComments(t *testing.T) {
 	dir := t.TempDir()
-	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for gascity.
+	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for plasmacity.
 [workspace]
 name = "test-city"
 
@@ -160,7 +160,7 @@ suspended = true
 	after := string(mustReadFile(t, path))
 
 	for _, want := range []string{
-		"# City-level rationale: primary orchestration city for gascity.",
+		"# City-level rationale: primary orchestration city for plasmacity.",
 		"# The mayor plans; coding agents work. Kept inline so patches never",
 		"# shadow its suspended state.",
 	} {
@@ -190,7 +190,7 @@ suspended = true
 // should be the appended patch block.
 func TestSuspendAgent_PackDerived_PreservesComments(t *testing.T) {
 	dir := t.TempDir()
-	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for gascity.
+	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for plasmacity.
 [workspace]
 name = "test-city"
 `)
@@ -223,7 +223,7 @@ provider = "claude"
 
 	after := string(mustReadFile(t, path))
 
-	if !strings.Contains(after, "# City-level rationale: primary orchestration city for gascity.") {
+	if !strings.Contains(after, "# City-level rationale: primary orchestration city for plasmacity.") {
 		t.Errorf("suspend dropped comment; city.toml now:\n%s", after)
 	}
 
@@ -256,7 +256,7 @@ provider = "claude"
 // test adds the comment-preservation assertion that test predates.
 func TestResumeAgent_LocalDiscovered_StripsLegacyPatchSuspended_PreservesComments(t *testing.T) {
 	dir := t.TempDir()
-	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for gascity.
+	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for plasmacity.
 [workspace]
 name = "test-city"
 
@@ -291,7 +291,7 @@ schema = 2
 
 	after := string(mustReadFile(t, path))
 
-	if !strings.Contains(after, "# City-level rationale: primary orchestration city for gascity.") {
+	if !strings.Contains(after, "# City-level rationale: primary orchestration city for plasmacity.") {
 		t.Errorf("resume dropped comment; city.toml now:\n%s", after)
 	}
 
@@ -329,7 +329,7 @@ schema = 2
 // leave city.toml byte-for-byte untouched.
 func TestResumeAgent_LocalDiscovered_AmbiguousLegacyPatch_RefusesLossyRewrite(t *testing.T) {
 	dir := t.TempDir()
-	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for gascity.
+	path := writeTOML(t, dir, `# City-level rationale: primary orchestration city for plasmacity.
 [workspace]
 name = "test-city"
 

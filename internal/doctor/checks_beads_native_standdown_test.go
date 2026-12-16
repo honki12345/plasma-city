@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestBeadsNativeStandDownCheckNoMarkerIsOK(t *testing.T) {
@@ -21,7 +21,7 @@ func TestBeadsNativeStandDownCheckLiveControllerWarnsWithEveryScope(t *testing.T
 	city := t.TempDir()
 	at := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	if err := beads.WriteNativeStandDownMarker(city, os.Getpid(), []beads.NativeStandDown{
-		{Scope: city, Gate: "bd_series", Reason: "bd 1.4.x is a newer release series than this gc's linked beads library v1.3.2", At: at},
+		{Scope: city, Gate: "bd_series", Reason: "bd 1.4.x is a newer release series than this pc's linked beads library v1.3.2", At: at},
 		{Scope: city + "/rigs/fe", Gate: "schema_compat", Reason: "database main-lane schema is v74, ahead of the linked beads library's v66", At: at},
 	}, nil); err != nil {
 		t.Fatal(err)
@@ -39,7 +39,7 @@ func TestBeadsNativeStandDownCheckLiveControllerWarnsWithEveryScope(t *testing.T
 			t.Fatalf("details %q missing %q", joined, want)
 		}
 	}
-	if !strings.Contains(r.FixHint, "gc stop") {
+	if !strings.Contains(r.FixHint, "pc stop") {
 		t.Fatalf("fix hint = %q, want the restart procedure", r.FixHint)
 	}
 	// The latch is process-wide: restarting the city under the same
@@ -55,7 +55,7 @@ func TestBeadsNativeStandDownCheckLiveControllerWarnsWithEveryScope(t *testing.T
 // says so for that scope, and does not describe it as running on the bd CLI.
 func TestBeadsNativeStandDownCheckNamesABindingEngineWithoutFallback(t *testing.T) {
 	city := t.TempDir()
-	binding := city + "/.gc/bindings/infra"
+	binding := city + "/.pc/bindings/infra"
 	at := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	if err := beads.WriteNativeStandDownMarker(city, os.Getpid(), []beads.NativeStandDown{
 		{Scope: binding, Gate: "schema_compat", Reason: "database main-lane schema is v74, ahead of the linked beads library's v66", At: at},

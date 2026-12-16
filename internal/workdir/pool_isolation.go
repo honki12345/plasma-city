@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ValidatePoolWorkDirIsolation rejects agent configurations that explicitly
@@ -66,7 +66,7 @@ func ValidatePoolWorkDirIsolation(cityPath, cityName string, agents []config.Age
 // fail every minimally-configured agent that never opted into pooling.
 //
 // Exported for reuse by callers outside this package that need the same
-// narrow "explicit pool signal" reading — e.g. cmd/gc's MCP-projection
+// narrow "explicit pool signal" reading — e.g. cmd/pc's MCP-projection
 // session-specific-target heuristic, which must agree with this package on
 // which agents get isolated per-instance working directories.
 func RequiresPoolWorkDirIsolationCheck(a config.Agent) bool {

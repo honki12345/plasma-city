@@ -1,6 +1,6 @@
-# Gas City SDK Roadmap
+# Plasma City SDK Roadmap
 
-What needs to be built in the `gc` binary to make Gas Town run as pure
+What needs to be built in the `pc` binary to make Gas Town run as pure
 configuration. Derived from the FUTURE.md review — every `gt` command was
 flattened to its bd primitives, and what's left here is what requires Go code.
 
@@ -15,17 +15,17 @@ or config infrastructure that only Go can provide.
 
 ## Tier 0: Already exists
 
-These gc commands are implemented and working today:
+These pc commands are implemented and working today:
 
-- `gc start` / `gc stop` / `gc init`
-- `gc rig add` / `gc rig list`
-- `gc agent add/suspend/resume` + `gc session list/attach/peek/kill/logs` + `gc runtime drain/undrain/drain-check/drain-ack`
-- `gc mail send/inbox/read`
-- `gc formula list/show`
-- `gc events` (with `--type` and `--since` filters)
-- `gc prime`
-- `gc bd` (passthrough to beads CLI)
-- `gc version`
+- `pc start` / `pc stop` / `pc init`
+- `pc rig add` / `pc rig list`
+- `pc agent add/suspend/resume` + `pc session list/attach/peek/kill/logs` + `pc runtime drain/undrain/drain-check/drain-ack`
+- `pc mail send/inbox/read`
+- `pc formula list/show`
+- `pc events` (with `--type` and `--since` filters)
+- `pc prime`
+- `pc bd` (passthrough to beads CLI)
+- `pc version`
 
 ---
 
@@ -34,22 +34,22 @@ These gc commands are implemented and working today:
 Required for any agent to do useful work. These are the first things
 to implement after the current tutorial work.
 
-### gc peek — session output capture
+### pc peek — session output capture
 
 **Why Go:** Needs session provider abstraction. Different providers
 expose output differently (tmux capture-pane, API logs, etc.).
 
-**Interface:** `gc peek <agent-name> [--lines N]`
+**Interface:** `pc peek <agent-name> [--lines N]`
 **Delegates to:** `session/tmux` → `tmux capture-pane`
 
 **Scope:** New agent API on session provider interface. ~50 lines.
 
-### gc context --usage — context window utilization
+### pc context --usage — context window utilization
 
 **Why Go:** Provider-specific. Claude Code may expose via env var,
 raw API tracks token count, etc. Only the session provider knows.
 
-**Interface:** `gc context --usage` → returns percentage or token count
+**Interface:** `pc context --usage` → returns percentage or token count
 **Delegates to:** Session provider
 
 **Scope:** New agent API on session provider interface. ~50 lines.
@@ -58,12 +58,12 @@ raw API tracks token count, etc. Only the session provider knows.
 
 ## Tier 2: Event system extension
 
-### gc events --watch — blocking event subscription
+### pc events --watch — blocking event subscription
 
-**Why Go:** Extends existing `gc events` with Kubernetes Watch pattern.
+**Why Go:** Extends existing `pc events` with Kubernetes Watch pattern.
 Blocks until matching event arrives or timeout expires.
 
-**Interface:** `gc events --watch [--type=<filter>] [--timeout=<duration>]`
+**Interface:** `pc events --watch [--type=<filter>] [--timeout=<duration>]`
 **Returns:** Matching event(s) or "no events" on timeout
 **Design reference:** Kubernetes Watch API (resourceVersion for resume,
 server-side timeout guarantees response)
@@ -82,12 +82,12 @@ over bd, but semantic naming makes prompts dramatically clearer.
 
 | Command | bd equivalent | Scope |
 |---------|--------------|-------|
-| `gc mail archive <id>` | `bd close <id>` | ~10 lines |
-| `gc mail delete <id>` | `bd delete <id>` | ~10 lines |
-| `gc mail mark-read <id>` | `bd update <id> --label=read` | ~10 lines |
-| `gc mail hook <id>` | `bd update <id> --status=hooked` | ~10 lines |
-| `gc mail send --human` | Delivery to tmux prompt vs inbox | ~30 lines |
-| `gc mail send --notify` | Nudge after mail creation | ~20 lines |
+| `pc mail archive <id>` | `bd close <id>` | ~10 lines |
+| `pc mail delete <id>` | `bd delete <id>` | ~10 lines |
+| `pc mail mark-read <id>` | `bd update <id> --label=read` | ~10 lines |
+| `pc mail hook <id>` | `bd update <id> --status=hooked` | ~10 lines |
+| `pc mail send --human` | Delivery to tmux prompt vs inbox | ~30 lines |
+| `pc mail send --notify` | Nudge after mail creation | ~20 lines |
 
 **Total scope:** ~90 lines, all in existing cmd_mail.go.
 
@@ -95,7 +95,7 @@ over bd, but semantic naming makes prompts dramatically clearer.
 
 ## ~~Tier 4: Molecule lifecycle~~ — RESOLVED
 
-### ~~gc mol squash~~ — inlined to bd commands
+### ~~pc mol squash~~ — inlined to bd commands
 
 **Resolution:** Squash is just two bd commands: `bd close "$MOL_ID"` +
 `bd create --type=digest --title="<summary>"`. Closing the molecule root
@@ -103,34 +103,34 @@ detaches it from the agent's hook (closed beads don't appear in queries).
 Step children are already closed during execution via `bd close`.
 No Go command needed — inlined directly into prompts and formulas.
 
-**gc mol namespace removed:** All molecule operations use `bd mol` directly
+**pc mol namespace removed:** All molecule operations use `bd mol` directly
 (wisp, current, list, show). Step completion is `bd close <step-id>`.
-Await-signal/await-event replaced by `gc events --watch` with prompt-level
+Await-signal/await-event replaced by `pc events --watch` with prompt-level
 exponential backoff tracking on agent bead labels.
 
 ---
 
 ## Tier 5: Rig lifecycle
 
-### gc rig start/stop/park/dock/unpark/undock/restart/status
+### pc rig start/stop/park/dock/unpark/undock/restart/status
 
 **Why Go:** Rig state management in the controller. Park/dock change
 how the reconciler treats agents in that rig.
 
 | Command | What it does |
 |---------|-------------|
-| `gc rig start <rig>` | Start all agents for rig |
-| `gc rig stop <rig>` | Stop all agents for rig |
-| `gc rig park <rig>` | Temporary pause — controller skips rig |
-| `gc rig unpark <rig>` | Resume parked rig |
-| `gc rig dock <rig>` | Permanent disable — rig removed from reconciliation |
-| `gc rig undock <rig>` | Re-enable docked rig |
-| `gc rig restart <rig>` | Stop + start |
-| `gc rig status <rig>` | Report rig health |
+| `pc rig start <rig>` | Start all agents for rig |
+| `pc rig stop <rig>` | Stop all agents for rig |
+| `pc rig park <rig>` | Temporary pause — controller skips rig |
+| `pc rig unpark <rig>` | Resume parked rig |
+| `pc rig dock <rig>` | Permanent disable — rig removed from reconciliation |
+| `pc rig undock <rig>` | Re-enable docked rig |
+| `pc rig restart <rig>` | Stop + start |
+| `pc rig status <rig>` | Report rig health |
 
-**Scope:** ~200 lines. Rig state stored in `.gc/rigs/<name>/state.json`.
+**Scope:** ~200 lines. Rig state stored in `.pc/rigs/<name>/state.json`.
 
-### gc agent suspend — generic agent suspension
+### pc agent suspend — generic agent suspension
 
 **Why Go:** Stop a specific agent without draining. Different from
 drain (which waits for work to complete).
@@ -182,13 +182,13 @@ name_template = "{prefix}-{name}"
 
 ## Tier 7: System health
 
-### gc doctor — system diagnostics
+### pc doctor — system diagnostics
 
 **Why Go:** Check city state consistency: stale agent registrations,
 orphaned sessions (tmux sessions without agent config), orphaned
 worktrees, event log corruption, etc.
 
-**Interface:** `gc doctor [-v] [--fix]`
+**Interface:** `pc doctor [-v] [--fix]`
 - Default: report problems
 - `-v`: verbose output
 - `--fix`: auto-repair what's safe to fix
@@ -233,33 +233,33 @@ nudge (which is ephemeral). May not be needed.
 
 ---
 
-## What does NOT need gc implementation
+## What does NOT need pc implementation
 
 These were resolved as raw bd commands, controller responsibilities,
 or prompt-level logic. They get inlined into prompts/formulas:
 
 | Former gt command | Replacement |
 |-------------------|-------------|
-| `gc sling` | `bd update <bead> --assignee=<role>` |
-| `gc done` | `git push` + `bd create --type=merge-request` + `bd close` + exit |
-| `gc handoff` | `gc mail send -s "HANDOFF"` + exit |
-| `gc escalate` | `gc mail send witness/ -s "ESCALATION"` |
-| `gc polecat list/nuke/status` | `gc session list` (with filters) |
-| `gc session status/start/stop` | `gc session list` / controller |
-| `gc dog done/status/list` | `bd close` + exit / `gc session list` |
-| `gc deacon heartbeat/cleanup/redispatch/zombie-scan` | Controller |
-| `gc boot status/spawn/triage` | Controller |
-| `gc mayor stop/start` | Controller |
-| `gc warrant file` | `bd create --type=warrant` |
-| `gc compact` | bd list + bd close/delete (prompt-level) |
-| `gc patrol digest` | bd list + bd create (prompt-level) |
-| `gc worktree` | Raw `git worktree` commands |
-| `gc costs` | Removed — provider-specific |
-| `gc mq list/submit/integration` | bd queries + git workflow (gastown-gc helper) |
-| `gc convoy feed/cleanup` | Deprecated — pool auto-scaling |
-| `gc hook --claim` | Centralized startup claim protocol over `work_query`, `bd update --claim`, continuation-group preassignment, and optional drain ack |
+| `pc sling` | `bd update <bead> --assignee=<role>` |
+| `pc done` | `git push` + `bd create --type=merge-request` + `bd close` + exit |
+| `pc handoff` | `pc mail send -s "HANDOFF"` + exit |
+| `pc escalate` | `pc mail send witness/ -s "ESCALATION"` |
+| `pc polecat list/nuke/status` | `pc session list` (with filters) |
+| `pc session status/start/stop` | `pc session list` / controller |
+| `pc dog done/status/list` | `bd close` + exit / `pc session list` |
+| `pc deacon heartbeat/cleanup/redispatch/zombie-scan` | Controller |
+| `pc boot status/spawn/triage` | Controller |
+| `pc mayor stop/start` | Controller |
+| `pc warrant file` | `bd create --type=warrant` |
+| `pc compact` | bd list + bd close/delete (prompt-level) |
+| `pc patrol digest` | bd list + bd create (prompt-level) |
+| `pc worktree` | Raw `git worktree` commands |
+| `pc costs` | Removed — provider-specific |
+| `pc mq list/submit/integration` | bd queries + git workflow (gastown-pc helper) |
+| `pc convoy feed/cleanup` | Deprecated — pool auto-scaling |
+| `pc hook --claim` | Centralized startup claim protocol over `work_query`, `bd update --claim`, continuation-group preassignment, and optional drain ack |
 | Agent bead protocol | `bd update --label` + `bd show` |
-| Gates | `bd gate list/close/check` via `gc bd` |
+| Gates | `bd gate list/close/check` via `pc bd` |
 | Orders | Prompt-level (filesystem + state.json) |
 
 ---

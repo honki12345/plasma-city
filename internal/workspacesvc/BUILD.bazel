@@ -14,7 +14,7 @@ go_library(
         "validate.go",
         "workflow_healthz.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/workspacesvc",
+    importpath = "github.com/honki12345/plasma-city/internal/workspacesvc",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

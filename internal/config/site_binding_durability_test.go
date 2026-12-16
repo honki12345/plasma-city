@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathdurability"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathdurability"
 )
 
 // stubDurability replaces the durability probe with a fixed path->verdict table
@@ -82,11 +82,11 @@ func TestApplySiteBindingsWarnsOnNonPersistentRigPath(t *testing.T) {
 // audit's warn-only contract, at the seam where that contract is actually
 // decided.
 //
-// The warning rides Provenance.Warnings into `gc start`, where strict mode (on
+// The warning rides Provenance.Warnings into `pc start`, where strict mode (on
 // by default) promotes every warning it does not recognize into a fatal error.
 // Without the IsNonFatalSiteBindingWarning exemption the audit does the exact
 // opposite of what its doc comment promises: a city with one doomed rig path —
-// including one `gc rig add --allow-ephemeral` just created on purpose — stops
+// including one `pc rig add --allow-ephemeral` just created on purpose — stops
 // booting entirely, with `--no-strict` hidden and refused outside the legacy
 // standalone path.
 //
@@ -217,7 +217,7 @@ func TestApplySiteBindingsJudgesRelativeRigPathsAgainstTheCity(t *testing.T) {
 	// tmpfs is what makes the working directory discriminating. Without it the
 	// pre-fix and post-fix verdicts agree and a pass would mean nothing, so skip
 	// loudly instead.
-	ephemeralDir, err := os.MkdirTemp("/dev/shm", "gc-site-binding-cwd-*")
+	ephemeralDir, err := os.MkdirTemp("/dev/shm", "pc-site-binding-cwd-*")
 	if err != nil {
 		t.Skipf("no usable tmpfs to run from: %v", err)
 	}

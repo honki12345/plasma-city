@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 )
 
 // PackScriptCheck implements Check by running a script shipped with
@@ -18,10 +18,10 @@ import (
 //
 // The script receives environment variables:
 //
-//	GC_CITY_PATH    — absolute path to the city root
-//	GC_PACK_DIR — absolute path to the pack directory
+//	PC_CITY_PATH    — absolute path to the city root
+//	PC_PACK_DIR — absolute path to the pack directory
 //
-// When FixScript is non-empty, the check also supports `gc doctor --fix`:
+// When FixScript is non-empty, the check also supports `pc doctor --fix`:
 // the fix script is dispatched with the same environment contract as
 // Script. Exit 0 = remediation succeeded (Fix returns nil); non-zero
 // exit surfaces as a fix error (Fix returns an error carrying the
@@ -41,7 +41,7 @@ type PackScriptCheck struct {
 	PackDir string
 	// PackName is the logical pack name used for runtime env injection.
 	PackName string
-	// Warmup, when true, opts this check into the `gc start` warm-up scan.
+	// Warmup, when true, opts this check into the `pc start` warm-up scan.
 	// Populated from pack.toml `[[doctor]] warmup = true` or from
 	// `doctor.toml`'s `warmup` field. Default false.
 	Warmup bool
@@ -51,11 +51,11 @@ type PackScriptCheck struct {
 func (c *PackScriptCheck) Name() string { return c.CheckName }
 
 // CanFix reports whether the pack declared a fix script for this check.
-// When true, `gc doctor --fix` will dispatch to FixScript after the
+// When true, `pc doctor --fix` will dispatch to FixScript after the
 // check returns a non-OK status.
 func (c *PackScriptCheck) CanFix() bool { return c.FixScript != "" }
 
-// WarmupEligible reports whether this check opts into the `gc start`
+// WarmupEligible reports whether this check opts into the `pc start`
 // warm-up scan. Reflects the pack manifest's `warmup` field.
 func (c *PackScriptCheck) WarmupEligible() bool { return c.Warmup }
 
@@ -73,7 +73,7 @@ func (c *PackScriptCheck) Fix(ctx *CheckContext) error {
 	cmd.Dir = c.PackDir
 	cmd.Env = append(cmd.Environ(), citylayout.PackRuntimeEnv(ctx.CityPath, c.PackName)...)
 	cmd.Env = append(cmd.Env,
-		"GC_PACK_DIR="+c.PackDir,
+		"PC_PACK_DIR="+c.PackDir,
 	)
 
 	out, err := cmd.CombinedOutput()
@@ -97,7 +97,7 @@ func (c *PackScriptCheck) Run(ctx *CheckContext) *CheckResult {
 	cmd.Dir = c.PackDir
 	cmd.Env = append(cmd.Environ(), citylayout.PackRuntimeEnv(ctx.CityPath, c.PackName)...)
 	cmd.Env = append(cmd.Env,
-		"GC_PACK_DIR="+c.PackDir,
+		"PC_PACK_DIR="+c.PackDir,
 	)
 
 	out, err := cmd.CombinedOutput()

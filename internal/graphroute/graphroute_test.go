@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func TestIsCompiledGraphWorkflow(t *testing.T) {
@@ -29,8 +29,8 @@ func TestIsCompiledGraphWorkflow(t *testing.T) {
 		r := &formula.Recipe{
 			Steps: []formula.RecipeStep{{
 				Metadata: map[string]string{
-					"gc.kind":             "workflow",
-					"gc.formula_contract": "graph.v2",
+					"pc.kind":             "workflow",
+					"pc.formula_contract": "graph.v2",
 				},
 			}},
 		}
@@ -41,8 +41,8 @@ func TestIsCompiledGraphWorkflow(t *testing.T) {
 }
 
 func TestFormulaRoleAliasUsesBareRigRole(t *testing.T) {
-	if got := formulaRoleTarget("gc.run-operator"); got != "run-operator" {
-		t.Fatalf("formulaRoleTarget(gc.run-operator) = %q, want run-operator", got)
+	if got := formulaRoleTarget("pc.run-operator"); got != "run-operator" {
+		t.Fatalf("formulaRoleTarget(pc.run-operator) = %q, want run-operator", got)
 	}
 	if got := formulaRoleTarget("mayor"); got != "mayor" {
 		t.Fatalf("formulaRoleTarget(mayor) = %q, want mayor", got)
@@ -102,7 +102,7 @@ func intPtr(v int) *int { return &v }
 
 func TestApplyGraphRouting_LegacyStampsRoutedTo(t *testing.T) {
 	// Legacy [[steps]] recipes (no graph.v2 root) must still stamp
-	// gc.routed_to on every non-root step so Agent.EffectiveWorkQuery
+	// pc.routed_to on every non-root step so Agent.EffectiveWorkQuery
 	// tier-3 and pool scale_check can see the work. Regression for #796.
 	r := &formula.Recipe{
 		Name: "mol-legacy",
@@ -117,18 +117,18 @@ func TestApplyGraphRouting_LegacyStampsRoutedTo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error for legacy recipe: %v", err)
 	}
-	if got := r.Steps[0].Metadata["gc.routed_to"]; got != "" {
-		t.Errorf("root gc.routed_to = %q, want empty (root carries routing via InstantiateSlingFormula, not graphroute)", got)
+	if got := r.Steps[0].Metadata["pc.routed_to"]; got != "" {
+		t.Errorf("root pc.routed_to = %q, want empty (root carries routing via InstantiateSlingFormula, not graphroute)", got)
 	}
 	for i := 1; i < len(r.Steps); i++ {
-		if got := r.Steps[i].Metadata["gc.routed_to"]; got != "worker" {
-			t.Errorf("step %d (%s) gc.routed_to = %q, want worker", i, r.Steps[i].ID, got)
+		if got := r.Steps[i].Metadata["pc.routed_to"]; got != "worker" {
+			t.Errorf("step %d (%s) pc.routed_to = %q, want worker", i, r.Steps[i].ID, got)
 		}
 	}
 }
 
 func TestApplyGraphRouting_LegacyNilAgent(t *testing.T) {
-	// Legacy path stamps gc.routed_to from the routedTo argument without
+	// Legacy path stamps pc.routed_to from the routedTo argument without
 	// needing agent resolution — the order-dispatch caller passes a=nil.
 	r := &formula.Recipe{
 		Name: "mol-legacy",
@@ -141,8 +141,8 @@ func TestApplyGraphRouting_LegacyNilAgent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got := r.Steps[1].Metadata["gc.routed_to"]; got != "worker" {
-		t.Errorf("step gc.routed_to = %q, want worker", got)
+	if got := r.Steps[1].Metadata["pc.routed_to"]; got != "worker" {
+		t.Errorf("step pc.routed_to = %q, want worker", got)
 	}
 }
 
@@ -159,8 +159,8 @@ func TestApplyGraphRouting_LegacyAttachmentKeepsRoutingOnSourceBeadOnly(t *testi
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if _, ok := r.Steps[1].Metadata["gc.routed_to"]; ok {
-		t.Errorf("attached legacy step gc.routed_to was stamped; attached demand should stay on the routed source bead")
+	if _, ok := r.Steps[1].Metadata["pc.routed_to"]; ok {
+		t.Errorf("attached legacy step pc.routed_to was stamped; attached demand should stay on the routed source bead")
 	}
 }
 
@@ -176,7 +176,7 @@ func TestApplyGraphRouting_LegacyNilCfg(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if _, ok := r.Steps[1].Metadata["gc.routed_to"]; ok {
+	if _, ok := r.Steps[1].Metadata["pc.routed_to"]; ok {
 		t.Error("expected no routing when cfg is nil")
 	}
 }
@@ -188,7 +188,7 @@ func TestApplyGraphRouting_LegacyOverwritesExistingRouting(t *testing.T) {
 		Name: "mol-legacy",
 		Steps: []formula.RecipeStep{
 			{IsRoot: true, Metadata: map[string]string{}},
-			{ID: "step1", Metadata: map[string]string{"gc.routed_to": "stale-agent"}},
+			{ID: "step1", Metadata: map[string]string{"pc.routed_to": "stale-agent"}},
 		},
 	}
 	a := config.Agent{Name: "worker", MaxActiveSessions: intPtr(1)}
@@ -196,21 +196,21 @@ func TestApplyGraphRouting_LegacyOverwritesExistingRouting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if got := r.Steps[1].Metadata["gc.routed_to"]; got != "worker" {
+	if got := r.Steps[1].Metadata["pc.routed_to"]; got != "worker" {
 		t.Errorf("expected overwrite to worker, got %q", got)
 	}
 }
 
 func TestApplyGraphRouting_LegacySkipsWorkflowKinds(t *testing.T) {
 	// Defensive: if a legacy recipe somehow contains a step with
-	// gc.kind=workflow/scope/spec, skip routing on it — those are
+	// pc.kind=workflow/scope/spec, skip routing on it — those are
 	// workflow-topology kinds and legacy formulas don't activate the
 	// workflow machinery.
 	r := &formula.Recipe{
 		Name: "mol-legacy",
 		Steps: []formula.RecipeStep{
 			{IsRoot: true, Metadata: map[string]string{}},
-			{ID: "scope", Metadata: map[string]string{"gc.kind": "scope"}},
+			{ID: "scope", Metadata: map[string]string{"pc.kind": "scope"}},
 			{ID: "work", Metadata: map[string]string{}},
 		},
 	}
@@ -219,11 +219,11 @@ func TestApplyGraphRouting_LegacySkipsWorkflowKinds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if _, ok := r.Steps[1].Metadata["gc.routed_to"]; ok {
+	if _, ok := r.Steps[1].Metadata["pc.routed_to"]; ok {
 		t.Error("expected scope-kind step to be skipped")
 	}
-	if got := r.Steps[2].Metadata["gc.routed_to"]; got != "worker" {
-		t.Errorf("work step gc.routed_to = %q, want worker", got)
+	if got := r.Steps[2].Metadata["pc.routed_to"]; got != "worker" {
+		t.Errorf("work step pc.routed_to = %q, want worker", got)
 	}
 }
 
@@ -253,8 +253,8 @@ func TestDecorateGraphWorkflowRecipe_SetsRootMetadata(t *testing.T) {
 		Name: "wf-test",
 		Steps: []formula.RecipeStep{
 			{ID: "wf-test.root", IsRoot: true, Metadata: map[string]string{
-				"gc.kind": "workflow", "gc.formula_contract": "graph.v2",
-				"gc.run_target": "stale-target",
+				"pc.kind": "workflow", "pc.formula_contract": "graph.v2",
+				"pc.run_target": "stale-target",
 			}},
 			{ID: "wf-test.work", Metadata: map[string]string{}},
 		},
@@ -265,27 +265,27 @@ func TestDecorateGraphWorkflowRecipe_SetsRootMetadata(t *testing.T) {
 		t.Fatalf("DecorateGraphWorkflowRecipe: %v", err)
 	}
 	root := r.Steps[0]
-	if root.Metadata["gc.routed_to"] != "mayor" {
-		t.Errorf("root gc.routed_to = %q, want mayor", root.Metadata["gc.routed_to"])
+	if root.Metadata["pc.routed_to"] != "mayor" {
+		t.Errorf("root pc.routed_to = %q, want mayor", root.Metadata["pc.routed_to"])
 	}
-	if _, ok := root.Metadata["gc.run_target"]; ok {
-		t.Errorf("root still carries retired gc.run_target = %q", root.Metadata["gc.run_target"])
+	if _, ok := root.Metadata["pc.run_target"]; ok {
+		t.Errorf("root still carries retired pc.run_target = %q", root.Metadata["pc.run_target"])
 	}
 	// #2843: the run root carries a durable session back-reference (the
 	// dashboard root-only snapshot reads this) for single-session agents.
-	if root.Metadata["gc.session_name"] != "test--mayor" {
-		t.Errorf("root gc.session_name = %q, want test--mayor", root.Metadata["gc.session_name"])
+	if root.Metadata["pc.session_name"] != "test--mayor" {
+		t.Errorf("root pc.session_name = %q, want test--mayor", root.Metadata["pc.session_name"])
 	}
-	if root.Metadata["gc.source_bead_id"] != "src-1" {
-		t.Errorf("root gc.source_bead_id = %q, want src-1", root.Metadata["gc.source_bead_id"])
+	if root.Metadata["pc.source_bead_id"] != "src-1" {
+		t.Errorf("root pc.source_bead_id = %q, want src-1", root.Metadata["pc.source_bead_id"])
 	}
-	if root.Metadata["gc.scope_kind"] != "city" {
-		t.Errorf("root gc.scope_kind = %q, want city", root.Metadata["gc.scope_kind"])
+	if root.Metadata["pc.scope_kind"] != "city" {
+		t.Errorf("root pc.scope_kind = %q, want city", root.Metadata["pc.scope_kind"])
 	}
-	// Work step should have gc.routed_to set.
+	// Work step should have pc.routed_to set.
 	work := r.Steps[1]
-	if work.Metadata["gc.routed_to"] != "mayor" {
-		t.Errorf("work gc.routed_to = %q, want mayor", work.Metadata["gc.routed_to"])
+	if work.Metadata["pc.routed_to"] != "mayor" {
+		t.Errorf("work pc.routed_to = %q, want mayor", work.Metadata["pc.routed_to"])
 	}
 }
 
@@ -311,10 +311,10 @@ func TestDecorateGraphWorkflowRecipe_ControlRouteUsesOwningStoreScope(t *testing
 		Name: "wf-cross-scope",
 		Steps: []formula.RecipeStep{
 			{ID: "wf-cross-scope", IsRoot: true, Metadata: map[string]string{
-				"gc.kind": "workflow", "gc.formula_contract": "graph.v2",
+				"pc.kind": "workflow", "pc.formula_contract": "graph.v2",
 			}},
 			{ID: "wf-cross-scope.work", Metadata: map[string]string{}},
-			{ID: "wf-cross-scope.finalize", Metadata: map[string]string{"gc.kind": "workflow-finalize"}},
+			{ID: "wf-cross-scope.finalize", Metadata: map[string]string{"pc.kind": "workflow-finalize"}},
 		},
 	}
 
@@ -337,11 +337,11 @@ func TestDecorateGraphWorkflowRecipe_ControlRouteUsesOwningStoreScope(t *testing
 	}
 
 	finalize := recipe.Steps[2]
-	if got := finalize.Metadata["gc.routed_to"]; got != "fixture/core.control-dispatcher" {
-		t.Fatalf("finalize gc.routed_to = %q, want owning-store route fixture/core.control-dispatcher", got)
+	if got := finalize.Metadata["pc.routed_to"]; got != "fixture/core.control-dispatcher" {
+		t.Fatalf("finalize pc.routed_to = %q, want owning-store route fixture/core.control-dispatcher", got)
 	}
 	if got := finalize.Metadata[GraphExecutionRouteMetaKey]; got != "city-worker" {
-		t.Fatalf("finalize gc.execution_routed_to = %q, want city-worker", got)
+		t.Fatalf("finalize pc.execution_routed_to = %q, want city-worker", got)
 	}
 }
 
@@ -396,7 +396,7 @@ func TestDecorateGraphWorkflowRecipe_RigScopeDoesNotRetargetUnscopedControlRoute
 
 	finalize := recipe.Steps[1]
 	if got := finalize.Metadata[beadmeta.RoutedToMetadataKey]; got != "core.control-dispatcher" {
-		t.Fatalf("finalize gc.routed_to = %q, want city control dispatcher", got)
+		t.Fatalf("finalize pc.routed_to = %q, want city control dispatcher", got)
 	}
 	if _, ok := finalize.Metadata[GraphExecutionRigContextMetaKey]; ok {
 		t.Fatalf("finalize must not acquire execution rig context from scope alone: %q", finalize.Metadata[GraphExecutionRigContextMetaKey])
@@ -459,22 +459,22 @@ func TestDecorateGraphWorkflowRecipe_OwningStoreDoesNotRetargetExplicitWorkerSte
 
 	work := recipe.Steps[1]
 	if got := work.Metadata[beadmeta.RoutedToMetadataKey]; got != "reviewer" {
-		t.Fatalf("worker gc.routed_to = %q, want city reviewer from execution context", got)
+		t.Fatalf("worker pc.routed_to = %q, want city reviewer from execution context", got)
 	}
 	finalize := recipe.Steps[2]
 	if got := finalize.Metadata[beadmeta.RoutedToMetadataKey]; got != "fixture/core.control-dispatcher" {
-		t.Fatalf("finalize gc.routed_to = %q, want owning rig dispatcher", got)
+		t.Fatalf("finalize pc.routed_to = %q, want owning rig dispatcher", got)
 	}
 }
 
 // TestDecorateGraphWorkflowRecipe_RootStampsRoutedToForClaim locks in the
-// #2763 writer-side fix: a graph.v2 workflow root must persist gc.routed_to —
+// #2763 writer-side fix: a graph.v2 workflow root must persist pc.routed_to —
 // the canonical delivery key every runtime demand/claim/scale reader consults —
-// not gc.run_target alone. Before this, the root stamped only gc.run_target, so
+// not pc.run_target alone. Before this, the root stamped only pc.run_target, so
 // a root routed to a pool was spawned-for by scale_check (which reads
-// gc.run_target) but never claimed by the worker (whose query reads
-// gc.routed_to); the work sat unclaimed and was idle-reaped silently. As part of
-// deprecating gc.run_target as a persisted routing field (ga-eld2x), the root is
+// pc.run_target) but never claimed by the worker (whose query reads
+// pc.routed_to); the work sat unclaimed and was idle-reaped silently. As part of
+// deprecating pc.run_target as a persisted routing field (ga-eld2x), the root is
 // brought onto the same key as every other bead — including its own children.
 func TestDecorateGraphWorkflowRecipe_RootStampsRoutedToForClaim(t *testing.T) {
 	cfg := &config.City{Agents: []config.Agent{
@@ -485,7 +485,7 @@ func TestDecorateGraphWorkflowRecipe_RootStampsRoutedToForClaim(t *testing.T) {
 		Name: "wf-test",
 		Steps: []formula.RecipeStep{
 			{ID: "wf-test.root", IsRoot: true, Metadata: map[string]string{
-				"gc.kind": "workflow", "gc.formula_contract": "graph.v2",
+				"pc.kind": "workflow", "pc.formula_contract": "graph.v2",
 			}},
 			{ID: "wf-test.work", Metadata: map[string]string{}},
 		},
@@ -495,8 +495,8 @@ func TestDecorateGraphWorkflowRecipe_RootStampsRoutedToForClaim(t *testing.T) {
 		t.Fatalf("DecorateGraphWorkflowRecipe: %v", err)
 	}
 	root := r.Steps[0]
-	if got := root.Metadata["gc.routed_to"]; got != "mayor" {
-		t.Errorf("root gc.routed_to = %q, want mayor (root must be claimable via the canonical routing key; #2763 / ga-eld2x)", got)
+	if got := root.Metadata["pc.routed_to"]; got != "mayor" {
+		t.Errorf("root pc.routed_to = %q, want mayor (root must be claimable via the canonical routing key; #2763 / ga-eld2x)", got)
 	}
 }
 
@@ -529,7 +529,7 @@ contract = "graph.v2"
 id = "load-context"
 title = "Load context"
 description = "do a thing"
-metadata = { "gc.continuation_group" = "followup-shape", "gc.session_affinity" = "require" }
+metadata = { "pc.continuation_group" = "followup-shape", "pc.session_affinity" = "require" }
 
 [steps.retry]
 max_attempts = 3
@@ -540,7 +540,7 @@ id = "apply-fix"
 title = "Apply fix"
 needs = ["load-context"]
 description = "do another thing"
-metadata = { "gc.continuation_group" = "followup-shape", "gc.session_affinity" = "require" }
+metadata = { "pc.continuation_group" = "followup-shape", "pc.session_affinity" = "require" }
 
 [steps.retry]
 max_attempts = 1
@@ -572,7 +572,7 @@ on_exhausted = "hard_fail"
 	}
 
 	// Attempt beads (the actual work) must be routed to the pool so workers
-	// can claim them. These are the beads that had gc.routed_to=null in the
+	// can claim them. These are the beads that had pc.routed_to=null in the
 	// bug report.
 	attemptIDs := []string{
 		"followup-shape.load-context.attempt.1",
@@ -583,12 +583,12 @@ on_exhausted = "hard_fail"
 		if !ok {
 			t.Fatalf("missing attempt step %q; have steps %v", id, stepIDs(recipe.Steps))
 		}
-		if got := s.Metadata["gc.routed_to"]; got != "worker" {
-			t.Errorf("attempt %q gc.routed_to = %q, want worker", id, got)
+		if got := s.Metadata["pc.routed_to"]; got != "worker" {
+			t.Errorf("attempt %q pc.routed_to = %q, want worker", id, got)
 		}
 	}
 
-	// Retry control beads (gc.kind=retry) route to the scope-local
+	// Retry control beads (pc.kind=retry) route to the scope-local
 	// control-dispatcher queue. They must not assign a future on-demand
 	// runtime session name before that session exists.
 	controlIDs := []string{
@@ -600,19 +600,19 @@ on_exhausted = "hard_fail"
 		if !ok {
 			t.Fatalf("missing control step %q", id)
 		}
-		if got := s.Metadata["gc.kind"]; got != "retry" {
-			t.Errorf("control %q gc.kind = %q, want retry", id, got)
+		if got := s.Metadata["pc.kind"]; got != "retry" {
+			t.Errorf("control %q pc.kind = %q, want retry", id, got)
 		}
-		if got := s.Metadata["gc.routed_to"]; got != "control-dispatcher" {
-			t.Errorf("control %q gc.routed_to = %q, want control-dispatcher", id, got)
+		if got := s.Metadata["pc.routed_to"]; got != "control-dispatcher" {
+			t.Errorf("control %q pc.routed_to = %q, want control-dispatcher", id, got)
 		}
 		if s.Assignee != "" {
 			t.Errorf("control %q assignee = %q, want empty routed control-dispatcher queue", id, s.Assignee)
 		}
 	}
 
-	// Spec beads (gc.kind=spec) are workflow topology and intentionally
-	// carry no gc.routed_to.
+	// Spec beads (pc.kind=spec) are workflow topology and intentionally
+	// carry no pc.routed_to.
 	specIDs := []string{
 		"followup-shape.load-context.spec",
 		"followup-shape.apply-fix.spec",
@@ -622,11 +622,11 @@ on_exhausted = "hard_fail"
 		if !ok {
 			t.Fatalf("missing spec step %q", id)
 		}
-		if got := s.Metadata["gc.kind"]; got != "spec" {
-			t.Errorf("spec %q gc.kind = %q, want spec", id, got)
+		if got := s.Metadata["pc.kind"]; got != "spec" {
+			t.Errorf("spec %q pc.kind = %q, want spec", id, got)
 		}
-		if got := s.Metadata["gc.routed_to"]; got != "" {
-			t.Errorf("spec %q gc.routed_to = %q, want empty (topology step)", id, got)
+		if got := s.Metadata["pc.routed_to"]; got != "" {
+			t.Errorf("spec %q pc.routed_to = %q, want empty (topology step)", id, got)
 		}
 	}
 }
@@ -650,7 +650,7 @@ version = 1
 [[steps]]
 id = "work"
 title = "Work"
-metadata = { "gc.continuation_group" = "group-a" }
+metadata = { "pc.continuation_group" = "group-a" }
 
 [steps.retry]
 max_attempts = 2
@@ -679,8 +679,8 @@ func stepIDs(steps []formula.RecipeStep) []string {
 func TestResolveGraphStepBinding_CycleDetection(t *testing.T) {
 	// Step A has kind "check" with dep on B, B has kind "check" with dep on A.
 	// This creates a routing cycle.
-	stepA := &formula.RecipeStep{ID: "A", Metadata: map[string]string{"gc.kind": "check"}}
-	stepB := &formula.RecipeStep{ID: "B", Metadata: map[string]string{"gc.kind": "check"}}
+	stepA := &formula.RecipeStep{ID: "A", Metadata: map[string]string{"pc.kind": "check"}}
+	stepB := &formula.RecipeStep{ID: "B", Metadata: map[string]string{"pc.kind": "check"}}
 	stepByID := map[string]*formula.RecipeStep{"A": stepA, "B": stepB}
 	depsByStep := map[string][]string{"A": {"B"}, "B": {"A"}}
 	cache := make(map[string]GraphRouteBinding)
@@ -717,8 +717,8 @@ func TestResolveGraphStepBinding_AssigneeTemplateTargetRejected(t *testing.T) {
 	if err == nil {
 		t.Fatal("ResolveGraphStepBinding unexpectedly succeeded for template assignee")
 	}
-	if !strings.Contains(err.Error(), "use gc.run_target for config routing") {
-		t.Fatalf("ResolveGraphStepBinding error = %q, want gc.run_target guidance", err)
+	if !strings.Contains(err.Error(), "use pc.run_target for config routing") {
+		t.Fatalf("ResolveGraphStepBinding error = %q, want pc.run_target guidance", err)
 	}
 }
 
@@ -824,7 +824,7 @@ func TestResolveGraphStepBinding_CanonicalSingletonPoolUsesMetadataOnlyRoute(t *
 		"demo.work": {
 			ID:       "demo.work",
 			Title:    "Work",
-			Metadata: map[string]string{"gc.run_target": "worker"},
+			Metadata: map[string]string{"pc.run_target": "worker"},
 		},
 	}
 	cache := make(map[string]GraphRouteBinding)
@@ -861,7 +861,7 @@ func TestResolveGraphStepBinding_CanonicalSingletonPoolIgnoresMissingSessionName
 		"demo.work": {
 			ID:       "demo.work",
 			Title:    "Work",
-			Metadata: map[string]string{"gc.run_target": "worker"},
+			Metadata: map[string]string{"pc.run_target": "worker"},
 		},
 	}
 	cache := make(map[string]GraphRouteBinding)
@@ -897,15 +897,15 @@ func TestControlDispatcherBinding_NilResolver(t *testing.T) {
 func TestControlDispatcherBinding_ConfiguredDispatcherUsesCanonicalQueue(t *testing.T) {
 	cfg := &config.City{Agents: []config.Agent{{
 		Name: "control-dispatcher",
-		Dir:  "gascity",
+		Dir:  "plasmacity",
 	}}}
 
-	binding, err := ControlDispatcherBinding(nil, "test-city", cfg, "gascity", Deps{Resolver: testAgentResolver{}})
+	binding, err := ControlDispatcherBinding(nil, "test-city", cfg, "plasmacity", Deps{Resolver: testAgentResolver{}})
 	if err != nil {
 		t.Fatalf("ControlDispatcherBinding: %v", err)
 	}
-	if binding.QualifiedName != "gascity/control-dispatcher" {
-		t.Fatalf("QualifiedName = %q, want gascity/control-dispatcher", binding.QualifiedName)
+	if binding.QualifiedName != "plasmacity/control-dispatcher" {
+		t.Fatalf("QualifiedName = %q, want plasmacity/control-dispatcher", binding.QualifiedName)
 	}
 	if binding.SessionName != "" {
 		t.Fatalf("SessionName = %q, want empty for routed control-dispatcher queue", binding.SessionName)
@@ -1029,16 +1029,16 @@ func TestControlDispatcherBinding_RigScopedDeterministicDispatcher(t *testing.T)
 func TestAssignGraphStepRoute_ControlBindingUsesRoutedQueueWithoutAssignee(t *testing.T) {
 	step := &formula.RecipeStep{
 		Metadata: map[string]string{
-			"gc.routed_to": "stale-control-route",
+			"pc.routed_to": "stale-control-route",
 		},
 	}
 	execution := GraphRouteBinding{
-		QualifiedName: "gascity/claude",
+		QualifiedName: "plasmacity/claude",
 		MetadataOnly:  true,
 	}
 	control := GraphRouteBinding{
-		QualifiedName: "gascity/control-dispatcher",
-		SessionName:   "gascity--control-dispatcher",
+		QualifiedName: "plasmacity/control-dispatcher",
+		SessionName:   "plasmacity--control-dispatcher",
 	}
 
 	if err := AssignGraphStepRoute(step, execution, &control); err != nil {
@@ -1048,18 +1048,18 @@ func TestAssignGraphStepRoute_ControlBindingUsesRoutedQueueWithoutAssignee(t *te
 	if step.Assignee != "" {
 		t.Fatalf("control assignee = %q, want empty routed control-dispatcher queue", step.Assignee)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("control gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("control pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
-	if got := step.Metadata[GraphExecutionRouteMetaKey]; got != "gascity/claude" {
-		t.Fatalf("control execution route = %q, want gascity/claude", got)
+	if got := step.Metadata[GraphExecutionRouteMetaKey]; got != "plasmacity/claude" {
+		t.Fatalf("control execution route = %q, want plasmacity/claude", got)
 	}
 }
 
 func TestAssignGraphStepRoute_ControlBindingPreservesDirectExecutionRoute(t *testing.T) {
 	step := &formula.RecipeStep{
 		Metadata: map[string]string{
-			"gc.routed_to": "stale-control-route",
+			"pc.routed_to": "stale-control-route",
 		},
 	}
 	execution := GraphRouteBinding{
@@ -1067,8 +1067,8 @@ func TestAssignGraphStepRoute_ControlBindingPreservesDirectExecutionRoute(t *tes
 		RigContext:      "frontend",
 	}
 	control := GraphRouteBinding{
-		QualifiedName: "gascity/control-dispatcher",
-		SessionName:   "gascity--control-dispatcher",
+		QualifiedName: "plasmacity/control-dispatcher",
+		SessionName:   "plasmacity--control-dispatcher",
 	}
 
 	if err := AssignGraphStepRoute(step, execution, &control); err != nil {
@@ -1078,8 +1078,8 @@ func TestAssignGraphStepRoute_ControlBindingPreservesDirectExecutionRoute(t *tes
 	if step.Assignee != "" {
 		t.Fatalf("control assignee = %q, want empty routed control-dispatcher queue", step.Assignee)
 	}
-	if got := step.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("control gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := step.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("control pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
 	if got := step.Metadata[GraphExecutionRouteMetaKey]; got != "session-123" {
 		t.Fatalf("control execution route = %q, want direct session id", got)
@@ -1090,7 +1090,7 @@ func TestAssignGraphStepRoute_ControlBindingPreservesDirectExecutionRoute(t *tes
 }
 
 func TestWorkflowExecutionRoute(t *testing.T) {
-	b := beads.Bead{Metadata: map[string]string{"gc.routed_to": "myrig/worker"}}
+	b := beads.Bead{Metadata: map[string]string{"pc.routed_to": "myrig/worker"}}
 	if got := WorkflowExecutionRoute(b); got != "myrig/worker" {
 		t.Errorf("got %q, want myrig/worker", got)
 	}
@@ -1099,7 +1099,7 @@ func TestWorkflowExecutionRoute(t *testing.T) {
 func TestWorkflowExecutionRouteFromMeta_PrefersExecutionKey(t *testing.T) {
 	meta := map[string]string{
 		GraphExecutionRouteMetaKey: "executor",
-		"gc.routed_to":             "control",
+		"pc.routed_to":             "control",
 	}
 	if got := WorkflowExecutionRouteFromMeta(meta); got != "executor" {
 		t.Errorf("got %q, want executor (execution key takes precedence)", got)
@@ -1107,42 +1107,42 @@ func TestWorkflowExecutionRouteFromMeta_PrefersExecutionKey(t *testing.T) {
 }
 
 // TestStampLegacyRecipeRouting_RespectsPerStepRunTarget locks in the writer-side
-// invariant: a step that already declares a per-step gc.run_target must have
-// its gc.routed_to stamped to match that target, not the blanket convoy entry
-// agent. Without this, work_query-keyed readers (which still index gc.routed_to)
+// invariant: a step that already declares a per-step pc.run_target must have
+// its pc.routed_to stamped to match that target, not the blanket convoy entry
+// agent. Without this, work_query-keyed readers (which still index pc.routed_to)
 // would resolve every child to the convoy entry, even after the reader-side
-// fallback honors gc.run_target. See PR #2386 + adaf6ec.
+// fallback honors pc.run_target. See PR #2386 + adaf6ec.
 func TestStampLegacyRecipeRouting_RespectsPerStepRunTarget(t *testing.T) {
 	recipe := &formula.Recipe{
 		Steps: []formula.RecipeStep{
-			{IsRoot: true, Metadata: map[string]string{"gc.run_target": "root-only"}},
-			{Metadata: map[string]string{"gc.run_target": "architect"}},
-			{Metadata: map[string]string{"gc.run_target": "tech-lead"}},
+			{IsRoot: true, Metadata: map[string]string{"pc.run_target": "root-only"}},
+			{Metadata: map[string]string{"pc.run_target": "architect"}},
+			{Metadata: map[string]string{"pc.run_target": "tech-lead"}},
 			{Metadata: nil}, // no per-step target — gets blanket
-			{Metadata: map[string]string{"gc.kind": "scope"}},                   // topology — skipped
-			{Metadata: map[string]string{"gc.run_target": "  reviewer-code  "}}, // whitespace-tolerant
+			{Metadata: map[string]string{"pc.kind": "scope"}},                   // topology — skipped
+			{Metadata: map[string]string{"pc.run_target": "  reviewer-code  "}}, // whitespace-tolerant
 		},
 	}
 	stampLegacyRecipeRouting(recipe, "product-owner")
 
 	// Root is excluded — InstantiateSlingFormula stamps the root via SlingResult.
-	if got := recipe.Steps[0].Metadata["gc.routed_to"]; got != "" {
-		t.Errorf("root step: gc.routed_to = %q, want empty (root excluded)", got)
+	if got := recipe.Steps[0].Metadata["pc.routed_to"]; got != "" {
+		t.Errorf("root step: pc.routed_to = %q, want empty (root excluded)", got)
 	}
-	if got := recipe.Steps[1].Metadata["gc.routed_to"]; got != "architect" {
-		t.Errorf("step 1 (architect): gc.routed_to = %q, want architect (per-step target wins)", got)
+	if got := recipe.Steps[1].Metadata["pc.routed_to"]; got != "architect" {
+		t.Errorf("step 1 (architect): pc.routed_to = %q, want architect (per-step target wins)", got)
 	}
-	if got := recipe.Steps[2].Metadata["gc.routed_to"]; got != "tech-lead" {
-		t.Errorf("step 2 (tech-lead): gc.routed_to = %q, want tech-lead (per-step target wins)", got)
+	if got := recipe.Steps[2].Metadata["pc.routed_to"]; got != "tech-lead" {
+		t.Errorf("step 2 (tech-lead): pc.routed_to = %q, want tech-lead (per-step target wins)", got)
 	}
-	if got := recipe.Steps[3].Metadata["gc.routed_to"]; got != "product-owner" {
-		t.Errorf("step 3 (no per-step): gc.routed_to = %q, want product-owner (blanket fallback)", got)
+	if got := recipe.Steps[3].Metadata["pc.routed_to"]; got != "product-owner" {
+		t.Errorf("step 3 (no per-step): pc.routed_to = %q, want product-owner (blanket fallback)", got)
 	}
-	if got := recipe.Steps[4].Metadata["gc.routed_to"]; got != "" {
-		t.Errorf("step 4 (topology): gc.routed_to = %q, want empty (topology excluded)", got)
+	if got := recipe.Steps[4].Metadata["pc.routed_to"]; got != "" {
+		t.Errorf("step 4 (topology): pc.routed_to = %q, want empty (topology excluded)", got)
 	}
-	if got := recipe.Steps[5].Metadata["gc.routed_to"]; got != "reviewer-code" {
-		t.Errorf("step 5 (whitespace target): gc.routed_to = %q, want reviewer-code (trimmed)", got)
+	if got := recipe.Steps[5].Metadata["pc.routed_to"]; got != "reviewer-code" {
+		t.Errorf("step 5 (whitespace target): pc.routed_to = %q, want reviewer-code (trimmed)", got)
 	}
 }
 
@@ -1168,7 +1168,7 @@ func (rigAwareDispatcherResolver) ResolveAgent(cfg *config.City, name, rigContex
 
 func TestControlDispatcherBinding_PlainCityDispatcherDoesNotSatisfyRigScope(t *testing.T) {
 	cfg := &config.City{Agents: []config.Agent{{Name: "control-dispatcher"}}}
-	_, err := ControlDispatcherBinding(nil, "test-city", cfg, "gc-contrib", Deps{Resolver: rigAwareDispatcherResolver{}})
+	_, err := ControlDispatcherBinding(nil, "test-city", cfg, "pc-contrib", Deps{Resolver: rigAwareDispatcherResolver{}})
 	if err == nil {
 		t.Fatal("ControlDispatcherBinding error = nil, want missing rig dispatcher error")
 	}
@@ -1176,15 +1176,15 @@ func TestControlDispatcherBinding_PlainCityDispatcherDoesNotSatisfyRigScope(t *t
 
 func TestApplyGraphControlRouteBinding_ClearsStaleFallbackMetadata(t *testing.T) {
 	step := &formula.RecipeStep{Metadata: map[string]string{
-		"gc.control_dispatcher_fallback": "stale->value",
+		"pc.control_dispatcher_fallback": "stale->value",
 	}}
 	binding := GraphRouteBinding{
-		QualifiedName: "gc-contrib/control-dispatcher",
-		SessionName:   "gc-contrib--control-dispatcher",
+		QualifiedName: "pc-contrib/control-dispatcher",
+		SessionName:   "pc-contrib--control-dispatcher",
 	}
 	ApplyGraphControlRouteBinding(step, binding)
-	if got := step.Metadata["gc.control_dispatcher_fallback"]; got != "" {
-		t.Fatalf("gc.control_dispatcher_fallback = %q, want cleared on re-decoration", got)
+	if got := step.Metadata["pc.control_dispatcher_fallback"]; got != "" {
+		t.Fatalf("pc.control_dispatcher_fallback = %q, want cleared on re-decoration", got)
 	}
 }
 
@@ -1216,7 +1216,7 @@ func TestApplyGraphRouteBinding_PoolRouted_ContinuationGroupIsFormulaOptIn(t *te
 		{
 			name: "re-decoration drops affinity when the group is gone",
 			stepMetadata: map[string]string{
-				"gc.session_affinity": "require",
+				"pc.session_affinity": "require",
 			},
 		},
 		{
@@ -1228,8 +1228,8 @@ func TestApplyGraphRouteBinding_PoolRouted_ContinuationGroupIsFormulaOptIn(t *te
 			// the stale group.
 			name: "stale group from a prior decoration is cleared, not preserved",
 			stepMetadata: map[string]string{
-				"gc.continuation_group": "pool-workflow",
-				"gc.session_affinity":   "require",
+				"pc.continuation_group": "pool-workflow",
+				"pc.session_affinity":   "require",
 			},
 		},
 	}
@@ -1242,21 +1242,21 @@ func TestApplyGraphRouteBinding_PoolRouted_ContinuationGroupIsFormulaOptIn(t *te
 			}
 			step := &formula.RecipeStep{Metadata: metadata}
 			if err := ApplyGraphRouteBinding(step, GraphRouteBinding{
-				QualifiedName:     "gascity/polecat",
+				QualifiedName:     "plasmacity/polecat",
 				MetadataOnly:      true,
 				ContinuationGroup: tt.bindingGroup,
 			}); err != nil {
 				t.Fatalf("ApplyGraphRouteBinding: unexpected error: %v", err)
 			}
 
-			if got := step.Metadata["gc.continuation_group"]; got != tt.wantGroup {
-				t.Errorf("gc.continuation_group = %q, want %q", got, tt.wantGroup)
+			if got := step.Metadata["pc.continuation_group"]; got != tt.wantGroup {
+				t.Errorf("pc.continuation_group = %q, want %q", got, tt.wantGroup)
 			}
-			if got := step.Metadata["gc.session_affinity"]; got != tt.wantAffini {
-				t.Errorf("gc.session_affinity = %q, want %q", got, tt.wantAffini)
+			if got := step.Metadata["pc.session_affinity"]; got != tt.wantAffini {
+				t.Errorf("pc.session_affinity = %q, want %q", got, tt.wantAffini)
 			}
-			if got := step.Metadata["gc.routed_to"]; got != "gascity/polecat" {
-				t.Errorf("gc.routed_to = %q, want gascity/polecat", got)
+			if got := step.Metadata["pc.routed_to"]; got != "plasmacity/polecat" {
+				t.Errorf("pc.routed_to = %q, want plasmacity/polecat", got)
 			}
 			if step.Assignee != "" {
 				t.Errorf("Assignee = %q, want empty (pool slots claim at runtime)", step.Assignee)
@@ -1305,12 +1305,12 @@ func TestApplyGraphRouteBinding_IndependentSteps(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			metadata := map[string]string{}
 			if tt.staleGroup != "" {
-				metadata["gc.continuation_group"] = tt.staleGroup
-				metadata["gc.session_affinity"] = tt.staleAffinity
+				metadata["pc.continuation_group"] = tt.staleGroup
+				metadata["pc.session_affinity"] = tt.staleAffinity
 			}
 			step := &formula.RecipeStep{ID: "wf.pooled-step", Metadata: metadata}
 			err := ApplyGraphRouteBinding(step, GraphRouteBinding{
-				QualifiedName:    "gascity/polecat",
+				QualifiedName:    "plasmacity/polecat",
 				MetadataOnly:     true,
 				IndependentSteps: true,
 			})
@@ -1327,22 +1327,22 @@ func TestApplyGraphRouteBinding_IndependentSteps(t *testing.T) {
 				}
 				// Left untouched on error, not partially cleared -- the caller
 				// sees exactly what would have been lost.
-				if got := step.Metadata["gc.continuation_group"]; got != tt.staleGroup {
-					t.Errorf("gc.continuation_group = %q, want untouched %q", got, tt.staleGroup)
+				if got := step.Metadata["pc.continuation_group"]; got != tt.staleGroup {
+					t.Errorf("pc.continuation_group = %q, want untouched %q", got, tt.staleGroup)
 				}
-				if got := step.Metadata["gc.session_affinity"]; got != tt.staleAffinity {
-					t.Errorf("gc.session_affinity = %q, want untouched %q", got, tt.staleAffinity)
+				if got := step.Metadata["pc.session_affinity"]; got != tt.staleAffinity {
+					t.Errorf("pc.session_affinity = %q, want untouched %q", got, tt.staleAffinity)
 				}
 				return
 			}
 			if err != nil {
 				t.Fatalf("ApplyGraphRouteBinding: unexpected error: %v", err)
 			}
-			if got := step.Metadata["gc.continuation_group"]; got != "" {
-				t.Errorf("gc.continuation_group = %q, want cleared", got)
+			if got := step.Metadata["pc.continuation_group"]; got != "" {
+				t.Errorf("pc.continuation_group = %q, want cleared", got)
 			}
-			if got := step.Metadata["gc.session_affinity"]; got != "" {
-				t.Errorf("gc.session_affinity = %q, want cleared", got)
+			if got := step.Metadata["pc.session_affinity"]; got != "" {
+				t.Errorf("pc.session_affinity = %q, want cleared", got)
 			}
 		})
 	}
@@ -1355,12 +1355,12 @@ func TestAssignGraphStepRoute_PropagatesIndependentStepsError(t *testing.T) {
 	step := &formula.RecipeStep{
 		ID: "wf.pooled-step",
 		Metadata: map[string]string{
-			"gc.continuation_group": "review-chain",
-			"gc.session_affinity":   "require",
+			"pc.continuation_group": "review-chain",
+			"pc.session_affinity":   "require",
 		},
 	}
 	execution := GraphRouteBinding{
-		QualifiedName:    "gascity/polecat",
+		QualifiedName:    "plasmacity/polecat",
 		MetadataOnly:     true,
 		IndependentSteps: true,
 	}
@@ -1414,18 +1414,18 @@ func TestDecorateGraphWorkflowRecipe_PoolContinuationGroupOptIn(t *testing.T) {
 
 	pinned := recipe.Steps[1]
 	if got := pinned.Metadata[beadmeta.ContinuationGroupMetadataKey]; got != "review-chain" {
-		t.Errorf("pinned gc.continuation_group = %q, want review-chain (formula opt-in survives decoration)", got)
+		t.Errorf("pinned pc.continuation_group = %q, want review-chain (formula opt-in survives decoration)", got)
 	}
 	if got := pinned.Metadata[beadmeta.SessionAffinityMetadataKey]; got != "require" {
-		t.Errorf("pinned gc.session_affinity = %q, want require", got)
+		t.Errorf("pinned pc.session_affinity = %q, want require", got)
 	}
 
 	free := recipe.Steps[2]
 	if got := free.Metadata[beadmeta.ContinuationGroupMetadataKey]; got != "" {
-		t.Errorf("free gc.continuation_group = %q, want empty (formula did not opt in)", got)
+		t.Errorf("free pc.continuation_group = %q, want empty (formula did not opt in)", got)
 	}
 	if got := free.Metadata[beadmeta.SessionAffinityMetadataKey]; got != "" {
-		t.Errorf("free gc.session_affinity = %q, want empty", got)
+		t.Errorf("free pc.session_affinity = %q, want empty", got)
 	}
 }
 
@@ -1523,13 +1523,13 @@ func TestApplyGraphRouting_OneShotPoolLeavesExecutableStepsIndependent(t *testin
 
 	work := recipe.Steps[1]
 	if got := work.Metadata[beadmeta.RoutedToMetadataKey]; got != "worker" {
-		t.Fatalf("gc.routed_to = %q, want worker", got)
+		t.Fatalf("pc.routed_to = %q, want worker", got)
 	}
 	if got := work.Metadata[beadmeta.ContinuationGroupMetadataKey]; got != "" {
-		t.Errorf("gc.continuation_group = %q, want unset for independent one-shot step", got)
+		t.Errorf("pc.continuation_group = %q, want unset for independent one-shot step", got)
 	}
 	if got := work.Metadata[beadmeta.SessionAffinityMetadataKey]; got != "" {
-		t.Errorf("gc.session_affinity = %q, want unset for independent one-shot step", got)
+		t.Errorf("pc.session_affinity = %q, want unset for independent one-shot step", got)
 	}
 	if work.Assignee != "" {
 		t.Errorf("Assignee = %q, want empty so any fresh pool slot can claim the step", work.Assignee)
@@ -1577,13 +1577,13 @@ func TestApplyGraphRouting_PersistentPoolPreservesDeclaredContinuationGroup(t *t
 
 	work := recipe.Steps[1]
 	if got := work.Metadata[beadmeta.RoutedToMetadataKey]; got != "worker" {
-		t.Fatalf("gc.routed_to = %q, want worker", got)
+		t.Fatalf("pc.routed_to = %q, want worker", got)
 	}
 	if got := work.Metadata[beadmeta.ContinuationGroupMetadataKey]; got != "declared-group" {
-		t.Errorf("gc.continuation_group = %q, want the formula-declared declared-group preserved for a persistent pool", got)
+		t.Errorf("pc.continuation_group = %q, want the formula-declared declared-group preserved for a persistent pool", got)
 	}
 	if got := work.Metadata[beadmeta.SessionAffinityMetadataKey]; got != "require" {
-		t.Errorf("gc.session_affinity = %q, want require alongside the declared continuation group", got)
+		t.Errorf("pc.session_affinity = %q, want require alongside the declared continuation group", got)
 	}
 	if work.Assignee != "" {
 		t.Errorf("Assignee = %q, want empty so the pool route stays metadata-only until a session claims it", work.Assignee)
@@ -1636,13 +1636,13 @@ func TestDecorateGraphWorkflowRecipe_PerStepOneShotPoolTargetLeavesStepIndepende
 
 	work := recipe.Steps[1]
 	if got := work.Metadata[beadmeta.RoutedToMetadataKey]; got != "worker" {
-		t.Fatalf("gc.routed_to = %q, want worker", got)
+		t.Fatalf("pc.routed_to = %q, want worker", got)
 	}
 	if got := work.Metadata[beadmeta.ContinuationGroupMetadataKey]; got != "" {
-		t.Errorf("gc.continuation_group = %q, want unset for per-step one-shot route", got)
+		t.Errorf("pc.continuation_group = %q, want unset for per-step one-shot route", got)
 	}
 	if got := work.Metadata[beadmeta.SessionAffinityMetadataKey]; got != "" {
-		t.Errorf("gc.session_affinity = %q, want unset for per-step one-shot route", got)
+		t.Errorf("pc.session_affinity = %q, want unset for per-step one-shot route", got)
 	}
 }
 
@@ -1651,41 +1651,41 @@ func TestApplyGraphRouteBinding_SingleSession_NoAffinityKeys(t *testing.T) {
 		Metadata: map[string]string{},
 	}
 	binding := GraphRouteBinding{
-		QualifiedName: "gascity/architect",
-		SessionName:   "gascity--architect",
+		QualifiedName: "plasmacity/architect",
+		SessionName:   "plasmacity--architect",
 		MetadataOnly:  false,
 	}
 	if err := ApplyGraphRouteBinding(step, binding); err != nil {
 		t.Fatalf("ApplyGraphRouteBinding: unexpected error: %v", err)
 	}
 
-	if got := step.Metadata["gc.continuation_group"]; got != "" {
-		t.Errorf("gc.continuation_group = %q, want empty for single-session step", got)
+	if got := step.Metadata["pc.continuation_group"]; got != "" {
+		t.Errorf("pc.continuation_group = %q, want empty for single-session step", got)
 	}
-	if got := step.Metadata["gc.session_affinity"]; got != "" {
-		t.Errorf("gc.session_affinity = %q, want empty for single-session step", got)
+	if got := step.Metadata["pc.session_affinity"]; got != "" {
+		t.Errorf("pc.session_affinity = %q, want empty for single-session step", got)
 	}
 }
 
 func TestApplyGraphRouteBinding_PoolRouted_DoesNotSetSessionName(t *testing.T) {
 	step := &formula.RecipeStep{
 		Metadata: map[string]string{
-			"gc.session_name": "stale-session",
-			"gc.session_id":   "stale-id",
+			"pc.session_name": "stale-session",
+			"pc.session_id":   "stale-id",
 		},
 	}
 	binding := GraphRouteBinding{
-		QualifiedName: "gascity/polecat",
+		QualifiedName: "plasmacity/polecat",
 		MetadataOnly:  true,
 	}
 	if err := ApplyGraphRouteBinding(step, binding); err != nil {
 		t.Fatalf("ApplyGraphRouteBinding: unexpected error: %v", err)
 	}
 
-	if got := step.Metadata["gc.session_name"]; got != "" {
-		t.Errorf("gc.session_name = %q, want cleared for pool step", got)
+	if got := step.Metadata["pc.session_name"]; got != "" {
+		t.Errorf("pc.session_name = %q, want cleared for pool step", got)
 	}
-	if got := step.Metadata["gc.session_id"]; got != "" {
-		t.Errorf("gc.session_id = %q, want cleared for pool step", got)
+	if got := step.Metadata["pc.session_id"]; got != "" {
+		t.Errorf("pc.session_id = %q, want cleared for pool step", got)
 	}
 }

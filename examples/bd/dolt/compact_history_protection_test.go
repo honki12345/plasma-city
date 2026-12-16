@@ -8,7 +8,7 @@ import (
 )
 
 // Fake-Dolt coverage for #5958: the shared-history guard and the
-// gc-compact-base provenance watermark. Real-Dolt counterparts live in
+// pc-compact-base provenance watermark. Real-Dolt counterparts live in
 // compact_history_protection_real_dolt_test.go.
 
 func readCompactDoltLog(t *testing.T, fixture compactScriptFixture) string {
@@ -41,7 +41,7 @@ func compactWatermark(t *testing.T, fixture compactScriptFixture) string {
 }
 
 func compactStateMarkerPath(fixture compactScriptFixture, kind string) string {
-	return filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", kind, "beads")
+	return filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", kind, "beads")
 }
 
 func writeCompactStateMarker(t *testing.T, fixture compactScriptFixture, kind, data string) string {
@@ -80,7 +80,7 @@ func TestCompactScriptSharedHistoryGuardSkipsFlattenAndPush(t *testing.T) {
 			if tc.noSync {
 				writeNoSyncMarker(t, fixture.dataDir)
 			}
-			out, err := fixture.runWithArgs(t, tc.mode, tc.args, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			out, err := fixture.runWithArgs(t, tc.mode, tc.args, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 			if err != nil {
 				t.Fatalf("guarded database must not fail: %v\n%s", err, out)
 			}
@@ -97,11 +97,11 @@ func TestCompactScriptSharedHistoryGuardSkipsFlattenAndPush(t *testing.T) {
 				if strings.Contains(log, "CALL ") || !strings.Contains(out, "dry-run (would bare GC)") {
 					t.Fatalf("dry run must only report the bare GC:\n%s\n%s", out, log)
 				}
-			} else if !strings.Contains(log, "CALL DOLT_GC()") || !strings.Contains(out, "db=beads bare-gc duration=") {
+			} else if !strings.Contains(log, "CALL DOLT_GC()") || !strings.Contains(out, "db=beads bare-pc duration=") {
 				t.Fatalf("guarded database must still get a bare GC:\n%s\n%s", out, log)
 			}
 			if got := compactWatermark(t, fixture); got != "" {
-				t.Fatalf("guarded database was stamped with gc-compact-base=%s", got)
+				t.Fatalf("guarded database was stamped with pc-compact-base=%s", got)
 			}
 		})
 	}
@@ -111,10 +111,10 @@ func TestCompactScriptSharedHistoryGuardSkipsFlattenAndPush(t *testing.T) {
 // the deferred push is dropped, not replayed and not re-recorded.
 func TestCompactScriptSharedHistoryGuardRetriesPendingGCLocally(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	marker := writeCompactStateMarker(t, fixture, "compact-pending-gc",
+	marker := writeCompactStateMarker(t, fixture, "compact-pending-pc",
 		"reason=writer race during flatten deferred full GC\nremote=origin\nexpected_remote_head=headcommit\nexpected_remote_head_verified=1\ncompacted_from_head=headcommit\n")
 
-	out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("pending-GC retry must succeed locally: %v\n%s", err, out)
 	}
@@ -149,7 +149,7 @@ func TestCompactScriptSharedHistoryGuardHoldsPendingPush(t *testing.T) {
 	const markerData = "reason=flatten and full GC succeeded but remote push failed\nremote=origin\nexpected_remote_head=headcommit\nexpected_remote_head_verified=1\n"
 	marker := writeCompactStateMarker(t, fixture, "compact-pending-push", markerData)
 
-	out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("held pending push must not fail the run: %v\n%s", err, out)
 	}
@@ -164,14 +164,14 @@ func TestCompactScriptSharedHistoryGuardHoldsPendingPush(t *testing.T) {
 	if err != nil || string(data) != markerData {
 		t.Fatalf("guard changed the pending-push marker: %v\n%s", err, data)
 	}
-	if !strings.Contains(out, "NOT force-pushing") || !strings.Contains(out, "GC_DOLT_COMPACT_ALLOW_FEDERATED=1") {
+	if !strings.Contains(out, "NOT force-pushing") || !strings.Contains(out, "PC_DOLT_COMPACT_ALLOW_FEDERATED=1") {
 		t.Fatalf("held marker must be reported with operator guidance:\n%s", out)
 	}
 	gcLog := readCompactGCLog(t, fixture)
 	if !strings.Contains(gcLog, "event emit dolt.compact.quarantine --actor controller --message db=beads type=compact-pending-push-held") {
 		t.Fatalf("held marker must emit a compactor event:\n%s", gcLog)
 	}
-	mails := compactGCLogLinesWithPrefix(gcLog, "gc mail send mayor --from controller -s dolt compact quarantine: beads compact-pending-push-held")
+	mails := compactGCLogLinesWithPrefix(gcLog, "pc mail send mayor --from controller -s dolt compact quarantine: beads compact-pending-push-held")
 	if len(mails) != 1 {
 		t.Fatalf("held marker must mail the alert recipient once, got %d:\n%s", len(mails), gcLog)
 	}
@@ -179,11 +179,11 @@ func TestCompactScriptSharedHistoryGuardHoldsPendingPush(t *testing.T) {
 	// A second cycle with the marker unchanged is deduplicated by the
 	// renotify cadence: event again, no second mail; marker still untouched.
 	resetCompactGCLog(t, fixture)
-	if out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500"); err != nil {
+	if out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500"); err != nil {
 		t.Fatalf("second cycle failed: %v\n%s", err, out)
 	}
 	gcLog = readCompactGCLog(t, fixture)
-	if n := len(compactGCLogLinesWithPrefix(gcLog, "gc mail send")); n != 0 {
+	if n := len(compactGCLogLinesWithPrefix(gcLog, "pc mail send")); n != 0 {
 		t.Fatalf("unchanged held marker re-mailed inside the backstop window:\n%s", gcLog)
 	}
 	if data, err := os.ReadFile(marker); err != nil || string(data) != markerData {
@@ -197,12 +197,12 @@ func TestCompactScriptWatermarkUsesRefHeadNotDateOrder(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	setCompactWatermark(t, fixture, "")
 
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
 	if got := compactWatermark(t, fixture); got != "headcommit" {
-		t.Fatalf("gc-compact-base = %q, want the ref HEAD headcommit (not a date-ordered commit)\n%s", got, out)
+		t.Fatalf("pc-compact-base = %q, want the ref HEAD headcommit (not a date-ordered commit)\n%s", got, out)
 	}
 	log := readCompactDoltLog(t, fixture)
 	if strings.Contains(log, "ORDER BY date DESC LIMIT 1") || strings.Contains(log, "FROM dolt_log ORDER BY date ASC LIMIT 1") {
@@ -223,14 +223,14 @@ func TestCompactScriptWatermarkMultipleRootsStampsHead(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	out, err := fixture.run(t, "watermark_multiple_roots", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "watermark_multiple_roots", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
 	if got := compactWatermark(t, fixture); got != "headcommit" {
-		t.Fatalf("gc-compact-base = %q, want headcommit when several roots are reachable\n%s", got, out)
+		t.Fatalf("pc-compact-base = %q, want headcommit when several roots are reachable\n%s", got, out)
 	}
-	if !strings.Contains(out, "set gc-compact-base=headcommit: 2 parentless commits reachable from HEAD") {
+	if !strings.Contains(out, "set pc-compact-base=headcommit: 2 parentless commits reachable from HEAD") {
 		t.Fatalf("multiple-roots stamp reason missing:\n%s", out)
 	}
 	if log := readCompactDoltLog(t, fixture); strings.Contains(log, "'rootcommit')") {
@@ -246,12 +246,12 @@ func TestCompactScriptWatermarkRootCountProbeFailsClosed(t *testing.T) {
 		t.Run(tc.mode, func(t *testing.T) {
 			fixture := newCompactScriptFixture(t)
 			setCompactWatermark(t, fixture, "")
-			out, err := fixture.run(t, tc.mode, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			out, err := fixture.run(t, tc.mode, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 			if err == nil || !strings.Contains(out, tc.want) {
 				t.Fatalf("root count probe failure must fail closed: %v\n%s", err, out)
 			}
 			if got := compactWatermark(t, fixture); got != "" {
-				t.Fatalf("failed root count probe stamped gc-compact-base=%q", got)
+				t.Fatalf("failed root count probe stamped pc-compact-base=%q", got)
 			}
 			log := readCompactDoltLog(t, fixture)
 			if strings.Contains(log, "DOLT_TAG") || strings.Contains(log, "DOLT_RESET") {
@@ -265,7 +265,7 @@ func TestCompactScriptSharedHistoryGuardFailsClosedOnProbeFailure(t *testing.T) 
 	for _, mode := range []string{"remote_count_failure", "remote_count_invalid"} {
 		t.Run(mode, func(t *testing.T) {
 			fixture := newCompactScriptFixture(t)
-			out, err := fixture.run(t, mode, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			out, err := fixture.run(t, mode, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 			if err == nil || !strings.Contains(out, "remote count probe") {
 				t.Fatalf("remote probe failure must fail closed: %v\n%s", err, out)
 			}
@@ -284,8 +284,8 @@ func TestCompactScriptSharedHistoryGuardLeavesReclaimModesAlone(t *testing.T) {
 		env  []string
 		want string
 	}{
-		{name: "bare-gc", env: []string{"GC_DOLT_COMPACT_BARE_GC=1"}, want: "CALL DOLT_GC()"},
-		{name: "gc-only", args: []string{"--gc-only"}, want: "CALL DOLT_GC('--full')"},
+		{name: "bare-pc", env: []string{"PC_DOLT_COMPACT_BARE_GC=1"}, want: "CALL DOLT_GC()"},
+		{name: "pc-only", args: []string{"--gc-only"}, want: "CALL DOLT_GC('--full')"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fixture := newCompactScriptFixture(t)
@@ -303,8 +303,8 @@ func TestCompactScriptSharedHistoryGuardLeavesReclaimModesAlone(t *testing.T) {
 
 func TestCompactScriptRejectsInvalidAllowFederated(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
-	out, err := fixture.run(t, "remote_success", "GC_DOLT_COMPACT_ALLOW_FEDERATED=maybe")
-	if err == nil || !strings.Contains(out, "invalid GC_DOLT_COMPACT_ALLOW_FEDERATED=maybe") {
+	out, err := fixture.run(t, "remote_success", "PC_DOLT_COMPACT_ALLOW_FEDERATED=maybe")
+	if err == nil || !strings.Contains(out, "invalid PC_DOLT_COMPACT_ALLOW_FEDERATED=maybe") {
 		t.Fatalf("invalid opt-in must be rejected: %v\n%s", err, out)
 	}
 	if log := readCompactDoltLog(t, fixture); log != "" {
@@ -318,14 +318,14 @@ func TestCompactScriptWatermarkFirstSightProtectsAdoptedHistory(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	setCompactWatermark(t, fixture, "")
 
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("first sight must succeed: %v\n%s", err, out)
 	}
 	if got := compactWatermark(t, fixture); got != "headcommit" {
-		t.Fatalf("gc-compact-base = %q, want headcommit", got)
+		t.Fatalf("pc-compact-base = %q, want headcommit", got)
 	}
-	if !strings.Contains(out, "set gc-compact-base=headcommit: history not grown by this compactor") ||
+	if !strings.Contains(out, "set pc-compact-base=headcommit: history not grown by this compactor") ||
 		!strings.Contains(out, "commits=600 commits_since_base=0 base=headcommit below_threshold=500") {
 		t.Fatalf("first sight output:\n%s", out)
 	}
@@ -355,14 +355,14 @@ func TestCompactScriptWatermarkFirstSightStampsRootForOwnedHistory(t *testing.T)
 					t.Fatal(err)
 				}
 			}
-			out, err := fixture.run(t, tc.mode, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			out, err := fixture.run(t, tc.mode, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 			if err != nil {
 				t.Fatalf("compact failed: %v\n%s", err, out)
 			}
 			if got := compactWatermark(t, fixture); got != "rootcommit" {
-				t.Fatalf("gc-compact-base = %q, want rootcommit", got)
+				t.Fatalf("pc-compact-base = %q, want rootcommit", got)
 			}
-			if !strings.Contains(out, "set gc-compact-base=rootcommit: "+tc.why) {
+			if !strings.Contains(out, "set pc-compact-base=rootcommit: "+tc.why) {
 				t.Fatalf("stamp reason missing:\n%s", out)
 			}
 			if log := readCompactDoltLog(t, fixture); !strings.Contains(log, "CALL DOLT_RESET('--soft', 'rootcommit')") {
@@ -377,7 +377,7 @@ func TestCompactScriptWatermarkFlattensOnlyCommitsSinceBase(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	setCompactWatermark(t, fixture, "basecommit")
 
-	out, err := fixture.run(t, "success", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "success", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
@@ -397,7 +397,7 @@ func TestCompactScriptWatermarkThresholdCountsCommitsSinceBase(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	setCompactWatermark(t, fixture, "basecommit")
 
-	out, err := fixture.run(t, "watermark_since_below_threshold", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "watermark_since_below_threshold", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
@@ -415,13 +415,13 @@ func TestCompactScriptWatermarkNotAncestorRefuses(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	setCompactWatermark(t, fixture, "basecommit")
 
-	out, err := fixture.run(t, "watermark_not_ancestor", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "watermark_not_ancestor", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err == nil {
 		t.Fatalf("compact must fail when the watermark is not an ancestor of HEAD:\n%s", out)
 	}
 	for _, want := range []string{
-		"REFUSING flatten: gc-compact-base=basecommit is not an ancestor of HEAD=headcommit",
-		"CALL DOLT_TAG('-d', 'gc-compact-base')",
+		"REFUSING flatten: pc-compact-base=basecommit is not an ancestor of HEAD=headcommit",
+		"CALL DOLT_TAG('-d', 'pc-compact-base')",
 		".compact-full-history",
 		"1 database(s) failed compaction",
 	} {
@@ -438,15 +438,15 @@ func TestCompactScriptWatermarkDryRunDoesNotStamp(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	setCompactWatermark(t, fixture, "")
 
-	out, err := fixture.runWithArgs(t, "success", []string{"--dry-run"}, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.runWithArgs(t, "success", []string{"--dry-run"}, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("dry run failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "would set gc-compact-base=headcommit") {
+	if !strings.Contains(out, "would set pc-compact-base=headcommit") {
 		t.Fatalf("dry run must report the stamp it would make:\n%s", out)
 	}
 	if got := compactWatermark(t, fixture); got != "" {
-		t.Fatalf("dry run stamped gc-compact-base=%s", got)
+		t.Fatalf("dry run stamped pc-compact-base=%s", got)
 	}
 	if log := readCompactDoltLog(t, fixture); strings.Contains(log, "CALL ") {
 		t.Fatalf("dry run mutated Dolt:\n%s", log)
@@ -458,8 +458,8 @@ func TestCompactScriptWatermarkProbeAndWriteFailuresFailClosed(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			fixture := newCompactScriptFixture(t)
 			setCompactWatermark(t, fixture, "")
-			out, err := fixture.run(t, mode, "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
-			if err == nil || !strings.Contains(out, "gc-compact-base") {
+			out, err := fixture.run(t, mode, "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+			if err == nil || !strings.Contains(out, "pc-compact-base") {
 				t.Fatalf("watermark failure must fail closed: %v\n%s", err, out)
 			}
 			if log := readCompactDoltLog(t, fixture); strings.Contains(log, "DOLT_RESET") || strings.Contains(log, "DOLT_GC") {
@@ -475,11 +475,11 @@ func TestCompactScriptWatermarkStampsBelowThreshold(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 	setCompactWatermark(t, fixture, "")
 
-	out, err := fixture.run(t, "below_threshold", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "below_threshold", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact failed: %v\n%s", err, out)
 	}
 	if got := compactWatermark(t, fixture); got != "headcommit" {
-		t.Fatalf("gc-compact-base = %q, want headcommit\n%s", got, out)
+		t.Fatalf("pc-compact-base = %q, want headcommit\n%s", got, out)
 	}
 }

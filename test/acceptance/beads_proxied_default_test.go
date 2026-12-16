@@ -3,7 +3,7 @@
 // Proxied-local default acceptance test.
 //
 // This is the front-door proof for the beads v1.3.0 proxied-local
-// default: a fresh `gc init` with no transport selector must produce a store
+// default: a fresh `pc init` with no transport selector must produce a store
 // whose Dolt process belongs to bd (a `bd db-proxy-child` supervising a
 // `dolt sql-server` under the scope's proxy root), and every ordinary command
 // — doctor, bd, rig add, start, status, stop — must work against it and leave
@@ -11,7 +11,7 @@
 //
 // It needs a real bd with proxied-server support and a real dolt, so it skips
 // when either is missing. Everything else is the ordinary Tier A harness: the
-// real gc binary, an isolated GC_HOME and XDG_RUNTIME_DIR, and the idle
+// real pc binary, an isolated PC_HOME and XDG_RUNTIME_DIR, and the idle
 // provider double so agents start without inference.
 package acceptance_test
 
@@ -25,10 +25,10 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-const proxiedTimingReportPath = "/data/tmp/gc-dolt-takeover/10-timing.md"
+const proxiedTimingReportPath = "/data/tmp/pc-dolt-takeover/10-timing.md"
 
 // proxiedBeadsMetadata is the subset of bd's .beads/metadata.json this test
 // reads. bd writes the topology only here; config.yaml has no mode.
@@ -73,16 +73,16 @@ type doctorCheckResult struct {
 }
 
 // requireProxiedTooling resolves the bd and dolt this test needs. It skips when
-// they are absent, or fails under GC_REQUIRE_ACCEPTANCE_TOOLING.
+// they are absent, or fails under PC_REQUIRE_ACCEPTANCE_TOOLING.
 func requireProxiedTooling(t *testing.T) (string, string) {
 	t.Helper()
 	bdPath := helpers.FindBD()
 	if bdPath == "" {
-		helpers.MissingTooling(t, "bd is not available; set GC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0")
+		helpers.MissingTooling(t, "bd is not available; set PC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0")
 	}
 	out, err := exec.Command(bdPath, "init", "--help").CombinedOutput() //nolint:gosec // resolved test binary
 	if err != nil || !strings.Contains(string(out), "--proxied-server") {
-		helpers.MissingTooling(t, "bd at %s has no proxied-server support; set GC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0", bdPath)
+		helpers.MissingTooling(t, "bd at %s has no proxied-server support; set PC_ACCEPTANCE_BD_BIN to a bd >= 1.3.0", bdPath)
 	}
 	doltPath, err := exec.LookPath("dolt")
 	if err != nil {
@@ -110,13 +110,13 @@ func proxiedEnv(t *testing.T, bdPath, doltPath string) *helpers.Env {
 	entries := filepath.SplitList(env.Get("PATH"))
 	path := append([]string{entries[0], linkDir}, entries[1:]...)
 	return env.With("PATH", strings.Join(path, string(os.PathListSeparator))).
-		With("GC_BEADS", "bd").
-		Without("GC_DOLT")
+		With("PC_BEADS", "bd").
+		Without("PC_DOLT")
 }
 
 // proxiedEnvRecordingBD is proxiedEnv with every bd fork counted.
 //
-// BD_BIN is the one thing both halves of gc resolve bd through — the
+// BD_BIN is the one thing both halves of pc resolve bd through — the
 // in-process BdStore chokepoint and the provider script's `"${BD_BIN:-bd}"` —
 // so pointing it at a shim that records and then execs the real bd counts
 // every fork whatever spawned it. That is the property a fork-count gate needs
@@ -174,7 +174,7 @@ func readJSONFile(t *testing.T, path string, into any) {
 	}
 }
 
-// lastJSONLine decodes the final JSON document in out. gc's --json commands
+// lastJSONLine decodes the final JSON document in out. pc's --json commands
 // print one document on stdout, but config-load advisories can precede it.
 func lastJSONLine(t *testing.T, out string, into any) {
 	t.Helper()
@@ -188,7 +188,7 @@ func lastJSONLine(t *testing.T, out string, into any) {
 			return
 		}
 	}
-	// Fall back to the whole payload: gc pretty-prints some documents across
+	// Fall back to the whole payload: pc pretty-prints some documents across
 	// several lines.
 	if err := json.Unmarshal([]byte(out), into); err != nil {
 		t.Fatalf("no JSON document in output: %v\n%s", err, out)
@@ -213,19 +213,19 @@ func beadsTopologyCheck(name string) bool {
 	switch name {
 	case "beads-store", "bead-store-preflight", "bd-split-store", "dolt-topology", "dolt-drift",
 		"dolt-server", "dolt-backup", "dolt-local-only-remote", "beads",
-		// Whether a gc-owned proxied scope pins its proxy resident is a
-		// statement about this feature's own topology: every scope gc
+		// Whether a pc-owned proxied scope pins its proxy resident is a
+		// statement about this feature's own topology: every scope pc
 		// initialises here is asserted to carry idle_timeout -1, so a warning
-		// means gc's init stopped producing the topology it intends.
+		// means pc's init stopped producing the topology it intends.
 		"proxied-idle-timeout",
-		// Every gc-owned proxied scope is pinned out of bd's user-level
+		// Every pc-owned proxied scope is pinned out of bd's user-level
 		// shared-server mode at init and start; a warning means the pin went
 		// missing and a user-level dolt.shared-server: true would relocate
 		// the store into ~/.beads/shared-server.
 		"proxied-shared-server",
 		// dolt-config is a statement about who runs the scope's Dolt: on a
-		// bd-owned scope gc retires its own managed config on purpose, so a
-		// warning here means doctor classified the scope as gc-managed. Its
+		// bd-owned scope pc retires its own managed config on purpose, so a
+		// warning here means doctor classified the scope as pc-managed. Its
 		// absence from this list is why a migrated city carried a permanent
 		// 'managed dolt-config.yaml not found' through the whole gate.
 		"dolt-config":
@@ -234,7 +234,7 @@ func beadsTopologyCheck(name string) bool {
 	return strings.HasPrefix(name, "custom-types")
 }
 
-// assertDoctorGreen runs the real `gc doctor --json` front door and requires
+// assertDoctorGreen runs the real `pc doctor --json` front door and requires
 // exit 0, zero failures anywhere, and zero warnings from any check whose
 // subject is the bead store's topology.
 //
@@ -245,7 +245,7 @@ func beadsTopologyCheck(name string) bool {
 //
 // Topology warnings are absolute for the opposite reason: the ones this feature
 // can produce are permanent. A rig's `dolt-backup` check cannot ever be
-// satisfied on a bd-owned proxy root — no `gc dolt backup` invocation registers
+// satisfied on a bd-owned proxy root — no `pc dolt backup` invocation registers
 // anything there — so it was a line every proxied city would carry forever, and
 // a doctor report nobody can get to zero is a doctor report nobody reads.
 func assertDoctorGreen(t *testing.T, city *helpers.City, label string) {
@@ -254,7 +254,7 @@ func assertDoctorGreen(t *testing.T, city *helpers.City, label string) {
 	var report doctorReport
 	lastJSONLine(t, out, &report)
 	if err != nil {
-		t.Fatalf("gc doctor --json exited non-zero on %s: %v\n%s", label, err, out)
+		t.Fatalf("pc doctor --json exited non-zero on %s: %v\n%s", label, err, out)
 	}
 	topologyWarnings := 0
 	for _, r := range report.Results {
@@ -267,7 +267,7 @@ func assertDoctorGreen(t *testing.T, city *helpers.City, label string) {
 		}
 	}
 	if report.Failed != 0 || topologyWarnings != 0 {
-		t.Fatalf("gc doctor on %s reported %d failure(s) and %d bead-topology warning(s), want none",
+		t.Fatalf("pc doctor on %s reported %d failure(s) and %d bead-topology warning(s), want none",
 			label, report.Failed, topologyWarnings)
 	}
 	for _, r := range report.Results {
@@ -281,10 +281,10 @@ func assertDoctorGreen(t *testing.T, city *helpers.City, label string) {
 }
 
 // assertProxiedBackupAdvisory pins the city-level `proxied-backup-coverage`
-// line through the real `gc doctor --json` front door.
+// line through the real `pc doctor --json` front door.
 //
 // It is the one place doctor says out loud that a bd-owned proxied scope has no
-// backup — gc registers nothing against a proxy root it does not own, and the
+// backup — pc registers nothing against a proxy root it does not own, and the
 // per-scope checks correctly go quiet, which between them made a default city
 // read as covered. assertDoctorGreen does not count the line, and a unit test
 // cannot prove it is registered on a real city. Both directions are asserted:
@@ -299,17 +299,17 @@ func assertDoctorGreen(t *testing.T, city *helpers.City, label string) {
 // no destination is an advisory warning, a scope mol-dog-backup has already
 // registered and synced is listed as backed up in the details, and a scope
 // whose proxy is not running is named as not checked.
-// assertDoctorReportsBdOwnedProxiedStore pins WHICH store a real `gc init`
+// assertDoctorReportsBdOwnedProxiedStore pins WHICH store a real `pc init`
 // proxied city opens, which assertDoctorGreen cannot see: internal/doctor
 // reports ok both for BdStore behind the proxied_provider gate and for a
 // native open ("store accessible"), so a regression that opened the linked
 // native store on a fresh proxied city stayed green through the whole gate.
 // The unit pins are synthetic — factory_test.go hand-writes the metadata and
 // checks_topology_matrix_test.go builds its rig from templates — so nothing
-// else asserts this on a city gc actually initialized.
+// else asserts this on a city pc actually initialized.
 //
 // The message is the assertion because it is the only place the pair surfaces:
-// `gc doctor --json` emits name/status/message per check, not the diagnostic's
+// `pc doctor --json` emits name/status/message per check, not the diagnostic's
 // Store and PreflightGate fields, and internal/doctor writes this exact string
 // only from the BeadsStoreNameBdStore + BeadsGateProxiedProvider branch.
 func assertDoctorReportsBdOwnedProxiedStore(t *testing.T, city *helpers.City, label string) {
@@ -317,7 +317,7 @@ func assertDoctorReportsBdOwnedProxiedStore(t *testing.T, city *helpers.City, la
 	const proxiedProviderStoreMessage = "bd-owned proxied store (bd CLI front door)"
 	out, err := city.GC("doctor", "--json")
 	if err != nil {
-		t.Fatalf("gc doctor --json exited non-zero on %s: %v\n%s", label, err, out)
+		t.Fatalf("pc doctor --json exited non-zero on %s: %v\n%s", label, err, out)
 	}
 	var report doctorReport
 	lastJSONLine(t, out, &report)
@@ -326,12 +326,12 @@ func assertDoctorReportsBdOwnedProxiedStore(t *testing.T, city *helpers.City, la
 			continue
 		}
 		if !strings.Contains(r.Message, proxiedProviderStoreMessage) {
-			t.Fatalf("beads-store on %s = %q (%s), want %q — the store gc opens on a proxied city is bd's front door, not the native one",
+			t.Fatalf("beads-store on %s = %q (%s), want %q — the store pc opens on a proxied city is bd's front door, not the native one",
 				label, r.Message, r.Status, proxiedProviderStoreMessage)
 		}
 		return
 	}
-	t.Fatalf("gc doctor --json on %s reported no beads-store check: %+v", label, report.Results)
+	t.Fatalf("pc doctor --json on %s reported no beads-store check: %+v", label, report.Results)
 }
 
 // assertCheckOK requires one named doctor check to report ok, so a regression
@@ -357,7 +357,7 @@ func assertProxiedBackupAdvisory(t *testing.T, city *helpers.City, label string,
 	t.Helper()
 	out, err := city.GC("doctor", "--json")
 	if err != nil {
-		t.Fatalf("gc doctor --json exited non-zero on %s: %v\n%s", label, err, out)
+		t.Fatalf("pc doctor --json exited non-zero on %s: %v\n%s", label, err, out)
 	}
 	var report doctorReport
 	lastJSONLine(t, out, &report)
@@ -418,13 +418,13 @@ func proxiedScopeBackedUp(details []string, scope string) bool {
 }
 
 // makeCityLookLegacyManaged rewrites a freshly initialised proxied city into
-// the on-disk shape a pre-proxied-default Gas City left behind: bd metadata in
+// the on-disk shape a pre-proxied-default Plasma City left behind: bd metadata in
 // direct server mode, a canonical config whose endpoint origin is the managed
 // city, and no ownership journal at all. bd's proxy and its store are retired
 // and removed first, because the managed lifecycle roots its own Dolt data dir
 // at the same place.
 //
-// It exists because no `gc init` on this branch can produce that shape — every
+// It exists because no `pc init` on this branch can produce that shape — every
 // fresh scope is journaled provider-owned — and the grandfathering claim is
 // specifically about cities that predate the journal. Everything after this
 // runs through the real front doors.
@@ -450,7 +450,7 @@ func makeCityLookLegacyManaged(t *testing.T, env *helpers.Env, bdPath, cityRoot 
 			t.Fatal(err)
 		}
 	}
-	if err := os.RemoveAll(filepath.Join(cityRoot, ".gc", "scope-ownership.json")); err != nil {
+	if err := os.RemoveAll(filepath.Join(cityRoot, ".pc", "scope-ownership.json")); err != nil {
 		t.Fatal(err)
 	}
 	legacyMetadata := fmt.Sprintf(`{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_database":%q}`+"\n",
@@ -459,12 +459,12 @@ func makeCityLookLegacyManaged(t *testing.T, env *helpers.Env, bdPath, cityRoot 
 		t.Fatal(err)
 	}
 	// No issue_prefix: `bd init` leaves it commented out in its template (the
-	// same fact the adopt subtest hand-writes around), and gc's own
+	// same fact the adopt subtest hand-writes around), and pc's own
 	// canonicalisation supplies it on the next lifecycle command. What the
-	// fixture has to state is the part gc reads as "this city's Dolt is mine":
+	// fixture has to state is the part pc reads as "this city's Dolt is mine":
 	// the managed-city endpoint origin and direct server mode.
-	legacyConfig := "gc.endpoint_origin: managed_city\n" +
-		"gc.endpoint_status: verified\n" +
+	legacyConfig := "pc.endpoint_origin: managed_city\n" +
+		"pc.endpoint_status: verified\n" +
 		"dolt.mode: server\n" +
 		"dolt.auto-start: false\n" +
 		"export.auto: false\n"
@@ -522,7 +522,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 	cityRoot := city.Dir
 	// Both rig workspaces are created here, in the parent: a subtest's
 	// temporary directory is removed when that subtest ends, and a rig the city
-	// still has registered has to outlive it or the next `gc start` cannot even
+	// still has registered has to outlive it or the next `pc start` cannot even
 	// reach the scope.
 	rigDir := createGitRig(t)
 	// createGitRig always names its workspace "testrig", and a city cannot hold
@@ -551,7 +551,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		assertProxiedScope(t, cityRoot, "city")
 
 		var journal scopeOwnershipDoc
-		readJSONFile(t, filepath.Join(cityRoot, ".gc", "scope-ownership.json"), &journal)
+		readJSONFile(t, filepath.Join(cityRoot, ".pc", "scope-ownership.json"), &journal)
 		entry, ok := journal.Scopes["city"]
 		if !ok {
 			t.Fatalf("ownership journal has no city scope: %+v", journal)
@@ -563,10 +563,10 @@ func TestBeadsProxiedDefault(t *testing.T) {
 			t.Errorf("ready city ownership retains intent %+v", entry.Intent)
 		}
 
-		// bd owns the lifecycle, so gc's managed-Dolt runtime state must never
+		// bd owns the lifecycle, so pc's managed-Dolt runtime state must never
 		// be written: a dolt-state.json here would mean two owners.
-		if _, err := os.Stat(filepath.Join(cityRoot, ".gc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
-			t.Error("gc wrote managed-Dolt runtime state for a bd-owned scope")
+		if _, err := os.Stat(filepath.Join(cityRoot, ".pc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
+			t.Error("pc wrote managed-Dolt runtime state for a bd-owned scope")
 		}
 	})
 
@@ -585,7 +585,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		// A gate built on a count nobody had checked would read as a
 		// measurement while measuring the harness.
 		//
-		// `gc init` is the step under the count here because it is the one that
+		// `pc init` is the step under the count here because it is the one that
 		// definitely pings: the provider-owned readiness op is what declares
 		// the scope ready, and nothing declares it ready without observing it.
 		if total := bdCalls.Count(); total == 0 {
@@ -593,19 +593,19 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		}
 		pings := bdCalls.Count("ping")
 		if pings == 0 {
-			t.Fatalf("recorded %d bd invocation(s) but no `bd ping`; readiness on a proxied scope is a ping gc observed:\n%s",
+			t.Fatalf("recorded %d bd invocation(s) but no `bd ping`; readiness on a proxied scope is a ping pc observed:\n%s",
 				bdCalls.Count(), bdCalls.Describe())
 		}
 		t.Logf("bd forks through BD_BIN so far: %d total, %d ping", bdCalls.Count(), pings)
 
 		// Reset and re-count over one bounded step, so the number is
-		// attributable rather than cumulative. `gc doctor --json` on a healthy
+		// attributable rather than cumulative. `pc doctor --json` on a healthy
 		// proxied city is the read-only shape PR2's budget is stated against.
 		bdCalls.Reset()
 		if out, err := city.GC("doctor", "--json"); err != nil {
-			t.Fatalf("gc doctor --json: %v\n%s", err, out)
+			t.Fatalf("pc doctor --json: %v\n%s", err, out)
 		}
-		t.Logf("gc doctor --json on a 0-rig proxied city: %d bd fork(s), %d ping(s)\n%s",
+		t.Logf("pc doctor --json on a 0-rig proxied city: %d bd fork(s), %d ping(s)\n%s",
 			bdCalls.Count(), bdCalls.Count("ping"), bdCalls.Describe())
 	})
 
@@ -613,27 +613,27 @@ func TestBeadsProxiedDefault(t *testing.T) {
 	t.Run("bd-front-door", func(t *testing.T) {
 		out, err := city.GCStdout("bd", "create", "e2e proxied default", "--json")
 		if err != nil {
-			t.Fatalf("gc bd create: %v\n%s", err, out)
+			t.Fatalf("pc bd create: %v\n%s", err, out)
 		}
 		var created struct {
 			ID string `json:"id"`
 		}
 		lastJSONLine(t, out, &created)
 		if strings.TrimSpace(created.ID) == "" {
-			t.Fatalf("gc bd create returned no id:\n%s", out)
+			t.Fatalf("pc bd create returned no id:\n%s", out)
 		}
 		createdBead = created.ID
 
 		list, err := city.GCStdout("bd", "list", "--json")
 		if err != nil {
-			t.Fatalf("gc bd list: %v\n%s", err, list)
+			t.Fatalf("pc bd list: %v\n%s", err, list)
 		}
 		if !strings.Contains(list, createdBead) {
-			t.Fatalf("gc bd list does not contain %s:\n%s", createdBead, list)
+			t.Fatalf("pc bd list does not contain %s:\n%s", createdBead, list)
 		}
 		show, err := city.GCStdout("bd", "show", createdBead, "--json")
 		if err != nil {
-			t.Fatalf("gc bd show %s: %v\n%s", createdBead, err, show)
+			t.Fatalf("pc bd show %s: %v\n%s", createdBead, err, show)
 		}
 	})
 
@@ -642,7 +642,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		assertProxiedScope(t, rigDir, "rig")
 
 		var journal scopeOwnershipDoc
-		readJSONFile(t, filepath.Join(cityRoot, ".gc", "scope-ownership.json"), &journal)
+		readJSONFile(t, filepath.Join(cityRoot, ".pc", "scope-ownership.json"), &journal)
 		key := "rig:" + filepath.Base(rigDir)
 		entry, ok := journal.Scopes[key]
 		if !ok {
@@ -654,7 +654,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 
 		out, err := city.GCStdout("bd", "--rig", filepath.Base(rigDir), "create", "rig bead", "--json")
 		if err != nil {
-			t.Fatalf("gc bd --rig create: %v\n%s", err, out)
+			t.Fatalf("pc bd --rig create: %v\n%s", err, out)
 		}
 	})
 
@@ -676,17 +676,17 @@ func TestBeadsProxiedDefault(t *testing.T) {
 
 		status, err := city.GC("status")
 		if err != nil {
-			t.Fatalf("gc status: %v\n%s", err, status)
+			t.Fatalf("pc status: %v\n%s", err, status)
 		}
 
 		// The bd pack imports the dolt pack, whose orders fire on every city.
-		// mol-dog-stale-db's front door is `gc dolt-cleanup --json --probe`;
+		// mol-dog-stale-db's front door is `pc dolt-cleanup --json --probe`;
 		// on a bd-owned scope it has to be a typed no-op rather than a probe of
 		// a managed server that does not exist. Driving the front door directly
 		// is the same proof as waiting for the cron tick, without the wait.
 		cleanup, err := city.GCStdout("dolt-cleanup", "--json", "--probe")
 		if err != nil {
-			t.Fatalf("gc dolt-cleanup --json --probe: %v\n%s", err, cleanup)
+			t.Fatalf("pc dolt-cleanup --json --probe: %v\n%s", err, cleanup)
 		}
 		var report struct {
 			Skipped *struct {
@@ -697,9 +697,9 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		if report.Skipped == nil || report.Skipped.Reason != "bd-owned-proxied-scope" {
 			t.Fatalf("dolt cleanup did not report the bd-owned no-op:\n%s", cleanup)
 		}
-		// What must never appear is gc's managed-Dolt runtime state: writing it
+		// What must never appear is pc's managed-Dolt runtime state: writing it
 		// would mean a second owner for bd's process.
-		if _, err := os.Stat(filepath.Join(cityRoot, ".gc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
+		if _, err := os.Stat(filepath.Join(cityRoot, ".pc", "runtime", "packs", "dolt", "dolt-state.json")); err == nil {
 			t.Error("a dolt order wrote managed-Dolt state on a bd-owned scope")
 		}
 	})
@@ -710,21 +710,21 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		// thing that touches the scope — the order the design specifies:
 		// agents, then the supervisor, then the provider's own processes.
 		if out, err := helpers.RunGC(env, "", "supervisor", "stop", "--wait"); err != nil {
-			t.Fatalf("gc supervisor stop --wait: %v\n%s", err, out)
+			t.Fatalf("pc supervisor stop --wait: %v\n%s", err, out)
 		}
 		out, err := helpers.RunGC(env, cityRoot, "stop", cityRoot)
 		if err != nil {
-			t.Fatalf("gc stop: %v\n%s", err, out)
+			t.Fatalf("pc stop: %v\n%s", err, out)
 		}
 		if leaked := waitForNoDoltProcesses(t, cityRoot, 10*time.Second); len(leaked) > 0 {
-			t.Errorf("city proxy survived gc stop:\n%s", strings.Join(leaked, "\n"))
+			t.Errorf("city proxy survived pc stop:\n%s", strings.Join(leaked, "\n"))
 		}
 		if leaked := waitForNoDoltProcesses(t, rigDir, 10*time.Second); len(leaked) > 0 {
-			t.Errorf("rig proxy survived gc stop:\n%s", strings.Join(leaked, "\n"))
+			t.Errorf("rig proxy survived pc stop:\n%s", strings.Join(leaked, "\n"))
 		}
 		// Re-runnable: "there was nothing to stop" is success.
 		if out, err := helpers.RunGC(env, cityRoot, "stop", cityRoot); err != nil {
-			t.Fatalf("second gc stop: %v\n%s", err, out)
+			t.Fatalf("second pc stop: %v\n%s", err, out)
 		}
 	})
 
@@ -737,13 +737,13 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		// created before the stop must still be there.
 		list, err := city.GCStdout("bd", "list", "--json")
 		if err != nil {
-			t.Fatalf("gc bd list after restart: %v\n%s", err, list)
+			t.Fatalf("pc bd list after restart: %v\n%s", err, list)
 		}
 		if !strings.Contains(list, createdBead) {
 			t.Fatalf("restarted city lost %s; the proxy came back over a different store:\n%s", createdBead, list)
 		}
 		if out, err := helpers.RunGC(env, cityRoot, "stop", cityRoot); err != nil {
-			t.Fatalf("gc stop after restart: %v\n%s", err, out)
+			t.Fatalf("pc stop after restart: %v\n%s", err, out)
 		}
 	})
 
@@ -759,7 +759,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		out, err := helpers.RunGC(env, "", "init", "--skip-provider-readiness", "--no-start",
 			"--provider", "claude", "--beads-transport", "direct", "--beads-target", "local", directRoot)
 		if err != nil {
-			t.Fatalf("gc init --beads-transport direct: %v\n%s", err, out)
+			t.Fatalf("pc init --beads-transport direct: %v\n%s", err, out)
 		}
 
 		var metadata proxiedBeadsMetadata
@@ -773,7 +773,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 			}
 		}
 		var journal scopeOwnershipDoc
-		readJSONFile(t, filepath.Join(directRoot, ".gc", "scope-ownership.json"), &journal)
+		readJSONFile(t, filepath.Join(directRoot, ".pc", "scope-ownership.json"), &journal)
 		if entry := journal.Scopes["city"]; entry.State != "ready" || entry.LifecycleOwner != "provider" {
 			t.Errorf("direct city ownership = %+v, want provider/ready", entry)
 		}
@@ -782,16 +782,16 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		}
 
 		if out, err := helpers.RunGC(env, directRoot, "stop", directRoot); err != nil {
-			t.Fatalf("gc stop on the direct city: %v\n%s", err, out)
+			t.Fatalf("pc stop on the direct city: %v\n%s", err, out)
 		}
 		if leaked := waitForNoDoltProcesses(t, directRoot, 10*time.Second); len(leaked) > 0 {
-			t.Errorf("direct city server survived gc stop:\n%s", strings.Join(leaked, "\n"))
+			t.Errorf("direct city server survived pc stop:\n%s", strings.Join(leaked, "\n"))
 		}
 	})
 
 	t.Run("adopt-un-journaled", func(t *testing.T) {
 		// A workspace bd initialised on its own carries the proxied binding
-		// with no gc journal entry — the migrated and cloned shapes R1 covers.
+		// with no pc journal entry — the migrated and cloned shapes R1 covers.
 		adopted := adoptedDir
 		initCmd := exec.Command(bdPath, "init", "--proxied-server", "--proxied-server-idle-timeout", "0", //nolint:gosec // resolved test binary
 			"-p", "adopt", "--quiet", "--skip-hooks", "--skip-agents", "--non-interactive", adopted)
@@ -810,12 +810,12 @@ func TestBeadsProxiedDefault(t *testing.T) {
 			stop.Run() //nolint:errcheck // best effort
 		})
 
-		// gc's adopt gate reads the issue prefix from .beads/config.yaml, and
+		// pc's adopt gate reads the issue prefix from .beads/config.yaml, and
 		// `bd init` records its prefix in the store instead — its generated
 		// config leaves issue-prefix commented out, and bd refuses
 		// `bd config set issue_prefix` outright. So adopting a bd-initialised
 		// workspace means writing that one line by hand today. Worth closing:
-		// gc could read the prefix back from bd rather than require the file.
+		// pc could read the prefix back from bd rather than require the file.
 		configPath := filepath.Join(adopted, ".beads", "config.yaml")
 		existing, err := os.ReadFile(configPath)
 		if err != nil {
@@ -825,16 +825,16 @@ func TestBeadsProxiedDefault(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		// A workspace that already holds a beads store is an adoption, which gc
+		// A workspace that already holds a beads store is an adoption, which pc
 		// makes explicit rather than inferring.
 		owned, addErr := helpers.RunGC(env, cityRoot, "rig", "add", "--adopt", "--prefix", "adopt", adopted)
 		if addErr != nil {
-			t.Fatalf("gc rig add --adopt on a bd-initialised proxied workspace: %v\n%s", addErr, owned)
+			t.Fatalf("pc rig add --adopt on a bd-initialised proxied workspace: %v\n%s", addErr, owned)
 		}
 		assertProxiedScope(t, adopted, "adopted rig")
 
 		// The clone shape: metadata says proxied-server, but bd's store is
-		// gitignored and never came along. gc must refuse rather than let bd
+		// gitignored and never came along. pc must refuse rather than let bd
 		// create an empty one.
 		clone := filepath.Join(helpers.TempDir(t), "cloned")
 		if err := os.MkdirAll(filepath.Join(clone, ".beads"), 0o755); err != nil {
@@ -854,7 +854,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		}
 		out, cloneErr := helpers.RunGC(env, cityRoot, "rig", "add", "--adopt", "--prefix", "clonedrig", clone)
 		if cloneErr == nil {
-			t.Fatalf("gc rig add accepted a proxied clone with no store:\n%s", out)
+			t.Fatalf("pc rig add accepted a proxied clone with no store:\n%s", out)
 		}
 		if !strings.Contains(out, "proxied-server") {
 			t.Errorf("refusal does not name the proxied binding:\n%s", out)
@@ -880,7 +880,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		out, err := helpers.RunGC(env, "", "init", "--skip-provider-readiness", "--no-start",
 			"--provider", "claude", "--beads-transport", "direct", "--beads-target", "local", directRoot)
 		if err != nil {
-			t.Fatalf("gc init direct: %v\n%s", err, out)
+			t.Fatalf("pc init direct: %v\n%s", err, out)
 		}
 		// Re-running init must not reclassify the scope as proxied.
 		if out, err := helpers.RunGC(env, "", "init", "--skip-provider-readiness", "--no-start",
@@ -900,10 +900,10 @@ func TestBeadsProxiedDefault(t *testing.T) {
 	t.Run("legacy-managed-city-unchanged", func(t *testing.T) {
 		// The grandfathering claim this branch has to keep is about the cities
 		// that exist today: GC-managed direct servers — metadata dolt_mode
-		// server, canonical config gc.endpoint_origin managed_city, no
-		// scope-ownership journal, gc's own sql-server under
-		// .gc/runtime/packs/dolt. No gc on this branch can create one, because
-		// `gc init` journals every fresh scope as provider-owned, so the
+		// server, canonical config pc.endpoint_origin managed_city, no
+		// scope-ownership journal, pc's own sql-server under
+		// .pc/runtime/packs/dolt. No pc on this branch can create one, because
+		// `pc init` journals every fresh scope as provider-owned, so the
 		// fixture is built by writing the pre-PR on-disk shape and then driving
 		// the real front doors over it.
 		legacy := helpers.NewCity(t, env)
@@ -925,17 +925,17 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		out, err := helpers.RunGC(env, "", "init", "--skip-provider-readiness", "--no-start",
 			"--provider", "claude", legacyRoot)
 		if err != nil {
-			t.Fatalf("gc init: %v\n%s", err, out)
+			t.Fatalf("pc init: %v\n%s", err, out)
 		}
 		makeCityLookLegacyManaged(t, env, bdPath, legacyRoot)
 
 		legacy.StartWithSupervisor()
 
-		// gc, not bd, owns the Dolt process: its runtime state is written and
-		// the sql-server is the one gc launched from its own pack state dir.
-		doltState := filepath.Join(legacyRoot, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+		// pc, not bd, owns the Dolt process: its runtime state is written and
+		// the sql-server is the one pc launched from its own pack state dir.
+		doltState := filepath.Join(legacyRoot, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 		if _, err := os.Stat(doltState); err != nil {
-			t.Fatalf("gc did not write managed-Dolt runtime state for a grandfathered city: %v", err)
+			t.Fatalf("pc did not write managed-Dolt runtime state for a grandfathered city: %v", err)
 		}
 		procs := doltProcessesUnder(t, legacyRoot)
 		var managed, proxies int
@@ -943,7 +943,7 @@ func TestBeadsProxiedDefault(t *testing.T) {
 			if strings.Contains(p, "db-proxy-child") {
 				proxies++
 			}
-			if strings.Contains(p, "sql-server") && strings.Contains(p, filepath.Join(".gc", "runtime", "packs", "dolt")) {
+			if strings.Contains(p, "sql-server") && strings.Contains(p, filepath.Join(".pc", "runtime", "packs", "dolt")) {
 				managed++
 			}
 		}
@@ -951,16 +951,16 @@ func TestBeadsProxiedDefault(t *testing.T) {
 			t.Errorf("a grandfathered city got a bd proxy:\n%s", strings.Join(procs, "\n"))
 		}
 		if managed != 1 {
-			t.Errorf("gc-managed sql-server count = %d, want 1:\n%s", managed, strings.Join(procs, "\n"))
+			t.Errorf("pc-managed sql-server count = %d, want 1:\n%s", managed, strings.Join(procs, "\n"))
 		}
 
 		// A rig added to it joins that one server rather than acquiring a
 		// lifecycle owner of its own.
 		if out, err := helpers.RunGC(env, legacyRoot, "rig", "add", legacyRig); err != nil {
-			t.Fatalf("gc rig add on a grandfathered city: %v\n%s", err, out)
+			t.Fatalf("pc rig add on a grandfathered city: %v\n%s", err, out)
 		}
 		var journal scopeOwnershipDoc
-		if data, err := os.ReadFile(filepath.Join(legacyRoot, ".gc", "scope-ownership.json")); err == nil {
+		if data, err := os.ReadFile(filepath.Join(legacyRoot, ".pc", "scope-ownership.json")); err == nil {
 			if err := json.Unmarshal(data, &journal); err != nil {
 				t.Fatalf("parse ownership journal: %v\n%s", err, data)
 			}
@@ -982,21 +982,21 @@ func TestBeadsProxiedDefault(t *testing.T) {
 		}
 
 		// The proxied backup advisory is gated on the city actually having a
-		// proxied scope, and a grandfathered city has none: gc registers its
+		// proxied scope, and a grandfathered city has none: pc registers its
 		// backups the ordinary way here, so the line would be false. This is
 		// the negative half of the gate — without it, an unconditional advisory
 		// would pass the positive assertion just as well.
 		assertProxiedBackupAdvisory(t, legacy, "a grandfathered managed city", false)
 
-		// And gc stop takes the server it started back down.
+		// And pc stop takes the server it started back down.
 		if out, err := helpers.RunGC(env, "", "supervisor", "stop", "--wait"); err != nil {
-			t.Fatalf("gc supervisor stop --wait: %v\n%s", err, out)
+			t.Fatalf("pc supervisor stop --wait: %v\n%s", err, out)
 		}
 		if out, err := helpers.RunGC(env, legacyRoot, "stop", legacyRoot); err != nil {
-			t.Fatalf("gc stop on a grandfathered city: %v\n%s", err, out)
+			t.Fatalf("pc stop on a grandfathered city: %v\n%s", err, out)
 		}
 		if leaked := waitForNoDoltProcesses(t, legacyRoot, 15*time.Second); len(leaked) > 0 {
-			t.Errorf("the gc-managed server survived gc stop:\n%s", strings.Join(leaked, "\n"))
+			t.Errorf("the pc-managed server survived pc stop:\n%s", strings.Join(leaked, "\n"))
 		}
 	})
 
@@ -1012,8 +1012,8 @@ func TestBeadsProxiedDefault(t *testing.T) {
 			label string
 			args  []string
 		}{
-			{"gc status", []string{"status"}},
-			{"gc bd list --json", []string{"bd", "list", "--json"}},
+			{"pc status", []string{"status"}},
+			{"pc bd list --json", []string{"bd", "list", "--json"}},
 		} {
 			start := time.Now()
 			if _, err := helpers.RunGC(env, cityRoot, run.args...); err != nil {

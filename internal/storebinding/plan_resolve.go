@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // ReservedWorkBinding is the immutable synthesized binding backed by the pinned
@@ -811,7 +811,7 @@ func storageClassFor(class coordclass.Class) config.StorageClass {
 // folds the Work pins' config context, which already hashes the city path.
 func bindingConfigDigest(spec BindingSpec) ConfigRefDigest {
 	var encoded canonicalDescriptorEncoding
-	encoded.string("gascity.storage-binding-config.v1")
+	encoded.string("plasmacity.storage-binding-config.v1")
 	encoded.string(string(spec.Name))
 	encoded.string(string(spec.Provider))
 	encoded.string(spec.Path)
@@ -821,7 +821,7 @@ func bindingConfigDigest(spec BindingSpec) ConfigRefDigest {
 
 func compositeConfigDigest(plan *StoragePlan) CompositeConfigDigest {
 	var encoded canonicalDescriptorEncoding
-	encoded.string("gascity.storage-composite-config.v1")
+	encoded.string("plasmacity.storage-composite-config.v1")
 	for _, class := range planClassOrder() {
 		encoded.string(class.String())
 		encoded.string(string(plan.assignments[class]))

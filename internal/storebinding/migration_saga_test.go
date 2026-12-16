@@ -3,8 +3,8 @@ package storebinding
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // migrationSaga is a complete relocation of the five infrastructure classes from
@@ -36,7 +36,7 @@ func migrationRelocationSaga(t *testing.T) *migrationSaga {
 	}
 	plan := migrationPlanFor(t, classes, map[string]config.StorageBindingConfig{
 		"task-beads": {Provider: "task-beads-provider", ConfigRef: "work-production"},
-		"next":       {Provider: "infra-provider", Path: ".gc/next"},
+		"next":       {Provider: "infra-provider", Path: ".pc/next"},
 	})
 
 	saga := &migrationSaga{

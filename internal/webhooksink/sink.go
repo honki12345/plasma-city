@@ -32,9 +32,9 @@
 // and the formula ExpandVars channel key on the raw declared param name, so
 // [MatchResult.Vars] is passed through as-is for those. For an exec order's
 // process environment — the one place an un-namespaced key could shadow a
-// controller-owned variable (GC_CITY, BEADS_DIR, …) or a static [order.env]
+// controller-owned variable (PC_CITY, BEADS_DIR, …) or a static [order.env]
 // entry — the args are routed through [webhookmatch.ExecEnvVars], which prefixes
-// every key with GC_WEBHOOK_ARG_. A payload therefore cannot inject a control
+// every key with PC_WEBHOOK_ARG_. A payload therefore cannot inject a control
 // key even if one slipped past the E2 load-time and E5 extraction guards.
 package webhooksink
 
@@ -43,9 +43,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/orderdispatch"
-	"github.com/gastownhall/gascity/internal/orders"
-	"github.com/gastownhall/gascity/internal/webhookmatch"
+	"github.com/honki12345/plasma-city/internal/orderdispatch"
+	"github.com/honki12345/plasma-city/internal/orders"
+	"github.com/honki12345/plasma-city/internal/webhookmatch"
 )
 
 // OrderResolver looks up a resolved order by name and effective rig. rig is

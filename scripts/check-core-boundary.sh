@@ -4,9 +4,9 @@
 # Structural guard for the open-core boundary (infra docs:
 # core-vs-commercial-boundary-v0.md, identity-tenancy-fabric-v0.md Decision 5).
 #
-# gascity is the MIT open-core. Multi-tenant / commercial concerns — org_id
+# plasmacity is the MIT open-core. Multi-tenant / commercial concerns — org_id
 # tenancy, the hosted control plane — live in a SEPARATE module
-# (github.com/gastownhall/gascity-hosted), never in this one. The OSS module
+# (github.com/honki12345/plasma-city-hosted), never in this one. The OSS module
 # must build and run standalone with no commercial dependency. This check fails
 # if the OSS module starts to leak commercial coupling:
 #
@@ -29,7 +29,7 @@
 #   (f) a commercial-semantics JSON field (trial/billing/credit/plan/invoice/
 #       subscription/quota/coupon/entitlement) appears in a wire struct on the
 #       hosted-service surface (internal/cliauth, internal/serviceproto, the
-#       gc login/whoami commands). The structural checks above cannot see a
+#       pc login/whoami commands). The structural checks above cannot see a
 #       commercial FIELD in a generic-looking wire type; account/commercial
 #       policy must travel only in the opaque message/links fields the CLI prints
 #       verbatim (service-protocol-v0 §5). Annotate a benign line with
@@ -47,7 +47,7 @@ set -uo pipefail # intentionally NOT -e: run every check and aggregate.
 
 # Known commercial module paths that must never appear in the OSS module.
 # Space-separated; add new commercial modules here as they are created.
-COMMERCIAL_MODULES="github.com/gastownhall/gascity-hosted"
+COMMERCIAL_MODULES="github.com/honki12345/plasma-city-hosted"
 
 failed=0
 note() { echo "check-core-boundary: $*" >&2; }
@@ -59,7 +59,7 @@ note() { echo "check-core-boundary: $*" >&2; }
 # --exclude-dir=vendor --exclude-dir=testdata walk false-positived on
 # third-party module sources under a project-local GOMODCACHE (the GitLab CI
 # convention is $CI_PROJECT_DIR/.cache/go-mod, but any in-tree cache layout
-# hit the same bug; gascity#4479).
+# hit the same bug; plasmacity#4479).
 #
 # The surface is enumerated ONCE, here, and NUL-delimited so that a tracked
 # path containing whitespace survives the hand-off to grep. Enumeration fails
@@ -165,7 +165,7 @@ fi
 # generic wire struct) without false-positiving on unrelated core code. Matches a
 # json struct tag whose key carries account/commercial semantics; a genuinely
 # benign line is annotated with `// boundary:allow commercial`.
-COMMERCIAL_SURFACE="internal/cliauth internal/serviceproto cmd/gc/cmd_login.go"
+COMMERCIAL_SURFACE="internal/cliauth internal/serviceproto cmd/pc/cmd_login.go"
 COMMERCIAL_FIELD_RE='json:"[^"]*(trial|billing|credit|plan|invoice|subscription|quota|coupon|entitlement)'
 commercial_fields=""
 for p in $COMMERCIAL_SURFACE; do

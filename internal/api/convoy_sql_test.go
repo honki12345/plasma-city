@@ -11,8 +11,8 @@ import (
 
 	mysql "github.com/go-sql-driver/mysql"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestResolveDoltConnectionUsesCanonicalExternalEndpoint(t *testing.T) {
@@ -22,7 +22,7 @@ func TestResolveDoltConnectionUsesCanonicalExternalEndpoint(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "db.example.com",
@@ -65,7 +65,7 @@ func TestResolveDoltConnectionUsesInheritedCityEndpoint(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -99,7 +99,7 @@ func TestResolveDoltConnectionInheritedRigUsesCityStorePassword(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -136,7 +136,7 @@ func TestResolveDoltConnectionExplicitRigUsesRigStorePassword(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -173,7 +173,7 @@ func TestResolveDoltConnectionUsesCredentialsFileFallback(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -207,7 +207,7 @@ func TestResolveDoltConnectionUsesManagedRuntimePort(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -228,7 +228,7 @@ func TestResolveDoltConnectionRejectsInvalidCityExplicitOrigin(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginExplicit,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -271,7 +271,7 @@ func TestBuildDoltDSNUsesResolvedUserAndPassword(t *testing.T) {
 
 func clearDoltAuthEnv(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"GC_DOLT_USER", "GC_DOLT_PASSWORD", "BEADS_DOLT_PASSWORD", "BEADS_CREDENTIALS_FILE"} {
+	for _, key := range []string{"PC_DOLT_USER", "PC_DOLT_PASSWORD", "BEADS_DOLT_PASSWORD", "BEADS_CREDENTIALS_FILE"} {
 		t.Setenv(key, "")
 	}
 }
@@ -322,7 +322,7 @@ func mustWriteCredentialsFile(t *testing.T, host string, port int, password stri
 
 func mustWriteManagedRuntimeState(t *testing.T, fs fsys.FS, city string, port int) int {
 	t.Helper()
-	stateDir := filepath.Join(city, ".gc", "runtime", "packs", "dolt")
+	stateDir := filepath.Join(city, ".pc", "runtime", "packs", "dolt")
 	if err := fs.MkdirAll(stateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}

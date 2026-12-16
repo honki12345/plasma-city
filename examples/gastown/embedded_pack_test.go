@@ -10,15 +10,15 @@ import (
 
 	gascitypacks "github.com/gastownhall/gascity-packs"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/packman"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/packman"
 )
 
-// The gastown pack is no longer a checked-in copy: the gc binary embeds it
+// The gastown pack is no longer a checked-in copy: the pc binary embeds it
 // from the gascity-packs Go module. These integration tests run against
 // those exact embedded bytes so a runtime/pack mismatch fails here, in
-// gascity CI, before it ships.
+// plasmacity CI, before it ships.
 
 var (
 	packRootOnce sync.Once
@@ -33,7 +33,7 @@ var (
 // runtime materializer applies (scripts executable).
 func packRoot() string {
 	packRootOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "gc-embedded-gastown-")
+		dir, err := os.MkdirTemp("", "pc-embedded-gastown-")
 		if err != nil {
 			packRootErr = err
 			return
@@ -66,21 +66,21 @@ func packRoot() string {
 // primeBundledGastownCache hydrates a hermetic repo cache with the bundled
 // synthetic repo at the pinned public release commit, so loading the
 // example city's public gastown import resolves offline from the same
-// bytes the binary embeds. The cache root follows the $HOME/.gc convention
+// bytes the binary embeds. The cache root follows the $HOME/.pc convention
 // shared by packman installs and the config import resolver, so both HOME
-// and GC_HOME point at the hermetic root.
+// and PC_HOME point at the hermetic root.
 func primeBundledGastownCache(t *testing.T) {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	coreSource, ok := builtinpacks.Source("core")
 	if !ok {
 		t.Fatal("bundled core pack not registered")
 	}
 	// One pin per repository the example's packs.lock references: the
 	// public gastown release (gascity-packs) plus the bundled core/bd pin
-	// (gascity.git — core and bd share the repo-shaped synthetic cache).
+	// (plasmacity.git — core and bd share the repo-shaped synthetic cache).
 	for _, pin := range []struct{ source, version string }{
 		{config.PublicGastownPackSource, config.PublicGastownPackVersion},
 		{coreSource, config.BundledPackImportVersion},

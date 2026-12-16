@@ -18,7 +18,7 @@ Over weeks of normal use the directory grows monotonically — and in busy
 multi-agent cities (where every orchestrator, agent, and order touches
 bd), the growth is fast enough to fill the disk in days.
 
-`gc doctor` emits a `bd-backup-size` warning at 5 GB and an error at
+`pc doctor` emits a `bd-backup-size` warning at 5 GB and an error at
 15 GB to catch this before the next cascade. The canary checks the city
 workspace and managed rig scope roots, reporting the largest individual
 `.beads/backup/` directory and the aggregate backup footprint.
@@ -26,25 +26,25 @@ workspace and managed rig scope roots, reporting the largest individual
 ## Why it matters — the disk-full cascade
 
 `bd auto-backup`'s unbounded growth was the proximate root cause of a
-multi-hour outage on 2026-05-20/21 (qlandia incident, `qlandia/gc-p831i`):
+multi-hour outage on 2026-05-20/21 (qlandia incident, `qlandia/pc-p831i`):
 
 1. `.beads/backup/` hit 34 GB and filled the disk.
 2. Dolt's mmap writes started returning `ENOSPC`.
 3. Dolt entered a 95% CPU retry loop that **did not** recover when disk
    was freed.
-4. Gas City's supervisor reconciler wedged on Dolt writes; named agents
+4. Plasma City's supervisor reconciler wedged on Dolt writes; named agents
    stuck `stopped`; recovery flags stuck.
 5. Recovery required SIGTERM-to-dolt, supervisor restart, plist
    regeneration, and session-kill of every named-always agent — two days
    of disruption.
 
 The gas-city-side amplifier (auto-recover-on-ENOSPC) was fixed in
-[gastownhall/gascity#2347](https://github.com/gastownhall/gascity/pull/2347).
+[honki12345/plasma-city#2347](https://github.com/honki12345/plasma-city/pull/2347).
 This doc covers the still-live bd-side root cause.
 
 ## Inspect
 
-When `gc doctor` flags `bd-backup-size`, first inspect the directory:
+When `pc doctor` flags `bd-backup-size`, first inspect the directory:
 
 ```bash
 du -sh ~/qlandia/.beads/backup       # total size
@@ -73,7 +73,7 @@ handle backups instead:
 bd config set backup.enabled false
 ```
 
-After this, you can `rm -rf .beads/backup/`. Verify next `gc doctor` run
+After this, you can `rm -rf .beads/backup/`. Verify next `pc doctor` run
 that `bd-backup-size` reports `no bd backup directory present`.
 
 You retain coverage from `mol-dog-backup` writing to `.dolt-backup/`,
@@ -92,7 +92,7 @@ accumulated bloat.
 
 ```bash
 # 1. Stop the supervisor so no agent is writing beads.
-gc stop
+pc stop
 
 # 2. Capture the existing backup as a safety net.
 mv ~/qlandia/.beads/backup ~/qlandia/.beads/backup.old-$(date +%Y%m%d)
@@ -108,7 +108,7 @@ du -sh ~/qlandia/.beads/backup        # should be ≲ source database size
 cat ~/qlandia/.beads/backup/backup_state.json  # current timestamp
 
 # 5. Restart the supervisor only after the first backup is known good.
-gc start
+pc start
 
 # 6. After confirming a clean run for ~1 day, delete the safety net.
 rm -rf ~/qlandia/.beads/backup.old-*
@@ -169,13 +169,13 @@ for c in missing:
   The architectural fix is snapshot-collection semantics with explicit
   retention. Until it lands, every bd-driven city accumulates this
   bloat.
-- **Run `gc doctor` regularly.** The `bd-backup-size` canary fires at
+- **Run `pc doctor` regularly.** The `bd-backup-size` canary fires at
   5 GB warn, 15 GB error — well before disk pressure breaks Dolt.
 - **Prefer `mol-dog-backup`'s `.dolt-backup/` path** for primary backup
   coverage. It's operator-managed through gas-city, runs on a 6h
   cooldown rather than per-command, and is the one targeted by
-  retention work in `gastownhall/gascity`.
-- **Watch `gc doctor` for `dolt-noms-size` alongside this check.** Both
+  retention work in `honki12345/plasma-city`.
+- **Watch `pc doctor` for `dolt-noms-size` alongside this check.** Both
   surfaces grow together on busy cities; treating them as a single
   disk-pressure signal works better than reasoning about each in
   isolation.

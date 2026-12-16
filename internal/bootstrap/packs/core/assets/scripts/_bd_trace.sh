@@ -2,21 +2,21 @@
 # _bd_trace.sh — shell-side bead call trace helper.
 #
 # Sourced by gas city application scripts (maintenance pack scripts, tmux
-# status-line). Overrides `gc` in the calling shell so each `gc bd` invocation
-# appends a JSONL record to $GC_BD_TRACE_JSON. When $GC_BD_TRACE_JSON is unset,
+# status-line). Overrides `pc` in the calling shell so each `pc bd` invocation
+# appends a JSONL record to $PC_BD_TRACE_JSON. When $PC_BD_TRACE_JSON is unset,
 # calls pass through with no logging overhead.
 #
 # Source with a source tag identifying the calling script:
 #
 #   . "$(dirname "$0")/_bd_trace.sh" "gate-sweep"
 #
-# Then call `gc bd ...` normally — calls are traced.
+# Then call `pc bd ...` normally — calls are traced.
 
 __bd_trace_source="${1:-unknown}"
 
 __bd_trace_emit() {
     # $1 = command name, $2 = exit code, $3 = start_ns, $4..N = args
-    if [ -z "${GC_BD_TRACE_JSON:-}" ]; then
+    if [ -z "${PC_BD_TRACE_JSON:-}" ]; then
         return 0
     fi
     __bd_trace_cmd="$1"
@@ -43,15 +43,15 @@ __bd_trace_emit() {
         "$__bd_trace_exit" \
         "$$" \
         "${PPID:-0}" \
-        >> "$GC_BD_TRACE_JSON" 2>/dev/null || true
+        >> "$PC_BD_TRACE_JSON" 2>/dev/null || true
 }
 
 gc() {
     __bd_start="$(date +%s%N 2>/dev/null || printf '%s000000000' "$(date +%s)")"
-    command gc "$@"
+    command pc "$@"
     __bd_exit=$?
-    # Only emit a trace entry for gc subcommands that internally fire bd
-    # (bd passthrough, hook, mail). Others (gc session/runtime/etc) emit
+    # Only emit a trace entry for pc subcommands that internally fire bd
+    # (bd passthrough, hook, mail). Others (pc session/runtime/etc) emit
     # their own bd-trace lines via the Go-side TraceBDCall.
     case "$1" in
         bd|hook|mail)

@@ -28,7 +28,7 @@ Continue the **store-domain-objects migration** on branch `refactor/store-domain
   Feed it the riskiest checks explicitly. Treat `changes-needed` blockers as mandatory; resume the impl
   agent with the exact fix + demand a fail-then-pass mutation demo for any strengthened pin.
 - **Integrate:** merge `--no-ff` onto `refactor/store-domain-objects`; the only conflict is
-  `cmd/gc/typedclass_edge_guard_test.go` — take `--ours`, run `go test ./cmd/gc/ -run TestTypedClassCodecCensus`,
+  `cmd/pc/typedclass_edge_guard_test.go` — take `--ours`, run `go test ./cmd/pc/ -run TestTypedClassCodecCensus`,
   paste its regenerated literal (keep the annotation comments). Confirm build+vet+census; then next wave.
 
 **Wave order + gates (do NOT reorder — each frees the next):**

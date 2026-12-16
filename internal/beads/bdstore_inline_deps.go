@@ -57,7 +57,7 @@ func (s *BdStore) noteInlineDependencyProjection(rows []bdIssue, beads []Bead) {
 		blocking := 0
 		for _, dep := range beads[i].Dependencies {
 			// dependency_count is COUNT(*) WHERE type = 'blocks' exactly — not
-			// the wider set gascity treats as ready-blocking — so the comparison
+			// the wider set plasmacity treats as ready-blocking — so the comparison
 			// is against that one type.
 			if dep.Type == "blocks" {
 				blocking++
@@ -97,7 +97,7 @@ func (s *BdStore) noteInlineDependencyProjection(rows []bdIssue, beads []Bead) {
 // on maintainer-city, ga-7i7ts). On the one city this defect is about, the
 // batched read would have bought a guaranteed-failing subprocess per prime and
 // per reconcile and left depsComplete false. The same inline fallback is what
-// cmd/gc/infra_class_recover.go's sourceDepReader already relies on for that
+// cmd/pc/infra_class_recover.go's sourceDepReader already relies on for that
 // adapter, and for the same reason.
 //
 // Completeness of the dep SET is not the same claim as readiness equalling bd's.

@@ -1,33 +1,33 @@
 #!/bin/sh
-# gc dolt health — Lightweight Dolt data-plane health report.
+# pc dolt health — Lightweight Dolt data-plane health report.
 #
 # Checks server status and latency, per-database commit counts and open
 # beads, backup freshness, orphan databases, active compaction quarantine
 # markers, and zombie Dolt processes.
 #
-# Environment: GC_CITY_PATH, GC_DOLT_PORT, GC_DOLT_HOST, GC_DOLT_USER,
-#              GC_DOLT_PASSWORD, GC_DOLT_RIG_LIST_TIMEOUT_SECS
+# Environment: PC_CITY_PATH, PC_DOLT_PORT, PC_DOLT_HOST, PC_DOLT_USER,
+#              PC_DOLT_PASSWORD, PC_DOLT_RIG_LIST_TIMEOUT_SECS
 set -e
 
-: "${GC_DOLT_USER:=root}"
-PACK_DIR="${GC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
+: "${PC_DOLT_USER:=root}"
+PACK_DIR="${PC_PACK_DIR:-$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)}"
 # --json callers get a skip document rather than runtime.sh's plain line, so
 # this command handles the bd-owned proxied case itself (after flag parsing).
-GC_DOLT_PROXIED_HANDLED=1
+PC_DOLT_PROXIED_HANDLED=1
 . "$PACK_DIR/assets/scripts/runtime.sh"
 
 metadata_files() {
-  printf '%s\n' "$GC_CITY_PATH/.beads/metadata.json"
+  printf '%s\n' "$PC_CITY_PATH/.beads/metadata.json"
 
-  if command -v gc >/dev/null 2>&1; then
-    # Bound the gc rig list call: if gc is itself in a bad state (the
+  if command -v pc >/dev/null 2>&1; then
+    # Bound the pc rig list call: if pc is itself in a bad state (the
     # failure mode this patrol is meant to detect) we must not block
     # here. Degrade to the fallback rig scan below. The bound (default in
     # runtime.sh, shared with the compact command) must absorb a
-    # slow-but-healthy gc on a busy host (~16s observed) because the
+    # slow-but-healthy pc on a busy host (~16s observed) because the
     # fallback scan only sees the city directory and silently drops
-    # external rig databases (gascity#2740).
-    rig_paths=$(run_bounded "$GC_DOLT_RIG_LIST_TIMEOUT_SECS" gc rig list --json 2>/dev/null \
+    # external rig databases (plasmacity#2740).
+    rig_paths=$(run_bounded "$PC_DOLT_RIG_LIST_TIMEOUT_SECS" pc rig list --json 2>/dev/null \
       | if command -v jq >/dev/null 2>&1; then
           jq -r '.rigs[].path' 2>/dev/null
         else
@@ -42,8 +42,8 @@ metadata_files() {
   fi
 
   # Fallback: scan local rigs/ directory only. Cannot discover external rigs
-  # when gc is unavailable — acceptable degradation.
-  find "$GC_CITY_PATH/rigs" -path '*/.beads/metadata.json' 2>/dev/null || true
+  # when pc is unavailable — acceptable degradation.
+  find "$PC_CITY_PATH/rigs" -path '*/.beads/metadata.json' 2>/dev/null || true
 }
 
 metadata_db() {
@@ -62,7 +62,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --json) json_output=true; shift ;;
     -h|--help)
-      echo "Usage: gc dolt health [--json]"
+      echo "Usage: pc dolt health [--json]"
       echo ""
       echo "Lightweight Dolt data-plane health report for patrol cycles."
       echo ""
@@ -70,16 +70,16 @@ while [ $# -gt 0 ]; do
       echo "  --json    Output as JSON (consumed by health patrol automation)"
       exit 0
       ;;
-    *) echo "gc dolt health: unknown flag: $1" >&2; exit 1 ;;
+    *) echo "pc dolt health: unknown flag: $1" >&2; exit 1 ;;
   esac
 done
 
 # bd owns this scope's Dolt lifecycle: nothing here is ours to probe.
-if [ "${GC_DOLT_SCOPE_BD_PROXIED:-0}" = "1" ]; then
+if [ "${PC_DOLT_SCOPE_BD_PROXIED:-0}" = "1" ]; then
   if [ "$json_output" = true ]; then
     print_proxied_skip_json
   else
-    printf '%s\n' "$GC_DOLT_PROXIED_NOOP_MESSAGE"
+    printf '%s\n' "$PC_DOLT_PROXIED_NOOP_MESSAGE"
   fi
   exit 0
 fi
@@ -87,7 +87,7 @@ fi
 # Note: run_bounded / TIMEOUT_BIN are provided by assets/scripts/runtime.sh.
 
 # Determine host for probing.
-host="${GC_DOLT_HOST:-127.0.0.1}"
+host="${PC_DOLT_HOST:-127.0.0.1}"
 
 # Check if server is running.
 server_running=false
@@ -138,24 +138,24 @@ human_duration() {
 
 # Find dolt PID by port for local managed servers. External Dolt endpoints do
 # not listen on 127.0.0.1, so do not let the local TCP precheck suppress the
-# real SQL ping to GC_DOLT_HOST:GC_DOLT_PORT. is_local_dolt_host is provided by
+# real SQL ping to PC_DOLT_HOST:PC_DOLT_PORT. is_local_dolt_host is provided by
 # runtime.sh and shared with the status/logs commands.
 should_probe_sql=false
 is_external=false
 if is_local_dolt_host "$host"; then
-  pid=$(managed_runtime_listener_pid "$GC_DOLT_PORT" || true)
-  if [ -n "$pid" ] || managed_runtime_tcp_reachable "$GC_DOLT_PORT"; then
+  pid=$(managed_runtime_listener_pid "$PC_DOLT_PORT" || true)
+  if [ -n "$pid" ] || managed_runtime_tcp_reachable "$PC_DOLT_PORT"; then
     server_running=true
     [ -n "$pid" ] && server_pid="$pid"
     should_probe_sql=true
   fi
 else
-  # Configured external Dolt endpoint (non-local GC_DOLT_HOST). GC does not own
+  # Configured external Dolt endpoint (non-local PC_DOLT_HOST). GC does not own
   # a local managed process here, so server.running / server.pid keep their
   # local-process defaults (false / 0). Reachability is decided by the SQL ping
   # below and reported honestly via server.reachable + server.external — a
   # reachable remote endpoint must not read as a downed local server
-  # (gastownhall/gascity su-deol8).
+  # (honki12345/plasma-city su-deol8).
   is_external=true
   should_probe_sql=true
 fi
@@ -163,14 +163,14 @@ fi
 if [ "$should_probe_sql" = true ]; then
   # Measure query latency.
   start_ms=$(now_ms)
-  conn_args="--host $host --port $GC_DOLT_PORT --user $GC_DOLT_USER --no-tls"
+  conn_args="--host $host --port $PC_DOLT_PORT --user $PC_DOLT_USER --no-tls"
   # Always export DOLT_CLI_PASSWORD (even empty) so the client does not
   # prompt for a password on stdin. Without this, the SELECT 1 probe
   # silently fails with "Failed to parse credentials: operation not
   # supported by device" on sessions without a controlling TTY —
   # which then left the health report claiming "server: running" but
   # never reporting per-database detail.
-  export DOLT_CLI_PASSWORD="${GC_DOLT_PASSWORD:-}"
+  export DOLT_CLI_PASSWORD="${PC_DOLT_PASSWORD:-}"
   # Bound the ping. A TCP-reachable but unresponsive server (stuck
   # goroutine, saturated pool, migration lock) would otherwise hang.
   if run_bounded 5 dolt $conn_args sql -q "SELECT 1" >/dev/null 2>&1; then
@@ -181,7 +181,7 @@ if [ "$should_probe_sql" = true ]; then
   fi
 fi
 
-# Cache metadata file paths once (avoids repeated gc calls and word-splitting).
+# Cache metadata file paths once (avoids repeated pc calls and word-splitting).
 _meta_cache=$(mktemp)
 # Scratch file for the zombie scan's matched-server filter. The foreign-managed
 # decision runs in a `... | while read` subshell (so $zombie_count can't be
@@ -294,11 +294,11 @@ fi
 #
 # Two unrelated artifacts have both been called "backups" in this report, and
 # the JSON field names promise the one the old probe did not read. The `dolt_*`
-# fields now measure the Dolt backup remotes under GC_BACKUP_ARTIFACT_DIR
-# (default $GC_CITY_PATH/.dolt-backup), which is what the backup order writes
+# fields now measure the Dolt backup remotes under PC_BACKUP_ARTIFACT_DIR
+# (default $PC_CITY_PATH/.dolt-backup), which is what the backup order writes
 # and what an operator means when they ask whether the bead store is backed up.
-# The migration snapshots that `gc dolt rollback` restores live under
-# $GC_CITY_PATH/migration-backup-* and are still reported, now as `migration_*`.
+# The migration snapshots that `pc dolt rollback` restores live under
+# $PC_CITY_PATH/migration-backup-* and are still reported, now as `migration_*`.
 # Reading one and labelling it the other is why a city could run 18 hours with
 # no bead-store backup while this command printed nothing unusual.
 #
@@ -332,13 +332,13 @@ path_mtime() {
 
 # Stale threshold for Dolt backup remotes. Defaults to twice the 6h backup
 # interval, matching mol-dog-doctor.sh so the two paths cannot disagree about
-# the same database; GC_DOCTOR_BACKUP_STALE_S is honoured for the same reason.
-backup_stale_after="${GC_HEALTH_BACKUP_STALE_S:-${GC_DOCTOR_BACKUP_STALE_S:-43200}}"
+# the same database; PC_DOCTOR_BACKUP_STALE_S is honoured for the same reason.
+backup_stale_after="${PC_HEALTH_BACKUP_STALE_S:-${PC_DOCTOR_BACKUP_STALE_S:-43200}}"
 case "$backup_stale_after" in
   ''|*[!0-9]*) backup_stale_after=43200 ;;
 esac
 
-backup_artifact_dir="${GC_BACKUP_ARTIFACT_DIR:-$GC_CITY_PATH/.dolt-backup}"
+backup_artifact_dir="${PC_BACKUP_ARTIFACT_DIR:-$PC_CITY_PATH/.dolt-backup}"
 backup_measured=false
 backup_worst_seen=false
 backup_freshness=""
@@ -425,7 +425,7 @@ migration_measured=false
 migration_freshness=""
 migration_stale=null
 migration_age_sec=0
-newest_backup=$(ls -1d "$GC_CITY_PATH"/migration-backup-* 2>/dev/null | sort -r | head -1 || true)
+newest_backup=$(ls -1d "$PC_CITY_PATH"/migration-backup-* 2>/dev/null | sort -r | head -1 || true)
 if [ -n "$newest_backup" ]; then
   migration_measured=true
   migration_mtime=$(path_mtime "$newest_backup")
@@ -438,7 +438,7 @@ fi
 
 # Find orphan databases.
 #
-# Authoritative source: `gc dolt-cleanup` (HYPHEN — the Go-side command,
+# Authoritative source: `pc dolt-cleanup` (HYPHEN — the Go-side command,
 # dry-run by default, rig-protected). Its dry-run drop candidates
 # (`dropped.names`) are the real orphans: every registered rig DB is excluded
 # via city config, so a live rig DB is never listed. The previous
@@ -446,14 +446,14 @@ fi
 # metadata.json was sparse or unreachable (e.g. externally-pathed rigs) — a
 # false positive automation could act on destructively (#3200). Reuse
 # the cleanup authority; fall back to the metadata scan only when gc/jq are
-# unavailable (gc itself may be the failure this patrol is detecting).
+# unavailable (pc itself may be the failure this patrol is detecting).
 orphan_list=""
 orphan_count=0
 if [ -d "$data_dir" ]; then
   orphan_names=""
   cleanup_ok=false
-  if command -v gc >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
-    cleanup_json=$(run_bounded 10 gc dolt-cleanup --json 2>/dev/null) || true
+  if command -v pc >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    cleanup_json=$(run_bounded 10 pc dolt-cleanup --json 2>/dev/null) || true
     if [ -n "$cleanup_json" ] && printf '%s' "$cleanup_json" | jq -e '.dropped.names' >/dev/null 2>&1; then
       orphan_names=$(printf '%s' "$cleanup_json" | jq -r '.dropped.names[]? // empty' 2>/dev/null)
       cleanup_ok=true
@@ -504,14 +504,14 @@ fi
 
 # Detect active compaction quarantine markers.
 #
-# `gc dolt compact` writes a per-database marker under
+# `pc dolt compact` writes a per-database marker under
 # $PACK_STATE_DIR/compact-quarantine/<db> when a post-flatten integrity probe
 # trips (value-hash drift, row-count change, etc. — see commands/compact/run.sh).
 # While a marker stands, auto-GC and scheduled compaction for that database are
 # blocked indefinitely until an operator clears it, so the working set can grow
 # unbounded and degrade the managed sql-server. Nothing else in this report
 # surfaces the marker, so a quarantine can sit unnoticed for many days
-# (gascity#3729). Scan filesystem-only — independent of server reachability,
+# (plasmacity#3729). Scan filesystem-only — independent of server reachability,
 # since a wedged server may itself be a downstream symptom of the un-GC'd
 # bloat — and report each marker's db, reason, and age. The directory and
 # one-file-per-db key=value body layout mirror compact/run.sh exactly.
@@ -561,10 +561,10 @@ fi
 # are legitimate — exclude any PID listening on a known rig port.
 #
 # Foreign Dolt servers (managed by OTHER cities on the same host) are
-# also legitimate. gc ALWAYS writes a dolt.pid next to a managed dolt
+# also legitimate. pc ALWAYS writes a dolt.pid next to a managed dolt
 # config, so the sibling dolt.pid — located by parsing `--config <path>`
 # from the process command line — is the authoritative ownership signal:
-# present and self-referential means a healthy gc-managed instance.
+# present and self-referential means a healthy pc-managed instance.
 # Externally-managed Dolt servers (launchd- or manually-started servers
 # for unrelated apps, on their own datadir and port) also carry an
 # explicit `--config` but have NO sibling dolt.pid; they are not town
@@ -577,7 +577,7 @@ fi
 # iterates O(matched sql-servers) — never O(all pids/zombies) — so the
 # bounded-fork invariant still holds.
 #
-# GC_HEALTH_SKIP_ZOMBIE_SCAN is a test-only escape hatch. Zombie
+# PC_HEALTH_SKIP_ZOMBIE_SCAN is a test-only escape hatch. Zombie
 # enumeration spawns one `ps` per matching process, which on shared
 # dev machines with many accumulated dolt processes dominates the
 # runtime of the hang-mode test below. Setting it to "1" skips the
@@ -585,7 +585,7 @@ fi
 # about without being hostage to ambient process state.
 zombie_count=0
 zombie_pids=""
-if [ "${GC_HEALTH_SKIP_ZOMBIE_SCAN:-0}" != "1" ]; then
+if [ "${PC_HEALTH_SKIP_ZOMBIE_SCAN:-0}" != "1" ]; then
   # Collect PIDs of legitimate rig-local Dolt servers.
   rig_dolt_pids=""
   while IFS= read -r meta; do
@@ -594,7 +594,7 @@ if [ "${GC_HEALTH_SKIP_ZOMBIE_SCAN:-0}" != "1" ]; then
     [ -f "$config_file" ] || continue
     rig_port=$(beads_config_value "$config_file" dolt.port)
     case "$rig_port" in ''|*[!0-9]*) continue ;; esac
-    [ "$rig_port" = "$GC_DOLT_PORT" ] && continue
+    [ "$rig_port" = "$PC_DOLT_PORT" ] && continue
     rig_pid=$(managed_runtime_listener_pid "$rig_port" || true)
     [ -n "$rig_pid" ] && rig_dolt_pids="$rig_dolt_pids $rig_pid "
   done < "$_meta_cache"
@@ -651,15 +651,15 @@ if [ "${GC_HEALTH_SKIP_ZOMBIE_SCAN:-0}" != "1" ]; then
   while IFS="$_tab" read -r p config_path; do
     [ -n "$p" ] || continue
     # Ownership check for processes launched with an explicit --config.
-    # The sibling dolt.pid (gc writes one next to every managed config)
+    # The sibling dolt.pid (pc writes one next to every managed config)
     # is authoritative — we key on its presence, not on whether the
     # config file itself is readable (it may live in another user's home
     # on a shared host):
-    #   - present and claims this PID   -> healthy gc-managed Dolt instance
+    #   - present and claims this PID   -> healthy pc-managed Dolt instance
     #     (another city/rig on this host) -> not a zombie.
-    #   - present but claims a DIFFERENT PID -> a gc-style config dir whose
+    #   - present but claims a DIFFERENT PID -> a pc-style config dir whose
     #     recorded server died or was replaced -> still a zombie.
-    #   - absent -> the process is NOT gc-managed (e.g. a launchd-managed
+    #   - absent -> the process is NOT pc-managed (e.g. a launchd-managed
     #     or manually-started server for an unrelated app on its own
     #     datadir/port) -> not a town stray; exclude it so automation
     #     does not kill a healthy, unrelated Dolt server.
@@ -700,7 +700,7 @@ if [ "$json_output" = true ]; then
     "reachable": $server_reachable,
     "external": $is_external,
     "pid": $server_pid,
-    "port": $GC_DOLT_PORT,
+    "port": $PC_DOLT_PORT,
     "latency_ms": $server_latency
   },
   "databases": [
@@ -784,11 +784,11 @@ fi
 # local-process "not running" signal that would misread as a downed server
 # (su-deol8).
 if [ "$server_running" = true ]; then
-  echo "Server: running (PID $server_pid, port $GC_DOLT_PORT, latency ${server_latency}ms)"
+  echo "Server: running (PID $server_pid, port $PC_DOLT_PORT, latency ${server_latency}ms)"
 elif [ "$is_external" = true ] && [ "$server_reachable" = true ]; then
-  echo "Server: external endpoint reachable ($host:$GC_DOLT_PORT, latency ${server_latency}ms)"
+  echo "Server: external endpoint reachable ($host:$PC_DOLT_PORT, latency ${server_latency}ms)"
 elif [ "$is_external" = true ]; then
-  echo "Server: external endpoint unreachable ($host:$GC_DOLT_PORT)"
+  echo "Server: external endpoint unreachable ($host:$PC_DOLT_PORT)"
 else
   echo "Server: not running"
 fi

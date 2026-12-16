@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // TestHealthReportsOneDescriptorPerDistinctBinding is the diagnostic-parity
@@ -43,8 +43,8 @@ func TestHealthReportsOneDescriptorPerDistinctBinding(t *testing.T) {
 	if infra.Provider != "test-provider" {
 		t.Errorf("status reports provider %q, want test-provider", infra.Provider)
 	}
-	if infra.ImplementationVersion != "1.0.0" || infra.SemanticContractVersion != "gascity.storage-class.v1" {
-		t.Errorf("status reports implementation %q / contract %q, want 1.0.0 / gascity.storage-class.v1", infra.ImplementationVersion, infra.SemanticContractVersion)
+	if infra.ImplementationVersion != "1.0.0" || infra.SemanticContractVersion != "plasmacity.storage-class.v1" {
+		t.Errorf("status reports implementation %q / contract %q, want 1.0.0 / plasmacity.storage-class.v1", infra.ImplementationVersion, infra.SemanticContractVersion)
 	}
 	if len(infra.Components) != 1 {
 		t.Fatalf("status reports %d components for infra, want 1", len(infra.Components))
@@ -151,7 +151,7 @@ func TestHealthRejectsAnAssignmentTheBindingCannotHonour(t *testing.T) {
 func TestAdoptionRejectsCredentialMaterial(t *testing.T) {
 	classes := programClasses(t, coordclass.ClassGraph)
 	handle := programOpen(t, "infra", classes)
-	handle.descriptor.ImplementationVersion = "postgres://user:hunter2@db/gascity" // oss-leak-allow:fixture — negative-path input proving the validator rejects credential-shaped material.
+	handle.descriptor.ImplementationVersion = "postgres://user:hunter2@db/plasmacity" // oss-leak-allow:fixture — negative-path input proving the validator rejects credential-shaped material.
 	lifecycle := NewBindingLifecycle()
 	err := lifecycle.Adopt("infra", handle, classes)
 	if !errors.Is(err, ErrInvalidBindingAdoption) {

@@ -20,7 +20,7 @@ const (
 // "directory not empty" error. It logs rather than fails on a final give-up,
 // so TempDir's own best-effort cleanup still gets the last word while a
 // future red run can still tell an insufficient guard from a missing one.
-// cmd/gc dodges the same lingering-writer hazard by placement instead — see
+// cmd/pc dodges the same lingering-writer hazard by placement instead — see
 // doltIdentityHomeDir (ga-7dgcg6).
 func retryRemoveAllForTest(t *testing.T, dir string, remove func(string) error) {
 	t.Helper()

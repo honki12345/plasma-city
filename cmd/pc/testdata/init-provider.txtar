@@ -1,0 +1,20 @@
+# pc init --provider creates the default city non-interactively.
+
+env PC_SESSION=fake
+env PC_BEADS=file
+env PC_DOLT=skip
+
+exec pc init --provider codex --bootstrap-profile k8s-cell $WORK/provider-city
+stdout 'Welcome to Plasma City!'
+stdout 'default provider "codex"'
+
+cd $WORK/provider-city
+exec pc config show
+stdout 'provider = "codex"'
+stdout 'name = "mayor"'
+stdout 'port = 9443'
+stdout 'bind = "0.0.0.0"'
+stdout 'allow_mutations = true'
+
+! exec pc init --provider not-a-provider $WORK/bad-city
+stderr 'unknown provider'

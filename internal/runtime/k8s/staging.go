@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // stageFiles copies overlay, copy_files, and rig workdir into the pod
@@ -37,7 +37,7 @@ func stageFiles(ctx context.Context, ops k8sOps, podName string, cfg runtime.Con
 	}
 	if cfg.WorkDir != "" && cfg.WorkDir != ctrlCity {
 		if err := copyDirToPod(ctx, ops, podName, "stage", cfg.WorkDir, podWorkDir); err != nil {
-			fmt.Fprintf(warn, "gc: warning: staging workdir %s to %s: %v\n", cfg.WorkDir, podWorkDir, err) //nolint:errcheck
+			fmt.Fprintf(warn, "pc: warning: staging workdir %s to %s: %v\n", cfg.WorkDir, podWorkDir, err) //nolint:errcheck
 		}
 	}
 
@@ -52,14 +52,14 @@ func stageFiles(ctx context.Context, ops k8sOps, podName string, cfg runtime.Con
 			dst = "/workspace/" + entry.RelDst
 		}
 		if err := copyToPod(ctx, ops, podName, "stage", entry.Src, dst); err != nil {
-			fmt.Fprintf(warn, "gc: warning: staging copy_file %s → %s: %v\n", entry.Src, dst, err) //nolint:errcheck
+			fmt.Fprintf(warn, "pc: warning: staging copy_file %s → %s: %v\n", entry.Src, dst, err) //nolint:errcheck
 		}
 	}
 
-	// Mirror .gc/ into city volume when GC_CITY differs from work_dir.
+	// Mirror .pc/ into city volume when PC_CITY differs from work_dir.
 	if ctrlCity != "" && ctrlCity != cfg.WorkDir {
 		_, _ = ops.execInPod(ctx, podName, "stage",
-			[]string{"sh", "-c", "cp -a /workspace/.gc /city-stage/.gc 2>/dev/null || true"}, nil)
+			[]string{"sh", "-c", "cp -a /workspace/.pc /city-stage/.pc 2>/dev/null || true"}, nil)
 	}
 
 	// Signal init container to exit.
@@ -76,7 +76,7 @@ func stageProviderOverlaysToPod(ctx context.Context, ops k8sOps, podName string,
 		podWorkDir = "/workspace"
 	}
 
-	stageDir, err := os.MkdirTemp("", "gc-k8s-overlays-")
+	stageDir, err := os.MkdirTemp("", "pc-k8s-overlays-")
 	if err != nil {
 		return fmt.Errorf("preparing provider overlays: %w", err)
 	}
@@ -108,11 +108,11 @@ func seedExistingInstructions(workDir, stageDir string, warn io.Writer) {
 	if _, err := os.Stat(src); os.IsNotExist(err) {
 		return
 	} else if err != nil {
-		fmt.Fprintf(warn, "gc: warning: checking existing AGENTS.md: %v\n", err) //nolint:errcheck
+		fmt.Fprintf(warn, "pc: warning: checking existing AGENTS.md: %v\n", err) //nolint:errcheck
 		return
 	}
 	if err := runtime.StagePath(src, filepath.Join(stageDir, "AGENTS.md")); err != nil {
-		fmt.Fprintf(warn, "gc: warning: preserving existing AGENTS.md: %v\n", err) //nolint:errcheck
+		fmt.Fprintf(warn, "pc: warning: preserving existing AGENTS.md: %v\n", err) //nolint:errcheck
 	}
 }
 
@@ -122,7 +122,7 @@ func stageProviderOverlay(srcDir, dstDir string, providers []string, label strin
 		return fmt.Errorf("staging %s %s: %w", label, srcDir, err)
 	}
 	if warnings.Len() > 0 {
-		fmt.Fprintf(warn, "gc: warning: staging %s %s: %s\n", label, srcDir, strings.TrimSpace(warnings.String())) //nolint:errcheck
+		fmt.Fprintf(warn, "pc: warning: staging %s %s: %s\n", label, srcDir, strings.TrimSpace(warnings.String())) //nolint:errcheck
 	}
 	return nil
 }

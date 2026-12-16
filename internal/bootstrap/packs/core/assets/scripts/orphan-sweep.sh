@@ -8,11 +8,11 @@
 #
 # A claim is released only when this city can vouch for its holder: the
 # identity resolves against this city's roster, or one of this city's own
-# session records (open or closed) answers to it. `gc agent is-foreign`
+# session records (open or closed) answers to it. `pc agent is-foreign`
 # answers that question with the Go foreign-identity gate. A claim it cannot
 # vouch for -- another city's agent on a shared rig store, a person, an agent
 # whose config and session records are gone -- is never released; it is
-# counted, named, and declared as a partial outcome (gastownhall/gascity#5955).
+# counted, named, and declared as a partial outcome (honki12345/plasma-city#5955).
 #
 # Does NOT do worktree salvage — cities that staff a work-health patrol role
 # (e.g. the gastown pack's witness) handle that separately.
@@ -20,7 +20,7 @@
 # Runs as an exec order (no LLM, no agent, no wisp).
 set -euo pipefail
 
-# Trace bd invocations to $GC_BD_TRACE when set (no-op otherwise).
+# Trace bd invocations to $PC_BD_TRACE when set (no-op otherwise).
 case "${BASH_SOURCE[0]}" in
     */*) __SCRIPT_DIR="$(cd "${BASH_SOURCE[0]%/*}" && pwd)" ;;
     *) __SCRIPT_DIR="$(pwd)" ;;
@@ -33,11 +33,11 @@ esac
 # Where the recovery summary goes. Cities that staff a coordinator role (e.g.
 # the gastown pack's mayor) can point this at it; "human" is the reserved
 # recipient alias that resolves in every city, including core-only ones.
-ESCALATION_TARGET="${GC_ESCALATION_TARGET:-human}"
+ESCALATION_TARGET="${PC_ESCALATION_TARGET:-human}"
 
 # Step 1: Collect in-progress beads from HQ and every rig whose session
 # liveness can be determined.
-# `gc bd list` without --rig is HQ-scoped from the city cwd, so per-rig
+# `pc bd list` without --rig is HQ-scoped from the city cwd, so per-rig
 # beads are invisible to a bare query — walk every rig explicitly.
 TMP=$(mktemp) || exit 0
 SESSION_TMP=$(mktemp) || {
@@ -47,7 +47,7 @@ SESSION_TMP=$(mktemp) || {
 trap 'rm -f "$TMP" "$SESSION_TMP"' EXIT
 
 RIG_NAMES=""
-RIG_LIST=$(gc rig list --json 2>/dev/null) || RIG_LIST=""
+RIG_LIST=$(pc rig list --json 2>/dev/null) || RIG_LIST=""
 if [ -n "$RIG_LIST" ]; then
     RIG_NAMES=$(echo "$RIG_LIST" | jq -r '.rigs[] | select(.hq == false) | .name' 2>/dev/null) || RIG_NAMES=""
 fi
@@ -82,12 +82,12 @@ append_session_list() {
 append_hq_scope() {
     local bead_fetch_tmp
     bead_fetch_tmp=$(mktemp) || return 1
-    append_session_list gc session list --json || {
+    append_session_list pc session list --json || {
         rm -f "$bead_fetch_tmp"
         return 1
     }
-    gc bd list --status=in_progress --json --limit=0 2>/dev/null >"$bead_fetch_tmp" || true
-    append_session_list gc session list --json || {
+    pc bd list --status=in_progress --json --limit=0 2>/dev/null >"$bead_fetch_tmp" || true
+    append_session_list pc session list --json || {
         rm -f "$bead_fetch_tmp"
         return 1
     }
@@ -99,12 +99,12 @@ append_rig_scope() {
     local rig="$1"
     local bead_fetch_tmp
     bead_fetch_tmp=$(mktemp) || return 1
-    append_session_list gc --rig "$rig" session list --json || {
+    append_session_list pc --rig "$rig" session list --json || {
         rm -f "$bead_fetch_tmp"
         return 1
     }
-    gc bd list --rig "$rig" --status=in_progress --json --limit=0 2>/dev/null >"$bead_fetch_tmp" || true
-    append_session_list gc --rig "$rig" session list --json || {
+    pc bd list --rig "$rig" --status=in_progress --json --limit=0 2>/dev/null >"$bead_fetch_tmp" || true
+    append_session_list pc --rig "$rig" session list --json || {
         rm -f "$bead_fetch_tmp"
         return 1
     }
@@ -132,17 +132,17 @@ if [ "$IN_PROGRESS" = "[]" ]; then
 fi
 
 # Step 2: Get all known agent identities from resolved config.
-# `gc config explain` prints Agent.QualifiedName(), including import binding
+# `pc config explain` prints Agent.QualifiedName(), including import binding
 # and rig scope. Fall back to the older config-show parser for older binaries.
-AGENTS=$(gc config explain 2>/dev/null | awk '/^Agent: /{print $2}') || AGENTS=""
+AGENTS=$(pc config explain 2>/dev/null | awk '/^Agent: /{print $2}') || AGENTS=""
 if [ -z "$AGENTS" ]; then
-    AGENTS=$(gc config show 2>/dev/null | awk '/^\[\[agent\]\]/{a=1} a && /^[[:space:]]*name[[:space:]]*=/{print; a=0}' | sed 's/.*=[[:space:]]*"\(.*\)"/\1/') || exit 0
+    AGENTS=$(pc config show 2>/dev/null | awk '/^\[\[agent\]\]/{a=1} a && /^[[:space:]]*name[[:space:]]*=/{print; a=0}' | sed 's/.*=[[:space:]]*"\(.*\)"/\1/') || exit 0
 fi
 if [ -z "$AGENTS" ]; then
     exit 0
 fi
 
-# Step 2b: Parse identities of every session row that `gc session list --json`
+# Step 2b: Parse identities of every session row that `pc session list --json`
 # reports as open so that pool-spawned ephemeral assignees (e.g.
 # gastown__polekitten-gc-q9j0om) are treated as known. The Go-side
 # releaseOrphanedPoolAssignments path validates these from session beads via
@@ -159,7 +159,7 @@ fi
 # assignee whose template-stripped form did not match any agent name was
 # incorrectly reset, racing against active polekitten work and producing a
 # false-orphan loop.
-# Two bugs the chronic strip pattern (gastownhall/gascity#2363) revealed:
+# Two bugs the chronic strip pattern (honki12345/plasma-city#2363) revealed:
 # (1) The JSON shape is {"sessions":[...], "summary":..., "filters":..., "schema_version":...},
 #     so `.[]` iterated four top-level scalar keys instead of session objects.
 # (2) Field names vary by runtime/API path. The current CLI emits snake_case
@@ -210,7 +210,7 @@ work_bead_still_resettable() {
     local current_status
     local current_assignee
 
-    CURRENT_BEAD_JSON=$(gc bd show "$bead_id" --json 2>/dev/null) || return 1
+    CURRENT_BEAD_JSON=$(pc bd show "$bead_id" --json 2>/dev/null) || return 1
     current_status=$(printf '%s\n' "$CURRENT_BEAD_JSON" | jq -r "$first_bead_jq | .status // empty" 2>/dev/null) || return 1
     current_assignee=$(printf '%s\n' "$CURRENT_BEAD_JSON" | jq -r "$first_bead_jq | .assignee // empty" 2>/dev/null) || return 1
 
@@ -231,10 +231,10 @@ session_bead_candidates() {
     fi
 
     printf '%s\n' "$work_json" | jq -r "$first_bead_jq | [
-        .metadata[\"gc.session_id\"],
-        .metadata[\"gc.session_bead_id\"],
+        .metadata[\"pc.session_id\"],
+        .metadata[\"pc.session_bead_id\"],
         .metadata[\"session_id\"],
-        .metadata[\"gc.session_name\"]
+        .metadata[\"pc.session_name\"]
     ] | .[]? | select(. != null and . != \"\")" 2>/dev/null || true
 
     printf '%s\n' "$assignee" | grep -Eo '[[:alnum:]]+-wisp-[[:alnum:]][[:alnum:]-]*$' || true
@@ -242,7 +242,7 @@ session_bead_candidates() {
 
 # A pool seat's runtime name comes from CONFIG, not from a session:
 # poolRuntimeSessionName is SanitizeQualifiedNameForSession("<agent>[-<slot>]")
-# plus the "-pool" suffix (cmd/gc/session_name_lookup.go). That sanitizer
+# plus the "-pool" suffix (cmd/pc/session_name_lookup.go). That sanitizer
 # encodes "/" as "--" (rig-scope) and "." as "__" (pack-qualified city-scope),
 # so reconstructing seat names from $AGENTS recognizes both encodings without
 # guessing from the separator alone — an ephemeral session name carries a
@@ -298,7 +298,7 @@ session_bead_shows_live_assignment() {
 
     while IFS= read -r session_id; do
         [ -n "$session_id" ] || continue
-        if ! session_json=$(gc bd show "$session_id" --json 2>/dev/null); then
+        if ! session_json=$(pc bd show "$session_id" --json 2>/dev/null); then
             if session_probe_failure_is_unverifiable "$session_id" "$assignee"; then
                 probe_failed=1
             fi
@@ -342,11 +342,11 @@ reset_orphan_if_current() {
     local reset_output
     local reset_state
 
-    reset_output=$(gc bd release-if-current "$bead_id" "$expected_assignee" 2>/dev/null) || return 1
+    reset_output=$(pc bd release-if-current "$bead_id" "$expected_assignee" 2>/dev/null) || return 1
     reset_state=$(printf '%s\n' "$reset_output" | awk 'NF { print $1; exit }')
     case "$reset_state" in
         released)
-            if ! gc bd update "$bead_id" --append-notes "orphan-sweep: reset from assignee $expected_assignee -- no live session matched" >/dev/null 2>&1; then
+            if ! pc bd update "$bead_id" --append-notes "orphan-sweep: reset from assignee $expected_assignee -- no live session matched" >/dev/null 2>&1; then
                 echo "orphan-sweep: failed to record cause note on $bead_id" >&2
             fi
             return 0
@@ -361,8 +361,8 @@ reset_orphan_if_current() {
 # the template name from config.
 is_known_agent() {
     local name="$1"
-    # The human operator. "human" is the canonical operator alias across gc
-    # (mail alias `human`, `gc bd human <id>`), and beads assigned to the
+    # The human operator. "human" is the canonical operator alias across pc
+    # (mail alias `human`, `pc bd human <id>`), and beads assigned to the
     # operator are action items for a person, not agent work. The operator
     # is not a configured agent and never has a session — but is also never
     # a dead agent. Without this guard the sweep resets any in_progress
@@ -377,7 +377,7 @@ is_known_agent() {
     if [ "$base" != "$name" ] && agent_exists "$base"; then return 0; fi
     # City-qualified assignee (gastown.deacon): strip everything through the
     # last dot and re-check. This relies on flattened pack binding chains.
-    # Defense-in-depth for older binaries that fall through to `gc config show`
+    # Defense-in-depth for older binaries that fall through to `pc config show`
     # and emit unqualified names. Also covers pool patterns like
     # "gastown.dog-3" by re-stripping the -N suffix.
     local short="${name##*.}"
@@ -411,14 +411,14 @@ is_known_agent() {
     return 1
 }
 
-# Step 3a: the foreign-identity gate (gastownhall/gascity#5955).
+# Step 3a: the foreign-identity gate (honki12345/plasma-city#5955).
 #
 # On a SHARED rig store this sweep sees claims held by another city's agents.
 # Their session records live in that city's own unfederated HQ, so the liveness
 # checks below find nothing for them and would release live work -- two cities
 # stripped each other's P0 claims this way within seconds. A claim whose holder
 # is neither known nor live is therefore released only when this city can
-# vouch for the holder: `gc agent is-foreign` exits 0 when the identity
+# vouch for the holder: `pc agent is-foreign` exits 0 when the identity
 # resolves against this city's roster or one of its own session records, open
 # or closed, answers to it. Exit 1 (foreign) and any other exit (the gate could
 # not answer) both PROTECT the claim: it is not probed, not released, and is
@@ -431,7 +431,7 @@ is_known_agent() {
 #
 # Each gate call opens the city's store (seconds on bd/Dolt), and foreign
 # claims are never released, so they are re-asked every sweep. The gate gets
-# GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS (default 120, well under the order's 4m
+# PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS (default 120, well under the order's 4m
 # timeout) per sweep; once it is spent no identity is asked about, and
 # every claim whose holder was not asked is protected like one the gate could
 # not answer. Where timeout(1) exists, an ask still running when the budget
@@ -447,7 +447,7 @@ is_known_agent() {
 # in base 10: bash reads a leading zero as octal and rejects "08" outright,
 # which would leave the sweep no deadline at all. Anything else gets the
 # default, never no budget.
-GATE_BUDGET_SECONDS="${GC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS:-120}"
+GATE_BUDGET_SECONDS="${PC_ORPHAN_SWEEP_GATE_BUDGET_SECONDS:-120}"
 case "$GATE_BUDGET_SECONDS" in '' | *[!0-9]*) GATE_BUDGET_SECONDS=120 ;; esac
 [ "${#GATE_BUDGET_SECONDS}" -le 18 ] || GATE_BUDGET_SECONDS=120
 GATE_BUDGET_SECONDS=$((10#$GATE_BUDGET_SECONDS))
@@ -497,9 +497,9 @@ claim_gate_verdict() {
     fi
     if command -v timeout >/dev/null 2>&1; then
         bounded=1
-        verdict_json=$(timeout "$remaining" gc agent is-foreign --json -- "$identity" 2>/dev/null) || rc=$?
+        verdict_json=$(timeout "$remaining" pc agent is-foreign --json -- "$identity" 2>/dev/null) || rc=$?
     else
-        verdict_json=$(gc agent is-foreign --json -- "$identity" 2>/dev/null) || rc=$?
+        verdict_json=$(pc agent is-foreign --json -- "$identity" 2>/dev/null) || rc=$?
     fi
     # The exit code is the verdict, and it must agree with the JSON verdict:
     # a missing verb, a crash, or unparseable output reads as "could not
@@ -687,17 +687,17 @@ if [ "$ORPHANED" -gt 0 ] || [ "$UNVERIFIABLE" -gt 0 ] || [ "$PROTECTED" -gt 0 ];
         echo "$PROTECTED_DETAIL"
     fi
     if [ "$ORPHANED" -gt 0 ]; then
-        if ! gc mail send "$ESCALATION_TARGET" \
+        if ! pc mail send "$ESCALATION_TARGET" \
             -s "orphan-sweep: reset $ORPHANED orphaned beads" \
             -m "$SUMMARY${PROTECTED_DETAIL:+
 $PROTECTED_DETAIL}
 
 orphan-sweep resets in-progress beads whose assignee has no live session or
-known agent, and only once gc agent is-foreign vouches for the assignee as
+known agent, and only once pc agent is-foreign vouches for the assignee as
 this city's own; claims it cannot vouch for are kept, and any kept this pass
 are listed above. Each reset bead now carries a one-line cause note (see its
 history). Repeated resets of the same bead may indicate a stuck or
-misidentified live session -- inspect via gc bd show <id> --json." \
+misidentified live session -- inspect via pc bd show <id> --json." \
             2>/dev/null; then
             # Do not swallow an undeliverable summary — a vanished escalation
             # is invisible. Surfacing it requires a non-zero exit (see below).
@@ -710,14 +710,14 @@ fi
 # Declare protected claims as a partial outcome: the controller logs an exit-0
 # run's output nowhere, but turns this declaration into a typed order.skipped
 # event naming each protected identity (order_outcome.sh). A no-op when nothing
-# was protected or when run by hand without GC_ORDER_OUTCOME_FILE.
+# was protected or when run by hand without PC_ORDER_OUTCOME_FILE.
 order_outcome_write
 
 # Loud-fail: the summary has been printed above, so a non-zero exit now
 # surfaces the failure line to the controller log without losing the sweep's
 # own output. The controller captures an exec order's combined output but logs
 # it only on a non-zero exit (order_dispatch.go), so exit 0 would swallow it
-# (gastownhall/gascity#4543).
+# (honki12345/plasma-city#4543).
 if [ "$FAILED" -gt 0 ]; then
     echo "orphan-sweep: $FAILED escalation summary(ies) could not be delivered to '$ESCALATION_TARGET' (see above)" >&2
     exit 1

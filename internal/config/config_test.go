@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func strPtr(s string) *string { return &s }
@@ -245,7 +245,7 @@ read_timeout_millis = -1
 // city.toml would load clean and then be discarded by the > 0 resolution guard,
 // so the operator would see the managed default with no diagnostic. The negative
 // escape hatch that suppresses the system variable entirely stays env-only, via
-// GC_DOLT_WAIT_TIMEOUT.
+// PC_DOLT_WAIT_TIMEOUT.
 func TestLoadRejectsNegativeDoltWaitTimeoutSeconds(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "city.toml")
@@ -455,15 +455,15 @@ func TestParseWorkspaceEnv(t *testing.T) {
 name = "bright-lights"
 
 [workspace.env]
-GC_TARGET_BRANCH = "boylec/develop"
+PC_TARGET_BRANCH = "boylec/develop"
 FOO = "bar"
 `)
 	cfg, err := Parse(data)
 	if err != nil {
 		t.Fatalf("Parse: %v", err)
 	}
-	if got := cfg.Workspace.Env["GC_TARGET_BRANCH"]; got != "boylec/develop" {
-		t.Errorf("Workspace.Env[GC_TARGET_BRANCH] = %q, want %q", got, "boylec/develop")
+	if got := cfg.Workspace.Env["PC_TARGET_BRANCH"]; got != "boylec/develop" {
+		t.Errorf("Workspace.Env[PC_TARGET_BRANCH] = %q, want %q", got, "boylec/develop")
 	}
 	if got := cfg.Workspace.Env["FOO"]; got != "bar" {
 		t.Errorf("Workspace.Env[FOO] = %q, want %q", got, "bar")
@@ -1226,26 +1226,26 @@ func TestGastownCity(t *testing.T) {
 	}
 }
 
-// TestGascityCitySeedsRolesDefaultRigImport pins gascity#3832: the gascity
-// template imports the formulas pack at city scope AND seeds the gc-roles pack
-// as a default rig import bound "gc", so every rig added to the city receives
-// the providerless role agents (gc.run-operator, gc.requirements-planner, ...)
+// TestGascityCitySeedsRolesDefaultRigImport pins plasmacity#3832: the plasmacity
+// template imports the formulas pack at city scope AND seeds the pc-roles pack
+// as a default rig import bound "pc", so every rig added to the city receives
+// the providerless role agents (pc.run-operator, pc.requirements-planner, ...)
 // that the built-in formulas route to. Without this, a fresh city could launch
-// a formula but failed with `agent "gc.run-operator" not found in city.toml`.
+// a formula but failed with `agent "pc.run-operator" not found in city.toml`.
 func TestGascityCitySeedsRolesDefaultRigImport(t *testing.T) {
 	c := GascityCityWithProviders("bright-lights", "claude", []string{"claude"})
 
-	// City-scope formulas, skills, and commands use the gc binding expected by
-	// role prompts such as `gc gc claim`.
-	if len(c.Imports) != 1 || c.Imports["gc"].Source != PublicGascityPackSource || c.Imports["gc"].Version != PublicGascityPackVersion {
+	// City-scope formulas, skills, and commands use the pc binding expected by
+	// role prompts such as `pc pc claim`.
+	if len(c.Imports) != 1 || c.Imports["pc"].Source != PublicGascityPackSource || c.Imports["pc"].Version != PublicGascityPackVersion {
 		t.Errorf("Imports = %v, want gc=%s %s", c.Imports, PublicGascityPackSource, PublicGascityPackVersion)
 	}
 
-	// Roles ride along as a default rig import, bound "gc" so the formula's
-	// gc.* targets resolve, pinned to the same commit as the formulas pack.
-	roles, ok := c.DefaultRigImports["gc"]
+	// Roles ride along as a default rig import, bound "pc" so the formula's
+	// pc.* targets resolve, pinned to the same commit as the formulas pack.
+	roles, ok := c.DefaultRigImports["pc"]
 	if !ok || len(c.DefaultRigImports) != 1 {
-		t.Fatalf("DefaultRigImports = %v, want single gc entry", c.DefaultRigImports)
+		t.Fatalf("DefaultRigImports = %v, want single pc entry", c.DefaultRigImports)
 	}
 	if roles.Source != PublicGascityRolesPackSource {
 		t.Errorf("roles import source = %q, want %q", roles.Source, PublicGascityRolesPackSource)
@@ -1253,8 +1253,8 @@ func TestGascityCitySeedsRolesDefaultRigImport(t *testing.T) {
 	if roles.Version != PublicGascityPackVersion {
 		t.Errorf("roles import version = %q, want %q (same commit as the formulas pack)", roles.Version, PublicGascityPackVersion)
 	}
-	if len(c.DefaultRigImportOrder) != 1 || c.DefaultRigImportOrder[0] != "gc" {
-		t.Errorf("DefaultRigImportOrder = %v, want [gc]", c.DefaultRigImportOrder)
+	if len(c.DefaultRigImportOrder) != 1 || c.DefaultRigImportOrder[0] != "pc" {
+		t.Errorf("DefaultRigImportOrder = %v, want [pc]", c.DefaultRigImportOrder)
 	}
 }
 
@@ -1340,7 +1340,7 @@ provider = "claude"
 
 [providers.kiro]
 command = "kiro-cli"
-args = ["chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"]
+args = ["chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"]
 prompt_mode = "arg"
 ready_delay_ms = 5000
 process_names = ["kiro-cli", "kiro", "node"]
@@ -1373,7 +1373,7 @@ name = "mayor"
 	if kiro.Command != "kiro-cli" {
 		t.Errorf("Command = %q, want %q", kiro.Command, "kiro-cli")
 	}
-	if want := []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"}; !reflect.DeepEqual(kiro.Args, want) {
+	if want := []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"}; !reflect.DeepEqual(kiro.Args, want) {
 		t.Errorf("Args = %v, want %v", kiro.Args, want)
 	}
 	if kiro.PromptMode != "arg" {
@@ -1415,7 +1415,7 @@ name = "test"
 
 [providers.kiro]
 command = "kiro-cli"
-args = ["chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"]
+args = ["chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"]
 prompt_mode = "arg"
 ready_delay_ms = 5000
 
@@ -1555,7 +1555,7 @@ func TestProvidersRoundTrip(t *testing.T) {
 		Providers: map[string]ProviderSpec{
 			"kiro": {
 				Command:          "kiro-cli",
-				Args:             []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"},
+				Args:             []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"},
 				PromptMode:       "arg",
 				ReadyDelayMs:     5000,
 				ProcessNames:     []string{"kiro-cli", "kiro", "node"},
@@ -1587,7 +1587,7 @@ func TestProvidersRoundTrip(t *testing.T) {
 	if kiro.Command != "kiro-cli" {
 		t.Errorf("Command = %q, want %q", kiro.Command, "kiro-cli")
 	}
-	if want := []string{"chat", "--no-interactive", "--agent", "gascity", "--trust-all-tools"}; !reflect.DeepEqual(kiro.Args, want) {
+	if want := []string{"chat", "--no-interactive", "--agent", "plasmacity", "--trust-all-tools"}; !reflect.DeepEqual(kiro.Args, want) {
 		t.Errorf("Args = %v, want %v", kiro.Args, want)
 	}
 	if kiro.PromptMode != "arg" {
@@ -1853,19 +1853,19 @@ func TestPoolRoundTrip(t *testing.T) {
 func TestEffectiveWorkQueryDefault(t *testing.T) {
 	a := Agent{Name: "mayor"}
 	got := a.EffectiveWorkQuery()
-	// Tiered query: tier 3 routes via gc.routed_to, with a temporary
-	// gc.run_target migration fallback for pre-backfill workflow roots, and
+	// Tiered query: tier 3 routes via pc.routed_to, with a temporary
+	// pc.run_target migration fallback for pre-backfill workflow roots, and
 	// tiers 1-2 resolve by assignee.
 	if strings.Contains(got, `--include-ephemeral`) {
 		t.Errorf("EffectiveWorkQuery() default must be bd 1.0.4-compatible without --include-ephemeral: %q", got)
 	}
-	if !strings.Contains(got, `bd ready --metadata-field "gc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --limit=20`) {
+	if !strings.Contains(got, `bd ready --metadata-field "pc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --limit=20`) {
 		t.Errorf("EffectiveWorkQuery() missing tier 3 pool-demand probe: %q", got)
 	}
 	if !strings.Contains(got, "-- mayor") {
 		t.Errorf("EffectiveWorkQuery() missing tier 3 target argument: %q", got)
 	}
-	if !strings.Contains(got, `bd ready --metadata-field "gc.run_target=$target" --metadata-field "gc.kind=workflow" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --sort oldest --limit=20`) {
+	if !strings.Contains(got, `bd ready --metadata-field "pc.run_target=$target" --metadata-field "pc.kind=workflow" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --sort oldest --limit=20`) {
 		t.Errorf("EffectiveWorkQuery() missing run_target migration fallback: %q", got)
 	}
 	for _, want := range []string{`.metadata`, `.[:1]`} {
@@ -1873,7 +1873,7 @@ func TestEffectiveWorkQueryDefault(t *testing.T) {
 			t.Errorf("EffectiveWorkQuery() missing run_target migration filter fragment %q: %q", want, got)
 		}
 	}
-	if !strings.Contains(got, `"$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"`) {
+	if !strings.Contains(got, `"$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"`) {
 		t.Errorf("EffectiveWorkQuery() missing multi-identifier resolution: %q", got)
 	}
 }
@@ -1890,15 +1890,15 @@ func TestEffectiveWorkQueryDefault(t *testing.T) {
 // probe (ga-dhf44), not the claim path's order contract.
 //
 // Scoped to routedReadyTierCommand rather than the whole work query on
-// purpose: two other probes read gc.routed_to and keep --sort oldest by
-// design — the gc.run_target migration fallback above, and the assigned
+// purpose: two other probes read pc.routed_to and keep --sort oldest by
+// design — the pc.run_target migration fallback above, and the assigned
 // graph-anchor probe (assignedGraphWorkflowAnchorReadyFunctionScript), which
 // orders the steps of one already-assigned workflow rather than choosing
 // which bead to claim. Asserting over the whole query would bind their
 // contracts to this one. The served bytes stay pinned by the workquery
 // goldens.
 func TestEffectiveWorkQueryRoutedTierServesCanonicalPriorityOrder(t *testing.T) {
-	blind := `"gc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --sort oldest`
+	blind := `"pc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --sort oldest`
 	mk := routedReadyTierCommand
 	for name, got := range map[string]string{
 		"default":   mk(QueryTopology{}),
@@ -1914,7 +1914,7 @@ func TestEffectiveWorkQueryRoutedTierServesCanonicalPriorityOrder(t *testing.T) 
 func TestEffectiveWorkQueryBD105CompatibilityOptIn(t *testing.T) {
 	a := Agent{Name: "mayor"}
 	got := a.EffectiveWorkQueryFor(QueryTopology{Beads: BeadsConfig{BDCompatibility: BeadsBDCompatibility105}})
-	if !strings.Contains(got, `bd ready --include-ephemeral --metadata-field "gc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --limit=20`) {
+	if !strings.Contains(got, `bd ready --include-ephemeral --metadata-field "pc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json --limit=20`) {
 		t.Errorf("EffectiveWorkQueryForBeads(bd-1.0.5) missing include-ephemeral routed probe: %q", got)
 	}
 	if !strings.Contains(got, `bd ready --include-ephemeral --assignee="$id" --json --limit=1`) {
@@ -1936,7 +1936,7 @@ case "$1" in
   query)
     case "$*" in
       *"ephemeral=true AND status=open"*)
-        printf '[{"id":"ga-legacy-wisp","issue_type":"task","status":"open","ephemeral":true,"created_at":"2026-05-01T00:00:00Z","metadata":{"gc.routed_to":"foundations/worker"}}]'
+        printf '[{"id":"ga-legacy-wisp","issue_type":"task","status":"open","ephemeral":true,"created_at":"2026-05-01T00:00:00Z","metadata":{"pc.routed_to":"foundations/worker"}}]'
         ;;
       *)
         printf '[]'
@@ -1963,7 +1963,7 @@ esac
 func TestEffectiveWorkQueryBD105SurfacesEphemeralInProgressAssignedWork(t *testing.T) {
 	a := Agent{Name: "dog", Dir: "hello-world"}
 	out := runEffectiveWorkQueryForBeads(t, a, BeadsConfig{BDCompatibility: BeadsBDCompatibility105}, map[string]string{
-		"GC_SESSION_NAME": "hello-world/dog",
+		"PC_SESSION_NAME": "hello-world/dog",
 	}, `#!/bin/sh
 set -eu
 case "$1" in
@@ -2011,12 +2011,12 @@ func TestEffectiveAssignedReadyQueryDefault(t *testing.T) {
 	if !strings.Contains(got, `bd ready --assignee="$id" --json --limit=1`) {
 		t.Fatalf("EffectiveAssignedReadyQuery() missing assigned-ready tier: %q", got)
 	}
-	if strings.Contains(got, "gc.routed_to") {
+	if strings.Contains(got, "pc.routed_to") {
 		t.Fatalf("EffectiveAssignedReadyQuery() should not include routed pool demand: %q", got)
 	}
 
 	out := runShellWithFakeBd(t, got, map[string]string{
-		"GC_SESSION_NAME": "worker-session",
+		"PC_SESSION_NAME": "worker-session",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
@@ -2041,7 +2041,7 @@ func TestEffectiveAssignedInProgressQueryDefault(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	got := a.EffectiveAssignedInProgressQuery()
 	for _, want := range []string{
-		`"$GC_SESSION_ID" "$GC_SESSION_NAME" "$GC_ALIAS"`,
+		`"$PC_SESSION_ID" "$PC_SESSION_NAME" "$PC_ALIAS"`,
 		`bd list --status in_progress --assignee="$id" --json --limit=1`,
 		`ephemeral=true AND status=in_progress`,
 	} {
@@ -2054,7 +2054,7 @@ func TestEffectiveAssignedInProgressQueryDefault(t *testing.T) {
 	}
 
 	out := runShellWithFakeBd(t, got, map[string]string{
-		"GC_SESSION_ID": "worker-bead",
+		"PC_SESSION_ID": "worker-bead",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
@@ -2103,8 +2103,8 @@ func TestEffectiveRoutedPoolQueryDefault(t *testing.T) {
 	for _, want := range []string{
 		`probe_pool_demand "$1"`,
 		`hello-world/worker`,
-		`gc.routed_to`,
-		`gc.run_target`,
+		`pc.routed_to`,
+		`pc.run_target`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("EffectiveRoutedPoolQuery() missing routed pool fragment %q: %q", want, got)
@@ -2114,7 +2114,7 @@ func TestEffectiveRoutedPoolQueryDefault(t *testing.T) {
 	out := runShellWithFakeBd(t, got, nil, `#!/bin/sh
 set -eu
 case "$*" in
-  ready*"--metadata-field gc.routed_to=hello-world/worker"*) printf '[{"id":"routed-pool"}]' ;;
+  ready*"--metadata-field pc.routed_to=hello-world/worker"*) printf '[{"id":"routed-pool"}]' ;;
   *) printf '[]' ;;
 esac
 `)
@@ -2124,7 +2124,7 @@ esac
 }
 
 func TestEffectiveAssignedReadyQueryControlDispatcherClaimsLegacyAssignedWork(t *testing.T) {
-	a := Agent{Name: ControlDispatcherAgentName, Dir: "gascity"}
+	a := Agent{Name: ControlDispatcherAgentName, Dir: "plasmacity"}
 	got := a.EffectiveAssignedReadyQuery()
 	for _, want := range []string{
 		`case "$id" in *control-dispatcher)`,
@@ -2140,17 +2140,17 @@ func TestEffectiveAssignedReadyQueryControlDispatcherClaimsLegacyAssignedWork(t 
 	}
 
 	out := runShellWithFakeBd(t, got, map[string]string{
-		"GC_SESSION_NAME": "gascity--control-dispatcher",
-		"GC_ALIAS":        "gascity/control-dispatcher",
+		"PC_SESSION_NAME": "plasmacity--control-dispatcher",
+		"PC_ALIAS":        "plasmacity/control-dispatcher",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  "ready --assignee=gascity--control-dispatcher --json --limit=1"|\
-  "ready --assignee=gascity/control-dispatcher --json --limit=1")
+  "ready --assignee=plasmacity--control-dispatcher --json --limit=1"|\
+  "ready --assignee=plasmacity/control-dispatcher --json --limit=1")
     printf '[]'
     ;;
-  "ready --assignee=gascity--workflow-control --json --limit=1"|\
-  "ready --assignee=gascity/workflow-control --json --limit=1")
+  "ready --assignee=plasmacity--workflow-control --json --limit=1"|\
+  "ready --assignee=plasmacity/workflow-control --json --limit=1")
     printf '[{"id":"ga-legacy-ready"}]'
     ;;
   *)
@@ -2185,7 +2185,7 @@ func TestEffectiveWorkQueryPoolDefault(t *testing.T) {
 func TestEffectiveSlingQueryFixedAgent(t *testing.T) {
 	a := Agent{Name: "mayor"}
 	got := a.EffectiveSlingQuery()
-	want := "bd update {} --set-metadata gc.routed_to=mayor"
+	want := "bd update {} --set-metadata pc.routed_to=mayor"
 	if got != want {
 		t.Errorf("EffectiveSlingQuery() = %q, want %q", got, want)
 	}
@@ -2194,7 +2194,7 @@ func TestEffectiveSlingQueryFixedAgent(t *testing.T) {
 func TestEffectiveSlingQueryFixedAgentWithDir(t *testing.T) {
 	a := Agent{Name: "refinery", Dir: "hello-world"}
 	got := a.EffectiveSlingQuery()
-	want := "bd update {} --set-metadata gc.routed_to=hello-world/refinery"
+	want := "bd update {} --set-metadata pc.routed_to=hello-world/refinery"
 	if got != want {
 		t.Errorf("EffectiveSlingQuery() = %q, want %q", got, want)
 	}
@@ -2203,7 +2203,7 @@ func TestEffectiveSlingQueryFixedAgentWithDir(t *testing.T) {
 func TestEffectiveSlingQueryPoolDefault(t *testing.T) {
 	a := Agent{Name: "polecat", Dir: "hello-world", MinActiveSessions: ptrInt(1), MaxActiveSessions: ptrInt(3)}
 	got := a.EffectiveSlingQuery()
-	want := "bd update {} --set-metadata gc.routed_to=hello-world/polecat"
+	want := "bd update {} --set-metadata pc.routed_to=hello-world/polecat"
 	if got != want {
 		t.Errorf("EffectiveSlingQuery() = %q, want %q", got, want)
 	}
@@ -2219,7 +2219,7 @@ func TestEffectiveSlingQueryCustom(t *testing.T) {
 }
 
 func TestEffectiveWorkQueryPoolNameOverride(t *testing.T) {
-	// Pool instance with PoolName set — work query uses PoolName for gc.routed_to.
+	// Pool instance with PoolName set — work query uses PoolName for pc.routed_to.
 	a := Agent{
 		Name:              "dog-1",
 		Dir:               "hello-world",
@@ -2244,9 +2244,9 @@ func TestEffectiveWorkQueryPoolNoPoolName(t *testing.T) {
 }
 
 func TestEffectiveWorkQueryControlDispatcherIncludesLegacyWorkflowControlRoute(t *testing.T) {
-	a := Agent{Name: ControlDispatcherAgentName, Dir: "gascity"}
+	a := Agent{Name: ControlDispatcherAgentName, Dir: "plasmacity"}
 	got := a.EffectiveWorkQuery()
-	if !strings.Contains(got, "-- gascity/control-dispatcher gascity/workflow-control") {
+	if !strings.Contains(got, "-- plasmacity/control-dispatcher plasmacity/workflow-control") {
 		t.Fatalf("EffectiveWorkQuery() missing current and legacy route arguments: %q", got)
 	}
 	if !strings.Contains(got, `workflow-control`) {
@@ -2258,7 +2258,7 @@ func TestEffectiveWorkQueryControlDispatcherIncludesLegacyWorkflowControlRoute(t
 }
 
 func TestEffectiveWorkQueryControlDispatcherClaimsLegacyAssignedWork(t *testing.T) {
-	a := Agent{Name: ControlDispatcherAgentName, Dir: "gascity"}
+	a := Agent{Name: ControlDispatcherAgentName, Dir: "plasmacity"}
 	got := a.EffectiveWorkQuery()
 	for _, want := range []string{
 		`bd list --status in_progress --assignee="$cand"`,
@@ -2269,19 +2269,19 @@ func TestEffectiveWorkQueryControlDispatcherClaimsLegacyAssignedWork(t *testing.
 		}
 	}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_NAME": "gascity--control-dispatcher",
-		"GC_ALIAS":        "gascity/control-dispatcher",
+		"PC_SESSION_NAME": "plasmacity--control-dispatcher",
+		"PC_ALIAS":        "plasmacity/control-dispatcher",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  "list --status in_progress --assignee=gascity--control-dispatcher --json --limit=1"|\
-  "list --status in_progress --assignee=gascity/control-dispatcher --json --limit=1"|\
-  "list --status in_progress --assignee=gascity--workflow-control --json --limit=1"|\
-  "list --status in_progress --assignee=gascity/workflow-control --json --limit=1")
+  "list --status in_progress --assignee=plasmacity--control-dispatcher --json --limit=1"|\
+  "list --status in_progress --assignee=plasmacity/control-dispatcher --json --limit=1"|\
+  "list --status in_progress --assignee=plasmacity--workflow-control --json --limit=1"|\
+  "list --status in_progress --assignee=plasmacity/workflow-control --json --limit=1")
     printf '[]'
     ;;
-  "ready --assignee=gascity--workflow-control --json --limit=1"|\
-  "ready --assignee=gascity/workflow-control --json --limit=1")
+  "ready --assignee=plasmacity--workflow-control --json --limit=1"|\
+  "ready --assignee=plasmacity/workflow-control --json --limit=1")
     printf '[{"id":"ga-legacy-ready"}]'
     ;;
   *)
@@ -2295,17 +2295,17 @@ esac
 }
 
 func TestEffectiveWorkQueryControlDispatcherClaimsLegacyUnassignedRoute(t *testing.T) {
-	a := Agent{Name: ControlDispatcherAgentName, Dir: "gascity"}
+	a := Agent{Name: ControlDispatcherAgentName, Dir: "plasmacity"}
 	out := runEffectiveWorkQuery(t, a, nil, `#!/bin/sh
 set -eu
 case "$*" in
-  *"ready --include-ephemeral"*"--metadata-field gc.routed_to=gascity/control-dispatcher"*"--unassigned"*"--exclude-type=epic"*"--json"*"--limit=20"*)
+  *"ready --include-ephemeral"*"--metadata-field pc.routed_to=plasmacity/control-dispatcher"*"--unassigned"*"--exclude-type=epic"*"--json"*"--limit=20"*)
     printf '[]'
     ;;
-  *"ready --metadata-field gc.routed_to=gascity/control-dispatcher"*"--unassigned"*"--exclude-type=epic"*"--json"*"--limit=20"*)
+  *"ready --metadata-field pc.routed_to=plasmacity/control-dispatcher"*"--unassigned"*"--exclude-type=epic"*"--json"*"--limit=20"*)
     printf '[]'
     ;;
-  *"ready --metadata-field gc.routed_to=gascity/workflow-control"*"--unassigned"*"--exclude-type=epic"*"--json"*"--limit=20"*)
+  *"ready --metadata-field pc.routed_to=plasmacity/workflow-control"*"--unassigned"*"--exclude-type=epic"*"--json"*"--limit=20"*)
     printf '[{"id":"ga-legacy-route"}]'
     ;;
   *)
@@ -2330,11 +2330,11 @@ func TestEffectiveWorkQueryRoutedQueueUsesNativeCanonicalSortAcrossReadyTiers(t 
 		}
 	}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  "ready --metadata-field gc.routed_to=hello-world/worker --unassigned --exclude-type=epic --exclude-label hold:mayor --exclude-label hold:external --json --limit=20")
+  "ready --metadata-field pc.routed_to=hello-world/worker --unassigned --exclude-type=epic --exclude-label hold:mayor --exclude-label hold:external --json --limit=20")
     printf '[{"id":"served-no-history","priority":2,"created_at":"2026-05-20T06:09:30Z","no_history":true}]'
     ;;
   *)
@@ -2379,11 +2379,11 @@ func TestGeneratedBdReadCommandsStayBd104StorageCompatible(t *testing.T) {
 func TestEffectiveWorkQueryRoutedQueueRidesReaderPriorityOrder(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  "ready --metadata-field gc.routed_to=hello-world/worker --unassigned --exclude-type=epic --exclude-label hold:mayor --exclude-label hold:external --json --limit=20")
+  "ready --metadata-field pc.routed_to=hello-world/worker --unassigned --exclude-type=epic --exclude-label hold:mayor --exclude-label hold:external --json --limit=20")
     printf '[{"id":"newer-p0","priority":0,"created_at":"2026-05-21T06:09:30Z"},{"id":"older-p2","priority":2,"created_at":"2026-05-20T06:09:30Z"}]'
     ;;
   *)
@@ -2399,15 +2399,15 @@ esac
 func TestEffectiveWorkQueryRoutedFallbackUsesNativeOldestSort(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  *"ready --metadata-field gc.routed_to=hello-world/worker"*"--unassigned"*"--exclude-type=epic"*"--json"*"--sort oldest"*"--limit=20"*)
+  *"ready --metadata-field pc.routed_to=hello-world/worker"*"--unassigned"*"--exclude-type=epic"*"--json"*"--sort oldest"*"--limit=20"*)
     printf '[]'
     ;;
-  *"ready --metadata-field gc.run_target=hello-world/worker"*"--metadata-field gc.kind=workflow"*"--unassigned"*"--exclude-type=epic"*"--json"*"--sort oldest"*"--limit=20"*)
-    printf '[{"id":"older-fallback","priority":2,"created_at":"2026-05-20T06:09:30Z","metadata":{"gc.kind":"workflow","gc.run_target":"hello-world/worker"}}]'
+  *"ready --metadata-field pc.run_target=hello-world/worker"*"--metadata-field pc.kind=workflow"*"--unassigned"*"--exclude-type=epic"*"--json"*"--sort oldest"*"--limit=20"*)
+    printf '[{"id":"older-fallback","priority":2,"created_at":"2026-05-20T06:09:30Z","metadata":{"pc.kind":"workflow","pc.run_target":"hello-world/worker"}}]'
     ;;
   *)
     printf '[]'
@@ -2423,7 +2423,7 @@ esac
 }
 
 func TestEffectiveSlingQueryPoolNameOverride(t *testing.T) {
-	// Pool instance: the stamped gc.routed_to must be the collapsed PoolName
+	// Pool instance: the stamped pc.routed_to must be the collapsed PoolName
 	// (template identity), not the raw per-instance QualifiedName() — matching
 	// the PoolName-first idiom in poolDemandTarget/effectiveOnDeath/effectiveOnBoot.
 	a := Agent{
@@ -2433,7 +2433,7 @@ func TestEffectiveSlingQueryPoolNameOverride(t *testing.T) {
 		PoolName: "hello-world/dog",
 	}
 	got := a.EffectiveSlingQuery()
-	want := "bd update {} --set-metadata gc.routed_to=hello-world/dog"
+	want := "bd update {} --set-metadata pc.routed_to=hello-world/dog"
 	if got != want {
 		t.Errorf("EffectiveSlingQuery() = %q, want %q", got, want)
 	}
@@ -2444,7 +2444,7 @@ func TestDefaultSlingQueryPoolNameCollapse(t *testing.T) {
 	// rather than through the EffectiveSlingQuery() wrapper.
 	a := Agent{Name: "dog-1", Dir: "hello-world", PoolName: "hello-world/dog"}
 	got := a.DefaultSlingQuery()
-	want := "bd update {} --set-metadata gc.routed_to=hello-world/dog"
+	want := "bd update {} --set-metadata pc.routed_to=hello-world/dog"
 	if got != want {
 		t.Errorf("DefaultSlingQuery() = %q, want %q", got, want)
 	}
@@ -2452,20 +2452,20 @@ func TestDefaultSlingQueryPoolNameCollapse(t *testing.T) {
 
 // TestEffectiveWorkQueryExcludesEpics verifies that the default work query
 // excludes parent epic beads from claimable work — regression coverage for
-// gc-udx where workers were claiming open parent epics whose only role is
+// pc-udx where workers were claiming open parent epics whose only role is
 // "all children done." Workers should only see leaf work; parent epics must
 // flow through an explicit override path (a custom work_query in the
 // agent's TOML), not the default tier-1/2/3 query.
 func TestEffectiveWorkQueryExcludesEpics(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	got := a.EffectiveWorkQuery()
-	// The routed (pool) tier excludes parent epics (gc-udx): an unassigned
+	// The routed (pool) tier excludes parent epics (pc-udx): an unassigned
 	// routed epic has no executable spec, so a pool worker grabbing one does
 	// undefined work. The assigned tiers do NOT exclude epics — an agent must
 	// resume its own assigned ephemeral epic wisp (the patrol-loop pattern).
 	wantPresent := []string{
-		// routed/pool tier still excludes epics (gc-udx guard)
-		`bd ready --metadata-field "gc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json`,
+		// routed/pool tier still excludes epics (pc-udx guard)
+		`bd ready --metadata-field "pc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json`,
 		// assigned tiers carry NO epic exclusion
 		`bd list --status in_progress --assignee="$id" --json`,
 		`bd ready --assignee="$id" --json`,
@@ -2477,7 +2477,7 @@ func TestEffectiveWorkQueryExcludesEpics(t *testing.T) {
 		}
 	}
 	// The assigned tiers must NOT carry --exclude-type=epic, or self-assigned
-	// epic wisps get stranded (gc hook exits 1 with empty output).
+	// epic wisps get stranded (pc hook exits 1 with empty output).
 	if bad := `--assignee="$id" --exclude-type=epic`; strings.Contains(got, bad) {
 		t.Errorf("EffectiveWorkQuery() assigned tier must not exclude epics, found: %s\n  got: %s", bad, got)
 	}
@@ -2488,13 +2488,13 @@ func TestEffectiveWorkQueryExcludesEpics(t *testing.T) {
 // route) excludes epics on the routed (pool) tier but not the assigned
 // tiers — same scoping as the standard path.
 func TestEffectiveWorkQueryExcludesEpicsControlDispatcher(t *testing.T) {
-	a := Agent{Name: ControlDispatcherAgentName, Dir: "gascity"}
+	a := Agent{Name: ControlDispatcherAgentName, Dir: "plasmacity"}
 	got := a.EffectiveWorkQuery()
 	wantPresent := []string{
-		`bd ready --metadata-field "gc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json`,
+		`bd ready --metadata-field "pc.routed_to=$target" --unassigned --exclude-type=epic --exclude-label "hold:mayor" --exclude-label "hold:external" --json`,
 		`bd list --status in_progress --assignee="$cand" --json`,
 		`bd ready --assignee="$cand" --json`,
-		`-- gascity/control-dispatcher gascity/workflow-control`,
+		`-- plasmacity/control-dispatcher plasmacity/workflow-control`,
 	}
 	for _, want := range wantPresent {
 		if !strings.Contains(got, want) {
@@ -2513,14 +2513,14 @@ func TestEffectiveWorkQueryExcludesEpicsControlDispatcher(t *testing.T) {
 // --exclude-type=epic behavior: it returns the epic wisp for a
 // `ready --assignee` query ONLY when --exclude-type=epic is absent.
 // Before the fix the assigned tier carried --exclude-type=epic and the
-// agent's own open wisp was dropped (gc hook exited 1 with no output);
-// the gc-udx parent-epic guard lives on the routed (Tier 3) query, which
+// agent's own open wisp was dropped (pc hook exited 1 with no output);
+// the pc-udx parent-epic guard lives on the routed (Tier 3) query, which
 // still excludes epics — see TestEffectiveWorkQuerySkipsEpicLeafScenario.
 func TestEffectiveWorkQueryAssignedTierSurfacesEpicWisp(t *testing.T) {
 	a := Agent{Name: "witness", Dir: "hello-world"}
 	out := runEffectiveWorkQueryForBeads(t, a, BeadsConfig{BDCompatibility: BeadsBDCompatibility105}, map[string]string{
-		"GC_SESSION_ID":     "witness-sess",
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ID":     "witness-sess",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$1" in
@@ -2544,7 +2544,7 @@ esac
 // TestEffectiveWorkQueryCustomPreservesOverride verifies that an agent
 // that explicitly opts into epic-handling (e.g. an oversight role that
 // closes epics once their children complete) can do so via a custom
-// work_query — the explicit-override path required by gc-udx.
+// work_query — the explicit-override path required by pc-udx.
 func TestEffectiveWorkQueryCustomPreservesOverride(t *testing.T) {
 	custom := "bd ready --type=epic --assignee=closer --json --limit=1"
 	a := Agent{Name: "closer", WorkQuery: custom}
@@ -2553,7 +2553,7 @@ func TestEffectiveWorkQueryCustomPreservesOverride(t *testing.T) {
 	}
 }
 
-// TestEffectiveWorkQuerySkipsEpicLeafScenario simulates the gc-udx
+// TestEffectiveWorkQuerySkipsEpicLeafScenario simulates the pc-udx
 // reproduction state through the runEffectiveWorkQuery harness:
 //   - parent epic is open and routed_to the worker
 //   - one open leaf child is also routed_to the worker
@@ -2564,15 +2564,15 @@ func TestEffectiveWorkQueryCustomPreservesOverride(t *testing.T) {
 func TestEffectiveWorkQuerySkipsEpicLeafScenario(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--exclude-type=epic"*"--metadata-field gc.routed_to=hello-world/worker"*|\
-  *"--metadata-field gc.routed_to=hello-world/worker"*"--exclude-type=epic"*)
+  *"--exclude-type=epic"*"--metadata-field pc.routed_to=hello-world/worker"*|\
+  *"--metadata-field pc.routed_to=hello-world/worker"*"--exclude-type=epic"*)
     printf '[{"id":"leaf-child","issue_type":"task"}]'
     ;;
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[{"id":"parent-epic","issue_type":"epic"}]'
     ;;
   *)
@@ -2589,16 +2589,16 @@ esac
 }
 
 // TestEffectiveWorkQueryClaimsRoutedToRoot verifies the worker claim path
-// (EffectiveWorkQuery Tier 3) claims a routed root via canonical gc.routed_to.
-// The fake bd returns work only for the gc.routed_to predicate.
+// (EffectiveWorkQuery Tier 3) claims a routed root via canonical pc.routed_to.
+// The fake bd returns work only for the pc.routed_to predicate.
 func TestEffectiveWorkQueryClaimsRoutedToRoot(t *testing.T) {
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[{"id":"routed-root","issue_type":"workflow"}]'
     ;;
   *) printf '[]' ;;
@@ -2615,15 +2615,15 @@ func TestEffectiveWorkQueryClaimsRunTargetOnlyRootDuringMigration(t *testing.T) 
 	}
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[]'
     ;;
-  *"--metadata-field gc.run_target=hello-world/worker"*"--metadata-field gc.kind=workflow"*|\
-  *"--metadata-field gc.kind=workflow"*"--metadata-field gc.run_target=hello-world/worker"*)
+  *"--metadata-field pc.run_target=hello-world/worker"*"--metadata-field pc.kind=workflow"*|\
+  *"--metadata-field pc.kind=workflow"*"--metadata-field pc.run_target=hello-world/worker"*)
     printf '[{"id":"legacy-root","issue_type":"workflow"}]'
     ;;
   *) printf '[]' ;;
@@ -2640,26 +2640,26 @@ func TestEffectiveWorkQueryIgnoresDivergentRunTargetWhenRoutedToPresent(t *testi
 	}
 	a := Agent{Name: "worker", Dir: "hello-world"}
 	out := runEffectiveWorkQuery(t, a, map[string]string{
-		"GC_SESSION_ORIGIN": "ephemeral",
+		"PC_SESSION_ORIGIN": "ephemeral",
 	}, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[]'
     ;;
-  *"--metadata-field gc.run_target=hello-world/worker"*"--metadata-field gc.kind=workflow"*)
-    printf '[{"id":"divergent-root","metadata":{"gc.routed_to":"hello-world/controller","gc.run_target":"hello-world/worker","gc.kind":"workflow"}}]'
+  *"--metadata-field pc.run_target=hello-world/worker"*"--metadata-field pc.kind=workflow"*)
+    printf '[{"id":"divergent-root","metadata":{"pc.routed_to":"hello-world/controller","pc.run_target":"hello-world/worker","pc.kind":"workflow"}}]'
     ;;
   *) printf '[]' ;;
 esac
 `)
 	if strings.Contains(out, "divergent-root") {
-		t.Fatalf("EffectiveWorkQuery() claimed divergent legacy root through gc.run_target: %q", out)
+		t.Fatalf("EffectiveWorkQuery() claimed divergent legacy root through pc.run_target: %q", out)
 	}
 }
 
 // TestEffectivePoolDemandQueryCountsRoutedTo verifies the reconciler count-form
-// counts gc.routed_to demand — the spawn-side counterpart to the worker claim
+// counts pc.routed_to demand — the spawn-side counterpart to the worker claim
 // path for the canonical persisted routing key.
 func TestEffectivePoolDemandQueryCountsRoutedTo(t *testing.T) {
 	if _, err := exec.LookPath("jq"); err != nil {
@@ -2669,7 +2669,7 @@ func TestEffectivePoolDemandQueryCountsRoutedTo(t *testing.T) {
 	out := runShellWithFakeBd(t, a.EffectivePoolDemandQuery(), nil, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[{"id":"a"},{"id":"b"}]'
     ;;
   *)
@@ -2690,11 +2690,11 @@ func TestEffectivePoolDemandQueryCountsRunTargetOnlyRootDuringMigration(t *testi
 	out := runShellWithFakeBd(t, a.EffectivePoolDemandQuery(), nil, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[]'
     ;;
-  *"--metadata-field gc.run_target=hello-world/worker"*"--metadata-field gc.kind=workflow"*|\
-  *"--metadata-field gc.kind=workflow"*"--metadata-field gc.run_target=hello-world/worker"*)
+  *"--metadata-field pc.run_target=hello-world/worker"*"--metadata-field pc.kind=workflow"*|\
+  *"--metadata-field pc.kind=workflow"*"--metadata-field pc.run_target=hello-world/worker"*)
     printf '[{"id":"legacy-root"}]'
     ;;
   *)
@@ -2715,11 +2715,11 @@ func TestEffectivePoolDemandQueryIgnoresDivergentRunTargetWhenRoutedToPresent(t 
 	out := runShellWithFakeBd(t, a.EffectivePoolDemandQuery(), nil, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[]'
     ;;
-  *"--metadata-field gc.run_target=hello-world/worker"*"--metadata-field gc.kind=workflow"*)
-    printf '[{"id":"divergent-root","metadata":{"gc.routed_to":"hello-world/controller","gc.run_target":"hello-world/worker","gc.kind":"workflow"}}]'
+  *"--metadata-field pc.run_target=hello-world/worker"*"--metadata-field pc.kind=workflow"*)
+    printf '[{"id":"divergent-root","metadata":{"pc.routed_to":"hello-world/controller","pc.run_target":"hello-world/worker","pc.kind":"workflow"}}]'
     ;;
   *)
     printf '[]'
@@ -2844,14 +2844,14 @@ func TestPoolDemandPredicateSharedWithWorkQuery(t *testing.T) {
 			if !strings.Contains(demand, tt.target) {
 				t.Errorf("EffectivePoolDemandQuery() missing target argument %q in %q", tt.target, demand)
 			}
-			embedded := "gc.routed_to=" + tt.target
+			embedded := "pc.routed_to=" + tt.target
 			if strings.Contains(wq, embedded) {
 				t.Errorf("EffectiveWorkQuery() embeds target in predicate %q in %q", embedded, wq)
 			}
 			if strings.Contains(demand, embedded) {
 				t.Errorf("EffectivePoolDemandQuery() embeds target in predicate %q in %q", embedded, demand)
 			}
-			legacyEmbedded := "gc.run_target=" + tt.target
+			legacyEmbedded := "pc.run_target=" + tt.target
 			if strings.Contains(wq, legacyEmbedded) {
 				t.Errorf("EffectiveWorkQuery() embeds target in migration predicate %q in %q", legacyEmbedded, wq)
 			}
@@ -2870,11 +2870,11 @@ func TestEffectivePoolDemandQueryDedupsMigrationOverlap(t *testing.T) {
 	out := runShellWithFakeBd(t, a.EffectivePoolDemandQuery(), nil, `#!/bin/sh
 set -eu
 case "$*" in
-  *"--metadata-field gc.routed_to=hello-world/worker"*)
+  *"--metadata-field pc.routed_to=hello-world/worker"*)
     printf '[{"id":"same-root"}]'
     ;;
-  *"--metadata-field gc.run_target=hello-world/worker"*"--metadata-field gc.kind=workflow"*|\
-  *"--metadata-field gc.kind=workflow"*"--metadata-field gc.run_target=hello-world/worker"*)
+  *"--metadata-field pc.run_target=hello-world/worker"*"--metadata-field pc.kind=workflow"*|\
+  *"--metadata-field pc.kind=workflow"*"--metadata-field pc.run_target=hello-world/worker"*)
     printf '[{"id":"same-root"}]'
     ;;
   *)
@@ -2962,7 +2962,7 @@ func TestPoolDemandAndWorkQueryAgreeOnRoutedSemantics(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			bdScript := `#!/bin/sh
 case "$*" in
-  *"ready --metadata-field gc.routed_to=` + tc.target + `"*"--unassigned"*"--exclude-type=epic"*)
+  *"ready --metadata-field pc.routed_to=` + tc.target + `"*"--unassigned"*"--exclude-type=epic"*)
     printf '%s' '` + tc.bdReadyOutput + `'
     ;;
   *)
@@ -4731,7 +4731,7 @@ func TestDeriveBeadsPrefix(t *testing.T) {
 		{"db", "db"},
 		{"x", "x"},
 		{"myFrontend", "mf"},
-		{"GasCity", "gc"},
+		{"PlasmaCity", "pc"},
 		{"my-project-go", "mp"}, // strip -go suffix
 		{"my-project-py", "mp"}, // strip -py suffix
 		{"hello_world", "hw"},
@@ -4752,7 +4752,7 @@ func TestSplitCompoundWord(t *testing.T) {
 		want []string
 	}{
 		{"myFrontend", []string{"my", "Frontend"}},
-		{"GasCity", []string{"Gas", "City"}},
+		{"PlasmaCity", []string{"Gas", "City"}},
 		{"simple", []string{"simple"}},
 		{"ABC", []string{"ABC"}},
 		{"", []string{""}},
@@ -4805,7 +4805,7 @@ func TestValidateRigs_Empty(t *testing.T) {
 
 // TestValidateRigs_DefaultBranchCharset pins the conservative alphabet for
 // default_branch: the value is interpolated into formula variables and
-// pre_start shell lines (GC_DEFAULT_BRANCH='{{.DefaultBranch}}'), so quotes
+// pre_start shell lines (PC_DEFAULT_BRANCH='{{.DefaultBranch}}'), so quotes
 // and shell metacharacters — legal in git ref names — are refused at config
 // validation instead of silently breaking every pre_start of the rig's agents.
 func TestValidateRigs_DefaultBranchCharset(t *testing.T) {
@@ -5009,7 +5009,7 @@ func TestReservedPrefixWarnings_SiteBoundHQPrefix(t *testing.T) {
 func TestReservedPrefixWarnings_NonReservedNoWarnings(t *testing.T) {
 	rigs := []Rig{
 		{Name: "my-cloud", Path: "/a"},              // derives to "mc"
-		{Name: "gascity", Path: "/b", Prefix: "ga"}, // explicit "ga"
+		{Name: "plasmacity", Path: "/b", Prefix: "ga"}, // explicit "ga"
 	}
 	if warnings := ReservedPrefixWarnings(rigs, "hq"); len(warnings) != 0 {
 		t.Errorf("ReservedPrefixWarnings = %v, want no warnings for non-reserved prefixes", warnings)
@@ -5017,14 +5017,14 @@ func TestReservedPrefixWarnings_NonReservedNoWarnings(t *testing.T) {
 }
 
 func TestEffectiveHQPrefix_Explicit(t *testing.T) {
-	cfg := &City{Workspace: Workspace{Name: "gascity", Prefix: "hq"}}
+	cfg := &City{Workspace: Workspace{Name: "plasmacity", Prefix: "hq"}}
 	if got := EffectiveHQPrefix(cfg); got != "hq" {
 		t.Errorf("EffectiveHQPrefix() = %q, want %q", got, "hq")
 	}
 }
 
 func TestEffectiveHQPrefix_Derived(t *testing.T) {
-	cfg := &City{Workspace: Workspace{Name: "gascity"}}
+	cfg := &City{Workspace: Workspace{Name: "plasmacity"}}
 	if got := EffectiveHQPrefix(cfg); got != "ga" {
 		t.Errorf("EffectiveHQPrefix() = %q, want %q", got, "ga")
 	}
@@ -5042,7 +5042,7 @@ func TestEffectiveHQPrefix_FallbackToResolvedName(t *testing.T) {
 
 func TestEffectiveHQPrefix_ExplicitPrefixOverridesAll(t *testing.T) {
 	cfg := &City{
-		Workspace:             Workspace{Name: "gascity", Prefix: "custom"},
+		Workspace:             Workspace{Name: "plasmacity", Prefix: "custom"},
 		ResolvedWorkspaceName: "other",
 	}
 	if got := EffectiveHQPrefix(cfg); got != "custom" {
@@ -5714,7 +5714,7 @@ func TestDaemonConfig_WispGCPartialNotEnabled(t *testing.T) {
 // (Dir/Name) for rig-scoped pool agents. This prevents the bug where one
 // method uses the unqualified name while others use the qualified form.
 //
-// Fixed agents use env vars ($GC_SESSION_NAME / $GC_SLING_TARGET) instead
+// Fixed agents use env vars ($PC_SESSION_NAME / $PC_SLING_TARGET) instead
 // of hardcoded names, so this check only applies to pool agents.
 func TestEffectiveMethodsQualifyConsistently(t *testing.T) {
 	tests := []struct {
@@ -5890,8 +5890,8 @@ func TestEffectiveMethodsAgentRouting(t *testing.T) {
 		t.Errorf("EffectiveWorkQuery() = %q, want target argument hello-world/refinery", wq)
 	}
 	sq := a.EffectiveSlingQuery()
-	if !strings.Contains(sq, "gc.routed_to=hello-world/refinery") {
-		t.Errorf("EffectiveSlingQuery() = %q, want gc.routed_to=hello-world/refinery", sq)
+	if !strings.Contains(sq, "pc.routed_to=hello-world/refinery") {
+		t.Errorf("EffectiveSlingQuery() = %q, want pc.routed_to=hello-world/refinery", sq)
 	}
 }
 
@@ -6310,7 +6310,7 @@ func TestEffectiveOnDeathDefault(t *testing.T) {
 		MinActiveSessions: ptrInt(0), MaxActiveSessions: ptrInt(5),
 	}
 	got := a.EffectiveOnDeath()
-	for _, want := range []string{"bd list --assignee=myrig/dog", "--status=in_progress", `--assignee "" --status open`, "--set-metadata 'gc.run_target=myrig/dog'"} {
+	for _, want := range []string{"bd list --assignee=myrig/dog", "--status=in_progress", `--assignee "" --status open`, "--set-metadata 'pc.run_target=myrig/dog'"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("EffectiveOnDeath() = %q, want %q", got, want)
 		}
@@ -6331,7 +6331,7 @@ func TestEffectiveOnDeathCustom(t *testing.T) {
 func TestEffectiveOnDeathFixedAgent(t *testing.T) {
 	a := Agent{Name: "mayor"}
 	got := a.EffectiveOnDeath()
-	for _, want := range []string{"bd list --assignee=mayor", "--status=in_progress", `--assignee "" --status open`, "--set-metadata 'gc.run_target=mayor'"} {
+	for _, want := range []string{"bd list --assignee=mayor", "--status=in_progress", `--assignee "" --status open`, "--set-metadata 'pc.run_target=mayor'"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("EffectiveOnDeath() = %q, want %q", got, want)
 		}
@@ -6367,7 +6367,7 @@ esac
 	if !strings.Contains(log, "--status open") {
 		t.Fatalf("hook log = %q, want reopened status", log)
 	}
-	if !strings.Contains(log, "--set-metadata gc.run_target=hello-world/dog") {
+	if !strings.Contains(log, "--set-metadata pc.run_target=hello-world/dog") {
 		t.Fatalf("hook log = %q, want fallback route for ownerless reopened work", log)
 	}
 }
@@ -6385,7 +6385,7 @@ set -eu
 case "$1" in
   list)
     printf '%s\n' "$*" >> "$BD_LOG"
-    printf '[{"id":"ga-routed","type":"wisp","metadata":{"gc.routed_to":"already/routed"}}]'
+    printf '[{"id":"ga-routed","type":"wisp","metadata":{"pc.routed_to":"already/routed"}}]'
     ;;
   update)
     printf '%s\n' "$*" >> "$BD_LOG"
@@ -6419,7 +6419,7 @@ set -eu
 case "$1" in
   list)
     printf '%s\n' "$*" >> "$BD_LOG"
-    printf '[{"id":"ga-run-target","type":"wisp","metadata":{"gc.run_target":"hello-world/dog"}}]'
+    printf '[{"id":"ga-run-target","type":"wisp","metadata":{"pc.run_target":"hello-world/dog"}}]'
     ;;
   update)
     printf '%s\n' "$*" >> "$BD_LOG"
@@ -6433,7 +6433,7 @@ esac
 		t.Fatalf("hook log = %q, want run_target-only work reopened", log)
 	}
 	if strings.Contains(log, "--set-metadata") {
-		t.Fatalf("hook log = %q, want existing gc.run_target preserved without gc.routed_to overwrite", log)
+		t.Fatalf("hook log = %q, want existing pc.run_target preserved without pc.routed_to overwrite", log)
 	}
 }
 
@@ -6467,7 +6467,7 @@ esac
 	if !strings.Contains(log, "query --json ephemeral=true AND status=in_progress --limit=0") {
 		t.Fatalf("hook log = %q, want ephemeral in-progress query", log)
 	}
-	if !strings.Contains(log, "update ga-ephemeral-death --assignee  --status open --set-metadata gc.run_target=hello-world/dog") {
+	if !strings.Contains(log, "update ga-ephemeral-death --assignee  --status open --set-metadata pc.run_target=hello-world/dog") {
 		t.Fatalf("hook log = %q, want ephemeral in-progress work reopened with fallback route", log)
 	}
 }
@@ -6502,7 +6502,7 @@ esac
 	if !strings.Contains(log, "query --json ephemeral=true AND status=in_progress --limit=0") {
 		t.Fatalf("hook log = %q, want legacy ephemeral in-progress query", log)
 	}
-	if !strings.Contains(log, "update ga-legacy-ephemeral-death --assignee  --status open --set-metadata gc.run_target=hello-world/dog") {
+	if !strings.Contains(log, "update ga-legacy-ephemeral-death --assignee  --status open --set-metadata pc.run_target=hello-world/dog") {
 		t.Fatalf("hook log = %q, want legacy ephemeral in-progress work reopened with fallback route", log)
 	}
 }
@@ -6514,7 +6514,7 @@ func TestEffectiveOnBootDefault(t *testing.T) {
 		MinActiveSessions: ptrInt(0), MaxActiveSessions: ptrInt(5),
 	}
 	got := a.EffectiveOnBoot()
-	for _, want := range []string{"template='myrig/dog'", `--metadata-field "gc.routed_to=$template"`, `--metadata-field "gc.run_target=$template"`, `--metadata-field "gc.kind=workflow"`, "--status=in_progress", "--no-assignee", "--status open"} {
+	for _, want := range []string{"template='myrig/dog'", `--metadata-field "pc.routed_to=$template"`, `--metadata-field "pc.run_target=$template"`, `--metadata-field "pc.kind=workflow"`, "--status=in_progress", "--no-assignee", "--status open"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("EffectiveOnBoot() = %q, want %q", got, want)
 		}
@@ -6525,7 +6525,7 @@ func TestEffectiveOnBootDefault(t *testing.T) {
 }
 
 func TestEffectiveOnBootDefaultPoolName(t *testing.T) {
-	// Pool instance uses PoolName for gc.routed_to (template name, not instance name).
+	// Pool instance uses PoolName for pc.routed_to (template name, not instance name).
 	a := Agent{
 		Name:              "dog-3",
 		Dir:               "myrig",
@@ -6533,7 +6533,7 @@ func TestEffectiveOnBootDefaultPoolName(t *testing.T) {
 		PoolName: "myrig/dog",
 	}
 	got := a.EffectiveOnBoot()
-	for _, want := range []string{"template='myrig/dog'", `--metadata-field "gc.routed_to=$template"`, `--metadata-field "gc.run_target=$template"`, `--metadata-field "gc.kind=workflow"`, "--status=in_progress", "--no-assignee", "--status open"} {
+	for _, want := range []string{"template='myrig/dog'", `--metadata-field "pc.routed_to=$template"`, `--metadata-field "pc.run_target=$template"`, `--metadata-field "pc.kind=workflow"`, "--status=in_progress", "--no-assignee", "--status open"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("EffectiveOnBoot() = %q, want %q", got, want)
 		}
@@ -6557,8 +6557,8 @@ case "$1" in
   list)
     printf '%s\n' "$*" >> "$BD_LOG"
     case "$*" in
-      *"--metadata-field gc.run_target=hello-world/dog"*) printf '[]' ;;
-      *"--metadata-field gc.routed_to=hello-world/dog"*) printf '[{"id":"ga-wisp","type":"wisp","metadata":{"gc.routed_to":"hello-world/dog"}}]' ;;
+      *"--metadata-field pc.run_target=hello-world/dog"*) printf '[]' ;;
+      *"--metadata-field pc.routed_to=hello-world/dog"*) printf '[{"id":"ga-wisp","type":"wisp","metadata":{"pc.routed_to":"hello-world/dog"}}]' ;;
       *) printf '[]' ;;
     esac
     ;;
@@ -6570,7 +6570,7 @@ case "$1" in
     ;;
 esac
 `)
-	if !strings.Contains(log, "list --metadata-field gc.routed_to=hello-world/dog --status=in_progress --no-assignee --json") {
+	if !strings.Contains(log, "list --metadata-field pc.routed_to=hello-world/dog --status=in_progress --no-assignee --json") {
 		t.Fatalf("hook log = %q, want storage-spanning routed list query", log)
 	}
 	if !strings.Contains(log, "update ga-wisp --status open") {
@@ -6592,7 +6592,7 @@ case "$1" in
   list)
     printf '%s\n' "$*" >> "$BD_LOG"
     case "$*" in
-      *"--metadata-field gc.run_target=hello-world/dog"*"--metadata-field gc.kind=workflow"*) printf '[{"id":"ga-run-target","type":"workflow","metadata":{"gc.kind":"workflow","gc.run_target":"hello-world/dog"}}]' ;;
+      *"--metadata-field pc.run_target=hello-world/dog"*"--metadata-field pc.kind=workflow"*) printf '[{"id":"ga-run-target","type":"workflow","metadata":{"pc.kind":"workflow","pc.run_target":"hello-world/dog"}}]' ;;
       *) printf '[]' ;;
     esac
     ;;
@@ -6604,7 +6604,7 @@ case "$1" in
     ;;
 esac
 `)
-	if !strings.Contains(log, "list --metadata-field gc.run_target=hello-world/dog --metadata-field gc.kind=workflow --status=in_progress --no-assignee --json") {
+	if !strings.Contains(log, "list --metadata-field pc.run_target=hello-world/dog --metadata-field pc.kind=workflow --status=in_progress --no-assignee --json") {
 		t.Fatalf("hook log = %q, want storage-spanning run_target list query", log)
 	}
 	if !strings.Contains(log, "update ga-run-target --status open") {
@@ -6629,7 +6629,7 @@ case "$1" in
     ;;
   query)
     printf '%s\n' "$*" >> "$BD_LOG"
-    printf '[{"id":"ga-ephemeral-boot","status":"in_progress","ephemeral":true,"metadata":{"gc.routed_to":"hello-world/dog"}}]'
+    printf '[{"id":"ga-ephemeral-boot","status":"in_progress","ephemeral":true,"metadata":{"pc.routed_to":"hello-world/dog"}}]'
     ;;
   update)
     printf '%s\n' "$*" >> "$BD_LOG"
@@ -6664,7 +6664,7 @@ case "$1" in
     ;;
   query)
     printf '%s\n' "$*" >> "$BD_LOG"
-    printf '[{"id":"ga-legacy-ephemeral-boot","status":"in_progress","ephemeral":true,"metadata":{"gc.routed_to":"hello-world/dog"}}]'
+    printf '[{"id":"ga-legacy-ephemeral-boot","status":"in_progress","ephemeral":true,"metadata":{"pc.routed_to":"hello-world/dog"}}]'
     ;;
   update)
     printf '%s\n' "$*" >> "$BD_LOG"
@@ -6696,8 +6696,8 @@ case "$1" in
   list)
     printf '%s\n' "$*" >> "$BD_LOG"
     case "$*" in
-      *"--metadata-field gc.routed_to=hello-world/dog"*) printf '[{"id":"ga-dup","type":"wisp","metadata":{"gc.routed_to":"hello-world/dog"}}]' ;;
-      *"--metadata-field gc.run_target=hello-world/dog"*) printf '[{"id":"ga-dup","type":"workflow","metadata":{"gc.kind":"workflow","gc.routed_to":"hello-world/dog","gc.run_target":"hello-world/dog"}}]' ;;
+      *"--metadata-field pc.routed_to=hello-world/dog"*) printf '[{"id":"ga-dup","type":"wisp","metadata":{"pc.routed_to":"hello-world/dog"}}]' ;;
+      *"--metadata-field pc.run_target=hello-world/dog"*) printf '[{"id":"ga-dup","type":"workflow","metadata":{"pc.kind":"workflow","pc.routed_to":"hello-world/dog","pc.run_target":"hello-world/dog"}}]' ;;
       *) printf '[]' ;;
     esac
     ;;
@@ -6728,7 +6728,7 @@ func TestEffectiveOnBootCustom(t *testing.T) {
 func TestEffectiveOnBootNonPool(t *testing.T) {
 	a := Agent{Name: "mayor"}
 	got := a.EffectiveOnBoot()
-	for _, want := range []string{"template='mayor'", `--metadata-field "gc.routed_to=$template"`, `--metadata-field "gc.run_target=$template"`, `--metadata-field "gc.kind=workflow"`, "--status=in_progress", "--no-assignee", "--status open"} {
+	for _, want := range []string{"template='mayor'", `--metadata-field "pc.routed_to=$template"`, `--metadata-field "pc.run_target=$template"`, `--metadata-field "pc.kind=workflow"`, "--status=in_progress", "--no-assignee", "--status open"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("EffectiveOnBoot() = %q, want %q", got, want)
 		}
@@ -7751,7 +7751,7 @@ mcp = ["beads-health"]
 		t.Fatalf("deprecation warning not surfaced, got:\n%s", got)
 	}
 	// Exactly one warning line — the warning is one-per-load.
-	if n := strings.Count(got, "gc: warning:"); n != 1 {
+	if n := strings.Count(got, "pc: warning:"); n != 1 {
 		t.Errorf("emitted %d warnings, want exactly 1\nwarnings:\n%s", n, got)
 	}
 }
@@ -7785,7 +7785,7 @@ skills_append = ["incident-response"]
 	if !strings.Contains(got, "deprecated as of v0.15.1 and ignored") {
 		t.Fatalf("rig.patches attachment fields should trigger deprecation warning, got:\n%s", got)
 	}
-	if n := strings.Count(got, "gc: warning:"); n != 1 {
+	if n := strings.Count(got, "pc: warning:"); n != 1 {
 		t.Errorf("emitted %d warnings, want exactly 1\nwarnings:\n%s", n, got)
 	}
 }
@@ -7849,7 +7849,7 @@ name = "test-city"
 name = "digest"
 
 [orders.overrides.env]
-GC_JSONL_MIN_PREV_FOR_SPIKE = "250"
+PC_JSONL_MIN_PREV_FOR_SPIKE = "250"
 CUSTOM_ORDER_FLAG = "enabled"
 `))
 	if err != nil {
@@ -7859,7 +7859,7 @@ CUSTOM_ORDER_FLAG = "enabled"
 		t.Fatalf("len(overrides) = %d, want 1", len(cfg.Orders.Overrides))
 	}
 	env := cfg.Orders.Overrides[0].Env
-	if env["GC_JSONL_MIN_PREV_FOR_SPIKE"] != "250" || env["CUSTOM_ORDER_FLAG"] != "enabled" {
+	if env["PC_JSONL_MIN_PREV_FOR_SPIKE"] != "250" || env["CUSTOM_ORDER_FLAG"] != "enabled" {
 		t.Fatalf("Env = %+v, want parsed override env", env)
 	}
 }
@@ -7914,37 +7914,37 @@ schedule = "0 3 * * *"
 // TestControlDispatcherStartCommandTracesUnderGCRuntime pins the trace-log
 // default location for the built-in control-dispatcher worker.
 //
-// The control-dispatcher writes to ${GC_WORKFLOW_TRACE} every few seconds
+// The control-dispatcher writes to ${PC_WORKFLOW_TRACE} every few seconds
 // while serving workflow control beads. The default path must live under
-// .gc/runtime/ so that the controller's recursive fsnotify watcher
-// (cmd/gc/controller.go shouldIgnoreConfigWatchEvent) ignores writes to it
-// — that function excludes the .gc and .beads path segments. Placing the
+// .pc/runtime/ so that the controller's recursive fsnotify watcher
+// (cmd/pc/controller.go shouldIgnoreConfigWatchEvent) ignores writes to it
+// — that function excludes the .pc and .beads path segments. Placing the
 // default at city root caused every append to fire markDirty() through the
 // 200ms debouncer, keeping patrol cycles in continuous reconciliation and
 // driving cycle duration well past the configured patrol_interval.
 //
-// Regression guard: do not move the trace default out of .gc/runtime/
+// Regression guard: do not move the trace default out of .pc/runtime/
 // without a paired update to the controller's watcher exclusion list.
 func TestControlDispatcherStartCommandTracesUnderGCRuntime(t *testing.T) {
 	const (
-		wantTraceExport    = `export GC_WORKFLOW_TRACE="${GC_WORKFLOW_TRACE:-${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${GC_CITY}/` + citylayout.RuntimeDataRoot + `/control-dispatcher-trace.log}}"`
-		wantTraceDirExpr   = `trace_dir="${GC_WORKFLOW_TRACE%/*}"`
+		wantTraceExport    = `export PC_WORKFLOW_TRACE="${PC_WORKFLOW_TRACE:-${PC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${PC_CITY}/` + citylayout.RuntimeDataRoot + `/control-dispatcher-trace.log}}"`
+		wantTraceDirExpr   = `trace_dir="${PC_WORKFLOW_TRACE%/*}"`
 		wantRootTraceGuard = `elif [ -z "$trace_dir" ]; then trace_dir="/"; fi`
 		wantMkdirSnip      = `mkdir -p "$trace_dir"`
-		oldTracePath       = "${GC_CITY}/control-dispatcher-trace.log"
+		oldTracePath       = "${PC_CITY}/control-dispatcher-trace.log"
 		qualifiedName      = "qcore/control-dispatcher"
 	)
 
 	t.Run("city-level constant", func(t *testing.T) {
 		got := ControlDispatcherStartCommand
-		if !strings.Contains(got, "GC_CONTROL_DISPATCHER_TRACE_DEFAULT") {
-			t.Errorf("ControlDispatcherStartCommand must route through GC_CONTROL_DISPATCHER_TRACE_DEFAULT so runtime-root trust decisions happen in Go\n got: %s", got)
+		if !strings.Contains(got, "PC_CONTROL_DISPATCHER_TRACE_DEFAULT") {
+			t.Errorf("ControlDispatcherStartCommand must route through PC_CONTROL_DISPATCHER_TRACE_DEFAULT so runtime-root trust decisions happen in Go\n got: %s", got)
 		}
 		if !strings.Contains(got, wantTraceExport) {
 			t.Errorf("ControlDispatcherStartCommand missing %q\n got: %s", wantTraceExport, got)
 		}
 		if !strings.Contains(got, wantTraceDirExpr) {
-			t.Errorf("ControlDispatcherStartCommand missing %q so explicit GC_WORKFLOW_TRACE overrides create their own parent dir\n got: %s", wantTraceDirExpr, got)
+			t.Errorf("ControlDispatcherStartCommand missing %q so explicit PC_WORKFLOW_TRACE overrides create their own parent dir\n got: %s", wantTraceDirExpr, got)
 		}
 		if !strings.Contains(got, wantRootTraceGuard) {
 			t.Errorf("ControlDispatcherStartCommand missing %q so absolute root trace overrides normalize to /\n got: %s", wantRootTraceGuard, got)
@@ -7959,14 +7959,14 @@ func TestControlDispatcherStartCommandTracesUnderGCRuntime(t *testing.T) {
 
 	t.Run("qualified-name builder", func(t *testing.T) {
 		got := ControlDispatcherStartCommandFor(qualifiedName)
-		if !strings.Contains(got, "GC_CONTROL_DISPATCHER_TRACE_DEFAULT") {
-			t.Errorf("ControlDispatcherStartCommandFor must route through GC_CONTROL_DISPATCHER_TRACE_DEFAULT so runtime-root trust decisions happen in Go\n got: %s", got)
+		if !strings.Contains(got, "PC_CONTROL_DISPATCHER_TRACE_DEFAULT") {
+			t.Errorf("ControlDispatcherStartCommandFor must route through PC_CONTROL_DISPATCHER_TRACE_DEFAULT so runtime-root trust decisions happen in Go\n got: %s", got)
 		}
 		if !strings.Contains(got, wantTraceExport) {
 			t.Errorf("ControlDispatcherStartCommandFor missing %q\n got: %s", wantTraceExport, got)
 		}
 		if !strings.Contains(got, wantTraceDirExpr) {
-			t.Errorf("ControlDispatcherStartCommandFor missing %q so explicit GC_WORKFLOW_TRACE overrides create their own parent dir\n got: %s", wantTraceDirExpr, got)
+			t.Errorf("ControlDispatcherStartCommandFor missing %q so explicit PC_WORKFLOW_TRACE overrides create their own parent dir\n got: %s", wantTraceDirExpr, got)
 		}
 		if !strings.Contains(got, wantRootTraceGuard) {
 			t.Errorf("ControlDispatcherStartCommandFor missing %q so absolute root trace overrides normalize to /\n got: %s", wantRootTraceGuard, got)
@@ -8000,7 +8000,7 @@ func TestControlDispatcherStartCommandExecResolvesRuntimeTracePath(t *testing.T)
 		cityDir := t.TempDir()
 		runtimeDir := filepath.Join(t.TempDir(), "runtime-root")
 		tracePath, args := runControlDispatcherStartCommand(t, ControlDispatcherStartCommandFor("qcore/control-dispatcher"), cityDir, map[string]string{
-			"GC_CONTROL_DISPATCHER_TRACE_DEFAULT": filepath.Join(runtimeDir, "control-dispatcher-trace.log"),
+			"PC_CONTROL_DISPATCHER_TRACE_DEFAULT": filepath.Join(runtimeDir, "control-dispatcher-trace.log"),
 		})
 		wantTracePath := filepath.Join(runtimeDir, "control-dispatcher-trace.log")
 		if tracePath != wantTracePath {
@@ -8019,8 +8019,8 @@ func TestControlDispatcherStartCommandExecResolvesRuntimeTracePath(t *testing.T)
 		injectedDefault := filepath.Join(t.TempDir(), "runtime-root", "control-dispatcher-trace.log")
 		overrideTrace := filepath.Join(t.TempDir(), "override-runtime", "dispatcher.log")
 		tracePath, args := runControlDispatcherStartCommand(t, ControlDispatcherStartCommand, cityDir, map[string]string{
-			"GC_CONTROL_DISPATCHER_TRACE_DEFAULT": injectedDefault,
-			"GC_WORKFLOW_TRACE":                   overrideTrace,
+			"PC_CONTROL_DISPATCHER_TRACE_DEFAULT": injectedDefault,
+			"PC_WORKFLOW_TRACE":                   overrideTrace,
 		})
 		if tracePath != overrideTrace {
 			t.Fatalf("trace path = %q, want explicit override %q", tracePath, overrideTrace)
@@ -8038,29 +8038,29 @@ func runControlDispatcherStartCommand(t *testing.T, command, cityDir string, ext
 	t.Helper()
 
 	tmp := t.TempDir()
-	resultPath := filepath.Join(tmp, "gc-result")
-	gcPath := filepath.Join(tmp, "gc")
+	resultPath := filepath.Join(tmp, "pc-result")
+	gcPath := filepath.Join(tmp, "pc")
 	gcScript := fmt.Sprintf(`#!/bin/sh
 set -eu
-trace_parent=${GC_WORKFLOW_TRACE%%/*}
-if [ "$trace_parent" = "$GC_WORKFLOW_TRACE" ]; then
+trace_parent=${PC_WORKFLOW_TRACE%%/*}
+if [ "$trace_parent" = "$PC_WORKFLOW_TRACE" ]; then
   trace_parent=.
 elif [ -z "$trace_parent" ]; then
   trace_parent=/
 fi
 [ -d "$trace_parent" ]
-: > "$GC_WORKFLOW_TRACE"
-printf 'TRACE=%%s\nARGS=%%s\n' "$GC_WORKFLOW_TRACE" "$*" > %q
+: > "$PC_WORKFLOW_TRACE"
+printf 'TRACE=%%s\nARGS=%%s\n' "$PC_WORKFLOW_TRACE" "$*" > %q
 `, resultPath)
 	if err := os.WriteFile(gcPath, []byte(gcScript), 0o755); err != nil {
-		t.Fatalf("write fake gc: %v", err)
+		t.Fatalf("write fake pc: %v", err)
 	}
 
 	cmd := exec.Command("sh", "-c", command)
 	cmd.Env = []string{
 		"PATH=" + tmp + ":" + os.Getenv("PATH"),
-		"GC_BIN=" + gcPath,
-		"GC_CITY=" + cityDir,
+		"PC_BIN=" + gcPath,
+		"PC_CITY=" + cityDir,
 	}
 	for key, value := range extraEnv {
 		cmd.Env = append(cmd.Env, key+"="+value)
@@ -8071,7 +8071,7 @@ printf 'TRACE=%%s\nARGS=%%s\n' "$GC_WORKFLOW_TRACE" "$*" > %q
 
 	data, err := os.ReadFile(resultPath)
 	if err != nil {
-		t.Fatalf("read fake gc result: %v", err)
+		t.Fatalf("read fake pc result: %v", err)
 	}
 	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
 		switch {
@@ -8082,10 +8082,10 @@ printf 'TRACE=%%s\nARGS=%%s\n' "$GC_WORKFLOW_TRACE" "$*" > %q
 		}
 	}
 	if tracePath == "" {
-		t.Fatalf("fake gc result missing trace path:\n%s", data)
+		t.Fatalf("fake pc result missing trace path:\n%s", data)
 	}
 	if args == "" {
-		t.Fatalf("fake gc result missing args:\n%s", data)
+		t.Fatalf("fake pc result missing args:\n%s", data)
 	}
 	return tracePath, args
 }
@@ -8198,7 +8198,7 @@ func TestControlDispatcherForScopeSupportsExactPlainConfig(t *testing.T) {
 
 // TestAllPackDirs covers (*City).AllPackDirs() — the union of PackDirs and
 // RigPackDirs that the prompt renderer relies on. Regression: rig-imported
-// pack template fragments were silently dropped before gascity#2676.
+// pack template fragments were silently dropped before plasmacity#2676.
 func TestAllPackDirs(t *testing.T) {
 	cases := []struct {
 		name        string

@@ -11,8 +11,8 @@
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Reviewer PASS verdict in bead notes | PASS | `gascity/reviewer` PASS at HEAD `bbff7b61` (re-review after builder addressed prior REQUEST-CHANGES findings). |
-| 2 | Acceptance criteria met | PASS | All 7 ACs verified: rotation-package tests + RunRotationTests conformance subtest pass; `events.rotated` registered in `KnownEventTypes` and covered by `TestEveryKnownEventTypeHasRegisteredPayload`; Layer 0-1 ZFC respected (no imports from `internal/orders/`, `internal/api/`, `cmd/gc/`); NFR-01 hot path 61–69 µs/op (≪ 1 ms bound); atomic `.gz.tmp` → `os.Rename` + filename-collision guard at rotation.go:33-39; `RotationResult` exported with field-stable shape. |
+| 1 | Reviewer PASS verdict in bead notes | PASS | `plasmacity/reviewer` PASS at HEAD `bbff7b61` (re-review after builder addressed prior REQUEST-CHANGES findings). |
+| 2 | Acceptance criteria met | PASS | All 7 ACs verified: rotation-package tests + RunRotationTests conformance subtest pass; `events.rotated` registered in `KnownEventTypes` and covered by `TestEveryKnownEventTypeHasRegisteredPayload`; Layer 0-1 ZFC respected (no imports from `internal/orders/`, `internal/api/`, `cmd/pc/`); NFR-01 hot path 61–69 µs/op (≪ 1 ms bound); atomic `.gz.tmp` → `os.Rename` + filename-collision guard at rotation.go:33-39; `RotationResult` exported with field-stable shape. |
 | 3 | Tests pass on final branch | PASS | `go test ./internal/events/... -count=1 -race` — PASS (5.0s). `go test ./internal/api/ -run "TestEveryKnownEventTypeHasRegisteredPayload\|TestOpenAPISpecInSync" -count=1` — PASS. |
 | 4 | No high-severity review findings open | PASS | 0 HIGH / 0 BLOCKING findings open. Prior MAJOR (dead `WithArchiveRetainAge`) resolved via builder commit `bbff7b61` (path b: removed). 3 carried-forward INFO findings (Close-skips-drain in cascading failure; Windows `inodeOf` mtime^size churn out-of-CI-scope; `WithRotationCheckInterval` 0% direct option-API coverage) all reviewer-deferred per rule 5(c). |
 | 5 | Working tree clean | PASS | `git status` clean before gate-file commit (only untracked `.gitkeep` from worktree scaffolding, unrelated). |
@@ -27,12 +27,12 @@
 
 ## Pre-existing failures (not regressions)
 
-`make test` reports a `FAIL` in `cmd/gc` due to environmental test-setup
-issues (`fork/exec .../gc-beads-bd.sh: no such file or directory`,
-`rig "gascity" is not registered in any city`). The same failures
+`make test` reports a `FAIL` in `cmd/pc` due to environmental test-setup
+issues (`fork/exec .../pc-beads-bd.sh: no such file or directory`,
+`rig "plasmacity" is not registered in any city`). The same failures
 reproduce on `origin/main` at HEAD `d0f1f0f1` — they are not introduced
 by this branch. The diff is confined to `internal/events/` plus
-auto-regenerated wire schemas; no `cmd/gc` paths are touched.
+auto-regenerated wire schemas; no `cmd/pc` paths are touched.
 
 ## Stack context
 
@@ -46,4 +46,4 @@ architecture `ga-9hf7` (design `ga-b6y1`). Subsequent unblocked slices:
 
 ## Push target
 
-Pushing to fork (`quad341/gascity`); PR cross-repo to `gastownhall/gascity`.
+Pushing to fork (`quad341/plasmacity`); PR cross-repo to `honki12345/plasma-city`.

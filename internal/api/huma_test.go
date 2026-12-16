@@ -43,8 +43,8 @@ func TestOpenAPISpecServed(t *testing.T) {
 	if !ok {
 		t.Fatal("missing info in OpenAPI spec")
 	}
-	if title, _ := info["title"].(string); title != "Gas City Supervisor API" {
-		t.Errorf("info.title = %q, want %q", title, "Gas City Supervisor API")
+	if title, _ := info["title"].(string); title != "Plasma City Supervisor API" {
+		t.Errorf("info.title = %q, want %q", title, "Plasma City Supervisor API")
 	}
 }
 

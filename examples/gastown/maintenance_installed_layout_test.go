@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/examples/bd/dolt"
-	"github.com/gastownhall/gascity/internal/bootstrap/packs/core"
-	"github.com/gastownhall/gascity/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/examples/bd/dolt"
+	"github.com/honki12345/plasma-city/internal/bootstrap/packs/core"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
 )
 
 // installedPackLayout materializes the bundled core and dolt packs the way a
@@ -26,10 +26,10 @@ func installedPackLayouts() []installedPackLayout {
 	return []installedPackLayout{
 		{
 			name:     "synthetic repo cache",
-			describe: "builtinpacks.MaterializeSyntheticRepo, the layout gc installs today",
+			describe: "builtinpacks.MaterializeSyntheticRepo, the layout pc installs today",
 			prepare: func(t *testing.T, _ string) (string, string) {
 				t.Helper()
-				repo := filepath.Join(t.TempDir(), "gascity-cache")
+				repo := filepath.Join(t.TempDir(), "plasmacity-cache")
 				if err := builtinpacks.MaterializeSyntheticRepo(repo, builtinpacks.Repository, "installed-layout-test"); err != nil {
 					t.Fatalf("MaterializeSyntheticRepo: %v", err)
 				}
@@ -39,11 +39,11 @@ func installedPackLayouts() []installedPackLayout {
 		},
 		{
 			name:     "legacy system packs",
-			describe: "<city>/.gc/system/packs/{core,dolt}, kept by cities with legacy refs",
+			describe: "<city>/.pc/system/packs/{core,dolt}, kept by cities with legacy refs",
 			prepare: func(t *testing.T, cityDir string) (string, string) {
 				t.Helper()
-				coreDir := filepath.Join(cityDir, ".gc", "system", "packs", "core")
-				doltDir := filepath.Join(cityDir, ".gc", "system", "packs", "dolt")
+				coreDir := filepath.Join(cityDir, ".pc", "system", "packs", "core")
+				doltDir := filepath.Join(cityDir, ".pc", "system", "packs", "dolt")
 				copyPackFS(t, core.PackFS, coreDir)
 				copyPackFS(t, dolt.PackFS, doltDir)
 				return coreDir, doltDir
@@ -84,7 +84,7 @@ func TestMaintenanceOrdersRunFromInstalledPackLayouts(t *testing.T) {
 			f.env["FAKE_RIG_LIST_JSON"] = `{"rigs":[{"name":"api","hq":false}]}`
 			f.env["FAKE_SCOPE_DBS"] = "rig:api=apidb"
 			jsonlScopeEnv(t, f, filepath.Join(f.cityDir, "archive"))
-			f.env["GC_SYSTEM_PACKS_DIR"] = filepath.Join(f.cityDir, ".gc", "system", "packs")
+			f.env["PC_SYSTEM_PACKS_DIR"] = filepath.Join(f.cityDir, ".pc", "system", "packs")
 			coreDir, doltDir := layout.prepare(t, f.cityDir)
 
 			for _, script := range []struct {
@@ -94,7 +94,7 @@ func TestMaintenanceOrdersRunFromInstalledPackLayouts(t *testing.T) {
 			}{
 				{filepath.Join(coreDir, "assets", "scripts", "reaper.sh"), nil, "--rig api purge --wisps-plane"},
 				{filepath.Join(coreDir, "assets", "scripts", "jsonl-export.sh"), nil, "--rig api export --all -o "},
-				{filepath.Join(doltDir, "assets", "scripts", "mol-dog-backup.sh"), map[string]string{"GC_PACK_DIR": doltDir}, "--rig api backup sync --json"},
+				{filepath.Join(doltDir, "assets", "scripts", "mol-dog-backup.sh"), map[string]string{"PC_PACK_DIR": doltDir}, "--rig api backup sync --json"},
 			} {
 				env := map[string]string{}
 				for k, v := range f.env {
@@ -109,7 +109,7 @@ func TestMaintenanceOrdersRunFromInstalledPackLayouts(t *testing.T) {
 					t.Fatalf("%s (%s) failed: %v\n%s", script.path, layout.describe, err, out)
 				}
 				if log := f.read(t, f.gcLog); !strings.Contains(log, script.want) {
-					t.Fatalf("%s did not reach the rig scope through gc bd (%q):\n%s", filepath.Base(script.path), script.want, log)
+					t.Fatalf("%s did not reach the rig scope through pc bd (%q):\n%s", filepath.Base(script.path), script.want, log)
 				}
 			}
 			if direct := f.read(t, f.doltLog); strings.Contains(direct, "DIRECT DOLT CALL") {

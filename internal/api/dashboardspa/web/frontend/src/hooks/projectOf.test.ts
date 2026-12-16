@@ -19,9 +19,9 @@ import type { DashboardSession } from 'gas-city-dashboard-shared';
 
 function gcSession(partial: Partial<DashboardSession>): DashboardSession {
   return {
-    id: partial.id ?? 'gc-1',
+    id: partial.id ?? 'pc-1',
     template: '',
-    session_name: partial.id ?? 'gc-1',
+    session_name: partial.id ?? 'pc-1',
     title: '',
     state: 'active',
     created_at: '2026-06-03T00:00:00Z',
@@ -41,7 +41,7 @@ const cityLabel = (): string => getActiveCity() ?? ORCHESTRATION_PROJECT;
 
 describe('beadProject', () => {
   it.each([
-    ['gc-1920', 'gc'],
+    ['pc-1920', 'pc'],
     ['agent-diagnostics-503', 'agent-diagnostics'],
     ['code-intel-digest-mp5', 'code-intel-digest'],
     ['codeprobe-gg9f', 'codeprobe'],
@@ -58,9 +58,9 @@ describe('beadProject', () => {
 
 describe('sessionProject', () => {
   it('uses basename of rig path', () => {
-    expect(sessionProject({ rig: '/home/ds/gascity' } as never)).toEqual({
-      key: 'gascity',
-      label: 'gascity',
+    expect(sessionProject({ rig: '/home/ds/plasmacity' } as never)).toEqual({
+      key: 'plasmacity',
+      label: 'plasmacity',
     });
     expect(sessionProject({ rig: '/home/ds/projects/zeldascension' } as never)).toEqual({
       key: 'zeldascension',
@@ -112,7 +112,7 @@ describe('mailProject', () => {
   });
 });
 
-// ── Agent grouping (gascity-dashboard-ay6 + Phase-4 H3/M3 follow-up) ──
+// ── Agent grouping (plasmacity-dashboard-ay6 + Phase-4 H3/M3 follow-up) ──
 describe('agentProject', () => {
   it('routes cross-rig orchestration agents to the pinned group, labelled with the city name', () => {
     expect(agentProject({ name: 'mayor' } as never)).toEqual({
@@ -130,9 +130,9 @@ describe('agentProject', () => {
   });
 
   it('uses the rig basename when rig is set (mirrors sessionProject)', () => {
-    expect(agentProject({ name: 'a1', rig: '/home/ds/gascity' } as never)).toEqual({
-      key: 'gascity',
-      label: 'gascity',
+    expect(agentProject({ name: 'a1', rig: '/home/ds/plasmacity' } as never)).toEqual({
+      key: 'plasmacity',
+      label: 'plasmacity',
     });
     expect(agentProject({ name: 'a2', rig: '/home/ds/projects/GEO' } as never)).toEqual({
       key: 'geo',
@@ -165,13 +165,13 @@ describe('agentProject', () => {
     // Guarantees the rig-guard semantics: an agent named 'mayor' that
     // somehow got scoped to a rig is treated as a rig agent, not
     // accidentally lifted into the cross-rig Orchestration group.
-    expect(agentProject({ name: 'mayor', rig: '/home/ds/gascity' } as never)).toEqual({
-      key: 'gascity',
-      label: 'gascity',
+    expect(agentProject({ name: 'mayor', rig: '/home/ds/plasmacity' } as never)).toEqual({
+      key: 'plasmacity',
+      label: 'plasmacity',
     });
   });
 
-  // gascity-dashboard-jj2z: a gascity builtin MAINTENANCE pool (e.g. `dog`)
+  // plasmacity-dashboard-jj2z: a plasmacity builtin MAINTENANCE pool (e.g. `dog`)
   // runs cross-rig agents whose `rig` is empty. The pool name is NOT a rig, so
   // it must bucket into the pinned Maintenance group, never fall through to
   // pool-as-rig (which mislabelled `dog` as a rig in the Rig column/filter).
@@ -193,9 +193,9 @@ describe('agentProject', () => {
   it('does NOT bucket a rig-scoped agent into Maintenance even if its pool is a maintenance pool (rig wins)', () => {
     // Mirrors the orchestration rig-guard: a real rig association always wins
     // over the pool-derived bucket.
-    expect(agentProject({ name: 'x', rig: '/home/ds/gascity', pool: 'dog' } as never)).toEqual({
-      key: 'gascity',
-      label: 'gascity',
+    expect(agentProject({ name: 'x', rig: '/home/ds/plasmacity', pool: 'dog' } as never)).toEqual({
+      key: 'plasmacity',
+      label: 'plasmacity',
     });
   });
 
@@ -268,7 +268,7 @@ describe('isAgentOutsideRig', () => {
   });
 
   it('is false for an agent in a real rig', () => {
-    expect(isAgentOutsideRig({ name: 'a1', rig: '/home/ds/gascity' } as never)).toBe(false);
+    expect(isAgentOutsideRig({ name: 'a1', rig: '/home/ds/plasmacity' } as never)).toBe(false);
   });
 
   it('is false for a pool-scoped agent (a pool stands in as the rig label)', () => {
@@ -276,7 +276,7 @@ describe('isAgentOutsideRig', () => {
   });
 
   it('is true for a maintenance-builtin pool agent (dog) — a maintenance pool is not a rig', () => {
-    // gascity-dashboard-jj2z: the Maintenance bucket is outside-rig, so the Rig
+    // plasmacity-dashboard-jj2z: the Maintenance bucket is outside-rig, so the Rig
     // column shows the clean alias (no `dog ·` prefix) and the agent is excluded
     // from the rig filter dropdown.
     expect(isAgentOutsideRig({ name: 'dog-1', pool: 'dog' } as never)).toBe(true);
@@ -285,8 +285,8 @@ describe('isAgentOutsideRig', () => {
 
 describe('agentProject -main canonicalization', () => {
   it('strips a -main worktree/build suffix to the base rig', () => {
-    expect(agentProject({ name: 'x', rig: '/home/ds/gascity-main' } as never).label).toBe(
-      'gascity',
+    expect(agentProject({ name: 'x', rig: '/home/ds/plasmacity-main' } as never).label).toBe(
+      'plasmacity',
     );
     expect(agentProject({ name: 'y', rig: '/home/ds/gascity-packs-main' } as never).label).toBe(
       'gascity-packs',
@@ -362,7 +362,7 @@ describe('cleanWorkerName', () => {
 
 describe('isWorkerSession', () => {
   it('counts active polecat / worker sessions', () => {
-    expect(isWorkerSession(gcSession({ template: 'polecat', rig: 'gascity' }))).toBe(true);
+    expect(isWorkerSession(gcSession({ template: 'polecat', rig: 'plasmacity' }))).toBe(true);
     expect(isWorkerSession(gcSession({ template: 'scix-worker', rig: 'scix' }))).toBe(true);
     expect(isWorkerSession(gcSession({ template: 'worker-1', rig: 'geo' }))).toBe(true);
   });
@@ -373,7 +373,7 @@ describe('isWorkerSession', () => {
         gcSession({
           template: 'pool',
           session_name: 'polecat-gc-335825',
-          rig: 'gascity',
+          rig: 'plasmacity',
         }),
       ),
     ).toBe(true);
@@ -384,16 +384,16 @@ describe('isWorkerSession', () => {
     // isWorkerSession must too, or a worker in that state is silently dropped
     // from the Workers-active count.
     expect(
-      isWorkerSession(gcSession({ template: 'polecat', rig: 'gascity', state: 'running' })),
+      isWorkerSession(gcSession({ template: 'polecat', rig: 'plasmacity', state: 'running' })),
     ).toBe(true);
   });
 
   it('excludes a worker session that is not active', () => {
     expect(
-      isWorkerSession(gcSession({ template: 'polecat', rig: 'gascity', state: 'asleep' })),
+      isWorkerSession(gcSession({ template: 'polecat', rig: 'plasmacity', state: 'asleep' })),
     ).toBe(false);
     expect(
-      isWorkerSession(gcSession({ template: 'polecat', rig: 'gascity', state: 'closed' })),
+      isWorkerSession(gcSession({ template: 'polecat', rig: 'plasmacity', state: 'closed' })),
     ).toBe(false);
   });
 
@@ -408,15 +408,15 @@ describe('isWorkerSession', () => {
   it('excludes per-rig dispatchers and project-leads', () => {
     expect(
       isWorkerSession(
-        gcSession({ template: 'worker', rig: 'gascity', alias: 'gascity/control-dispatcher' }),
+        gcSession({ template: 'worker', rig: 'plasmacity', alias: 'plasmacity/control-dispatcher' }),
       ),
     ).toBe(false);
-    expect(isWorkerSession(gcSession({ template: 'gascity.project-lead', rig: 'gascity' }))).toBe(
+    expect(isWorkerSession(gcSession({ template: 'plasmacity.project-lead', rig: 'plasmacity' }))).toBe(
       false,
     );
   });
 
   it('excludes a non-worker rig session (no worker/pool role)', () => {
-    expect(isWorkerSession(gcSession({ template: 'reviewer', rig: 'gascity' }))).toBe(false);
+    expect(isWorkerSession(gcSession({ template: 'reviewer', rig: 'plasmacity' }))).toBe(false);
   });
 });

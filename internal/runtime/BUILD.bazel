@@ -27,7 +27,7 @@ go_library(
         "startup_hints.go",
         "worker.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/runtime",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/overlay"],
 )

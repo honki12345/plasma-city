@@ -3,7 +3,7 @@
 Verdict: PASS
 
 - Deploy bead: `ga-6ndh55` (conflict-fix review for `ga-70nf`)
-- Source bead: `ga-70nf` (Adaptive cadence + telemetry in gascity reconciler, AD-03 part 3)
+- Source bead: `ga-70nf` (Adaptive cadence + telemetry in plasmacity reconciler, AD-03 part 3)
 - Original review bead: `ga-4vq2er`
 - Branch: `quad341:builder/ga-70nf-1`
 - Candidate HEAD before gate commit: `63fd74b2b6867de60bcfbe271c8ec74175da59b2`
@@ -13,7 +13,7 @@ Verdict: PASS
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Review PASS present | PASS | `ga-6ndh55` notes contain `REVIEW VERDICT: PASS` from `gascity/reviewer` for branch `builder/ga-70nf-1 @ 63fd74b2b`. The original implementation review bead `ga-4vq2er` also contains `REVIEW VERDICT: PASS`. |
+| 1 | Review PASS present | PASS | `ga-6ndh55` notes contain `REVIEW VERDICT: PASS` from `plasmacity/reviewer` for branch `builder/ga-70nf-1 @ 63fd74b2b`. The original implementation review bead `ga-4vq2er` also contains `REVIEW VERDICT: PASS`. |
 | 2 | Acceptance criteria met | PASS | The original review verified all 8 source-bead acceptance criteria. Deployer rechecked the implementation surfaces and reran the focused tests listed below on the rebased branch. |
 | 3 | Tests pass | PASS | `go test ./internal/beads/... -count=1`, `go test -race ./internal/beads/ -count=1`, `go vet ./...`, and `make test-fast-parallel` all passed on `deploy/ga-6ndh55-release`. |
 | 4 | No high-severity review findings open | PASS | Review notes for `ga-6ndh55` list one LOW style finding only (`cadenceTransitionDriver` doc comment). Unresolved HIGH findings: 0. |

@@ -24,17 +24,17 @@ func TestEnsureBootstrapPrunesRetiredBootstrapEntries(t *testing.T) {
 schema = 1
 
 [imports.import]
-source = "github.com/gastownhall/gc-import"
+source = "github.com/gastownhall/pc-import"
 version = "0.2.0"
 commit = "abc123"
 
 [imports.core]
-source = "github.com/gastownhall/gc-core"
+source = "github.com/gastownhall/pc-core"
 version = "0.1.0"
 commit = "beef123"
 
 [imports.registry]
-source = "github.com/gastownhall/gc-registry"
+source = "github.com/gastownhall/pc-registry"
 version = "0.1.0"
 commit = "def456"
 

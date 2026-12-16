@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // ReleaseStaleConfiguredNameClaims clears the reserved runtime session_name held
@@ -18,7 +18,7 @@ import (
 // closed bead's name lazily, when the configured identity reclaims it. This
 // sweep additionally clears the claim eagerly at startup so the name index is
 // clean for every path — including ownerless availability checks and
-// `gc session list` — rather than carrying legacy stale claims forward. It
+// `pc session list` — rather than carrying legacy stale claims forward. It
 // specifically covers legacy entries created before this binary, whose identity
 // is recorded only via an alias / agent_name / template (role) label.
 //

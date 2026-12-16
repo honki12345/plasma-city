@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // requireConditionalReleaseEnv is set by the one CI cell that installs a bd
@@ -20,11 +20,11 @@ import (
 // state this row was in while every job installed the flagless BD_VERSION
 // release. Unset (every other shard, and local runs on a stock bd) it still
 // skips.
-const requireConditionalReleaseEnv = "GC_REQUIRE_BD_CONDITIONAL_RELEASE"
+const requireConditionalReleaseEnv = "PC_REQUIRE_BD_CONDITIONAL_RELEASE"
 
 // conditionalReleaseRequired reports whether this run promised a bd that can
 // prove the CAS. Any set, non-false value counts. An equality test against "1"
-// would make GC_REQUIRE_BD_CONDITIONAL_RELEASE=true quietly mean "not
+// would make PC_REQUIRE_BD_CONDITIONAL_RELEASE=true quietly mean "not
 // required" — a green path bought with a typo, which is the exact disease this
 // knob exists to cure.
 func conditionalReleaseRequired() bool {
@@ -70,7 +70,7 @@ func conditionalReleaseUnprovable(t *testing.T, format string, args ...any) {
 // assume about bd: that the flag spelling still exists, and that a rejected
 // precondition is exit 13 with nothing written. A bd that renames the flags
 // fails the capability leg here; a bd that changes the exit status fails the
-// mismatch leg, loudly, instead of silently degrading gascity to "someone else
+// mismatch leg, loudly, instead of silently degrading plasmacity to "someone else
 // holds it" on every release.
 //
 // It is homed on the contract matrix's "current" cell, whose bd is built from
@@ -151,7 +151,7 @@ func TestBdStoreReleaseIfCurrentAgainstRealBd(t *testing.T) {
 	// bead in the EPHEMERAL tier lived in the `wisps` table and matched zero
 	// rows — the CAS reported "someone else holds it" for every wisp, forever.
 	// bd's verb resolves the id across both tiers, so the conditional release
-	// now covers ephemeral work. gascity runs formula steps as wisps, which is
+	// now covers ephemeral work. plasmacity runs formula steps as wisps, which is
 	// where that silent no-op landed.
 	t.Run("an ephemeral bead releases too", func(t *testing.T) {
 		wisp, err := store.Create(beads.Bead{Title: "ephemeral release row", Type: "task", Ephemeral: true})

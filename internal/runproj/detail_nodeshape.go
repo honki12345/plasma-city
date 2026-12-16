@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // ── bead-fields.ts ──────────────────────────────────────────────────────────
@@ -18,7 +18,7 @@ func beadMeta(b runSnapshotBead, key string) string {
 	return nonEmpty(b.metadata[key])
 }
 
-// normalizedStepRef resolves a bead's step ref: gc.step_ref metadata, else the
+// normalizedStepRef resolves a bead's step ref: pc.step_ref metadata, else the
 // step_ref column. Port of TS normalizedStepRef ("" mirrors null).
 func normalizedStepRef(b runSnapshotBead) string {
 	if ref := beadMeta(b, beadmeta.StepRefMetadataKey); ref != "" {
@@ -41,7 +41,7 @@ func iterationFor(b runSnapshotBead) (int, bool) {
 
 // attemptFor resolves a bead's attempt number. Port of TS attemptFor.
 func attemptFor(b runSnapshotBead) (int, bool) {
-	// A retry attempt's own counter; inside a ralph body gc.attempt is the
+	// A retry attempt's own counter; inside a ralph body pc.attempt is the
 	// iteration, which iterationFor already reports.
 	if v, ok := numericMeta(b, beadmeta.RetryAttemptMetadataKey); ok {
 		return v, true
@@ -175,7 +175,7 @@ func numericFieldInt(value int) (int, bool) {
 
 // ── status.ts ───────────────────────────────────────────────────────────────
 
-// presentationStatus maps a bead's raw status (+ gc.outcome) to a node status.
+// presentationStatus maps a bead's raw status (+ pc.outcome) to a node status.
 // Port of TS presentationStatus.
 func presentationStatus(b runSnapshotBead) string {
 	raw := strings.ToLower(nonEmpty(b.status))
@@ -391,7 +391,7 @@ func rawKind(b runSnapshotBead) string {
 }
 
 // explicitLogicalBeadID resolves the explicit logical bead id. Mirrors the TS
-// `meta(bead, 'gc.logical_bead_id') ?? nonEmpty(bead.logical_bead_id)` idiom.
+// `meta(bead, 'pc.logical_bead_id') ?? nonEmpty(bead.logical_bead_id)` idiom.
 func explicitLogicalBeadID(b runSnapshotBead) string {
 	if v := beadMeta(b, beadmeta.LogicalBeadIDMetadataKey); v != "" {
 		return v

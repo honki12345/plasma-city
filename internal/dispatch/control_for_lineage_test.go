@@ -3,12 +3,12 @@ package dispatch
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
 )
 
 // TestBuildAttemptRecipeStampsControlFor asserts W4/W5: buildAttemptRecipe
-// stamps gc.control_for = control.ID on the attempt root, after the
+// stamps pc.control_for = control.ID on the attempt root, after the
 // step.Metadata copy loop so a formula-authored value cannot shadow it.
 func TestBuildAttemptRecipeStampsControlFor(t *testing.T) {
 	t.Parallel()
@@ -20,19 +20,19 @@ func TestBuildAttemptRecipeStampsControlFor(t *testing.T) {
 			Retry: &formula.RetrySpec{MaxAttempts: 3},
 			// A formula-authored control_for must NOT survive — the stamp is
 			// written after the copy loop.
-			Metadata: map[string]string{"gc.control_for": "formula-authored-junk"},
+			Metadata: map[string]string{"pc.control_for": "formula-authored-junk"},
 		}
 		control := beads.Bead{
-			ID: "gc-control-1",
+			ID: "pc-control-1",
 			Metadata: map[string]string{
-				"gc.step_id":  "review",
-				"gc.step_ref": "mol-test.review",
+				"pc.step_id":  "review",
+				"pc.step_ref": "mol-test.review",
 			},
 		}
 		recipe := buildAttemptRecipe(step, control, 2)
 		root := recipe.Steps[0]
-		if got := root.Metadata["gc.control_for"]; got != "gc-control-1" {
-			t.Fatalf("root gc.control_for = %q, want gc-control-1 (formula value must be overridden)", got)
+		if got := root.Metadata["pc.control_for"]; got != "pc-control-1" {
+			t.Fatalf("root pc.control_for = %q, want pc-control-1 (formula value must be overridden)", got)
 		}
 	})
 
@@ -46,12 +46,12 @@ func TestBuildAttemptRecipeStampsControlFor(t *testing.T) {
 		// namespaced child ref; W4's stamp yields that ref.
 		synthetic := beads.Bead{
 			ID:       "mol.outer.iteration.2.inner",
-			Metadata: map[string]string{"gc.step_id": "inner", "gc.step_ref": "mol.outer.iteration.2.inner"},
+			Metadata: map[string]string{"pc.step_id": "inner", "pc.step_ref": "mol.outer.iteration.2.inner"},
 		}
 		recipe := buildAttemptRecipe(child, synthetic, 1)
 		root := recipe.Steps[0]
-		if got := root.Metadata["gc.control_for"]; got != "mol.outer.iteration.2.inner" {
-			t.Fatalf("nested seed gc.control_for = %q, want mol.outer.iteration.2.inner", got)
+		if got := root.Metadata["pc.control_for"]; got != "mol.outer.iteration.2.inner" {
+			t.Fatalf("nested seed pc.control_for = %q, want mol.outer.iteration.2.inner", got)
 		}
 	})
 }
@@ -60,29 +60,29 @@ func TestBuildAttemptRecipeStampsControlFor(t *testing.T) {
 // set (store ID, namespaced step_ref, bare step_id).
 func controlBead(id, stepRef, stepID string) beads.Bead {
 	return beads.Bead{ID: id, Metadata: map[string]string{
-		"gc.kind":     "retry",
-		"gc.step_ref": stepRef,
-		"gc.step_id":  stepID,
+		"pc.kind":     "retry",
+		"pc.step_ref": stepRef,
+		"pc.step_id":  stepID,
 	}}
 }
 
-// stampedAttempt builds an attempt-root candidate carrying gc.control_for.
+// stampedAttempt builds an attempt-root candidate carrying pc.control_for.
 func stampedAttempt(id, controlFor string, attempt string, kind string) beads.Bead {
 	m := map[string]string{
-		"gc.control_for": controlFor,
-		"gc.attempt":     attempt,
+		"pc.control_for": controlFor,
+		"pc.attempt":     attempt,
 	}
 	if kind != "" {
-		m["gc.kind"] = kind
+		m["pc.kind"] = kind
 	}
 	return beads.Bead{ID: id, Metadata: m}
 }
 
 // TestLatestAttemptFromCandidatesPrimary is the T2 read-side table test: the
-// primary path matches gc.control_for against the control identity set, skips
-// infrastructure and molecule_failed, and selects max(gc.attempt).
+// primary path matches pc.control_for against the control identity set, skips
+// infrastructure and molecule_failed, and selects max(pc.attempt).
 func TestLatestAttemptFromCandidatesPrimary(t *testing.T) {
-	control := controlBead("gc-ctl", "mol.review", "review")
+	control := controlBead("pc-ctl", "mol.review", "review")
 
 	tests := []struct {
 		name       string
@@ -91,7 +91,7 @@ func TestLatestAttemptFromCandidatesPrimary(t *testing.T) {
 	}{
 		{
 			name:       "match by bead ID",
-			candidates: []beads.Bead{stampedAttempt("a1", "gc-ctl", "1", "")},
+			candidates: []beads.Bead{stampedAttempt("a1", "pc-ctl", "1", "")},
 			wantID:     "a1",
 		},
 		{
@@ -107,9 +107,9 @@ func TestLatestAttemptFromCandidatesPrimary(t *testing.T) {
 		{
 			name: "max attempt wins",
 			candidates: []beads.Bead{
-				stampedAttempt("a1", "gc-ctl", "1", ""),
-				stampedAttempt("a3", "gc-ctl", "3", ""),
-				stampedAttempt("a2", "gc-ctl", "2", ""),
+				stampedAttempt("a1", "pc-ctl", "1", ""),
+				stampedAttempt("a3", "pc-ctl", "3", ""),
+				stampedAttempt("a2", "pc-ctl", "2", ""),
 			},
 			wantID: "a3",
 		},
@@ -117,11 +117,11 @@ func TestLatestAttemptFromCandidatesPrimary(t *testing.T) {
 			name: "molecule_failed skipped",
 			candidates: []beads.Bead{
 				func() beads.Bead {
-					b := stampedAttempt("a2", "gc-ctl", "2", "")
+					b := stampedAttempt("a2", "pc-ctl", "2", "")
 					b.Metadata["molecule_failed"] = "true"
 					return b
 				}(),
-				stampedAttempt("a1", "gc-ctl", "1", ""),
+				stampedAttempt("a1", "pc-ctl", "1", ""),
 			},
 			wantID: "a1",
 		},
@@ -131,13 +131,13 @@ func TestLatestAttemptFromCandidatesPrimary(t *testing.T) {
 				// A scope-check control whose control_for equals the retry step
 				// ref must NOT be picked even though it has a higher attempt.
 				stampedAttempt("chk", "mol.review", "9", "scope-check"),
-				stampedAttempt("a1", "gc-ctl", "1", ""),
+				stampedAttempt("a1", "pc-ctl", "1", ""),
 			},
 			wantID: "a1",
 		},
 		{
 			name:       "non-matching control_for ignored",
-			candidates: []beads.Bead{stampedAttempt("a1", "gc-other", "1", "")},
+			candidates: []beads.Bead{stampedAttempt("a1", "pc-other", "1", "")},
 			wantID:     "", // no primary match, no legacy ref → empty
 		},
 	}
@@ -156,15 +156,15 @@ func TestLatestAttemptFromCandidatesPrimary(t *testing.T) {
 // candidate set carries stamps, the primary path selects exactly what the
 // legacy ref-string cascade would have.
 func TestLatestAttemptShadowParity(t *testing.T) {
-	control := controlBead("gc-ctl", "mol-feature.review", "review")
+	control := controlBead("pc-ctl", "mol-feature.review", "review")
 
 	// Build candidates that BOTH the legacy ref parser and the stamp resolve:
 	// step_ref shaped as the legacy cascade expects AND carrying the stamp.
 	mk := func(id, stepRef, attempt string) beads.Bead {
 		return beads.Bead{ID: id, Metadata: map[string]string{
-			"gc.step_ref":    stepRef,
-			"gc.attempt":     attempt,
-			"gc.control_for": "gc-ctl",
+			"pc.step_ref":    stepRef,
+			"pc.attempt":     attempt,
+			"pc.control_for": "pc-ctl",
 		}}
 	}
 	candidates := []beads.Bead{
@@ -183,16 +183,16 @@ func TestLatestAttemptShadowParity(t *testing.T) {
 }
 
 // TestLatestAttemptLegacyFallbackForUnstamped is T4: candidates minted before
-// the stamp (no gc.control_for) still resolve via the guarded legacy cascade,
+// the stamp (no pc.control_for) still resolve via the guarded legacy cascade,
 // and the in-process legacy-hit counter advances so the deletion-gate tests
 // can observe legacy usage.
 func TestLatestAttemptLegacyFallbackForUnstamped(t *testing.T) {
-	control := controlBead("gc-ctl", "mol-feature.review", "review")
+	control := controlBead("pc-ctl", "mol-feature.review", "review")
 
 	// Pre-stamp shapes: legacy ref surgery only.
 	candidates := []beads.Bead{
-		{ID: "a1", Metadata: map[string]string{"gc.step_ref": "mol-feature.review.attempt.1", "gc.attempt": "1"}},
-		{ID: "a2", Metadata: map[string]string{"gc.step_ref": "mol-feature.review.attempt.2", "gc.attempt": "2"}},
+		{ID: "a1", Metadata: map[string]string{"pc.step_ref": "mol-feature.review.attempt.1", "pc.attempt": "1"}},
+		{ID: "a2", Metadata: map[string]string{"pc.step_ref": "mol-feature.review.attempt.2", "pc.attempt": "2"}},
 	}
 
 	before := legacyAttemptLineageHitCount()
@@ -207,7 +207,7 @@ func TestLatestAttemptLegacyFallbackForUnstamped(t *testing.T) {
 
 // TestLatestAttemptStampedShapesNeverHitLegacyCascade is the executable form of
 // the S38 Phase-4 deletion gate: over post-S38 candidate shapes — every
-// attempt/iteration root carries a gc.control_for stamp matching its control's
+// attempt/iteration root carries a pc.control_for stamp matching its control's
 // identity — latestAttemptFromCandidates resolves on the primary equality path
 // and never falls through to latestAttemptFromCandidatesLegacyRefSurgery, so
 // legacyAttemptLineageHitCount() stays unchanged. This is the "stays at zero
@@ -218,7 +218,7 @@ func TestLatestAttemptLegacyFallbackForUnstamped(t *testing.T) {
 // interference — dispatch spawns no background goroutine that touches it, and Go
 // defers every parallel test until the serial phase completes.
 func TestLatestAttemptStampedShapesNeverHitLegacyCascade(t *testing.T) {
-	simpleControl := controlBead("gc-ctl", "mol-feature.review", "review")
+	simpleControl := controlBead("pc-ctl", "mol-feature.review", "review")
 	iter1Control := controlBead(
 		"mol.review-loop.iteration.1.inner",
 		"review-loop.iteration.1.inner", "inner")
@@ -227,13 +227,13 @@ func TestLatestAttemptStampedShapesNeverHitLegacyCascade(t *testing.T) {
 		"mol.review-loop.iteration.2.inner", "inner")
 
 	// Fully-stamped candidates covering the simple and nested shapes. Each control
-	// matches its own attempt roots on the gc.control_for identity, so the primary
+	// matches its own attempt roots on the pc.control_for identity, so the primary
 	// path returns non-empty and the legacy cascade is never reached. No
-	// gc.step_ref is set, so the counter can only move if a primary match is
+	// pc.step_ref is set, so the counter can only move if a primary match is
 	// missing — exactly what this gate forbids for stamped shapes.
 	stamped := []beads.Bead{
-		stampedAttempt("a1", "gc-ctl", "1", ""),
-		stampedAttempt("a2", "gc-ctl", "2", ""),
+		stampedAttempt("a1", "pc-ctl", "1", ""),
+		stampedAttempt("a2", "pc-ctl", "2", ""),
 		stampedAttempt("i1a1", "review-loop.iteration.1.inner", "1", ""),
 		stampedAttempt("i1a2", "review-loop.iteration.1.inner", "2", ""),
 		stampedAttempt("i2a1", "mol.review-loop.iteration.2.inner", "1", ""),
@@ -283,7 +283,7 @@ func TestRemappedControlForBeadID(t *testing.T) {
 }
 
 // TestBuildRalphRetryGraphNodeControlForRemap covers W7: a bead-ID-valued
-// gc.control_for pointing at a bead re-minted in the plan is moved to
+// pc.control_for pointing at a bead re-minted in the plan is moved to
 // MetadataRefs (so the applier substitutes the new ID); a step-ref-valued
 // pointer stays on the string rewrite path in meta.
 func TestBuildRalphRetryGraphNodeControlForRemap(t *testing.T) {
@@ -296,16 +296,16 @@ func TestBuildRalphRetryGraphNodeControlForRemap(t *testing.T) {
 			ID:  "attempt-old",
 			Ref: "mol.loop.iteration.1.inner.attempt.1",
 			Metadata: map[string]string{
-				"gc.control_for": "nested-ctl",
-				"gc.attempt":     "1",
+				"pc.control_for": "nested-ctl",
+				"pc.attempt":     "1",
 			},
 		}
 		node := buildRalphRetryGraphNode(old, "logical", "mol.loop.iteration.1", "mol.loop.iteration.2", 1, 2, attemptIDs, nil)
-		if _, ok := node.Metadata["gc.control_for"]; ok {
-			t.Fatalf("gc.control_for must be removed from Metadata when remapped, got %q", node.Metadata["gc.control_for"])
+		if _, ok := node.Metadata["pc.control_for"]; ok {
+			t.Fatalf("pc.control_for must be removed from Metadata when remapped, got %q", node.Metadata["pc.control_for"])
 		}
-		if node.MetadataRefs["gc.control_for"] != "nested-ctl" {
-			t.Fatalf("MetadataRefs[gc.control_for] = %q, want nested-ctl", node.MetadataRefs["gc.control_for"])
+		if node.MetadataRefs["pc.control_for"] != "nested-ctl" {
+			t.Fatalf("MetadataRefs[pc.control_for] = %q, want nested-ctl", node.MetadataRefs["pc.control_for"])
 		}
 	})
 
@@ -314,15 +314,15 @@ func TestBuildRalphRetryGraphNodeControlForRemap(t *testing.T) {
 			ID:  "check-old",
 			Ref: "mol.loop.iteration.1.check",
 			Metadata: map[string]string{
-				"gc.control_for": "mol.loop.iteration.1.inner",
-				"gc.attempt":     "1",
+				"pc.control_for": "mol.loop.iteration.1.inner",
+				"pc.attempt":     "1",
 			},
 		}
 		node := buildRalphRetryGraphNode(old, "logical", "mol.loop.iteration.1", "mol.loop.iteration.2", 1, 2, attemptIDs, nil)
-		if node.MetadataRefs["gc.control_for"] != "" {
-			t.Fatalf("step-ref pointer must not go to MetadataRefs, got %q", node.MetadataRefs["gc.control_for"])
+		if node.MetadataRefs["pc.control_for"] != "" {
+			t.Fatalf("step-ref pointer must not go to MetadataRefs, got %q", node.MetadataRefs["pc.control_for"])
 		}
-		if node.Metadata["gc.control_for"] == "" {
+		if node.Metadata["pc.control_for"] == "" {
 			t.Fatalf("step-ref pointer must remain in Metadata")
 		}
 	})
@@ -331,7 +331,7 @@ func TestBuildRalphRetryGraphNodeControlForRemap(t *testing.T) {
 // TestLatestAttemptNestedControlIsolatedAcrossOuterIterations is the S38
 // nested-lineage regression guard for the read side: each outer ralph
 // iteration's inner control must resolve ONLY its own latest attempt, never a
-// sibling outer iteration's, even when the sibling has a higher gc.attempt.
+// sibling outer iteration's, even when the sibling has a higher pc.attempt.
 //
 // Shapes match what the producers emit after the fix: outer iteration 1 is the
 // compile-time seed (non-mol-prefixed inner step_ref, so its attempt roots
@@ -339,7 +339,7 @@ func TestBuildRalphRetryGraphNodeControlForRemap(t *testing.T) {
 // is the runtime buildNestedControlSeed (mol-prefixed inner ref). Before the
 // fix both iterations' attempt roots carried the bare "inner" stamp, so the
 // iteration-2 lookup matched iteration-1's attempt.2 through the shared
-// gc.step_id identity member and the max(gc.attempt) tiebreak.
+// pc.step_id identity member and the max(pc.attempt) tiebreak.
 func TestLatestAttemptNestedControlIsolatedAcrossOuterIterations(t *testing.T) {
 	iter1Control := controlBead(
 		"mol.review-loop.iteration.1.inner",
@@ -367,8 +367,8 @@ func TestLatestAttemptNestedControlIsolatedAcrossOuterIterations(t *testing.T) {
 }
 
 // TestLatestAttemptShadowParityNested extends the I1 deletion-gate check to the
-// nested-control shape the reviewers flagged: with namespaced gc.control_for
-// stamps and legacy-shaped gc.step_refs present, the primary stamp path and the
+// nested-control shape the reviewers flagged: with namespaced pc.control_for
+// stamps and legacy-shaped pc.step_refs present, the primary stamp path and the
 // deprecated ref-string cascade must select the SAME per-iteration attempt
 // root. This is the shape where a bare stamp made them diverge before S38.
 func TestLatestAttemptShadowParityNested(t *testing.T) {
@@ -383,9 +383,9 @@ func TestLatestAttemptShadowParityNested(t *testing.T) {
 	// step_ref (ref cascade), so the two paths can be compared directly.
 	mk := func(id, controlFor, stepRef, attempt string) beads.Bead {
 		return beads.Bead{ID: id, Metadata: map[string]string{
-			"gc.control_for": controlFor,
-			"gc.step_ref":    stepRef,
-			"gc.attempt":     attempt,
+			"pc.control_for": controlFor,
+			"pc.step_ref":    stepRef,
+			"pc.attempt":     attempt,
 		}}
 	}
 	candidates := []beads.Bead{

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
 )
 
 // startedConfigHashKey and the priming keys as raw metadata strings. The gate
@@ -38,13 +38,13 @@ var primingConstToValue = map[string]string{
 // to "" MUST also clear all three priming markers in the same function, so a
 // future clear site cannot silently strand a stale confirmation pair on a fresh
 // incarnation (spec risk #5). The gate parses the two source trees that own the
-// clear sites (internal/session, cmd/gc) and fails if any clearing function skips
+// clear sites (internal/session, cmd/pc) and fails if any clearing function skips
 // the priming reset.
 func TestEveryStartedConfigHashClearAlsoClearsPriming(t *testing.T) {
 	root := repoRoot(t)
 	trees := []string{
 		filepath.Join(root, "internal", "session"),
-		filepath.Join(root, "cmd", "gc"),
+		filepath.Join(root, "cmd", "pc"),
 	}
 
 	var clearingFuncs int

@@ -59,7 +59,7 @@ func (r Runner) Run(ctx context.Context, cfg HelperConfig, stdout io.Writer) err
 	defer output.close()
 	eventSink := io.MultiWriter(stdout, output.eventLog)
 
-	startFile := firstNonEmpty(os.Getenv("GC_FAKE_WORKER_START_FILE"), cfg.Control.StartFile)
+	startFile := firstNonEmpty(os.Getenv("PC_FAKE_WORKER_START_FILE"), cfg.Control.StartFile)
 	if profile.Launch.Startup.RequireControlFile || startFile != "" {
 		if err := writeEvent(eventSink, Event{
 			Time:     now().UTC(),
@@ -284,10 +284,10 @@ type outputFiles struct {
 func openOutputs(output OutputSpec) (*outputFiles, error) {
 	out := &outputFiles{
 		eventLog:       io.Discard,
-		transcriptPath: firstNonEmpty(os.Getenv("GC_FAKE_WORKER_TRANSCRIPT_PATH"), output.TranscriptPath),
-		statePath:      firstNonEmpty(os.Getenv("GC_FAKE_WORKER_STATE_PATH"), output.StatePath),
+		transcriptPath: firstNonEmpty(os.Getenv("PC_FAKE_WORKER_TRANSCRIPT_PATH"), output.TranscriptPath),
+		statePath:      firstNonEmpty(os.Getenv("PC_FAKE_WORKER_STATE_PATH"), output.StatePath),
 	}
-	eventLogPath := firstNonEmpty(os.Getenv("GC_FAKE_WORKER_EVENT_LOG_PATH"), output.EventLogPath)
+	eventLogPath := firstNonEmpty(os.Getenv("PC_FAKE_WORKER_EVENT_LOG_PATH"), output.EventLogPath)
 	if eventLogPath != "" {
 		fh, err := openAppendFile(eventLogPath)
 		if err != nil {

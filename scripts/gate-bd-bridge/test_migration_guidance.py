@@ -1,8 +1,8 @@
 """Self-test for migration_guidance.py.
 
-The drift checks (GoldenTest) read gc's own golden for the guidance,
-wantMigrationGuidanceGolden in cmd/gc/beads_schema_migration_test.go, so a
-change of gc's wording fails here instead of turning c-upgrade red at RC time.
+The drift checks (GoldenTest) read pc's own golden for the guidance,
+wantMigrationGuidanceGolden in cmd/pc/beads_schema_migration_test.go, so a
+change of pc's wording fails here instead of turning c-upgrade red at RC time.
 The other tests hold the judges' logic on small fixtures in the same wording.
 
 Run: python3 -m unittest discover -s scripts/gate-bd-bridge -p 'test_*.py'
@@ -20,7 +20,7 @@ from contextlib import redirect_stdout
 import migration_guidance as mg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GOLDEN_SOURCE = os.path.join(HERE, "..", "..", "cmd", "gc", "beads_schema_migration_test.go")
+GOLDEN_SOURCE = os.path.join(HERE, "..", "..", "cmd", "pc", "beads_schema_migration_test.go")
 # The city of TestRenderMigrationGuidanceGolden.
 GOLDEN_CITY = "/srv/city"
 _GO_LITERAL = re.compile(r'\s*(?:`([^`]*)`|("(?:[^"\\\n]|\\.)*"))\s*(\+)?')
@@ -46,8 +46,8 @@ def go_string_const(path, name):
 
 @functools.lru_cache(maxsize=None)
 def golden():
-    """gc's guidance for a proxied city with a proxied rig, a rig on gc's
-    legacy managed Dolt server and an embedded rig, as gc's test pins it."""
+    """pc's guidance for a proxied city with a proxied rig, a rig on pc's
+    legacy managed Dolt server and an embedded rig, as pc's test pins it."""
     return go_string_const(GOLDEN_SOURCE, "wantMigrationGuidanceGolden")
 
 
@@ -61,63 +61,63 @@ def row_scope(row):
 CITY, RIG = "/w/city", "/w/gaterig"
 CITY_SCOPE, RIG_SCOPE = mg.Scope("city", "", CITY), mg.Scope("rig", "gaterig", RIG)
 
-# gc start's text for the gate's proxied city and rig, in the wording of
+# pc start's text for the gate's proxied city and rig, in the wording of
 # wantMigrationGuidanceGolden: each row's command names its store.
-START_LOG = """$ gc start /w/city
-gc: bd 1.4.0-rc.4 is installed, and these beads stores still use the bd 1.3 schema.
+START_LOG = """$ pc start /w/city
+pc: bd 1.4.0-rc.4 is installed, and these beads stores still use the bd 1.3 schema.
 bd 1.4 refuses every read and write on them until each one is migrated:
 
   city  /w/city   schema v66 -> v74   cd /w/city && BEADS_DIR=/w/city/.beads bd migrate schema
   rig gaterig  /w/gaterig   schema v66 -> v74   cd /w/gaterig && BEADS_DIR=/w/gaterig/.beads bd migrate schema
 
-  1. gc stop /w/city
+  1. pc stop /w/city
   2. Back up every store listed while the city is stopped (a cold copy, outside .beads/):
-       BACKUP="$HOME/gc-beads-backup-$(date +%Y%m%d-%H%M%S)" && mkdir -p "$BACKUP"
+       BACKUP="$HOME/pc-beads-backup-$(date +%Y%m%d-%H%M%S)" && mkdir -p "$BACKUP"
        cp -a /w/city/.beads/dolt "$BACKUP/city-dolt"
        cp -a /w/gaterig/.beads/dolt "$BACKUP/rig-gaterig-dolt"
   3. Run each store's command shown above. Do not set BD_IGNORE_SCHEMA_SKEW or
      BD_ALLOW_MIGRATE, and migrate every store listed before starting the city.
-  4. gc start /w/city
+  4. pc start /w/city
 
 [exit 1]
 """
 
-# The same city on gc's managed Dolt server: both rows go through gc bd.
-MANAGED_ROWS = """  city  /w/city   schema v66 -> v74   cd /w/city && gc bd --city /w/city migrate schema
-      (gc-managed Dolt server: `gc bd` starts it for the migration; a plain bd cannot reach it)
-  rig gaterig  /w/gaterig   schema v66 -> v74   cd /w/city && gc bd --city /w/city --rig gaterig migrate schema
-      (gc-managed Dolt server: `gc bd` starts it for the migration; a plain bd cannot reach it)
+# The same city on pc's managed Dolt server: both rows go through pc bd.
+MANAGED_ROWS = """  city  /w/city   schema v66 -> v74   cd /w/city && pc bd --city /w/city migrate schema
+      (pc-managed Dolt server: `pc bd` starts it for the migration; a plain bd cannot reach it)
+  rig gaterig  /w/gaterig   schema v66 -> v74   cd /w/city && pc bd --city /w/city --rig gaterig migrate schema
+      (pc-managed Dolt server: `pc bd` starts it for the migration; a plain bd cannot reach it)
 """
 
 # Step 1 with the supervisor line #9899 adds: the release notes' upgrade step
-# 2 asks for `gc supervisor stop` on a supervisor-managed city, so the
+# 2 asks for `pc supervisor stop` on a supervisor-managed city, so the
 # supervisor does not restart a store's Dolt server during the copy.
-STEP1_WITH_SUPERVISOR = """  1. gc stop /w/city
-     If a supervisor manages the city, also run `gc supervisor stop` (it stops every city it manages).
+STEP1_WITH_SUPERVISOR = """  1. pc stop /w/city
+     If a supervisor manages the city, also run `pc supervisor stop` (it stops every city it manages).
   2. Back up every store listed while the city is stopped (a cold copy, outside .beads/):
 """
 
 # Steps 1 and 2 for bd-served stores (`--beads-transport direct`), as
 # TestRenderMigrationGuidanceBacksUpEachTopology renders them.
-BD_SERVED_STEPS = """  1. gc stop /w/city
-     `gc stop` can leave running the Dolt server bd runs for each of these stores; stop it
+BD_SERVED_STEPS = """  1. pc stop /w/city
+     `pc stop` can leave running the Dolt server bd runs for each of these stores; stop it
      ("dolt server is not running" from bd means it is already stopped):
        cd /w/city && BEADS_DIR=/w/city/.beads bd dolt stop
        cd /w/rigs/rig3 && BEADS_DIR=/w/rigs/rig3/.beads bd dolt stop
      Make sure no dolt sql-server is still running for these stores before copying.
   2. Back up every store listed while the city is stopped (a cold copy, outside .beads/):
-       BACKUP="$HOME/gc-beads-backup-$(date +%Y%m%d-%H%M%S)" && mkdir -p "$BACKUP"
+       BACKUP="$HOME/pc-beads-backup-$(date +%Y%m%d-%H%M%S)" && mkdir -p "$BACKUP"
        cp -a /w/city/.beads/dolt "$BACKUP/city-dolt"
        cp -a /w/rigs/rig3/.beads/dolt "$BACKUP/rig-rig3-dolt"
   3. Run each store's command shown above.
 """
 
-# Step 2 for a rig on gc's legacy managed server, as the golden renders it.
-SHARED_DATA_DIR_STEPS = """  1. gc stop /w/city
+# Step 2 for a rig on pc's legacy managed server, as the golden renders it.
+SHARED_DATA_DIR_STEPS = """  1. pc stop /w/city
   2. Back up every store listed while the city is stopped (a cold copy, outside .beads/):
-       BACKUP="$HOME/gc-beads-backup-$(date +%Y%m%d-%H%M%S)" && mkdir -p "$BACKUP"
+       BACKUP="$HOME/pc-beads-backup-$(date +%Y%m%d-%H%M%S)" && mkdir -p "$BACKUP"
        cp -a /w/city/.beads/dolt "$BACKUP/city-dolt"
-       (rig gaterig's database is inside the city copy: gc's managed Dolt server keeps it there)
+       (rig gaterig's database is inside the city copy: pc's managed Dolt server keeps it there)
   3. Run each store's command shown above.
 """
 
@@ -153,74 +153,74 @@ class CommandTest(unittest.TestCase):
         scope = mg.Scope("city", "", "/my city")
         self.assertEqual(mg.problem("cd '/my city' && BEADS_DIR='/my city/.beads' bd migrate schema",
                                     scope, "/my city"), "")
-        self.assertEqual(mg.problem("cd '/my city' && gc bd --city '/my city' migrate schema",
+        self.assertEqual(mg.problem("cd '/my city' && pc bd --city '/my city' migrate schema",
                                     scope, "/my city"), "")
 
     def test_gc_bd_from_the_city_names_the_city_and_the_rig(self):
-        self.ok(f"cd {CITY} && gc bd --city {CITY} migrate schema", CITY_SCOPE)
-        self.ok(f"cd {CITY} && gc bd --city {CITY} --rig gaterig migrate schema", RIG_SCOPE)
+        self.ok(f"cd {CITY} && pc bd --city {CITY} migrate schema", CITY_SCOPE)
+        self.ok(f"cd {CITY} && pc bd --city {CITY} --rig gaterig migrate schema", RIG_SCOPE)
 
     def test_cd_alone_leaves_the_store_to_the_shell(self):
         # #9899's wording before #9892: an agent shell's BEADS_DIR wins.
         self.bad(f"cd {RIG} && bd migrate schema", RIG_SCOPE, "names no store")
-        self.bad(f"cd {CITY} && gc bd --rig gaterig migrate schema", RIG_SCOPE, "no --city")
+        self.bad(f"cd {CITY} && pc bd --rig gaterig migrate schema", RIG_SCOPE, "no --city")
 
     def test_another_store_is_reported(self):
         self.bad(f"cd {RIG} && BEADS_DIR={CITY}/.beads bd migrate schema", RIG_SCOPE, "is not the store's")
         self.bad(f"cd {CITY} && BEADS_DIR={RIG}/.beads bd migrate schema", RIG_SCOPE, "runs in /w/city")
-        self.bad(f"cd {CITY} && gc bd --city /w/other --rig gaterig migrate schema", RIG_SCOPE, "--city /w/other")
-        self.bad(f"cd {RIG} && gc bd --city {CITY} --rig gaterig migrate schema", RIG_SCOPE, "not in the city")
+        self.bad(f"cd {CITY} && pc bd --city /w/other --rig gaterig migrate schema", RIG_SCOPE, "--city /w/other")
+        self.bad(f"cd {RIG} && pc bd --city {CITY} --rig gaterig migrate schema", RIG_SCOPE, "not in the city")
 
     def test_gc_bd_names_exactly_the_scopes_rig(self):
-        self.bad(f"cd {CITY} && gc bd --city {CITY} migrate schema", RIG_SCOPE, "no --rig")
-        self.bad(f"cd {CITY} && gc bd --city {CITY} --rig other migrate schema", RIG_SCOPE, "--rig other")
-        self.bad(f"cd {CITY} && gc bd --city {CITY} --rig gaterig migrate schema", CITY_SCOPE, "city's own store")
+        self.bad(f"cd {CITY} && pc bd --city {CITY} migrate schema", RIG_SCOPE, "no --rig")
+        self.bad(f"cd {CITY} && pc bd --city {CITY} --rig other migrate schema", RIG_SCOPE, "--rig other")
+        self.bad(f"cd {CITY} && pc bd --city {CITY} --rig gaterig migrate schema", CITY_SCOPE, "city's own store")
 
     def test_consent_overrides_are_reported(self):
         for env in ("BD_ALLOW_MIGRATE", "BD_ALLOW_REMOTE_MIGRATE", "BD_IGNORE_SCHEMA_SKEW"):
             self.bad(f"cd {CITY} && {env}=1 BEADS_DIR={CITY}/.beads bd migrate schema", CITY_SCOPE, f"sets {env}")
-            self.bad(f"cd {CITY} && {env}=1 gc bd --city {CITY} migrate schema", CITY_SCOPE, f"sets {env}")
+            self.bad(f"cd {CITY} && {env}=1 pc bd --city {CITY} migrate schema", CITY_SCOPE, f"sets {env}")
 
     def test_only_migrate_schema_runs(self):
         self.bad(f"cd {CITY} && BEADS_DIR={CITY}/.beads bd migrate", CITY_SCOPE, "runs `migrate`")
         self.bad(f"cd {CITY} && BEADS_DIR={CITY}/.beads bd migrate schema; rm -rf {CITY}", CITY_SCOPE,
                  "want `migrate schema`")
-        self.bad(f"cd {CITY} && gc bd --city {CITY} migrate schema --yes", CITY_SCOPE, "want `migrate schema`")
+        self.bad(f"cd {CITY} && pc bd --city {CITY} migrate schema --yes", CITY_SCOPE, "want `migrate schema`")
         self.bad(f"cd $(pwd) && BEADS_DIR={CITY}/.beads bd migrate schema", CITY_SCOPE, "does not start")
         self.bad(f"BEADS_DIR={CITY}/.beads bd migrate schema", CITY_SCOPE, "does not start")
         self.bad(f"cd '{CITY} && bd migrate schema", CITY_SCOPE, "shell words")
 
     def test_force_only_for_a_scope_that_syncs_with_a_remote(self):
         self.ok(f"cd {CITY} && BEADS_DIR={CITY}/.beads bd migrate schema --force", CITY_SCOPE, force=True)
-        self.ok(f"cd {CITY} && gc bd --city {CITY} --rig gaterig migrate schema --force", RIG_SCOPE, force=True)
+        self.ok(f"cd {CITY} && pc bd --city {CITY} --rig gaterig migrate schema --force", RIG_SCOPE, force=True)
         self.bad(f"cd {CITY} && BEADS_DIR={CITY}/.beads bd migrate schema", CITY_SCOPE,
                  "want `migrate schema --force`", force=True)
         self.bad(f"cd {CITY} && BEADS_DIR={CITY}/.beads bd migrate schema --force", CITY_SCOPE,
                  "want `migrate schema`")
 
     def test_via_gc_wants_gc_bd(self):
-        self.ok(f"cd {CITY} && gc bd --city {CITY} migrate schema", CITY_SCOPE, via_gc=True)
-        self.bad(f"cd {CITY} && BEADS_DIR={CITY}/.beads bd migrate schema", CITY_SCOPE, "does not run gc bd",
+        self.ok(f"cd {CITY} && pc bd --city {CITY} migrate schema", CITY_SCOPE, via_gc=True)
+        self.bad(f"cd {CITY} && BEADS_DIR={CITY}/.beads bd migrate schema", CITY_SCOPE, "does not run pc bd",
                  via_gc=True)
 
 
 class StepsTest(unittest.TestCase):
     def test_refusal_is_9899s_line(self):
-        self.assertEqual(mg.REFUSAL, "gc start: refusing to start: the beads stores listed above need the operator first")
+        self.assertEqual(mg.REFUSAL, "pc start: refusing to start: the beads stores listed above need the operator first")
 
     def test_lib_sh_refusal_matches(self):
         lib = open(os.path.join(HERE, "lib.sh")).read()
         self.assertIn(': "${GATE_START_REFUSAL:=' + mg.REFUSAL + '}"', lib)
 
     def test_step1_names_gc_supervisor_stop_when_gc_prints_it(self):
-        self.assertEqual(mg.step1_commands(STEP1_WITH_SUPERVISOR), ["gc stop /w/city", "gc supervisor stop"])
+        self.assertEqual(mg.step1_commands(STEP1_WITH_SUPERVISOR), ["pc stop /w/city", "pc supervisor stop"])
 
     def test_step1_without_the_supervisor_line_is_only_gc_stop(self):
-        self.assertEqual(mg.step1_commands(START_LOG), ["gc stop /w/city"])
+        self.assertEqual(mg.step1_commands(START_LOG), ["pc stop /w/city"])
 
     def test_step1_stops_each_bd_served_store(self):
         self.assertEqual(mg.step1_commands(BD_SERVED_STEPS),
-                         ["gc stop /w/city", "cd /w/city && BEADS_DIR=/w/city/.beads bd dolt stop",
+                         ["pc stop /w/city", "cd /w/city && BEADS_DIR=/w/city/.beads bd dolt stop",
                           "cd /w/rigs/rig3 && BEADS_DIR=/w/rigs/rig3/.beads bd dolt stop"])
         pinned = BD_SERVED_STEPS.replace(" bd dolt stop", " /opt/beads/bd dolt stop")
         self.assertEqual(mg.step1_commands(pinned)[1:],
@@ -250,8 +250,8 @@ class StepsTest(unittest.TestCase):
 
 
 class GoldenTest(unittest.TestCase):
-    """The judges on gc's own guidance (wantMigrationGuidanceGolden). Only
-    what holds for every gc the gate runs against is asserted: the step-1
+    """The judges on pc's own guidance (wantMigrationGuidanceGolden). Only
+    what holds for every pc the gate runs against is asserted: the step-1
     supervisor line, for one, is #9899's (StepsTest)."""
 
     def test_every_row_names_its_own_store(self):
@@ -260,21 +260,21 @@ class GoldenTest(unittest.TestCase):
         self.assertEqual(mg.missing_rows(golden(), [row_scope(r) for r in rows], GOLDEN_CITY), [])
 
     def test_both_command_shapes_are_judged(self):
-        shapes = {"gc bd" if " gc bd " in r.command else "bd" for r in mg.guidance_rows(golden())}
-        self.assertEqual(shapes, {"bd", "gc bd"})
+        shapes = {"pc bd" if " pc bd " in r.command else "bd" for r in mg.guidance_rows(golden())}
+        self.assertEqual(shapes, {"bd", "pc bd"})
 
     def test_step1_stops_the_city_once(self):
         # The way back to bd 1.3.x is a second numbered list; it must not
         # read as more of step 1.
         cmds = mg.step1_commands(golden())
-        self.assertEqual(cmds[:1], [f"gc stop {GOLDEN_CITY}"])
-        self.assertEqual(cmds.count(f"gc stop {GOLDEN_CITY}"), 1)
+        self.assertEqual(cmds[:1], [f"pc stop {GOLDEN_CITY}"])
+        self.assertEqual(cmds.count(f"pc stop {GOLDEN_CITY}"), 1)
 
     def test_step2_copies_the_citys_store_and_names_a_rig_inside_it(self):
         self.assertIn((f"{GOLDEN_CITY}/.beads/dolt", "city-dolt"), mg.backup_copies(golden()))
         rigs = [r.label[len("rig "):] for r in mg.guidance_rows(golden()) if r.label != "city"]
         shared = mg.shared_data_dir_rigs(golden())
-        # The golden's rig on gc's legacy managed server: c-upgrade-managed
+        # The golden's rig on pc's legacy managed server: c-upgrade-managed
         # reads the same note (guidance-backs-up-rig-inside-city-copy).
         self.assertTrue(shared, "no step-2 line reads `(rig <name>'s database is inside the city copy`")
         self.assertLessEqual(set(shared), set(rigs))
@@ -296,7 +296,7 @@ class BackupCoverageTest(unittest.TestCase):
 
     def shared_rig_database(self, inside_city):
         """A rig whose metadata names database gr, kept inside the city's
-        data dir (gc's legacy managed server) or in its own."""
+        data dir (pc's legacy managed server) or in its own."""
         scope(self.city, "server", auto_start_false=True)
         scope(self.rig, "server", auto_start_false=True)
         with open(os.path.join(self.rig, ".beads", "metadata.json"), "w") as f:
@@ -371,8 +371,8 @@ class ViaGCTest(unittest.TestCase):
         proxied = os.path.join(self.dir, "proxied")
         scope(managed, "server", auto_start_false=True)
         scope(proxied, "proxied-server")
-        self.assertEqual(mg.main(["via-gc", "--root", managed]), 0)
-        self.assertEqual(mg.main(["via-gc", "--root", proxied]), 1)
+        self.assertEqual(mg.main(["via-pc", "--root", managed]), 0)
+        self.assertEqual(mg.main(["via-pc", "--root", proxied]), 1)
 
 
 class RowsTest(unittest.TestCase):
@@ -430,7 +430,7 @@ class RowsTest(unittest.TestCase):
             f.write(START_LOG)
         rows = ["rows", "--log", self.log, "--city", CITY, "--scope", f"city:{CITY}", "--scope", f"rig:gaterig:{RIG}"]
         self.assertEqual(mg.main(rows), 0)
-        self.assertEqual(mg.main(rows + ["--via-gc"]), 1)
+        self.assertEqual(mg.main(rows + ["--via-pc"]), 1)
         self.assertEqual(mg.main(["command", "--log", self.log, "--city", CITY, "--scope", f"rig:gaterig:{RIG}"]), 0)
         self.assertEqual(mg.main(["command", "--log", self.log, "--city", CITY, "--scope", "rig:other:/w/other"]), 1)
 
@@ -440,8 +440,8 @@ class RowsTest(unittest.TestCase):
         args = ["command", "--log", self.log, "--city", CITY, "--scope", f"rig:gaterig:{RIG}"]
         out = io.StringIO()
         with redirect_stdout(out):
-            self.assertEqual(mg.main(args + ["--via-gc"]), 0)
-        self.assertEqual(out.getvalue(), f"cd {CITY} && gc bd --city {CITY} --rig gaterig migrate schema\n")
+            self.assertEqual(mg.main(args + ["--via-pc"]), 0)
+        self.assertEqual(out.getvalue(), f"cd {CITY} && pc bd --city {CITY} --rig gaterig migrate schema\n")
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(mg.main(args + ["--force", "rig gaterig"]), 1)
@@ -449,11 +449,11 @@ class RowsTest(unittest.TestCase):
 
 
 class SupervisorTest(unittest.TestCase):
-    FIRST = ("gc supervisor: city 'city': beads store migration pending: bd refuses a store still at the "
-             "bd 1.3 schema until `bd migrate schema` runs in it, and gc never migrates. Run `gc start /w/city` "
-             "or `gc doctor` for every store's steps (back up first; the migration is one-way). "
+    FIRST = ("pc supervisor: city 'city': beads store migration pending: bd refuses a store still at the "
+             "bd 1.3 schema until `bd migrate schema` runs in it, and pc never migrates. Run `pc start /w/city` "
+             "or `pc doctor` for every store's steps (back up first; the migration is one-way). "
              "Re-checking every 1m0s.")
-    RECHECK = "gc supervisor: city 'city': beads store migration pending, next check in 1m0s"
+    RECHECK = "pc supervisor: city 'city': beads store migration pending, next check in 1m0s"
 
     def test_pending_and_rechecked_passes(self):
         ok, detail = mg.judge_supervisor("\n".join([self.FIRST, self.RECHECK]))
@@ -466,7 +466,7 @@ class SupervisorTest(unittest.TestCase):
     def test_structural_park_fails(self):
         ok, detail = mg.judge_supervisor("\n".join([
             self.FIRST, self.RECHECK,
-            "gc supervisor: city 'city': STRUCTURAL init failure (retrying cannot resolve this — needs an "
+            "pc supervisor: city 'city': STRUCTURAL init failure (retrying cannot resolve this — needs an "
             "out-of-band fix), next check in 1h0m0s"]))
         self.assertFalse(ok)
         self.assertIn("STRUCTURAL", detail)
@@ -478,7 +478,7 @@ class SupervisorTest(unittest.TestCase):
         self.assertFalse(ok)
 
     def test_nothing_logged_fails(self):
-        ok, _ = mg.judge_supervisor("gc supervisor: city 'city': init failure #1, next retry in 5s")
+        ok, _ = mg.judge_supervisor("pc supervisor: city 'city': init failure #1, next retry in 5s")
         self.assertFalse(ok)
 
 

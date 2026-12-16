@@ -28,7 +28,7 @@ Date: 2026-06-19
 ## Release Criteria Source
 
 `docs/PROJECT_MANIFEST.md` is not present in this repository. This gate applies
-the deployer release criteria, the Gas City docs verification guidance, and the
+the deployer release criteria, the Plasma City docs verification guidance, and the
 repository testing guidance in `TESTING.md`.
 
 ## Operational Hold Note
@@ -46,7 +46,7 @@ implementation ships unless the operator intentionally wants docs ahead of code.
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead `ga-90vojc` is closed and includes `## VERDICT: PASS`. |
 | 2 | Acceptance criteria met | PASS | Adds the connected-client guide, links it from `docs/docs.json`, extends the API reference, and adds docsync coverage for the guide, navigation entry, anchors, and API-reference links. The known implementation gap is explicitly recorded above. |
-| 3 | Tests pass | PASS | After rebasing onto `origin/main`: `make check-docs` PASS; `go test ./test/docsync -run 'TestConnectedClients'` PASS; `go vet ./...` PASS; `make test` PASS (`observable go test: PASS log=/tmp/gascity-test.jsonl.WiUgeg`). |
+| 3 | Tests pass | PASS | After rebasing onto `origin/main`: `make check-docs` PASS; `go test ./test/docsync -run 'TestConnectedClients'` PASS; `go vet ./...` PASS; `make test` PASS (`observable go test: PASS log=/tmp/plasmacity-test.jsonl.WiUgeg`). |
 | 4 | No high-severity review findings open | PASS | Review notes include only a low-severity example error-handling follow-up; no HIGH findings are open. |
 | 5 | Final branch is clean | PASS | `git config core.hooksPath` reports `.githooks`; `git status --short --branch` on the candidate branch was clean before adding this gate file. This gate file is committed as release evidence before push. |
 | 6 | Branch diverges cleanly from main | PASS | `git fetch origin main` completed, then `git merge-tree --write-tree origin/main HEAD` returned tree `3a505e88b432cad533587b550b1f7bc8ef1c38e8` with exit 0. |

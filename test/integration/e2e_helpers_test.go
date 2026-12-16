@@ -18,10 +18,10 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // canonicalTempDir returns a per-test temp directory with its path
@@ -160,7 +160,7 @@ func normalizeE2EPath(t *testing.T, path string) string {
 // patrol-cadence latency on top of them.)
 const e2eDaemonSection = "\n[daemon]\npatrol_interval = \"1s\"\n"
 
-// renderE2EToml generates a full single-file template for gc init --file.
+// renderE2EToml generates a full single-file template for pc init --file.
 func renderE2EToml(city e2eCity) string {
 	var b strings.Builder
 	writeE2EWorkspaceSection(&b, city.Workspace)
@@ -425,16 +425,16 @@ func setupE2ECity(t *testing.T, guard *tmuxtest.Guard, city e2eCity) string {
 	writeE2ETomlFile(t, configPath, city)
 
 	// Stage scripts before the first controller launch so CopyFiles hashing is
-	// stable. If scripts appear only after init's startup, the second gc start
+	// stable. If scripts appear only after init's startup, the second pc start
 	// sees a different runtime fingerprint and drains the session for
 	// config-drift.
 	copyE2EScripts(t, cityDir)
 
-	// gc init — seed the city directly from the intended E2E config rather than
+	// pc init — seed the city directly from the intended E2E config rather than
 	// the default minimal scaffold, which brings along unrelated hooks/packs.
 	out, err := runGCWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 	if err != nil {
-		t.Fatalf("gc init failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc init failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 	for _, agentCfg := range city.Agents {
@@ -452,11 +452,11 @@ func setupE2ECity(t *testing.T, guard *tmuxtest.Guard, city e2eCity) string {
 
 	t.Cleanup(func() {
 		unregisterCityCommandEnv(cityDir)
-		// Each E2E helper gets its own isolated GC_HOME, so stopping that
+		// Each E2E helper gets its own isolated PC_HOME, so stopping that
 		// supervisor is enough to tear down the city and any lingering
 		// controllers or sessions.
 		if out, err := runGCWithEnv(env, "", "supervisor", "stop", "--wait"); err != nil {
-			t.Logf("cleanup: gc supervisor stop --wait: %v\n%s", err, out)
+			t.Logf("cleanup: pc supervisor stop --wait: %v\n%s", err, out)
 		}
 		cleanupTestCityDir(cityDir)
 	})
@@ -466,7 +466,7 @@ func setupE2ECity(t *testing.T, guard *tmuxtest.Guard, city e2eCity) string {
 
 // setupE2ECityNoStart initializes a city and writes config but does NOT
 // start agents. Useful for tests that need to verify pre-start state or
-// test gc start behavior directly.
+// test pc start behavior directly.
 func setupE2ECityNoStart(t *testing.T, city e2eCity) string {
 	t.Helper()
 	env := newIsolatedCommandEnv(t, false)
@@ -485,13 +485,13 @@ func setupE2ECityNoStart(t *testing.T, city e2eCity) string {
 
 	out, err := runGCWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 	if err != nil {
-		t.Fatalf("gc init failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc init failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 	// Reset the city to a quiescent state for tests that want to drive startup.
 	out, err = runGCWithEnv(env, "", "stop", cityDir)
 	if err != nil {
-		t.Fatalf("gc stop after init failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc stop after init failed: %v\noutput: %s", err, out)
 	}
 	if err := os.RemoveAll(filepath.Join(cityDir, ".gc-reports")); err != nil {
 		t.Fatalf("removing stale reports after init stop: %v", err)
@@ -500,11 +500,11 @@ func setupE2ECityNoStart(t *testing.T, city e2eCity) string {
 
 	t.Cleanup(func() {
 		unregisterCityCommandEnv(cityDir)
-		// Each E2E helper gets its own isolated GC_HOME, so stopping that
+		// Each E2E helper gets its own isolated PC_HOME, so stopping that
 		// supervisor is enough to tear down the city and any lingering
 		// controllers or sessions.
 		if out, err := runGCWithEnv(env, "", "supervisor", "stop", "--wait"); err != nil {
-			t.Logf("cleanup: gc supervisor stop --wait: %v\n%s", err, out)
+			t.Logf("cleanup: pc supervisor stop --wait: %v\n%s", err, out)
 		}
 		cleanupTestCityDir(cityDir)
 	})
@@ -513,27 +513,27 @@ func setupE2ECityNoStart(t *testing.T, city e2eCity) string {
 }
 
 // e2eReportScript returns the start_command for e2e-report.sh.
-// Uses $GC_CITY so the path resolves inside Docker/K8s containers
+// Uses $PC_CITY so the path resolves inside Docker/K8s containers
 // where the city directory is mounted but the host source tree is not.
 func e2eReportScript() string {
-	return "bash $GC_CITY/.gc/scripts/e2e-report.sh"
+	return "bash $PC_CITY/.pc/scripts/e2e-report.sh"
 }
 
 // e2eSleepScript returns a start_command that sleeps forever.
-// Uses $GC_CITY so the path resolves inside Docker/K8s containers.
+// Uses $PC_CITY so the path resolves inside Docker/K8s containers.
 // Uses stuck-agent.sh instead of bare "sleep 3600" because the
 // subprocess provider appends a beacon argument to the command;
 // sleep can't parse it, but bash scripts ignore extra arguments.
 func e2eSleepScript() string {
-	return "bash $GC_CITY/.gc/scripts/stuck-agent.sh"
+	return "bash $PC_CITY/.pc/scripts/stuck-agent.sh"
 }
 
 // copyE2EScripts copies test agent scripts from the source tree into
-// cityDir/.gc/scripts/ so they are accessible inside Docker/K8s containers
+// cityDir/.pc/scripts/ so they are accessible inside Docker/K8s containers
 // (which mount cityDir but not the host source tree).
 func copyE2EScripts(t *testing.T, cityDir string) {
 	t.Helper()
-	dstDir := filepath.Join(cityDir, ".gc", "scripts")
+	dstDir := filepath.Join(cityDir, ".pc", "scripts")
 	if err := os.MkdirAll(dstDir, 0o755); err != nil {
 		t.Fatalf("creating scripts dir: %v", err)
 	}
@@ -597,13 +597,13 @@ func waitForReport(t *testing.T, cityDir, agentName string, timeout time.Duratio
 //
 // A pool member of an expanding pool has no public alias: the slot rebinds to a
 // fresh session whenever a holder dies, so it is bookkeeping rather than
-// identity, and the session's GC_AGENT / BEADS_ACTOR resolve to its session
-// bead ID instead (the same identity gc hook --claim records claims under).
-// The report script keys its file on $GC_AGENT, so the filename is the session
+// identity, and the session's PC_AGENT / BEADS_ACTOR resolve to its session
+// bead ID instead (the same identity pc hook --claim records claims under).
+// The report script keys its file on $PC_AGENT, so the filename is the session
 // bead ID and the test cannot construct it in advance.
 //
 // The slot is still stamped on the session bead as agent_name, so
-// `gc session list --json` is the stable channel that maps a slot the test DOES
+// `pc session list --json` is the stable channel that maps a slot the test DOES
 // know to the session bead ID it does not. Discovery goes through the same CLI
 // contract sessionAssigneeForTemplate already relies on, and the per-member wait
 // then reuses waitForReport so the container-provider fallback still applies.
@@ -730,12 +730,12 @@ func waitForAgentRunning(t *testing.T, cityDir, agentName string, timeout time.D
 }
 
 // waitForControllerReady waits until the standalone controller both holds the
-// controller lock and responds on its control socket. gc start rejects a
+// controller lock and responds on its control socket. pc start rejects a
 // running standalone controller by probing the socket first, so the helper
 // must wait for the same readiness condition to avoid CI races.
 func waitForControllerReady(t *testing.T, cityDir string, timeout time.Duration) {
 	t.Helper()
-	lockPath := filepath.Join(cityDir, ".gc", "controller.lock")
+	lockPath := filepath.Join(cityDir, ".pc", "controller.lock")
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
 		lockHeld, err := controllerLockHeld(lockPath)
@@ -768,12 +768,12 @@ const controllerSocketPathLimit = 100
 
 func controllerSocketPath(cityPath string) string {
 	canonicalCityPath := pathutil.NormalizePathForCompare(cityPath)
-	canonicalLegacy := filepath.Join(canonicalCityPath, ".gc", "controller.sock")
+	canonicalLegacy := filepath.Join(canonicalCityPath, ".pc", "controller.sock")
 	if len(canonicalLegacy) <= controllerSocketPathLimit {
 		return canonicalLegacy
 	}
 	sum := sha256.Sum256([]byte(canonicalCityPath))
-	return filepath.Join("/tmp", "gascity-controller", fmt.Sprintf("%x.sock", sum[:16]))
+	return filepath.Join("/tmp", "plasmacity-controller", fmt.Sprintf("%x.sock", sum[:16]))
 }
 
 func controllerAlive(cityPath string) int {
@@ -866,10 +866,10 @@ func findSessionTemplate(cityDir string) string {
 	return ""
 }
 
-// sessionProviderScript returns the script path from GC_SESSION=exec:<path>,
+// sessionProviderScript returns the script path from PC_SESSION=exec:<path>,
 // or empty string if not an exec provider.
 func sessionProviderScript() string {
-	s := os.Getenv("GC_SESSION")
+	s := os.Getenv("PC_SESSION")
 	if strings.HasPrefix(s, "exec:") {
 		return s[5:]
 	}

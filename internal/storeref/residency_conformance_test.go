@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 // The residency conformance corpus.
@@ -141,16 +141,16 @@ var residencyCorpus = map[string]string{
 	"ByID(ra-7) x T3":                     `FirstOwner: class:gmnos[ResidenceProbe,RefusalTolerated] > ""[WorkFallback,Fatal]`,
 	"ByID(ga-xyz,routed) x T3":            `FirstOwner: class:gmnos[ResidenceProbe,RefusalTolerated] > ""[WorkFallback,Fatal] > rig:routed[Shadow,Fatal]`,
 	"ByID(gcg-abc,routed) x T3":           `FirstOwner: class:gmnos[Authority,Fatal] > ""[WorkFallback,Fatal]`,
-	"RoutedWork x T3":                     "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(sweep) x T3":            "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(claim-escalation) x T3": "error: storage refused: run `gc storage migrate`",
-	"Session x T3":                        "error: storage refused: run `gc storage migrate`",
-	"Census(all) x T3":                    "error: storage refused: run `gc storage migrate`",
+	"RoutedWork x T3":                     "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(sweep) x T3":            "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(claim-escalation) x T3": "error: storage refused: run `pc storage migrate`",
+	"Session x T3":                        "error: storage refused: run `pc storage migrate`",
+	"Census(all) x T3":                    "error: storage refused: run `pc storage migrate`",
 	"Census(work) x T3":                   `Union(first-leg-wins): ""[Authority,Fatal]`,
-	"Census(graph) x T3":                  "error: storage refused: run `gc storage migrate`",
+	"Census(graph) x T3":                  "error: storage refused: run `pc storage migrate`",
 	"Class(work) x T3":                    `SingleOwner: ""[Authority,Fatal]`,
-	"Class(graph) x T3":                   "error: storage refused: run `gc storage migrate`",
-	"Class(sessions) x T3":                "error: storage refused: run `gc storage migrate`",
+	"Class(graph) x T3":                   "error: storage refused: run `pc storage migrate`",
+	"Class(sessions) x T3":                "error: storage refused: run `pc storage migrate`",
 
 	// ---- T3k: T3 whose binding a durable census PROVED holds ids outside its
 	// reserved namespaces. Every row is character-for-character T3's except the
@@ -164,16 +164,16 @@ var residencyCorpus = map[string]string{
 	"ByID(ra-7) x T3k":                     `FirstOwner: class:gmnos[ResidenceProbe,Fatal] > ""[WorkFallback,Fatal]`,
 	"ByID(ga-xyz,routed) x T3k":            `FirstOwner: class:gmnos[ResidenceProbe,Fatal] > ""[WorkFallback,Fatal] > rig:routed[Shadow,Fatal]`,
 	"ByID(gcg-abc,routed) x T3k":           `FirstOwner: class:gmnos[Authority,Fatal] > ""[WorkFallback,Fatal]`,
-	"RoutedWork x T3k":                     "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(sweep) x T3k":            "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(claim-escalation) x T3k": "error: storage refused: run `gc storage migrate`",
-	"Session x T3k":                        "error: storage refused: run `gc storage migrate`",
-	"Census(all) x T3k":                    "error: storage refused: run `gc storage migrate`",
+	"RoutedWork x T3k":                     "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(sweep) x T3k":            "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(claim-escalation) x T3k": "error: storage refused: run `pc storage migrate`",
+	"Session x T3k":                        "error: storage refused: run `pc storage migrate`",
+	"Census(all) x T3k":                    "error: storage refused: run `pc storage migrate`",
 	"Census(work) x T3k":                   `Union(first-leg-wins): ""[Authority,Fatal]`,
-	"Census(graph) x T3k":                  "error: storage refused: run `gc storage migrate`",
+	"Census(graph) x T3k":                  "error: storage refused: run `pc storage migrate`",
 	"Class(work) x T3k":                    `SingleOwner: ""[Authority,Fatal]`,
-	"Class(graph) x T3k":                   "error: storage refused: run `gc storage migrate`",
-	"Class(sessions) x T3k":                "error: storage refused: run `gc storage migrate`",
+	"Class(graph) x T3k":                   "error: storage refused: run `pc storage migrate`",
+	"Class(sessions) x T3k":                "error: storage refused: run `pc storage migrate`",
 
 	// ---- T4: T2 with the bravo rig suspended. The constructor is TOLD which
 	// rigs to include; the resolver never re-invents an excluded leg.
@@ -297,7 +297,7 @@ func runtimeCorpusIntents() []struct {
 
 // residencyRuntimeCorpus pins the SAME plans narrowed to the runtime plane —
 // the operator invariant as a golden table (bd memory
-// gascity-runtime-infra-store-invariant).
+// plasmacity-runtime-infra-store-invariant).
 //
 // Read it beside residencyCorpus: every row here is a SUBSEQUENCE of the row
 // above with the same key, never a re-ordering. That is what makes the
@@ -338,20 +338,20 @@ var residencyRuntimeCorpus = map[string]string{
 	// ---- T3: a refused city has no plan to narrow. The descriptor is applied
 	// AFTER Plan, so the refusal still arrives first and still names its remedy —
 	// narrowing must never be a way to get a work-only answer out of a refusal.
-	"RoutedWork@runtime x T3":                     "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(sweep)@runtime x T3":            "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(claim-escalation)@runtime x T3": "error: storage refused: run `gc storage migrate`",
-	"Session@runtime x T3":                        "error: storage refused: run `gc storage migrate`",
-	"Census(all)@runtime x T3":                    "error: storage refused: run `gc storage migrate`",
+	"RoutedWork@runtime x T3":                     "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(sweep)@runtime x T3":            "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(claim-escalation)@runtime x T3": "error: storage refused: run `pc storage migrate`",
+	"Session@runtime x T3":                        "error: storage refused: run `pc storage migrate`",
+	"Census(all)@runtime x T3":                    "error: storage refused: run `pc storage migrate`",
 	"ByID(ga-xyz)@runtime x T3":                   `FirstOwner: class:gmnos[ResidenceProbe,RefusalTolerated]`,
 
 	// T3k narrows identically — narrowing keeps a leg's role and policy, so the
 	// Fatal probe stays Fatal here too.
-	"RoutedWork@runtime x T3k":                     "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(sweep)@runtime x T3k":            "error: storage refused: run `gc storage migrate`",
-	"AssignedWork(claim-escalation)@runtime x T3k": "error: storage refused: run `gc storage migrate`",
-	"Session@runtime x T3k":                        "error: storage refused: run `gc storage migrate`",
-	"Census(all)@runtime x T3k":                    "error: storage refused: run `gc storage migrate`",
+	"RoutedWork@runtime x T3k":                     "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(sweep)@runtime x T3k":            "error: storage refused: run `pc storage migrate`",
+	"AssignedWork(claim-escalation)@runtime x T3k": "error: storage refused: run `pc storage migrate`",
+	"Session@runtime x T3k":                        "error: storage refused: run `pc storage migrate`",
+	"Census(all)@runtime x T3k":                    "error: storage refused: run `pc storage migrate`",
 	"ByID(ga-xyz)@runtime x T3k":                   `FirstOwner: class:gmnos[ResidenceProbe,Fatal]`,
 
 	"RoutedWork@runtime x T4":                     `Union(first-leg-wins): class:gmnos[FederationTail,Fatal]`,

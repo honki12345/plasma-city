@@ -10,15 +10,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 func TestEventList(t *testing.T) {
 	state := newFakeState(t)
 	ep := state.eventProv.(*events.Fake)
-	ep.Record(events.Event{Type: events.SessionWoke, Actor: "gc", Subject: "worker"})
-	ep.Record(events.Event{Type: events.BeadCreated, Actor: "worker", Subject: "gc-1"})
+	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc", Subject: "worker"})
+	ep.Record(events.Event{Type: events.BeadCreated, Actor: "worker", Subject: "pc-1"})
 	h := newTestCityHandler(t, state)
 
 	req := httptest.NewRequest("GET", cityURL(state, "/events"), nil)
@@ -42,7 +42,7 @@ func TestEventList(t *testing.T) {
 func TestEventListFilterByType(t *testing.T) {
 	state := newFakeState(t)
 	ep := state.eventProv.(*events.Fake)
-	ep.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 	ep.Record(events.Event{Type: events.BeadCreated, Actor: "worker"})
 	h := newTestCityHandler(t, state)
 
@@ -64,7 +64,7 @@ func TestEventListIncludesCustomEventTypes(t *testing.T) {
 	state := newFakeState(t)
 	ep := state.eventProv.(*events.Fake)
 	ep.Record(events.Event{Type: "custom.untyped", Actor: "tester", Payload: json.RawMessage(`{"source":"test"}`)})
-	ep.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 	h := newTestCityHandler(t, state)
 
 	req := httptest.NewRequest("GET", cityURL(state, "/events"), nil)
@@ -117,7 +117,7 @@ func TestEventRotateFileRecorderGoldenPath(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = rec.Close() })
 	state.eventProv = rec
-	rec.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+	rec.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 	rec.Record(events.Event{Type: events.BeadCreated, Actor: "worker"})
 	h := newTestCityHandler(t, state)
 
@@ -203,7 +203,7 @@ func TestEventRotateWaitReturnsCompleteCompressionStatus(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = rec.Close() })
 	state.eventProv = rec
-	rec.Record(events.Event{Type: events.SessionWoke, Actor: "gc"})
+	rec.Record(events.Event{Type: events.SessionWoke, Actor: "pc"})
 	h := newTestCityHandler(t, state)
 
 	req := newPostRequest(cityURL(state, "/events/rotate?wait=true"), nil)
@@ -245,7 +245,7 @@ func TestEventStream(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 
 	// Record an event.
-	ep.Record(events.Event{Type: events.SessionWoke, Actor: "gc", Subject: "worker"})
+	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc", Subject: "worker"})
 
 	// Wait for event to be delivered or timeout.
 	time.Sleep(100 * time.Millisecond)
@@ -305,10 +305,10 @@ func TestEventStreamProjectsWorkflowMetadata(t *testing.T) {
 		Title: "Workflow root",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":        "workflow",
-			"gc.workflow_id": "wf_123",
-			"gc.scope_kind":  "city",
-			"gc.scope_ref":   "test-city",
+			"pc.kind":        "workflow",
+			"pc.workflow_id": "wf_123",
+			"pc.scope_kind":  "city",
+			"pc.scope_ref":   "test-city",
 		},
 	})
 	if err != nil {
@@ -482,9 +482,9 @@ func TestHandleEventEmit_NoEventsProvider(t *testing.T) {
 func TestEventListLimitReturnsTail(t *testing.T) {
 	state := newFakeState(t)
 	ep := state.eventProv.(*events.Fake)
-	ep.Record(events.Event{Type: events.SessionWoke, Actor: "gc", Subject: "old"})
+	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc", Subject: "old"})
 	ep.Record(events.Event{Type: events.BeadCreated, Actor: "worker", Subject: "middle"})
-	ep.Record(events.Event{Type: events.SessionStopped, Actor: "gc", Subject: "new"})
+	ep.Record(events.Event{Type: events.SessionStopped, Actor: "pc", Subject: "new"})
 	h := newTestCityHandler(t, state)
 
 	req := httptest.NewRequest("GET", cityURL(state, "/events?limit=1"), nil)
@@ -522,9 +522,9 @@ func TestEventListLimitReturnsTail(t *testing.T) {
 func TestEventListLimitWithTypeFilterReturnsTail(t *testing.T) {
 	state := newFakeState(t)
 	ep := state.eventProv.(*events.Fake)
-	ep.Record(events.Event{Type: events.SessionWoke, Actor: "gc", Subject: "woke-old"})
-	ep.Record(events.Event{Type: events.BeadCreated, Actor: "gc", Subject: "ignored"})
-	ep.Record(events.Event{Type: events.SessionWoke, Actor: "gc", Subject: "woke-new"})
+	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc", Subject: "woke-old"})
+	ep.Record(events.Event{Type: events.BeadCreated, Actor: "pc", Subject: "ignored"})
+	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc", Subject: "woke-new"})
 	h := newTestCityHandler(t, state)
 
 	req := httptest.NewRequest("GET", cityURL(state, "/events?type=session.woke&limit=1"), nil)

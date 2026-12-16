@@ -11,20 +11,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/agent"
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	beadsexec "github.com/gastownhall/gascity/internal/beads/exec"
-	"github.com/gastownhall/gascity/internal/config"
-	convoycore "github.com/gastownhall/gascity/internal/convoy"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/formulatest"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/pidutil"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/agent"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	beadsexec "github.com/honki12345/plasma-city/internal/beads/exec"
+	"github.com/honki12345/plasma-city/internal/config"
+	convoycore "github.com/honki12345/plasma-city/internal/convoy"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/formulatest"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/pidutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 // --- Test helpers ---
@@ -131,8 +131,8 @@ var (
 )
 
 const (
-	slingTestFormulaDirPrefix = "gc-sling-test-formulas-pid"
-	slingTestCityDirPrefix    = "gc-sling-test-city-pid"
+	slingTestFormulaDirPrefix = "pc-sling-test-formulas-pid"
+	slingTestCityDirPrefix    = "pc-sling-test-city-pid"
 )
 
 func init() {
@@ -225,7 +225,7 @@ func TestBuildSlingCommandSling(t *testing.T) {
 		beadID   string
 		want     string
 	}{
-		{"bd update {} --set-metadata gc.routed_to=mayor", "BL-42", "bd update 'BL-42' --set-metadata gc.routed_to=mayor"},
+		{"bd update {} --set-metadata pc.routed_to=mayor", "BL-42", "bd update 'BL-42' --set-metadata pc.routed_to=mayor"},
 		{"bd update {} --add-label=pool:hw/polecat", "XY-7", "bd update 'XY-7' --add-label=pool:hw/polecat"},
 		{"custom {} script {}", "ID-1", "custom 'ID-1' script 'ID-1'"},
 	}
@@ -282,7 +282,7 @@ func TestCheckBeadStateCustomBDQueryNoIdempotency(t *testing.T) {
 		Title:    "route me",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(): %v", err)
@@ -290,7 +290,7 @@ func TestCheckBeadStateCustomBDQueryNoIdempotency(t *testing.T) {
 
 	result := CheckBeadState(store, bead.ID, config.Agent{
 		Name:       "mayor",
-		SlingQuery: "bd update {} --set-metadata gc.routed_to=mayor --set-metadata owner=ops",
+		SlingQuery: "bd update {} --set-metadata pc.routed_to=mayor --set-metadata owner=ops",
 	}, SlingDeps{})
 
 	if result.Idempotent {
@@ -315,7 +315,7 @@ func TestCheckBeadStatePinnedDefaultBDQueryRemainsIdempotent(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		ParentID: convoy.ID,
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(): %v", err)
@@ -323,7 +323,7 @@ func TestCheckBeadStatePinnedDefaultBDQueryRemainsIdempotent(t *testing.T) {
 
 	result := CheckBeadState(store, bead.ID, config.Agent{
 		Name:       "mayor",
-		SlingQuery: "bd   update {}   --set-metadata gc.routed_to=mayor",
+		SlingQuery: "bd   update {}   --set-metadata pc.routed_to=mayor",
 	}, SlingDeps{})
 
 	if !result.Idempotent {
@@ -335,8 +335,8 @@ func TestCheckBeadStatePinnedDefaultBDQueryRemainsIdempotent(t *testing.T) {
 }
 
 // TestCheckBeadStateRoutedWithoutConvoyIsNotIdempotent guards the recovery
-// path: a bead with gc.routed_to set (e.g. declared via bd create --metadata
-// rather than routed through gc sling) but no convoy parent must not be
+// path: a bead with pc.routed_to set (e.g. declared via bd create --metadata
+// rather than routed through pc sling) but no convoy parent must not be
 // treated as idempotent — otherwise the caller skips finalize() and the work
 // sits orphaned.
 func TestCheckBeadStateRoutedWithoutConvoyIsNotIdempotent(t *testing.T) {
@@ -345,7 +345,7 @@ func TestCheckBeadStateRoutedWithoutConvoyIsNotIdempotent(t *testing.T) {
 		Title:    "route me",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(): %v", err)
@@ -368,7 +368,7 @@ func TestCheckBeadStateRoutedWithLiveTrackingConvoyIsIdempotent(t *testing.T) {
 		Title:    "route me",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -390,7 +390,7 @@ func TestCheckBeadStateRoutedWithSyntheticTrackingConvoyIsIdempotent(t *testing.
 		Title:    "input convoy",
 		Type:     "convoy",
 		Status:   "open",
-		Metadata: map[string]string{"gc.synthetic": "true"},
+		Metadata: map[string]string{"pc.synthetic": "true"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(convoy): %v", err)
@@ -399,7 +399,7 @@ func TestCheckBeadStateRoutedWithSyntheticTrackingConvoyIsIdempotent(t *testing.
 		Title:    "route me",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -432,7 +432,7 @@ func TestCheckBeadStatePoolInstanceRoutedToCollapsedIdentityIsIdempotent(t *test
 		Title:    "route me",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "myrig/polecat"},
+		Metadata: map[string]string{"pc.routed_to": "myrig/polecat"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -459,7 +459,7 @@ func TestCheckBeadStateRoutedWithClosedTrackingConvoyIsNotIdempotent(t *testing.
 		Title:    "route me",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -492,7 +492,7 @@ func TestCheckBeadStateRoutedWithClosedConvoyIsNotIdempotent(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		ParentID: convoy.ID,
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -531,7 +531,7 @@ func TestCheckBeadStateConvoyLookupErrorFailsClosed(t *testing.T) {
 		Title:    "route me",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(): %v", err)
@@ -579,7 +579,7 @@ func TestNeedsConvoyRecoveryDistinguishesDeletedParent(t *testing.T) {
 			Type:     "task",
 			Status:   "open",
 			ParentID: parentID,
-			Metadata: map[string]string{"gc.routed_to": "mayor"},
+			Metadata: map[string]string{"pc.routed_to": "mayor"},
 		})
 		if err != nil {
 			t.Fatalf("store.Create(): %v", err)
@@ -622,20 +622,20 @@ func TestCheckBeadStateRoutedWithWorkflowParentIsIdempotent(t *testing.T) {
 		{
 			name: "workflow kind",
 			metadata: map[string]string{
-				"gc.kind": "workflow",
+				"pc.kind": "workflow",
 			},
 		},
 		{
 			name: "graph v2 contract",
 			metadata: map[string]string{
-				"gc.formula_contract": "graph.v2",
+				"pc.formula_contract": "graph.v2",
 			},
 		},
 		{
 			name: "workflow kind and graph v2 contract",
 			metadata: map[string]string{
-				"gc.kind":             "workflow",
-				"gc.formula_contract": "graph.v2",
+				"pc.kind":             "workflow",
+				"pc.formula_contract": "graph.v2",
 			},
 		},
 	}
@@ -657,7 +657,7 @@ func TestCheckBeadStateRoutedWithWorkflowParentIsIdempotent(t *testing.T) {
 				Type:     "task",
 				Status:   "open",
 				ParentID: parent.ID,
-				Metadata: map[string]string{"gc.routed_to": "mayor"},
+				Metadata: map[string]string{"pc.routed_to": "mayor"},
 			})
 			if err != nil {
 				t.Fatalf("store.Create(bead): %v", err)
@@ -683,7 +683,7 @@ func TestCheckBeadStateRoutedWithNormalParentWithoutTrackingConvoyRecovers(t *te
 		Type:     "task",
 		Status:   "open",
 		ParentID: parent.ID,
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -1068,7 +1068,7 @@ func TestCheckCrossRigMessageStatesRefusalAndRemedy(t *testing.T) {
 	a := config.Agent{Name: "polecat", Dir: "hello-world"}
 
 	got := CheckCrossRig("FE-123", a, cfg)
-	want := `gc sling: refusing cross-rig route: bead FE-123 (prefix "fe") does not belong to hello-world/polecat (rig prefix "hw"); nothing was routed. Re-file the bead in that rig, pick a city-scope target, or pass --force to override.`
+	want := `pc sling: refusing cross-rig route: bead FE-123 (prefix "fe") does not belong to hello-world/polecat (rig prefix "hw"); nothing was routed. Re-file the bead in that rig, pick a city-scope target, or pass --force to override.`
 	if got != want {
 		t.Errorf("CheckCrossRig message =\n%q\nwant\n%q", got, want)
 	}
@@ -1321,8 +1321,8 @@ func TestDoSlingFormulaToSingleSessionAgentSkipsPoolDemand(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get(%s): %v", result.BeadID, err)
 	}
-	if got, ok := root.Metadata["gc.pool_demand"]; ok {
-		t.Errorf("wisp root gc.pool_demand = %q, want absent", got)
+	if got, ok := root.Metadata["pc.pool_demand"]; ok {
+		t.Errorf("wisp root pc.pool_demand = %q, want absent", got)
 	}
 }
 
@@ -1420,7 +1420,7 @@ func TestDoSlingIdempotent(t *testing.T) {
 	b, _ := store.Create(beads.Bead{
 		Title:    "test",
 		ParentID: convoy.ID,
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 
 	deps := testDeps(cfg, sp, runner.run)
@@ -1451,7 +1451,7 @@ func TestOnFormulaNeedsAttachmentAppliesToDefaultSlingFormula(t *testing.T) {
 		Title:    "work",
 		Type:     "task",
 		Status:   "open",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create: %v", err)
@@ -1491,7 +1491,7 @@ func TestDoSlingSkippedForClaimWarningNamesDefaultFormula(t *testing.T) {
 		Title:    "test",
 		ParentID: convoy.ID,
 		Assignee: "mayor",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -1553,8 +1553,8 @@ func TestCheckNoMoleculeChildrenRejectsLiveWorkflowWithoutForce(t *testing.T) {
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow",
-			"gc.source_bead_id": source.ID,
+			"pc.kind":           "workflow",
+			"pc.source_bead_id": source.ID,
 		},
 	})
 	if err != nil {
@@ -1565,7 +1565,7 @@ func TestCheckNoMoleculeChildrenRejectsLiveWorkflowWithoutForce(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 	if err != nil {
@@ -2294,8 +2294,8 @@ func requireNoCrossStoreRouteMutation(t *testing.T, store beads.Store, beadID st
 	if got.Assignee != wantAssignee {
 		t.Fatalf("Assignee = %q, want %q", got.Assignee, wantAssignee)
 	}
-	if got.Metadata["gc.routed_to"] != "" {
-		t.Fatalf("gc.routed_to = %q, want unset after refusal", got.Metadata["gc.routed_to"])
+	if got.Metadata["pc.routed_to"] != "" {
+		t.Fatalf("pc.routed_to = %q, want unset after refusal", got.Metadata["pc.routed_to"])
 	}
 	if got.Metadata["molecule_id"] != "" {
 		t.Fatalf("molecule_id = %q, want unset after refusal", got.Metadata["molecule_id"])
@@ -2445,7 +2445,7 @@ func TestSlingAttachFormula(t *testing.T) {
 // description is always the formula's own boilerplate). A caller relying
 // on the bead's description as the actual build instructions silently gets
 // a brainstorm that never saw them — unless some other route carries it
-// in. Since 2026-08-02 the legacy path auto-stamps gc.var.issue = beadID,
+// in. Since 2026-08-02 the legacy path auto-stamps pc.var.issue = beadID,
 // and every route-table formula resolves it back via `bd show` (Route B),
 // so this test must explicitly void that route (issue=) to exercise the
 // genuinely-silent case; see ga-tj5jbm. Warn instead of changing
@@ -2604,12 +2604,12 @@ func TestSlingAttachGraphFormulaCreatesConvoyFirstRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get(root): %v", err)
 	}
-	inputConvoyID := root.Metadata["gc.input_convoy_id"]
+	inputConvoyID := root.Metadata["pc.input_convoy_id"]
 	if inputConvoyID == "" {
-		t.Fatalf("root metadata = %#v, missing gc.input_convoy_id", root.Metadata)
+		t.Fatalf("root metadata = %#v, missing pc.input_convoy_id", root.Metadata)
 	}
-	if got := root.Metadata["gc.source_bead_id"]; got != "" {
-		t.Fatalf("root gc.source_bead_id = %q, want empty", got)
+	if got := root.Metadata["pc.source_bead_id"]; got != "" {
+		t.Fatalf("root pc.source_bead_id = %q, want empty", got)
 	}
 	sourceAfter, err := deps.Store.Get(source.ID)
 	if err != nil {
@@ -2625,14 +2625,14 @@ func TestSlingAttachGraphFormulaCreatesConvoyFirstRoot(t *testing.T) {
 	if len(members) != 1 || members[0].ID != source.ID {
 		t.Fatalf("members = %+v, want source %s", members, source.ID)
 	}
-	// restampWorkBeadRouting stamps ExecutionRoutedTo (gc.execution_routed_to),
-	// not the claim-semantics gc.routed_to. Verify the correct key is set
+	// restampWorkBeadRouting stamps ExecutionRoutedTo (pc.execution_routed_to),
+	// not the claim-semantics pc.routed_to. Verify the correct key is set
 	// and the claim key is NOT set.
 	if got := sourceAfter.Metadata[beadmeta.ExecutionRoutedToMetadataKey]; got != "mayor" {
-		t.Fatalf("source gc.execution_routed_to = %q, want mayor", got)
+		t.Fatalf("source pc.execution_routed_to = %q, want mayor", got)
 	}
 	if got := sourceAfter.Metadata[beadmeta.RoutedToMetadataKey]; got != "" {
-		t.Fatalf("source gc.routed_to = %q, want empty (must not be set on graph.v2 work bead)", got)
+		t.Fatalf("source pc.routed_to = %q, want empty (must not be set on graph.v2 work bead)", got)
 	}
 }
 
@@ -2678,10 +2678,10 @@ func TestRestampWorkBeadRoutingCollapsesPoolInstanceResolvedViaResolveAgent(t *t
 		t.Fatalf("store.Get: %v", err)
 	}
 	if got := after.Metadata[beadmeta.ExecutionRoutedToMetadataKey]; got != "myrig/polecat" {
-		t.Fatalf("gc.execution_routed_to = %q, want myrig/polecat (collapsed from slot-suffixed %s resolved via agentutil.ResolveAgent)", got, target)
+		t.Fatalf("pc.execution_routed_to = %q, want myrig/polecat (collapsed from slot-suffixed %s resolved via agentutil.ResolveAgent)", got, target)
 	}
 	if got := after.Metadata[beadmeta.RoutedToMetadataKey]; got != "" {
-		t.Fatalf("gc.routed_to = %q, want empty", got)
+		t.Fatalf("pc.routed_to = %q, want empty", got)
 	}
 }
 
@@ -2774,7 +2774,7 @@ func TestSlingAttachGraphFormulaSecondBareBeadTargetLaunchBlocksAsDuplicate(t *t
 		t.Fatalf("root %s = %q, want empty -- convoy-first launches never stamp it", beadmeta.SourceBeadIDMetadataKey, got)
 	}
 	if got := root.Metadata[beadmeta.InputConvoyIDMetadataKey]; got == "" {
-		t.Fatal("root gc.input_convoy_id = empty, want the launch's synthetic input convoy")
+		t.Fatal("root pc.input_convoy_id = empty, want the launch's synthetic input convoy")
 	}
 
 	_, err = s.AttachFormula(context.Background(), "graph-work", source.ID, a, FormulaOpts{})
@@ -2819,7 +2819,7 @@ func TestSlingAttachGraphFormulaAllowsDifferentLiveBareBeadRoots(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second AttachFormula: %v", err)
 	}
-	roots, err := deps.Store.ListByMetadata(map[string]string{"gc.formula_contract": "graph.v2"}, 0)
+	roots, err := deps.Store.ListByMetadata(map[string]string{"pc.formula_contract": "graph.v2"}, 0)
 	if err != nil {
 		t.Fatalf("ListByMetadata: %v", err)
 	}
@@ -2865,8 +2865,8 @@ func TestInstantiateSlingFormulaForceReplacesGraphV2Root(t *testing.T) {
 	if oldRoot.Status != "closed" {
 		t.Fatalf("old root status = %q, want closed", oldRoot.Status)
 	}
-	if got := oldRoot.Metadata["gc.failure_reason"]; got != "graphv2_force_replaced" {
-		t.Fatalf("old root gc.failure_reason = %q, want graphv2_force_replaced", got)
+	if got := oldRoot.Metadata["pc.failure_reason"]; got != "graphv2_force_replaced" {
+		t.Fatalf("old root pc.failure_reason = %q, want graphv2_force_replaced", got)
 	}
 	newRoot, err := deps.Store.Get(second.RootID)
 	if err != nil {
@@ -2885,8 +2885,8 @@ func TestRollbackGraphV2ReplacementLaunchRestoresReplacedRoot(t *testing.T) {
 		Status:   "in_progress",
 		Assignee: "worker-1",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -2899,7 +2899,7 @@ func TestRollbackGraphV2ReplacementLaunchRestoresReplacedRoot(t *testing.T) {
 		ParentID: replaced.ID,
 		Assignee: "worker-2",
 		Metadata: map[string]string{
-			"gc.root_bead_id": replaced.ID,
+			"pc.root_bead_id": replaced.ID,
 		},
 	})
 	if err != nil {
@@ -2917,8 +2917,8 @@ func TestRollbackGraphV2ReplacementLaunchRestoresReplacedRoot(t *testing.T) {
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	if err != nil {
@@ -3016,7 +3016,7 @@ func TestDoSlingBatchGraphFormulaTreatsConvoyAsSingleInput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get(root): %v", err)
 	}
-	if got := root.Metadata["gc.input_convoy_id"]; got != convoy.ID {
+	if got := root.Metadata["pc.input_convoy_id"]; got != convoy.ID {
 		t.Fatalf("root input convoy = %q, want %q", got, convoy.ID)
 	}
 	if len(runner.calls) != 0 {
@@ -3062,7 +3062,7 @@ func slingControlDispatcherAgent() config.Agent {
 	return config.Agent{
 		Name:              config.ControlDispatcherAgentName,
 		StartCommand:      config.ControlDispatcherStartCommandFor("{{.Agent}}"),
-		ProcessNames:      []string{"gc"},
+		ProcessNames:      []string{"pc"},
 		MaxActiveSessions: intPtr(1),
 	}
 }
@@ -3100,9 +3100,9 @@ title = "Do work"
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   source.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   source.ID,
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -3143,9 +3143,9 @@ func TestSlingAttachNonGraphFormulaAllowsExistingLiveWorkflow(t *testing.T) {
 		Type:   "task",
 		Status: "in_progress",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   source.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   source.ID,
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -3167,7 +3167,7 @@ func TestSlingAttachNonGraphFormulaAllowsExistingLiveWorkflow(t *testing.T) {
 // graphV2ConvoyFirstSlingTestConfig builds a city config plus a plain (no
 // {{convoy_id}} template reference) graph.v2 formula, matching the fixture
 // TestSlingAttachGraphFormulaRejectsExistingLiveRoot uses for the legacy
-// gc.source_bead_id-stamped scenario. A convoy-first `--on` launch mints its
+// pc.source_bead_id-stamped scenario. A convoy-first `--on` launch mints its
 // input convoy purely from being given a concrete target bead ID
 // (graphv2.PrepareInvocation's Targeted branch) -- the formula need not
 // reference convoy_id at all for that to happen.
@@ -3318,7 +3318,7 @@ func TestCheckNoMoleculeChildrenConvoyLookupDoesNotShadowV1Children(t *testing.T
 // trackedGraphV2Root creates a live graph.v2 workflow root stamped as if it
 // had been launched from inputConvoyID by formulaName -- the exact durable
 // shape stampGraphV2RootMetadata leaves behind for a convoy-first launch
-// (no gc.source_bead_id, only gc.input_convoy_id).
+// (no pc.source_bead_id, only pc.input_convoy_id).
 func trackedGraphV2Root(t *testing.T, store beads.Store, inputConvoyID, formulaName, status string) beads.Bead {
 	t.Helper()
 	root, err := store.Create(beads.Bead{
@@ -3352,7 +3352,7 @@ func trackedGraphV2Root(t *testing.T, store beads.Store, inputConvoyID, formulaN
 
 // TestSlingAttachGraphFormulaMultiItemConvoyRootDoesNotBlockMemberLaunch
 // pins the scope of the #5420 guard to "(formula, THIS bead)". A workflow
-// launched against a real multi-item convoy stamps gc.input_convoy_id with
+// launched against a real multi-item convoy stamps pc.input_convoy_id with
 // that convoy itself (graphv2.NormalizeInputConvoy returns a convoy target
 // unchanged), and that convoy tracks each of its members -- so a lookup
 // keyed on "any convoy tracking this bead" would let a convoy-level launch
@@ -3370,7 +3370,7 @@ func TestSlingAttachGraphFormulaMultiItemConvoyRootDoesNotBlockMemberLaunch(t *t
 		t.Fatal(err)
 	}
 	// A real (non-synthetic) multi-item convoy, as a convoy-level launch
-	// would use it: it tracks both members and carries no gc.synthetic stamp.
+	// would use it: it tracks both members and carries no pc.synthetic stamp.
 	convoy, err := deps.Store.Create(beads.Bead{Title: "release convoy", Type: "convoy", Status: "open"})
 	if err != nil {
 		t.Fatal(err)
@@ -3751,7 +3751,7 @@ func TestSlingExpandConvoy(t *testing.T) {
 // TestExpandConvoyReassignClearsAssignee is a regression test for the
 // local/remote inversion a Fable red-team caught (2026-07-08): the local
 // plain-bead-no-formula sling path routes through ExpandConvoy, which dropped
-// RouteOpts.Reassign, so `gc sling <bead> --reassign` silently kept a human
+// RouteOpts.Reassign, so `pc sling <bead> --reassign` silently kept a human
 // assignee locally while the remote path (RouteBead->DoSling) honored it. A
 // plain (non-container) bead in ExpandConvoy delegates to DoSling
 // (sling_core.go:1163-1168), which clears the assignee only if Reassign
@@ -3857,7 +3857,7 @@ func TestFinalizeAutoConvoy(t *testing.T) {
 }
 
 // TestFinalizeAutoConvoyPreservesEpicParent is a regression test for the
-// bug where `gc sling` re-parented a bead to its auto-convoy via
+// bug where `pc sling` re-parented a bead to its auto-convoy via
 // `bd update --parent`, silently evicting the bead's existing
 // parent-child edge to its epic. After this fix, the auto-convoy links
 // to the bead via a "tracks" dep instead, leaving the epic parent
@@ -4389,7 +4389,7 @@ func reassignTestSetup(t *testing.T, assignee string) (SlingOpts, SlingDeps, bea
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
 		Rigs: []config.Rig{
-			{Name: "myrig", Path: "/myrig", Prefix: "gc"},
+			{Name: "myrig", Path: "/myrig", Prefix: "pc"},
 		},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}
@@ -4404,7 +4404,7 @@ func reassignTestSetup(t *testing.T, assignee string) (SlingOpts, SlingDeps, bea
 
 // TestDoSling_Reassign_ClearsHumanAssignee: --reassign clears an existing
 // human assignee on the bead before routing. Without this flag the bead
-// stays assigned to the human and `gc hook` filters it out from pool
+// stays assigned to the human and `pc hook` filters it out from pool
 // claims, leaving the bead routed-but-unclaimable. See #1007.
 func TestDoSling_Reassign_ClearsHumanAssignee(t *testing.T) {
 	opts, deps, store, bead := reassignTestSetup(t, "stephanie")
@@ -4464,7 +4464,7 @@ func TestDoSling_Reassign_DryRunSkipsClear(t *testing.T) {
 // TestReopenForReassign_RigStore: reopenForReassign clears the assignee on
 // a rig-prefixed bead whose record lives in a source-workflow (rig) store
 // rather than the city primary store. Direct unit test of the multi-store
-// fallback added for gastownhall/gascity#3408.
+// fallback added for honki12345/plasma-city#3408.
 func TestReopenForReassign_RigStore(t *testing.T) {
 	cityStore := beads.NewMemStore()
 	rigStore := beads.NewMemStore()
@@ -4495,7 +4495,7 @@ func TestReopenForReassign_RigStore(t *testing.T) {
 // than falling through to the source-workflow sweep. A real read failure under
 // --force --reassign would otherwise be treated like a miss, so routing could
 // proceed with the human assignee uncleared (or a same-ID bead cleared in a
-// different store). Regression for the gastownhall/gascity#3408 review.
+// different store). Regression for the honki12345/plasma-city#3408 review.
 func TestReopenForReassign_PrimaryStoreReadError(t *testing.T) {
 	rigStore := beads.NewMemStore()
 	bead, err := rigStore.Create(beads.Bead{Title: "task", Type: "task", Assignee: "human"})
@@ -4546,7 +4546,7 @@ func TestReopenForReassign_SourceStoreReadError(t *testing.T) {
 			}, nil
 		},
 	}
-	err := reopenForReassign("gc-123", deps)
+	err := reopenForReassign("pc-123", deps)
 	if err == nil {
 		t.Fatal("reopenForReassign error = nil, want source-store read failure")
 	}
@@ -4572,7 +4572,7 @@ func TestReopenForReassign_SourceStoreListError(t *testing.T) {
 			return nil, fmt.Errorf("stores unavailable")
 		},
 	}
-	err := reopenForReassign("gc-456", deps)
+	err := reopenForReassign("pc-456", deps)
 	if err == nil {
 		t.Fatal("reopenForReassign error = nil, want source-workflow store listing failure")
 	}
@@ -4582,7 +4582,7 @@ func TestReopenForReassign_SourceStoreListError(t *testing.T) {
 	if !strings.Contains(err.Error(), "stores unavailable") {
 		t.Fatalf("error = %q, want underlying lister error preserved", err)
 	}
-	if !strings.Contains(err.Error(), "gc-456") {
+	if !strings.Contains(err.Error(), "pc-456") {
 		t.Fatalf("error = %q, want bead ID context to localize the failed clear", err)
 	}
 }
@@ -4617,7 +4617,7 @@ func TestReopenForReassign_NilPrimaryStore(t *testing.T) {
 
 // TestDoSling_Reassign_ClearsHumanAssignee_RigStore: --reassign clears a human
 // assignee on a rig-prefixed bead whose record lives in the rig store, not the
-// city primary store. Regression for gastownhall/gascity#3408 — the clear
+// city primary store. Regression for honki12345/plasma-city#3408 — the clear
 // previously no-op'd because reopenForReassign only consulted deps.Store, so
 // the bead stayed routed+human-assigned and invisible to the pool scaler.
 func TestDoSling_Reassign_ClearsHumanAssignee_RigStore(t *testing.T) {
@@ -4625,7 +4625,7 @@ func TestDoSling_Reassign_ClearsHumanAssignee_RigStore(t *testing.T) {
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
 		Rigs: []config.Rig{
-			{Name: "myrig", Path: "/myrig", Prefix: "gc"},
+			{Name: "myrig", Path: "/myrig", Prefix: "pc"},
 		},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}
@@ -4666,16 +4666,16 @@ func TestDoSling_Reassign_ClearsHumanAssignee_RigStore(t *testing.T) {
 func TestSlingFormulaSearchPaths_RigNameKey(t *testing.T) {
 	cfg := &config.City{
 		Rigs: []config.Rig{
-			{Name: "gascity", Path: "/home/ds/gascity"},
+			{Name: "plasmacity", Path: "/home/ds/plasmacity"},
 		},
 		FormulaLayers: config.FormulaLayers{
 			City: []string{"/city/formulas"},
 			Rigs: map[string][]string{
-				"gascity": {"/rig/formulas", "/pack/formulas"},
+				"plasmacity": {"/rig/formulas", "/pack/formulas"},
 			},
 		},
 	}
-	a := config.Agent{Name: "polecat", Dir: "gascity"}
+	a := config.Agent{Name: "polecat", Dir: "plasmacity"}
 	deps := SlingDeps{Cfg: cfg}
 
 	got := SlingFormulaSearchPaths(deps, a)
@@ -4693,16 +4693,16 @@ func TestSlingFormulaSearchPaths_RigNameKey(t *testing.T) {
 func TestSlingFormulaSearchPaths_RigPathKey(t *testing.T) {
 	cfg := &config.City{
 		Rigs: []config.Rig{
-			{Name: "gascity", Path: "/home/ds/gascity"},
+			{Name: "plasmacity", Path: "/home/ds/plasmacity"},
 		},
 		FormulaLayers: config.FormulaLayers{
 			City: []string{"/city/formulas"},
 			Rigs: map[string][]string{
-				"gascity": {"/rig/formulas", "/pack/formulas"},
+				"plasmacity": {"/rig/formulas", "/pack/formulas"},
 			},
 		},
 	}
-	a := config.Agent{Name: "polecat", Dir: "/home/ds/gascity"}
+	a := config.Agent{Name: "polecat", Dir: "/home/ds/plasmacity"}
 	deps := SlingDeps{Cfg: cfg}
 
 	got := SlingFormulaSearchPaths(deps, a)
@@ -4720,7 +4720,7 @@ func TestSlingFormulaSearchPaths_CityScoped(t *testing.T) {
 		FormulaLayers: config.FormulaLayers{
 			City: []string{"/city/formulas"},
 			Rigs: map[string][]string{
-				"gascity": {"/rig/formulas"},
+				"plasmacity": {"/rig/formulas"},
 			},
 		},
 	}
@@ -4738,20 +4738,20 @@ func TestSlingFormulaSearchPaths_CityScoped(t *testing.T) {
 // trailing slash should match the rig path after normalization. Strict
 // string equality (which the first version of this fix used) re-introduces
 // the #1801 fall-through whenever the operator writes `dir =
-// "/home/ds/gascity/"` in agent.toml.
+// "/home/ds/plasmacity/"` in agent.toml.
 func TestSlingFormulaSearchPaths_RigPathKey_TrailingSlash(t *testing.T) {
 	cfg := &config.City{
 		Rigs: []config.Rig{
-			{Name: "gascity", Path: "/home/ds/gascity"},
+			{Name: "plasmacity", Path: "/home/ds/plasmacity"},
 		},
 		FormulaLayers: config.FormulaLayers{
 			City: []string{"/city/formulas"},
 			Rigs: map[string][]string{
-				"gascity": {"/rig/formulas"},
+				"plasmacity": {"/rig/formulas"},
 			},
 		},
 	}
-	a := config.Agent{Name: "polecat", Dir: "/home/ds/gascity/"}
+	a := config.Agent{Name: "polecat", Dir: "/home/ds/plasmacity/"}
 	deps := SlingDeps{Cfg: cfg}
 
 	got := SlingFormulaSearchPaths(deps, a)
@@ -4767,12 +4767,12 @@ func TestSlingFormulaSearchPaths_RigPathKey_TrailingSlash(t *testing.T) {
 func TestSlingFormulaSearchPaths_UnknownDir(t *testing.T) {
 	cfg := &config.City{
 		Rigs: []config.Rig{
-			{Name: "gascity", Path: "/home/ds/gascity"},
+			{Name: "plasmacity", Path: "/home/ds/plasmacity"},
 		},
 		FormulaLayers: config.FormulaLayers{
 			City: []string{"/city/formulas"},
 			Rigs: map[string][]string{
-				"gascity": {"/rig/formulas"},
+				"plasmacity": {"/rig/formulas"},
 			},
 		},
 	}
@@ -4983,9 +4983,9 @@ func TestBuildSlingFormulaVarsBaseBranchPrefersBeadTarget(t *testing.T) {
 
 // TestCheckBeadStateRoutedPoolWorkClaimedByPoolSessionIsIdempotent guards the
 // double-mint the pool work_query used to produce. A bead routed to a
-// multi-session pool keeps gc.routed_to after it is wrapped, so the pool query
+// multi-session pool keeps pc.routed_to after it is wrapped, so the pool query
 //
-//	bd ready --unassigned --metadata-field gc.routed_to=<pool> --exclude-type=epic
+//	bd ready --unassigned --metadata-field pc.routed_to=<pool> --exclude-type=epic
 //
 // can surface the ORIGINAL alongside its own wrapper's do-work step: one unit of
 // work, two dispatchable rows, two sessions. Once a pool session has claimed the
@@ -5004,7 +5004,7 @@ func TestCheckBeadStateRoutedPoolWorkClaimedByPoolSessionIsIdempotent(t *testing
 		Type:     "task",
 		Status:   "open",
 		Assignee: "smiths-sess1",
-		Metadata: map[string]string{"gc.routed_to": "smiths"},
+		Metadata: map[string]string{"pc.routed_to": "smiths"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -5041,7 +5041,7 @@ func TestCheckBeadStateRoutedSingletonForeignAssigneeStillWarns(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		Assignee: "mayor-sess1",
-		Metadata: map[string]string{"gc.routed_to": "mayor"},
+		Metadata: map[string]string{"pc.routed_to": "mayor"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -5072,7 +5072,7 @@ func TestCheckBeadStateRoutedPoolForeignAssigneeStillWarns(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		Assignee: "novices-sess1",
-		Metadata: map[string]string{"gc.routed_to": "smiths"},
+		Metadata: map[string]string{"pc.routed_to": "smiths"},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -5125,7 +5125,7 @@ func TestCheckBeadStateRoutedPoolSiblingPrefixIsCurrentlyOverMatched(t *testing.
 		Type:     "task",
 		Status:   "open",
 		Assignee: target + "-ops-1", // sibling pool "myrig/smiths-ops", slot 1
-		Metadata: map[string]string{"gc.routed_to": target},
+		Metadata: map[string]string{"pc.routed_to": target},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -5170,7 +5170,7 @@ func TestCheckBeadStateRoutedRigQualifiedPoolSessionIsNotMatched(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		Assignee: agent.SanitizeQualifiedNameForSession(target + "-2"), // "myrig--smiths-2"
-		Metadata: map[string]string{"gc.routed_to": target},
+		Metadata: map[string]string{"pc.routed_to": target},
 	})
 	if err != nil {
 		t.Fatalf("store.Create(bead): %v", err)
@@ -5194,7 +5194,7 @@ func createPoolSessionBead(t *testing.T, store beads.Store, template, status str
 		Title:    "pool session",
 		Type:     "session",
 		Status:   "open",
-		Labels:   []string{"gc:session"},
+		Labels:   []string{"pc:session"},
 		Metadata: map[string]string{"template": template, "pool_managed": "true"},
 	})
 	if err != nil {
@@ -5245,7 +5245,7 @@ func TestCheckBeadStateRoutedPoolClaimedBySessionBeadIDIsIdempotent(t *testing.T
 				Type:     "task",
 				Status:   "in_progress",
 				Assignee: sb.ID,
-				Metadata: map[string]string{"gc.routed_to": target},
+				Metadata: map[string]string{"pc.routed_to": target},
 			})
 			if err != nil {
 				t.Fatalf("store.Create(bead): %v", err)

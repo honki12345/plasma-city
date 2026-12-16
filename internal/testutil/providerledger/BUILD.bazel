@@ -7,7 +7,7 @@ go_library(
         "ledger.go",
         "proof.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/testutil/providerledger",
+    importpath = "github.com/honki12345/plasma-city/internal/testutil/providerledger",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/bazeltest",

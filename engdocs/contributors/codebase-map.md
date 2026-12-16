@@ -7,7 +7,7 @@ description: Key packages, ownership boundaries, and the fastest routes through 
 
 | Area | Start here | Why |
 |---|---|---|
-| CLI and controller | `cmd/gc/` | Most user-visible behavior is wired here |
+| CLI and controller | `cmd/pc/` | Most user-visible behavior is wired here |
 | Runtime provider contract | `internal/runtime/runtime.go` | The provider interface is the lowest-level agent runtime seam |
 | Config and packs | `internal/config/` | `city.toml`, pack composition, and override logic live here |
 | Work store | `internal/beads/` | Tasks, molecules, waits, and mail all land on the store abstraction |
@@ -20,7 +20,7 @@ description: Key packages, ownership boundaries, and the fastest routes through 
 
 ### Adding or changing a CLI command
 
-1. Add or edit the command in `cmd/gc/`.
+1. Add or edit the command in `cmd/pc/`.
 2. Update generated docs if config or CLI reference changed.
 3. Add user-facing coverage in tests or docsync where appropriate.
 
@@ -28,7 +28,7 @@ description: Key packages, ownership boundaries, and the fastest routes through 
 
 1. Start at `internal/runtime/runtime.go`.
 2. Update the provider implementation package.
-3. Check session reconciliation in `cmd/gc/` if wake, drain, or metadata
+3. Check session reconciliation in `cmd/pc/` if wake, drain, or metadata
    semantics changed.
 
 ### Changing config behavior

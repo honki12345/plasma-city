@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 var responseCacheTTL = 2 * time.Second
 
 // timeBucketResponseCacheTTL bounds how long a built body is reused by the
 // endpoints that key their response-cache entry on a TIME bucket rather than
-// the event sequence: /status (gascity#3186), /formulas/feed, and bounded
+// the event sequence: /status (plasmacity#3186), /formulas/feed, and bounded
 // all=true /beads reads (#3208). The shared index-keyed cache misses on every
 // poll of a busy city — the sequence advances each tick — so O(store-size)
 // bodies were rebuilt per request. These are coarse views where a few seconds

@@ -14,7 +14,7 @@ import (
 // this rule is part of.
 
 // TestResidencyResolverBoundary is the check grep cannot make: any non-test,
-// non-allowlisted function in cmd/gc or internal/api whose SIGNATURE hands back
+// non-allowlisted function in cmd/pc or internal/api whose SIGNATURE hands back
 // a raw []beads.Store or map[string]beads.Store must be in the baseline or
 // carry the marker.
 //
@@ -54,13 +54,13 @@ func TestResidencyResolverBoundary(t *testing.T) {
 // on-disk files.
 func TestResidencyResolverBoundaryControls(t *testing.T) {
 	root := t.TempDir()
-	writeResidencyFixture(t, root, "cmd/gc/pinned.go", `package main
+	writeResidencyFixture(t, root, "cmd/pc/pinned.go", `package main
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 func pinned() []beads.Store { return nil }
 `)
-	base := map[string]int{"cmd/gc/pinned.go\tpinned\t" + residencyASTPattern: 1}
+	base := map[string]int{"cmd/pc/pinned.go\tpinned\t" + residencyASTPattern: 1}
 	scan := func(t *testing.T, baseline map[string]int) []string {
 		t.Helper()
 		found, err := scanStoreListSignatures(root, residencyScanDirs, nil)
@@ -77,9 +77,9 @@ func pinned() []beads.Store { return nil }
 	})
 
 	t.Run("new signature fails", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", `package main
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", `package main
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 func eleventh() map[string]beads.Store { return nil }
 `)
@@ -90,9 +90,9 @@ func eleventh() map[string]beads.Store { return nil }
 	})
 
 	t.Run("marker suppresses", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", `package main
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", `package main
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 // eleventh enumerates by definition.
 // `+residencyAllowMarker+` migration tooling
@@ -104,7 +104,7 @@ func eleventh() map[string]beads.Store { return nil }
 	})
 
 	t.Run("a non-store list is not a signature", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", "package main\n\nfunc eleventh() []string { return nil }\n")
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", "package main\n\nfunc eleventh() []string { return nil }\n")
 		if v := scan(t, base); len(v) != 0 {
 			t.Fatalf("an unrelated slice return was reported: %v", v)
 		}
@@ -114,9 +114,9 @@ func eleventh() map[string]beads.Store { return nil }
 	// the caller is handed. Both were live holes: cmd_wait.go's dependency store
 	// set used the first one and this rule had never seen it.
 	t.Run("a local type name for the list is still the list", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", `package main
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", `package main
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 type storeSet []beads.Store
 
@@ -132,16 +132,16 @@ func eleventh() storeSet { return nil }
 		// The counterpart that must stay silent. The alias pass is scoped to the
 		// declaring directory, so this states the rule's honest edge rather than
 		// implying a cross-package resolution it does not do.
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", "package main\n\nfunc eleventh() otherpkg.StoreSet { return nil }\n")
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", "package main\n\nfunc eleventh() otherpkg.StoreSet { return nil }\n")
 		if v := scan(t, base); len(v) != 0 {
 			t.Fatalf("a qualified type this scanner cannot resolve was reported: %v", v)
 		}
 	})
 
 	t.Run("a package var holding the constructor is a signature", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", `package main
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", `package main
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 var eleventh = func() []beads.Store { return nil }
 `)
@@ -152,9 +152,9 @@ var eleventh = func() []beads.Store { return nil }
 	})
 
 	t.Run("a package var declared with the func type is a signature", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", `package main
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", `package main
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 var eleventh func() map[string]beads.Store
 `)
@@ -165,9 +165,9 @@ var eleventh func() map[string]beads.Store
 	})
 
 	t.Run("a plain store var is not a signature", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", `package main
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", `package main
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 var eleventh []beads.Store
 `)
@@ -179,7 +179,7 @@ var eleventh []beads.Store
 	t.Run("a subpackage is not a hiding place", func(t *testing.T) {
 		writeResidencyFixture(t, root, "internal/api/dashboardbff/nested.go", `package dashboardbff
 
-import "github.com/gastownhall/gascity/internal/beads"
+import "github.com/honki12345/plasma-city/internal/beads"
 
 func nested() []beads.Store { return nil }
 `)
@@ -195,12 +195,12 @@ func nested() []beads.Store { return nil }
 	})
 
 	t.Run("stale baseline forces a shrink", func(t *testing.T) {
-		if err := os.Remove(filepath.Join(root, "cmd/gc/eleventh.go")); err != nil {
+		if err := os.Remove(filepath.Join(root, "cmd/pc/eleventh.go")); err != nil {
 			t.Fatalf("remove: %v", err)
 		}
 		stale := map[string]int{
-			"cmd/gc/pinned.go\tpinned\t" + residencyASTPattern: 1,
-			"cmd/gc/gone.go\tgone\t" + residencyASTPattern:     1,
+			"cmd/pc/pinned.go\tpinned\t" + residencyASTPattern: 1,
+			"cmd/pc/gone.go\tgone\t" + residencyASTPattern:     1,
 		}
 		v := scan(t, stale)
 		if len(v) == 0 || !strings.Contains(strings.Join(v, " "), "gone.go") {

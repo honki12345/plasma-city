@@ -14,7 +14,7 @@ import (
 func TestCompactScriptReconcilesFileBackupRemoteAlongsideOrigin(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	out, err := fixture.run(t, "backup_remote_reconcile", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "backup_remote_reconcile", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should succeed with a reconcilable file:// backup remote: %v\n%s", err, out)
 	}
@@ -32,11 +32,11 @@ func TestCompactScriptReconcilesFileBackupRemoteAlongsideOrigin(t *testing.T) {
 		t.Fatalf("file:// backup remote must be pushed using the same protocol as origin:\n%s", log)
 	}
 
-	primaryMarker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	primaryMarker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(primaryMarker); !os.IsNotExist(err) {
 		t.Fatalf("origin push succeeded; must not leave a pending-push marker (stat err=%v)", err)
 	}
-	backupMarker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push-backup", "beads.backup")
+	backupMarker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push-backup", "beads.backup")
 	if _, err := os.Stat(backupMarker); !os.IsNotExist(err) {
 		t.Fatalf("backup push succeeded; must not leave a backup pending-push marker (stat err=%v)", err)
 	}
@@ -50,7 +50,7 @@ func TestCompactScriptReconcilesFileBackupRemoteAlongsideOrigin(t *testing.T) {
 func TestCompactScriptIsolatesBackupPushFailureFromPrimaryPush(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	out, err := fixture.run(t, "backup_remote_push_failure", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "backup_remote_push_failure", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("a failed backup push must not fail the overall compact run: %v\n%s", err, out)
 	}
@@ -65,12 +65,12 @@ func TestCompactScriptIsolatesBackupPushFailureFromPrimaryPush(t *testing.T) {
 		t.Fatalf("authoritative remote must still be pushed when the backup push fails:\n%s", log)
 	}
 
-	primaryMarker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
+	primaryMarker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push", "beads")
 	if _, err := os.Stat(primaryMarker); !os.IsNotExist(err) {
 		t.Fatalf("origin push succeeded; a failing backup push must not create a primary pending-push marker (stat err=%v)", err)
 	}
 
-	backupMarker := filepath.Join(fixture.cityPath, ".gc", "runtime", "packs", "dolt", "compact-pending-push-backup", "beads.backup")
+	backupMarker := filepath.Join(fixture.cityPath, ".pc", "runtime", "packs", "dolt", "compact-pending-push-backup", "beads.backup")
 	if _, err := os.Stat(backupMarker); err != nil {
 		t.Fatalf("failed backup push must be deferred into a compact-pending-push-backup marker: %v\n%s", err, out)
 	}
@@ -87,7 +87,7 @@ func TestCompactScriptIsolatesBackupPushFailureFromPrimaryPush(t *testing.T) {
 func TestCompactScriptExcludesNonFileRemotesAndAuthoritativeFromBackupReconciliation(t *testing.T) {
 	fixture := newCompactScriptFixture(t)
 
-	out, err := fixture.run(t, "backup_remote_filters_non_file_and_authoritative", "GC_DOLT_COMPACT_ALLOW_FEDERATED=1", "GC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
+	out, err := fixture.run(t, "backup_remote_filters_non_file_and_authoritative", "PC_DOLT_COMPACT_ALLOW_FEDERATED=1", "PC_DOLT_COMPACT_THRESHOLD_COMMITS=500")
 	if err != nil {
 		t.Fatalf("compact should succeed with a mixed-scheme remote set: %v\n%s", err, out)
 	}

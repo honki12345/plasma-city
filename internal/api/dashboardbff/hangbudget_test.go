@@ -1,6 +1,6 @@
 package dashboardbff
 
-import "github.com/gastownhall/gascity/internal/testutil"
+import "github.com/honki12345/plasma-city/internal/testutil"
 
 // hangBudget is the wall-clock ceiling for every pure hang-detector wait in
 // this package's tests: a select that waits for a goroutine-signal channel
@@ -17,7 +17,7 @@ import "github.com/gastownhall/gascity/internal/testutil"
 // down via Go's -timeout backstop.
 //
 // Set to exactly testutil.GoroutineRaceTimeout (1x, no multiplier applied):
-// unlike cmd/gc's hangBudget (6x, justified there by measured CPU-starvation
+// unlike cmd/pc's hangBudget (6x, justified there by measured CPU-starvation
 // over-runs recorded against ga-h51wa1), this package has no over-run
 // evidence of its own. A test that needs more headroom because of measured
 // over-runs should earn it with its own evidence-backed comment, not inherit

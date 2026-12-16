@@ -15,7 +15,7 @@ func TestParseProcArgs2PreservesArgumentBoundaries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseProcArgs2: %v", err)
 	}
-	want := []string{"gc", "nudge", "--city", "/tmp/city with spaces"}
+	want := []string{"pc", "nudge", "--city", "/tmp/city with spaces"}
 	if len(got) != len(want) {
 		t.Fatalf("parseProcArgs2 = %q, want %q", got, want)
 	}

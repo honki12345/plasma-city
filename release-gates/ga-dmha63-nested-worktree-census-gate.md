@@ -98,15 +98,15 @@ PASS (no output)
 
 ### Diff-owned and acceptance tests
 
-Focused `go test -count=1 -v` runs over `./cmd/gc`,
+Focused `go test -count=1 -v` runs over `./cmd/pc`,
 `./internal/storebinding`, and `./internal/testpolicy/resourcecensus` reported
 43 PASS events, 0 FAIL, 0 SKIP.
 
 `diff_tests_executed`:
 
-- `cmd/gc/module_scan_nested_worktree_test.go`:
+- `cmd/pc/module_scan_nested_worktree_test.go`:
   `TestModuleGoFilesExcludesUntrackedNestedWorktree` PASS.
-- `cmd/gc/storage_provider_bundle_boundary_test.go`:
+- `cmd/pc/storage_provider_bundle_boundary_test.go`:
   `TestStorageProviderBundleHasOneConstructionSite` PASS;
   `TestCompiledStorageProviderRegistryIsFrozenAndExplicit` PASS;
   `TestStorageSurfaceDeclaresOnlySanctionedProviderIDs` PASS;
@@ -144,7 +144,7 @@ test.
 The first push attempt was correctly stopped before updating the remote when
 the pre-push fast lane hit the known
 `TestCityRuntimeForceShutdownTearsDownAfterLateAsyncSweep` scheduling race.
-Because this candidate also changes tests in package `cmd/gc`, the deployer
+Because this candidate also changes tests in package `cmd/pc`, the deployer
 could not satisfy the no-package-overlap clause and did not self-attribute or
 bypass the failure. The mayor reviewed the evidence, recorded the external
 waiver above, lifted `hold:mayor`, and directed this clean re-gate. No branch or
@@ -172,7 +172,7 @@ internal/runtime/herdr/TestProviderLiveClaudeKindPath:
   none of the candidate's changed production package
   `internal/testpolicy/resourcecensus`; the remaining changed Go files are
   tests in other packages.
-- No path overlap: the candidate changes `cmd/gc`, `internal/storebinding`,
+- No path overlap: the candidate changes `cmd/pc`, `internal/storebinding`,
   `internal/testpolicy/resourcecensus`, `TESTING.md`, and the test-resource
   ledger, not `internal/runtime/herdr`.
 

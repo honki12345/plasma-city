@@ -10,7 +10,7 @@ import (
 // Every delete the backing commits must announce bead.deleted for the id. The
 // run projection drops a row on that event alone and replays the retained log
 // on every restart, so a delete that announces nothing leaves the row listed
-// forever (gastownhall/gascity#5934). When no snapshot of the row is at hand —
+// forever (honki12345/plasma-city#5934). When no snapshot of the row is at hand —
 // it was never cached here, or the pre-delete read failed — the event carries
 // an id-only tombstone.
 
@@ -138,7 +138,7 @@ func TestCachingStoreDeleteThatFailsAnnouncesNothing(t *testing.T) {
 	t.Parallel()
 	cache, notes := newDeleteEventsCache(t, NewMemStore())
 
-	if err := cache.Delete("gc-missing"); !errors.Is(err, ErrNotFound) {
+	if err := cache.Delete("pc-missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Delete(missing) = %v, want ErrNotFound", err)
 	}
 	if len(notes.notes) != 0 {

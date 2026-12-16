@@ -6,12 +6,12 @@ import (
 )
 
 func TestReadRequestBlankLineTerminates(t *testing.T) {
-	in := "protocol=https\nhost=github.com\npath=gascity/repo.git\n\nignored=after\n"
+	in := "protocol=https\nhost=github.com\npath=plasmacity/repo.git\n\nignored=after\n"
 	req, err := ReadRequest(strings.NewReader(in))
 	if err != nil {
 		t.Fatalf("ReadRequest: %v", err)
 	}
-	if req.Protocol != "https" || req.Host != "github.com" || req.Path != "gascity/repo.git" {
+	if req.Protocol != "https" || req.Host != "github.com" || req.Path != "plasmacity/repo.git" {
 		t.Fatalf("unexpected request: %+v", req)
 	}
 }

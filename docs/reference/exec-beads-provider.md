@@ -5,18 +5,18 @@ title: "Exec Beads Provider"
 The Bead is the WHAT primitive — a unit of work — and the bead store is the
 machinery that persists beads (tasks, messages, convoy members, and the
 ephemeral beads a formula run materializes). See
-[How Gas City Works](/getting-started/how-gas-city-works) for where the Bead
-sits among the six. Gas City's exec beads provider delegates each `beads.Store`
+[How Plasma City Works](/getting-started/how-gas-city-works) for where the Bead
+sits among the six. Plasma City's exec beads provider delegates each `beads.Store`
 operation to a user-supplied script, the same pattern the
 [exec session provider](/reference/exec-session-provider) uses for sessions. It
-makes the bead store a pluggable boundary: change one config line and Gas City
+makes the bead store a pluggable boundary: change one config line and Plasma City
 persists beads through your script instead of the default `bd` (Dolt-backed)
 store.
 
 ## Why
 
 The default `bd` provider couples the store to a specific stack — the Go `bd`
-CLI wrapping a Dolt SQL database. A script backend lets you point Gas City at:
+CLI wrapping a Dolt SQL database. A script backend lets you point Plasma City at:
 
 - **A different beads engine** — for example [`beads_rust`](https://github.com/Dicklesworthstone/beads_rust)
   (`br`), a SQLite + JSONL hybrid with no JVM/Dolt dependency.
@@ -31,17 +31,17 @@ Select the provider in `city.toml`:
 
 ```toml
 [beads]
-provider = "exec:/path/to/gc-beads-br"   # absolute path
-# provider = "exec:gc-beads-br"          # or a bare name resolved on PATH
+provider = "exec:/path/to/pc-beads-br"   # absolute path
+# provider = "exec:pc-beads-br"          # or a bare name resolved on PATH
 ```
 
-`GC_BEADS` overrides the config for a single command:
+`PC_BEADS` overrides the config for a single command:
 
 ```bash
-export GC_BEADS=exec:gc-beads-br
+export PC_BEADS=exec:pc-beads-br
 ```
 
-Resolution order is `GC_BEADS` → `[beads] provider` → `bd` (the default).
+Resolution order is `PC_BEADS` → `[beads] provider` → `bd` (the default).
 
 ## Calling Convention
 
@@ -64,7 +64,7 @@ process to manage.
 | 1 | Failure (stderr holds the error message) |
 | 2 | Unknown operation (treated as success — forward compatible) |
 
-Exit code 2 is the forward-compatibility mechanism: when Gas City adds an
+Exit code 2 is the forward-compatibility mechanism: when Plasma City adds an
 operation, an older script returns exit 2 and the provider treats it as a
 no-op success, so scripts only implement the operations they care about.
 
@@ -112,7 +112,7 @@ extra work:
 
 `ready` returns open, unblocked beads. The orchestrator's demand scans pass
 `--include-ephemeral`, and the script must then include ephemeral run beads in
-its output; Gas City applies the caller's tier filter after parsing. Future-
+its output; Plasma City applies the caller's tier filter after parsing. Future-
 deferred beads (`defer_until` in the future) are filtered at the store boundary,
 so a script may return them and let the provider drop them.
 
@@ -181,24 +181,24 @@ The provider sets these before exec'ing the script:
 
 | Variable | Value |
 |----------|-------|
-| `GC_PROVIDER` | the full `exec:<script>` selector |
-| `GC_STORE_ROOT` | the scope root directory (the city or rig directory) |
-| `GC_STORE_SCOPE` | `city` or `rig` |
-| `GC_BEADS_PREFIX` | the bead-ID prefix for this scope |
-| `GC_RIG` / `GC_RIG_ROOT` | the rig name and root path (rig scope only) |
+| `PC_PROVIDER` | the full `exec:<script>` selector |
+| `PC_STORE_ROOT` | the scope root directory (the city or rig directory) |
+| `PC_STORE_SCOPE` | `city` or `rig` |
+| `PC_BEADS_PREFIX` | the bead-ID prefix for this scope |
+| `PC_RIG` / `PC_RIG_ROOT` | the rig name and root path (rig scope only) |
 
 The parent environment is otherwise inherited, except that `BEADS_*` and
-`GC_DOLT_*` keys are stripped so a script cannot accidentally inherit the
+`PC_DOLT_*` keys are stripped so a script cannot accidentally inherit the
 default store's backend configuration.
 
 ## Writing Your Own Script
 
-1. Start from `contrib/beads-scripts/gc-beads-br` as a template.
+1. Start from `contrib/beads-scripts/pc-beads-br` as a template.
 2. Implement the operations your backend supports; let the provider compose the
    rest.
 3. Return exit 2 for operations you do not implement (but exit 1 for
    `ready --include-ephemeral` if you cannot serve it).
-4. Test with `GC_BEADS=exec:./your-script gc status`.
+4. Test with `PC_BEADS=exec:./your-script pc status`.
 
 ### Minimal script (create / get / list)
 
@@ -217,13 +217,13 @@ esac
 
 See `contrib/beads-scripts/` for maintained implementations:
 
-- **gc-beads-br** — [`beads_rust`](https://github.com/Dicklesworthstone/beads_rust)
+- **pc-beads-br** — [`beads_rust`](https://github.com/Dicklesworthstone/beads_rust)
   (`br`) backend: SQLite + JSONL, no Dolt dependency. Dependencies: `br`, `jq`,
   `bash`.
-- **gc-beads-k8s** — runs `bd` inside a "beads runner" pod via `kubectl exec`,
+- **pc-beads-k8s** — runs `bd` inside a "beads runner" pod via `kubectl exec`,
   connecting to Dolt running as a StatefulSet in the cluster. Dependencies:
   `kubectl`, `jq`, `bash`.
 
-The bundled `bd` provider itself ships an exec script (`gc-beads-bd.sh`) under
+The bundled `bd` provider itself ships an exec script (`pc-beads-bd.sh`) under
 the `bd` pack's assets, which is how the default Dolt-backed store is driven
 through the same protocol.

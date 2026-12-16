@@ -10,21 +10,21 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
-// Env var names — the single source of truth referenced by cmd/gc.
+// Env var names — the single source of truth referenced by cmd/pc.
 const (
 	// EnvCredentialsFile names an explicit rules file that REPLACES the city
-	// and GC_HOME file layers when set.
-	EnvCredentialsFile = "GC_GIT_CREDENTIALS_FILE"
+	// and PC_HOME file layers when set.
+	EnvCredentialsFile = "PC_GIT_CREDENTIALS_FILE"
 	// EnvCredentialCommand names an external helper command used as a
 	// last-resort layer when no file rule matches.
-	EnvCredentialCommand = "GC_GIT_CREDENTIAL_COMMAND"
+	EnvCredentialCommand = "PC_GIT_CREDENTIAL_COMMAND"
 	// EnvCredentialCity is the non-secret city-root reference injection sets on
 	// the git subprocess so the git-credential helper can re-load the city
 	// layer.
-	EnvCredentialCity = "GC_CREDENTIAL_CITY"
+	EnvCredentialCity = "PC_CREDENTIAL_CITY"
 )
 
 // credentialsFileName is the fixed basename of a per-city or per-home rules
@@ -55,7 +55,7 @@ type Rule struct {
 type LoadedRule struct {
 	Rule
 	// Origin is the absolute path of the declaring file, or
-	// "$GC_GIT_CREDENTIAL_COMMAND" for the command-layer fallback.
+	// "$PC_GIT_CREDENTIAL_COMMAND" for the command-layer fallback.
 	Origin string
 	// httpsOnly withholds this rule from plaintext http transport. The built-in
 	// ambient github.com token default sets it so a bearer token is never served
@@ -82,11 +82,11 @@ type credentialsFile struct {
 
 // Load resolves credential rules from the layered sources, in order:
 //
-//  1. $GC_GIT_CREDENTIALS_FILE — when set, REPLACES the city and GC_HOME file
+//  1. $PC_GIT_CREDENTIALS_FILE — when set, REPLACES the city and PC_HOME file
 //     layers.
-//  2. <cityRoot>/.gc/credentials.toml — skipped when cityRoot is "".
-//  3. $GC_HOME/credentials.toml — gchome.Default().
-//  4. $GC_GIT_CREDENTIAL_COMMAND — recorded as a rule-less fallback layer.
+//  2. <cityRoot>/.pc/credentials.toml — skipped when cityRoot is "".
+//  3. $PC_HOME/credentials.toml — gchome.Default().
+//  4. $PC_GIT_CREDENTIAL_COMMAND — recorded as a rule-less fallback layer.
 //
 // Every file present must be owner-only — 0600/0400, or the root-owned
 // own-group 0440 a Kubernetes Secret volume mount produces (see secureMode);
@@ -107,7 +107,7 @@ func Load(cityRoot string) (*Rules, error) {
 		}
 	} else {
 		if strings.TrimSpace(cityRoot) != "" {
-			cityFile := filepath.Join(cityRoot, ".gc", credentialsFileName)
+			cityFile := filepath.Join(cityRoot, ".pc", credentialsFileName)
 			lyr, err := loadFileLayer(cityFile)
 			if err != nil {
 				return nil, err
@@ -126,14 +126,14 @@ func Load(cityRoot string) (*Rules, error) {
 		}
 	}
 
-	// A configured command layer (GC_GIT_CREDENTIAL_COMMAND) is a deliberate
+	// A configured command layer (PC_GIT_CREDENTIAL_COMMAND) is a deliberate
 	// operator choice and must outrank the built-in convenience default below,
 	// so detect it first.
 	commandLayerConfigured := strings.TrimSpace(os.Getenv(EnvCredentialCommand)) != ""
 	rules.commandLayer = commandLayerConfigured
 
 	// Built-in default layer, appended LAST so any explicit file rule for the
-	// same host wins. It lets `gc` clone a private github.com pack over HTTPS
+	// same host wins. It lets `pc` clone a private github.com pack over HTTPS
 	// using the ambient GitHub token — the ubiquitous convention used by CI and
 	// the gh CLI — without requiring a hand-written credentials.toml. Scoped
 	// strictly to the github.com host so the token is never offered to any other
@@ -312,7 +312,7 @@ func (r *Rules) All() []LoadedRule {
 	return out
 }
 
-// HasCommandLayer reports whether $GC_GIT_CREDENTIAL_COMMAND supplied a
+// HasCommandLayer reports whether $PC_GIT_CREDENTIAL_COMMAND supplied a
 // last-resort fallback layer.
 func (r *Rules) HasCommandLayer() bool {
 	return r.commandLayer

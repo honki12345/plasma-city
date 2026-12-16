@@ -24,20 +24,20 @@ jobs:
       - name: Update Homebrew metadata
         run: brew update
 
-      - name: Tap gastownhall/gascity
-        run: brew tap gastownhall/gascity
+      - name: Tap honki12345/plasma-city
+        run: brew tap honki12345/plasma-city
 
       - name: Show current tap formula
-        run: brew cat gastownhall/gascity/gascity | sed -n '1,120p'
+        run: brew cat honki12345/plasma-city/plasmacity | sed -n '1,120p'
 
-      - name: Remove any existing gascity install
-        run: brew uninstall --force gascity || true
+      - name: Remove any existing plasmacity install
+        run: brew uninstall --force plasmacity || true
 
-      - name: Install gascity from the live tap
-        run: brew install gastownhall/gascity/gascity
+      - name: Install plasmacity from the live tap
+        run: brew install honki12345/plasma-city/plasmacity
 
       - name: Run formula test block
-        run: brew test gastownhall/gascity/gascity
+        run: brew test honki12345/plasma-city/plasmacity
 
-      - name: Verify installed gc version
-        run: gc version
+      - name: Verify installed pc version
+        run: pc version

@@ -9,7 +9,7 @@
 #
 # The move is not automatic. Authoring this section on a city that already
 # holds infrastructure beads makes it refuse to start until an operator runs
-# `gc storage migrate --from-work`; a brand-new city creates the binding on
+# `pc storage migrate --from-work`; a brand-new city creates the binding on
 # first boot and moves nothing.
 #
 # The class map lives here and the binding it names is defined in the
@@ -19,9 +19,9 @@
 #
 # This city carries nothing but the storage authoring surface, so it stays
 # readable as a reference; a working city also imports the builtin core and bd
-# packs, which `gc doctor --fix` adds.
+# packs, which `pc doctor --fix` adds.
 #
-# To use: gc init --from examples/storage ~/storage-city
+# To use: pc init --from examples/storage ~/storage-city
 
 include = ["storage-bindings.toml"]
 

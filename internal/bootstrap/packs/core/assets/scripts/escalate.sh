@@ -8,15 +8,15 @@
 #
 # With --incident-key, an incident whose fingerprint (default: the subject and
 # message) is unchanged since its last delivered notification is not sent again
-# until GC_ESCALATE_REMINDER_SECONDS (default 86400) have passed; the
+# until PC_ESCALATE_REMINDER_SECONDS (default 86400) have passed; the
 # suppressed run says so on stdout and exits 0. --resolve-incident KEY forgets
 # that incident and sends nothing, so its next occurrence notifies at once.
-# Incident state lives in GC_ESCALATE_INCIDENT_DIR (default
-# <city>/.gc/incidents) and is best-effort: when it cannot be read or written,
+# Incident state lives in PC_ESCALATE_INCIDENT_DIR (default
+# <city>/.pc/incidents) and is best-effort: when it cannot be read or written,
 # the escalation is sent without dedupe.
 #
 # Packs can override escalation by shipping assets/scripts/escalate.sh and
-# placing that pack earlier in GC_ESCALATE_SEARCH_PACKS. An override must accept
+# placing that pack earlier in PC_ESCALATE_SEARCH_PACKS. An override must accept
 # or ignore --incident-key, --fingerprint, and --resolve-incident, and
 # --resolve-incident must send nothing.
 set -euo pipefail
@@ -71,7 +71,7 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-INCIDENT_DIR="${GC_ESCALATE_INCIDENT_DIR:-${GC_CITY_PATH:-${GC_CITY:-.}}/.gc/incidents}"
+INCIDENT_DIR="${PC_ESCALATE_INCIDENT_DIR:-${PC_CITY_PATH:-${PC_CITY:-.}}/.pc/incidents}"
 
 # incident_state_path prints the state file that records an incident key.
 incident_state_path() {
@@ -96,7 +96,7 @@ if [ -n "$SEVERITY" ] && ! printf '%s' "$SUBJECT" | grep -Eq '\[[^]]+\]$'; then
     SUBJECT="$SUBJECT [$SEVERITY]"
 fi
 
-RECIPIENT="${GC_ESCALATION_RECIPIENT:-human}"
+RECIPIENT="${PC_ESCALATION_RECIPIENT:-human}"
 
 # Wake the recipient when it is an agent session. Without this the send writes
 # a message bead and emits an event with no subscriber, so a paused agent finds
@@ -115,16 +115,16 @@ if [ "$RECIPIENT" != "human" ]; then
     NOTIFY_ARGS="--notify"
 fi
 
-ESCALATE_SEND_TIMEOUT_SECS="${GC_ESCALATE_SEND_TIMEOUT_SECS:-30}"
+ESCALATE_SEND_TIMEOUT_SECS="${PC_ESCALATE_SEND_TIMEOUT_SECS:-30}"
 case "$ESCALATE_SEND_TIMEOUT_SECS" in
     ''|*[!0-9]*) ESCALATE_SEND_TIMEOUT_SECS=30 ;;
     *[1-9]*) ;;
     *) ESCALATE_SEND_TIMEOUT_SECS=30 ;;
 esac
-# GC_ESCALATE_NOW_EPOCH pins the clock for tests only. A deployment that sets
+# PC_ESCALATE_NOW_EPOCH pins the clock for tests only. A deployment that sets
 # it freezes "now", so an unchanged incident would never be reminded.
-NOW_EPOCH="${GC_ESCALATE_NOW_EPOCH:-$(date -u '+%s')}"
-REMINDER_SECONDS="${GC_ESCALATE_REMINDER_SECONDS:-86400}"
+NOW_EPOCH="${PC_ESCALATE_NOW_EPOCH:-$(date -u '+%s')}"
+REMINDER_SECONDS="${PC_ESCALATE_REMINDER_SECONDS:-86400}"
 case "$NOW_EPOCH" in ''|*[!0-9]*) NOW_EPOCH=$(date -u '+%s') ;; esac
 case "$REMINDER_SECONDS" in ''|*[!0-9]*) REMINDER_SECONDS=86400 ;; esac
 
@@ -168,35 +168,35 @@ fi
 send_rc=0
 
 if command -v timeout >/dev/null 2>&1; then
-    # gc prints "Sent message <id> to <recipient>" once the mail is written
+    # pc prints "Sent message <id> to <recipient>" once the mail is written
     # and before it wakes the recipient, so that line decides what a tripped
     # bound cost. Capture the code on the same line: `set -e` is active, so a
     # bare call would abort the script before the 124 check below could run.
     # shellcheck disable=SC2086 # NOTIFY_ARGS is a controlled empty-or-one-flag string
-    SEND_OUTPUT=$(timeout "$ESCALATE_SEND_TIMEOUT_SECS" gc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE") || send_rc=$?
+    SEND_OUTPUT=$(timeout "$ESCALATE_SEND_TIMEOUT_SECS" pc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE") || send_rc=$?
     if [ -n "$SEND_OUTPUT" ]; then
         printf '%s\n' "$SEND_OUTPUT"
     fi
     if [ "$send_rc" -eq 124 ]; then
         case "$SEND_OUTPUT" in
             *"Sent message "*)
-                # Only what follows the write overran, the wake or gc's exit,
+                # Only what follows the write overran, the wake or pc's exit,
                 # so the escalation landed. Reporting a failure would make a
                 # caller retry a message that was delivered.
-                echo "escalate: mail to $RECIPIENT sent; gc exceeded ${ESCALATE_SEND_TIMEOUT_SECS}s after sending it and was abandoned" >&2
+                echo "escalate: mail to $RECIPIENT sent; pc exceeded ${ESCALATE_SEND_TIMEOUT_SECS}s after sending it and was abandoned" >&2
                 send_rc=0
                 ;;
             *)
-                # gc overran before reporting the write, for example while
+                # pc overran before reporting the write, for example while
                 # opening the store, so the mail may not exist. It stays a
                 # failure so the next run sends again.
-                echo "escalate: mail send to $RECIPIENT exceeded ${ESCALATE_SEND_TIMEOUT_SECS}s before gc reported it sent and was abandoned" >&2
+                echo "escalate: mail send to $RECIPIENT exceeded ${ESCALATE_SEND_TIMEOUT_SECS}s before pc reported it sent and was abandoned" >&2
                 ;;
         esac
     fi
 else
     # shellcheck disable=SC2086 # NOTIFY_ARGS is a controlled empty-or-one-flag string
-    gc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE" || send_rc=$?
+    pc mail send "$RECIPIENT" $NOTIFY_ARGS -s "$SUBJECT" -m "$MESSAGE" || send_rc=$?
 fi
 
 # Only a delivered escalation is recorded, so a failed send is retried by the

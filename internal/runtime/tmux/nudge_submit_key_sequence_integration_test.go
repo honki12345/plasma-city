@@ -74,7 +74,7 @@ func TestNudgeSessionUsesDeclaredSequenceForProviderFamily(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, os.TempDir(), "cat -v", map[string]string{
-		"GC_PROVIDER": "testfam",
+		"PC_PROVIDER": "testfam",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}

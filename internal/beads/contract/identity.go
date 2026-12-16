@@ -14,7 +14,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // ProjectIdentityPath returns the canonical L1 path for a scope.
@@ -84,7 +84,7 @@ func ReadProjectIdentity(fs fsys.FS, scopeRoot string) (string, bool, error) {
 // comment lines are part of the format (designer §10) so a `git diff`
 // of the file reads as documentation, not as bytes.
 const identityBodyTemplate = `# .beads/identity.toml — canonical, git-tracked.
-# Edited only at scope creation or by deliberate human/` + "`gc`" + ` migration.
+# Edited only at scope creation or by deliberate human/` + "`pc`" + ` migration.
 
 [project]
 id = "%s"

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 // waitBeadFixture builds a durable wait bead carrying the canonical type and
@@ -48,7 +48,7 @@ var waitStoreNow = time.Date(2026, 3, 2, 4, 5, 6, 0, time.UTC)
 // --- terminal-write intents: byte-identical SetMetadataBatch+Close pairs ---
 
 func TestCancelWait_EmitsCanceledBatchThenClose(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.CancelWait("w-1", waitStoreNow, ""); err != nil {
@@ -61,7 +61,7 @@ func TestCancelWait_EmitsCanceledBatchThenClose(t *testing.T) {
 }
 
 func TestCancelWait_WithLastErrorAddsKey(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.CancelWait("w-1", waitStoreNow, "continuation-stale"); err != nil {
@@ -75,7 +75,7 @@ func TestCancelWait_WithLastErrorAddsKey(t *testing.T) {
 }
 
 func TestExpireWait_EmitsExpiredBatchThenClose(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "pending"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "pending"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.ExpireWait("w-1", waitStoreNow); err != nil {
@@ -88,21 +88,21 @@ func TestExpireWait_EmitsExpiredBatchThenClose(t *testing.T) {
 }
 
 func TestFailWait_EmitsFailedBatchThenClose(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "pending"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "pending"})
 	s, rec := recordingWaitStore(t, b)
 
-	if err := s.FailWait("w-1", waitStoreNow, "dependency gc-9: bead not found"); err != nil {
+	if err := s.FailWait("w-1", waitStoreNow, "dependency pc-9: bead not found"); err != nil {
 		t.Fatalf("FailWait: %v", err)
 	}
 	assertBatchThenClose(t, rec, map[string]string{
 		"state":      "failed",
 		"failed_at":  waitStoreNow.UTC().Format(time.RFC3339),
-		"last_error": "dependency gc-9: bead not found",
+		"last_error": "dependency pc-9: bead not found",
 	})
 }
 
 func TestCloseWaitFromNudge_EmitsClosedBatchThenClose(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.CloseWaitFromNudge("w-1", waitStoreNow, "wait-nudge", "commit-abc"); err != nil {
@@ -117,7 +117,7 @@ func TestCloseWaitFromNudge_EmitsClosedBatchThenClose(t *testing.T) {
 }
 
 func TestFailWaitFromNudge_EmitsFailedBatchThenClose(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.FailWaitFromNudge("w-1", waitStoreNow, "wait-nudge", "nudge expired", "commit-abc"); err != nil {
@@ -135,7 +135,7 @@ func TestFailWaitFromNudge_EmitsFailedBatchThenClose(t *testing.T) {
 // --- ready-write intents: SetMetadataBatch only (no Close) ---
 
 func TestMarkWaitReady_EmitsReadyBatchNoClose(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "pending"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "pending"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.MarkWaitReady("w-1", waitStoreNow); err != nil {
@@ -151,7 +151,7 @@ func TestMarkWaitReady_EmitsReadyBatchNoClose(t *testing.T) {
 }
 
 func TestMarkWaitReadyForRedelivery_WithoutNextAttempt(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.MarkWaitReadyForRedelivery("w-1", "", waitStoreNow); err != nil {
@@ -167,7 +167,7 @@ func TestMarkWaitReadyForRedelivery_WithoutNextAttempt(t *testing.T) {
 }
 
 func TestMarkWaitReadyForRedelivery_WithNextAttemptClearsTerminalKeys(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "failed"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "failed"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.MarkWaitReadyForRedelivery("w-1", "3", waitStoreNow); err != nil {
@@ -191,7 +191,7 @@ func TestMarkWaitReadyForRedelivery_WithNextAttemptClearsTerminalKeys(t *testing
 }
 
 func TestSetWaitNudgeID_EmitsSingleKeySetMetadata(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s, rec := recordingWaitStore(t, b)
 
 	if err := s.SetWaitNudgeID("w-1", "wait-w-1-0-1"); err != nil {
@@ -209,7 +209,7 @@ func TestSetWaitNudgeID_EmitsSingleKeySetMetadata(t *testing.T) {
 // --- CreateWait: byte-identical meta map / labels / title ---
 
 func TestCreateWait_ProducesLiteralBeadShape(t *testing.T) {
-	sess := sessionBeadFixture("gc-session", "open", map[string]string{
+	sess := sessionBeadFixture("pc-session", "open", map[string]string{
 		"__title":            "worker",
 		"session_name":       "worker-1",
 		"continuation_epoch": "5",
@@ -217,12 +217,12 @@ func TestCreateWait_ProducesLiteralBeadShape(t *testing.T) {
 	s, rec := recordingWaitStore(t, sess)
 
 	got, err := s.CreateWait(WaitSpec{
-		SessionID:        "gc-session",
+		SessionID:        "pc-session",
 		Kind:             "deps",
-		DepIDs:           []string{"gc-1", "gc-2"},
+		DepIDs:           []string{"pc-1", "pc-2"},
 		DepMode:          "any",
 		Note:             "Continue after review.",
-		CreatedBySession: "gc-origin",
+		CreatedBySession: "pc-origin",
 		Now:              waitStoreNow,
 	})
 	if err != nil {
@@ -242,38 +242,38 @@ func TestCreateWait_ProducesLiteralBeadShape(t *testing.T) {
 	if created.Description != "Continue after review." {
 		t.Errorf("description = %q", created.Description)
 	}
-	wantLabels := []string{WaitBeadLabel, "session:gc-session"}
+	wantLabels := []string{WaitBeadLabel, "session:pc-session"}
 	if !reflect.DeepEqual(created.Labels, wantLabels) {
 		t.Errorf("labels = %#v, want %#v", created.Labels, wantLabels)
 	}
 	wantMeta := map[string]string{
-		"session_id":         "gc-session",
+		"session_id":         "pc-session",
 		"session_name":       "worker-1",
 		"kind":               "deps",
 		"state":              "pending",
-		"dep_ids":            "gc-1,gc-2",
+		"dep_ids":            "pc-1,pc-2",
 		"dep_mode":           "any",
 		"registered_epoch":   "5",
 		"delivery_attempt":   "1",
-		"created_by_session": "gc-origin",
+		"created_by_session": "pc-origin",
 		"created_at":         waitStoreNow.Format(time.RFC3339),
 	}
 	if !reflect.DeepEqual(map[string]string(created.Metadata), wantMeta) {
 		t.Errorf("metadata = %#v, want %#v", created.Metadata, wantMeta)
 	}
-	if got.ID == "" || got.State != "pending" || got.SessionID != "gc-session" {
+	if got.ID == "" || got.State != "pending" || got.SessionID != "pc-session" {
 		t.Errorf("returned WaitInfo = %#v", got)
 	}
 }
 
-// --- RetryClosedWait: ported oracles from cmd/gc TestRetryClosedWait_* ---
+// --- RetryClosedWait: ported oracles from cmd/pc TestRetryClosedWait_* ---
 
 func TestRetryClosedWait_CreatesReplacement(t *testing.T) {
-	sess := sessionBeadFixture("gc-session", "open", map[string]string{
+	sess := sessionBeadFixture("pc-session", "open", map[string]string{
 		"session_name":       "worker",
 		"continuation_epoch": "2",
 	})
-	wait := waitBeadFixture("w-1", "closed", "gc-session", map[string]string{
+	wait := waitBeadFixture("w-1", "closed", "pc-session", map[string]string{
 		"__title":          "wait:worker",
 		"session_name":     "worker",
 		"kind":             "deps",
@@ -308,7 +308,7 @@ func TestRetryClosedWait_CreatesReplacement(t *testing.T) {
 }
 
 func TestRetryClosedWait_FallsBackToOwnAttemptWhenBlank(t *testing.T) {
-	wait := waitBeadFixture("w-1", "closed", "gc-session", map[string]string{
+	wait := waitBeadFixture("w-1", "closed", "pc-session", map[string]string{
 		"kind":             "deps",
 		"state":            "failed",
 		"delivery_attempt": "1",
@@ -333,15 +333,15 @@ func TestRetryClosedWait_FallsBackToOwnAttemptWhenBlank(t *testing.T) {
 }
 
 func TestRetryClosedWait_DropsInternalMetadata(t *testing.T) {
-	wait := waitBeadFixture("w-1", "closed", "gc-session", map[string]string{
+	wait := waitBeadFixture("w-1", "closed", "pc-session", map[string]string{
 		"session_name":       "worker",
 		"kind":               "deps",
 		"state":              "failed",
-		"dep_ids":            "gc-1",
+		"dep_ids":            "pc-1",
 		"dep_mode":           "all",
 		"registered_epoch":   "1",
 		"delivery_attempt":   "1",
-		"created_by_session": "gc-origin",
+		"created_by_session": "pc-origin",
 		"nudge_id":           "wait-gc-1-1-1",
 		"last_error":         "boom",
 		"synced_at":          "2026-03-16T10:00:00Z",
@@ -353,7 +353,7 @@ func TestRetryClosedWait_DropsInternalMetadata(t *testing.T) {
 		t.Fatalf("RetryClosedWait: %v", err)
 	}
 	meta := rec.CallsForOp("Create")[0].Bead.Metadata
-	if meta["dep_ids"] != "gc-1" || meta["created_by_session"] != "gc-origin" {
+	if meta["dep_ids"] != "pc-1" || meta["created_by_session"] != "pc-origin" {
 		t.Fatalf("preserved keys wrong: %#v", meta)
 	}
 	if meta["synced_at"] != "" || meta["future_internal"] != "" {
@@ -362,7 +362,7 @@ func TestRetryClosedWait_DropsInternalMetadata(t *testing.T) {
 }
 
 func TestRetryClosedWait_PreservesNonDepsMetadata(t *testing.T) {
-	wait := waitBeadFixture("w-1", "closed", "gc-session", map[string]string{
+	wait := waitBeadFixture("w-1", "closed", "pc-session", map[string]string{
 		"kind":             "probe",
 		"state":            "failed",
 		"registered_epoch": "1",
@@ -384,7 +384,7 @@ func TestRetryClosedWait_PreservesNonDepsMetadata(t *testing.T) {
 // --- GetWait ---
 
 func TestGetWait_ReturnsProjection(t *testing.T) {
-	b := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready", "nudge_id": "n-1"})
+	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready", "nudge_id": "n-1"})
 	s, _ := recordingWaitStore(t, b)
 
 	got, err := s.GetWait("w-1")
@@ -408,9 +408,9 @@ func TestGetWait_MissingReturnsBareNotFound(t *testing.T) {
 }
 
 func TestGetWait_NonWaitReturnsErrNotAWait(t *testing.T) {
-	sess := sessionBeadFixture("gc-session", "open", nil)
+	sess := sessionBeadFixture("pc-session", "open", nil)
 	s, _ := recordingWaitStore(t, sess)
-	_, err := s.GetWait("gc-session")
+	_, err := s.GetWait("pc-session")
 	if !errors.Is(err, ErrNotAWait) {
 		t.Fatalf("GetWait(non-wait) err = %v, want ErrNotAWait", err)
 	}
@@ -421,8 +421,8 @@ func TestGetWait_AcceptsLegacyWaitType(t *testing.T) {
 		ID:       "w-legacy",
 		Type:     LegacyWaitBeadType,
 		Status:   "open",
-		Labels:   []string{WaitBeadLabel, "session:gc-session"},
-		Metadata: map[string]string{"session_id": "gc-session", "state": "pending"},
+		Labels:   []string{WaitBeadLabel, "session:pc-session"},
+		Metadata: map[string]string{"session_id": "pc-session", "state": "pending"},
 	}
 	s, _ := recordingWaitStore(t, b)
 	got, err := s.GetWait("w-legacy")
@@ -573,7 +573,7 @@ func TestWakeSession_MissingBeadReturnsBareNotFound(t *testing.T) {
 }
 
 func TestWakeSession_NonSessionReturnsErrNotSessionBead(t *testing.T) {
-	wait := waitBeadFixture("w-1", "open", "gc-session", map[string]string{"state": "ready"})
+	wait := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "ready"})
 	s, _ := recordingWaitStore(t, wait)
 	_, err := s.WakeSession("w-1", waitStoreNow, WakeOpts{})
 	if !errors.Is(err, ErrNotSessionBead) {

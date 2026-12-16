@@ -76,48 +76,48 @@ type retainedRealOwner struct {
 var retainedRealOwners = []retainedRealOwner{
 	{
 		reviewed: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestDoSessionWait_RegistersReadyWaitForRigDependency",
 		},
 		retained: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestCmdSessionWait_AllowsRigDependencyBeads",
 		},
 	},
 	{
 		reviewed: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestDoSessionWake_PokesManagedControllerAfterStateChange",
 		},
 		retained: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestCmdSessionWake_PokesManagedControllerAndRequestsSuspendedStart",
 		},
 	},
 	{
 		reviewed: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestPrepareWaitWakeState_ResolvesRigDependencyBeads",
 		},
 		retained: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestCmdSessionWait_AllowsRigDependencyBeads",
 		},
 	},
 	{
 		reviewed: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestDoMailInbox_RendersMessagesFromReader",
 		},
 		retained: runnableKey{
-			packageDir:  "cmd/gc",
+			packageDir:  "cmd/pc",
 			packageName: "main",
 			owner:       "TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox",
 		},
@@ -643,11 +643,11 @@ func matchedResourcesForCall(call *ast.CallExpr, key packageKey, bindings bindin
 		names      []string
 	}{
 		{
-			importPath: "github.com/gastownhall/gascity/test/tmuxtest",
+			importPath: "github.com/honki12345/plasma-city/test/tmuxtest",
 			names:      []string{"ConfigureProcessEnv", "KillAllTestSessions", "NewGuard", "NewGuardWithSocket", "RequireTmux"},
 		},
 		{
-			importPath: "github.com/gastownhall/gascity/internal/runtime/tmux",
+			importPath: "github.com/honki12345/plasma-city/internal/runtime/tmux",
 			names:      []string{"NewProvider", "NewProviderWithConfig", "NewSeamBackedWithConfig", "NewTmux", "NewTmuxWithConfig"},
 		},
 	} {

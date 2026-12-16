@@ -10,7 +10,7 @@ title: "Agent Pools & Autoscaling"
 | Issue | — |
 | Supersedes | — |
 
-Design document for elastic agent pools in Gas City. Covers the full
+Design document for elastic agent pools in Plasma City. Covers the full
 picture: upscaling, downscaling, drain mode, and the scaling signal
 mechanism that keeps judgment out of Go.
 
@@ -31,7 +31,7 @@ Both are: `desired_count = f(bead_store_state)`, bounded by min/max.
 
 ## Kubernetes parallel
 
-| Kubernetes | Gas City | Notes |
+| Kubernetes | Plasma City | Notes |
 |---|---|---|
 | Pod | Agent session | Unit of compute |
 | Deployment | Pool config in TOML | Template + desired count |
@@ -44,12 +44,12 @@ Both are: `desired_count = f(bead_store_state)`, bounded by min/max.
 | terminationGracePeriodSeconds | `drain_timeout` | Hard deadline for draining |
 | Pod disruption budget | `min` field | Never go below this count |
 
-**What Gas City doesn't need from Kubernetes:** node scheduling, resource
+**What Plasma City doesn't need from Kubernetes:** node scheduling, resource
 requests/limits, affinity/anti-affinity, multi-node networking, rolling
 update strategy, service mesh. Scale is 0-10, not 0-10000.
 
-**What Gas City does better:** Kubernetes doesn't understand "current
-task" — it just sends SIGTERM and hopes. Gas City has structured work
+**What Plasma City does better:** Kubernetes doesn't understand "current
+task" — it just sends SIGTERM and hopes. Plasma City has structured work
 (beads, molecules, steps), so it can say "finish your current bead"
 instead of "you have 30 seconds to die."
 
@@ -178,7 +178,7 @@ the routing layer tell a formula-declared group (which must never be lost
 silently) apart from the router's own transient drain bookkeeping (#6360).
 
 - The default long-lived lifecycle propagates a formula-declared
-  `gc.continuation_group` and pins `gc.session_affinity=require` alongside it.
+  `pc.continuation_group` and pins `pc.session_affinity=require` alongside it.
   Claiming one executable step pre-assigns its workflow siblings to the same
   persistent session, preserving its worktree and conversation context.
 - `lifecycle = "one_shot"` marks each step an independent claim, because no
@@ -235,15 +235,15 @@ active  →  draining  →  stopped
 When the scaler determines `desired < current`, it picks agents to drain
 (least recently active first) and writes a drain signal:
 
-- A file: `.gc/agents/{name}.drain`
-- Or an env var set via tmux: `GC_DRAIN=1`
+- A file: `.pc/agents/{name}.drain`
+- Or an env var set via tmux: `PC_DRAIN=1`
 
 The agent's prompt template includes:
 
 ```
 {{if .Draining}}
 You are being drained. Finish your current task, push your work,
-run `gc done`, and exit. Do NOT claim new beads.
+run `pc done`, and exit. Do NOT claim new beads.
 {{end}}
 ```
 
@@ -268,7 +268,7 @@ If an agent ignores the drain signal or a formula runs too long:
 3. Write drain signal for each
 4. Nudge each agent: "You are being drained"
 5. Start drain_timeout timer
-6. Agent finishes current bead → runs gc done → session exits
+6. Agent finishes current bead → runs pc done → session exits
 7. Controller detects exit → cleans up
 8. If drain_timeout expires → force-kill → re-queue hooked bead
 ```
@@ -305,7 +305,7 @@ or `[[pools]]` — it just starts/stops sessions.
 
 ## Controller loop
 
-Today `doReconcileAgents` runs once at `gc start`. For autoscaling, the
+Today `doReconcileAgents` runs once at `pc start`. For autoscaling, the
 controller needs a persistent loop:
 
 ```
@@ -320,7 +320,7 @@ loop:
 
 This loop lives in the controller (the process holding
 `controller.lock`). For the tutorial, a simpler approach works: run the
-scaling check once at `gc start` and let polecats self-terminate.
+scaling check once at `pc start` and let polecats self-terminate.
 
 ## Implementation order
 

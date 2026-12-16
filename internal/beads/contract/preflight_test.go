@@ -10,7 +10,7 @@ import (
 func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 	result := NewPreflightResult(PreflightResult{
 		Verdict: PreflightVerdictBlocked,
-		Scope:   "/tmp/gascity",
+		Scope:   "/tmp/plasmacity",
 		Checks: []PreflightCheckResult{
 			NewPreflightCheckResult(
 				PreflightCheckMetadataBackend,
@@ -20,18 +20,18 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 					MetadataBackend:   "postgres",
 					AuthToken:         "token-value",
 					APIKey:            "key-value",
-					MetadataProjectID: "gc-local-visible",
+					MetadataProjectID: "pc-local-visible",
 					DBProjectID:       "db-visible",
 					AdditionalDiagnostics: []PreflightDetailField{
-						// A diagnostic contributed for a backend gc does not
+						// A diagnostic contributed for a backend pc does not
 						// implement travels through the extension field, which
 						// is exactly where the redaction rules have to hold.
-						{Key: "storage_dsn", Value: "postgres://operator:swordfish@db.example.com/gascity"},
+						{Key: "storage_dsn", Value: "postgres://operator:swordfish@db.example.com/plasmacity"},
 						{Key: "session_passwd", Value: "passwd-value"},
 						{Key: "client_secret", Value: "secret-value"},
 						{Key: "routing_token", Value: "routing-token-value"},
 						{Key: "private_key", Value: "private-key-value"},
-						{Key: "project_id", Value: "gc-local-visible-extra"},
+						{Key: "project_id", Value: "pc-local-visible-extra"},
 					},
 				},
 			),
@@ -64,7 +64,7 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 		if !strings.Contains(output, "postgres://[REDACTED]") {
 			t.Fatalf("output missing redacted DSN:\n%s", output)
 		}
-		for _, projectID := range []string{"gc-local-visible", "db-visible", "gc-local-visible-extra"} {
+		for _, projectID := range []string{"pc-local-visible", "db-visible", "pc-local-visible-extra"} {
 			if !strings.Contains(output, projectID) {
 				t.Fatalf("output redacted project id %q:\n%s", projectID, output)
 			}
@@ -75,14 +75,14 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 func TestPreflightBlockedDiagnosticStableFields(t *testing.T) {
 	result := NewPreflightResult(PreflightResult{
 		Verdict: PreflightVerdictBlocked,
-		Scope:   "/home/operator/projects/gascity",
+		Scope:   "/home/operator/projects/plasmacity",
 		Checks: []PreflightCheckResult{
 			NewPreflightCheckResult(
 				PreflightCheckIdentityMatch,
 				PreflightCheckFail,
 				"project_id mismatch",
 				PreflightDetails{
-					MetadataProjectID: "gc-local-8ca8e43a5e2ef0b0718ca63c0c07d2df",
+					MetadataProjectID: "pc-local-8ca8e43a5e2ef0b0718ca63c0c07d2df",
 					DBProjectID:       "b2269d7c-b3c4-4c30-aef1-ae529c83d16f",
 				},
 			),

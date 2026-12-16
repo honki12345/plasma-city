@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AgentPanel } from '../components/AgentPanel';
 import type { AliasBucket } from '../hooks/aliasPriority';
 
-// gascity-dashboard-5gg: Mail agent panel degraded-state footnote.
+// plasmacity-dashboard-5gg: Mail agent panel degraded-state footnote.
 //
 // Three footnote branches exercised here:
 //

@@ -13,7 +13,7 @@ import (
 //
 // The script under test installs a tmux prefix binding directly,
 // without if-shell wrapping or fallback parsing. Per-city tmux socket
-// isolation (GC_TMUX_SOCKET, set by the controller) guarantees every
+// isolation (PC_TMUX_SOCKET, set by the controller) guarantees every
 // session on the socket is a GC session, so there is no non-GC
 // fallback path to preserve.
 //
@@ -122,7 +122,7 @@ exit 0
 				"PATH":           binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 				"TMUX_BIND_LOG":  bindLog,
 				"LIST_KEYS_FILE": listKeysFile,
-				"GC_TMUX_SOCKET": "", // disable -L flag so stub sees clean argv
+				"PC_TMUX_SOCKET": "", // disable -L flag so stub sees clean argv
 			}
 
 			cmd := exec.Command(bindKey, tt.key, tt.command)
@@ -199,7 +199,7 @@ exit 0
 		"PATH":           binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 		"TMUX_BIND_LOG":  bindLog,
 		"LIST_KEYS_FILE": listKeysFile,
-		"GC_TMUX_SOCKET": "",
+		"PC_TMUX_SOCKET": "",
 	}
 
 	command := "run-shell '/path/to/cycle.sh next #{session_name} #{client_tty}'"

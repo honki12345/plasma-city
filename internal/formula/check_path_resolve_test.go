@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // A ralph check path written in the documented ../assets/ form must resolve,
@@ -101,7 +101,7 @@ path = "../assets/scripts/checks/review-approved.sh"
 	}
 }
 
-// Non-asset check paths (legacy .gc/ runtime paths, absolute paths) must be
+// Non-asset check paths (legacy .pc/ runtime paths, absolute paths) must be
 // left exactly as authored — the resolver only rewrites the ../assets/ form.
 func TestCheckPathKeepsNonAssetPathsUnchanged(t *testing.T) {
 	tmp := t.TempDir()
@@ -114,11 +114,11 @@ func TestCheckPathKeepsNonAssetPathsUnchanged(t *testing.T) {
 formula = "legacy"
 
 [[steps]]
-id = "gate-gc"
+id = "gate-pc"
 title = "Legacy runtime path"
 [steps.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/build-artifact-valid.sh"
+path = ".pc/scripts/checks/build-artifact-valid.sh"
 
 [[steps]]
 id = "gate-abs"
@@ -135,8 +135,8 @@ path = "/opt/tooling/checks/foo.sh"
 	if err != nil {
 		t.Fatalf("LoadByName(legacy): %v", err)
 	}
-	if got := f.Steps[0].Ralph.Check.Path; got != ".gc/scripts/checks/build-artifact-valid.sh" {
-		t.Fatalf("legacy .gc path rewritten to %q, want unchanged", got)
+	if got := f.Steps[0].Ralph.Check.Path; got != ".pc/scripts/checks/build-artifact-valid.sh" {
+		t.Fatalf("legacy .pc path rewritten to %q, want unchanged", got)
 	}
 	if got := f.Steps[1].Ralph.Check.Path; got != "/opt/tooling/checks/foo.sh" {
 		t.Fatalf("absolute path rewritten to %q, want unchanged", got)
@@ -194,7 +194,7 @@ func TestResolveCheckPathsStrictErrorsOnMissingLiteralAsset(t *testing.T) {
 // A templated "../assets/..." check path in an expansion formula is deferred at
 // parse time, then resolved once Compile materializes the expansion and
 // substitutes {target}. The compiled control bead must carry the absolute layer
-// asset path in gc.check_path — not the relative "../assets/..." form, which the
+// asset path in pc.check_path — not the relative "../assets/..." form, which the
 // runtime would resolve against the store/work dir and fail to find. This covers
 // the compile-time materialization path (Stage 9 MaterializeExpansion).
 func TestCompileResolvesExpandedTemplatedAssetCheckPath(t *testing.T) {
@@ -246,9 +246,9 @@ path = "../assets/scripts/checks/{target}.sh"
 		}
 	}
 	if got == "" {
-		t.Fatal("no materialized recipe step carried a gc.check_path")
+		t.Fatal("no materialized recipe step carried a pc.check_path")
 	}
 	if got != script {
-		t.Fatalf("materialized gc.check_path = %q, want absolute layer asset %q", got, script)
+		t.Fatalf("materialized pc.check_path = %q, want absolute layer asset %q", got, script)
 	}
 }

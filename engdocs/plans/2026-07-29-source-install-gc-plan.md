@@ -1,5 +1,5 @@
 ---
-title: Install Gas City from Current Source - Plan
+title: Install Plasma City from Current Source - Plan
 type: chore
 date: 2026-07-29
 artifact_contract: ce-unified-plan/v1
@@ -8,11 +8,11 @@ product_contract_source: ce-plan-bootstrap
 execution: code
 ---
 
-# Install Gas City from Current Source - Plan
+# Install Plasma City from Current Source - Plan
 
 ## Goal Capsule
 
-Build the `gc` binary from this checkout and install it through the repository's
+Build the `pc` binary from this checkout and install it through the repository's
 supported source-install target. The resulting command must resolve to the
 current checkout's build, without restoring or using the Homebrew formula.
 
@@ -23,18 +23,18 @@ city state, or tracked product code.
 
 ### Summary
 
-The user wants the globally available Gas City command to come from this local
+The user wants the globally available Plasma City command to come from this local
 source checkout instead of Homebrew.
 
 ### Problem Frame
 
-Homebrew's `gc` was removed. The repository's `make install` target is the
+Homebrew's `pc` was removed. The repository's `make install` target is the
 canonical source-install path and installs to `go env GOPATH`/`bin`, with a
 compatibility symlink in `~/.local/bin` when that directory exists.
 
 ### Requirements
 
-- R1. Build `gc` from the current checkout with the repository's version and
+- R1. Build `pc` from the current checkout with the repository's version and
   commit metadata.
 - R2. Install the result using `make install`, not Homebrew and not a raw copy
   into the Homebrew Cellar.
@@ -60,14 +60,14 @@ dependency upgrades, and code changes.
   `~/.local/bin` placement.
 
 - KTD2. Verify both the installed path and binary metadata, chosen over
-  checking only `gc version` because a version string alone cannot prove that
+  checking only `pc version` because a version string alone cannot prove that
   the command resolves to this checkout.
 
 ### Sequencing and Constraints
 
 1. Record the checkout commit and current command resolution.
 2. Run `make install` from the repository root.
-3. Verify `command -v gc`, `gc version`, and Go build metadata against HEAD.
+3. Verify `command -v pc`, `pc version`, and Go build metadata against HEAD.
 4. Confirm the working tree contains no changes except any explicitly tracked
    LFG plan artifact.
 
@@ -75,12 +75,12 @@ dependency upgrades, and code changes.
 
 ### U1. Build and install the current source
 
-Goal: Install the current checkout's `gc` binary through the supported source
+Goal: Install the current checkout's `pc` binary through the supported source
 path.
 
 Requirements: R1, R2, R4.
 
-Files: `Makefile`, `cmd/gc/` (read-only build inputs).
+Files: `Makefile`, `cmd/pc/` (read-only build inputs).
 
 Approach: Run `make install` from the repository root. Do not invoke Homebrew
 or write into `/opt/homebrew/Cellar`.
@@ -89,7 +89,7 @@ Test scenarios:
 
 - A successful build creates and installs the binary under the Go toolchain's
   `GOPATH/bin`.
-- When `~/.local/bin` exists, its `gc` link points to the installed source
+- When `~/.local/bin` exists, its `pc` link points to the installed source
   binary.
 - A failed build stops before claiming installation success.
 
@@ -104,13 +104,13 @@ Requirements: R3, R4.
 
 Files: none.
 
-Approach: Resolve `gc`, run its version command, inspect Go build metadata, and
+Approach: Resolve `pc`, run its version command, inspect Go build metadata, and
 compare the embedded commit with the checkout HEAD.
 
 Test scenarios:
 
-- `command -v gc` resolves through the user-level source-install location.
-- `gc version` succeeds.
+- `command -v pc` resolves through the user-level source-install location.
+- `pc version` succeeds.
 - The embedded commit identifies the current checkout rather than the removed
   Homebrew release.
 
@@ -119,19 +119,19 @@ Verification: Path, version output, metadata, and git status all agree.
 ## Verification Contract
 
 - `make install`
-- `command -v gc`
-- `gc version`
-- `go version -m "$(command -v gc)"`
+- `command -v pc`
+- `pc version`
+- `go version -m "$(command -v pc)"`
 - `git status --short --branch`
 
-The install is accepted only when the build succeeds, `gc` resolves to the
+The install is accepted only when the build succeeds, `pc` resolves to the
 source-install location, the command runs, and the embedded commit matches the
 checkout's HEAD (allowing the Makefile's short-commit representation).
 
 ## Definition of Done
 
 - U1 and U2 verification passes.
-- Homebrew remains uninstalled for `gascity`.
+- Homebrew remains uninstalled for `plasmacity`.
 - No shell configuration or city/service state was changed.
 - No abandoned build artifacts or temporary files are left in the repository.
 - The working tree is clean apart from the intentional LFG plan artifact, if

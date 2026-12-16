@@ -16,10 +16,10 @@ package api
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 // residencyTopology builds the API's view of which stores answer which
@@ -109,7 +109,7 @@ func observableInfraClasses() []coordclass.Class {
 // The completion is an observation about the opened stores, not a config read:
 // when every infrastructure class this plane can see resolves to ONE non-work
 // store, that store is the whole-split binding, and this build serves the whole
-// split or none of it (cmd/gc's storageSupportedTopologyStatement). A partial
+// split or none of it (cmd/pc's storageSupportedTopologyStatement). A partial
 // arrangement never reaches a serving runtime. A binding carrying only SOME
 // observable classes is left exactly as observed, so a future per-class split
 // is described honestly rather than rounded up.

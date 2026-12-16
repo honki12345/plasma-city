@@ -36,30 +36,30 @@ func TestNewEnvInheritsClaudeGatewayVariables(t *testing.T) {
 }
 
 func TestNewEnvDefaultsBeadsProviderToFile(t *testing.T) {
-	t.Setenv("GC_ACCEPTANCE_BEADS_PROVIDER", "")
+	t.Setenv("PC_ACCEPTANCE_BEADS_PROVIDER", "")
 
 	env := NewEnv("", t.TempDir(), t.TempDir())
 
-	if got := env.Get("GC_BEADS"); got != "file" {
-		t.Fatalf("NewEnv() GC_BEADS = %q, want %q", got, "file")
+	if got := env.Get("PC_BEADS"); got != "file" {
+		t.Fatalf("NewEnv() PC_BEADS = %q, want %q", got, "file")
 	}
 }
 
 func TestNewEnvUsesAcceptanceBeadsProviderOverride(t *testing.T) {
-	t.Setenv("GC_ACCEPTANCE_BEADS_PROVIDER", "sqlite")
+	t.Setenv("PC_ACCEPTANCE_BEADS_PROVIDER", "sqlite")
 
 	env := NewEnv("", t.TempDir(), t.TempDir())
 
-	if got := env.Get("GC_BEADS"); got != "sqlite" {
-		t.Fatalf("NewEnv() GC_BEADS = %q, want %q", got, "sqlite")
+	if got := env.Get("PC_BEADS"); got != "sqlite" {
+		t.Fatalf("NewEnv() PC_BEADS = %q, want %q", got, "sqlite")
 	}
 }
 
-// Tier A shapes that drop GC_DOLT=skip reach gc's Dolt author-identity
+// Tier A shapes that drop PC_DOLT=skip reach pc's Dolt author-identity
 // preflight, which shells `dolt config --global --get` and has no fallback to
 // any other config source. Before this was seeded the suite borrowed whatever
 // identity the host happened to have, so it passed on a developer box and
-// blocked `gc init` outright on a fresh CI runner.
+// blocked `pc init` outright on a fresh CI runner.
 func TestNewEnvSeedsDoltAuthorIdentity(t *testing.T) {
 	gcHome := t.TempDir()
 
@@ -81,7 +81,7 @@ func TestNewEnvSeedsDoltAuthorIdentity(t *testing.T) {
 
 // With no seed from the caller — a bare `go test -tags acceptance_a`, which is
 // what the CI topology job runs — NewEnv must supply its own. Without it the
-// child read the runner's real global config and gc doctor errored on
+// child read the runner's real global config and pc doctor errored on
 // beads-role.
 func TestNewEnvSeedsGitConfigWhenTheCallerSuppliesNone(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", "")
@@ -108,7 +108,7 @@ func TestNewEnvSeedsGitConfigWhenTheCallerSuppliesNone(t *testing.T) {
 
 // The Makefile points these at a seeded global gitconfig carrying
 // beads.role=maintainer. Dropping them sent the child at the host's real
-// global config, and `gc doctor` then failed its beads-role check.
+// global config, and `pc doctor` then failed its beads-role check.
 func TestNewEnvForwardsSeededGitConfig(t *testing.T) {
 	seed := filepath.Join(t.TempDir(), "gitconfig")
 	t.Setenv("GIT_CONFIG_GLOBAL", seed)

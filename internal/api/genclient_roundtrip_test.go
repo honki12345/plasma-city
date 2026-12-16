@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // TestGenClientRoundTripCitiesList exercises the supervisor-scope
@@ -127,7 +127,7 @@ func TestGenClientStreamSessionRequestSeparatesResumeCursorLocations(t *testing.
 	req, err := genclient.NewStreamSessionRequest(
 		"https://example.test",
 		"alpha",
-		"gc-session-1",
+		"pc-session-1",
 		&genclient.StreamSessionParams{
 			AfterCursor: &afterCursor,
 			LastEventID: &lastEventID,

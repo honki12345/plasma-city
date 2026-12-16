@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // getWaitInspect drives the real GET /v0/city/{cityName}/wait/{id} handler
@@ -69,8 +69,8 @@ func TestWaitInspect_MissingIDIsWaitNotFound(t *testing.T) {
 		t.Fatalf("status = %d, want 404; body=%q", rec.Code, rec.Body.String())
 	}
 	p := decodeWaitProblem(t, rec)
-	if p.Type != "urn:gascity:error:wait-not-found" {
-		t.Fatalf("type = %q, want urn:gascity:error:wait-not-found", p.Type)
+	if p.Type != "urn:plasmacity:error:wait-not-found" {
+		t.Fatalf("type = %q, want urn:plasmacity:error:wait-not-found", p.Type)
 	}
 }
 
@@ -87,7 +87,7 @@ func TestWaitInspect_ExistingNonWaitIsWaitNotFound(t *testing.T) {
 		t.Fatalf("status = %d, want 404; body=%q", rec.Code, rec.Body.String())
 	}
 	p := decodeWaitProblem(t, rec)
-	if p.Type != "urn:gascity:error:wait-not-found" {
+	if p.Type != "urn:plasmacity:error:wait-not-found" {
 		t.Fatalf("type = %q, want wait-not-found", p.Type)
 	}
 	if !strings.HasPrefix(p.Detail, "not_a_wait:") {
@@ -103,7 +103,7 @@ func TestWaitInspect_NoStoreIsServiceUnavailable(t *testing.T) {
 		t.Fatalf("status = %d, want 503; body=%q", rec.Code, rec.Body.String())
 	}
 	p := decodeWaitProblem(t, rec)
-	if p.Type != "urn:gascity:error:service-unavailable" {
+	if p.Type != "urn:plasmacity:error:service-unavailable" {
 		t.Fatalf("type = %q, want service-unavailable", p.Type)
 	}
 }
@@ -119,7 +119,7 @@ func TestWaitInspect_CacheNotLiveIs503(t *testing.T) {
 		t.Fatalf("status = %d, want 503; body=%q", rec.Code, rec.Body.String())
 	}
 	p := decodeWaitProblem(t, rec)
-	if p.Type != "urn:gascity:error:store-unavailable" {
+	if p.Type != "urn:plasmacity:error:store-unavailable" {
 		t.Fatalf("type = %q, want store-unavailable (cacheLiveOr503)", p.Type)
 	}
 	if !strings.Contains(p.Detail, "cache_not_live") {

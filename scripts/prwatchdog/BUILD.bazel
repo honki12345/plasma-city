@@ -6,7 +6,7 @@ go_library(
         "evaluate.go",
         "watch.go",
     ],
-    importpath = "github.com/gastownhall/gascity/scripts/prwatchdog",
+    importpath = "github.com/honki12345/plasma-city/scripts/prwatchdog",
     visibility = ["//visibility:public"],
 )
 

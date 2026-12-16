@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/events"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/usage"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/events"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/usage"
 )
 
 type workerOperation string
@@ -74,7 +74,7 @@ type operationEventPayload struct {
 
 	// RunID is the run-root this operation belongs to, resolved per-operation
 	// from the bead metadata chain (workflow_id || molecule_id ||
-	// gc.root_bead_id-or-self || bead id || session id for manual chat). Lets
+	// pc.root_bead_id-or-self || bead id || session id for manual chat). Lets
 	// consumers roll per-operation cost/latency up to a run.
 	RunID string `json:"run_id,omitempty"`
 	// Unpriced is a tri-state flag: nil = pricing not evaluated, true = tokens
@@ -169,7 +169,7 @@ func (h *SessionHandle) populateOperationEventIdentity(payload *operationEventPa
 			payload.AgentName = strings.TrimSpace(info.Alias)
 		}
 		// Per-operation run-root resolution off the session bead's own run chain
-		// (workflow_id || molecule_id || gc.root_bead_id-or-self || bead id ||
+		// (workflow_id || molecule_id || pc.root_bead_id-or-self || bead id ||
 		// session id for manual chat), shared with the compute-fact emitter via
 		// beadmeta.ResolveRunID so a run's model and compute facts agree. Per-work-bead
 		// attribution via a mutable work-bead pointer is deferred until a dispatch/claim

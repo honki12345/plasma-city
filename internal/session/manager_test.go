@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/clock"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionauto "github.com/gastownhall/gascity/internal/runtime/auto"
-	"github.com/gastownhall/gascity/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/clock"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionauto "github.com/honki12345/plasma-city/internal/runtime/auto"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
 )
 
 func immediateStaleKeyDetectionWaiter(context.Context, string) error { return nil }
@@ -100,7 +100,7 @@ type orphanScanProvider struct {
 }
 
 func (p *orphanScanProvider) Start(ctx context.Context, name string, cfg runtime.Config) error {
-	p.events = append(p.events, "start:"+cfg.Env["GC_SESSION_ID"])
+	p.events = append(p.events, "start:"+cfg.Env["PC_SESSION_ID"])
 	return p.Fake.Start(ctx, name, cfg)
 }
 
@@ -228,11 +228,11 @@ func (p *lateSuccessStartProvider) Start(ctx context.Context, name string, cfg r
 	if err := p.Fake.Start(ctx, name, cfg); err != nil {
 		return err
 	}
-	if id := cfg.Env["GC_SESSION_ID"]; id != "" {
-		_ = p.SetMeta(name, "GC_SESSION_ID", id)
+	if id := cfg.Env["PC_SESSION_ID"]; id != "" {
+		_ = p.SetMeta(name, "PC_SESSION_ID", id)
 	}
-	if token := cfg.Env["GC_INSTANCE_TOKEN"]; token != "" {
-		_ = p.SetMeta(name, "GC_INSTANCE_TOKEN", token)
+	if token := cfg.Env["PC_INSTANCE_TOKEN"]; token != "" {
+		_ = p.SetMeta(name, "PC_INSTANCE_TOKEN", token)
 	}
 	if p.startErr != nil {
 		return p.startErr
@@ -354,20 +354,20 @@ func TestCreate(t *testing.T) {
 	if !foundStart {
 		t.Fatalf("runtime calls = %v, want Start", sp.Calls)
 	}
-	if got := startCall.Config.Env["GC_SESSION_ID"]; got != info.ID {
-		t.Errorf("GC_SESSION_ID = %q, want %q", got, info.ID)
+	if got := startCall.Config.Env["PC_SESSION_ID"]; got != info.ID {
+		t.Errorf("PC_SESSION_ID = %q, want %q", got, info.ID)
 	}
-	if got := startCall.Config.Env["GC_CONTINUATION_EPOCH"]; got != "1" {
-		t.Errorf("GC_CONTINUATION_EPOCH = %q, want 1", got)
+	if got := startCall.Config.Env["PC_CONTINUATION_EPOCH"]; got != "1" {
+		t.Errorf("PC_CONTINUATION_EPOCH = %q, want 1", got)
 	}
-	if got := startCall.Config.Env["GC_RUNTIME_EPOCH"]; got != "1" {
-		t.Errorf("GC_RUNTIME_EPOCH = %q, want 1", got)
+	if got := startCall.Config.Env["PC_RUNTIME_EPOCH"]; got != "1" {
+		t.Errorf("PC_RUNTIME_EPOCH = %q, want 1", got)
 	}
-	if got := startCall.Config.Env["GC_INSTANCE_TOKEN"]; got == "" {
-		t.Error("GC_INSTANCE_TOKEN is empty")
+	if got := startCall.Config.Env["PC_INSTANCE_TOKEN"]; got == "" {
+		t.Error("PC_INSTANCE_TOKEN is empty")
 	}
-	if got := startCall.Config.Env["GC_DIR"]; got != "/tmp" {
-		t.Errorf("GC_DIR = %q, want %q", got, "/tmp")
+	if got := startCall.Config.Env["PC_DIR"]; got != "/tmp" {
+		t.Errorf("PC_DIR = %q, want %q", got, "/tmp")
 	}
 }
 
@@ -1077,7 +1077,7 @@ func TestCreateConfirmsStartedStateWithoutControllerDriftHash(t *testing.T) {
 
 	info, err := mgr.CreateSession(
 		context.Background(), CreateOptions{Template: "helper", Title: "my chat", Command: "claude", WorkDir: "/tmp", Provider: "claude", Env: map[string]string{"BEADS_DIR": "/tmp/beads"}, Resume: ProviderResume{}, Hints: runtime.Config{
-			Env:              map[string]string{"GC_CITY": "test-city"},
+			Env:              map[string]string{"PC_CITY": "test-city"},
 			FingerprintExtra: map[string]string{"depends_on": "db"},
 			SessionLive:      []string{"echo live"},
 		}, ExtraMeta: map[string]string{"session_origin": "manual"}})
@@ -1188,7 +1188,7 @@ func TestCreateSessionBeadOnly(t *testing.T) {
 // TestCreateSessionBeadOnlyStampsPendingCreateStartedAtFromManagerClock pins
 // that pending_create_started_at is read from the Manager's injected clock,
 // not the real wall clock. The never-started pending-create lease
-// (cmd/gc/session_reconciler.go pendingCreateNeverStartedLeaseExpiredInfo)
+// (cmd/pc/session_reconciler.go pendingCreateNeverStartedLeaseExpiredInfo)
 // anchors on this timestamp and compares it against clock.Fake in reconciler
 // tests; if the stamp comes from real time instead, the anchor and the
 // comparison live on different timelines and the lease can never expire in
@@ -1242,7 +1242,7 @@ func TestGetSurfacesAgentNameMetadata(t *testing.T) {
 // TestGetSurfacesLastNudgeDeliveredAtMetadata verifies that
 // `metadata.last_nudge_delivered_at` (stamped by the nudge dispatcher on
 // successful delivery) round-trips through Info.LastNudgeDeliveredAt so
-// `gc session list` can render the "LAST NUDGE" column. The stamp lives
+// `pc session list` can render the "LAST NUDGE" column. The stamp lives
 // on the session bead so operators can spot warm sessions whose delivery
 // loop has stalled (queued items piling up while the timestamp stays old).
 func TestGetSurfacesLastNudgeDeliveredAtMetadata(t *testing.T) {
@@ -1273,7 +1273,7 @@ func TestGetSurfacesLastNudgeDeliveredAtMetadata(t *testing.T) {
 // metadata value leaves Info.LastNudgeDeliveredAt zero rather than
 // surfacing a parser error. The stamp is best-effort observability —
 // any future schema drift must degrade gracefully instead of breaking
-// the read path that powers `gc session list`.
+// the read path that powers `pc session list`.
 func TestGetIgnoresInvalidLastNudgeDeliveredAtMetadata(t *testing.T) {
 	store := beads.NewMemStore()
 	sp := runtime.NewFake()
@@ -1728,7 +1728,7 @@ func TestCreateInjectsUnifiedSessionRuntimeEnv(t *testing.T) {
 	mgr := NewManagerWithOptions(store, sp)
 
 	info, err := mgr.CreateSession(
-		context.Background(), CreateOptions{Alias: "", ExplicitName: "test-city--mayor", Template: "reviewer", Title: "Mayor", Command: "claude", WorkDir: "/tmp", Provider: "claude", Transport: "", Env: map[string]string{"GC_AGENT": "stale"}, Resume: ProviderResume{}, Hints: runtime.Config{}, ExtraMeta: map[string]string{
+		context.Background(), CreateOptions{Alias: "", ExplicitName: "test-city--mayor", Template: "reviewer", Title: "Mayor", Command: "claude", WorkDir: "/tmp", Provider: "claude", Transport: "", Env: map[string]string{"PC_AGENT": "stale"}, Resume: ProviderResume{}, Hints: runtime.Config{}, ExtraMeta: map[string]string{
 			"configured_named_session":  "true",
 			"configured_named_identity": "mayor",
 			"session_origin":            "named",
@@ -1749,12 +1749,12 @@ func TestCreateInjectsUnifiedSessionRuntimeEnv(t *testing.T) {
 	}
 	env := start.Config.Env
 	for key, want := range map[string]string{
-		"GC_SESSION_ID":     info.ID,
-		"GC_SESSION_NAME":   "test-city--mayor",
-		"GC_ALIAS":          "mayor",
-		"GC_TEMPLATE":       "reviewer",
-		"GC_SESSION_ORIGIN": "named",
-		"GC_AGENT":          "mayor",
+		"PC_SESSION_ID":     info.ID,
+		"PC_SESSION_NAME":   "test-city--mayor",
+		"PC_ALIAS":          "mayor",
+		"PC_TEMPLATE":       "reviewer",
+		"PC_SESSION_ORIGIN": "named",
+		"PC_AGENT":          "mayor",
 		"BEADS_ACTOR":       "mayor",
 	} {
 		if got := env[key]; got != want {
@@ -1810,8 +1810,8 @@ func TestCreateUsesBuiltinAncestorForGCProviderEnv(t *testing.T) {
 	if cfg == nil {
 		t.Fatalf("Start call not recorded: %#v", sp.Calls)
 	}
-	if got := cfg.Env["GC_PROVIDER"]; got != "claude" {
-		t.Fatalf("GC_PROVIDER = %q, want claude for %s", got, info.ID)
+	if got := cfg.Env["PC_PROVIDER"]; got != "claude" {
+		t.Fatalf("PC_PROVIDER = %q, want claude for %s", got, info.ID)
 	}
 }
 
@@ -1845,8 +1845,8 @@ func TestAttachUsesBuiltinAncestorForGCProviderEnv(t *testing.T) {
 	if cfg == nil {
 		t.Fatalf("Start call not recorded: %#v", sp.Calls)
 	}
-	if got := cfg.Env["GC_PROVIDER"]; got != "claude" {
-		t.Fatalf("GC_PROVIDER = %q, want claude", got)
+	if got := cfg.Env["PC_PROVIDER"]; got != "claude" {
+		t.Fatalf("PC_PROVIDER = %q, want claude", got)
 	}
 }
 
@@ -1876,12 +1876,12 @@ func TestCreateAliaslessMultiSessionUsesConcreteRuntimeIdentity(t *testing.T) {
 	}
 	env := start.Config.Env
 	for key, want := range map[string]string{
-		"GC_SESSION_ID":     info.ID,
-		"GC_SESSION_NAME":   "ant-adhoc-123",
-		"GC_ALIAS":          "",
-		"GC_TEMPLATE":       "demo/ant",
-		"GC_SESSION_ORIGIN": "manual",
-		"GC_AGENT":          "ant-adhoc-123",
+		"PC_SESSION_ID":     info.ID,
+		"PC_SESSION_NAME":   "ant-adhoc-123",
+		"PC_ALIAS":          "",
+		"PC_TEMPLATE":       "demo/ant",
+		"PC_SESSION_ORIGIN": "manual",
+		"PC_AGENT":          "ant-adhoc-123",
 		"BEADS_ACTOR":       "ant-adhoc-123",
 	} {
 		if got := env[key]; got != want {
@@ -2162,8 +2162,8 @@ func TestSessionNameFor(t *testing.T) {
 		beadID string
 		want   string
 	}{
-		{"gc-1", "s-gc-1"},
-		{"gc-42", "s-gc-42"},
+		{"pc-1", "s-gc-1"},
+		{"pc-42", "s-gc-42"},
 	}
 	for _, tt := range tests {
 		got := sessionNameFor(tt.beadID)
@@ -2473,7 +2473,7 @@ func TestBuildResumeCommandWarnsOnMissingSessionKey(t *testing.T) {
 		{
 			name: "resume capable but no key warns",
 			info: Info{
-				ID:         "gc-7",
+				ID:         "pc-7",
 				Command:    "claude --dangerously-skip-permissions",
 				Provider:   "claude",
 				ResumeFlag: "--resume",
@@ -2483,7 +2483,7 @@ func TestBuildResumeCommandWarnsOnMissingSessionKey(t *testing.T) {
 		{
 			name: "no resume flag stays silent",
 			info: Info{
-				ID:       "gc-8",
+				ID:       "pc-8",
 				Command:  "amp",
 				Provider: "amp",
 			},
@@ -2492,7 +2492,7 @@ func TestBuildResumeCommandWarnsOnMissingSessionKey(t *testing.T) {
 		{
 			name: "resume flag with key stays silent",
 			info: Info{
-				ID:         "gc-9",
+				ID:         "pc-9",
 				Command:    "claude --dangerously-skip-permissions",
 				Provider:   "claude",
 				ResumeFlag: "--resume",
@@ -2675,7 +2675,7 @@ func TestUpdatePresentationSyncsRuntimeAlias(t *testing.T) {
 		t.Fatalf("UpdatePresentation(alias): %v", err)
 	}
 
-	for _, key := range []string{"GC_ALIAS", "GC_AGENT", "BEADS_ACTOR"} {
+	for _, key := range []string{"PC_ALIAS", "PC_AGENT", "BEADS_ACTOR"} {
 		got, err := sp.GetMeta(info.SessionName, key)
 		if err != nil {
 			t.Fatalf("GetMeta(%s): %v", key, err)
@@ -2761,7 +2761,7 @@ func TestLoadSessionBead_RepairsEmptyTypeByLabel(t *testing.T) {
 	sp := runtime.NewFake()
 	mgr := NewManagerWithOptions(store, sp)
 
-	// Create a bead with gc:session label but NO session_name metadata,
+	// Create a bead with pc:session label but NO session_name metadata,
 	// then corrupt its type to empty. The label alone should be enough
 	// to trigger repair.
 	b, err := store.Create(beads.Bead{
@@ -3595,7 +3595,7 @@ func TestSendResumesSuspendedSession_SyncsGCDirFromBeadWorkDir(t *testing.T) {
 	}
 
 	err = mgr.Send(context.Background(), info.ID, "hello", "claude --resume "+info.SessionKey, runtime.Config{
-		Env: map[string]string{"GC_DIR": "/stale/worktree"},
+		Env: map[string]string{"PC_DIR": "/stale/worktree"},
 	})
 	if err != nil {
 		t.Fatalf("Send: %v", err)
@@ -3615,8 +3615,8 @@ func TestSendResumesSuspendedSession_SyncsGCDirFromBeadWorkDir(t *testing.T) {
 	if resumed.WorkDir != "/tmp/worktree" {
 		t.Fatalf("WorkDir = %q, want %q", resumed.WorkDir, "/tmp/worktree")
 	}
-	if got := resumed.Env["GC_DIR"]; got != "/tmp/worktree" {
-		t.Fatalf("GC_DIR = %q, want %q", got, "/tmp/worktree")
+	if got := resumed.Env["PC_DIR"]; got != "/tmp/worktree" {
+		t.Fatalf("PC_DIR = %q, want %q", got, "/tmp/worktree")
 	}
 }
 
@@ -5651,15 +5651,15 @@ func TestPersistInvocationUsageCursor(t *testing.T) {
 // TestTranscriptPathZCodeResolvesEachSeatByBeadID pins the wiring that keys a
 // zcode transcript by the seat. Two seats can share session_name and
 // continuation_epoch (a pool slot re-seated within one run), and the adapter's
-// mirror scope tells them apart only by the session bead id gc exports to it
-// as GC_SESSION_ID — so that is what the lookup must carry, with the name-only
+// mirror scope tells them apart only by the session bead id pc exports to it
+// as PC_SESSION_ID — so that is what the lookup must carry, with the name-only
 // scope kept as the fallback for mirrors written before the seat was part of
 // the key.
 func TestTranscriptPathZCodeResolvesEachSeatByBeadID(t *testing.T) {
 	store := beads.NewMemStore()
 	mgr := NewManagerWithOptions(store, runtime.NewFake())
 	workDir := t.TempDir()
-	const sharedName = "beads--gc__implementation-reviewer-1-pool"
+	const sharedName = "beads--pc__implementation-reviewer-1-pool"
 
 	var infos []Info
 	for _, title := range []string{"seat-a", "seat-b", "seat-c"} {

@@ -52,7 +52,7 @@ class DoctorEndpointTest(unittest.TestCase):
         self.assertTrue(ok, detail)
 
     def test_bd14_proxy_with_a_probe_fails(self):
-        # WI-3's defect: gc doctor dials the BDPROXY1 port with plain MySQL.
+        # WI-3's defect: pc doctor dials the BDPROXY1 port with plain MySQL.
         ep = dict(LIVE_14, probe="accepted_no_greeting")
         ok, detail = self.judge(ep)
         self.assertFalse(ok)
@@ -76,7 +76,7 @@ class DoctorEndpointTest(unittest.TestCase):
         self.assertIn("endpoint", detail)
 
     def test_blocking_envelope_and_pretty_noise_are_parsed(self):
-        self.write("gc: some stderr line", doctor_line(dict(LIVE_14), blocking=True))
+        self.write("pc: some stderr line", doctor_line(dict(LIVE_14), blocking=True))
         ok, detail = de.judge_bdproxy1(de.endpoint_from_log(self.log))
         self.assertTrue(ok, detail)
 

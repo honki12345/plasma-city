@@ -21,10 +21,10 @@ func TestContainerScanImagePolicyDoesNotFailFast(t *testing.T) {
 	step := extractEnforceImagePolicyStep(t, workflow)
 
 	for _, image := range []string{
-		`"gc-agent-base:${IMAGE_TAG}"`,
-		`"gc-agent:${IMAGE_TAG}"`,
-		`"gc-controller:${IMAGE_TAG}"`,
-		`"gc-mcp-mail:${IMAGE_TAG}"`,
+		`"pc-agent-base:${IMAGE_TAG}"`,
+		`"pc-agent:${IMAGE_TAG}"`,
+		`"pc-controller:${IMAGE_TAG}"`,
+		`"pc-mcp-mail:${IMAGE_TAG}"`,
 	} {
 		if !strings.Contains(step, image) {
 			t.Errorf("Enforce image vulnerability policy step missing image %s", image)

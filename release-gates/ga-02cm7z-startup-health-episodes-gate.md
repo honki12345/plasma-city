@@ -27,7 +27,7 @@ uses the deployer release criteria together with `TESTING.md`, the Makefile, and
 | 4 | No high-severity review findings open | PASS | The fresh review records no security finding, no architecture violation, and no unresolved HIGH finding. |
 | 5 | Final branch is clean | PASS | Before this checklist was created, `git status --short` was empty and `git diff --check origin/main...50dd6309a6c3ffd212659a0607e0268ba11b812e` completed cleanly. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree --messages origin/main 50dd6309a6c3ffd212659a0607e0268ba11b812e` exited 0 and produced tree `7e249892f42f571a0175fd5c42b5e10be417e1d8`. No bounded self-rebase was needed. |
-| 7 | Single feature theme | PASS | The production and test changes form one startup-health persistence and quarantine feature across `cmd/gc`, `internal/session`, and the Beads Ready-exclusion predicate. The historical failed gate for this same feature is the only non-product artifact in the commit range. |
+| 7 | Single feature theme | PASS | The production and test changes form one startup-health persistence and quarantine feature across `cmd/pc`, `internal/session`, and the Beads Ready-exclusion predicate. The historical failed gate for this same feature is the only non-product artifact in the commit range. |
 
 ## Criterion 2: acceptance evidence
 
@@ -88,19 +88,19 @@ then ran all 40 jobs without rerunning or hiding any candidate test result.
 
 Diff-owned results by file:
 
-- `cmd/gc/startup_health_materialization_test.go`: 2/2 PASS — configured named
+- `cmd/pc/startup_health_materialization_test.go`: 2/2 PASS — configured named
   and pool-expanded real-materialization paths.
-- `cmd/gc/startup_health_reconcile_test.go`: 6/6 PASS — accrual across
+- `cmd/pc/startup_health_reconcile_test.go`: 6/6 PASS — accrual across
   replacement beads, pre-expiry blocking/post-expiry retry, count/kind mirror,
   success clear, mirror clear, and load-error logging.
-- `cmd/gc/session_pending_create_rollback_desired_test.go`: 3/3 modified tests
+- `cmd/pc/session_pending_create_rollback_desired_test.go`: 3/3 modified tests
   PASS — rollback after repeated failures, retry after quarantine expiry, and
   claim release while creation remains pending.
 - `internal/session/startup_health_test.go`: 19/19 PASS — metadata projection,
   threshold/time/kind/detail transitions, reset/rearm, store round-trip,
   duplicate prevention, errors, read-only load, and listing exclusion.
 - `internal/beads/beads_test.go`: `TestIsReadyExcludedType` PASS.
-- `cmd/gc/session_reconcile_test.go`: the changed shared store fixture was
+- `cmd/pc/session_reconcile_test.go`: the changed shared store fixture was
   exercised by the complete package matrices; it adds no test function and no
   test in that file failed or skipped.
 
@@ -168,6 +168,6 @@ pristine exact-head result PASS)`.
 
 **Gate PASS.** Cut the isolated `deploy/ga-02cm7z-gate` branch at the exact
 reviewed source, commit this checklist, push it to the internal fork, open a
-pull request against `gastownhall/gascity:main`, publish deploy clearance on
+pull request against `honki12345/plasma-city:main`, publish deploy clearance on
 the exact gated PR head, and route the merge request to the merge authority.
 The deployer does not merge.

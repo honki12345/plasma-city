@@ -6,30 +6,30 @@ description: Create a city, sling work to an agent, add a rig, and configure mul
 
 ## Setup
 
-First, you'll need to install at least one CLI coding agent (which Gas City
-calls "providers") and make sure that they're on the PATH. Gas City supports
+First, you'll need to install at least one CLI coding agent (which Plasma City
+calls "providers") and make sure that they're on the PATH. Plasma City supports
 many providers, including but not limited to Claude Code (`claude`), Codex
 (`codex`) and Gemini (`gemini`). Make sure you've configured each of your chosen
 providers (the more the merrier!) with the appropriate token and/or API key so
 that they can each run and do things for you.
 
-Next, you'll need to get the Gas City CLI installed and on your PATH:
+Next, you'll need to get the Plasma City CLI installed and on your PATH:
 
 ```shell
 ~
-$ brew install gascity
+$ brew install plasmacity
 ...
 
 ~
-$ gc version
+$ pc version
 0.13.4
 ```
 
-> NOTE: the gascity installation is a great way to get the right dependencies in
+> NOTE: the plasmacity installation is a great way to get the right dependencies in
 > place, but may not be enough to keep up with the changes we're making on the
-> way to 1.0. Best practice right now is to build your own `gc` binary from HEAD
-> on the `main` branch of [the gascity
-> repo](https://github.com/gastownhall/gascity) to get the latest and greatest
+> way to 1.0. Best practice right now is to build your own `pc` binary from HEAD
+> on the `main` branch of [the plasmacity
+> repo](https://github.com/honki12345/plasma-city) to get the latest and greatest
 > bits before running these tutorials.
 
 Now we're ready to create our first city.
@@ -37,13 +37,13 @@ Now we're ready to create our first city.
 ## Creating a city
 
 A city is a directory that holds your agent configuration, prompts, and
-workflows. You create a new city with `gc init`:
+workflows. You create a new city with `pc init`:
 
 ```shell
 
 ~
-$ gc init ~/my-city
-Welcome to Gas City SDK!
+$ pc init ~/my-city
+Welcome to Plasma City SDK!
 
 Choose a config template:
   1. minimal   — default coding agent (default)
@@ -73,13 +73,13 @@ Created minimal config (Level 1) in "my-city".
 [6/8] Checking provider readiness
 [7/8] Registering city with supervisor
 Registered city 'my-city' (/Users/csells/my-city)
-Installed launchd service: /Users/csells/Library/LaunchAgents/com.gascity.supervisor.plist
+Installed launchd service: /Users/csells/Library/LaunchAgents/com.plasmacity.supervisor.plist
 [8/8] Waiting for supervisor to start city
   Adopting sessions...
   Starting agents...
 
 ~
-$ gc cities
+$ pc cities
 NAME        PATH
 my-city     /Users/csells/my-city
 ```
@@ -89,11 +89,11 @@ same command, just providing the provider explicitly.
 
 ```shell
 ~
-$ gc init ~/my-city --provider claude
+$ pc init ~/my-city --provider claude
 ```
 
-Gas City created the city directory, registered it, and started it. A city
-created with `gc init` comes with `pack.toml`, `city.toml`, and the standard
+Plasma City created the city directory, registered it, and started it. A city
+created with `pc init` comes with `pack.toml`, `city.toml`, and the standard
 top-level directories, so let's look at what's inside:
 
 ```shell
@@ -146,24 +146,24 @@ The `[workspace]` section names your city and sets the default provider.
 
 The `[[agent]]` entry in `pack.toml` defines the built-in `mayor`, and
 `[[named_session]]` keeps a `mayor` session running so you can talk to it at
-any time. When you add more agents later, Gas City creates `agents/<name>/`, with
+any time. When you add more agents later, Plasma City creates `agents/<name>/`, with
 `prompt.template.md` for the prompt and `agent.toml` for any per-agent
 overrides.
 
-Gas City also gives you an implicit agent for each supported provider — so
+Plasma City also gives you an implicit agent for each supported provider — so
 `claude`, `codex`, and `gemini` are available as agent names even though they're
 not listed in `pack.toml`. These use the provider's defaults with no custom
 prompt.
 
-To check on the status of your city, use `gc status`:
+To check on the status of your city, use `pc status`:
 
 ```shell
 ~/my-project
-$ gc status
+$ pc status
 my-city  /Users/csells/my-city
   Controller: standalone-managed (PID 83621)
   Authority: standalone controller PID 83621
-  Next: gc stop /Users/csells/my-city && gc start /Users/csells/my-city to hand ownership to the supervisor
+  Next: pc stop /Users/csells/my-city && pc start /Users/csells/my-city to hand ownership to the supervisor
   Suspended:  no
 
 Agents:
@@ -186,12 +186,12 @@ Sessions: 2 active, 0 suspended
 
 ## Adding a rig
 
-In Gas City, a project directory registered with a city is called a "rig."
+In Plasma City, a project directory registered with a city is called a "rig."
 Rigging a project's directory lets agents work in it.
 
 ```shell
 ~/my-city
-$ gc rig add ~/my-project
+$ pc rig add ~/my-project
 Adding rig 'my-project'...
   Prefix: mp
   Initialized beads database
@@ -200,7 +200,7 @@ Adding rig 'my-project'...
 Rig added.
 ```
 
-Gas City derived the rig name from the directory basename (`my-project`) and set
+Plasma City derived the rig name from the directory basename (`my-project`) and set
 up work tracking in it. You can see the new entry in `city.toml`:
 
 ```shell
@@ -218,11 +218,11 @@ name = "my-project"
 path = "/Users/csells/my-project"
 ```
 
-You can also see your city's rigs with `gc rig list`:
+You can also see your city's rigs with `pc rig list`:
 
 ```shell
 ~/my-project
-$ gc rig list
+$ pc rig list
 
 Rigs in /Users/csells/my-city:
 
@@ -240,8 +240,8 @@ Rigs in /Users/csells/my-city:
 
 You assign work to agents by "slinging" it — think of it as tossing a task to
 someone who knows what to do. To sling work on a rig, the easiest way to do
-that is from inside a rig directory. The `gc sling` command takes an agent name
-and a prompt. Gas City figures out which rig and city you're in based on your
+that is from inside a rig directory. The `pc sling` command takes an agent name
+and a prompt. Plasma City figures out which rig and city you're in based on your
 current working directory:
 
 ```shell
@@ -249,7 +249,7 @@ current working directory:
 $ cd ~/my-project
 
 ~/my-project
-$ gc sling claude "Add a README.md with a project description"
+$ pc sling claude "Add a README.md with a project description"
 Created mp-ff9 — "Add a README.md with a project description"
 Attached wisp mp-6yh (default formula "mol-do-work") to mp-ff9
 Auto-convoy mp-4tl
@@ -259,7 +259,7 @@ Slung mp-ff9 → my-project/claude
 Notice that the work was splung (slinged?) to `my-project/claude` — the agent is
 tasked with work to do in this rig.
 
-The `gc sling` command created a work item in our city (called a "bead") and
+The `pc sling` command created a work item in our city (called a "bead") and
 dispatched it to the `claude` agent. You can watch it progress:
 
 ```shell

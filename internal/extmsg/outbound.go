@@ -6,15 +6,15 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // MetadataKeySourceSessionID was the reserved metadata key used to
-// propagate the originating gc session id across the publish wire before
-// PublishRequest gained a native SessionID field (gc-kvt). It is no
-// longer written by gc; it is retained here only because some adapter
+// propagate the originating pc session id across the publish wire before
+// PublishRequest gained a native SessionID field (pc-kvt). It is no
+// longer written by pc; it is retained here only because some adapter
 // binaries still fall back to it when PublishRequest.SessionID is empty
-// (e.g. an old gc binary publishing through a newer adapter). New code
+// (e.g. an old pc binary publishing through a newer adapter). New code
 // must populate PublishRequest.SessionID directly.
 const MetadataKeySourceSessionID = "source_session_id"
 
@@ -117,7 +117,7 @@ func HandleOutbound(ctx context.Context, deps OutboundDeps, caller Caller, req O
 			// Cross-wire: the caller is trying to post into a channel owned
 			// by another session. Surface it as a structured warning before
 			// rejecting, so the otherwise-silent misroute is observable
-			// (RCA gc-5aie6). The error contract below is unchanged.
+			// (RCA pc-5aie6). The error contract below is unchanged.
 			if deps.EmitEvent != nil {
 				deps.EmitEvent(events.ExtMsgOutboundChannelMismatch, req.SessionID, OutboundChannelMismatchPayload{
 					Provider:       req.Conversation.Provider,
@@ -155,13 +155,13 @@ func HandleOutbound(ctx context.Context, deps OutboundDeps, caller Caller, req O
 	}
 
 	// Step 4: Publish. SessionID is propagated to the adapter as a
-	// first-class field on PublishRequest (gc-kvt); adapters that need
+	// first-class field on PublishRequest (pc-kvt); adapters that need
 	// per-session behavior (e.g. Slack identity overrides) read it
 	// directly. The caller-supplied metadata flows through unchanged.
 	//
 	// Field-by-field assignment is intentional even though the structs
 	// currently share a shape — OutboundRequest is the API caller's input
-	// surface and PublishRequest is the gc-to-adapter wire contract; any
+	// surface and PublishRequest is the pc-to-adapter wire contract; any
 	// future divergence (e.g. an internal-only OutboundRequest field)
 	// must not silently leak onto the wire.
 	receipt, err := adapter.Publish(ctx, PublishRequest{ //nolint:staticcheck // S1016: field-by-field copy is intentional, not a struct conversion — see comment above

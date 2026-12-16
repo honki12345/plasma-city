@@ -14,7 +14,7 @@ import (
 // This test fails loudly if the tags are removed or renamed.
 func TestPublishRequestSnakeCaseWire(t *testing.T) {
 	req := PublishRequest{
-		SessionID: "gc-1",
+		SessionID: "pc-1",
 		Conversation: ConversationRef{
 			Provider:       "slack",
 			ConversationID: "C123",
@@ -32,7 +32,7 @@ func TestPublishRequestSnakeCaseWire(t *testing.T) {
 	}
 
 	mustContain := []string{
-		`"session_id":"gc-1"`,
+		`"session_id":"pc-1"`,
 		`"conversation":`,
 		`"text":"hello"`,
 		`"reply_to_message_id":"1700000000.000100"`,
@@ -60,7 +60,7 @@ func TestPublishRequestSnakeCaseWire(t *testing.T) {
 	}
 }
 
-// TestPublishRequestSessionIDOmitemptyWhenBlank asserts the gc-kvt native
+// TestPublishRequestSessionIDOmitemptyWhenBlank asserts the pc-kvt native
 // SessionID field is omitted from the wire when empty, so direct
 // adapter-publish callers (smoke tests, raw curl, pack helpers) that
 // don't supply a session id produce the same wire shape they did before
@@ -79,13 +79,13 @@ func TestPublishRequestSessionIDOmitemptyWhenBlank(t *testing.T) {
 	}
 }
 
-// TestPublishRequestSessionIDRoundTrip asserts the gc-kvt SessionID
+// TestPublishRequestSessionIDRoundTrip asserts the pc-kvt SessionID
 // field decodes into the Go struct from a snake_case wire body — the
 // native path the slack adapter prefers over the legacy
 // metadata["source_session_id"] fallback.
 func TestPublishRequestSessionIDRoundTrip(t *testing.T) {
 	wire := []byte(`{
-		"session_id":"gc-pl-7",
+		"session_id":"pc-pl-7",
 		"conversation":{"provider":"slack","account_id":"T0","conversation_id":"C0","kind":"room"},
 		"text":"hi"
 	}`)
@@ -93,8 +93,8 @@ func TestPublishRequestSessionIDRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(wire, &req); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if req.SessionID != "gc-pl-7" {
-		t.Errorf("SessionID = %q, want %q", req.SessionID, "gc-pl-7")
+	if req.SessionID != "pc-pl-7" {
+		t.Errorf("SessionID = %q, want %q", req.SessionID, "pc-pl-7")
 	}
 }
 
@@ -194,9 +194,9 @@ func TestInboundOutboundResultsOmitAbsentRecords(t *testing.T) {
 	}{
 		{
 			name:     "inbound",
-			value:    InboundResult{TargetSessionID: "gc-1"},
+			value:    InboundResult{TargetSessionID: "pc-1"},
 			absent:   []string{`"Binding"`, `"GroupRoute"`, `"TranscriptEntry"`},
-			keepKeys: []string{`"Message":`, `"TargetSessionID":"gc-1"`, `"TargetAgentName":`},
+			keepKeys: []string{`"Message":`, `"TargetSessionID":"pc-1"`, `"TargetAgentName":`},
 		},
 		{
 			name:     "outbound",

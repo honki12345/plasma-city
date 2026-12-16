@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "migrate",
     srcs = ["migrate.go"],
-    importpath = "github.com/gastownhall/gascity/internal/migrate",
+    importpath = "github.com/honki12345/plasma-city/internal/migrate",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/config",

@@ -11,14 +11,14 @@ import (
 )
 
 // TestPreCompactHandoffHooksUseAuto guards shipped PreCompact hooks against
-// the destructive-eviction regression documented in gc-flp1.
+// the destructive-eviction regression documented in pc-flp1.
 //
-// `gc handoff` (bare) sends mail AND requests a controller restart, which kills
+// `pc handoff` (bare) sends mail AND requests a controller restart, which kills
 // the running session. For PreCompact — which fires automatically on provider
 // context cycles inside sessions running these overlays — restart-mode turns
 // every compaction into a session kill.
 //
-// `gc handoff --auto` is the documented mode for this scenario: send mail,
+// `pc handoff --auto` is the documented mode for this scenario: send mail,
 // skip restart, return immediately. The internal SDK hook config
 // (internal/hooks/config/claude.json) was switched to --auto in commit
 // 7b3b913a ("fix: add auto handoff for precompact"); the gastown pack overlay
@@ -50,13 +50,13 @@ func TestPreCompactHandoffHooksUseAuto(t *testing.T) {
 				}
 				sawHandoff = true
 				if !hasAutoFlag(command) {
-					t.Errorf("PreCompact hook invokes 'gc handoff' without --auto; bare gc handoff requests a restart and kills the session on every compaction (gc-flp1).\n  command: %q\n  fix: insert --auto, e.g. 'gc handoff --auto \"context cycle\"'", command)
+					t.Errorf("PreCompact hook invokes 'pc handoff' without --auto; bare pc handoff requests a restart and kills the session on every compaction (pc-flp1).\n  command: %q\n  fix: insert --auto, e.g. 'pc handoff --auto \"context cycle\"'", command)
 				}
 			}
 		})
 	}
 	if !sawHandoff {
-		t.Errorf("shipped PreCompact hooks do not call 'gc handoff' at all; expected 'gc handoff --auto \"context cycle\"'")
+		t.Errorf("shipped PreCompact hooks do not call 'pc handoff' at all; expected 'pc handoff --auto \"context cycle\"'")
 	}
 }
 
@@ -125,7 +125,7 @@ func containsGCHandoff(command string) bool {
 	fields := strings.Fields(command)
 	for i := 0; i < len(fields)-1; i++ {
 		gcCommand := strings.Trim(fields[i], `"'`)
-		if (gcCommand == "gc" || gcCommand == "${GC_BIN:-gc}") && fields[i+1] == "handoff" {
+		if (gcCommand == "pc" || gcCommand == "${PC_BIN:-gc}") && fields[i+1] == "handoff" {
 			return true
 		}
 	}

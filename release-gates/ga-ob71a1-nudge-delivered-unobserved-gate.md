@@ -15,7 +15,7 @@
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Review bead `ga-yy08yh` records `verdict: pass` for the exact reviewed SHA, with no carryover. |
 | 2 | Acceptance criteria met | **PASS** | Independent source inspection confirmed the drained-composer classifier, delivered-but-unobserved sentinel, three caller classifications, startup retry suppression, and unchanged fence-mismatch dead-letter path. All 10 diff-owned test groups passed in explicit runs, including the still-drafted composer case and the two real-tmux lag tests. |
-| 3 | Tests pass | **FAIL** | The documented full-suite command ran all 40 jobs: 39 PASS, 1 FAIL, 0 unexecuted jobs. `integration-packages-runtime-tmux-1-of-3` failed `TestSecretEnvIsAbsentFromProcCmdline` because `session_env_file_integration_test.go:93` found a staged directory after session creation: `[gc-tmux-session-2278533761]`. The test file is not diff-owned, but the candidate changes production code in the same package, adds `internal/runtime/tmux/nudge_confirm_lag_integration_test.go`, and raises the package's resource census. The mandatory same-package clause-4 guard therefore fails; no mayor/operator waiver covers this failure. |
+| 3 | Tests pass | **FAIL** | The documented full-suite command ran all 40 jobs: 39 PASS, 1 FAIL, 0 unexecuted jobs. `integration-packages-runtime-tmux-1-of-3` failed `TestSecretEnvIsAbsentFromProcCmdline` because `session_env_file_integration_test.go:93` found a staged directory after session creation: `[pc-tmux-session-2278533761]`. The test file is not diff-owned, but the candidate changes production code in the same package, adds `internal/runtime/tmux/nudge_confirm_lag_integration_test.go`, and raises the package's resource census. The mandatory same-package clause-4 guard therefore fails; no mayor/operator waiver covers this failure. |
 | 3b | Policy/lint lane | **PASS** | `make test-ci-policy` passed all Python policy tests and Go policy packages. `go vet ./...`, `go build ./...`, `git diff --check`, changed-Go formatting, and `make check-hooks` also passed. |
 | 4 | No high-severity review findings open | **PASS** | `ga-yy08yh` records no blockers, majors, minors, security findings, or unresolved high-severity findings. |
 | 5 | Final branch is clean | **PASS** | The detached exact-SHA evaluation worktree was clean before this gate record was written; `origin/builder/ga-civwyz` resolves to the reviewed SHA. |
@@ -28,8 +28,8 @@
 - `test_cmd_scope`: `full-suite`
 - `test_counts`: 40 jobs; 39 PASS, 1 FAIL, 0 unexecuted jobs. The non-verbose shard runner does not emit an aggregate test-level PASS/SKIP count.
 - Full log: `/var/tmp/ga-ob71a1-full-suite.log`
-- Shard logs: `/var/tmp/gc-local-tests.FdoHUo`
-- Failing shard: `/var/tmp/gc-local-tests.FdoHUo/integration-packages-runtime-tmux-1-of-3.log`
+- Shard logs: `/var/tmp/pc-local-tests.FdoHUo`
+- Failing shard: `/var/tmp/pc-local-tests.FdoHUo/integration-packages-runtime-tmux-1-of-3.log`
 - `diff_tests_executed`: 10/10 groups PASS, 0 FAIL, 0 SKIP in explicit verbose runs:
   - `TestDeliverSessionNudgeWithWorkerAcksDeliveredUnobservedInsteadOfFailing` PASS
   - `TestSendMailNotifyWithWorkerAcksDeliveredUnobservedInsteadOfDuplicating` PASS
@@ -42,7 +42,7 @@
   - `TestRuntimeTmuxManifestMatchesCanonicalLinuxIntegrationInventory` PASS
   - `TestRuntimeTmuxManifestSixShardsPartitionInventoryExactlyOnce` PASS
 - Supplemental logs: `/var/tmp/ga-ob71a1-diff-tests.log`, `/var/tmp/ga-ob71a1-pane-test.log`, and `/var/tmp/ga-ob71a1-optin-tmux.log`
-- The two `GC_TMUX_INTEGRATION=1` tests ran under the procedure authorized by the mayor in `ga-82s3eo` on 2026-09-13 at 19:48Z. This authorization establishes their executed PASS evidence; it does not waive the separate full-suite failure.
+- The two `PC_TMUX_INTEGRATION=1` tests ran under the procedure authorized by the mayor in `ga-82s3eo` on 2026-09-13 at 19:48Z. This authorization establishes their executed PASS evidence; it does not waive the separate full-suite failure.
 - `waiver_ref`: none for `TestSecretEnvIsAbsentFromProcCmdline`
 - `ci_lane_run`: n/a — the diff does not modify CI configuration.
 - Condition tracker: `ga-tvfw4r`, created from this first sighting and intentionally not routed as work.

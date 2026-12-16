@@ -87,12 +87,12 @@ describe('RunNodeSessionPanel', () => {
     const node = attachedNode({
       kind: 'attached',
       streamable: false,
-      link: { sessionId: 'gc-session-review', sessionName: 'review-pipeline', assignee: 'codex' },
+      link: { sessionId: 'pc-session-review', sessionName: 'review-pipeline', assignee: 'codex' },
     });
 
     render(<RunNodeSessionPanel node={node} visible />);
 
-    expect(mockFetchSupervisorSessionTranscript).toHaveBeenCalledWith('gc-session-review');
+    expect(mockFetchSupervisorSessionTranscript).toHaveBeenCalledWith('pc-session-review');
     expect(screen.getByText('Fetching transcript.')).toBeTruthy();
     expect(screen.queryByText('Session transcript is unavailable for this node.')).toBeNull();
   });

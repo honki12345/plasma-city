@@ -38,11 +38,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // q1RepoRoot returns the module root. Tests run with the package directory as
@@ -77,9 +77,9 @@ type q1ShippedCity struct {
 // assertion over it vacuous.
 func q1ShippedCities(t *testing.T) []q1ShippedCity {
 	t.Helper()
-	// The composer resolves pack imports below GC_HOME. Point it at a scratch
+	// The composer resolves pack imports below PC_HOME. Point it at a scratch
 	// directory so a qualification run never reads or writes the host's.
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 
 	examples := filepath.Join(q1RepoRoot(t), "examples")
 	entries, err := os.ReadDir(examples)
@@ -113,7 +113,7 @@ func q1ShippedCities(t *testing.T) []q1ShippedCity {
 // case can exercise include fragments as well as a single file.
 func q1LoadCityFrom(t *testing.T, files map[string]string) *config.City {
 	t.Helper()
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	root := t.TempDir()
 	for name, body := range files {
 		path := filepath.Join(root, filepath.FromSlash(name))

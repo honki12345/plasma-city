@@ -14,7 +14,7 @@ import (
 	"sort"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 const (
@@ -92,7 +92,7 @@ func (p MCPProjection) Hash() string {
 
 // Apply reconciles the provider-native MCP target. A non-empty projection
 // adopts the provider-native MCP surface on first write: GC snapshots the
-// existing content to .gc/mcp-adopted/<provider>/<timestamp>.<ext>, emits a
+// existing content to .pc/mcp-adopted/<provider>/<timestamp>.<ext>, emits a
 // one-line stderr warning, then overwrites from the neutral catalog. The
 // managed marker gates later cleanup when the effective catalog becomes
 // empty so GC does not remove an unmanaged file it never adopted.
@@ -132,7 +132,7 @@ func (p MCPProjection) applyWithStderr(fs fsys.FS, stderr io.Writer) error {
 	// file we are not about to overwrite (the prior-review fix moved
 	// snapshotting into Apply, but emitting a snapshot + warning with
 	// no corresponding write violates the "snapshot only before first
-	// overwrite" contract and lets .gc/mcp-adopted/ grow unbounded on
+	// overwrite" contract and lets .pc/mcp-adopted/ grow unbounded on
 	// repeated stage-2 pre-starts that resolve to empty catalogs).
 	if len(p.Servers) == 0 && !p.isManaged(fs) {
 		return nil
@@ -554,7 +554,7 @@ func removeManagedMCPFile(fs fsys.FS, path string) error {
 }
 
 func (p MCPProjection) markerPath() string {
-	return filepath.Join(p.Root, ".gc", "mcp-managed", p.Provider+".json")
+	return filepath.Join(p.Root, ".pc", "mcp-managed", p.Provider+".json")
 }
 
 func (p MCPProjection) isManaged(fs fsys.FS) bool {
@@ -567,7 +567,7 @@ func (p MCPProjection) writeManagedMarker(fs fsys.FS) error {
 		return fmt.Errorf("creating %s: %w", filepath.Dir(p.markerPath()), err)
 	}
 	data, err := json.Marshal(map[string]string{
-		"managed_by": "gc",
+		"managed_by": "pc",
 		"provider":   p.Provider,
 	})
 	if err != nil {

@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // Molecule-scoped working storage lives at:
 //
-//	<cityPath>/.gc/molecules/<rootID>/          — molecule root (Dir)
-//	<cityPath>/.gc/molecules/<rootID>/artifacts/<beadID>/ — per-step (ArtifactDirFor)
+//	<cityPath>/.pc/molecules/<rootID>/          — molecule root (Dir)
+//	<cityPath>/.pc/molecules/<rootID>/artifacts/<beadID>/ — per-step (ArtifactDirFor)
 //
 // These paths outlive any single worker (polecat, pool agent). Anchoring
 // artifact lifetime to the work (molecule root ID) rather than the worker
@@ -22,7 +22,7 @@ import (
 
 // Dir returns the molecule root directory.
 func Dir(cityPath, rootID string) string {
-	return filepath.Join(cityPath, ".gc", "molecules", rootID)
+	return filepath.Join(cityPath, ".pc", "molecules", rootID)
 }
 
 // ArtifactDirFor returns the per-step-bead artifact directory.
@@ -56,7 +56,7 @@ func EnsureArtifactDir(fs fsys.FS, cityPath, rootID, beadID string) (string, err
 //     the caller's cwd and a mis-configured controller could purge
 //     molecule dirs under an unrelated tree.
 //   - Empty rootID is rejected (would otherwise resolve to
-//     cityPath/.gc/molecules/ and wipe every molecule).
+//     cityPath/.pc/molecules/ and wipe every molecule).
 //   - Path-traversing rootID values (containing "/", "..", or absolute
 //     paths) are rejected.
 //   - A missing directory is treated as success (idempotent; important
@@ -71,13 +71,13 @@ func RemoveDir(cityPath, rootID string) error {
 	dir := Dir(cityPath, rootID)
 
 	// Containment check: the resolved directory must live under
-	// cityPath/.gc/molecules/. Use relative-path analysis so symlinks in
+	// cityPath/.pc/molecules/. Use relative-path analysis so symlinks in
 	// cityPath itself do not trip us.
 	absDir, err := filepath.Abs(dir)
 	if err != nil {
 		return fmt.Errorf("resolving molecule directory: %w", err)
 	}
-	absRoot, err := filepath.Abs(filepath.Join(cityPath, ".gc", "molecules"))
+	absRoot, err := filepath.Abs(filepath.Join(cityPath, ".pc", "molecules"))
 	if err != nil {
 		return fmt.Errorf("resolving molecules root: %w", err)
 	}

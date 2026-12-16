@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // FormulaRequirementsCheck reports formula compiler requirement migration and
@@ -23,7 +23,7 @@ func NewFormulaRequirementsCheck(cfg *config.City, _ string) *FormulaRequirement
 	return &FormulaRequirementsCheck{cfg: cfg}
 }
 
-// Name returns the check identifier shown by gc doctor.
+// Name returns the check identifier shown by pc doctor.
 func (c *FormulaRequirementsCheck) Name() string { return "formula-requirements" }
 
 // Run checks visible formulas for compiler requirement compatibility issues.

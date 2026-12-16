@@ -1,9 +1,9 @@
 // Run with: npx tsx --test shared/src/index.test.ts
 //
-// Regression tests for gascity-dashboard-wj8: gc supervisor emits
+// Regression tests for plasmacity-dashboard-wj8: pc supervisor emits
 // context_pct against a hardcoded context_window of 200_000 even for
 // sessions running with the [1m] extended-context beta header (true
-// window 1_000_000). The dashboard must scale gc's value back to the
+// window 1_000_000). The dashboard must scale pc's value back to the
 // true window so the displayed % matches what the CLI/tmux session
 // reports.
 
@@ -14,7 +14,7 @@ import {
   CITY_NAME_RE,
   effectiveContextPct,
   errorMessage,
-  GC_EVENT_PREFIX,
+  PC_EVENT_PREFIX,
   makeNodeKey,
   SCOPE_REF_RE,
   TRUE_CONTEXT_WINDOWS,
@@ -27,7 +27,7 @@ import {
 import { makeNodeKey as leafMakeNodeKey } from './links.js';
 import {
   errorMessage as leafErrorMessage,
-  GC_EVENT_PREFIX as leafGcEventPrefix,
+  PC_EVENT_PREFIX as leafGcEventPrefix,
 } from './operator.js';
 import { SCOPE_REF_RE as leafScopeRefRe } from './run-detail.js';
 import type {
@@ -68,26 +68,26 @@ import './api-error.js';
 
 function sess(partial: Partial<DashboardSession>): DashboardSession {
   return {
-    id: 'gc-test',
+    id: 'pc-test',
     template: 'mayor',
     state: 'active',
     created_at: '2026-05-19T00:00:00-04:00',
     attached: true,
     // 6bv7 F10: session_name/title/running/provider tightened to required
     // in the shared DashboardSession projection contract.
-    session_name: 'gc-test',
-    title: 'gc-test',
+    session_name: 'pc-test',
+    title: 'pc-test',
     running: true,
     provider: 'claude',
     ...partial,
   };
 }
 
-test('mayor fixture: gc reports 89% against 200k, true window is 1M, effective is ~18%', () => {
-  // Real shape pulled from http://127.0.0.1:8372/v0/city/ds-research/sessions
+test('mayor fixture: pc reports 89% against 200k, true window is 1M, effective is ~18%', () => {
+  // Real shape pulled from http://127.0.0.1:8373/v0/city/ds-research/sessions
   // for the mayor session, the case the bead was filed against.
   const mayor = sess({
-    id: 'gc-2568',
+    id: 'pc-2568',
     title: 'mayor',
     alias: 'mayor',
     model: 'claude-opus-4-7',
@@ -97,7 +97,7 @@ test('mayor fixture: gc reports 89% against 200k, true window is 1M, effective i
   assert.equal(effectiveContextPct(mayor), 18);
 });
 
-test('bead-report fixture: gc 75% against 200k -> 15% against 1M', () => {
+test('bead-report fixture: pc 75% against 200k -> 15% against 1M', () => {
   // The exact ratio from the bug report.
   const s = sess({
     model: 'claude-opus-4-7',
@@ -107,12 +107,12 @@ test('bead-report fixture: gc 75% against 200k -> 15% against 1M', () => {
   assert.equal(effectiveContextPct(s), 15);
 });
 
-test('claude-sonnet-4-5 stays at gc value: Go treats Sonnet 4.5 as 200k, not 1M', () => {
+test('claude-sonnet-4-5 stays at pc value: Go treats Sonnet 4.5 as 200k, not 1M', () => {
   // Regression guard for the attempt-1 drift: a 'claude-sonnet-4-5' key made
   // dated Sonnet 4.5 IDs substring-match and rescale as 1M, under-reporting
   // usage x5. Go's modelwindow resolves sonnet-4-5 to the 200k Default
   // (modelwindow_test.go: claude-sonnet-4-5-20250929 -> Default), so the
-  // dashboard must fail open to gc's reported value instead of rescaling.
+  // dashboard must fail open to pc's reported value instead of rescaling.
   const bare = sess({
     model: 'claude-sonnet-4-5',
     context_pct: 50,
@@ -157,7 +157,7 @@ test('claude-sonnet-5 gets 1M scaling', () => {
 
 test('dated claude-opus-5 variant still gets 1M scaling', () => {
   // The runtime model ID carries a date suffix; substring matching mirrors
-  // the Go modelwindow resolver so it does not fail open to gc's 200k value.
+  // the Go modelwindow resolver so it does not fail open to pc's 200k value.
   const s = sess({
     model: 'claude-opus-5-20260724',
     context_pct: 75,
@@ -234,7 +234,7 @@ test('explicit [1m] suffix forces 1M scaling even for a 200k family', () => {
   assert.equal(effectiveContextPct(s), 18);
 });
 
-test('claude-opus-4-5 stays at gc value: not a 1M marker in Go', () => {
+test('claude-opus-4-5 stays at pc value: not a 1M marker in Go', () => {
   // opus-5 must not swallow opus-4-5 by substring; Go resolves opus-4-5 to the
   // 200k Default, so the dashboard fails open rather than rescaling.
   const s = sess({
@@ -245,7 +245,7 @@ test('claude-opus-4-5 stays at gc value: not a 1M marker in Go', () => {
   assert.equal(effectiveContextPct(s), 42);
 });
 
-test('unknown model falls back to gc-reported value', () => {
+test('unknown model falls back to pc-reported value', () => {
   const s = sess({
     model: 'some-other-model',
     context_pct: 42,
@@ -254,7 +254,7 @@ test('unknown model falls back to gc-reported value', () => {
   assert.equal(effectiveContextPct(s), 42);
 });
 
-test('missing model falls back to gc-reported value', () => {
+test('missing model falls back to pc-reported value', () => {
   const s = sess({
     context_pct: 42,
     context_window: 200000,
@@ -262,8 +262,8 @@ test('missing model falls back to gc-reported value', () => {
   assert.equal(effectiveContextPct(s), 42);
 });
 
-test('missing context_window falls back to gc-reported value', () => {
-  // Can't compute a scale factor without knowing what gc divided by.
+test('missing context_window falls back to pc-reported value', () => {
+  // Can't compute a scale factor without knowing what pc divided by.
   // Preserve the reported value rather than guessing.
   const s = sess({
     model: 'claude-opus-4-7',
@@ -277,8 +277,8 @@ test('missing context_pct returns undefined', () => {
   assert.equal(effectiveContextPct(s), undefined);
 });
 
-test('gc-reported window matches true window: no scaling', () => {
-  // If gc upstream fixes itself and starts emitting context_window=1_000_000
+test('pc-reported window matches true window: no scaling', () => {
+  // If pc upstream fixes itself and starts emitting context_window=1_000_000
   // for [1m] sessions, our scaling becomes a no-op.
   const s = sess({
     model: 'claude-opus-4-7',
@@ -289,7 +289,7 @@ test('gc-reported window matches true window: no scaling', () => {
 });
 
 test('result is capped at 100', () => {
-  // Defensive: if gc ever reports >100 due to its own bug, we still
+  // Defensive: if pc ever reports >100 due to its own bug, we still
   // render a sane value.
   const s = sess({
     model: 'claude-opus-4-7',
@@ -339,7 +339,7 @@ test('TRUE_CONTEXT_WINDOWS mirrors modelwindow.millionMarkers (mechanical Go par
 });
 
 test('runtime helpers live in domain leaves and remain re-exported by the barrel', () => {
-  assert.equal(leafGcEventPrefix, GC_EVENT_PREFIX);
+  assert.equal(leafGcEventPrefix, PC_EVENT_PREFIX);
   assert.equal(leafErrorMessage, errorMessage);
   assert.equal(leafTrueContextWindows, TRUE_CONTEXT_WINDOWS);
   assert.equal(leafEffectiveContextPct, effectiveContextPct);
@@ -353,7 +353,7 @@ test('leaf-owned runtime exports stay available through the barrel', () => {
   assert.equal(CITY_NAME_RE.test('demo-city'), true);
   // Grammar mirrors the supervisor registry (internal/supervisor/registry.go's
   // validCityName): dotted/underscored names are reachable, but a name must
-  // still start with an alphanumeric character (gascity#5316).
+  // still start with an alphanumeric character (plasmacity#5316).
   assert.equal(CITY_NAME_RE.test('demo.city'), true);
   assert.equal(CITY_NAME_RE.test('demo_city'), true);
   assert.equal(CITY_NAME_RE.test('.demo-city'), false);
@@ -365,10 +365,10 @@ test('shared barrel does not expose dashboard mirror DTOs for direct supervisor 
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
   const healthSource = readFileSync(new URL('./dashboard-health.ts', import.meta.url), 'utf8');
 
-  assert.doesNotMatch(source, /gc-agents/);
-  assert.doesNotMatch(source, /gc-rigs/);
-  assert.doesNotMatch(source, /gc-mail/);
-  assert.doesNotMatch(source, /gc-events/);
+  assert.doesNotMatch(source, /pc-agents/);
+  assert.doesNotMatch(source, /pc-rigs/);
+  assert.doesNotMatch(source, /pc-mail/);
+  assert.doesNotMatch(source, /pc-events/);
   assert.doesNotMatch(source, /formula-runs/);
   assert.doesNotMatch(healthSource, /\binterface\s+GcStatus\b/);
   assert.doesNotMatch(healthSource, /\bHealthDiagnostics\b/);

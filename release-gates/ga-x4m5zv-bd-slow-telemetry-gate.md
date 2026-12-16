@@ -20,7 +20,7 @@ release criteria supplied to the deployer role and the repository testing rules 
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `bd show ga-x4m5zv` notes contain `Review Verdict: PASS` from `gascity/reviewer`. |
+| 1 | Review PASS present | PASS | `bd show ga-x4m5zv` notes contain `Review Verdict: PASS` from `plasmacity/reviewer`. |
 | 2 | Acceptance criteria met | PASS | Each acceptance criterion is covered by code and tests listed below. |
 | 3 | Tests pass | PASS | `make test` completed with `observable go test: PASS`; `go vet ./...` completed cleanly. |
 | 4 | No high-severity review findings open | PASS | Review notes list only INFO findings; no HIGH, CRITICAL, FAIL, or request-changes findings are present. |
@@ -46,7 +46,7 @@ release criteria supplied to the deployer role and the repository testing rules 
 ## Commands Run
 
 ```text
-gc hook gascity/deployer
+pc hook plasmacity/deployer
 bd show ga-x4m5zv
 bd show ga-2k9m
 git diff --stat origin/main...HEAD

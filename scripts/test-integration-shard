@@ -13,11 +13,11 @@ cd "$repo_root"
 
 # One shared seeded gitconfig for every nested test env; resolved once so the
 # env -i block below cannot drift from the Makefile (scripts/test-gitconfig-path).
-gc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"
+pc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"
 source "$repo_root/scripts/lib/common.sh"
 # shellcheck source=lib/test-slice.sh
 source "$repo_root/scripts/lib/test-slice.sh"
-gc_test_slice_reexec "$repo_root/scripts/test-integration-shard" "$@"
+pc_test_slice_reexec "$repo_root/scripts/test-integration-shard" "$@"
 
 timeout="${GO_TEST_TIMEOUT:-30m}"
 pkg="./test/integration"
@@ -45,7 +45,7 @@ run_go() {
     LOGNAME="${LOGNAME:-}" \
     SHELL="${SHELL:-/bin/sh}" \
     GIT_CONFIG_NOSYSTEM=1 \
-    GIT_CONFIG_GLOBAL="$gc_test_gitconfig" \
+    GIT_CONFIG_GLOBAL="$pc_test_gitconfig" \
     LANG="${LANG:-C.UTF-8}" \
     TMPDIR="${TMPDIR:-/var/tmp}" \
     XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
@@ -66,8 +66,8 @@ run_go() {
     GOINSECURE="${GOINSECURE-}" \
     GOVCS="${GOVCS-}" \
     GOWORK="${GOWORK-}" \
-    GC_BEADS="${GC_BEADS-}" \
-    GC_FAST_UNIT=0 \
+    PC_BEADS="${PC_BEADS-}" \
+    PC_FAST_UNIT=0 \
     CGO_CPPFLAGS="${cgo_cppflags}" \
     CGO_LDFLAGS="${cgo_ldflags}" \
     go "$@"
@@ -114,7 +114,7 @@ rest_smoke_tests=(
   TestStandaloneBDEnvForDirIsolatesHome
 )
 
-# These are the top-level tests contributed only when cmd/gc is built with the
+# These are the top-level tests contributed only when cmd/pc is built with the
 # integration tag. Keep this manifest exact; scripts tests compare it with the
 # canonical linux/amd64 shard's tagged source declarations.
 cmd_gc_integration_tests=(
@@ -231,7 +231,7 @@ run_packages_shard() {
   local line
   while IFS= read -r line; do
     packages+=("$line")
-  done < <(go list ./... | grep -v '^github.com/gastownhall/gascity/test/integration$')
+  done < <(go list ./... | grep -v '^github.com/honki12345/plasma-city/test/integration$')
   if [[ ${#packages[@]} -eq 0 ]]; then
     echo "no non-integration packages found" >&2
     exit 1
@@ -255,9 +255,9 @@ run_packages_core_shard() {
     packages+=("$line")
   done < <(
     go list ./... |
-      grep -v '^github.com/gastownhall/gascity/test/integration$' |
-      grep -v '^github.com/gastownhall/gascity/cmd/gc$' |
-      grep -v '^github.com/gastownhall/gascity/internal/runtime/tmux$'
+      grep -v '^github.com/honki12345/plasma-city/test/integration$' |
+      grep -v '^github.com/honki12345/plasma-city/cmd/pc$' |
+      grep -v '^github.com/honki12345/plasma-city/internal/runtime/tmux$'
   )
   if [[ ${#packages[@]} -eq 0 ]]; then
     echo "no core packages found" >&2
@@ -285,9 +285,9 @@ run_packages_cmd_gc_shard() {
   local shard_total="$2"
   validate_modulo_shard "$shard_index" "$shard_total"
   # The package integration bucket should stay a fast package sweep. The
-  # slow process-backed cmd/gc scenarios run through make test-cmd-gc-process
-  # locally and the dedicated CI cmd/gc process job on Linux.
-  GC_FAST_UNIT="${GC_FAST_UNIT:-1}" GO_TEST_TAGS=integration GO_TEST_TIMEOUT="$timeout" "$repo_root/scripts/test-go-test-shard" ./cmd/gc "$shard_index" "$shard_total"
+  # slow process-backed cmd/pc scenarios run through make test-cmd-gc-process
+  # locally and the dedicated CI cmd/pc process job on Linux.
+  PC_FAST_UNIT="${PC_FAST_UNIT:-1}" GO_TEST_TAGS=integration GO_TEST_TIMEOUT="$timeout" "$repo_root/scripts/test-go-test-shard" ./cmd/pc "$shard_index" "$shard_total"
 }
 
 run_packages_runtime_tmux_shard() {
@@ -400,7 +400,7 @@ case "$shard" in
     run_packages_shard
     ;;
   packages-cmd-gc-integration)
-    run_pkg_tests ./cmd/gc "${cmd_gc_integration_tests[@]}"
+    run_pkg_tests ./cmd/pc "${cmd_gc_integration_tests[@]}"
     ;;
   review-formulas)
     run_review_formulas_all

@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 // sessionResponse is the JSON representation of a chat session.
@@ -425,13 +425,13 @@ func (s *Server) handleSessionClose(w http.ResponseWriter, r *http.Request) {
 	// Nudge withdrawal reads the nudges class, so it sources the typed
 	// NudgesBeadStore (identity to the work store until that class relocates).
 	if err := withdrawQueuedWaitNudges(s.state.NudgesBeadStore(), s.state.CityPath(), closeResult.WaitNudgeIDs); err != nil {
-		log.Printf("gc api: withdrawing queued wait nudges after close %s: %v", id, err)
+		log.Printf("pc api: withdrawing queued wait nudges after close %s: %v", id, err)
 	}
 
 	// Optional: permanently delete the bead after closing.
 	if r.URL.Query().Get("delete") == "true" {
 		if err := deleteSessionBeadAfterClose(store.Store, id); err != nil {
-			log.Printf("gc api: deleting bead after close %s: %v", id, err)
+			log.Printf("pc api: deleting bead after close %s: %v", id, err)
 			writeError(w, http.StatusInternalServerError, "internal", "closed but delete failed: "+err.Error())
 			return
 		}
@@ -449,7 +449,7 @@ func deleteSessionBeadAfterClose(store beads.Store, id string) error {
 			return nil
 		}
 		if errors.Is(err, beads.ErrNotFound) {
-			log.Printf("gc api: deleting bead after close %s: already gone", id)
+			log.Printf("pc api: deleting bead after close %s: already gone", id)
 			return nil
 		}
 		if !isRetryableStoreConflict(err) {
@@ -518,7 +518,7 @@ func (s *Server) handleSessionWake(w http.ResponseWriter, r *http.Request) {
 	// Nudge withdrawal reads the nudges class, so it sources the typed
 	// NudgesBeadStore (identity to the work store until that class relocates).
 	if err := withdrawQueuedWaitNudges(s.state.NudgesBeadStore(), s.state.CityPath(), res.NudgeIDs); err != nil {
-		log.Printf("gc api: withdrawing queued wait nudges after wake %s: %v", id, err)
+		log.Printf("pc api: withdrawing queued wait nudges after wake %s: %v", id, err)
 	}
 	// Clear in-memory crash tracker so the reconciler doesn't immediately
 	// re-quarantine the session based on stale crash history. Read the RAW

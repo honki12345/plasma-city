@@ -1,6 +1,6 @@
 // Package gastown_test asserts the operational-awareness template
 // fragment ships a non-fatal Dolt diagnostic protocol. The fragment
-// is rendered into agent prompts (gc prime, boot context, deacon
+// is rendered into agent prompts (pc prime, boot context, deacon
 // patrol), so its prose is operationally load-bearing — false claims
 // like "safe — does not kill the process" lead operators to destroy
 // the very evidence they are trying to capture (issue #1485).
@@ -64,7 +64,7 @@ func TestOperationalAwarenessFragmentNonFatalDiagnostic(t *testing.T) {
 			t.Errorf("%s contains an active `kill -QUIT` step (match: %q).\n"+
 				"SIGQUIT is fatal to Dolt's Go runtime — it dumps goroutines AND exits. "+
 				"This destroys the evidence the diagnostic protocol claims to preserve. "+
-				"Use a non-fatal in-process diagnostic (e.g. `gc dolt sql -q \"SHOW FULL PROCESSLIST\"`) "+
+				"Use a non-fatal in-process diagnostic (e.g. `pc dolt sql -q \"SHOW FULL PROCESSLIST\"`) "+
 				"as the default; document SIGQUIT only as a commented-out last-resort escalation. "+
 				"See issue #1485.", operationalAwarenessFragment, m)
 		}
@@ -73,7 +73,7 @@ func TestOperationalAwarenessFragmentNonFatalDiagnostic(t *testing.T) {
 	t.Run("documents_non_fatal_default", func(t *testing.T) {
 		wantOne := []string{
 			"SHOW FULL PROCESSLIST",
-			"gc dolt sql -q",
+			"pc dolt sql -q",
 		}
 		for _, w := range wantOne {
 			if strings.Contains(active, w) {

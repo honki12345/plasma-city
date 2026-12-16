@@ -9,9 +9,9 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/gastownhall/gascity/internal/agent"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/agent"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // PathContext holds template variables for work_dir expansion.
@@ -101,7 +101,7 @@ func DefaultBranchForRigName(rigName string, rigs []config.Rig) string {
 
 // WorktreesRoot returns the configured root for session worktrees.
 func WorktreesRoot(cityPath string) string {
-	for _, key := range []string{"GC_WORKTREES_DIR", "T3CODE_WORKTREES_DIR"} {
+	for _, key := range []string{"PC_WORKTREES_DIR", "T3CODE_WORKTREES_DIR"} {
 		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
 			return value
 		}
@@ -109,17 +109,17 @@ func WorktreesRoot(cityPath string) string {
 	if t3Home := strings.TrimSpace(os.Getenv("T3CODE_HOME")); t3Home != "" {
 		return filepath.Join(t3Home, "worktrees")
 	}
-	return filepath.Join(cityPath, ".gc", "worktrees")
+	return filepath.Join(cityPath, ".pc", "worktrees")
 }
 
 // rigNameForQualifiedAgent resolves the rig an agent belongs to. It prefers
 // the dir-based association used by ConfiguredRigName, then falls back to the
 // qualified-name prefix for explicitly rig-scoped agents whose Dir is not
 // stamped or points outside any configured rig path. This keeps
-// GC_RIG/GC_RIG_ROOT populated for rig-scoped agents whose work_dir lands
+// PC_RIG/PC_RIG_ROOT populated for rig-scoped agents whose work_dir lands
 // outside the rig filesystem (e.g. a city-level worktree), where the
 // dir heuristic alone returns "" and the rig keys would otherwise leak
-// through as empty values — gascity#2070.
+// through as empty values — plasmacity#2070.
 func rigNameForQualifiedAgent(cityPath, qualifiedName string, a config.Agent, rigs []config.Rig) string {
 	if name := ConfiguredRigName(cityPath, a, rigs); name != "" {
 		return name
@@ -334,7 +334,7 @@ func samePath(a, b string) bool {
 // the ".git" file (Git's gitfile format), matching Git's own
 // interpretation rather than the process working directory.
 //
-// This is the spawn-time guard for gascity#1556: a stale worktree pointer
+// This is the spawn-time guard for plasmacity#1556: a stale worktree pointer
 // on an ancestor lets "git -C <rig-root> worktree add <child>" register a
 // structurally orphaned child that can't be reached from the ancestor
 // itself. Failing closed on stale-pointer cases before invoking "git

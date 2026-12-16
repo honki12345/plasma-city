@@ -1,7 +1,7 @@
 // Package coordclass defines the single work-vs-infrastructure boundary for
-// Gas City's bead substrate.
+// Plasma City's bead substrate.
 //
-// Everything in Gas City currently persists through one beads.Store
+// Everything in Plasma City currently persists through one beads.Store
 // (internal/beads/beads.go), backed by bd/Dolt. The "work vs infrastructure
 // split" initiative carves that one store into persistence classes, each
 // destined for its own typed provider module so a faster backend can be
@@ -37,7 +37,7 @@
 //
 // Not every infrastructure bead is a routed class. agent/role/rig identity
 // records have NO Go creation site (packs create them via bd prompts), so
-// gascity never routes a Create for them; they are read-only records, not a
+// plasmacity never routes a Create for them; they are read-only records, not a
 // Class here. If a pack ever owns them in Go, a "registry" class can be added.
 //
 // This package is a leaf: its production code imports only internal/beads and
@@ -47,7 +47,7 @@
 // against the exported constants where those are importable.
 package coordclass
 
-import "github.com/gastownhall/gascity/internal/beadmeta"
+import "github.com/honki12345/plasma-city/internal/beadmeta"
 
 // Class is the owning subsystem a bead belongs to — the unit of routing for the
 // coordination-store split. Each non-Work class is destined for its own typed
@@ -64,7 +64,7 @@ const (
 	ClassWork Class = iota
 
 	// ClassGraph is the formula-v2 execution engine's topology and control lane:
-	// molecule/step/gate/scope/run beads, every gc.kind control bead, wisp
+	// molecule/step/gate/scope/run beads, every pc.kind control bead, wisp
 	// roots, convergence beads, and spec sidecars. Owner: internal/dispatch +
 	// internal/molecule + internal/formula. This is the bead explosion the split
 	// primarily targets. Convoys are NOT here, synthetic ones included — see
@@ -72,11 +72,11 @@ const (
 	ClassGraph
 
 	// ClassMessaging is mail (type=message) and the extmsg families (type=task
-	// carrying a gc:extmsg-* label). Owner: internal/mail + internal/extmsg.
+	// carrying a pc:extmsg-* label). Owner: internal/mail + internal/extmsg.
 	ClassMessaging
 
 	// ClassSessions is session lifecycle beads (type=session) and durable
-	// session waits (type=gate + gc:wait). Owner: internal/session.
+	// session waits (type=gate + pc:wait). Owner: internal/session.
 	ClassSessions
 
 	// ClassOrders is order-dispatch tracking beads (the order-tracking /
@@ -85,8 +85,8 @@ const (
 	ClassOrders
 
 	// ClassNudges is the nudge queue: the durable queue's own records
-	// (type=chore + gc:nudge-queue) and the shadow beads that mirror them
-	// (type=chore + gc:nudge). Owner: the nudge queue subsystem. The two are
+	// (type=chore + pc:nudge-queue) and the shadow beads that mirror them
+	// (type=chore + pc:nudge). Owner: the nudge queue subsystem. The two are
 	// disjoint families over the same store, and both belong to this class.
 	ClassNudges
 )

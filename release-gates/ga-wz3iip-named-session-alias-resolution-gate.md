@@ -37,7 +37,7 @@ clearance was created. Route the bead back to the builder with the exact
 
 **Updated verdict: PASS (delta-confirmed) — see scope note below.**
 
-Routed to `gascity/builder` per criterion-6 FAIL above. Root cause: the
+Routed to `plasmacity/builder` per criterion-6 FAIL above. Root cause: the
 deployer's bounded self-rebase mechanically reintroduced
 `TestLookupConfiguredNamedSession_AliasOnlyLiveBeadResolvesCanonical` in
 `internal/session/named_config_test.go` — a test the reviewed commit
@@ -58,7 +58,7 @@ molecule's load-context step first checked it; no further rebase needed.
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 6 | Branch diverges cleanly from main | **PASS** | `git merge-base --is-ancestor origin/main c407533e5959` succeeds; HEAD is a clean linear descendant of `origin/main@ebbb019f52`. |
-| 1 | Review PASS present | **PASS** (carried) | ga-8hoz1q PASSED the reviewed commit `983eb81bb2`; this branch is content-identical to it on the touched files, so the existing PASS applies. Not re-reviewed from scratch — per gascity memory `feedback_deploy_gate_refail_delta_confirmation`, a gate fail that is only staleness/rebase-conflict after an already-PASSed review warrants delta verification, not a fresh full review. |
+| 1 | Review PASS present | **PASS** (carried) | ga-8hoz1q PASSED the reviewed commit `983eb81bb2`; this branch is content-identical to it on the touched files, so the existing PASS applies. Not re-reviewed from scratch — per plasmacity memory `feedback_deploy_gate_refail_delta_confirmation`, a gate fail that is only staleness/rebase-conflict after an already-PASSed review warrants delta verification, not a fresh full review. |
 | 2 | Acceptance criteria met | **PASS** (carried) | Same reasoning as #1 — no content change beyond the rebase and restoring the test deletion. |
 | 3 | Tests pass | **PASS** (scoped) | `go test ./internal/session/... ./internal/session/sessiontest/... -count=1` — both packages `ok`, 0 FAIL. Scoped to the touched packages per the delta-confirmation convention, not a full `go test ./...` — proportionate to a rebase-only delta on an already-PASSed review. |
 | 4 | No high-severity review findings open | **PASS** (carried) | No new findings raised by this delta; ga-8hoz1q's findings status is unchanged. |

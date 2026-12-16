@@ -121,8 +121,8 @@ func TestDoltliteCountUnsupportedShapes(t *testing.T) {
 		name  string
 		query ListQuery
 	}{
-		{name: "metadata filter", query: ListQuery{Metadata: map[string]string{"gc.routed_to": "rig/polecat"}}},
-		{name: "parent filter", query: ListQuery{ParentID: "gc-parent"}},
+		{name: "metadata filter", query: ListQuery{Metadata: map[string]string{"pc.routed_to": "rig/polecat"}}},
+		{name: "parent filter", query: ListQuery{ParentID: "pc-parent"}},
 		{name: "limited query", query: ListQuery{AllowScan: true, Limit: 1}},
 		{name: "created before", query: ListQuery{AllowScan: true, CreatedBefore: time.Now().Add(time.Hour)}},
 		{name: "tier both", query: ListQuery{Label: "tier-test", TierMode: TierBoth}},
@@ -146,18 +146,18 @@ func TestDoltliteCountUnsupportedShapes(t *testing.T) {
 func TestDoltliteCountTierIssuesIncludesNoHistoryWisps(t *testing.T) {
 	base := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	issues := []testDoltliteIssue{
-		{ID: "gc-durable", Title: "durable", Status: "open", IssueType: "task", CreatedAt: base, Labels: []string{"count-tier"}},
-		{ID: "gc-dup", Title: "dup durable", Status: "open", IssueType: "task", CreatedAt: base.Add(time.Second), Labels: []string{"count-tier"}},
-		// The issues twin of gc-dup-unmatched does NOT match the query, so
+		{ID: "pc-durable", Title: "durable", Status: "open", IssueType: "task", CreatedAt: base, Labels: []string{"count-tier"}},
+		{ID: "pc-dup", Title: "dup durable", Status: "open", IssueType: "task", CreatedAt: base.Add(time.Second), Labels: []string{"count-tier"}},
+		// The issues twin of pc-dup-unmatched does NOT match the query, so
 		// List returns the wisps twin and the count dedupe must not drop it.
-		{ID: "gc-dup-unmatched", Title: "dup durable other label", Status: "open", IssueType: "task", CreatedAt: base.Add(5 * time.Second), Labels: []string{"other"}},
+		{ID: "pc-dup-unmatched", Title: "dup durable other label", Status: "open", IssueType: "task", CreatedAt: base.Add(5 * time.Second), Labels: []string{"other"}},
 	}
 	wisps := []testDoltliteIssue{
-		{ID: "gc-nohistory", Title: "no-history", Status: "open", IssueType: "task", CreatedAt: base.Add(2 * time.Second), Labels: []string{"count-tier"}, NoHistory: true},
-		{ID: "gc-ephemeral", Title: "ephemeral", Status: "open", IssueType: "task", CreatedAt: base.Add(3 * time.Second), Labels: []string{"count-tier"}, Ephemeral: true},
+		{ID: "pc-nohistory", Title: "no-history", Status: "open", IssueType: "task", CreatedAt: base.Add(2 * time.Second), Labels: []string{"count-tier"}, NoHistory: true},
+		{ID: "pc-ephemeral", Title: "ephemeral", Status: "open", IssueType: "task", CreatedAt: base.Add(3 * time.Second), Labels: []string{"count-tier"}, Ephemeral: true},
 		// Defensive cross-table id collision: List dedupes it, Count must too.
-		{ID: "gc-dup", Title: "dup wisp", Status: "open", IssueType: "task", CreatedAt: base.Add(4 * time.Second), Labels: []string{"count-tier"}, NoHistory: true},
-		{ID: "gc-dup-unmatched", Title: "dup wisp matching", Status: "open", IssueType: "task", CreatedAt: base.Add(6 * time.Second), Labels: []string{"count-tier"}, NoHistory: true},
+		{ID: "pc-dup", Title: "dup wisp", Status: "open", IssueType: "task", CreatedAt: base.Add(4 * time.Second), Labels: []string{"count-tier"}, NoHistory: true},
+		{ID: "pc-dup-unmatched", Title: "dup wisp matching", Status: "open", IssueType: "task", CreatedAt: base.Add(6 * time.Second), Labels: []string{"count-tier"}, NoHistory: true},
 	}
 	store := newDoltliteStoreWithRows(t, issues, wisps)
 
@@ -166,7 +166,7 @@ func TestDoltliteCountTierIssuesIncludesNoHistoryWisps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	wantIDs := map[string]bool{"gc-durable": true, "gc-dup": true, "gc-nohistory": true, "gc-dup-unmatched": true}
+	wantIDs := map[string]bool{"pc-durable": true, "pc-dup": true, "pc-nohistory": true, "pc-dup-unmatched": true}
 	if len(list) != len(wantIDs) {
 		t.Fatalf("List rows = %v, want ids %v", testBeadIDs(list), wantIDs)
 	}
@@ -194,17 +194,17 @@ func TestDoltliteCountTierIssuesIncludesNoHistoryWisps(t *testing.T) {
 func TestDoltliteCountExcludedIssueTwinSuppressesWispTwin(t *testing.T) {
 	base := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	issues := []testDoltliteIssue{
-		// Durable twin of gc-twin has an excluded type. List returns it, the
+		// Durable twin of pc-twin has an excluded type. List returns it, the
 		// excludeTypes filter then drops it, and its wisp twin is already deduped
-		// away — so the matching set contributes nothing for gc-twin.
-		{ID: "gc-twin", Title: "excluded durable twin", Status: "open", IssueType: "session", CreatedAt: base.Add(time.Second), Labels: []string{"excl-dedupe"}},
-		{ID: "gc-keep", Title: "kept task", Status: "open", IssueType: "task", CreatedAt: base.Add(2 * time.Second), Labels: []string{"excl-dedupe"}},
+		// away — so the matching set contributes nothing for pc-twin.
+		{ID: "pc-twin", Title: "excluded durable twin", Status: "open", IssueType: "session", CreatedAt: base.Add(time.Second), Labels: []string{"excl-dedupe"}},
+		{ID: "pc-keep", Title: "kept task", Status: "open", IssueType: "task", CreatedAt: base.Add(2 * time.Second), Labels: []string{"excl-dedupe"}},
 	}
 	wisps := []testDoltliteIssue{
-		// Non-excluded no-history wisp sharing gc-twin's id. Before the fix the
+		// Non-excluded no-history wisp sharing pc-twin's id. Before the fix the
 		// wisp dedupe subquery still carried excludeTypes, so the excluded issue
 		// fell out of the anti-join set and this wisp was wrongly counted.
-		{ID: "gc-twin", Title: "kept wisp twin", Status: "open", IssueType: "task", CreatedAt: base.Add(3 * time.Second), Labels: []string{"excl-dedupe"}, NoHistory: true},
+		{ID: "pc-twin", Title: "kept wisp twin", Status: "open", IssueType: "task", CreatedAt: base.Add(3 * time.Second), Labels: []string{"excl-dedupe"}, NoHistory: true},
 	}
 	store := newDoltliteStoreWithRows(t, issues, wisps)
 
@@ -253,7 +253,7 @@ func TestDoltliteCountLegacyWispsSchemaMatchesList(t *testing.T) {
 
 // TestDoltliteBoundedListIsCreatedDescPrefix proves the bounded molecule read
 // returns exactly the created_at-desc prefix the full scan would — the
-// correctness guard for gascity#3253 (no dropped/duplicated roots).
+// correctness guard for plasmacity#3253 (no dropped/duplicated roots).
 func TestDoltliteBoundedListIsCreatedDescPrefix(t *testing.T) {
 	base := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	var issues []testDoltliteIssue
@@ -263,7 +263,7 @@ func TestDoltliteBoundedListIsCreatedDescPrefix(t *testing.T) {
 			status = "open" // mix open and closed roots
 		}
 		issues = append(issues, testDoltliteIssue{
-			ID:        fmt.Sprintf("gc-mol-%03d", i),
+			ID:        fmt.Sprintf("pc-mol-%03d", i),
 			Title:     fmt.Sprintf("molecule %d", i),
 			Status:    status,
 			IssueType: "molecule",
@@ -324,7 +324,7 @@ func containsTestString(values []string, target string) bool {
 }
 
 // BenchmarkDoltliteMoleculeRead compares the full-history molecule read against
-// the bounded read + hydration-free Count that backs the gascity#3253 fix. Run:
+// the bounded read + hydration-free Count that backs the plasmacity#3253 fix. Run:
 //
 //	go test -tags gascity_native_beads -run '^$' \
 //	  -bench BenchmarkDoltliteMoleculeRead -benchmem ./internal/beads
@@ -339,13 +339,13 @@ func BenchmarkDoltliteMoleculeRead(b *testing.B) {
 			status = "open"
 		}
 		issues = append(issues, testDoltliteIssue{
-			ID:        fmt.Sprintf("gc-mol-%05d", i),
+			ID:        fmt.Sprintf("pc-mol-%05d", i),
 			Title:     fmt.Sprintf("molecule run %d", i),
 			Status:    status,
 			IssueType: "molecule",
 			CreatedAt: base.Add(time.Duration(i) * time.Second),
 			Labels:    []string{"order-tracking", fmt.Sprintf("run:%d", i)},
-			Metadata:  map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+			Metadata:  map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 		})
 	}
 	store := newDoltliteStoreWithIssues(b, issues)

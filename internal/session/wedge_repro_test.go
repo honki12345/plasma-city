@@ -122,7 +122,7 @@ func TestCreatingStaleDetectionIgnoresPendingCreateClaim(t *testing.T) {
 // TestStaleCreatingAfterUnsetNeverGoesStale pins the second latent gap:
 // creatingStateIsStale returns false whenever StaleCreatingAfter <= 0, and
 // StaleCreatingAfter is assigned in exactly one place in the whole tree
-// (cmd/gc/session_reconcile.go:889). Any caller that builds a LifecycleInput
+// (cmd/pc/session_reconcile.go:889). Any caller that builds a LifecycleInput
 // without setting it can never mark a creating bead stale, no matter its age.
 func TestStaleCreatingAfterUnsetNeverGoesStale(t *testing.T) {
 	now := time.Date(2026, 7, 25, 12, 0, 0, 0, time.UTC)

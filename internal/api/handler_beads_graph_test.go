@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // beadGraphResponse mirrors the handler's response struct for test decoding.
@@ -58,19 +58,19 @@ func TestBeadGraphReturnsRootAndChildren(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Workflow Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	child1 := createBeadWithMeta(t, store, "Step 1", map[string]string{
-		"gc.root_bead_id": root.ID,
-		"gc.kind":         "task",
+		"pc.root_bead_id": root.ID,
+		"pc.kind":         "task",
 	})
 	child2 := createBeadWithMeta(t, store, "Step 2", map[string]string{
-		"gc.root_bead_id": root.ID,
-		"gc.kind":         "task",
+		"pc.root_bead_id": root.ID,
+		"pc.kind":         "task",
 	})
 	child3 := createBeadWithMeta(t, store, "Step 3", map[string]string{
-		"gc.root_bead_id": root.ID,
-		"gc.kind":         "scope",
+		"pc.root_bead_id": root.ID,
+		"pc.kind":         "scope",
 	})
 
 	rec, resp := getGraph(t, h, state, root.ID)
@@ -224,13 +224,13 @@ func TestBeadGraphReturnsDeps(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	child1 := createBeadWithMeta(t, store, "Step 1", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 	child2 := createBeadWithMeta(t, store, "Step 2", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 
 	// child2 depends on child1 (child1 blocks child2)
@@ -263,11 +263,11 @@ func TestBeadGraphReturnsRawStatus(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	child := createBeadWithMeta(t, store, "Done Step", map[string]string{
-		"gc.root_bead_id": root.ID,
-		"gc.outcome":      "pass",
+		"pc.root_bead_id": root.ID,
+		"pc.outcome":      "pass",
 	})
 	// Close the child bead
 	if err := store.Close(child.ID); err != nil {
@@ -298,15 +298,15 @@ func TestBeadGraphReturnsRawMetadata(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	createBeadWithMeta(t, store, "Step", map[string]string{
-		"gc.root_bead_id":    root.ID,
-		"gc.kind":            "task",
-		"gc.step_ref":        "build.code",
-		"gc.outcome":         "fail",
-		"gc.scope_ref":       "rig:myrig",
-		"gc.logical_bead_id": "logical-1",
+		"pc.root_bead_id":    root.ID,
+		"pc.kind":            "task",
+		"pc.step_ref":        "build.code",
+		"pc.outcome":         "fail",
+		"pc.scope_ref":       "rig:myrig",
+		"pc.logical_bead_id": "logical-1",
 	})
 
 	rec, resp := getGraph(t, h, state, root.ID)
@@ -320,14 +320,14 @@ func TestBeadGraphReturnsRawMetadata(t *testing.T) {
 		if b.Metadata == nil {
 			continue
 		}
-		if b.Metadata["gc.step_ref"] == "build.code" {
+		if b.Metadata["pc.step_ref"] == "build.code" {
 			// All metadata keys should be present as-is
 			checks := map[string]string{
-				"gc.kind":            "task",
-				"gc.step_ref":        "build.code",
-				"gc.outcome":         "fail",
-				"gc.scope_ref":       "rig:myrig",
-				"gc.logical_bead_id": "logical-1",
+				"pc.kind":            "task",
+				"pc.step_ref":        "build.code",
+				"pc.outcome":         "fail",
+				"pc.scope_ref":       "rig:myrig",
+				"pc.logical_bead_id": "logical-1",
 			}
 			for k, want := range checks {
 				got := b.Metadata[k]
@@ -373,7 +373,7 @@ func TestBeadGraphNoChildren(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Lonely Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 
 	rec, resp := getGraph(t, h, state, root.ID)
@@ -399,14 +399,14 @@ func TestBeadGraphExcludesUnrelatedBeads(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	child := createBeadWithMeta(t, store, "Child", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 	// Unrelated bead — different root
 	createBeadWithMeta(t, store, "Other Workflow Step", map[string]string{
-		"gc.root_bead_id": "some-other-root",
+		"pc.root_bead_id": "some-other-root",
 	})
 	// Unrelated bead — no root at all
 	createBeadWithMeta(t, store, "Standalone", nil)
@@ -437,10 +437,10 @@ func TestBeadGraphDepsFilteredToGraphBeads(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	child := createBeadWithMeta(t, store, "Child", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 	outsider, _ := store.Create(beads.Bead{Title: "Outside"})
 
@@ -475,11 +475,11 @@ func TestBeadGraphMultipleStores(t *testing.T) {
 
 	// Root in store1
 	root := createBeadWithMeta(t, store1, "Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	// Child also in store1
 	createBeadWithMeta(t, store1, "Child", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 
 	rec, resp := getGraph(t, h, state, root.ID)
@@ -501,10 +501,10 @@ func TestBeadGraphDedupsDeps(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	child := createBeadWithMeta(t, store, "Child", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 
 	// Add same dep twice (MemStore deduplicates, but collectWorkflowDeps also deduplicates)
@@ -534,13 +534,13 @@ func TestBeadGraphDeclaresItsMembershipOnTheWire(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Workflow Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	// A spec sidecar: carries the root id, has no dependency edge of any kind.
 	// A dep walk cannot reach it; this endpoint must return it.
 	spec := createBeadWithMeta(t, store, "Step spec for work", map[string]string{
-		"gc.root_bead_id": root.ID,
-		"gc.kind":         "spec",
+		"pc.root_bead_id": root.ID,
+		"pc.kind":         "spec",
 	})
 	// An out-of-molecule bead the root merely blocks on. A dep walk reaches
 	// it; this endpoint must not return it.
@@ -567,7 +567,7 @@ func TestBeadGraphDeclaresItsMembershipOnTheWire(t *testing.T) {
 			spec.ID, beads.MembershipDepReachable, resp.Membership)
 	}
 	if got[outsider.ID] {
-		t.Errorf("graph contains %s, which carries no gc.root_bead_id and is only reachable by following a blocks edge out of the molecule", outsider.ID)
+		t.Errorf("graph contains %s, which carries no pc.root_bead_id and is only reachable by following a blocks edge out of the molecule", outsider.ID)
 	}
 }
 
@@ -648,8 +648,8 @@ func TestBeadGraphConvoyMembershipClosesOverTheMembers(t *testing.T) {
 // createEphemeralBeadWithMeta creates a bead in the ephemeral (wisps) tier.
 // This is the storage a wisp molecule's beads actually land in: the wisp bead
 // policy resolves to ephemeral storage under bd-1.0.5 ready semantics
-// (cmd/gc/bead_policy_store.go defaultBeadStorage), so every node of a wisp
-// molecule is an ephemeral row carrying gc.root_bead_id.
+// (cmd/pc/bead_policy_store.go defaultBeadStorage), so every node of a wisp
+// molecule is an ephemeral row carrying pc.root_bead_id.
 func createEphemeralBeadWithMeta(t *testing.T, store beads.Store, title string, meta map[string]string) beads.Bead {
 	t.Helper()
 	b, err := store.Create(beads.Bead{Title: title, Type: "task", Ephemeral: true})
@@ -681,13 +681,13 @@ func TestBeadGraphDeclaredMembershipCoversTheEphemeralTier(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createBeadWithMeta(t, store, "Workflow Root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	ephemeralMember := createEphemeralBeadWithMeta(t, store, "Ephemeral step", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 	durableMember := createBeadWithMeta(t, store, "Durable step", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 	ephemeralChild, err := store.Create(beads.Bead{
 		Title:     "Ephemeral parent-linked descendant",
@@ -715,7 +715,7 @@ func TestBeadGraphDeclaredMembershipCoversTheEphemeralTier(t *testing.T) {
 		t.Errorf("graph is missing durable member %s", durableMember.ID)
 	}
 	if !got[ephemeralMember.ID] {
-		t.Errorf("graph is missing ephemeral member %s, which carries gc.root_bead_id == %s; the endpoint declared %q, and that rule has no tier axis",
+		t.Errorf("graph is missing ephemeral member %s, which carries pc.root_bead_id == %s; the endpoint declared %q, and that rule has no tier axis",
 			ephemeralMember.ID, root.ID, resp.Membership)
 	}
 	if !got[ephemeralChild.ID] {
@@ -751,14 +751,14 @@ func TestBeadGraphDeclaredMembershipCoversAnEphemeralRoot(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	root := createEphemeralBeadWithMeta(t, store, "Wisp root", map[string]string{
-		"gc.kind": "workflow",
+		"pc.kind": "workflow",
 	})
 	member := createEphemeralBeadWithMeta(t, store, "Wisp step", map[string]string{
-		"gc.root_bead_id": root.ID,
+		"pc.root_bead_id": root.ID,
 	})
 	spec := createEphemeralBeadWithMeta(t, store, "Wisp step spec", map[string]string{
-		"gc.root_bead_id": root.ID,
-		"gc.kind":         "spec",
+		"pc.root_bead_id": root.ID,
+		"pc.kind":         "spec",
 	})
 
 	rec, resp := getGraph(t, h, state, root.ID)
@@ -815,14 +815,14 @@ func TestBeadGraphDeclaredMembershipCoversTheEphemeralTierOnSQLite(t *testing.T)
 	if err != nil {
 		t.Fatalf("CreateWithStorage(member): %v", err)
 	}
-	if err := store.SetMetadata(member.ID, "gc.root_bead_id", root.ID); err != nil {
+	if err := store.SetMetadata(member.ID, "pc.root_bead_id", root.ID); err != nil {
 		t.Fatalf("SetMetadata(member): %v", err)
 	}
 	durable, err := store.Create(beads.Bead{Title: "Durable member", Type: "task"})
 	if err != nil {
 		t.Fatalf("Create(durable): %v", err)
 	}
-	if err := store.SetMetadata(durable.ID, "gc.root_bead_id", root.ID); err != nil {
+	if err := store.SetMetadata(durable.ID, "pc.root_bead_id", root.ID); err != nil {
 		t.Fatalf("SetMetadata(durable): %v", err)
 	}
 

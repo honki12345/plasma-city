@@ -2,7 +2,7 @@
 title: "Gas Town Upstream Audit"
 ---
 
-Audit of 574 + 151 + 141 commits from `gastown:upstream/main` since Gas City
+Audit of 574 + 151 + 141 commits from `gastown:upstream/main` since Plasma City
 was created (2026-02-22). Delta 1: 574 commits through 2026-03-01. Delta 2:
 151 non-merge, non-backup commits 977953d8..04e7ed7c (2026-03-01 to
 2026-03-03). Delta 3: 141 non-merge commits 04e7ed7c..e8616072 (2026-03-03
@@ -57,10 +57,10 @@ instead of nuking, completion signaling via agent beads instead of mail.
   Unmerged commits preserved for refinery/human.
 - **Action:** Update polecat prompt if it discusses cleanup behavior.
 
-> **Deferred** — requires sling, `gc done`, idle state management, and
-> formula-on-bead (`attached_molecule`) infrastructure that Gas City
+> **Deferred** — requires sling, `pc done`, idle state management, and
+> formula-on-bead (`attached_molecule`) infrastructure that Plasma City
 > doesn't have yet. The persistent polecat model is hidden inside
-> upstream's compiled `gt done` command; Gas City needs explicit
+> upstream's compiled `gt done` command; Plasma City needs explicit
 > SDK support before this can be ported.
 
 ---
@@ -201,7 +201,7 @@ From batch 3 analysis (session summary).
 - [x] Crash recovery: agents re-read formula steps on restart and determine
   resume position from context (git state, bead state, last completed action).
   No step-tracking metadata needed on the wisp bead.
-- **Disposition:** No new `gc` command needed (upstream's `gt prime` with
+- **Disposition:** No new `pc` command needed (upstream's `gt prime` with
   `showFormulaSteps()` is unnecessary — the LLM reads formula steps directly).
   We keep the explicit `bd mol wisp`/`bd mol burn` dance but with `--root-only`.
 
@@ -221,12 +221,12 @@ From batch 3 analysis (session summary).
   **Then** 176b4963 re-adds automated actions with 10-min cooldowns.
   **Then** 89ccc218 reverts to configurable advisory recommendations.
   **Done:** mol-dog-doctor.formula.toml uses advisory model. References
-  `gc dolt cleanup` for orphan detection.
+  `pc dolt cleanup` for orphan detection.
 
 ### 8b. New dog formulas
 - [x] **739a36b7** — Janitor Dog: cleans orphan test DBs on Dolt test server.
   4 steps: scan, clean, verify (production read-only check), report.
-  **Done:** mol-dog-stale-db.formula.toml. References `gc dolt cleanup --force`.
+  **Done:** mol-dog-stale-db.formula.toml. References `pc dolt cleanup --force`.
 - [x] **85887e88** — Compactor Dog: flattens Dolt commit history. Steps:
   inspect, compact, verify, report. Threshold 10,000. Formula-only pattern.
   **Done:** mol-dog-compactor.formula.toml.
@@ -249,10 +249,10 @@ From batch 3 analysis (session summary).
   dispatch existing dog formulas on cooldown intervals via the generic order
   system. No Go code needed — ZFC-compliant.
 
-### 8d. CLI: `gc dolt cleanup`
-- [x] `gc dolt cleanup` — List orphaned databases (dry-run).
-- [x] `gc dolt cleanup --force` — Remove orphaned databases.
-- [x] `gc dolt cleanup --max N` — Safety limit (refuse if too many orphans).
+### 8d. CLI: `pc dolt cleanup`
+- [x] `pc dolt cleanup` — List orphaned databases (dry-run).
+- [x] `pc dolt cleanup --force` — Remove orphaned databases.
+- [x] `pc dolt cleanup --max N` — Safety limit (refuse if too many orphans).
 - [x] City-scoped orphan detection: `FindOrphanedDatabasesCity`, `RemoveDatabaseCity`.
 - [x] Dolt package synced from upstream at 117f014f (25 commits of drift resolved).
 
@@ -280,7 +280,7 @@ From batch 3 analysis (session summary).
 - [-] **faf45d1c** — Fix-Merging Community PRs: `Co-Authored-By` attribution.
   N/A — not present in Gas Town upstream mayor template either.
 - [-] **39962be0** — `auto_start_on_boot` renamed to `auto_start_on_up`.
-  N/A — Gas City uses `Suspended` field, not `auto_start_on_boot`.
+  N/A — Plasma City uses `Suspended` field, not `auto_start_on_boot`.
 
 ### 9b. Crew
 - [x] **12cf3217** — Identity clarification: "You are the AI agent (crew/...).
@@ -312,12 +312,12 @@ From batch 3 analysis (session summary).
 - [-] **67b0cdfe** — Formula parser now supports: Extends (composition), Compose,
   Advice/Pointcuts (AOP), Squash (completion behavior), Gate (conditional
   step execution), Preset (leg selection). Previously silently discarded.
-  N/A — Gas City's formula parser is intentionally minimal (Name, Steps with
+  N/A — Plasma City's formula parser is intentionally minimal (Name, Steps with
   DAG Needs). Advanced features (convoys, AOP, presets) are spec-level concepts
   to be added when needed, not ported from Gas Town's accretion.
 - [-] **330664c2** — GatesParallel=true by default: typecheck, lint, build,
   test run concurrently in merge queue (~2x gate speedup).
-  N/A — Gas City formulas use `Needs` for DAG ordering. Gate step types
+  N/A — Plasma City formulas use `Needs` for DAG ordering. Gate step types
   don't exist yet. When added, parallelism would be the default.
 
 ---
@@ -328,21 +328,21 @@ Go code making decisions that belong in prompts — moved to prompts.
 
 - [-] **915f1b7e + f61ff0ac** — Remove auto-close of permanent issues from
   wisp reaper. Reaper only operates on ephemeral wisps.
-  N/A — Gas City wisp GC only deletes closed molecules past TTL. No
+  N/A — Plasma City wisp GC only deletes closed molecules past TTL. No
   auto-close decisions in Go.
 - [x] **977953d8** — Witness handlers report data, don't make policy decisions.
   Done in Section 6d.
 - [x] **3bf979db** — Remove hardcoded role names from witness error messages.
   Done in Section 6d.
 - [-] **383945fb** — Remove boot triage decision engine from Go.
-  N/A — Gas City reconciler is purely mechanical. Triage is data collection;
+  N/A — Plasma City reconciler is purely mechanical. Triage is data collection;
   all decisions driven by config (`max_restarts`, `restart_window`,
   `idle_timeout`) and agent requests.
 - [x] **89ccc218** — Doctor dog: advisory recommendations, not automated actions.
   Done in Section 8a.
 - [-] **eb530d85** — Restart tracker crash-loop params configurable via
   `patrols.restart_tracker`.
-  N/A — Gas City's `[daemon]` config has `max_restarts` and `restart_window`
+  N/A — Plasma City's `[daemon]` config has `max_restarts` and `restart_window`
   fully configurable since inception. Crash tracker disabled if max_restarts ≤ 0.
 - **Remaining:** `roleEmoji` map in `tmux.go` is a display-only hardcode
   (see 12a — deferred, low priority).
@@ -352,7 +352,7 @@ Go code making decisions that belong in prompts — moved to prompts.
 ## 12. Configuration / Operational
 
 ### 12a. Per-role config
-- [-] **bd8df1e8** — Dog recognized as role in AgentEnv(). N/A — Gas City
+- [-] **bd8df1e8** — Dog recognized as role in AgentEnv(). N/A — Plasma City
   has no role concept; per-agent config via `[[agent]]` entries.
 - [-] **e060349b** — `worker_agents` map. N/A — crew members are individual
   `[[agent]]` entries with full config blocks.
@@ -361,8 +361,8 @@ Go code making decisions that belong in prompts — moved to prompts.
   the hardcoded roleEmoji map in tmux.go (ZFC violation) — deferred, low priority.
 
 ### 12b. Rig lifecycle
-- [x] **95eff925** — `auto_start_on_boot` per-rig config. Gas City already has
-  `rig.Suspended`. Added `gc rig add --start-suspended` for dormant-by-default.
+- [x] **95eff925** — `auto_start_on_boot` per-rig config. Plasma City already has
+  `rig.Suspended`. Added `pc rig add --start-suspended` for dormant-by-default.
   Sling enforcement deferred (prompt-level: mayor undocks rigs).
 - [x] **d2350f27** — Polecat pool: `pool-init` maps to `pool.min` (reconciler
   pre-spawns). Local branch cleanup added to mol-polecat-work submit step
@@ -372,7 +372,7 @@ Go code making decisions that belong in prompts — moved to prompts.
 - [-] **3c1a9182 + 8325ebff** — OperationalConfig: 30+ hardcoded thresholds
   now configurable via config sub-sections (session, nudge, daemon, deacon,
   polecat, dolt, mail, web).
-- N/A — Gas City was designed config-first; thresholds were never hardcoded.
+- N/A — Plasma City was designed config-first; thresholds were never hardcoded.
   `[session]`, `[daemon]`, `[dolt]`, `[orders]` cover all operational
   knobs. JSON schema (via `genschema`) documents all fields with defaults.
 
@@ -396,7 +396,7 @@ Go code making decisions that belong in prompts — moved to prompts.
 - [x] **b06df94d** — `--to` flag for mail send. Accepts well-known role addresses.
   **Done:** `--to` flag added. Recipients validated against config agents (ZFC).
 - [-] **9a242b6c** — Path references fixed: `~/.gt/` to `$GT_TOWN_ROOT/`.
-  N/A — Gas Town-only path fix. Gas City uses `{{ .CityRoot }}` template vars.
+  N/A — Gas Town-only path fix. Plasma City uses `{{ .CityRoot }}` template vars.
 
 ---
 
@@ -410,7 +410,7 @@ Go code making decisions that belong in prompts — moved to prompts.
 - [~] Polecat persist-findings.
   Blocked on Sections 1/2 (polecat lifecycle).
 - [-] Settings: `skipDangerousModePermissionPrompt`.
-  N/A — Gas Town doesn't have this setting either. Gas City already handles
+  N/A — Gas Town doesn't have this setting either. Plasma City already handles
   permission warnings via `AcceptStartupDialogs()` in dialog.go.
 - [-] Dangerous-command guard hooks.
   N/A — prompts already describe preferred workflow (push to main, use
@@ -436,37 +436,37 @@ formulas — refactored or removed.
 - [-] **ee0cef89** — Remove `IsBeadActivelyWorked()` (ZFC violation). Go was
   deciding whether a bead was "actively worked" — a judgment call that belongs
   in the agent prompt via bead state inspection.
-  N/A — Gas City never had this function. Witness prompt already handles
+  N/A — Plasma City never had this function. Witness prompt already handles
   orphaned bead recovery and dedup at the prompt layer (lines 85-104).
 - [-] **7e7ec1dd** — Doctor Dog delegated to formula. 565 lines of Go decision
   logic replaced with formula-driven advisory model. The Go code only provides
   data; the formula makes decisions.
-  N/A — Gas City was formula-first for Doctor Dog. `mol-dog-doctor.formula.toml`
+  N/A — Plasma City was formula-first for Doctor Dog. `mol-dog-doctor.formula.toml`
   in `dolt-health/` topology already uses the advisory model upstream is
   converging toward. No imperative Go health checks ever existed.
 - [-] **efcb72a8** — Wisp reaper restructured as thin orchestrator. Decision
   logic (which wisps to reap, when) moved to formula; Go code only executes
   the mechanical reap operation.
-  N/A — Gas City has no wisp reaper Go code. Our `mol-dog-reaper.formula.toml`
+  N/A — Plasma City has no wisp reaper Go code. Our `mol-dog-reaper.formula.toml`
   already has the 5-step formula (scan → reap → purge → auto-close → report)
   that upstream's Go is converging toward.
 - [-] **1057946b** — Convoy stuck classification. Replaced Go heuristics for
   "is this convoy stuck?" with raw data surfacing. Agent reads convoy state
   and decides.
-  N/A — Gas City has no convoy Go code. Convoys are an open design item
+  N/A — Plasma City has no convoy Go code. Convoys are an open design item
   (FUTURE.md). When built, will surface raw data per ZFC from the start.
 - [-] **4cc3d231** — Replace hardcoded role strings with constants. Removes
   string literals like `"polecat"`, `"witness"` from Go logic paths.
-  N/A — Gas City has zero hardcoded roles by design. Upstream centralizes
-  role names as Go constants; Gas City eliminates them entirely. The
+  N/A — Plasma City has zero hardcoded roles by design. Upstream centralizes
+  role names as Go constants; Plasma City eliminates them entirely. The
   `roleEmoji` map remains a known deferred item from S11.
 - [-] **a54bf93a** — Centralize formula names as constants. Formula name
   strings gathered into a single constants file instead of scattered literals.
-  N/A — Gas City discovers formula names from TOML files at runtime.
+  N/A — Plasma City discovers formula names from TOML files at runtime.
   Formula names live in config, not Go constants.
 - [-] **1cae020a** — Typed `ZombieClassification` replaces string matching.
   Go switches on typed enum instead of `if classification == "zombie"`.
-  N/A — Gas City has no compiled zombie classifier. Witness handles
+  N/A — Plasma City has no compiled zombie classifier. Witness handles
   zombie/stuck detection via prompt-level judgment.
 - [x] **376ca2ef** — Compactor ZFC exemption documented. Compactor's Go-level
   decisions (when to compact, threshold checks) explicitly documented as
@@ -487,13 +487,13 @@ Extends Section 12c. More hardcoded thresholds moved to config.
 - [-] **f71e914b** — Witness patrol thresholds config-driven (batch 1).
   Heartbeat staleness, idle detection, and escalation thresholds now read
   from config instead of Go constants.
-  N/A — Gas City was config-first from inception. `[daemon]` section has
+  N/A — Plasma City was config-first from inception. `[daemon]` section has
   `max_restarts`, `restart_window`, `idle_timeout`, `health_check_interval`
   all configurable. Thresholds were never hardcoded.
 - [-] **a3e646e3** — Daemon/boot/deacon thresholds config-driven (batch 2).
   Boot triage intervals, deacon patrol frequency, and daemon restart windows
   all configurable.
-  N/A — same as above. Gas City daemon config covers these knobs.
+  N/A — same as above. Plasma City daemon config covers these knobs.
 
 ---
 
@@ -511,30 +511,30 @@ improvements.
   molecule creation supports it.
 - [x] **8744c5d7** — `dolt-health` step added to deacon patrol formula.
   Deacon checks Dolt server health as part of its regular patrol cycle.
-  Done: Added `gc dolt health` command (`--json` for machine-readable output)
-  to `internal/dolt/health.go` + `cmd/gc/cmd_dolt.go`. Checks server status,
+  Done: Added `pc dolt health` command (`--json` for machine-readable output)
+  to `internal/dolt/health.go` + `cmd/pc/cmd_dolt.go`. Checks server status,
   per-DB commit counts, backup freshness, orphan DBs, zombie processes.
   Added `dolt-health` step to deacon patrol formula with threshold table
   and remediation actions (compactor dispatch, backup nudge, orphan cleanup).
-  Existing `system-health` step (gc doctor) retained as a separate step.
+  Existing `system-health` step (pc doctor) retained as a separate step.
 - [~] **f11e10c3** — Patrol step self-audit in cycle reports. Patrol formulas
   emit a summary of which steps ran, skipped, or errored at end of cycle.
-  Deferred: requires `gc patrol report --steps` (no patrol reporting CLI yet).
+  Deferred: requires `pc patrol report --steps` (no patrol reporting CLI yet).
   Concept is valuable — implement when patrol reporting infrastructure exists.
 - [x] **3accc203** — Deacon Capability Ledger. Already at parity: all 6 role
   templates include `shared/capability-ledger.md.tmpl` (work/patrol/merge
   variants). Hooked/pinned terminology also already correct in propulsion
-  templates. Gas City factored upstream's inline approach into shared fragments.
+  templates. Plasma City factored upstream's inline approach into shared fragments.
 - [x] **117f014f** — Auto-burn stale molecules on re-dispatch. Confirmed Gas
   City had the same bug: stale wisps from failed mid-batch dispatch blocked
   re-sling. Fixed: `checkNoMoleculeChildren` and `checkBatchNoMoleculeChildren`
   now skip closed molecules and auto-burn open molecules on unassigned beads.
-- [-] **9b4e67a2** — Burn previous root wisps before new patrol. Gas City's
+- [-] **9b4e67a2** — Burn previous root wisps before new patrol. Plasma City's
   controller-level wisp GC (`wisp_gc.go`) handles accumulation on a timer.
   Upstream needed per-cycle GC because Gas Town lacks controller-level GC.
-- [-] **53abdc44** — Pass `--root-only` to `autoSpawnPatrol`. Gas City is
+- [-] **53abdc44** — Pass `--root-only` to `autoSpawnPatrol`. Plasma City is
   root-only by default (MolCook creates no child step beads). Already at parity.
-- [-] **5b9aafc3** + **5769ea01** — Wisp orphan prevention. Gas City's
+- [-] **5b9aafc3** + **5769ea01** — Wisp orphan prevention. Plasma City's
   formula-driven patrol loop (agent pours next wisp before burning current)
   avoids the status-mismatch bug that caused duplicate wisps in Gas Town's
   Go-level autoSpawnPatrol.
@@ -547,23 +547,23 @@ Extends Section 6. Witness patrol behavioral improvements and health
 monitoring enhancements.
 
 - [-] **cee8763f** + **35353a80** — Handoff cooldown. Gas Town Go-level patrol
-  logic. In Gas City, anti-ping-pong behavior is prompt guidance in the
+  logic. In Plasma City, anti-ping-pong behavior is prompt guidance in the
   witness formula, not SDK infrastructure (ZFC principle).
 - [x] **ac859828** — Verify work on main before resetting abandoned beads.
   Added merge-base check to witness patrol formula Step 3: if branch is
   already on main, close the bead instead of resetting to pool.
 - [-] **a237024a** — Spawning state in witness action table. Gas Town
-  Go-level survey logic. Gas City witness checks live session state via CLI;
+  Go-level survey logic. Plasma City witness checks live session state via CLI;
   spawning agents have active sessions visible to the witness.
 - [-] **c5d486e2** — Heartbeat v2: agent-reported state. Requires Go changes
-  to agent protocol. Gas City uses inference-based health (wisp freshness,
+  to agent protocol. Plasma City uses inference-based health (wisp freshness,
   bead timestamps). Self-reported state deferred to heartbeat SDK work.
 - [-] **33536975** — Witness race conditions. Gas Town-internal fix for
-  concurrent witness patrol runs conflicting on Dolt writes. N/A — Gas City
+  concurrent witness patrol runs conflicting on Dolt writes. N/A — Plasma City
   uses filesystem beads with atomic writes.
 - [-] **1cd600fc** + **21ec786e** — Structural identity checks. Gas Town
   internal validation that agent identity matches expected role assignment.
-  N/A — Gas City agents are identified by config name, not role.
+  N/A — Plasma City agents are identified by config name, not role.
 
 ---
 
@@ -572,9 +572,9 @@ monitoring enhancements.
 Extends Section 12b. Dispatch improvements and error handling.
 
 - [-] **a6fa0b91** + **5c9c749a** + **65ee6d6d** — Per-bead respawn circuit
-  breaker. Already covered by Gas City's `spawn-storm-detect` exec
+  breaker. Already covered by Plasma City's `spawn-storm-detect` exec
   order in maintenance pack (ported in S6b).
-- [-] **783cbf77** — `--agent` override for formula run. Gas City sling
+- [-] **783cbf77** — `--agent` override for formula run. Plasma City sling
   already takes target agent as positional arg. N/A.
 - [-] **d980d0dc** — Resolve rig-prefixed beads in sling. Already at parity:
   `findRigByPrefix`, `beadPrefix`, `checkCrossRig` in cmd_sling.go.
@@ -582,14 +582,14 @@ Extends Section 12b. Dispatch improvements and error handling.
 ### 18f. Convoy parity gaps (discovered during S18.2 review)
 
 Gas Town convoys are a cross-rig coordination mechanism with reactive
-event-driven feeding. Gas City has convoy CRUD/status/autoclose but is
+event-driven feeding. Plasma City has convoy CRUD/status/autoclose but is
 missing the coordination layer:
 
 - [ ] **Reactive feeding** — `feedNextReadyIssue` triggered by bead close
   events via `CheckConvoysForIssue`. Without this, convoy progress depends
   on polling (patrol cycles finding stranded work).
 - [ ] **`tracks` dependency type** — convoys use `tracks` deps to link
-  issues across rigs. Gas City beads use parent-child only.
+  issues across rigs. Plasma City beads use parent-child only.
 - [ ] **Cross-rig dependency resolution** — `isIssueBlocked` checks
   `blocks`, `conditional-blocks`, `waits-for` dep types with cross-rig
   status freshness.
@@ -597,11 +597,11 @@ missing the coordination layer:
   prevent feeding before convoy is launched.
 - [ ] **Rig-prefix dispatch** — `rigForIssue` + `dispatchIssue` routes
   each convoy leg to its rig's polecat pool based on bead ID prefix.
-  Gas City sling has prefix resolution but convoy doesn't use it.
+  Plasma City sling has prefix resolution but convoy doesn't use it.
 - [-] **9f33b97d** — Nil `cobra.Command` guard. Gas Town internal defensive
   check. N/A.
 - [-] **5d9406e1** — Prevent duplicate polecat spawns. Gas Town internal
-  race condition in spawn path. N/A — Gas City's reconciler handles this
+  race condition in spawn path. N/A — Plasma City's reconciler handles this
   via config-driven pool sizing.
 
 ---
@@ -630,13 +630,13 @@ Extends Section 4. Adds a pre-verification step before merge queue entry.
   rejects). Deferred: add pre-verify step between self-review and
   submit-and-exit in mol-polecat-work when we tune the pipeline.
 - [-] **73d4edfe** — `gt done --pre-verified` flag. Gas Town CLI flag.
-  Gas City can use bead metadata (`--set-metadata pre_verified=true`)
+  Plasma City can use bead metadata (`--set-metadata pre_verified=true`)
   directly. N/A.
 - [~] **5fe1b0f6** — Refinery pre-verification fast-path. Deferred with
   S20 pre-verify step above — refinery checks `metadata.pre_verified`
   and skips its own test run.
 - [-] **07b890d0** — `MRPreVerification` bead fields. Gas Town MR bead
-  infrastructure. N/A — Gas City uses work beads directly.
+  infrastructure. N/A — Plasma City uses work beads directly.
 - [-] **b24df9ea** — Remove "reject back to polecat" from refinery template.
   Gas Town template simplification. Our refinery formula already handles
   rejection cleanly via pool reset.
@@ -654,11 +654,11 @@ Extends Section 1. Incremental improvements to the persistent polecat model.
 - [-] **e09073eb** — Idle sandbox detection matches actual `cleanupStatus`.
   Gas Town Go witness code. N/A.
 - [-] **082fbedc** + **5fa9dc2b** — Docs: remove "Idle Polecat Heresy".
-  Gas Town moved to persistent polecats where idle is normal. Gas City
+  Gas Town moved to persistent polecats where idle is normal. Plasma City
   polecats are still ephemeral (spawn, work, exit) — the Heresy framing
   is correct for our model. Update when/if we add persistent polecats.
 - [-] **c6173cd7** — `gt done` closes hooked bead regardless of status.
-  Gas Town `gt done` CLI code. N/A — Gas City polecats use `bd update`
+  Gas Town `gt done` CLI code. N/A — Plasma City polecats use `bd update`
   directly in the formula submit step.
 
 ---
@@ -666,43 +666,43 @@ Extends Section 1. Incremental improvements to the persistent polecat model.
 ## 22. Low-Relevance / Gas Town Internal
 
 Bulk N/A items grouped by sub-theme for fast scanning. These are Gas Town
-implementation details that don't affect Gas City's architecture or
+implementation details that don't affect Plasma City's architecture or
 configuration patterns.
 
 ### 22a. TOCTOU race fixes
 - [-] ~7 commits fixing time-of-check/time-of-use races in compiled Go code.
   Gas Town-specific concurrency bugs in daemon, witness, and sling hot paths.
-  N/A — Gas City's architecture avoids these patterns (filesystem beads with
+  N/A — Plasma City's architecture avoids these patterns (filesystem beads with
   atomic rename, no concurrent Dolt writes).
 
 ### 22b. OTel / Telemetry
 - [-] ~10 commits adding/refining OpenTelemetry spans, trace propagation,
-  and metrics collection. Gas City has no OTel integration. N/A.
+  and metrics collection. Plasma City has no OTel integration. N/A.
 
 ### 22c. Dolt operational
 - [-] ~10 commits for Dolt SQL admin operations, server restart logic,
-  connection pool tuning, and query optimization. Gas City uses filesystem
+  connection pool tuning, and query optimization. Plasma City uses filesystem
   beads, not Dolt. N/A.
 
 ### 22d. Daemon PID / lifecycle
 - [-] ~7 commits improving daemon PID file handling, process discovery,
-  and graceful shutdown sequencing. Gas City's controller uses `flock(2)`
+  and graceful shutdown sequencing. Plasma City's controller uses `flock(2)`
   for singleton enforcement and direct process table queries. N/A.
 
 ### 22e. Proxy / mTLS sandbox
 - [-] ~3 commits for sandbox proxy mTLS certificate rotation and proxy
   health checks. Gas Town infrastructure for isolated polecat networking.
-  N/A — Gas City sandboxes are local worktrees.
+  N/A — Plasma City sandboxes are local worktrees.
 
 ### 22f. Namepool custom themes
 - [-] ~6 commits adding themed name pools (e.g., mythology, astronomy) for
-  agent naming. Gas Town-specific flavor. N/A — Gas City uses config-defined
+  agent naming. Gas Town-specific flavor. N/A — Plasma City uses config-defined
   agent names.
 
 ### 22g. Agent memory
 - [~] ~3 commits for `gt remember` / `gt forget` commands — persistent
   agent memory across sessions. Deferred — interesting capability but
-  requires `gc remember`/`gc forget` CLI commands and agent bead metadata
+  requires `pc remember`/`pc forget` CLI commands and agent bead metadata
   fields. Low priority vs core SDK work.
 
 ### 22h. Cross-platform / build / CI / deps
@@ -716,19 +716,19 @@ configuration patterns.
 
 ### 22j. Docs
 - [-] ~2 commits: agent API inventory and internal architecture docs.
-  Informational only — already captured in Gas City's spec documents.
+  Informational only — already captured in Plasma City's spec documents.
 
 ---
 
 ## Review Order (Suggested)
 
-1. [~] **Persistent Polecat Pool** (Section 1) — deferred, requires sling + `gc done` + idle state infrastructure
+1. [~] **Persistent Polecat Pool** (Section 1) — deferred, requires sling + `pc done` + idle state infrastructure
 2. [~] **Polecat Work Formula v7** (Section 2) — deferred, depends on S1 persistent polecat infrastructure
 3. [x] **Communication Hygiene** (Section 3) — nudge-first in global fragment + role-specific rules
 4. [x] **Batch-then-Bisect MQ** (Section 4) — refinery formula rewrite
 5. [x] **Witness Patrol** (Section 6) — many behavioral changes
 6. [x] **Prompt Updates** (Section 9) — wake/sleep, identity, triage, paths
-7. [x] **ZFC Fixes** (Section 11) — all clean, Gas City designed ZFC-first
+7. [x] **ZFC Fixes** (Section 11) — all clean, Plasma City designed ZFC-first
 8. [x] **Infrastructure Dogs** (Section 8) — new formulas + dolt-health extraction + fallback agents
 9. [x] **Config/Operational** (Section 12) — SDK-level features
 10. [-] **Formula System** (Section 10) — N/A, designed minimal-first
@@ -765,19 +765,19 @@ or formulas.
   Deacon Start() had cognitive branching (IsPaneDead vs zombie shell, magic
   500ms sleep). Replaced with uniform kill+recreate; auto-respawn hook
   handles clean exits.
-  N/A — Gas City's reconciler is purely mechanical. No dead-pane-vs-zombie
+  N/A — Plasma City's reconciler is purely mechanical. No dead-pane-vs-zombie
   logic exists. Kill+recreate is already the only path.
 - [-] **a5c5e31d** — Replace hardcoded help-assessment escalation heuristics
   with keyword-based classification. Go-level HelpCategory/HelpSeverity types
   for structured triage of HELP messages.
-  N/A — Gas City has no Go-level escalation logic. Witness handles HELP
+  N/A — Plasma City has no Go-level escalation logic. Witness handles HELP
   assessment at the prompt layer.
 - [-] **777b9091** — Replace hardcoded isKnownAgent switch with
   config.IsKnownPreset. Removes brittle switch statement over agent names.
-  N/A — Gas City has zero hardcoded role/agent names by design.
+  N/A — Plasma City has zero hardcoded role/agent names by design.
 - [-] **b5229763** — Consolidate GUPP violation threshold into single
   constant (30 min, defined in 3 files → 1).
-  N/A — Gas City's GUPP timeout is per-agent config (`idle_timeout`),
+  N/A — Plasma City's GUPP timeout is per-agent config (`idle_timeout`),
   never hardcoded.
 
 ### 23a. Serial killer bug
@@ -786,7 +786,7 @@ or formulas.
   of no tmux output, treating idle agents as "hung." But idle agents waiting
   for work legitimately produce no output. The deacon patrol's health-scan
   step already does context-aware stuck detection.
-  **SDK:** Gas City's health patrol should be audited to ensure it never
+  **SDK:** Plasma City's health patrol should be audited to ensure it never
   kills agents for being idle. Currently health patrol uses `idle_timeout`
   config — verify the semantics are "idle since last prompt response" not
   "no tmux activity."
@@ -797,10 +797,10 @@ or formulas.
   GT_AGENT_READY tmux env var. Agent's prime hook sets the var; WaitForCommand
   clears it on entry then polls for it. Pure declared-state observation
   instead of ZFC-violating process tree crawling.
-  **SDK:** Gas City already has `ready_prompt_prefix` in config for prompt-
+  **SDK:** Plasma City already has `ready_prompt_prefix` in config for prompt-
   based readiness detection. The env var pattern is a useful complement for
   agents that wrap the actual CLI process (e.g., bash → claude). Consider
-  adding `GC_AGENT_READY` support to `WaitForRuntimeReady`.
+  adding `PC_AGENT_READY` support to `WaitForRuntimeReady`.
 
 ---
 
@@ -816,7 +816,7 @@ New theme. Nudge delivery reliability improvements.
   text as user input mid-execution, aborting work. Wait-idle falls back to
   cooperative queue (delivered at next turn boundary via UserPromptSubmit
   hook). `--mode=immediate` preserved for emergencies.
-  **SDK:** Gas City's `NudgeSession` currently uses direct tmux send-keys
+  **SDK:** Plasma City's `NudgeSession` currently uses direct tmux send-keys
   (immediate mode). Should add `WaitForIdle` as the default delivery path
   with immediate as opt-in override. Also update nudge command help text.
 
@@ -828,7 +828,7 @@ New theme. Nudge delivery reliability improvements.
   Fix: (1) check Claude Code status bar for "esc to interrupt" — if present,
   agent is busy; (2) require 2 consecutive idle polls (400ms window) to
   confirm genuine idle state.
-  **SDK:** Gas City's `WaitForIdle` (`tmux.go:1947`) has exactly this bug —
+  **SDK:** Plasma City's `WaitForIdle` (`tmux.go:1947`) has exactly this bug —
   single-poll prompt detection without status bar check or confirmation
   window. Port the 2-poll + status bar check.
 
@@ -842,11 +842,11 @@ New theme. Nudge delivery reliability improvements.
   single generic `InstallForRole()` function. Templates live in a centralized
   directory; adding a new agent requires only a preset entry + template files.
   No Go boilerplate.
-  N/A — Gas City already has the generic `install_agent_hooks` config field
+  N/A — Plasma City already has the generic `install_agent_hooks` config field
   + `internal/hooks/hooks.go` declarative installer. Validates our approach.
 - [-] **730207a0** + **4c9767a1** — Remove old HookInstallerFunc registry and
   per-agent packages. Cleanup of the old system.
-  N/A — Gas City never had per-agent hook packages.
+  N/A — Plasma City never had per-agent hook packages.
 
 ### 25b. Cursor hooks support
 
@@ -856,7 +856,7 @@ New theme. Nudge delivery reliability improvements.
   **Done:** Added Cursor hook support to `internal/hooks/`. Moved cursor
   from unsupported to supported, added `config/cursor.json` with Cursor's
   native hook format (sessionStart, preCompact, beforeSubmitPrompt, stop)
-  calling gc prime / gc mail check --inject / gc hook --inject.
+  calling pc prime / pc mail check --inject / pc hook --inject.
   `install_agent_hooks = ["cursor"]` now works.
 
 ### 25c. Hook bead slot removal
@@ -890,7 +890,7 @@ New theme. Nudge delivery reliability improvements.
   cascade close. Prevents infinite recursion from dependency cycles.
   N/A — Safety fix for the cascade implementation above.
 - [-] **fdae9a5d** — Deprecate `CreateOptions.Type` in favor of `Labels`.
-  N/A — Gas City beads already use labels as primary taxonomy.
+  N/A — Plasma City beads already use labels as primary taxonomy.
 - [-] **d27b9248** — Migrate `ListOptions.Type` caller to Label filter.
   N/A — Gas Town internal API migration.
 
@@ -911,10 +911,10 @@ New theme. Nudge delivery reliability improvements.
 
 - [-] **6636f431** — Replace correlated EXISTS with LEFT JOIN in Scan/Reap
   SQL. Dolt query optimization.
-  N/A — Gas City uses filesystem beads.
+  N/A — Plasma City uses filesystem beads.
 - [-] **b7d601aa** — Remove parent-check from purge queries to fix reaper
   timeouts. Dolt query fix.
-  N/A — Gas City uses filesystem beads.
+  N/A — Plasma City uses filesystem beads.
 - [-] **0c20f4d9** — Correct database name from `bd` to `beads` in reaper.
   N/A — Gas Town naming fix.
 - [-] **8ac6bf39** — Update stale DefaultDatabases and use DiscoverDatabases
@@ -930,17 +930,17 @@ Extends Section 12d.
 - [-] **2af747fb** — Derive tmux socket from town name instead of defaulting
   to "default". Fixes split-brain where daemon creates sessions on wrong
   socket after restart without env var.
-  N/A — Gas City already has `[session] socket` config field. Socket name
+  N/A — Plasma City already has `[session] socket` config field. Socket name
   flows through all tmux operations. Already at parity (S12d).
 - [-] **3a5980e4** — Fix lock.go to query correct tmux socket; gt down
   cleans legacy sessions on "default" socket.
-  N/A — Gas Town split-brain cleanup. Gas City doesn't have the legacy
+  N/A — Gas Town split-brain cleanup. Plasma City doesn't have the legacy
   socket migration problem.
 - [-] **b1ee19aa** — Refresh cycle bindings when prefix pattern is stale.
   N/A — Gas Town tmux keybinding fix.
 - [-] **f339c019** — Reload prefix registry on heartbeat to prevent ghost
   sessions.
-  N/A — Gas Town daemon internal. Gas City discovers sessions from config.
+  N/A — Gas Town daemon internal. Plasma City discovers sessions from config.
 
 ---
 
@@ -965,7 +965,7 @@ Extends Section 12d.
   don't need Go PRs.
   Deferred: interesting capability for maintenance pack. Would be a hook
   script or exec order that monitors agent context usage and triggers
-  handoff/restart. Requires `GC_CONTEXT_BUDGET_TOKENS` env var plumbing.
+  handoff/restart. Requires `PC_CONTEXT_BUDGET_TOKENS` env var plumbing.
 
 ---
 
@@ -984,7 +984,7 @@ Extends Section 12d.
 
 - [-] **a4cb49d7** — Add branch contamination preflight to `gt done`. Checks
   that the worktree is on the expected branch before pushing.
-  N/A — Gas Town `gt done` internal. Gas City polecats use `git push`
+  N/A — Gas Town `gt done` internal. Plasma City polecats use `git push`
   directly in the formula submit step; branch verification is prompt-level.
 
 ### 30c. Polecat operational fixes
@@ -1007,14 +1007,14 @@ Extends Section 18.
 
 - [~] **0516f68b** — Add 30-minute TTL to sling contexts. Orphaned sling
   contexts (from failed spawns) permanently blocked tasks from re-dispatch.
-  Deferred: when Gas City implements sling scheduling, include context TTL
+  Deferred: when Plasma City implements sling scheduling, include context TTL
   from the start. Design note captured.
 
 ### 31b. Patrol & convoy operational fixes
 
 - [-] **65c0cb1a** — Cap stale patrol cleanup at 5 per run, break early on
   active patrol found. Prevents Dolt query explosion under load.
-  N/A — Gas City wisp_gc handles patrol cleanup differently (timer-based).
+  N/A — Plasma City wisp_gc handles patrol cleanup differently (timer-based).
 - [-] **72798afa** — 5-minute grace period before auto-closing empty convoys.
   Created convoys were closed before sling's `bd dep add` propagated.
   N/A — Gas Town convoy fix. Already captured in S18f convoy parity gaps.
@@ -1028,12 +1028,12 @@ Extends Section 18.
 ## 32. Deprecations & Cleanup (Delta 3)
 
 All N/A. Gas Town internal migrations and removal of legacy code that
-Gas City never had.
+Plasma City never had.
 
 - [-] **3dafc81b** + **67bf22a6** — Remove legacy SQLite/Beads Classic code
-  paths. Gas City never had SQLite beads.
+  paths. Plasma City never had SQLite beads.
 - [-] **3137ca4b** — Remove deprecated `gt swarm` command and
-  `internal/swarm` package. Gas City never had swarm.
+  `internal/swarm` package. Plasma City never had swarm.
 - [-] **9106b59a** — Update deprecated `gt polecat add` references to
   `identity add`. Gas Town CLI rename.
 - [-] **8895ae4d** — Migrate witness manager from `beads.GetRoleConfig` to
@@ -1114,7 +1114,7 @@ Gas Town internal fixes, test improvements, and operational items. All N/A.
 | # | Item | Section | Reason |
 |---|------|---------|--------|
 | 1 | Health patrol idle-kill semantics | S23a | Already per-agent opt-in |
-| 2 | GC_AGENT_READY env var | S23b | Prompt-based readiness sufficient |
+| 2 | PC_AGENT_READY env var | S23b | Prompt-based readiness sufficient |
 | 3 | `--cascade` on bd close | S26a | No gastown formulas close parents |
 | 4 | hook_bead slot removal | S25c | Formula text is natural language, not API |
 | 5 | POLECAT_SLOT env var | S30a | Gas Town polecat manager feature |
@@ -1130,7 +1130,7 @@ Gas Town internal fixes, test improvements, and operational items. All N/A.
 
 | # | Item | Section | Blocked on |
 |---|------|---------|------------|
-| 1 | Add `bd close` to all role quick-reference tables | S29a | Same approach as gc skills |
+| 1 | Add `bd close` to all role quick-reference tables | S29a | Same approach as pc skills |
 | 2 | Context-budget guard | S29b | env var plumbing |
 | 3 | Sling context TTL | S31a | sling scheduling implementation |
 
@@ -1146,19 +1146,19 @@ bucketed into SDK gaps, Gastown example gaps, or no-action items.
 ## 35. SDK Gaps (Delta 4)
 
 - [~] **63ebe645 + 3998fee1 + 39812adc + b03c4bb9 + 3430fc42 + 7e5dbf59 + de818831** — Hook/runtime parity for non-Claude agents.
-  Upstream moved Copilot to executable hooks, added Codex hook profiles, and fixed non-Claude `prime --hook` behavior. Gas City still treats Codex as no-hook and still installs Copilot via `.github/copilot-instructions.md`. This is a real SDK parity gap for Gastown users on Codex/Copilot.
+  Upstream moved Copilot to executable hooks, added Codex hook profiles, and fixed non-Claude `prime --hook` behavior. Plasma City still treats Codex as no-hook and still installs Copilot via `.github/copilot-instructions.md`. This is a real SDK parity gap for Gastown users on Codex/Copilot.
 
 - [~] **7228d543 + 2abc36d7 + 3d5c721d + efb16615 + 7f3a8130 + daad4c90 + 6a0f4988** — Queued/deferred nudge delivery for non-Claude agents.
-  Upstream now has a queue/poller path, deferred delivery, and reply-reminder nudges for runtimes without prompt detection. Gas City still has wait-idle plus immediate fallback only. This is an SDK gap, and the current Gastown prompt already documents queue/wait-idle modes we do not implement.
+  Upstream now has a queue/poller path, deferred delivery, and reply-reminder nudges for runtimes without prompt detection. Plasma City still has wait-idle plus immediate fallback only. This is an SDK gap, and the current Gastown prompt already documents queue/wait-idle modes we do not implement.
 
 - [~] **8da798be + 43c2253c + 712c5b5f + ec99d68e + e502a90c + c11da4d8 + c889e513 + 3324f10b + 77092bb2 + 61b88b0e** — Crew targeting and `gt assign` ergonomics.
-  Upstream added town-level `crew_agents`, `gt sling --crew`, and a one-shot `gt assign` flow with crew-name inference and validation. Gas City has neither `gc assign` nor crew-targeting equivalents today. This is a user-facing SDK gap for people dispatching work through Gastown crews.
+  Upstream added town-level `crew_agents`, `gt sling --crew`, and a one-shot `gt assign` flow with crew-name inference and validation. Plasma City has neither `pc assign` nor crew-targeting equivalents today. This is a user-facing SDK gap for people dispatching work through Gastown crews.
 
 - [~] **bfa4696c + 5850beaa + 96008270 + 560a2c5c + 7eb47927 + 897e42df + bfa042aa + 30a91067 + 5f9493fc + 3fde5616 + d0404d40 + 65445cd9 + da32d2c9 + f451959f + 24654548 + cffa8b40** — ACP propulsion parity.
-  Gas City already has ACP transport, but it does not have upstream's propulsion stack: output suppression while propelled, trigger detection, larger buffering, event-driven propeller handoff, or the follow-up safety/test coverage. Treat this as an SDK follow-up gap rather than a missing first implementation.
+  Plasma City already has ACP transport, but it does not have upstream's propulsion stack: output suppression while propelled, trigger detection, larger buffering, event-driven propeller handoff, or the follow-up safety/test coverage. Treat this as an SDK follow-up gap rather than a missing first implementation.
 
 - [~] **a6e349b8 + e9c4c65f + 64fc8ccf + 56e6ddf3** — Formula/runtime support needed by newer Gastown flows.
-  These commits push base-branch and formula-var context through sling/done and make `no_merge` interact correctly with polecat completion checks. Gas City currently has `merge_strategy` metadata and formula layering, but not this newer variable propagation path. This is an SDK gap if we want the newer Gastown formulas to behave correctly.
+  These commits push base-branch and formula-var context through sling/done and make `no_merge` interact correctly with polecat completion checks. Plasma City currently has `merge_strategy` metadata and formula layering, but not this newer variable propagation path. This is an SDK gap if we want the newer Gastown formulas to behave correctly.
 
 ## 36. Gastown Example Gaps (Delta 4)
 
@@ -1176,8 +1176,8 @@ bucketed into SDK gaps, Gastown example gaps, or no-action items.
 
 ## 37. Not Relevant / Already Covered (Delta 4)
 
-- [-] **7fcfe8e8** — Already covered in Gas City.
-  Gas City already has formula `extends` and layered composition. The
+- [-] **7fcfe8e8** — Already covered in Plasma City.
+  Plasma City already has formula `extends` and layered composition. The
   wait-idle default delivery items from this same upstream window were
   already closed in Delta 3 and are intentionally not duplicated here.
 
@@ -1188,7 +1188,7 @@ bucketed into SDK gaps, Gastown example gaps, or no-action items.
   Test-only fixes, CI repairs, dependency bumps, research notes, planning docs, and documentation updates. No migration action.
 
 - [-] **551582a1 + 8137131d + ac4b65d1** — Docker / sandbox deployment work.
-  Container/sandbox packaging work for upstream GT deployments. Not part of the Gas City Gastown migration target.
+  Container/sandbox packaging work for upstream GT deployments. Not part of the Plasma City Gastown migration target.
 
 - [-] **d9a72a5a + 04b347a2 + 482e20ff + b9b873ac + 3bfb3b71 + 00910d79** — Wasteland-only features.
   These are for the Wasteland domain, not Gastown-on-Gas-City.
@@ -1197,7 +1197,7 @@ bucketed into SDK gaps, Gastown example gaps, or no-action items.
   This whole cluster assumes upstream's plugin-oriented dog system (`plugin.md`, `run.sh`, `gt plugin sync`, exec-wrapper plugins, dolt-snapshots, git-hygiene, github-sheriff). Our current Gastown example uses formula/order scripts instead, so these are outside the migration scope.
 
 - [-] **b3e154ca + 60743cb3 + 53567e64 + 4db877a0 + cf565d0b + a3fb88a4 + 630e879b + c1b25f94 + 3bf8a66e + 039f8dae + 1a568fb1 + 014bb428 + 2721ca2e + 6202ffc0 + 5e0d1c33 + fcb8f0e0 + 274f83b1 + dc1d11db + 8eea55bb + 554f4e92 + b965060d + aac5cfca + 67af59b3 + 309e0b08 + 3164aad7** — Beads routing / parser hardening.
-  Upstream spent a lot of commits hardening `bd` JSON parsing, route/prefix lookup, hook-bead plumbing, and rig-db selection. Gas City already has tolerant `bd` parsing and route files, and the remaining fixes are tightly coupled to upstream's internal beads layer. Treat as no-action unless we later rebase onto that exact implementation.
+  Upstream spent a lot of commits hardening `bd` JSON parsing, route/prefix lookup, hook-bead plumbing, and rig-db selection. Plasma City already has tolerant `bd` parsing and route files, and the remaining fixes are tightly coupled to upstream's internal beads layer. Treat as no-action unless we later rebase onto that exact implementation.
 
 - [-] **e78cad1e + 4a8cfa6d + 85b6309a + 252f12aa + 8278b1dc + 67d9b897 + a42a0323 + c0a06a67 + b734d532 + 6bdd92f7 + f6935ac4** — Upstream-only formula rendering polish.
   These are mostly `prime_molecule` and refinery-formula rendering improvements inside upstream GT. Our current example does not use that same compiled rendering path, so these are not direct parity blockers.
@@ -1213,7 +1213,7 @@ bucketed into SDK gaps, Gastown example gaps, or no-action items.
 |---|------|---------|--------|
 | 1 | Copilot executable hooks + Codex hook support | S35 | [~] Needed |
 | 2 | Queue/deferred nudge delivery for non-Claude agents | S35 | [~] Needed |
-| 3 | `gc assign`, `--crew`, and `crew_agents` support | S35 | [~] Needed |
+| 3 | `pc assign`, `--crew`, and `crew_agents` support | S35 | [~] Needed |
 | 4 | ACP propulsion follow-up stack | S35 | [~] Needed |
 | 5 | Base-branch / formula-var propagation for newer Gastown formulas | S35 | [~] Needed |
 
@@ -1232,54 +1232,54 @@ bucketed into SDK gaps, Gastown example gaps, or no-action items.
 
 Raw graph delta since the previous cut point is 130 commits: 86 non-merge
 commits plus 44 merge commits on top of `67cffe50`. I reviewed the window
-against current Gas City SDK code and the `examples/gastown` pack/config.
+against current Plasma City SDK code and the `examples/gastown` pack/config.
 Delta 5 only lists new carry-forward items that still appear relevant after
 the Delta 4 landing work; already-landed Delta 4 parity items are not repeated.
 
 ## 39. SDK Gaps (Delta 5)
 
 - [x] **1d4ba3f8 + b91fdace + f3183e6a** — Gemini hook compatibility and stale-template auto-upgrade.
-  Landed in Gas City via `0b7e7ec2` (`internal/hooks/hooks.go`): Gemini hooks now render an install-time absolute `gc` path, and the installer upgrades known-stale generated Gemini settings instead of preserving broken `export PATH=... && gc ...` templates indefinitely.
+  Landed in Plasma City via `0b7e7ec2` (`internal/hooks/hooks.go`): Gemini hooks now render an install-time absolute `pc` path, and the installer upgrades known-stale generated Gemini settings instead of preserving broken `export PATH=... && pc ...` templates indefinitely.
 
 - [x] **305f9ee0** — Codex workspace trust dialog handling on startup.
-  Landed in Gas City via `2fcb0952` (`internal/runtime/dialog.go`): startup dialog acceptance now recognizes Codex's "Do you trust the contents of this directory?" prompt alongside the existing Claude trust/bypass dialogs, so first-run Codex sessions no longer wedge at trust confirmation.
+  Landed in Plasma City via `2fcb0952` (`internal/runtime/dialog.go`): startup dialog acceptance now recognizes Codex's "Do you trust the contents of this directory?" prompt alongside the existing Claude trust/bypass dialogs, so first-run Codex sessions no longer wedge at trust confirmation.
 
 - [x] **894049af + 829c1510** — Shell-quote provider args when building runtime commands.
-  Landed in Gas City via `bdbbf43c` (`internal/config/provider.go`): provider args now use shared shell-quoting before command-string assembly, and the session/dashboard parsing path was updated to round-trip those quoted commands correctly instead of misparsing metacharacters or spaced args.
+  Landed in Plasma City via `bdbbf43c` (`internal/config/provider.go`): provider args now use shared shell-quoting before command-string assembly, and the session/dashboard parsing path was updated to round-trip those quoted commands correctly instead of misparsing metacharacters or spaced args.
 
 ## 40. Gastown Example Gaps (Delta 5)
 
 - [x] **aecdc21c + e6516e5c** — Keep worktree ignores local and cover modern runtime files.
-  Landed in Gas City via `f9e7205f` (`examples/gastown/packs/gastown/scripts/worktree-setup.sh`): polecat worktree bootstrap now writes runtime ignore patterns to the git exclude file resolved by `git rev-parse --git-path info/exclude` instead of mutating tracked `.gitignore`, and the local ignore block now covers modern runtime paths including `.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.logs/`, and `state.json`.
+  Landed in Plasma City via `f9e7205f` (`examples/gastown/packs/gastown/scripts/worktree-setup.sh`): polecat worktree bootstrap now writes runtime ignore patterns to the git exclude file resolved by `git rev-parse --git-path info/exclude` instead of mutating tracked `.gitignore`, and the local ignore block now covers modern runtime paths including `.claude/`, `.codex/`, `.gemini/`, `.opencode/`, `.logs/`, and `state.json`.
 
 - [~] **1916b730** — Polecats should consult repo `CLAUDE.md` / `AGENTS.md` when gate vars are unset.
-  Upstream stopped treating empty `setup_command` / `typecheck_command` / `lint_command` / `build_command` / `test_command` vars as a silent skip and explicitly told polecats to read project `CLAUDE.md` / `AGENTS.md` for the real Definition of Done. Gas City's `cmd/gc/formulas/mol-polecat-base.formula.toml` still tells polecats to skip empty commands silently, which can bypass project-specific gates in Gastown rigs that rely on repo instructions instead of pack config.
+  Upstream stopped treating empty `setup_command` / `typecheck_command` / `lint_command` / `build_command` / `test_command` vars as a silent skip and explicitly told polecats to read project `CLAUDE.md` / `AGENTS.md` for the real Definition of Done. Plasma City's `cmd/pc/formulas/mol-polecat-base.formula.toml` still tells polecats to skip empty commands silently, which can bypass project-specific gates in Gastown rigs that rely on repo instructions instead of pack config.
 
 ## 41. Not Relevant / Already Covered (Delta 5)
 
 - [-] **754eb0cb + 7035b013** — Non-Claude attach liveness env plumbing.
-  This was a bug in upstream's `gt crew at` flow. Gas City does not have that same path, and its reconciler already passes config-derived `ProcessNames` directly when checking live sessions.
+  This was a bug in upstream's `gt crew at` flow. Plasma City does not have that same path, and its reconciler already passes config-derived `ProcessNames` directly when checking live sessions.
 
 - [-] **cfa46f61 + 728e5123** — Rig `default_formula` resolution.
-  Gas City uses agent-level `default_sling_formula`, not rig-level workflow settings. Gastown's `polecat` pack entry already sets `default_sling_formula` (`examples/gastown/packs/gastown/pack.toml`).
+  Plasma City uses agent-level `default_sling_formula`, not rig-level workflow settings. Gastown's `polecat` pack entry already sets `default_sling_formula` (`examples/gastown/packs/gastown/pack.toml`).
 
 - [-] **f613ef14** — Prior-attempt context injection when re-dispatching to polecat.
-  Gas City's direct-bead workflow already preserves `metadata.branch` and `metadata.rejection_reason` on the same work bead, which gives the next polecat the equivalent resume context without separate MR lookup.
+  Plasma City's direct-bead workflow already preserves `metadata.branch` and `metadata.rejection_reason` on the same work bead, which gives the next polecat the equivalent resume context without separate MR lookup.
 
 - [-] **2d70c434** — Missing refinery worktree auto-repair.
-  Gas City's `worktree-setup.sh` (`examples/gastown/packs/gastown/scripts/worktree-setup.sh`) already recreates missing worktrees on session start. Upstream's corrupted `.git` repair case is narrower, and not a distinct carry-forward parity item yet.
+  Plasma City's `worktree-setup.sh` (`examples/gastown/packs/gastown/scripts/worktree-setup.sh`) already recreates missing worktrees on session start. Upstream's corrupted `.git` repair case is narrower, and not a distinct carry-forward parity item yet.
 
 - [-] **6c737acc** — Idle polecat reuse with live sessions.
-  Relevant to the open same-session polecat recovery design issue, but Gas City does not yet implement idle-polecat reuse. Keep this bundled with the broader pooled-slot / same-session recovery work rather than treating it as an independent parity item now.
+  Relevant to the open same-session polecat recovery design issue, but Plasma City does not yet implement idle-polecat reuse. Keep this bundled with the broader pooled-slot / same-session recovery work rather than treating it as an independent parity item now.
 
 - [-] **ee2d0ea1 + cba12f34 + a4f99b59** — Repo-sourced rig settings via `.gastown/settings.json`.
-  This is upstream-specific config architecture. Gas City's pack/config model is different, so there is no direct port.
+  This is upstream-specific config architecture. Plasma City's pack/config model is different, so there is no direct port.
 
 - [-] **bb36a57f + 7335e05b + e36fb88c** — Promptless role-agent startup wording.
-  The specific upstream `prime_output.go` wording change does not map 1:1 to Gas City's prompt-template + hook-beacon startup path. Keep watching this area, but there is no concrete port item from these commits alone.
+  The specific upstream `prime_output.go` wording change does not map 1:1 to Plasma City's prompt-template + hook-beacon startup path. Keep watching this area, but there is no concrete port item from these commits alone.
 
 - [-] **0ea67982 + d2fb7f92 + 3fa6d9e2** — Auto-supersede stale MR attempts.
-  Real upstream fix, but tightly coupled to upstream's MR-bead queue and repeat-attempt lifecycle. Revisit only if Gas City's `merge_strategy=mr` flow grows an equivalent repeated-attempt contract.
+  Real upstream fix, but tightly coupled to upstream's MR-bead queue and repeat-attempt lifecycle. Revisit only if Plasma City's `merge_strategy=mr` flow grows an equivalent repeated-attempt contract.
 
 ## Delta 5 Action Summary
 

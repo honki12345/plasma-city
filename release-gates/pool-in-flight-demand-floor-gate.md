@@ -28,15 +28,15 @@ closed-PR disposition to reconcile.
 | 4 | No high-severity review findings open | **PASS** | The exact-head reviewer verdict records no style, security, specification, or high-severity finding. |
 | 5 | Final branch clean | **PASS** | The worktree remained clean at the exact reviewed SHA after the full suite and additive checks. This checklist is the deployer's only new file and will be committed on the isolated deploy branch. |
 | 6 | Branch diverges cleanly from main | **PASS** | After a fresh fetch, `git merge-tree --write-tree origin/main 2228831215f5c00e6b9ab10a695608307656c1cd` exited 0 and produced tree `dfa022c5e72311fdc7d68ecab3dbdc32c1cf031a`. The base has 5 exclusive commits and the candidate has 2; no bounded self-rebase was needed. |
-| 7 | Single feature theme | **PASS** | The two candidate commits change only `cmd/gc/pool_desired_state.go` and its test for one pool-demand calculation. `assert_deploy_ancestry_scope` passed for `ga-jj113k`, `ga-f3ltde`, and `ga-nf5xlp.1`; no unrelated ancestry or `.claude/**` path is present. |
+| 7 | Single feature theme | **PASS** | The two candidate commits change only `cmd/pc/pool_desired_state.go` and its test for one pool-demand calculation. `assert_deploy_ancestry_scope` passed for `ga-jj113k`, `ga-f3ltde`, and `ga-nf5xlp.1`; no unrelated ancestry or `.claude/**` path is present. |
 
 ## Build and acceptance evidence
 
 - `go build ./...`: **PASS**.
-- Fresh affected-package run, `go test ./cmd/gc/... -count=1 -v`: **PASS**, 9,956 top-level PASS / 0 FAIL / 100 SKIP.
+- Fresh affected-package run, `go test ./cmd/pc/... -count=1 -v`: **PASS**, 9,956 top-level PASS / 0 FAIL / 100 SKIP.
 - `TestComputePoolDesiredStates_InFlightPendingCreateEstablishesDemandFloor`: **PASS** in both the process and integration-package full-suite lanes, and in the fresh affected-package run.
 - `TestComputePoolDesiredStates_InFlightPendingCreateDemandFloorExpiresWithLease`: **PASS** in both the process and integration-package full-suite lanes, and in the fresh affected-package run.
-- `TestTutorial01`: **PASS** in the required `cmd/gc` process lane with `GC_FAST_UNIT=0`; its skip in the separate integration-package lane is therefore not a coverage gap.
+- `TestTutorial01`: **PASS** in the required `cmd/pc` process lane with `PC_FAST_UNIT=0`; its skip in the separate integration-package lane is therefore not a coverage gap.
 - Source inspection confirms the new floor is calculated before `capNewDemandCount`, and the unchanged `protectedCount` calculation still precedes `inFlightCount`.
 - Source inspection confirms the floor helper requires a pending-create claim, a rollback-eligible state, and a nonzero decision time before delegating to the reconciler's existing lease-expiry predicate.
 - `git diff --check origin/main...HEAD`: **PASS**.
@@ -61,7 +61,7 @@ Test record:
 - `skip_justification`: all 210 skips are from unchanged suite code and cover platform, permission, optional-provider/live-infrastructure, helper-process, opt-in integration, or intentional shard-selection guards. The required `TestTutorial01` process lane ran and passed. Neither diff-owned test skipped.
 - `waiver_ref`: none
 - `ci_lane_run`: n/a (no CI-config change)
-- `shard_logs`: `/var/tmp/gc-local-tests.IojiMV`
+- `shard_logs`: `/var/tmp/pc-local-tests.IojiMV`
 - `runner_log`: `/var/tmp/ga-jj113k-full-suite-20260911.log`
 - `runner_log_sha256`: `806d192a534da47d844f8e6c52e82dcb100420c458c74748f82569dd88305598`
 
@@ -71,7 +71,7 @@ Test record:
   - Clause 1: the candidate changes neither these integration tests nor Beads schema/init handling; it changes only pool desired-state arithmetic and its test.
   - Clause 2: open `gate-tracker` bead `ga-esyijp` was created on 2026-08-29, before this run. All three sightings were appended and verified.
   - Clause 3: each test failed before its intended assertion because the external `bd init` refused to migrate a shared server: 35 pending migrations (`v31 -> v66`), 64 (`v2 -> v66`), and 4 (`v62 -> v66`), respectively. Pool-demand calculation cannot alter the separately installed `bd` binary or shared database schema.
-  - Clause 4: the failing test paths are under `test/integration`; the candidate paths are `cmd/gc/pool_desired_state.go` and `cmd/gc/pool_desired_state_test.go`, with no path overlap.
+  - Clause 4: the failing test paths are under `test/integration`; the candidate paths are `cmd/pc/pool_desired_state.go` and `cmd/pc/pool_desired_state_test.go`, with no path overlap.
   - Raw logs: `integration-rest-full-2-of-8.log` (`sha256:7184c50b816af1fa66dbf9353bb96c26f51e4ac70301631e2ae2965105c5a27d`), `integration-rest-full-5-of-8.log` (`sha256:5ca7bcebb6fc627a14ba0f206750da463589a92dc4e741dbe8872b499db2952a`), and `integration-rest-full-7-of-8.log` (`sha256:2ffb332f086c941a84c859eb815ee137858e57e9d6031cdf10a20e469d07cc41`).
 
 - `failure_attribution: TestE2E_SuspendResume_City -> ga-dc9utn (fix ga-pmafyc) | proven mechanism — attributed`

@@ -17,7 +17,7 @@ this PR's diff includes both commits.
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Reviewer PASS verdict in bead notes | PASS | `gascity/reviewer` PASS at HEAD `e89f19d4` (per gm-gampdp). |
+| 1 | Reviewer PASS verdict in bead notes | PASS | `plasmacity/reviewer` PASS at HEAD `e89f19d4` (per gm-gampdp). |
 | 2 | Acceptance criteria met | PASS | `WriteProjectIdentity` + 2 helpers + 10 subtests B1-B10 in 1:1 alignment with the writer design. |
 | 3 | Tests pass on final branch | PASS | `go test ./internal/beads/contract -count=1` — PASS. |
 | 4 | No high-severity review findings open | PASS | Reviewer routing message indicates clean PASS; no findings noted. |
@@ -33,4 +33,4 @@ this PR's diff includes both commits.
 
 ## Push target
 
-Pushing to fork (`quad341/gascity`); PR cross-repo. Stacked on PR #1791.
+Pushing to fork (`quad341/plasmacity`); PR cross-repo. Stacked on PR #1791.

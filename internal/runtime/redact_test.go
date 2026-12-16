@@ -20,7 +20,7 @@ func TestSecretEnvValuesFollowsTheAllowList(t *testing.T) {
 	got := SecretEnvValues(map[string]string{
 		"ANTHROPIC_AUTH_TOKEN": sentinel,
 		"SOME_NEW_TOKEN":       "unknown-name-so-assumed-secret",
-		"GC_RIG":               "hauler",
+		"PC_RIG":               "hauler",
 		"ANTHROPIC_API_KEY":    "", // withheld variable: no value, nothing to hide
 	})
 	want := map[string]bool{sentinel: true, "unknown-name-so-assumed-secret": true}
@@ -112,14 +112,14 @@ func TestRedactionInertNamesAreNotArgvSafe(t *testing.T) {
 func TestRedactSecretsReplacesLongestFirst(t *testing.T) {
 	const base = "inst-8f3a21c0"
 	const derived = base + "-worker-3"
-	text := "herdr rejected GC_INSTANCE_TOKEN=" + derived
+	text := "herdr rejected PC_INSTANCE_TOKEN=" + derived
 
 	for _, order := range [][]string{{base, derived}, {derived, base}} {
 		got := RedactSecrets(text, order)
 		if strings.Contains(got, "-worker-3") {
 			t.Errorf("RedactSecrets(%q order) leaked the tail of the longer secret: %s", order, got)
 		}
-		if want := "herdr rejected GC_INSTANCE_TOKEN=" + RedactedValue; got != want {
+		if want := "herdr rejected PC_INSTANCE_TOKEN=" + RedactedValue; got != want {
 			t.Errorf("RedactSecrets(%q order) = %q, want %q", order, got, want)
 		}
 	}

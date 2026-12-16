@@ -16,13 +16,13 @@ Head before gate commit: b32e1fdaa0b00c9d3affde68cbf11b88ce3ec361
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Review PASS present | PASS | `bd show ga-wtuuwv` contains `## Review: gascity/reviewer - PASS` and `### Verdict: PASS`; reviewed commits were `f7dff357b` and `c94a02794`. |
-| 2 | Acceptance criteria met | PASS | Fresh branch cut from current `origin/main`; cherry-picked only `f7dff357b` then `c94a02794`; diff is limited to `cmd/gc/beads_provider_lifecycle.go` and `cmd/gc/beads_provider_lifecycle_test.go`. |
-| 3 | Tests pass | PASS | `go build ./cmd/gc`, focused cmd/gc regression test, `make test-fast-parallel`, `go vet ./...`, and isolated restart-init smoke all passed. |
+| 1 | Review PASS present | PASS | `bd show ga-wtuuwv` contains `## Review: plasmacity/reviewer - PASS` and `### Verdict: PASS`; reviewed commits were `f7dff357b` and `c94a02794`. |
+| 2 | Acceptance criteria met | PASS | Fresh branch cut from current `origin/main`; cherry-picked only `f7dff357b` then `c94a02794`; diff is limited to `cmd/pc/beads_provider_lifecycle.go` and `cmd/pc/beads_provider_lifecycle_test.go`. |
+| 3 | Tests pass | PASS | `go build ./cmd/pc`, focused cmd/pc regression test, `make test-fast-parallel`, `go vet ./...`, and isolated restart-init smoke all passed. |
 | 4 | No high-severity review findings open | PASS | Review notes contain no HIGH findings; only a cosmetic rename note and an out-of-scope pre-existing broad matcher note. |
 | 5 | Final branch is clean | PASS | Before writing this gate file, `git status --short --branch` showed only `## release/ga-7z0hku-1-modernc-adoption-clean...origin/main [ahead 2]`. Re-check after committing this file is required before push. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main HEAD` succeeded and produced tree `5c153f9f63e53a673ce74ab18531f16c9c7d17c5`. |
-| 7 | Single feature theme | PASS | Commit set touches one subsystem and one behavior: adopting already-initialized bd/Dolt rig stores during init/start lifecycle. No order-dispatch, `cmd/gc/main.go`, `internal/beads/sqlite_store*`, or broader modernc cutover files are present. |
+| 7 | Single feature theme | PASS | Commit set touches one subsystem and one behavior: adopting already-initialized bd/Dolt rig stores during init/start lifecycle. No order-dispatch, `cmd/pc/main.go`, `internal/beads/sqlite_store*`, or broader modernc cutover files are present. |
 
 ## Acceptance Evidence
 
@@ -36,16 +36,16 @@ Cherry-picks:
 Diff scope:
 
 ```text
-cmd/gc/beads_provider_lifecycle.go
-cmd/gc/beads_provider_lifecycle_test.go
+cmd/pc/beads_provider_lifecycle.go
+cmd/pc/beads_provider_lifecycle_test.go
 ```
 
 Forbidden paths absent:
 
 ```text
-cmd/gc/order_dispatch.go
-cmd/gc/order_dispatch_test.go
-cmd/gc/main.go
+cmd/pc/order_dispatch.go
+cmd/pc/order_dispatch_test.go
+cmd/pc/main.go
 internal/beads/sqlite_store.go
 internal/beads/sqlite_store_test.go
 ```
@@ -55,8 +55,8 @@ internal/beads/sqlite_store_test.go
 Automated gates:
 
 ```text
-go build ./cmd/gc
-go test ./cmd/gc -run "TestInitAndHookDirAdoptsAlreadyInitialized(DefaultRigBdStore|CanonicalExecBdStore)" -count=1
+go build ./cmd/pc
+go test ./cmd/pc -run "TestInitAndHookDirAdoptsAlreadyInitialized(DefaultRigBdStore|CanonicalExecBdStore)" -count=1
 make test-fast-parallel
 go vet ./...
 ```
@@ -64,8 +64,8 @@ go vet ./...
 Results:
 
 ```text
-go build ./cmd/gc: PASS
-focused cmd/gc regression: ok github.com/gastownhall/gascity/cmd/gc 0.332s
+go build ./cmd/pc: PASS
+focused cmd/pc regression: ok github.com/honki12345/plasma-city/cmd/pc 0.332s
 make test-fast-parallel: All fast jobs passed
 go vet ./...: PASS
 ```
@@ -73,30 +73,30 @@ go vet ./...: PASS
 Restart-init smoke:
 
 ```text
-Scratch root: /tmp/gascity-ga-7z0hku-smoke.ZcX0U6
-Branch binary: /tmp/gascity-deploy-ga-7z0hku-1-modernc-adoption-clean/gc
-Dolt used for smoke: /tmp/gascity-ga-7z0hku-smoke.ZcX0U6/dolt210/dolt version 2.1.0
-Isolated GC_HOME: /tmp/gascity-ga-7z0hku-smoke.ZcX0U6/gchome
+Scratch root: /tmp/plasmacity-ga-7z0hku-smoke.ZcX0U6
+Branch binary: /tmp/plasmacity-deploy-ga-7z0hku-1-modernc-adoption-clean/pc
+Dolt used for smoke: /tmp/plasmacity-ga-7z0hku-smoke.ZcX0U6/dolt210/dolt version 2.1.0
+Isolated PC_HOME: /tmp/plasmacity-ga-7z0hku-smoke.ZcX0U6/gchome
 Isolated supervisor port: 18372
-City: /tmp/gascity-ga-7z0hku-smoke.ZcX0U6/city3
-Rig: /tmp/gascity-ga-7z0hku-smoke.ZcX0U6/tincan3
+City: /tmp/plasmacity-ga-7z0hku-smoke.ZcX0U6/city3
+Rig: /tmp/plasmacity-ga-7z0hku-smoke.ZcX0U6/tincan3
 ```
 
 Smoke steps:
 
 ```text
-gc init --template minimal --providers codex --default-provider codex --skip-provider-readiness --yes <city>
-gc supervisor start
-gc rig add <rig> --city <city> --name tincan --prefix tc --start-suspended
-gc start <city> --no-auto-restart
-gc rig status tincan --city <city>
+pc init --template minimal --providers codex --default-provider codex --skip-provider-readiness --yes <city>
+pc supervisor start
+pc rig add <rig> --city <city> --name tincan --prefix tc --start-suspended
+pc start <city> --no-auto-restart
+pc rig status tincan --city <city>
 ```
 
 Smoke result:
 
 ```text
-gc start <city> --no-auto-restart: exit 0; City started under supervisor.
-gc rig status tincan: exit 0; rig is suspended; control-dispatcher stopped.
+pc start <city> --no-auto-restart: exit 0; City started under supervisor.
+pc rig status tincan: exit 0; rig is suspended; control-dispatcher stopped.
 Rig metadata: backend=dolt, database=dolt, dolt_mode=server, dolt_database=tc.
 Rig hooks present: on_create, on_update, on_close.
 Log search found no already-initialized fatal, abort, or init-rig failure.
@@ -105,5 +105,5 @@ Log search found no already-initialized fatal, abort, or init-rig failure.
 Notes:
 
 - The previously registered `/home/jaword/sqltest-dolt` and `/home/jaword/sqtest` fixtures could not be used directly because their city configs are stale and missing current provider aliases.
-- A first scratch attempt without isolated `GC_HOME` registered `city2` in the default supervisor registry; it was removed with `gc unregister /tmp/gascity-ga-7z0hku-smoke.ZcX0U6/city2`.
+- A first scratch attempt without isolated `PC_HOME` registered `city2` in the default supervisor registry; it was removed with `pc unregister /tmp/plasmacity-ga-7z0hku-smoke.ZcX0U6/city2`.
 - The isolated supervisor was stopped after the smoke.

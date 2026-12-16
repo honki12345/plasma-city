@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-docker-session — integration tests for gc-session-docker
+# test-docker-session — integration tests for pc-session-docker
 #
 # Usage: ./scripts/test-docker-session
 #
@@ -10,10 +10,10 @@
 
 set -euo pipefail
 
-SCRIPT="$(cd "$(dirname "$0")" && pwd)/gc-session-docker"
-SESSION="gc-docker-test"
-TEST_IMAGE="gc-test-agent"
-TEST_IMAGE_NOTMUX="gc-test-agent-notmux"
+SCRIPT="$(cd "$(dirname "$0")" && pwd)/pc-session-docker"
+SESSION="pc-docker-test"
+TEST_IMAGE="pc-test-agent"
+TEST_IMAGE_NOTMUX="pc-test-agent-notmux"
 
 pass=0
 fail=0
@@ -75,7 +75,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "=== gc-session-docker integration tests ==="
+echo "=== pc-session-docker integration tests ==="
 echo "Script: $SCRIPT"
 echo ""
 
@@ -142,7 +142,7 @@ config=$(cat <<EOF
 {
     "command": "echo hi",
     "work_dir": "/tmp",
-    "env": { "GC_DOCKER_IMAGE": "gc-nonexistent-image-42:latest" }
+    "env": { "PC_DOCKER_IMAGE": "pc-nonexistent-image-42:latest" }
 }
 EOF
 )
@@ -160,8 +160,8 @@ config=$(cat <<EOF
     "command": "sleep 300",
     "work_dir": "/tmp",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE_NOTMUX",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE_NOTMUX",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -182,8 +182,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "ready_prompt_prefix": "> ",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -206,8 +206,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "process_names": ["sleep"],
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -230,8 +230,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "ready_delay_ms": 1000,
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -257,8 +257,8 @@ config=$(cat <<EOF
     "command": "sleep 300",
     "work_dir": "/tmp",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -280,8 +280,8 @@ config=$(cat <<EOF
     "command": "sleep 300",
     "work_dir": "/tmp",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -307,17 +307,17 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "ready_prompt_prefix": "> ",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
 )
 echo "$config" | "$SCRIPT" start "$SESSION"
-label_managed=$(docker inspect -f '{{index .Config.Labels "gc.managed"}}' "$SESSION" 2>/dev/null || echo "MISSING")
-label_agent=$(docker inspect -f '{{index .Config.Labels "gc.agent"}}' "$SESSION" 2>/dev/null || echo "MISSING")
-check "gc.managed label" "true" "$label_managed"
-check "gc.agent label" "$SESSION" "$label_agent"
+label_managed=$(docker inspect -f '{{index .Config.Labels "pc.managed"}}' "$SESSION" 2>/dev/null || echo "MISSING")
+label_agent=$(docker inspect -f '{{index .Config.Labels "pc.agent"}}' "$SESSION" 2>/dev/null || echo "MISSING")
+check "pc.managed label" "true" "$label_managed"
+check "pc.agent label" "$SESSION" "$label_agent"
 
 # =====================================================================
 # Test: is-running (uses container from above)
@@ -343,8 +343,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "ready_prompt_prefix": "> ",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -370,7 +370,7 @@ check "process-alive (nonexistent)" "false" "$alive"
 # =====================================================================
 echo "--- process-alive (tmux pane command) ---"
 # The entrypoint execs sleep, so pane_current_command should be "sleep".
-pane_cmd=$(docker exec -e "TMUX_TMPDIR=/run/gc-tmux" "$SESSION" tmux -u \
+pane_cmd=$(docker exec -e "TMUX_TMPDIR=/run/pc-tmux" "$SESSION" tmux -u \
     display-message -t "main:0.0" -p '#{pane_current_command}' 2>/dev/null || echo "")
 echo "  (pane_current_command='$pane_cmd')"
 alive=$(echo "$pane_cmd" | "$SCRIPT" process-alive "$SESSION")
@@ -408,8 +408,8 @@ config=$(cat <<EOF
     "command": "cat",
     "work_dir": "/tmp",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -435,8 +435,8 @@ config=$(cat <<EOF
     "command": "sleep 300",
     "work_dir": "/tmp",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -466,8 +466,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "ready_prompt_prefix": "SCROLL_DONE",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -496,7 +496,7 @@ fi
 # Test: list-running
 # =====================================================================
 echo "--- list-running ---"
-listed=$("$SCRIPT" list-running "gc-docker-test")
+listed=$("$SCRIPT" list-running "pc-docker-test")
 check_contains "list-running finds session" "$SESSION" "$listed"
 
 # =====================================================================
@@ -506,7 +506,7 @@ echo "--- session setup (inside container) ---"
 # The marker path is bind-mounted (/tmp:/tmp), so a touch inside the
 # container is visible on the host. This validates that session_setup
 # commands execute inside the container, not on the host.
-setup_marker="/tmp/gc-dkr-setup-marker-$$"
+setup_marker="/tmp/pc-dkr-setup-marker-$$"
 rm -f "$setup_marker" 2>/dev/null || true
 config=$(cat <<EOF
 {
@@ -514,8 +514,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "session_setup": ["touch $setup_marker"],
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -537,7 +537,7 @@ rm -f "$setup_marker" 2>/dev/null || true
 # =====================================================================
 echo "--- session setup (tmux target rewriting) ---"
 # The session_setup command targets the expanded session name
-# (gc-docker-test-tmuxsetup). The Docker provider rewrites it to
+# (pc-docker-test-tmuxsetup). The Docker provider rewrites it to
 # target the in-container tmux session ("main").
 config=$(cat <<EOF
 {
@@ -545,8 +545,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "session_setup": ["tmux set-option -t ${SESSION}-tmuxsetup status-right 'DOCKER_SETUP_OK'"],
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF
@@ -554,7 +554,7 @@ EOF
 "$SCRIPT" stop "${SESSION}-tmuxsetup" 2>/dev/null || true
 echo "$config" | "$SCRIPT" start "${SESSION}-tmuxsetup"
 # Verify the option was applied to the in-container "main" session.
-got=$(docker exec -e "TMUX_TMPDIR=/run/gc-tmux" "${SESSION}-tmuxsetup" \
+got=$(docker exec -e "TMUX_TMPDIR=/run/pc-tmux" "${SESSION}-tmuxsetup" \
     tmux -u show-options -t main -v status-right 2>/dev/null || echo "")
 check_contains "tmux target rewritten to in-container session" "DOCKER_SETUP_OK" "$got"
 "$SCRIPT" stop "${SESSION}-tmuxsetup" 2>/dev/null || true
@@ -565,7 +565,7 @@ check_contains "tmux target rewritten to in-container session" "DOCKER_SETUP_OK"
 echo "--- session_setup_script (host file piped to container) ---"
 # Create a host-side script that touches a marker file.
 # The script runs inside the container via docker exec -i ... sh < script.
-script_marker="/tmp/gc-dkr-script-marker-$$"
+script_marker="/tmp/pc-dkr-script-marker-$$"
 rm -f "$script_marker" 2>/dev/null || true
 setup_script_file=$(mktemp)
 cat > "$setup_script_file" <<SCRIPT
@@ -580,8 +580,8 @@ config=$(cat <<EOF
     "work_dir": "/tmp",
     "session_setup_script": "$setup_script_file",
     "env": {
-        "GC_DOCKER_IMAGE": "$TEST_IMAGE",
-        "GC_DOCKER_HOME_MOUNT": "false"
+        "PC_DOCKER_IMAGE": "$TEST_IMAGE",
+        "PC_DOCKER_HOME_MOUNT": "false"
     }
 }
 EOF

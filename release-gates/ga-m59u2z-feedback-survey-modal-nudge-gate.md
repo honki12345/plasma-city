@@ -21,7 +21,7 @@ the reviewed source; the normal deploy path applies.
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | The scoped re-review `ga-hkf9hm` is closed `pass` on the exact reviewed commit and records no finding. The original substantive review `ga-t7geya` is also closed `pass`. |
 | 2 | Acceptance criteria met | **PASS** | Independent source inspection confirms the single-line survey matcher recognizes both Claude Code variants, the tmux delivery path clears the composer before dismissing with `0` plus Enter, rechecks and retries once, and performs dismissal before literal nudge paste. `WaitForIdle` and `Provider.Nudge` are unchanged. The real-tmux end-to-end test passes. |
-| 3 | Tests pass | **PASS with attributed raw failures** | The documented complete matrix, `make test-local-full-parallel`, scheduled all 40 jobs and completed **37 PASS / 3 FAIL / 0 SKIP jobs**. Three non-diff-owned failures are retained and attributed below; no candidate-owned failure remains. All six `cmd/gc` process shards and all three `internal/runtime/tmux` shards passed. |
+| 3 | Tests pass | **PASS with attributed raw failures** | The documented complete matrix, `make test-local-full-parallel`, scheduled all 40 jobs and completed **37 PASS / 3 FAIL / 0 SKIP jobs**. Three non-diff-owned failures are retained and attributed below; no candidate-owned failure remains. All six `cmd/pc` process shards and all three `internal/runtime/tmux` shards passed. |
 | 3a | Non-diff-owned failures attributed | **PASS** | `TestBdFlagManifestCurrent` is attributed to `ga-f0uceo`; `TestGraphWorkflowSuccessPath` and `TestE2E_SuspendResume_City` are attributed to predating consolidated host-contention tracker `ga-vkhfnj`. Each exact sighting and its reachability proof was appended to the tracker. |
 | 3b | Policy/lint lane | **PASS** | `make test-ci-policy`, fresh-cache affected-package lint, changed-file formatting, `go vet ./...`, and diff whitespace checks passed. Affected lint reported `0 issues`. |
 | 3c | CI-config lane run | **PASS / n/a** | No workflow, job matrix, timeout, required-check list, runner policy, or CI configuration changed. |
@@ -33,8 +33,8 @@ the reviewed source; the normal deploy path applies.
 ## Build and smoke evidence
 
 - `make build`: **PASS**; built `bin/gc` from the reviewed commit.
-- `./bin/gc version`: **PASS** (`dev`).
-- `./bin/gc --help`: **PASS**.
+- `./bin/pc version`: **PASS** (`dev`).
+- `./bin/pc --help`: **PASS**.
 - `make check-schema`: **PASS**; generated schema/reference files remained clean.
 - `make check-docs`: **PASS**.
 
@@ -53,7 +53,7 @@ Test evidence:
 - `test_cmd_scope`: `full-suite`
 - `test_counts`: **37 PASS / 3 FAIL / 0 SKIP jobs**; the three red jobs contain three failing top-level test names
 - `full_log`: `/var/tmp/ga-m59u2z-full-suite.out`
-- `shard_logs`: `/var/tmp/gc-local-tests.1M8JFR`
+- `shard_logs`: `/var/tmp/pc-local-tests.1M8JFR`
 - `skip_justification`: none; no `--- SKIP:` result was observed in any shard log
 - `ci_lane_run`: n/a; no CI-config change
 - `waiver_ref`: none
@@ -73,17 +73,17 @@ Diff-owned tests were re-run verbosely after the full matrix:
 - `failure_attribution: TestBdFlagManifestCurrent -> ga-f0uceo | clause 3(a), mechanism — attributed`
   - `integration-packages-core-4-of-4` reported the predating tracker's installed-`bd` flag-manifest drift, including the global CPU/database/memory/color flags and command-specific flags.
   - The candidate does not touch `internal/bdflags` or the installed CLI. `go list -deps ./internal/bdflags` contains neither changed production package, so the candidate cannot affect the manifest comparison; there is no path overlap.
-  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/gc-local-tests.1M8JFR/integration-packages-core-4-of-4.log`.
+  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/pc-local-tests.1M8JFR/integration-packages-core-4-of-4.log`.
 
 - `failure_attribution: TestGraphWorkflowSuccessPath -> ga-vkhfnj | clause 3(a), mechanism — attributed`
   - `integration-rest-smoke-2-of-2` completed the workflow but observed the convoy's `work_dir` metadata before cleanup had cleared it.
   - The unchanged fixture explicitly configures `[session] provider = "subprocess"`; the candidate's production behavior is confined to `internal/runtime/tmux` nudge delivery. That code is unreachable from this test, and the failure is at a post-workflow metadata assertion with no path overlap.
-  - The consolidated tracker predates this run and already lists `TestGraphWorkflowSuccessPath` through `ga-g0w518`; the new exact signature was appended. Raw log: `/var/tmp/gc-local-tests.1M8JFR/integration-rest-smoke-2-of-2.log`.
+  - The consolidated tracker predates this run and already lists `TestGraphWorkflowSuccessPath` through `ga-g0w518`; the new exact signature was appended. Raw log: `/var/tmp/pc-local-tests.1M8JFR/integration-rest-smoke-2-of-2.log`.
 
 - `failure_attribution: TestE2E_SuspendResume_City -> ga-vkhfnj | clause 3(a), mechanism — attributed`
   - `integration-rest-full-2-of-8` timed out after 93.54 seconds waiting for `citysus.report`, matching the consolidated `ga-yc0e3a` whole-suite signature.
   - The unchanged test performs start, suspend, session kill, and resume; it performs no nudge operation. The candidate's only tmux behavior change is inside `NudgeSession`, so the changed branch is not exercised and there is no failing-test path overlap.
-  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/gc-local-tests.1M8JFR/integration-rest-full-2-of-8.log`.
+  - Current sighting appended to the predating open tracker; raw log: `/var/tmp/pc-local-tests.1M8JFR/integration-rest-full-2-of-8.log`.
 
 The candidate does add one real-tmux integration test and updates its declared
 resource census. That does not weaken the attributions above: each uses a

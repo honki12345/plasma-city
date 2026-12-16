@@ -65,8 +65,8 @@ git merge-tree --write-tree origin/main HEAD
 67db99ee14c4b05adf2dd3a95843584e589fb84c
 
 go test ./internal/testenv/... ./test/docsync/... -run "TestRequiresDedicatedTestenvImportFile|TestDocDirCoverage|TestNoLeakVectorReadsAtPackageInit" -count=1
-ok  	github.com/gastownhall/gascity/internal/testenv	0.371s
-ok  	github.com/gastownhall/gascity/test/docsync	0.021s
+ok  	github.com/honki12345/plasma-city/internal/testenv	0.371s
+ok  	github.com/honki12345/plasma-city/test/docsync	0.021s
 
 go vet ./internal/testenv/... ./test/docsync/...
 # no output

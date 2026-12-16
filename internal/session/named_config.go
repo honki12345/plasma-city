@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 const (
@@ -85,7 +85,7 @@ func NamedSessionBackingTemplate(spec NamedSessionSpec) string {
 // only session: it starts it while the pool has work for it and drains it when
 // the pool has none. Nothing else can start it or keep it running: not an API
 // create, not pin_awake, not an explicit wake request (#6858). This is the
-// shape `gc config show --validate` warns about.
+// shape `pc config show --validate` warns about.
 func IsDemandOnlySingletonTemplate(cfg *config.City, agentCfg *config.Agent) bool {
 	if cfg == nil || agentCfg == nil || !agentCfg.UsesCanonicalSingletonPoolIdentity() {
 		return false
@@ -810,7 +810,7 @@ func appendUniqueNamedSessionCandidates(dst []beads.Bead, seen map[string]bool, 
 // NamedSessionResolutionCandidates returns the live session beads that can own
 // or conflict with the configured named-session spec.
 //
-// The implementation issues a single label-scoped store.List for gc:session
+// The implementation issues a single label-scoped store.List for pc:session
 // beads and applies the four metadata predicates in process. Targeted
 // per-key metadata lookups would be marginally cheaper per call against an
 // indexed store, but every named-session resolution drives four sequential
@@ -818,7 +818,7 @@ func appendUniqueNamedSessionCandidates(dst []beads.Bead, seen map[string]bool, 
 // reconciler/wake load — N agents × 4 sequential bd subprocesses each —
 // that fan-out saturates the bd CLI and the underlying Dolt connection
 // pool, tipping individual list invocations past the 120s subprocess
-// timeout (gascity ga-pa57, ga-sed; mayor escalation 2026-04-26). Folding
+// timeout (plasmacity ga-pa57, ga-sed; mayor escalation 2026-04-26). Folding
 // the four metadata predicates into one label-scoped scan caps per-resolve
 // bd invocations at one and bounds the candidate set by the active
 // session count, which is small. Measured under 20-parallel load on a
@@ -1019,11 +1019,11 @@ func closedNamedSessionReopenEligible(b beads.Bead) bool {
 		return false
 	}
 	switch strings.TrimSpace(b.Metadata["close_reason"]) {
-	case "duplicate", "duplicate-repair", "gc_swept", "orphaned", "reconfigured", "stale-session", string(StateFailedCreate):
+	case "duplicate", "duplicate-repair", "pc_swept", "orphaned", "reconfigured", "stale-session", string(StateFailedCreate):
 		return false
 	}
 	switch strings.TrimSpace(b.Metadata["state"]) {
-	case "duplicate", "duplicate-repair", "gc_swept", "orphaned", "reconfigured", "stale-session", string(StateFailedCreate):
+	case "duplicate", "duplicate-repair", "pc_swept", "orphaned", "reconfigured", "stale-session", string(StateFailedCreate):
 		return false
 	}
 	return true
@@ -1061,7 +1061,7 @@ func closedNamedSessionReopenEligible(b beads.Bead) bool {
 // bead whose Type is some other non-empty value even when the bead carries
 // LabelSession — exactly the shape
 // TestNamedSessionDemand_OpenReadyWorkUnderRuntimeName_SurvivesPhantomClose's
-// phantom fixture has (Type: "gc:session", Labels: ["gc:session"]) and
+// phantom fixture has (Type: "pc:session", Labels: ["pc:session"]) and
 // exactly the shape ga-uvwxp8 needs recovered. FindClosedNamedSessionBeadForSessionName
 // has no type/label filter at all — only a per-identity Metadata match — so
 // it finds that bead; an IsSessionBeadOrRepairable-filtered union would not,
@@ -1113,7 +1113,7 @@ type ClosedNamedSessionBeadIndex struct {
 // Error contract mirrors ListAllSessionBeads: a hard failure on either leg
 // short-circuits and returns a zero-value index (Find then reports no match
 // for every identity, the same fail-open result the discarded error at
-// existing per-identity call sites — e.g. cmd/gc's findClosedNamedSessionBead
+// existing per-identity call sites — e.g. cmd/pc's findClosedNamedSessionBead
 // wrapper — already produces) along with the wrapped error naming which leg
 // failed. A PartialResultError on either leg still folds that leg's partial
 // rows into the union and returns an index built from them, paired with the

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 var (
@@ -23,17 +23,17 @@ var (
 	ErrMigrationGuardReleased = errors.New("storage migration guard is released")
 	// ErrMigrationGuardCleanupPending reports a guard whose outer lock release must be retried.
 	ErrMigrationGuardCleanupPending = errors.New("storage migration guard cleanup is pending")
-	// ErrMigrationGuardBusy reports a city whose stable .gc directory is already guarded.
+	// ErrMigrationGuardBusy reports a city whose stable .pc directory is already guarded.
 	ErrMigrationGuardBusy = errors.New("storage migration guard is already held")
 	// ErrMigrationGuardUnsupported reports a platform without the required stable directory lock.
 	ErrMigrationGuardUnsupported = errors.New("storage migration guard is unsupported on this platform")
-	// ErrMigrationGuardIdentityChanged reports replacement of the .gc directory pinned by a guard.
+	// ErrMigrationGuardIdentityChanged reports replacement of the .pc directory pinned by a guard.
 	ErrMigrationGuardIdentityChanged = errors.New("storage migration guard directory identity changed")
 	// ErrMigrationGuardScopeMismatch reports a fence request expected for another city guard scope.
 	ErrMigrationGuardScopeMismatch = errors.New("storage migration guard scope does not match fence request")
 )
 
-// MigrationGuardIdentity binds a guard to one canonical city .gc directory,
+// MigrationGuardIdentity binds a guard to one canonical city .pc directory,
 // its opened directory identity, and durable migration generation.
 type MigrationGuardIdentity struct {
 	directory  string
@@ -42,13 +42,13 @@ type MigrationGuardIdentity struct {
 	generation Generation
 }
 
-// MigrationGuardScope names the canonical city .gc directory expected to own
+// MigrationGuardScope names the canonical city .pc directory expected to own
 // a fence request. It intentionally does not mint a guard or a claim.
 type MigrationGuardScope struct {
 	directory string
 }
 
-// NewMigrationGuardScope validates the stable city .gc directory expected for
+// NewMigrationGuardScope validates the stable city .pc directory expected for
 // one provider fence request.
 func NewMigrationGuardScope(directory string) (MigrationGuardScope, error) {
 	if err := validateCanonicalMigrationGuardDirectory(directory); err != nil {
@@ -57,14 +57,14 @@ func NewMigrationGuardScope(directory string) (MigrationGuardScope, error) {
 	return MigrationGuardScope{directory: directory}, nil
 }
 
-// Directory returns the canonical city .gc directory expected by the request.
+// Directory returns the canonical city .pc directory expected by the request.
 func (s MigrationGuardScope) Directory() string { return s.directory }
 
 func (s MigrationGuardScope) valid() bool {
 	return validateMigrationGuardDirectoryPath(s.directory) == nil
 }
 
-// Directory returns the canonical city .gc directory bound to the guard.
+// Directory returns the canonical city .pc directory bound to the guard.
 func (i MigrationGuardIdentity) Directory() string { return i.directory }
 
 // Generation returns the durable migration generation bound to the guard.
@@ -93,7 +93,7 @@ func (i MigrationGuardIdentity) valid() bool {
 }
 
 // AcquireMigrationGuard obtains an exclusive nonblocking lock on the stable,
-// canonical city .gc directory. The returned guard remains live until Release.
+// canonical city .pc directory. The returned guard remains live until Release.
 func AcquireMigrationGuard(ctx context.Context, directory string, generation Generation) (MigrationGuard, error) {
 	if err := ctx.Err(); err != nil {
 		return MigrationGuard{}, err
@@ -120,7 +120,7 @@ func AcquireMigrationGuard(ctx context.Context, directory string, generation Gen
 
 func validateMigrationGuardDirectoryPath(directory string) error {
 	clean := filepath.Clean(directory)
-	if strings.TrimSpace(directory) == "" || !filepath.IsAbs(clean) || clean != directory || filepath.Base(clean) != ".gc" {
+	if strings.TrimSpace(directory) == "" || !filepath.IsAbs(clean) || clean != directory || filepath.Base(clean) != ".pc" {
 		return ErrInvalidMigrationGuard
 	}
 	return nil

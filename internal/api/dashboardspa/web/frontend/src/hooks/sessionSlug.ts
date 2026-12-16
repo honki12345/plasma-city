@@ -1,7 +1,7 @@
 import type { DashboardSession } from 'gas-city-dashboard-shared';
-import type { AgentResponse } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { AgentResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 
-// Resolution order for the drilldown URL segment. session_name is gc's
+// Resolution order for the drilldown URL segment. session_name is pc's
 // URL-safe primary; alias is human-readable; id is the stable fallback.
 // Mirrors the resolution order on the receiving page so a slug always
 // round-trips for as long as the session exists.
@@ -15,7 +15,7 @@ export function sessionSlug(s: DashboardSession): string {
 }
 
 /**
- * Slug for an `AgentResponse` row in the Agents list (gascity-dashboard-ay6).
+ * Slug for an `AgentResponse` row in the Agents list (plasmacity-dashboard-ay6).
  * AgentDetail resolves a slug by matching against session.session_name,
  * session.alias, or session.id (in that order). For agents with an active
  * session we hand back the supervisor session name (highest priority on

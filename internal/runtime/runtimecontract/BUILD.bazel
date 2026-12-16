@@ -8,7 +8,7 @@ go_library(
         "report.go",
         "runner.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/runtime/runtimecontract",
+    importpath = "github.com/honki12345/plasma-city/internal/runtime/runtimecontract",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/runtime"],
 )

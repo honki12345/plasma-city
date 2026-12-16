@@ -8,9 +8,9 @@ Gate date: 2026-05-14
 ## Summary
 
 This gate evaluates the hook-side defensive filter that strips unready
-`work_query` rows before `gc hook` returns work to an agent. The patch is
-limited to `cmd/gc/cmd_hook.go` plus focused tests in
-`cmd/gc/hook_defer_blocked_test.go`.
+`work_query` rows before `pc hook` returns work to an agent. The patch is
+limited to `cmd/pc/cmd_hook.go` plus focused tests in
+`cmd/pc/hook_defer_blocked_test.go`.
 
 `docs/PROJECT_MANIFEST.md` is not present in this checkout or adjacent
 worktree parent; the gate uses the deployer release criteria and `TESTING.md`
@@ -20,9 +20,9 @@ sharded-runner guidance.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | Review bead `ga-a5i63b` notes contain `Verdict: PASS - routing to gascity/deployer`; no request-changes findings were listed. |
-| 2 | Acceptance criteria met | PASS | `doHook` now calls `filterUnreadyHookCandidates` after `normalizeWorkQueryOutput` and before `workQueryHasReadyWork`; the filter strips future `defer_until` rows and open/non-closed `blocked_by` rows while preserving malformed/non-array JSON, past deferred rows, and closed blockers. `cmd/gc/hook_defer_blocked_test.go` covers the required RED/GREEN cases plus the past-deferred/closed-blocker preservation edge case. |
-| 3 | Tests pass | PASS | Focused hook regression tests pass; broader hook suite passes; `go vet ./...` is clean. `make test-fast-parallel` fails in unrelated `unit-core` and `cmd/gc` shards. The exact failing tests, `TestStartLongSocketPathUsesShortSocketName` and `TestPhase0CanonicalMetadata_NamedMaterializationWritesNamedOriginWithoutLegacyManualFlag`, both reproduce on `origin/main`. No hook test failed. |
+| 1 | Review PASS present | PASS | Review bead `ga-a5i63b` notes contain `Verdict: PASS - routing to plasmacity/deployer`; no request-changes findings were listed. |
+| 2 | Acceptance criteria met | PASS | `doHook` now calls `filterUnreadyHookCandidates` after `normalizeWorkQueryOutput` and before `workQueryHasReadyWork`; the filter strips future `defer_until` rows and open/non-closed `blocked_by` rows while preserving malformed/non-array JSON, past deferred rows, and closed blockers. `cmd/pc/hook_defer_blocked_test.go` covers the required RED/GREEN cases plus the past-deferred/closed-blocker preservation edge case. |
+| 3 | Tests pass | PASS | Focused hook regression tests pass; broader hook suite passes; `go vet ./...` is clean. `make test-fast-parallel` fails in unrelated `unit-core` and `cmd/pc` shards. The exact failing tests, `TestStartLongSocketPathUsesShortSocketName` and `TestPhase0CanonicalMetadata_NamedMaterializationWritesNamedOriginWithoutLegacyManualFlag`, both reproduce on `origin/main`. No hook test failed. |
 | 4 | No high-severity review findings open | PASS | `bd list --status open --limit 0` search for this bead/original bead plus HIGH/request-changes markers found no open matching findings. Reviewer notes list no request-changes findings. |
 | 5 | Final branch is clean | PASS | After committing this gate file, the branch has no uncommitted tracked changes. A pre-existing untracked root `.gitkeep` was present before deployer work and is not part of the branch. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree origin/main HEAD` produced a merged tree without conflicts. `git diff --check origin/main...HEAD` is clean. |
@@ -39,12 +39,12 @@ git show --check --stat b9490bfe
 git diff --name-status origin/main...b9490bfe
 git merge-tree $(git merge-base origin/main HEAD) origin/main HEAD
 git diff --check origin/main...HEAD
-env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE GOCACHE=/home/jaword/.gotmp/gc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp go test ./cmd/gc/ -run 'TestDoHookFiltersDeferred|TestDoHookFiltersDepBlocked|TestDoHookKeepsPastDeferredAndClosedBlockers' -count=1
-env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE GOCACHE=/home/jaword/.gotmp/gc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp go test ./cmd/gc/ -run 'TestHook|TestCmdHook|TestDoHook' -count=1
-env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE GOCACHE=/home/jaword/.gotmp/gc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp go vet ./...
-env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE GOCACHE=/home/jaword/.gotmp/gc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/gc-deployer-go-tmp make test-fast-parallel
-env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE GOCACHE=/home/jaword/.gotmp/gc-deployer-origin-go-cache GOTMPDIR=/home/jaword/.gotmp/gc-deployer-origin-go-tmp TMPDIR=/home/jaword/.gotmp/gc-deployer-origin-go-tmp go test ./internal/runtime/acp -run '^TestStartLongSocketPathUsesShortSocketName$' -count=1
-env -u GC_AGENT -u GC_ALIAS -u GC_TEMPLATE GOCACHE=/home/jaword/.gotmp/gc-deployer-origin-go-cache GOTMPDIR=/home/jaword/.gotmp/gc-deployer-origin-go-tmp TMPDIR=/home/jaword/.gotmp/gc-deployer-origin-go-tmp go test ./cmd/gc/ -run '^TestPhase0CanonicalMetadata_NamedMaterializationWritesNamedOriginWithoutLegacyManualFlag$' -count=1
+env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE GOCACHE=/home/jaword/.gotmp/pc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp go test ./cmd/pc/ -run 'TestDoHookFiltersDeferred|TestDoHookFiltersDepBlocked|TestDoHookKeepsPastDeferredAndClosedBlockers' -count=1
+env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE GOCACHE=/home/jaword/.gotmp/pc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp go test ./cmd/pc/ -run 'TestHook|TestCmdHook|TestDoHook' -count=1
+env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE GOCACHE=/home/jaword/.gotmp/pc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp go vet ./...
+env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE GOCACHE=/home/jaword/.gotmp/pc-deployer-go-cache GOTMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp TMPDIR=/home/jaword/.gotmp/pc-deployer-go-tmp make test-fast-parallel
+env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE GOCACHE=/home/jaword/.gotmp/pc-deployer-origin-go-cache GOTMPDIR=/home/jaword/.gotmp/pc-deployer-origin-go-tmp TMPDIR=/home/jaword/.gotmp/pc-deployer-origin-go-tmp go test ./internal/runtime/acp -run '^TestStartLongSocketPathUsesShortSocketName$' -count=1
+env -u PC_AGENT -u PC_ALIAS -u PC_TEMPLATE GOCACHE=/home/jaword/.gotmp/pc-deployer-origin-go-cache GOTMPDIR=/home/jaword/.gotmp/pc-deployer-origin-go-tmp TMPDIR=/home/jaword/.gotmp/pc-deployer-origin-go-tmp go test ./cmd/pc/ -run '^TestPhase0CanonicalMetadata_NamedMaterializationWritesNamedOriginWithoutLegacyManualFlag$' -count=1
 git merge-tree --write-tree origin/main HEAD
 git diff --check origin/main...HEAD
 git config core.hooksPath
@@ -54,11 +54,11 @@ bd list --status open --limit 0 | rg -i -- 'ga-a5i63b|ga-5uxids|high|request-cha
 ## Test Results
 
 ```text
-go test ./cmd/gc/ -run 'TestDoHookFiltersDeferred|TestDoHookFiltersDepBlocked|TestDoHookKeepsPastDeferredAndClosedBlockers' -count=1
-ok  	github.com/gastownhall/gascity/cmd/gc	0.095s
+go test ./cmd/pc/ -run 'TestDoHookFiltersDeferred|TestDoHookFiltersDepBlocked|TestDoHookKeepsPastDeferredAndClosedBlockers' -count=1
+ok  	github.com/honki12345/plasma-city/cmd/pc	0.095s
 
-go test ./cmd/gc/ -run 'TestHook|TestCmdHook|TestDoHook' -count=1
-ok  	github.com/gastownhall/gascity/cmd/gc	0.578s
+go test ./cmd/pc/ -run 'TestHook|TestCmdHook|TestDoHook' -count=1
+ok  	github.com/honki12345/plasma-city/cmd/pc	0.578s
 
 go vet ./...
 PASS
@@ -82,9 +82,9 @@ origin/main reproduction:
 
 | Done-when item | Result | Evidence |
 |---|---|---|
-| `cmd/gc/hook_defer_blocked_test.go` exists with required tests | PASS | File added with future-deferred, dep-blocked, and preservation tests. |
-| Focused hook filter tests pass | PASS | `go test ./cmd/gc/ -run 'TestDoHookFiltersDeferred|TestDoHookFiltersDepBlocked|TestDoHookKeepsPastDeferredAndClosedBlockers' -count=1` passed. |
-| Existing hook behavior is unchanged | PASS | `go test ./cmd/gc/ -run 'TestHook|TestCmdHook|TestDoHook' -count=1` passed. |
-| `go vet ./cmd/gc/` / broader vet clean | PASS | `go vet ./...` passed. |
+| `cmd/pc/hook_defer_blocked_test.go` exists with required tests | PASS | File added with future-deferred, dep-blocked, and preservation tests. |
+| Focused hook filter tests pass | PASS | `go test ./cmd/pc/ -run 'TestDoHookFiltersDeferred|TestDoHookFiltersDepBlocked|TestDoHookKeepsPastDeferredAndClosedBlockers' -count=1` passed. |
+| Existing hook behavior is unchanged | PASS | `go test ./cmd/pc/ -run 'TestHook|TestCmdHook|TestDoHook' -count=1` passed. |
+| `go vet ./cmd/pc/` / broader vet clean | PASS | `go vet ./...` passed. |
 | Fast baseline | PASS with baseline exception | `make test-fast-parallel` failures are pre-existing and outside this hook change; both exact failing tests reproduce on `origin/main`. |
 | Pre-commit hook active | PASS | `git config core.hooksPath` reports `.githooks`; pre-commit will run for the gate commit. |

@@ -53,8 +53,8 @@ func TestSecretEnvIsAbsentFromProcCmdline(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 
 	stamp := time.Now().UnixNano()
-	control := fmt.Sprintf("gc-argv-control-canary-%d", stamp)
-	secret := fmt.Sprintf("gc-argv-secret-canary-%d", stamp)
+	control := fmt.Sprintf("pc-argv-control-canary-%d", stamp)
+	secret := fmt.Sprintf("pc-argv-secret-canary-%d", stamp)
 
 	newTmux := func(socket string) *Tmux {
 		cfg := DefaultConfig()
@@ -64,9 +64,9 @@ func TestSecretEnvIsAbsentFromProcCmdline(t *testing.T) {
 	controlTm := newTmux(privateSocketName("argvctl"))
 	secretTm := newTmux(privateSocketName("argvsec"))
 
-	// GC_RIG is on the argv allow list; ANTHROPIC_AUTH_TOKEN is not.
+	// PC_RIG is on the argv allow list; ANTHROPIC_AUTH_TOKEN is not.
 	if err := controlTm.NewSessionWithCommandAndEnv("gcargvctl", "", "sleep 120",
-		map[string]string{"GC_RIG": control}); err != nil {
+		map[string]string{"PC_RIG": control}); err != nil {
 		t.Fatalf("control NewSessionWithCommandAndEnv: %v", err)
 	}
 	t.Cleanup(func() { _ = controlTm.KillSession("gcargvctl") })
@@ -85,7 +85,7 @@ func TestSecretEnvIsAbsentFromProcCmdline(t *testing.T) {
 	}
 
 	// The value still has to arrive, or we have closed the leak by breaking the
-	// feature. Check both the tmux session environment (GC_INSTANCE_TOKEN
+	// feature. Check both the tmux session environment (PC_INSTANCE_TOKEN
 	// readback depends on it) and a process launched inside the session.
 	got, err := secretTm.GetEnvironment("gcargvsec", "ANTHROPIC_AUTH_TOKEN")
 	if err != nil {
@@ -113,26 +113,26 @@ func TestSecretEnvIsAbsentFromProcCmdline(t *testing.T) {
 
 	// SetEnvironment (the SetMeta backend) stages secret values the same way.
 	// The staged path must leave tmux holding exactly what the argv path would
-	// for the same hostile value, so set it once through each (GC_RIG is
-	// argv-safe, GC_INSTANCE_TOKEN is not) and compare tmux's own readback —
+	// for the same hostile value, so set it once through each (PC_RIG is
+	// argv-safe, PC_INSTANCE_TOKEN is not) and compare tmux's own readback —
 	// show-environment re-escapes some characters, so raw equality with the
 	// input is not the contract; equivalence with the argv path is.
-	metaValue := fmt.Sprintf("gc-argv-meta-canary-%d 'q' \"d\" $HOME #{session_name} ; \\ \nline2", stamp)
-	if err := secretTm.SetEnvironment("gcargvsec", "GC_RIG", metaValue); err != nil {
+	metaValue := fmt.Sprintf("pc-argv-meta-canary-%d 'q' \"d\" $HOME #{session_name} ; \\ \nline2", stamp)
+	if err := secretTm.SetEnvironment("gcargvsec", "PC_RIG", metaValue); err != nil {
 		t.Fatalf("SetEnvironment(argv path): %v", err)
 	}
-	if err := secretTm.SetEnvironment("gcargvsec", "GC_INSTANCE_TOKEN", metaValue); err != nil {
+	if err := secretTm.SetEnvironment("gcargvsec", "PC_INSTANCE_TOKEN", metaValue); err != nil {
 		t.Fatalf("SetEnvironment(staged path): %v", err)
 	}
-	viaArgv, err := secretTm.GetEnvironment("gcargvsec", "GC_RIG")
+	viaArgv, err := secretTm.GetEnvironment("gcargvsec", "PC_RIG")
 	if err != nil {
-		t.Fatalf("GetEnvironment(GC_RIG): %v", err)
+		t.Fatalf("GetEnvironment(PC_RIG): %v", err)
 	}
-	viaFile, err := secretTm.GetEnvironment("gcargvsec", "GC_INSTANCE_TOKEN")
+	viaFile, err := secretTm.GetEnvironment("gcargvsec", "PC_INSTANCE_TOKEN")
 	if err != nil {
-		t.Fatalf("GetEnvironment(GC_INSTANCE_TOKEN): %v", err)
+		t.Fatalf("GetEnvironment(PC_INSTANCE_TOKEN): %v", err)
 	}
-	if viaFile != viaArgv || !strings.Contains(viaFile, "gc-argv-meta-canary-") {
+	if viaFile != viaArgv || !strings.Contains(viaFile, "pc-argv-meta-canary-") {
 		t.Errorf("staged SetEnvironment diverged from the argv path (len %d vs %d)", len(viaFile), len(viaArgv))
 	}
 

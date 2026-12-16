@@ -9,13 +9,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/agentutil"
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/agentutil"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/storeref"
 )
 
 const (
@@ -47,7 +47,7 @@ type GraphRouteBinding struct {
 	QualifiedName string
 	SessionName   string
 	// DirectSessionID bypasses config routing and assigns the step to a
-	// concrete session bead ID. When set, gc.routed_to is intentionally
+	// concrete session bead ID. When set, pc.routed_to is intentionally
 	// omitted because execution already targets a specific session.
 	DirectSessionID string
 	RigContext      string
@@ -73,7 +73,7 @@ type graphStepTarget struct {
 	fromAssignee bool
 }
 
-// IsControlDispatcherKind reports whether a gc.kind value is a control-
+// IsControlDispatcherKind reports whether a pc.kind value is a control-
 // dispatcher kind (routed to the control dispatcher agent). This is exactly
 // beadmeta.ControlKinds: every kind the ProcessControl switch executes is
 // routed to the control dispatcher.
@@ -81,7 +81,7 @@ func IsControlDispatcherKind(kind string) bool {
 	return beadmeta.IsControlKind(kind)
 }
 
-// IsWorkflowTopologyKind reports whether a gc.kind value identifies a
+// IsWorkflowTopologyKind reports whether a pc.kind value identifies a
 // workflow-topology step (root workflow, scope latch, or formula spec).
 // Routing never lands on these — they exist to structure the graph, not
 // to be claimed by an agent.
@@ -162,7 +162,7 @@ func graphDirectSessionRigContext(target, rigContext string, bead beads.Bead) st
 }
 
 // GraphStepRouteTarget extracts the route target from a step's direct-session
-// assignee or gc.run_target metadata, applying variable substitution.
+// assignee or pc.run_target metadata, applying variable substitution.
 func GraphStepRouteTarget(step *formula.RecipeStep, routeVars map[string]string) string {
 	return parseGraphStepRouteTarget(step, routeVars).value
 }
@@ -245,7 +245,7 @@ func ApplyGraphRouteBinding(step *formula.RecipeStep, binding GraphRouteBinding)
 		// agentutil.LookupSessionName, which computes agent.SessionNameFor(...)
 		// when no session bead exists yet. With Assignee now left empty below,
 		// nothing corroborates it at route time, so the two keys can disagree
-		// until the step is claimed and a reader that prefers gc.session_name
+		// until the step is claimed and a reader that prefers pc.session_name
 		// (runproj.sessionNameFromBead, behind the dashboard run-detail view)
 		// can name a session that does not exist yet. That window is bounded to
 		// pre-claim: hookClaimIdentityPatch overwrites the key with the
@@ -492,11 +492,11 @@ func ResolveGraphStepBindingWithVars(stepID string, stepByID map[string]*formula
 			cache[stepID] = binding
 			return binding, nil
 		}
-		return GraphRouteBinding{}, fmt.Errorf("step %s: assignee target %q did not resolve to a concrete session; use gc.run_target for config routing", stepID, target.value)
+		return GraphRouteBinding{}, fmt.Errorf("step %s: assignee target %q did not resolve to a concrete session; use pc.run_target for config routing", stepID, target.value)
 	}
 	// Imported role packs publish binding-qualified identities such as
-	// gc.run-operator. Prefer that exact formula target; unbound packs — the
-	// common install shape (#5655) — resolve through the gc.<role> fallback
+	// pc.run-operator. Prefer that exact formula target; unbound packs — the
+	// common install shape (#5655) — resolve through the pc.<role> fallback
 	// below.
 	agentCfg, ok := deps.Resolver.ResolveAgent(cfg, target.value, rigContext)
 	if !ok {
@@ -519,11 +519,11 @@ func ResolveGraphStepBindingWithVars(stepID string, stepByID map[string]*formula
 	return binding, nil
 }
 
-// formulaRoleTarget translates the documented gc.<role> formula namespace to
-// the rig-scoped role identity imported by gascity/roles. Other targets retain
+// formulaRoleTarget translates the documented pc.<role> formula namespace to
+// the rig-scoped role identity imported by plasmacity/roles. Other targets retain
 // their exact meaning.
 func formulaRoleTarget(target string) string {
-	if role, ok := strings.CutPrefix(target, "gc."); ok && role != "" {
+	if role, ok := strings.CutPrefix(target, "pc."); ok && role != "" {
 		return role
 	}
 	return target
@@ -535,7 +535,7 @@ func formulaRoleTarget(target string) string {
 // routing). Exact session bead IDs win over config target names; config-named
 // sessions are materialized through deps.DirectSessionResolver. This is the
 // canonical implementation shared by the graphroute library path and the CLI
-// projection in cmd/gc.
+// projection in cmd/pc.
 func ResolveGraphDirectSessionBinding(store beads.Store, cityName string, cfg *config.City, target, rigContext string, deps Deps) (GraphRouteBinding, bool, error) {
 	target = strings.TrimSpace(target)
 	if store == nil || target == "" {
@@ -604,7 +604,7 @@ func DecorateGraphWorkflowRecipeWithDefaultBinding(recipe *formula.Recipe, route
 	if storeRigContext, scoped := storeref.ScopeRigContext(rootStoreRef); scoped {
 		controlRigContext = storeRigContext
 		// A graph with no default execution binding (for example a no-pool rig
-		// order whose workers all declare gc.run_target) resolves bare targets in
+		// order whose workers all declare pc.run_target) resolves bare targets in
 		// its owning scope. Otherwise the default binding defines the execution
 		// context, which may intentionally differ from graph ownership.
 		if !graphBindingHasExecutionContext(defaultRoute) {
@@ -643,12 +643,12 @@ func DecorateGraphWorkflowRecipeWithDefaultBinding(recipe *formula.Recipe, route
 			step.Metadata[beadmeta.RootStoreRefMetadataKey] = rootStoreRef
 		}
 		if step.IsRoot {
-			// gc.routed_to is the canonical (and sole) persisted delivery key
+			// pc.routed_to is the canonical (and sole) persisted delivery key
 			// every runtime demand/claim/scale reader consults; the workflow root
 			// must carry it to be claimable, exactly like its own child steps and
 			// every legacy bead. Without it a pool-routed root is spawned-for by
 			// scale_check but never claimed by the worker, then idle-reaped
-			// (fixes #2763; gc.run_target retired as a wire field — ga-eld2x).
+			// (fixes #2763; pc.run_target retired as a wire field — ga-eld2x).
 			step.Metadata[beadmeta.RoutedToMetadataKey] = routedTo
 			delete(step.Metadata, beadmeta.RunTargetMetadataKey)
 			if rootSessionName != "" {
@@ -698,7 +698,7 @@ func DecorateGraphWorkflowRecipeWithDefaultBinding(recipe *formula.Recipe, route
 
 // ApplyGraphRouting decorates a compiled recipe with routing metadata.
 // For graph.v2 workflows it delegates to DecorateGraphWorkflowRecipe. For
-// standalone legacy [[steps]] recipes it stamps gc.routed_to on every
+// standalone legacy [[steps]] recipes it stamps pc.routed_to on every
 // non-root step so EffectiveWorkQuery tier-3 and pool scale_check can see
 // the work (fixes #796). Attached legacy formulas intentionally stay on the
 // molecule_id flow: only the source bead is routed, and the internal molecule
@@ -760,9 +760,9 @@ func ApplyGraphRouting(recipe *formula.Recipe, a *config.Agent, routedTo string,
 // root bead is excluded because InstantiateSlingFormula stamps it via the
 // SlingResult path.
 //
-// Per-step gc.run_target is the formula author's compile-time routing intent:
-// when a step declares a target via gc.run_target, the stamper resolves it into
-// gc.routed_to (the sole persisted routing key — ga-eld2x) instead of the
+// Per-step pc.run_target is the formula author's compile-time routing intent:
+// when a step declares a target via pc.run_target, the stamper resolves it into
+// pc.routed_to (the sole persisted routing key — ga-eld2x) instead of the
 // convoy-wide default. Without this, the blanket routedTo clobbers per-step
 // targets and every child looks routed to the convoy entry agent (see adaf6ec /
 // PR #2386).

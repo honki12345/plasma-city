@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 func TestCachingStoreReadThrough(t *testing.T) {
@@ -255,7 +255,7 @@ func TestCachingStoreIgnoresStaleUpdateEventAfterLocalUpdate(t *testing.T) {
 }
 
 // TestCachingStoreCachedReadyDeclinesAfterDroppedRoutingEvent reproduces the
-// cold-pool strand (gastownhall/gascity#2927). A bead flagged locally mutated
+// cold-pool strand (honki12345/plasma-city#2927). A bead flagged locally mutated
 // by a prior applied event (present in beadSeq, no recent local write) takes
 // the #2210 verify-then-apply branch when a conflicting event arrives; if the
 // backing read loses a write-through race the event is dropped, leaving a
@@ -1740,13 +1740,13 @@ func TestCachingStoreCachedReadyUsesCompleteCreatedEventDependencies(t *testing.
 		t.Fatalf("PrimeActive: %v", err)
 	}
 
-	cache.ApplyEvent("bead.created", []byte(`{"id":"gc-1","title":"Event task","status":"open","issue_type":"task","created_at":"2026-01-01T00:00:00Z"}`))
+	cache.ApplyEvent("bead.created", []byte(`{"id":"pc-1","title":"Event task","status":"open","issue_type":"task","created_at":"2026-01-01T00:00:00Z"}`))
 
 	ready, ok := cache.CachedReady()
 	if !ok {
 		t.Fatal("CachedReady reported cache unavailable")
 	}
-	if len(ready) != 1 || ready[0].ID != "gc-1" {
+	if len(ready) != 1 || ready[0].ID != "pc-1" {
 		t.Fatalf("CachedReady = %#v, want event-created bead", ready)
 	}
 }
@@ -1793,7 +1793,7 @@ func TestCachingStoreCachedReadyUnavailableForPartialEventDependencies(t *testin
 		t.Fatalf("PrimeActive: %v", err)
 	}
 
-	cache.ApplyEvent("bead.created", []byte(`{"id":"gc-1","status":"open"}`))
+	cache.ApplyEvent("bead.created", []byte(`{"id":"pc-1","status":"open"}`))
 
 	if ready, ok := cache.CachedReady(); ok {
 		t.Fatalf("CachedReady ok with unknown event dependency coverage, ready=%v", ready)
@@ -1954,21 +1954,21 @@ func TestCachingStoreListPartialMetadataMatchesActiveBeads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create(open): %v", err)
 	}
-	if err := mem.SetMetadata(openBead.ID, "gc.kind", "workflow"); err != nil {
+	if err := mem.SetMetadata(openBead.ID, "pc.kind", "workflow"); err != nil {
 		t.Fatalf("SetMetadata(open): %v", err)
 	}
 	inProgress, err := mem.Create(beads.Bead{Title: "In progress", Status: "in_progress"})
 	if err != nil {
 		t.Fatalf("Create(in_progress): %v", err)
 	}
-	if err := mem.SetMetadata(inProgress.ID, "gc.kind", "workflow"); err != nil {
+	if err := mem.SetMetadata(inProgress.ID, "pc.kind", "workflow"); err != nil {
 		t.Fatalf("SetMetadata(in_progress): %v", err)
 	}
 	closed, err := mem.Create(beads.Bead{Title: "Closed"})
 	if err != nil {
 		t.Fatalf("Create(closed): %v", err)
 	}
-	if err := mem.SetMetadata(closed.ID, "gc.kind", "workflow"); err != nil {
+	if err := mem.SetMetadata(closed.ID, "pc.kind", "workflow"); err != nil {
 		t.Fatalf("SetMetadata(closed): %v", err)
 	}
 	if err := mem.Close(closed.ID); err != nil {
@@ -1981,7 +1981,7 @@ func TestCachingStoreListPartialMetadataMatchesActiveBeads(t *testing.T) {
 	}
 
 	got, err := cs.List(beads.ListQuery{
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 		Sort:     beads.SortCreatedAsc,
 	})
 	if err != nil {
@@ -2105,7 +2105,7 @@ func TestCachingStoreListByLabelSeesCreatedBeadAfterMetadataWrite(t *testing.T) 
 			created, err := cs.Create(beads.Bead{
 				Title:  "worker",
 				Type:   "session",
-				Labels: []string{"gc.session", "agent:worker"},
+				Labels: []string{"pc.session", "agent:worker"},
 			})
 			if err != nil {
 				t.Fatalf("Create: %v", err)
@@ -2115,7 +2115,7 @@ func TestCachingStoreListByLabelSeesCreatedBeadAfterMetadataWrite(t *testing.T) 
 			}
 
 			got, err := cs.List(beads.ListQuery{
-				Label: "gc.session",
+				Label: "pc.session",
 				Sort:  beads.SortCreatedAsc,
 			})
 			if err != nil {
@@ -2159,11 +2159,11 @@ func TestCachingStoreApplyEvent(t *testing.T) {
 	updatedTitle := "Modified by agent"
 	if err := mem.Update(b1.ID, beads.UpdateOpts{
 		Title:    &updatedTitle,
-		Metadata: map[string]string{"gc.step_ref": "mol.review"},
+		Metadata: map[string]string{"pc.step_ref": "mol.review"},
 	}); err != nil {
 		t.Fatalf("Update backing before event: %v", err)
 	}
-	updated := beads.Bead{ID: b1.ID, Title: updatedTitle, Status: "open", Metadata: map[string]string{"gc.step_ref": "mol.review"}}
+	updated := beads.Bead{ID: b1.ID, Title: updatedTitle, Status: "open", Metadata: map[string]string{"pc.step_ref": "mol.review"}}
 	payload, _ = json.Marshal(updated)
 	cs.ApplyEvent("bead.updated", payload)
 
@@ -2171,8 +2171,8 @@ func TestCachingStoreApplyEvent(t *testing.T) {
 	if got.Title != "Modified by agent" {
 		t.Fatalf("title after update event = %q, want Modified by agent", got.Title)
 	}
-	if got.Metadata["gc.step_ref"] != "mol.review" {
-		t.Fatalf("metadata after update = %v, want gc.step_ref=mol.review", got.Metadata)
+	if got.Metadata["pc.step_ref"] != "mol.review" {
+		t.Fatalf("metadata after update = %v, want pc.step_ref=mol.review", got.Metadata)
 	}
 
 	// Apply a close event with the full closed bead payload.
@@ -2180,7 +2180,7 @@ func TestCachingStoreApplyEvent(t *testing.T) {
 	if err := mem.Update(b1.ID, beads.UpdateOpts{
 		Title:    &closedTitle,
 		Labels:   []string{"done"},
-		Metadata: map[string]string{"gc.outcome": "pass"},
+		Metadata: map[string]string{"pc.outcome": "pass"},
 	}); err != nil {
 		t.Fatalf("Update backing before close: %v", err)
 	}
@@ -2192,7 +2192,7 @@ func TestCachingStoreApplyEvent(t *testing.T) {
 		Title:    closedTitle,
 		Status:   "closed",
 		Labels:   []string{"done"},
-		Metadata: map[string]string{"gc.outcome": "pass"},
+		Metadata: map[string]string{"pc.outcome": "pass"},
 	}
 	payload, _ = json.Marshal(closed)
 	cs.ApplyEvent("bead.closed", payload)
@@ -2207,10 +2207,10 @@ func TestCachingStoreApplyEvent(t *testing.T) {
 	if len(got.Labels) != 1 || got.Labels[0] != "done" {
 		t.Fatalf("labels after close event = %v, want [done]", got.Labels)
 	}
-	if got.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("outcome = %q, want pass", got.Metadata["gc.outcome"])
+	if got.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("outcome = %q, want pass", got.Metadata["pc.outcome"])
 	}
-	if got.Metadata["gc.step_ref"] != "" {
+	if got.Metadata["pc.step_ref"] != "" {
 		t.Fatalf("close event should replace stale metadata, got %v", got.Metadata)
 	}
 
@@ -2228,7 +2228,7 @@ func TestCachingStoreApplyEventIgnoresUnknownForeignBead(t *testing.T) {
 	t.Parallel()
 	mem := beads.NewMemStore()
 	backing := &eventGetFailStore{Store: mem, failGet: true}
-	cs := beads.NewCachingStoreForTestWithPrefix(backing, "gc", nil)
+	cs := beads.NewCachingStoreForTestWithPrefix(backing, "pc", nil)
 	if err := cs.Prime(context.Background()); err != nil {
 		t.Fatalf("Prime: %v", err)
 	}
@@ -2261,14 +2261,14 @@ func TestCachingStoreApplyEventRefreshesOwnedUnknownBeadFromBacking(t *testing.T
 	t.Parallel()
 	mem := beads.NewMemStore()
 	backing := &eventGetFailStore{Store: mem}
-	cs := beads.NewCachingStoreForTestWithPrefix(backing, "gc", nil)
+	cs := beads.NewCachingStoreForTestWithPrefix(backing, "pc", nil)
 	if err := cs.Prime(context.Background()); err != nil {
 		t.Fatalf("Prime: %v", err)
 	}
 	created, err := mem.Create(beads.Bead{
 		Title:    "owned external bead",
 		Labels:   []string{"from-backing"},
-		Metadata: map[string]string{"gc.step_ref": "mol.review"},
+		Metadata: map[string]string{"pc.step_ref": "mol.review"},
 	})
 	if err != nil {
 		t.Fatalf("Create backing bead: %v", err)
@@ -2291,8 +2291,8 @@ func TestCachingStoreApplyEventRefreshesOwnedUnknownBeadFromBacking(t *testing.T
 	if len(got.Labels) != 1 || got.Labels[0] != "from-backing" {
 		t.Fatalf("labels = %#v, want [from-backing]", got.Labels)
 	}
-	if got.Metadata["gc.step_ref"] != "mol.review" {
-		t.Fatalf("metadata = %#v, want gc.step_ref=mol.review", got.Metadata)
+	if got.Metadata["pc.step_ref"] != "mol.review" {
+		t.Fatalf("metadata = %#v, want pc.step_ref=mol.review", got.Metadata)
 	}
 }
 
@@ -2582,11 +2582,11 @@ func TestCachingStoreApplyEventIgnoredWhenDegraded(t *testing.T) {
 	cs := beads.NewCachingStoreForTest(mem, nil)
 	// Don't prime — stays uninitialized.
 
-	payload, _ := json.Marshal(beads.Bead{ID: "gc-1", Title: "Test"})
+	payload, _ := json.Marshal(beads.Bead{ID: "pc-1", Title: "Test"})
 	cs.ApplyEvent("bead.created", payload)
 
 	// Should not be findable (not live).
-	_, err := cs.Get("gc-1")
+	_, err := cs.Get("pc-1")
 	if err == nil {
 		t.Fatal("Get should fail when not live")
 	}
@@ -2659,16 +2659,16 @@ func TestCachingStoreListByMetadata(t *testing.T) {
 	t.Parallel()
 	mem := beads.NewMemStore()
 	b1, _ := mem.Create(beads.Bead{Title: "A"})
-	_ = mem.SetMetadata(b1.ID, "gc.kind", "workflow")
+	_ = mem.SetMetadata(b1.ID, "pc.kind", "workflow")
 	b2, _ := mem.Create(beads.Bead{Title: "B"})
-	_ = mem.SetMetadata(b2.ID, "gc.kind", "task")
+	_ = mem.SetMetadata(b2.ID, "pc.kind", "task")
 
 	cs := beads.NewCachingStoreForTest(mem, nil)
 	if err := cs.Prime(context.Background()); err != nil {
 		t.Fatalf("Prime: %v", err)
 	}
 
-	results, err := cs.ListByMetadata(map[string]string{"gc.kind": "workflow"}, 0)
+	results, err := cs.ListByMetadata(map[string]string{"pc.kind": "workflow"}, 0)
 	if err != nil {
 		t.Fatalf("ListByMetadata: %v", err)
 	}
@@ -2681,9 +2681,9 @@ func TestCachingStoreListIncludeClosedReturnsPartialErrorOnBackingFailure(t *tes
 	t.Parallel()
 	backing := &failingIncludeClosedMetadataStore{MemStore: beads.NewMemStore()}
 	match, _ := backing.Create(beads.Bead{Title: "A"})
-	_ = backing.SetMetadata(match.ID, "gc.kind", "workflow")
+	_ = backing.SetMetadata(match.ID, "pc.kind", "workflow")
 	other, _ := backing.Create(beads.Bead{Title: "B"})
-	_ = backing.SetMetadata(other.ID, "gc.kind", "task")
+	_ = backing.SetMetadata(other.ID, "pc.kind", "task")
 
 	cs := beads.NewCachingStoreForTest(backing, nil)
 	if err := cs.Prime(context.Background()); err != nil {
@@ -2691,7 +2691,7 @@ func TestCachingStoreListIncludeClosedReturnsPartialErrorOnBackingFailure(t *tes
 	}
 
 	results, err := cs.List(beads.ListQuery{
-		Metadata:      map[string]string{"gc.kind": "workflow"},
+		Metadata:      map[string]string{"pc.kind": "workflow"},
 		IncludeClosed: true,
 	})
 	var partial *beads.PartialResultError
@@ -2707,9 +2707,9 @@ func TestCachingStoreListIncludeClosedPreservesPartialBackingRows(t *testing.T) 
 	t.Parallel()
 	backing := &partialIncludeClosedMetadataStore{MemStore: beads.NewMemStore()}
 	open, _ := backing.Create(beads.Bead{Title: "open workflow"})
-	_ = backing.SetMetadata(open.ID, "gc.kind", "workflow")
+	_ = backing.SetMetadata(open.ID, "pc.kind", "workflow")
 	closed, _ := backing.Create(beads.Bead{Title: "closed workflow"})
-	_ = backing.SetMetadata(closed.ID, "gc.kind", "workflow")
+	_ = backing.SetMetadata(closed.ID, "pc.kind", "workflow")
 	if err := backing.Close(closed.ID); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
@@ -2720,7 +2720,7 @@ func TestCachingStoreListIncludeClosedPreservesPartialBackingRows(t *testing.T) 
 	}
 
 	results, err := cs.List(beads.ListQuery{
-		Metadata:      map[string]string{"gc.kind": "workflow"},
+		Metadata:      map[string]string{"pc.kind": "workflow"},
 		IncludeClosed: true,
 	})
 	var partial *beads.PartialResultError
@@ -3029,17 +3029,17 @@ func findTestBead(items []beads.Bead, id string) (beads.Bead, bool) {
 }
 
 // TestCachingStoreCachedReadyReflectsRoutedWorkReleaseAfterSessionClose is a
-// regression for gastownhall/gascity#2625. When `gc session close` releases a
+// regression for honki12345/plasma-city#2625. When `pc session close` releases a
 // routed in-progress work bead (Assignee cleared, Status reset to open) — the
 // path the close-time release Update takes — Source-1 of
-// defaultScaleCheckCounts (cmd/gc/build_desired_state.go:1309
+// defaultScaleCheckCounts (cmd/pc/build_desired_state.go:1309
 // readyForControllerDemand → CachedReady) must observe the released bead on
 // the next read. Without it, the pool scale-check sees scaleCount=0 and no
 // fresh worker spawns even though the demand is admittable.
 //
 // Asserts that the existing CachingStore.Update write-through path emits the
 // cache-update event for the released row — closing the loop that
-// cmd/gc/cmd_session.go cmdSessionClose relies on.
+// cmd/pc/cmd_session.go cmdSessionClose relies on.
 func TestCachingStoreCachedReadyReflectsRoutedWorkReleaseAfterSessionClose(t *testing.T) {
 	t.Parallel()
 	backing := beads.NewMemStore()
@@ -3047,7 +3047,7 @@ func TestCachingStoreCachedReadyReflectsRoutedWorkReleaseAfterSessionClose(t *te
 	work, err := backing.Create(beads.Bead{
 		Title:    "routed work assigned to soon-to-close session",
 		Type:     "task",
-		Metadata: map[string]string{"gc.routed_to": "worker"},
+		Metadata: map[string]string{"pc.routed_to": "worker"},
 	})
 	if err != nil {
 		t.Fatalf("create work bead: %v", err)
@@ -3105,8 +3105,8 @@ func TestCachingStoreCachedReadyReflectsRoutedWorkReleaseAfterSessionClose(t *te
 	if found.Status != "open" {
 		t.Errorf("released work bead Status = %q, want open", found.Status)
 	}
-	if found.Metadata["gc.routed_to"] != "worker" {
-		t.Errorf("released work bead routed_to = %q, want worker", found.Metadata["gc.routed_to"])
+	if found.Metadata["pc.routed_to"] != "worker" {
+		t.Errorf("released work bead routed_to = %q, want worker", found.Metadata["pc.routed_to"])
 	}
 }
 
@@ -3122,14 +3122,14 @@ func containsString(values []string, want string) bool {
 }
 
 // TestCachingStoreAppliesRoutedMetadataEventAfterPriorEventMutation reproduces
-// gastownhall/gascity#2210: a bead.updated event that stamps gc.routed_to
-// (written to the backing store by `gc sling` in another process) must be
+// honki12345/plasma-city#2210: a bead.updated event that stamps pc.routed_to
+// (written to the backing store by `pc sling` in another process) must be
 // applied to the cache even when the bead is already "locally mutated" by a
 // PRIOR applied event. ApplyEvent marks every applied event with a mutation
 // seq (noteMutationLocked), so a bead the controller learned about via an
 // earlier bead.created event is flagged locallyMutated without any pending
 // local write. Previously a metadata-changing event on such a bead was dropped
-// outright as a conflict, so the controller cache never learned gc.routed_to,
+// outright as a conflict, so the controller cache never learned pc.routed_to,
 // pool demand stayed at 0, and no session spawned until an unrelated later
 // event arrived after a reconcile cleared the mutation seq.
 //
@@ -3146,7 +3146,7 @@ func TestCachingStoreAppliesRoutedMetadataEventAfterPriorEventMutation(t *testin
 		t.Fatalf("Prime: %v", err)
 	}
 
-	// `gc bd create` writes the bead to the backing store (dolt) in another
+	// `pc bd create` writes the bead to the backing store (dolt) in another
 	// process; the controller learns about it via a bead.created event. Create
 	// after Prime so the event is the cache's first sight of the bead and its
 	// apply sets the mutation seq (locallyMutated) without any local write.
@@ -3160,9 +3160,9 @@ func TestCachingStoreAppliesRoutedMetadataEventAfterPriorEventMutation(t *testin
 	}
 	cs.ApplyEvent("bead.created", json.RawMessage(createdJSON))
 
-	// `gc sling <pool> <bead>` stamps gc.routed_to in the backing store and
+	// `pc sling <pool> <bead>` stamps pc.routed_to in the backing store and
 	// emits a bead.updated event carrying the full bead (now routed).
-	if err := backing.SetMetadata(created.ID, "gc.routed_to", "pool/polecat"); err != nil {
+	if err := backing.SetMetadata(created.ID, "pc.routed_to", "pool/polecat"); err != nil {
 		t.Fatalf("SetMetadata: %v", err)
 	}
 	routed, err := backing.Get(created.ID)
@@ -3179,8 +3179,8 @@ func TestCachingStoreAppliesRoutedMetadataEventAfterPriorEventMutation(t *testin
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	if got.Metadata["gc.routed_to"] != "pool/polecat" {
-		t.Fatalf("gc.routed_to after sling-stamp event = %q, want %q (event dropped; pool demand stranded — #2210)",
-			got.Metadata["gc.routed_to"], "pool/polecat")
+	if got.Metadata["pc.routed_to"] != "pool/polecat" {
+		t.Fatalf("pc.routed_to after sling-stamp event = %q, want %q (event dropped; pool demand stranded — #2210)",
+			got.Metadata["pc.routed_to"], "pool/polecat")
 	}
 }

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 func lapsedEntry(expires time.Time) Entry {
@@ -111,7 +111,7 @@ func TestValidateLapseMessageRoutesToTheOwner(t *testing.T) {
 		"expired 2026-09-07",
 		"fleet-fatal after 2026-09-21",
 		"bd show ga-example",
-		"GC_WAIVER_CLOCK=strict",
+		"PC_WAIVER_CLOCK=strict",
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("lapse message is missing %q:\n%v", want, err)

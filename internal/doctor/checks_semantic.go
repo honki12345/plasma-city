@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/pathutil"
 )
 
 // --- Duration reasonableness check ---
@@ -146,7 +146,7 @@ func (c *DurationRangeCheck) Fix(_ *CheckContext) error { return nil }
 
 // --- Event log size check ---
 
-// EventLogSizeCheck warns when .gc/events.jsonl exceeds a size threshold.
+// EventLogSizeCheck warns when .pc/events.jsonl exceeds a size threshold.
 // The event log grows unbounded; large files slow down reads and waste disk.
 type EventLogSizeCheck struct {
 	// MaxSize is the warning threshold in bytes. Defaults to 100 MB.
@@ -164,7 +164,7 @@ func (c *EventLogSizeCheck) Name() string { return "events-log-size" }
 // Run checks the size of events.jsonl.
 func (c *EventLogSizeCheck) Run(ctx *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
-	path := filepath.Join(ctx.CityPath, ".gc", "events.jsonl")
+	path := filepath.Join(ctx.CityPath, ".pc", "events.jsonl")
 	fi, err := os.Stat(path)
 	if err != nil {
 		// File missing is OK — EventsLogCheck handles that.
@@ -183,7 +183,7 @@ func (c *EventLogSizeCheck) Run(ctx *CheckContext) *CheckResult {
 	r.Status = StatusWarning
 	r.Message = fmt.Sprintf("events.jsonl is %s (exceeds %s threshold)",
 		humanSize(size), humanSize(c.MaxSize))
-	r.FixHint = "consider truncating or archiving .gc/events.jsonl"
+	r.FixHint = "consider truncating or archiving .pc/events.jsonl"
 	return r
 }
 
@@ -196,14 +196,14 @@ func (c *EventLogSizeCheck) Fix(_ *CheckContext) error { return nil }
 // --- Worktree disk size check ---
 
 // rigSize pairs a rig directory name with its measured byte footprint
-// under .gc/worktrees/<rig>/. Used as the sort key for ordered output.
+// under .pc/worktrees/<rig>/. Used as the sort key for ordered output.
 type rigSize struct {
 	name  string
 	bytes int64
 }
 
 // WorktreeDiskSizeCheck warns when a per-rig footprint under
-// .gc/worktrees/<rig>/ exceeds the configured threshold. Build
+// .pc/worktrees/<rig>/ exceeds the configured threshold. Build
 // artifacts, nested task worktrees, and accumulated state can grow
 // unboundedly here; without this check the disk fills silently.
 type WorktreeDiskSizeCheck struct {
@@ -237,17 +237,17 @@ func (c *WorktreeDiskSizeCheck) Name() string { return "worktree-disk-size" }
 // exceeding the configured warn or error thresholds.
 func (c *WorktreeDiskSizeCheck) Run(ctx *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
-	wtRoot := filepath.Join(ctx.CityPath, ".gc", "worktrees")
+	wtRoot := filepath.Join(ctx.CityPath, ".pc", "worktrees")
 
 	rigEntries, err := os.ReadDir(wtRoot)
 	if err != nil {
 		if os.IsNotExist(err) {
 			r.Status = StatusOK
-			r.Message = "no .gc/worktrees directory"
+			r.Message = "no .pc/worktrees directory"
 			return r
 		}
 		r.Status = StatusError
-		r.Message = fmt.Sprintf("reading .gc/worktrees: %v", err)
+		r.Message = fmt.Sprintf("reading .pc/worktrees: %v", err)
 		return r
 	}
 
@@ -281,7 +281,7 @@ func (c *WorktreeDiskSizeCheck) Run(ctx *CheckContext) *CheckResult {
 			r.Status = StatusWarning
 			r.Message = "could not measure any rig worktree directory"
 			r.Details = measureErrs
-			r.FixHint = "check filesystem permissions on .gc/worktrees/<rig>/"
+			r.FixHint = "check filesystem permissions on .pc/worktrees/<rig>/"
 		} else {
 			r.Status = StatusOK
 			r.Message = "no rig worktree directories"
@@ -328,7 +328,7 @@ func (c *WorktreeDiskSizeCheck) Run(ctx *CheckContext) *CheckResult {
 		r.Message = fmt.Sprintf("%d rig(s) over worktree size threshold (largest: %q at %s)",
 			overThreshold, sizes[0].name, humanSize(sizes[0].bytes))
 		r.Details = details
-		r.FixHint = "investigate .gc/worktrees/<rig>/ for build-artifact accumulation; consider routing builds out of worktrees, periodic clean steps, or running `gc doctor --fix` to remove safely-prunable nested worktrees"
+		r.FixHint = "investigate .pc/worktrees/<rig>/ for build-artifact accumulation; consider routing builds out of worktrees, periodic clean steps, or running `pc doctor --fix` to remove safely-prunable nested worktrees"
 	case StatusWarning:
 		if overThreshold > 0 {
 			r.Message = fmt.Sprintf("%d rig(s) approaching worktree size limit (largest: %q at %s)",
@@ -337,7 +337,7 @@ func (c *WorktreeDiskSizeCheck) Run(ctx *CheckContext) *CheckResult {
 		} else {
 			r.Message = fmt.Sprintf("could not measure %d rig worktree path(s) (largest measured: %q at %s)",
 				len(measureErrs), sizes[0].name, humanSize(sizes[0].bytes))
-			r.FixHint = "check filesystem permissions on .gc/worktrees/<rig>/"
+			r.FixHint = "check filesystem permissions on .pc/worktrees/<rig>/"
 		}
 		r.Details = details
 	default:
@@ -410,23 +410,23 @@ func NewNestedWorktreePruneCheck(cfg config.DoctorConfig) *NestedWorktreePruneCh
 // Name returns the check identifier.
 func (c *NestedWorktreePruneCheck) Name() string { return "nested-worktree-prune" }
 
-// Run walks .gc/worktrees/<rig>/<agent>/ for each agent home that is a
+// Run walks .pc/worktrees/<rig>/<agent>/ for each agent home that is a
 // git worktree, lists its sibling worktrees, and classifies each
 // nested entry as safe-to-prune or rejected with a reason.
 func (c *NestedWorktreePruneCheck) Run(ctx *CheckContext) *CheckResult {
 	r := &CheckResult{Name: c.Name()}
 	c.findings = nil
 
-	wtRoot := filepath.Join(ctx.CityPath, ".gc", "worktrees")
+	wtRoot := filepath.Join(ctx.CityPath, ".pc", "worktrees")
 	rigEntries, err := os.ReadDir(wtRoot)
 	if err != nil {
 		if os.IsNotExist(err) {
 			r.Status = StatusOK
-			r.Message = "no .gc/worktrees directory"
+			r.Message = "no .pc/worktrees directory"
 			return r
 		}
 		r.Status = StatusError
-		r.Message = fmt.Sprintf("reading .gc/worktrees: %v", err)
+		r.Message = fmt.Sprintf("reading .pc/worktrees: %v", err)
 		return r
 	}
 
@@ -572,7 +572,7 @@ func (c *NestedWorktreePruneCheck) Run(ctx *CheckContext) *CheckResult {
 	details = append(details, safe...)
 	details = append(details, unsafe...)
 	r.Details = details
-	r.FixHint = "run `gc doctor --fix` to remove safely-prunable nested worktrees (mechanical: only those with clean work tree, no unpushed commits, no stashes)"
+	r.FixHint = "run `pc doctor --fix` to remove safely-prunable nested worktrees (mechanical: only those with clean work tree, no unpushed commits, no stashes)"
 	return r
 }
 

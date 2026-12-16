@@ -30,7 +30,7 @@ func TestNativeDoltStoreSetMetadataBatchKeepsAConcurrentUpdateAgainstRealDolt(t 
 
 	created, err := store.Create(Bead{
 		Title:    "fenced entry step",
-		Metadata: map[string]string{"gc.run_target": "pool", "gc.instantiating": "true", "gc.deferred_routed_to": "rig/pool"},
+		Metadata: map[string]string{"pc.run_target": "pool", "pc.instantiating": "true", "pc.deferred_routed_to": "rig/pool"},
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -61,16 +61,16 @@ func TestNativeDoltStoreSetMetadataBatchKeepsAConcurrentUpdateAgainstRealDolt(t 
 		// The competing writer: the fence activation, on other keys of the same
 		// row, committing after the merge's read and before its checked write.
 		if err := store.Update(id, UpdateOpts{Metadata: map[string]string{
-			"gc.instantiating":      "",
-			"gc.deferred_routed_to": "",
-			"gc.routed_to":          "rig/pool",
+			"pc.instantiating":      "",
+			"pc.deferred_routed_to": "",
+			"pc.routed_to":          "rig/pool",
 		}}); err != nil {
 			t.Errorf("competing Update: %v", err)
 		}
 		afterCompetingWrite = countEvents()
 	}
 
-	if err := store.SetMetadataBatch(id, map[string]string{"gc.heartbeat": "now"}); err != nil {
+	if err := store.SetMetadataBatch(id, map[string]string{"pc.heartbeat": "now"}); err != nil {
 		t.Fatalf("SetMetadataBatch: %v", err)
 	}
 	if reads != 2 {
@@ -82,11 +82,11 @@ func TestNativeDoltStoreSetMetadataBatchKeepsAConcurrentUpdateAgainstRealDolt(t 
 		t.Fatalf("Get: %v", err)
 	}
 	for key, want := range map[string]string{
-		"gc.heartbeat":          "now",
-		"gc.instantiating":      "",
-		"gc.deferred_routed_to": "",
-		"gc.routed_to":          "rig/pool",
-		"gc.run_target":         "pool",
+		"pc.heartbeat":          "now",
+		"pc.instantiating":      "",
+		"pc.deferred_routed_to": "",
+		"pc.routed_to":          "rig/pool",
+		"pc.run_target":         "pool",
 	} {
 		if got.Metadata[key] != want {
 			t.Errorf("%s = %q, want %q (the competing write was lost or the merge was)", key, got.Metadata[key], want)
@@ -129,7 +129,7 @@ func TestNativeDoltStoreSetMetadataBatchRollsBackWhenTheEventInsertFails(t *test
 			t.Errorf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
 	accessor, ok := storage.(testRawDBGetter)
@@ -143,7 +143,7 @@ func TestNativeDoltStoreSetMetadataBatchRollsBackWhenTheEventInsertFails(t *test
 	}
 	t.Cleanup(func() { _ = store.CloseStore() })
 
-	created, err := store.Create(Bead{Title: "rollback probe", Metadata: map[string]string{"gc.a": "1"}})
+	created, err := store.Create(Bead{Title: "rollback probe", Metadata: map[string]string{"pc.a": "1"}})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestNativeDoltStoreSetMetadataBatchRollsBackWhenTheEventInsertFails(t *test
 		restored = true
 	}
 	t.Cleanup(restoreEvents)
-	writeErr := store.SetMetadataBatch(created.ID, map[string]string{"gc.b": "2"})
+	writeErr := store.SetMetadataBatch(created.ID, map[string]string{"pc.b": "2"})
 	restoreEvents()
 	if writeErr == nil {
 		t.Fatal("SetMetadataBatch succeeded with the events table gone; the event insert does not share the write's transaction")
@@ -213,8 +213,8 @@ func openRealNativeDoltStoreForMergeProof(t *testing.T, actor string) *NativeDol
 			t.Errorf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
+	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
 }

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 func TestMCPIdentityForFilename(t *testing.T) {
@@ -238,10 +238,10 @@ func TestMCPTemplateDataUsesBackingTemplateName(t *testing.T) {
 			t.Fatalf("%s = empty, want template data query value", key)
 		}
 	}
-	if strings.Contains(got["AssignedReadyQuery"], "gc.routed_to") {
+	if strings.Contains(got["AssignedReadyQuery"], "pc.routed_to") {
 		t.Fatalf("AssignedReadyQuery includes routed pool demand: %q", got["AssignedReadyQuery"])
 	}
-	if !strings.Contains(got["RoutedPoolQuery"], "gc.routed_to") {
+	if !strings.Contains(got["RoutedPoolQuery"], "pc.routed_to") {
 		t.Fatalf("RoutedPoolQuery missing routed pool demand: %q", got["RoutedPoolQuery"])
 	}
 }
@@ -325,7 +325,7 @@ func TestMCPPackSourcesForAgentOrdersAndDedupes(t *testing.T) {
 
 func TestEffectiveMCPForAgent_ExplicitImportBeatsShadowedImplicit(t *testing.T) {
 	gcHome := t.TempDir()
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 
 	implicitCacheDir := config.GlobalRepoCachePath(gcHome, "github.com/someone/custom-pack", "zzzz999")
 	if err := os.MkdirAll(filepath.Join(implicitCacheDir, "mcp"), 0o755); err != nil {

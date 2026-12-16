@@ -32,10 +32,10 @@ test_cmd_scope: full-suite
 runner_jobs: 37 PASS / 3 raw FAIL / 0 SKIP
 raw_test_results: 3 FAIL / 0 SKIP (the runner is non-verbose for passing tests)
 diff_packages_in_full_suite:
-  github.com/gastownhall/gascity/internal/productmetrics ok
-  github.com/gastownhall/gascity/internal/testpolicy/resourcecensus ok
+  github.com/honki12345/plasma-city/internal/productmetrics ok
+  github.com/honki12345/plasma-city/internal/testpolicy/resourcecensus ok
 full_suite_log: /var/tmp/ga-q5wf8l-full-suite.log
-full_suite_job_logs: /var/tmp/gc-local-tests.EOYETh
+full_suite_job_logs: /var/tmp/pc-local-tests.EOYETh
 waiver_ref: none
 ci_lane_run: n/a (no CI configuration change)
 ```
@@ -128,7 +128,7 @@ was eligible for the protocol's standing `git push --no-verify` authorization.
 
 ```text
 pre_push_log: /var/tmp/ga-q5wf8l-push.log
-failed_job_log: /var/tmp/gc-local-tests.wSCpXD/unit-core.log
+failed_job_log: /var/tmp/pc-local-tests.wSCpXD/unit-core.log
 ```
 
 ## Acceptance and scope evidence

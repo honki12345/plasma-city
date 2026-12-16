@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/processgroup/processgrouptest"
+	"github.com/honki12345/plasma-city/internal/processgroup/processgrouptest"
 )
 
 // wedgedRemote is what wedgedGit hands back: the remote URL the shim ignores,
@@ -77,7 +77,7 @@ func wedgedGit(t *testing.T) wedgedRemote {
 	// makes the clone succeed, which every caller already fails on.
 	//
 	// The 50ms cadence is the convention the other users of these helpers use
-	// (internal/orders, cmd/gc): it has to be well under the caller's stability
+	// (internal/orders, cmd/pc): it has to be well under the caller's stability
 	// window, or a live child idling between writes reads as a dead one.
 	script := "#!/bin/sh\n" +
 		"echo . >> " + w.HeartbeatPath + "\n" +
@@ -137,8 +137,8 @@ func TestDefaultRunNetworkGitErrorsCarryNoCredential(t *testing.T) {
 // defaultRunNetworkGit runs inside WithRepoCacheWriteLock (EnsureRepoInCache),
 // so an unbounded network git does not merely hang its own caller — it holds
 // the machine-wide repo-cache lock for as long as the remote stays wedged, and
-// every other gc process on the host that touches pack state blocks behind it.
-// That is why `gc help` could hang forever and why `make test` and the pre-push
+// every other pc process on the host that touches pack state blocks behind it.
+// That is why `pc help` could hang forever and why `make test` and the pre-push
 // hook died on a Go test timeout instead of failing.
 //
 // The assertion is deliberately about the deadline, not the error text: what

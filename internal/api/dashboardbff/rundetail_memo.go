@@ -4,7 +4,7 @@ import (
 	"container/list"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 // runDetailMemoCap bounds the per-tailer detail memo. It holds the actively

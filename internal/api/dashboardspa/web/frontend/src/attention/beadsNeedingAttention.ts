@@ -1,7 +1,7 @@
-import type { Bead } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { Bead } from 'gas-city-dashboard-shared/pc-supervisor';
 import { elapsedSince, formatElapsed, formatElapsedFine } from './elapsed';
 
-// gascity-dashboard-2j8e.3: the single selector behind the Beads nav badge AND
+// plasmacity-dashboard-2j8e.3: the single selector behind the Beads nav badge AND
 // the /beads "Needs you" section. It counts beads that genuinely need the
 // operator — ready-unclaimed work, abnormally-blocked (escalated /
 // help-requested) beads, stalled in-progress work, and work waiting on a named
@@ -10,14 +10,14 @@ import { elapsedSince, formatElapsed, formatElapsedFine } from './elapsed';
 // working-as-intended queuing, not attention. The badge (registry
 // deriveBeadsAttention) and the page both read this projection, so the nav
 // count and the page count cannot disagree — the parity contract the Runs badge
-// established (selectBlockedRuns, gascity-dashboard-2j8e.2).
+// established (selectBlockedRuns, plasmacity-dashboard-2j8e.2).
 //
 // Inputs arrive from separate reads with different filtering:
 //  - `beads` is the general engineering-bead list. The dashboard's bead reads
-//    drop `gc:`-labelled bookkeeping beads, so escalations never appear here.
-//  - `escalations` is the dedicated open-`gc:escalation` queue (the marker the
-//    prior `gc dashboard` escalations panel keyed on), fetched separately so the
-//    gc:-label filter does not hide it — the same shape as the mayor-decision
+//    drop `pc:`-labelled bookkeeping beads, so escalations never appear here.
+//  - `escalations` is the dedicated open-`pc:escalation` queue (the marker the
+//    prior `pc dashboard` escalations panel keyed on), fetched separately so the
+//    pc:-label filter does not hide it — the same shape as the mayor-decision
 //    queue.
 //  - `sessions` is the city session list, used to decide whether an
 //    in-progress bead's assignee is still alive. Optional: when the session
@@ -58,13 +58,13 @@ function isLiveSession(state: string): boolean {
   return LIVE_SESSION_STATES.has(state.trim().toLowerCase());
 }
 
-// The gc metadata markers a worker (or the mayor) stamps on a bead that is
-// parked on a human checkpoint. `gc.waiting_on` names the human directly; the
+// The pc metadata markers a worker (or the mayor) stamps on a bead that is
+// parked on a human checkpoint. `pc.waiting_on` names the human directly; the
 // hold/gate text often carries the name in a parenthetical ("founder design
 // review (Taylor+Afik)").
-const WAITING_META_KEYS = ['gc.checkpoint_hold', 'gc.founder_gate'] as const;
+const WAITING_META_KEYS = ['pc.checkpoint_hold', 'pc.founder_gate'] as const;
 const WAITING_CHECKPOINT_VALUE = 'awaiting-human';
-const WAITING_WHO_META_KEY = 'gc.waiting_on';
+const WAITING_WHO_META_KEY = 'pc.waiting_on';
 const HOLD_LABEL_PREFIX = 'hold:';
 
 // The two canonical `hold:<value>` label values, mirrored from
@@ -83,13 +83,13 @@ const CANONICAL_HOLD_ACTORS: ReadonlyMap<string, string> = new Map([
 ]);
 
 // Where a live worker's activity shows up. In practice that is the session's
-// own last_active: `gc.last_heartbeat_at` was retired as "a write nothing
-// reads" (cmd/gc/cmd_bd.go rewriteBdHeartbeatArgs, dip-wdt5aq) when gc bd
+// own last_active: `pc.last_heartbeat_at` was retired as "a write nothing
+// reads" (cmd/pc/cmd_bd.go rewriteBdHeartbeatArgs, dip-wdt5aq) when pc bd
 // heartbeat was pointed at bd's native lease heartbeat instead, so nothing in
 // the fleet stamps this key today. It stays a legacy fallback for beads still
 // carrying it — not a live second signal.
-const HEARTBEAT_META_KEY = 'gc.last_heartbeat_at';
-const SESSION_ID_META_KEY = 'gc.session_id';
+const HEARTBEAT_META_KEY = 'pc.last_heartbeat_at';
+const SESSION_ID_META_KEY = 'pc.session_id';
 
 /**
  * Why a bead needs the operator. `escalated` is an abnormally-blocked bead that
@@ -126,9 +126,9 @@ export interface BeadAttentionSession {
 }
 
 export interface BeadAttentionInputs {
-  /** The general engineering-bead list (gc:-labelled bookkeeping already dropped). */
+  /** The general engineering-bead list (pc:-labelled bookkeeping already dropped). */
   beads: readonly Bead[];
-  /** The dedicated open-`gc:escalation` queue (help-request / escalation). */
+  /** The dedicated open-`pc:escalation` queue (help-request / escalation). */
   escalations: readonly Bead[];
   /** City sessions for liveness checks; omit when the session read failed. */
   sessions?: readonly BeadAttentionSession[];
@@ -297,7 +297,7 @@ function stalledDetail(
 }
 
 // The assignee names a concrete session (session_name), sometimes an alias or
-// a bare session id; `gc.session_id` on the bead pins the exact session when
+// a bare session id; `pc.session_id` on the bead pins the exact session when
 // stamped. Among candidates a LIVE one wins — a recycled session name or a
 // stale pinned id must not hide a worker that is genuinely alive under
 // another identity of the same bead.
@@ -341,7 +341,7 @@ function waitingHoldText(bead: Bead): string | null {
     const value = bead.metadata?.[key];
     if (value !== undefined && value.trim().length > 0) return value;
   }
-  if (bead.metadata?.['gc.checkpoint'] === WAITING_CHECKPOINT_VALUE)
+  if (bead.metadata?.['pc.checkpoint'] === WAITING_CHECKPOINT_VALUE)
     return WAITING_CHECKPOINT_VALUE;
   const holdLabel = (bead.labels ?? []).find((label) => label.startsWith(HOLD_LABEL_PREFIX));
   if (holdLabel !== undefined) return holdLabel.slice(HOLD_LABEL_PREFIX.length);
@@ -349,7 +349,7 @@ function waitingHoldText(bead: Bead): string | null {
 }
 
 // WHO the bead waits on — the whole point of the chip (mayor design check,
-// gp-6xd): `gc.waiting_on` when stamped, else one of the two canonical hold
+// gp-6xd): `pc.waiting_on` when stamped, else one of the two canonical hold
 // labels, else the parenthetical in the hold text ("founder design review
 // (Taylor+Afik)" → "Taylor+Afik"), else "human". The canonical labels carry no
 // parenthetical, so they must be mapped explicitly or the most common real

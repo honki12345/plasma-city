@@ -57,7 +57,7 @@ type ciCriticalPathStep struct {
 	With            map[string]string `yaml:"with"`
 }
 
-const cmdGCProcessExtraTestEnv = `GO_TEST_TIMING_FILE="$${GO_TEST_TIMING_FILE}" GO_TEST_TIMING_NAME="$${GO_TEST_TIMING_NAME}" GO_TEST_TIMING_VARIANT="$${GO_TEST_TIMING_VARIANT}" GO_TEST_RUNNER_LABEL="$${GO_TEST_RUNNER_LABEL}" GC_TEST_FAILURE_ARTIFACT_DIR="$${GC_TEST_FAILURE_ARTIFACT_DIR}" GITHUB_SHA="$${GITHUB_SHA}" GITHUB_WORKFLOW="$${GITHUB_WORKFLOW}" GITHUB_RUN_ID="$${GITHUB_RUN_ID}" GITHUB_RUN_ATTEMPT="$${GITHUB_RUN_ATTEMPT}" GITHUB_JOB="$${GITHUB_JOB}" RUNNER_NAME="$${RUNNER_NAME}" RUNNER_OS="$${RUNNER_OS}" RUNNER_ARCH="$${RUNNER_ARCH}"`
+const cmdGCProcessExtraTestEnv = `GO_TEST_TIMING_FILE="$${GO_TEST_TIMING_FILE}" GO_TEST_TIMING_NAME="$${GO_TEST_TIMING_NAME}" GO_TEST_TIMING_VARIANT="$${GO_TEST_TIMING_VARIANT}" GO_TEST_RUNNER_LABEL="$${GO_TEST_RUNNER_LABEL}" PC_TEST_FAILURE_ARTIFACT_DIR="$${PC_TEST_FAILURE_ARTIFACT_DIR}" GITHUB_SHA="$${GITHUB_SHA}" GITHUB_WORKFLOW="$${GITHUB_WORKFLOW}" GITHUB_RUN_ID="$${GITHUB_RUN_ID}" GITHUB_RUN_ATTEMPT="$${GITHUB_RUN_ATTEMPT}" GITHUB_JOB="$${GITHUB_JOB}" RUNNER_NAME="$${RUNNER_NAME}" RUNNER_OS="$${RUNNER_OS}" RUNNER_ARCH="$${RUNNER_ARCH}"`
 
 const cmdGCProcessRunner = "${{ needs.runner-policy.outputs.runner_32vcpu }}"
 
@@ -78,15 +78,15 @@ func TestWorkerCorePhase2SharesBuildsWithoutChangingCoverage(t *testing.T) {
 		lines[i] = strings.TrimPrefix(lines[i], "\t")
 	}
 	wantCommands := []string{
-		`$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest ./internal/runtime/tmux -run '^TestPhase2'`,
-		`$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 -tags integration ./cmd/gc -run '^TestPhase2(StartupMaterialization|InitialInputDelivery|InputResultFailureClassification|WorkerCoreRealTransportProof)$$'`,
+		`$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest ./internal/runtime/tmux -run '^TestPhase2'`,
+		`$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 -tags integration ./cmd/pc -run '^TestPhase2(StartupMaterialization|InitialInputDelivery|InputResultFailureClassification|WorkerCoreRealTransportProof)$$'`,
 	}
 	if !slices.Equal(lines, wantCommands) {
 		t.Fatalf("test-worker-core-phase2-all commands:\n%q\nwant exactly:\n%q", lines, wantCommands)
 	}
 
 	wf := readCriticalPathWorkflow(t, "ci.yml")
-	const aggregateCommand = `GC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"`
+	const aggregateCommand = `PC_WORKER_REPORT_DIR="$WORKER_REPORT_DIR" make test-worker-core-phase2-all PROFILE="$PROFILE"`
 	for _, jobName := range []string{"worker-core-phase2-claude", "worker-core-phase2-codex", "worker-core-phase2-cursor", "worker-core-phase2-gemini"} {
 		job, ok := wf.Jobs[jobName]
 		if !ok {
@@ -176,7 +176,7 @@ func TestCmdGCProcessPublishesAdvisoryTimingArtifacts(t *testing.T) {
 	runStep := &job.Steps[runIndex]
 	diagnosticsStep := &job.Steps[diagnosticsIndex]
 	uploadStep := &job.Steps[uploadIndex]
-	if diagnosticsStep.Name != "Upload cmd/gc process failure diagnostics" {
+	if diagnosticsStep.Name != "Upload cmd/pc process failure diagnostics" {
 		t.Errorf("cmd-gc-process diagnostics upload step name = %q", diagnosticsStep.Name)
 	}
 	if diagnosticsStep.If != "${{ failure() }}" {
@@ -185,7 +185,7 @@ func TestCmdGCProcessPublishesAdvisoryTimingArtifacts(t *testing.T) {
 	if want := "${{ runner.temp }}/failure-artifacts/cmd-gc-process-${{ matrix.shard }}-of-12"; diagnosticsStep.With["path"] != want {
 		t.Errorf("cmd-gc-process diagnostics upload path = %q, want %q", diagnosticsStep.With["path"], want)
 	}
-	if runStep.Name != "Run cmd/gc process shard" {
+	if runStep.Name != "Run cmd/pc process shard" {
 		t.Errorf("cmd-gc-process execution step name = %q", runStep.Name)
 	}
 	if runStep.If != "" {
@@ -194,7 +194,7 @@ func TestCmdGCProcessPublishesAdvisoryTimingArtifacts(t *testing.T) {
 	if runStep.ContinueOnError {
 		t.Error("cmd-gc-process execution step must surface product failures")
 	}
-	if uploadStep.Name != "Upload cmd/gc process timing" {
+	if uploadStep.Name != "Upload cmd/pc process timing" {
 		t.Errorf("cmd-gc-process timing upload step name = %q", uploadStep.Name)
 	}
 
@@ -205,7 +205,7 @@ func TestCmdGCProcessPublishesAdvisoryTimingArtifacts(t *testing.T) {
 		"GO_TEST_RUNNER_LABEL":   cmdGCProcessRunner,
 		// Named here so the collector directory the shard advertises and the
 		// directory the diagnostics upload reads can never drift apart.
-		"GC_TEST_FAILURE_ARTIFACT_DIR": "${{ runner.temp }}/failure-artifacts/cmd-gc-process-${{ matrix.shard }}-of-12",
+		"PC_TEST_FAILURE_ARTIFACT_DIR": "${{ runner.temp }}/failure-artifacts/cmd-gc-process-${{ matrix.shard }}-of-12",
 		"EXTRA_TEST_ENV":               cmdGCProcessExtraTestEnv,
 	}
 	if len(runStep.Env) != len(wantEnv) {
@@ -267,7 +267,7 @@ func TestProductMetricsTesthookProfileIsFocusedRequiredAndObservable(t *testing.
 		"-tags productmetrics_testhook",
 		"-count=1",
 		"-run '^(" + owners + ")$$'",
-		"./cmd/gc",
+		"./cmd/pc",
 	} {
 		if !strings.Contains(focusedRecipe[1], marker) {
 			t.Errorf("test-productmetrics-testhook recipe missing %q:\n%s", marker, focusedRecipe[1])
@@ -305,7 +305,7 @@ func TestProductMetricsTesthookProfileIsFocusedRequiredAndObservable(t *testing.
 	var setupGo, setupJQ bool
 	for i := range job.Steps {
 		step := &job.Steps[i]
-		if strings.Contains(step.Uses, "setup-gascity-ubuntu") {
+		if strings.Contains(step.Uses, "setup-plasmacity-ubuntu") {
 			t.Error("focused tagged job must not install the full runtime/provider stack")
 		}
 		if strings.Contains(step.Uses, "actions/setup-go@") {
@@ -370,7 +370,7 @@ func TestCmdGCProcessTimingEnvCrossesMakeIsolation(t *testing.T) {
 	if err := os.Mkdir(timingDir, 0o755); err != nil {
 		t.Fatalf("create timing directory: %v", err)
 	}
-	timingFile := filepath.Join(timingDir, "cmd gc process.json")
+	timingFile := filepath.Join(timingDir, "cmd pc process.json")
 
 	cmd := makeCommand(
 		"test-cmd-gc-process-shard",
@@ -385,7 +385,7 @@ func TestCmdGCProcessTimingEnvCrossesMakeIsolation(t *testing.T) {
 		"SHELL=/bin/sh",
 		"LANG=C.UTF-8",
 		"TMPDIR=" + fixture.tmpDir,
-		"GC_TEST_NO_SLICE=1",
+		"PC_TEST_NO_SLICE=1",
 		"SYS_USR_CGO_FALLBACK=0",
 		"GO_TEST_TIMING_FILE=" + timingFile,
 		"GO_TEST_TIMING_NAME=cmd-gc-process-1-of-2",
@@ -396,7 +396,7 @@ func TestCmdGCProcessTimingEnvCrossesMakeIsolation(t *testing.T) {
 		"GITHUB_WORKFLOW=CI workflow with spaces",
 		"GITHUB_RUN_ID=77",
 		"GITHUB_RUN_ATTEMPT=2",
-		"GITHUB_JOB=cmd gc process",
+		"GITHUB_JOB=cmd pc process",
 		"RUNNER_NAME=runner name with spaces",
 		"RUNNER_OS=Linux",
 		"RUNNER_ARCH=X64",
@@ -417,7 +417,7 @@ func TestCmdGCProcessTimingEnvCrossesMakeIsolation(t *testing.T) {
 	if artifact.ShardID != "cmd-gc-process-1-of-2" || artifact.Variant != "linux default" {
 		t.Fatalf("timing identity after Make isolation = shard %q variant %q", artifact.ShardID, artifact.Variant)
 	}
-	if artifact.CommitSHA != "abc123" || artifact.Workflow != "CI workflow with spaces" || artifact.RunID != "77" || artifact.RunAttempt != "2" || artifact.Job != "cmd gc process" {
+	if artifact.CommitSHA != "abc123" || artifact.Workflow != "CI workflow with spaces" || artifact.RunID != "77" || artifact.RunAttempt != "2" || artifact.Job != "cmd pc process" {
 		t.Fatalf("timing run metadata after Make isolation = %+v", artifact)
 	}
 	wantRunner := observableTimingRunner{
@@ -454,7 +454,7 @@ func TestPRTestJobsInstallOnlyRuntimeDependencies(t *testing.T) {
 	} {
 		job := wf.Jobs[jobName]
 		for _, step := range job.Steps {
-			if !strings.Contains(step.Uses, "setup-gascity-ubuntu") {
+			if !strings.Contains(step.Uses, "setup-plasmacity-ubuntu") {
 				continue
 			}
 			if step.With["install-claude-cli"] != "false" {
@@ -478,7 +478,7 @@ func TestAcceptanceJobsUseOnlyTheirHermeticProviderSetup(t *testing.T) {
 		providerSetupIndex := -1
 		acceptanceIndex := -1
 		for i, step := range job.Steps {
-			if strings.Contains(step.Uses, "setup-gascity-ubuntu") {
+			if strings.Contains(step.Uses, "setup-plasmacity-ubuntu") {
 				t.Errorf("%s uses full-stack setup even though Tier A selects file, subprocess, and skipped-Dolt providers", jobName)
 			}
 			if strings.Contains(step.Uses, "actions/setup-go") {
@@ -525,7 +525,7 @@ func TestAcceptanceJobsUseOnlyTheirHermeticProviderSetup(t *testing.T) {
 		if strings.TrimSpace(step.Run) == "make test-acceptance" {
 			tierARunsBroadSuite = true
 		}
-		if strings.Contains(step.Uses, "setup-gascity-ubuntu") {
+		if strings.Contains(step.Uses, "setup-plasmacity-ubuntu") {
 			t.Errorf("Tier A uses full-stack setup %q despite selecting controlled providers", step.Uses)
 		}
 		if strings.Contains(step.Run, "install-bd-archive.sh") {
@@ -682,7 +682,7 @@ func TestMacRegressionGateCentralizesTierRouting(t *testing.T) {
 	if !strings.Contains(filterStep.Uses, "dorny/paths-filter") {
 		t.Errorf("gate filter step uses = %q, want dorny/paths-filter (same tool review-formulas.yml uses)", filterStep.Uses)
 	}
-	wantFilterEntries := []string{"cmd/gc/**", "internal/pathutil/**", "internal/fsys/**", ".github/actions/setup-gascity-macos/**"}
+	wantFilterEntries := []string{"cmd/pc/**", "internal/pathutil/**", "internal/fsys/**", ".github/actions/setup-plasmacity-macos/**"}
 	filterValue := filterStep.With["filters"]
 	for _, entry := range wantFilterEntries {
 		if !strings.Contains(filterValue, "'"+entry+"'") {
@@ -870,7 +870,7 @@ func TestStaticChecksUseOnlyTheGoToolchain(t *testing.T) {
 				t.Errorf("static checks setup-go version file = %q, want go.mod", step.With["go-version-file"])
 			}
 		}
-		if strings.Contains(step.Uses, "setup-gascity-ubuntu") || strings.Contains(step.Uses, "actions/setup-node") {
+		if strings.Contains(step.Uses, "setup-plasmacity-ubuntu") || strings.Contains(step.Uses, "actions/setup-node") {
 			t.Errorf("static checks use unnecessary full-stack dependency setup %q", step.Uses)
 		}
 		if strings.Contains(step.Run, "make install-tools") {
@@ -1075,7 +1075,7 @@ func TestPRIntegrationMatrixKeepsHeavyRestCoverageInReleaseGates(t *testing.T) {
 		}
 	}
 	if want := []string{"./scripts/test-integration-shard packages-cmd-gc-integration"}; !slices.Equal(cmdGCRows, want) {
-		t.Errorf("PR cmd/gc integration rows = %v, want one focused integration-only row %v", cmdGCRows, want)
+		t.Errorf("PR cmd/pc integration rows = %v, want one focused integration-only row %v", cmdGCRows, want)
 	}
 	if want := []string{
 		"./scripts/test-integration-shard rest-smoke-1-of-2",
@@ -1152,7 +1152,7 @@ func TestForkVerifyRunsOnlyInForks(t *testing.T) {
 		t.Fatal("fork-verify workflow has no verify job")
 	}
 
-	const want = "${{ github.repository != 'gastownhall/gascity' }}"
+	const want = "${{ github.repository != 'honki12345/plasma-city' }}"
 	if strings.TrimSpace(job.If) != want {
 		t.Fatalf("fork verify job condition = %q, want %q so canonical PRs do not duplicate CI", job.If, want)
 	}
@@ -1176,7 +1176,7 @@ func TestPackGateAddsOnlyParallelPackCoverage(t *testing.T) {
 
 	var checksBundledPin, smokesLiveRegistry bool
 	for _, step := range job.Steps {
-		if strings.Contains(step.Uses, "setup-gascity-ubuntu") {
+		if strings.Contains(step.Uses, "setup-plasmacity-ubuntu") {
 			t.Errorf("pack-gate uses full-stack setup %q for Go-only focused checks", step.Uses)
 		}
 		if strings.Contains(step.Run, "make test-acceptance") {
@@ -1318,7 +1318,7 @@ func TestNotifyImageRebuildsRunsOnlyInCanonicalRepository(t *testing.T) {
 	if !ok {
 		t.Fatal("notify-image-build workflow has no notify job")
 	}
-	if got, want := notify.If, "github.repository == 'gastownhall/gascity'"; got != want {
+	if got, want := notify.If, "github.repository == 'honki12345/plasma-city'"; got != want {
 		t.Fatalf("notify job if = %q, want %q", got, want)
 	}
 }
@@ -1327,7 +1327,7 @@ func TestNotifyImageRebuildsRunsOnlyInCanonicalRepository(t *testing.T) {
 // GOTOOLCHAIN=local, and beads main's go.mod can require a newer Go than
 // ours (beads main requires go 1.27.3; this line pins 1.26.x), so the radar's
 // Build bd step must let that one build fetch the toolchain it needs. The env
-// is on that step alone: the gc contract steps after it keep the pinned
+// is on that step alone: the pc contract steps after it keep the pinned
 // toolchain. Backport of main's #8647 (which carried #8305) to ci.yml, where
 // the radar still lives on this line.
 func TestContractRadarBuildsBDWithItsOwnToolchain(t *testing.T) {

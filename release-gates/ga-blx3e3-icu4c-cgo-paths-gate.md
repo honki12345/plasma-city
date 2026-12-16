@@ -2,7 +2,7 @@
 
 Date: 2026-06-05
 
-PR: https://github.com/gastownhall/gascity/pull/3130
+PR: https://github.com/honki12345/plasma-city/pull/3130
 Deploy bead: ga-blx3e3
 Source review bead: ga-3e79wa
 Reviewed commit: 28e60b1654609f85bb59b584b0b77b03a2d3267e
@@ -16,7 +16,7 @@ prompt.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `bd show ga-3e79wa` is closed with `VERDICT: PASS (fix-merge applied)`. PR comment https://github.com/gastownhall/gascity/pull/3130#issuecomment-4633957022 records the reviewer PASS and fixup commit. |
+| 1 | Review PASS present | PASS | `bd show ga-3e79wa` is closed with `VERDICT: PASS (fix-merge applied)`. PR comment https://github.com/honki12345/plasma-city/pull/3130#issuecomment-4633957022 records the reviewer PASS and fixup commit. |
 | 2 | Acceptance criteria met | PASS | Diff is limited to `scripts/test-go-test-shard` and `scripts/test-integration-shard`. Both scripts now detect Homebrew `icu4c` on Darwin, append `CGO_CPPFLAGS`/`CGO_LDFLAGS` through the `env -i` boundary, and avoid duplicate include-path injection when nested. A targeted fake Darwin smoke passed for both scripts. |
 | 3 | Tests pass | PASS | `bash -n scripts/test-go-test-shard scripts/test-integration-shard` passed. `go vet ./...` passed. Targeted fake Darwin icu4c smoke passed. `LOCAL_TEST_JOBS=8 CMD_GC_PROCESS_TOTAL=6 make test-fast-parallel` passed. PR checks are green after rerunning a cancelled `Integration / rest-smoke-2-of-2` job; `gh pr checks 3130` shows `CI / required`, `CI / preflight`, `CI / integration`, CodeQL, and integration shards passing. |
 | 4 | No high-severity review findings open | PASS | Reviewer notes contain one low finding, fixed in commit `28e60b1`. PR reviews list is empty and the only PR review-process comment is PASS. No unresolved HIGH findings found. |
@@ -40,7 +40,7 @@ The first local `make test-fast-parallel` run used the default high local
 parallelism and failed two unrelated timing-sensitive tests:
 
 - `internal/beads`: `TestExecCommandRunnerStopsBDSlowTimerForFastBDCommand`
-- `cmd/gc`: `TestFindPortHolderPIDUsesProcBeforeLsof`
+- `cmd/pc`: `TestFindPortHolderPIDUsesProcBeforeLsof`
 
 Both exact tests passed when rerun directly, and the lower-parallel full fast
 baseline passed cleanly. The GitHub CI failure observed during gate evaluation

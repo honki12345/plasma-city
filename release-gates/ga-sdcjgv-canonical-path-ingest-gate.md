@@ -51,16 +51,16 @@ coverage remains in place.
 ## Test evidence integrity
 
 The changed `internal/**` Go paths activate the required process-backed
-`cmd/gc` and PR integration lanes in `.github/workflows/ci.yml`. The final
+`cmd/pc` and PR integration lanes in `.github/workflows/ci.yml`. The final
 evidence ran those documented sharded lanes with the CI-pinned `bd v1.1.0`
 and Dolt `2.1.7`, a short on-disk `/var/tmp` fixture root, and tmux `3.4` for
 the tmux matrix.
 
 - `make test-fast-parallel`: **10 PASS, 0 FAIL, 0 SKIP** at job level.
-- Process-backed `cmd/gc`: **6 PASS, 0 FAIL, 0 SKIP** local shards, plus
+- Process-backed `cmd/pc`: **6 PASS, 0 FAIL, 0 SKIP** local shards, plus
   product-metrics testhook **1 PASS, 0 FAIL, 0 SKIP**.
 - PR integration coverage: core packages **4 PASS**, integration-tagged
-  `cmd/gc` **6 PASS**, runtime tmux **6 PASS**, bdstore **1 PASS**, REST smoke
+  `cmd/pc` **6 PASS**, runtime tmux **6 PASS**, bdstore **1 PASS**, REST smoke
   **2 PASS**; total **19 PASS, 0 FAIL, 0 SKIP** at shard/job level.
 - Additional formula-review integration jobs completed **5 PASS, 0 FAIL,
   0 SKIP**.

@@ -3,7 +3,7 @@ package config
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func TestLoadNamepool_ValidFile(t *testing.T) {

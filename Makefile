@@ -8,7 +8,7 @@ GOARCH := $(shell go env GOARCH)
 BIN_DIR := $(shell go env GOPATH)/bin
 GOLANGCI_LINT := $(BIN_DIR)/golangci-lint
 
-BINARY     := gc
+BINARY     := pc
 BUILD_DIR  := bin
 INSTALL_DIR := $(BIN_DIR)
 
@@ -47,20 +47,20 @@ export CGO_LDFLAGS
 endif
 endif
 
-# Nix/Flox: when the installed gc binary links ICU from the Nix store, system
+# Nix/Flox: when the installed pc binary links ICU from the Nix store, system
 # ICU headers in /usr/include may exist but link to the wrong libicuuc version,
 # causing a __vdso_gettimeofday dlopen error at test/run time. Detect the ICU
-# version the installed gc binary actually links (following symlinks to the real
+# version the installed pc binary actually links (following symlinks to the real
 # Nix store path), find the matching dev package, point CGO at it, disable the
 # /usr/include fallback, and embed an rpath so the rebuilt binary finds its libs
 # without LD_LIBRARY_PATH (important for the systemd supervisor service unit).
 #
 # Gate: _NIX_ICU_RT must resolve (after readlink -f) to a /nix/store path.
-# This keeps the block inert in hermetic test environments where gc is not
+# This keeps the block inert in hermetic test environments where pc is not
 # installed pointing at Nix ICU (CC being a temp-dir fake binary is not a
 # reliable signal on Flox hosts where CC is system gcc but libs are Nix-managed).
 ifeq ($(shell uname),Linux)
-_GC_BIN         := $(shell command -v gc 2>/dev/null)
+_GC_BIN         := $(shell command -v pc 2>/dev/null)
 _NIX_ICU_RT_RAW := $(shell ldd $(_GC_BIN) 2>/dev/null | grep -m1 'libicuuc' | awk '{print $$3}')
 _NIX_ICU_RT     := $(shell readlink -f '$(_NIX_ICU_RT_RAW)' 2>/dev/null)
 ifneq ($(filter /nix/store/%,$(_NIX_ICU_RT)),)
@@ -106,14 +106,14 @@ endif
 .PHONY: build check check-all check-bd check-docker check-docs check-dolt check-hooks check-eventexport-isolation check-gomod-replace check-core-boundary check-native-dependency-surface check-routed-test-rows check-split-topology-rows check-version-tag lint lint-full lint-new lint-changed lint-affected fmt-check fmt-check-changed fmt vet test test-ci-policy test-mac test-fast-parallel test-fsys-darwin-compile test-herdr-live test-pack-registry-live test-native-doltlite-beads test-cmd-gc-process test-cmd-gc-process-shard test-cmd-gc-process-parallel test-productmetrics-testhook test-worker-core test-worker-core-phase2 test-worker-core-phase2-all test-worker-core-phase2-real-transport setup-worker-inference test-worker-inference test-worker-inference-phase3 test-acceptance test-beads-topology-matrix test-bd-cli-contract test-bd-conditional-release-contract test-acceptance-b test-acceptance-split-storage test-acceptance-c test-acceptance-all test-tutorial-goldens test-tutorial-regression test-tutorial test-integration test-integration-shards test-integration-shards-parallel test-integration-shards-cover test-integration-packages test-integration-packages-cover test-integration-review-formulas test-integration-review-formulas-cover test-integration-review-formulas-basic test-integration-review-formulas-basic-cover test-integration-review-formulas-retries test-integration-review-formulas-retries-cover test-integration-review-formulas-recovery test-integration-review-formulas-recovery-cover test-integration-bdstore test-integration-bdstore-cover test-integration-rest test-integration-rest-cover test-integration-rest-smoke test-integration-rest-smoke-cover test-integration-rest-full test-integration-rest-full-cover test-local-full-parallel test-mail-wisp-insert test-mcp-mail test-openclaw-bridge test-docker test-k8s test-cover test-cover-mac test-cover-noncmdgc test-cover-cmdgc-shard cover check-self-contained install install-tools install-buildx setup clean generate check-schema complexity complexity-diff complexity-check complexity-update docker-base docker-agent docker-controller docs-dev diagrams-excalidraw dashboard-smoke dashboard-e2e-go dashboard-e2e-play dashboard-e2e
 .PHONY: check-release-dist-ignore
 
-## build: compile gc binary with version metadata
+## build: compile pc binary with version metadata
 build:
-	go build -buildvcs=false -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY) ./cmd/gc
+	go build -buildvcs=false -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BINARY) ./cmd/pc
 ifeq ($(shell uname),Darwin)
 	@scripts/sign-darwin-local.sh $(BUILD_DIR)/$(BINARY)
 endif
 
-## check-self-contained: assert the built gc binary is self-contained (Linux/Nix ICU rpath).
+## check-self-contained: assert the built pc binary is self-contained (Linux/Nix ICU rpath).
 ## Only enforced when the Nix/Flox ICU block above fired (_NIX_ICU_DEV set):
 ## on those hosts a binary without an ICU RUNPATH loads interactively (the
 ## shell has the Nix/Flox env) but silently boot-fails EVERY supervisor-spawned
@@ -141,7 +141,7 @@ ifneq ($(_NIX_ICU_DEV),)
 		echo "OK: $$bin self-contained (RUNPATH present + clean-env boot passes)"
 endif
 
-## install: build and install gc to GOPATH/bin (same location as go install)
+## install: build and install pc to GOPATH/bin (same location as go install)
 install: check-self-contained
 	@mkdir -p $(INSTALL_DIR)
 	@set -e; \
@@ -383,12 +383,12 @@ vet:
 	GOFLAGS="$(QUALITY_GATE_GOFLAGS)" go vet ./...
 
 ## TEST_ENV: env -i wrapper for `go test` invocations. Strips host env so
-## agent-session vars (GC_CITY, GC_HOME, GC_SESSION_ID, ...) cannot leak into
+## agent-session vars (PC_CITY, PC_HOME, PC_SESSION_ID, ...) cannot leak into
 ## tests and corrupt live cities. Only the allowlist below survives. To opt
 ## extra vars through, set EXTRA_TEST_ENV='FOO=bar BAZ=qux' on the make line.
 ## See PR #746.
 ##
-## Load-bearing: GC_DOLT_PORT and BEADS_DOLT_SERVER_PORT are deliberately NOT in
+## Load-bearing: PC_DOLT_PORT and BEADS_DOLT_SERVER_PORT are deliberately NOT in
 ## the allowlist below. They point bd at the live shared city Dolt server, so
 ## letting them reach `go test` makes every bd-forking test write to PRODUCTION
 ## Dolt — 18+ parallel workers pegged the shared server and stalled bd writes
@@ -412,7 +412,7 @@ TEST_ENV = env -i \
 	TMPDIR="$${TMPDIR:-/var/tmp}" \
 	OBSERVABLE_TEST_LOG="$${OBSERVABLE_TEST_LOG-}" \
 	OBSERVABLE_FAILURE_LINES="$${OBSERVABLE_FAILURE_LINES-}" \
-	GC_TEST_NO_SLICE="$${GC_TEST_NO_SLICE-}" \
+	PC_TEST_NO_SLICE="$${PC_TEST_NO_SLICE-}" \
 	XDG_RUNTIME_DIR="$$XDG_RUNTIME_DIR" \
 	GOPATH="$(GOPATH_VAL)" \
 	GOCACHE="$(GOCACHE_VAL)" \
@@ -461,50 +461,50 @@ test-ci-policy:
 	$(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off go test -count=1 -run '^(TestPreflightStaticScopesOrdinaryPRsWithoutWeakeningProtectedRuns|TestFullStaticLintExplicitlyOwnsConfiguredGolangCIGovet|TestChangedStaticTargetsScopeLintAndFormattingToTheDiff|TestCIStaticScopeClassifierFailsClosedOutsideValidatedPullRequestMerge)$$' ./scripts
 	$(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off go test -count=1 -run '^(TestBDVersionPins|TestDoltVersionPins)$$' ./scripts
 
-## test: run fast unit tests (skip integration-tagged and GC_FAST_UNIT-gated process tests)
-## The skipped cmd/gc process-backed scenarios remain covered by
-## `make test-cmd-gc-process` locally and the CI `cmd/gc process suite` job.
+## test: run fast unit tests (skip integration-tagged and PC_FAST_UNIT-gated process tests)
+## The skipped cmd/pc process-backed scenarios remain covered by
+## `make test-cmd-gc-process` locally and the CI `cmd/pc process suite` job.
 ## Bound package parallelism so subprocess-heavy packages do not starve each
 ## other into false 5s probe/condition timeouts. Use -count=1 so pre-commit
 ## reports actual test results instead of hanging after PASS while Go computes
 ## cache input hashes over local working files.
 ## Wrapped in $(TEST_ENV) — see comment above for why.
 test: test-fsys-darwin-compile
-	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" GC_FAST_UNIT=1 scripts/go-test-observable test -- -p=4 -count=1 -timeout 15m ./...
+	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" PC_FAST_UNIT=1 scripts/go-test-observable test -- -p=4 -count=1 -timeout 15m ./...
 
 ## test-herdr-live: run the live herdr journeys against a real herdr server —
 ## the provider's own tier under internal/runtime/herdr, plus the controller's
-## event-driven liveness journeys under cmd/gc. These drive panes, force
+## event-driven liveness journeys under cmd/pc. These drive panes, force
 ## agent-status reports and bounce the server, so they are opt-in rather than
 ## part of the fast unit sweep (see
 ## internal/runtime/herdr/herdrtest/livegate.go). Skips cleanly when herdr is
 ## absent. Wrapped in $(TEST_ENV), which is `env -i`, so the opt-in must be set
 ## inside it.
 test-herdr-live:
-	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" GC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m ./internal/runtime/herdr/
-	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" GC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m -run LiveHerdr ./cmd/gc/
+	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" PC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m ./internal/runtime/herdr/
+	$(TEST_ENV) GOFLAGS="$(QUALITY_GATE_GOFLAGS)" PC_HERDR_LIVE_TESTS=1 scripts/go-test-observable test -- -count=1 -timeout 10m -run LiveHerdr ./cmd/pc/
 
-# MAC_UNIT_PKGS excludes cmd/gc from the Mac unit sweep; cmd/gc runs
+# MAC_UNIT_PKGS excludes cmd/pc from the Mac unit sweep; cmd/pc runs
 # sharded via the mac-cmd-gc-process CI matrix job instead.
-MAC_UNIT_PKGS = $(shell go list ./... | grep -v '/cmd/gc$$')
+MAC_UNIT_PKGS = $(shell go list ./... | grep -v '/cmd/pc$$')
 
-## test-mac: Mac unit sweep with cmd/gc excluded; cmd/gc covered by the Mac sharded job.
+## test-mac: Mac unit sweep with cmd/pc excluded; cmd/pc covered by the Mac sharded job.
 test-mac: test-fsys-darwin-compile
-	$(TEST_ENV) GC_FAST_UNIT=1 scripts/go-test-observable test-mac -- -p=4 -count=1 -timeout 15m $(MAC_UNIT_PKGS)
+	$(TEST_ENV) PC_FAST_UNIT=1 scripts/go-test-observable test-mac -- -p=4 -count=1 -timeout 15m $(MAC_UNIT_PKGS)
 
 LOCAL_TEST_JOBS ?= $(shell ./scripts/test-local-job-count)
 
 # Deliberately empty: scripts/test-local-parallel owns the default per-package
 # go test budget (ga-9au). Duplicating the number here is how the unit sweep and
-# the cmd/gc shards drifted onto separate timeouts before. The assignment exists
+# the cmd/pc shards drifted onto separate timeouts before. The assignment exists
 # only so an operator override survives TEST_ENV's env -i, the way LOCAL_TEST_JOBS
 # does; the sibling *-parallel targets below run without env -i and inherit an
 # override from the environment directly.
 GO_TEST_TIMEOUT ?=
 
-## test-fast-parallel: run the default fast suite with cmd/gc sharded locally
+## test-fast-parallel: run the default fast suite with cmd/pc sharded locally
 test-fast-parallel:
-	$(TEST_ENV) GC_PUSH_GATE_NO_CAP="$${GC_PUSH_GATE_NO_CAP-}" PUSH_GATE_MAX_CONCURRENT="$${PUSH_GATE_MAX_CONCURRENT-}" PUSH_GATE_MAX_WAIT_SECONDS="$${PUSH_GATE_MAX_WAIT_SECONDS-}" PUSH_GATE_POLL_SECONDS="$${PUSH_GATE_POLL_SECONDS-}" LOCAL_TEST_JOBS=$(LOCAL_TEST_JOBS) CMD_GC_PROCESS_TOTAL=$(CMD_GC_PROCESS_TOTAL) GO_TEST_TIMEOUT=$(GO_TEST_TIMEOUT) ./scripts/test-local-parallel fast
+	$(TEST_ENV) PC_PUSH_GATE_NO_CAP="$${PC_PUSH_GATE_NO_CAP-}" PUSH_GATE_MAX_CONCURRENT="$${PUSH_GATE_MAX_CONCURRENT-}" PUSH_GATE_MAX_WAIT_SECONDS="$${PUSH_GATE_MAX_WAIT_SECONDS-}" PUSH_GATE_POLL_SECONDS="$${PUSH_GATE_POLL_SECONDS-}" LOCAL_TEST_JOBS=$(LOCAL_TEST_JOBS) CMD_GC_PROCESS_TOTAL=$(CMD_GC_PROCESS_TOTAL) GO_TEST_TIMEOUT=$(GO_TEST_TIMEOUT) ./scripts/test-local-parallel fast
 
 ## test-fsys-darwin-compile: cross-compile internal/fsys for macOS so
 ## unix.Stat_t field-type regressions fail in the default fast test path.
@@ -515,15 +515,15 @@ test-fsys-darwin-compile:
 
 ## test-pack-registry-live: run the opt-in gascity-packs registry canary
 test-pack-registry-live:
-	@if [ -z "$${GC_TEST_GASCITY_PACKS_REGISTRY:-}" ]; then \
-		echo "Set GC_TEST_GASCITY_PACKS_REGISTRY to main or a gascity-packs registry.toml source"; \
-		echo "Example: GC_TEST_GASCITY_PACKS_REGISTRY=main make test-pack-registry-live"; \
+	@if [ -z "$${PC_TEST_GASCITY_PACKS_REGISTRY:-}" ]; then \
+		echo "Set PC_TEST_GASCITY_PACKS_REGISTRY to main or a gascity-packs registry.toml source"; \
+		echo "Example: PC_TEST_GASCITY_PACKS_REGISTRY=main make test-pack-registry-live"; \
 		exit 2; \
 	fi
 	@# Keep the live canary portable on runners and local machines that do not
 	@# have the optional ICU C headers needed by the default CGO build path.
-	$(TEST_ENV) CGO_ENABLED=0 GC_TEST_GASCITY_PACKS_REGISTRY="$${GC_TEST_GASCITY_PACKS_REGISTRY}" go test ./cmd/gc -run '^TestPackRegistryLiveGascityPacksCatalog$$' -count=1
-	$(TEST_ENV) CGO_ENABLED=0 GC_TEST_GASCITY_PACKS_REGISTRY="$${GC_TEST_GASCITY_PACKS_REGISTRY}" go test -tags acceptance_a -timeout 10m ./test/acceptance -run '^TestPackRegistryLiveImportsEveryCatalogPack$$' -count=1
+	$(TEST_ENV) CGO_ENABLED=0 PC_TEST_GASCITY_PACKS_REGISTRY="$${PC_TEST_GASCITY_PACKS_REGISTRY}" go test ./cmd/pc -run '^TestPackRegistryLiveGascityPacksCatalog$$' -count=1
+	$(TEST_ENV) CGO_ENABLED=0 PC_TEST_GASCITY_PACKS_REGISTRY="$${PC_TEST_GASCITY_PACKS_REGISTRY}" go test -tags acceptance_a -timeout 10m ./test/acceptance -run '^TestPackRegistryLiveImportsEveryCatalogPack$$' -count=1
 
 ## check-embedded-pins: verify the bundled pack pin and bd/dolt pins are the latest releases
 .PHONY: check-embedded-pins
@@ -542,45 +542,45 @@ test-native-doltlite-beads:
 sync-bd-corpus:
 	scripts/sync-bd-corpus.sh
 
-## test-cmd-gc-process: run the full non-short cmd/gc suite, including the
+## test-cmd-gc-process: run the full non-short cmd/pc suite, including the
 ## process-backed lifecycle coverage routed out of the default fast loop
 test-cmd-gc-process:
-	$(TEST_ENV) GC_FAST_UNIT=0 scripts/go-test-observable test-cmd-gc-process -- -timeout 25m ./cmd/gc
+	$(TEST_ENV) PC_FAST_UNIT=0 scripts/go-test-observable test-cmd-gc-process -- -timeout 25m ./cmd/pc
 	$(MAKE) test-productmetrics-testhook
 
 ## test-productmetrics-testhook: run the focused tagged product-metrics contracts
 test-productmetrics-testhook:
-	$(TEST_ENV) scripts/go-test-observable test-productmetrics-testhook -- -tags productmetrics_testhook -count=1 -run '^(TestProductMetricsTaggedBinaryProcessContracts|TestProductMetricsTesthookEndpointAcceptsOnlyLoopbackHTTPS|TestProductMetricsTaggedRunnerReadsInjectionOnlyAtInvocation|TestProductMetricsTesthookCAReadIsBounded|TestProductMetricsTaggedProcessFixtureIsEnabled|TestProductMetricsTestOnlyCensusEscapeIsNarrow)$$' ./cmd/gc
+	$(TEST_ENV) scripts/go-test-observable test-productmetrics-testhook -- -tags productmetrics_testhook -count=1 -run '^(TestProductMetricsTaggedBinaryProcessContracts|TestProductMetricsTesthookEndpointAcceptsOnlyLoopbackHTTPS|TestProductMetricsTaggedRunnerReadsInjectionOnlyAtInvocation|TestProductMetricsTesthookCAReadIsBounded|TestProductMetricsTaggedProcessFixtureIsEnabled|TestProductMetricsTestOnlyCensusEscapeIsNarrow)$$' ./cmd/pc
 
 CMD_GC_PROCESS_SHARD ?= 1
 CMD_GC_PROCESS_TOTAL ?= 6
 CMD_GC_COVER_TOTAL ?= 6
 CMD_GC_COVER_SHARD ?= 1
 test-cmd-gc-process-shard:
-	$(TEST_ENV) GC_FAST_UNIT=0 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=20m ./scripts/test-go-test-shard ./cmd/gc $(CMD_GC_PROCESS_SHARD) $(CMD_GC_PROCESS_TOTAL)
+	$(TEST_ENV) PC_FAST_UNIT=0 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=20m ./scripts/test-go-test-shard ./cmd/pc $(CMD_GC_PROCESS_SHARD) $(CMD_GC_PROCESS_TOTAL)
 
-## test-cmd-gc-process-parallel: run all cmd/gc process shards concurrently
+## test-cmd-gc-process-parallel: run all cmd/pc process shards concurrently
 test-cmd-gc-process-parallel:
 	LOCAL_TEST_JOBS=$(LOCAL_TEST_JOBS) CMD_GC_PROCESS_TOTAL=$(CMD_GC_PROCESS_TOTAL) ./scripts/test-local-parallel cmd-gc-process
 
 ## test-worker-core: run deterministic worker transcript and continuation conformance
 test-worker-core:
-	$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest -run '^TestPhase1'
+	$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest -run '^TestPhase1'
 
 ## test-worker-core-phase2: run deterministic phase-2 worker conformance coverage
 test-worker-core-phase2:
-	$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest -run '^TestPhase2'
-	$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/runtime/tmux -run '^TestPhase2'
-	$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 ./cmd/gc -run '^TestPhase2(StartupMaterialization|InitialInputDelivery|InputResultFailureClassification)$$'
+	$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest -run '^TestPhase2'
+	$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/runtime/tmux -run '^TestPhase2'
+	$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 ./cmd/pc -run '^TestPhase2(StartupMaterialization|InitialInputDelivery|InputResultFailureClassification)$$'
 
 ## test-worker-core-phase2-real-transport: run the live transport proof for phase 2
 test-worker-core-phase2-real-transport:
-	$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 -tags integration ./cmd/gc -run '^TestPhase2WorkerCoreRealTransportProof$$'
+	$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 -tags integration ./cmd/pc -run '^TestPhase2WorkerCoreRealTransportProof$$'
 
 ## test-worker-core-phase2-all: run all phase-2 coverage while sharing package builds
 test-worker-core-phase2-all:
-	$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest ./internal/runtime/tmux -run '^TestPhase2'
-	$(TEST_ENV) PROFILE="$${PROFILE-}" GC_WORKER_REPORT_DIR="$${GC_WORKER_REPORT_DIR-}" go test -count=1 -tags integration ./cmd/gc -run '^TestPhase2(StartupMaterialization|InitialInputDelivery|InputResultFailureClassification|WorkerCoreRealTransportProof)$$'
+	$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 ./internal/worker/workertest ./internal/runtime/tmux -run '^TestPhase2'
+	$(TEST_ENV) PROFILE="$${PROFILE-}" PC_WORKER_REPORT_DIR="$${PC_WORKER_REPORT_DIR-}" go test -count=1 -tags integration ./cmd/pc -run '^TestPhase2(StartupMaterialization|InitialInputDelivery|InputResultFailureClassification|WorkerCoreRealTransportProof)$$'
 
 WORKER_INFERENCE_PROFILE := $(if $(PROFILE),$(PROFILE),claude/tmux-cli)
 
@@ -590,15 +590,15 @@ setup-worker-inference:
 
 ## test-worker-inference: run the live worker inference conformance package
 ##
-## GC_HOME is passed through (and declared to internal/testenv, which scrubs it
+## PC_HOME is passed through (and declared to internal/testenv, which scrubs it
 ## as a leak vector) because this suite edits city.toml IN-PROCESS, and
-## config.ImplicitGCHome() returns "" inside a *.test binary unless GC_HOME is
+## config.ImplicitGCHome() returns "" inside a *.test binary unless PC_HOME is
 ## explicitly set. Without it every managed-city leg dies resolving the city's
 ## pack imports against the user-global repo cache. It is a cache path, not a
 ## credential; the isolation this suite relies on flows through the per-run
-## GC_HOME it hands to the gc subprocesses it spawns.
+## PC_HOME it hands to the pc subprocesses it spawns.
 test-worker-inference:
-	$(TEST_ENV) GC_ACCEPTANCE_BD_BIN="$${GC_ACCEPTANCE_BD_BIN-}" GC_WORKER_INFERENCE_CURSOR_API_KEY="$${GC_WORKER_INFERENCE_CURSOR_API_KEY-}" GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE="$${GC_WORKER_INFERENCE_CURSOR_API_KEY_FILE-}" CURSOR_API_KEY="$${CURSOR_API_KEY-}" PROFILE="$(WORKER_INFERENCE_PROFILE)" GC_WORKER_REPORT_DIR="$(GC_WORKER_REPORT_DIR)" GC_HOME="$${GC_HOME:-$$HOME/.gc}" GC_TESTENV_PASSTHROUGH=GC_HOME go test -count=1 -tags acceptance_c -timeout 45m -v ./test/acceptance/worker_inference
+	$(TEST_ENV) PC_ACCEPTANCE_BD_BIN="$${PC_ACCEPTANCE_BD_BIN-}" PC_WORKER_INFERENCE_CURSOR_API_KEY="$${PC_WORKER_INFERENCE_CURSOR_API_KEY-}" PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE="$${PC_WORKER_INFERENCE_CURSOR_API_KEY_FILE-}" CURSOR_API_KEY="$${CURSOR_API_KEY-}" PROFILE="$(WORKER_INFERENCE_PROFILE)" PC_WORKER_REPORT_DIR="$(PC_WORKER_REPORT_DIR)" PC_HOME="$${PC_HOME:-$$HOME/.pc}" PC_TESTENV_PASSTHROUGH=PC_HOME go test -count=1 -tags acceptance_c -timeout 45m -v ./test/acceptance/worker_inference
 
 ## test-worker-inference-phase3: alias for the live worker inference conformance package
 test-worker-inference-phase3: test-worker-inference
@@ -607,9 +607,9 @@ test-worker-inference-phase3: test-worker-inference
 ## ACCEPTANCE_TIMEOUT overrides the go-test timeout. The unsharded local/CI
 ## target runs the command-heavy Tier A package serially; RC gate shards it.
 ##
-## GC_ACCEPTANCE_BD_BIN selects the bd the beads topology tests drive. Without
+## PC_ACCEPTANCE_BD_BIN selects the bd the beads topology tests drive. Without
 ## a bd that has --proxied-server they skip, which is why the default CI run is
-## unaffected. GC_ACCEPTANCE_LEGACY_GC_BIN is a gc built before the ownership
+## unaffected. PC_ACCEPTANCE_LEGACY_GC_BIN is a pc built before the ownership
 ## journal; only the legacy shape of the topology matrix needs it, and only
 ## that shape skips without it. TESTING.md documents both.
 ACCEPTANCE_TIMEOUT ?= 15m
@@ -622,18 +622,18 @@ ACCEPTANCE_GO_TEST_FLAGS ?=
 ## to print `ok` in seconds having stood up zero shapes: the matrix opt-in never
 ## reached `go test`. Each of these defaults to the ambient value, so exporting
 ## it still works, and a target or the make line can override it.
-ACCEPTANCE_TOPOLOGY_MATRIX ?= $(GC_ACCEPTANCE_TOPOLOGY_MATRIX)
-ACCEPTANCE_REQUIRE_TOOLING ?= $(GC_REQUIRE_ACCEPTANCE_TOOLING)
-ACCEPTANCE_REQUIRE_LEGACY_GC ?= $(GC_REQUIRE_ACCEPTANCE_LEGACY_GC)
+ACCEPTANCE_TOPOLOGY_MATRIX ?= $(PC_ACCEPTANCE_TOPOLOGY_MATRIX)
+ACCEPTANCE_REQUIRE_TOOLING ?= $(PC_REQUIRE_ACCEPTANCE_TOOLING)
+ACCEPTANCE_REQUIRE_LEGACY_GC ?= $(PC_REQUIRE_ACCEPTANCE_LEGACY_GC)
 test-acceptance:
-	$(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off GC_ACCEPTANCE_BEADS_PROVIDER="$${GC_ACCEPTANCE_BEADS_PROVIDER-}" GC_ACCEPTANCE_BD_BIN="$${GC_ACCEPTANCE_BD_BIN-}" GC_ACCEPTANCE_LEGACY_GC_BIN="$${GC_ACCEPTANCE_LEGACY_GC_BIN-}" GC_ACCEPTANCE_TOPOLOGY_MATRIX="$(ACCEPTANCE_TOPOLOGY_MATRIX)" GC_REQUIRE_ACCEPTANCE_TOOLING="$(ACCEPTANCE_REQUIRE_TOOLING)" GC_REQUIRE_ACCEPTANCE_LEGACY_GC="$(ACCEPTANCE_REQUIRE_LEGACY_GC)" go test -tags acceptance_a -timeout $(ACCEPTANCE_TIMEOUT) $(ACCEPTANCE_GO_TEST_FLAGS) ./test/acceptance/...
+	$(TEST_ENV) GOFLAGS= GOENV=off GOWORK=off PC_ACCEPTANCE_BEADS_PROVIDER="$${PC_ACCEPTANCE_BEADS_PROVIDER-}" PC_ACCEPTANCE_BD_BIN="$${PC_ACCEPTANCE_BD_BIN-}" PC_ACCEPTANCE_LEGACY_GC_BIN="$${PC_ACCEPTANCE_LEGACY_GC_BIN-}" PC_ACCEPTANCE_TOPOLOGY_MATRIX="$(ACCEPTANCE_TOPOLOGY_MATRIX)" PC_REQUIRE_ACCEPTANCE_TOOLING="$(ACCEPTANCE_REQUIRE_TOOLING)" PC_REQUIRE_ACCEPTANCE_LEGACY_GC="$(ACCEPTANCE_REQUIRE_LEGACY_GC)" go test -tags acceptance_a -timeout $(ACCEPTANCE_TIMEOUT) $(ACCEPTANCE_GO_TEST_FLAGS) ./test/acceptance/...
 
 ## test-beads-topology-matrix: run the init topology matrix on its own.
 ## Every supported way to initialise a beads scope — proxied-local, direct-local,
 ## direct- and proxied-external, the pre-journal GC-managed shape, doltlite, and
-## a deferred GC_DOLT=skip init — walked through the same command list against a
-## real bd and a real dolt. Needs a bd >= 1.3.0 in GC_ACCEPTANCE_BD_BIN and, for
-## the legacy shape, a pre-journal gc in GC_ACCEPTANCE_LEGACY_GC_BIN. Eight
+## a deferred PC_DOLT=skip init — walked through the same command list against a
+## real bd and a real dolt. Needs a bd >= 1.3.0 in PC_ACCEPTANCE_BD_BIN and, for
+## the legacy shape, a pre-journal pc in PC_ACCEPTANCE_LEGACY_GC_BIN. Eight
 ## shapes of real Dolt lifecycle take about an hour, hence the separate timeout.
 ##
 ## This target opts itself in to the matrix and turns a missing bd or dolt into
@@ -648,9 +648,9 @@ test-beads-topology-matrix:
 		ACCEPTANCE_TOPOLOGY_MATRIX=1 \
 		ACCEPTANCE_REQUIRE_TOOLING='$(BEADS_TOPOLOGY_MATRIX_REQUIRE_TOOLING)'
 
-## test-bd-cli-contract: run only Gas City's external bd CLI compatibility contract.
+## test-bd-cli-contract: run only Plasma City's external bd CLI compatibility contract.
 ## Keep this separate from hermetic Tier A so each supported bd version can run
-## the same focused manifest without rebuilding gc or repeating unrelated flows.
+## the same focused manifest without rebuilding pc or repeating unrelated flows.
 BD_CLI_CONTRACT_TIMEOUT ?= 10m
 test-bd-cli-contract:
 	@command -v bd >/dev/null 2>&1 || (echo "Error: bd not found; cannot run external CLI contract" >&2; exit 1)
@@ -665,7 +665,7 @@ test-bd-cli-contract:
 ## BD_VERSION=v1.3.0, which carries the flags, so the row now runs on every
 ## cell rather than skipping on most. Kept separate anyway: it is the only
 ## contract that needs a real CAS-capable bd (BD_PREV_VERSION was v1.0.4, which
-## could not run it, until the v1.5.2 bridge raised it to v1.3.0). GC_REQUIRE_BD_CONDITIONAL_RELEASE=1 turns the row's capability
+## could not run it, until the v1.5.2 bridge raised it to v1.3.0). PC_REQUIRE_BD_CONDITIONAL_RELEASE=1 turns the row's capability
 ## skip into a failure, so a cell cannot pass while proving nothing.
 ##
 ## The existence preflight closes the other way this cell can pass having proven
@@ -694,29 +694,29 @@ test-bd-conditional-release-contract:
 		echo "The -run selector below would match nothing, and this cell would pass having run no test." >&2; \
 		echo "Point BD_CONDITIONAL_RELEASE_TEST/_PKG at the row's current name and home." >&2; \
 		exit 1; }
-	$(TEST_ENV) GC_REQUIRE_BD_CONDITIONAL_RELEASE=1 GOFLAGS= GOENV=off GOWORK=off \
+	$(TEST_ENV) PC_REQUIRE_BD_CONDITIONAL_RELEASE=1 GOFLAGS= GOENV=off GOWORK=off \
 		go test -tags integration -timeout $(BD_CONDITIONAL_RELEASE_TIMEOUT) -count=1 \
 		-run '^$(BD_CONDITIONAL_RELEASE_TEST)$$' $(BD_CONDITIONAL_RELEASE_PKG)
 
 ## test-acceptance-b: run Tier B acceptance tests (lifecycle, ~5 min, nightly)
 ACCEPTANCE_B_TIMEOUT ?= 10m
 test-acceptance-b:
-	$(TEST_ENV) GC_ACCEPTANCE_BD_BIN="$${GC_ACCEPTANCE_BD_BIN-}" GC_ACCEPTANCE_SPLIT_RC1_GC_BIN="$${GC_ACCEPTANCE_SPLIT_RC1_GC_BIN-}" GC_ACCEPTANCE_SPLIT_RC1_BD_BIN="$${GC_ACCEPTANCE_SPLIT_RC1_BD_BIN-}" GC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC="$${GC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC-}" go test -tags acceptance_b -timeout $(ACCEPTANCE_B_TIMEOUT) -v ./test/acceptance/tier_b/...
+	$(TEST_ENV) PC_ACCEPTANCE_BD_BIN="$${PC_ACCEPTANCE_BD_BIN-}" PC_ACCEPTANCE_SPLIT_RC1_GC_BIN="$${PC_ACCEPTANCE_SPLIT_RC1_GC_BIN-}" PC_ACCEPTANCE_SPLIT_RC1_BD_BIN="$${PC_ACCEPTANCE_SPLIT_RC1_BD_BIN-}" PC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC="$${PC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC-}" go test -tags acceptance_b -timeout $(ACCEPTANCE_B_TIMEOUT) -v ./test/acceptance/tier_b/...
 
 ## test-acceptance-split-storage: run the split-storage end-to-end acceptance
 ## test (Tier B tag; #5987): a real controller and a scripted worker run a
-## graph.v2 formula across `gc storage migrate`. Needs bd >= 1.3.0
-## (GC_ACCEPTANCE_BD_BIN), dolt and jq. The upgraded-city scenario uses a
-## v1.5.0-rc1 gc: GC_ACCEPTANCE_SPLIT_RC1_GC_BIN, or one the test builds from
+## graph.v2 formula across `pc storage migrate`. Needs bd >= 1.3.0
+## (PC_ACCEPTANCE_BD_BIN), dolt and jq. The upgraded-city scenario uses a
+## v1.5.0-rc1 pc: PC_ACCEPTANCE_SPLIT_RC1_GC_BIN, or one the test builds from
 ## the v1.5.0-rc1 tag (git fetch --no-tags --depth=1 origin
-## +refs/tags/v1.5.0-rc1:refs/tags/v1.5.0-rc1). That gc runs on the bd it
-## shipped with, a bd 1.3.x: GC_ACCEPTANCE_SPLIT_RC1_BD_BIN
+## +refs/tags/v1.5.0-rc1:refs/tags/v1.5.0-rc1). That pc runs on the bd it
+## shipped with, a bd 1.3.x: PC_ACCEPTANCE_SPLIT_RC1_BD_BIN
 ## (BD_INSTALL_BIN_DIR=<dir> .github/scripts/install-bd-archive.sh v1.3.1), or
-## GC_ACCEPTANCE_BD_BIN when that is one. It skips without the gc or the bd
-## unless GC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC is set.
+## PC_ACCEPTANCE_BD_BIN when that is one. It skips without the pc or the bd
+## unless PC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC is set.
 SPLIT_STORAGE_ACCEPTANCE_TIMEOUT ?= 20m
 test-acceptance-split-storage:
-	$(TEST_ENV) GC_ACCEPTANCE_BD_BIN="$${GC_ACCEPTANCE_BD_BIN-}" GC_ACCEPTANCE_GC_BIN="$${GC_ACCEPTANCE_GC_BIN-}" GC_ACCEPTANCE_SPLIT_RC1_GC_BIN="$${GC_ACCEPTANCE_SPLIT_RC1_GC_BIN-}" GC_ACCEPTANCE_SPLIT_RC1_BD_BIN="$${GC_ACCEPTANCE_SPLIT_RC1_BD_BIN-}" GC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC="$${GC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC-}" GC_REQUIRE_ACCEPTANCE_TOOLING="$(ACCEPTANCE_REQUIRE_TOOLING)" go test -tags acceptance_b -count=1 -timeout $(SPLIT_STORAGE_ACCEPTANCE_TIMEOUT) -v -run '^TestSplitStorageMigratedFormulaCompletes$$' ./test/acceptance/tier_b
+	$(TEST_ENV) PC_ACCEPTANCE_BD_BIN="$${PC_ACCEPTANCE_BD_BIN-}" PC_ACCEPTANCE_GC_BIN="$${PC_ACCEPTANCE_GC_BIN-}" PC_ACCEPTANCE_SPLIT_RC1_GC_BIN="$${PC_ACCEPTANCE_SPLIT_RC1_GC_BIN-}" PC_ACCEPTANCE_SPLIT_RC1_BD_BIN="$${PC_ACCEPTANCE_SPLIT_RC1_BD_BIN-}" PC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC="$${PC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC-}" PC_REQUIRE_ACCEPTANCE_TOOLING="$(ACCEPTANCE_REQUIRE_TOOLING)" go test -tags acceptance_b -count=1 -timeout $(SPLIT_STORAGE_ACCEPTANCE_TIMEOUT) -v -run '^TestSplitStorageMigratedFormulaCompletes$$' ./test/acceptance/tier_b
 
 ## test-acceptance-c: run Tier C acceptance tests (real inference, ~30-40 min, manual/nightly)
 test-acceptance-c:
@@ -740,7 +740,7 @@ test-integration-shards: test-integration-packages test-integration-review-formu
 test-integration-shards-parallel:
 	LOCAL_TEST_JOBS=$(LOCAL_TEST_JOBS) ./scripts/test-local-parallel integration
 
-## test-local-full-parallel: run fast unit, cmd/gc process, and integration shards concurrently
+## test-local-full-parallel: run fast unit, cmd/pc process, and integration shards concurrently
 test-local-full-parallel:
 	LOCAL_TEST_JOBS=$(LOCAL_TEST_JOBS) CMD_GC_PROCESS_TOTAL=$(CMD_GC_PROCESS_TOTAL) ./scripts/test-local-parallel full
 
@@ -748,7 +748,7 @@ test-local-full-parallel:
 test-integration-shards-cover: test-integration-packages-cover test-integration-review-formulas-cover test-integration-bdstore-cover test-integration-rest-smoke-cover test-integration-rest-full-cover
 
 ## test-integration-packages: run all integration-tagged packages except ./test/integration
-## cmd/gc package shards default to GC_FAST_UNIT=1; use test-cmd-gc-process for the slow process suite.
+## cmd/pc package shards default to PC_FAST_UNIT=1; use test-cmd-gc-process for the slow process suite.
 test-integration-packages:
 	./scripts/test-integration-shard packages
 
@@ -841,11 +841,11 @@ test-integration-rest-cover:
 	exit $$status
 
 ## test-chaos-dolt: run the opt-in managed Dolt chaos integration test
-## Set GC_DOLT_CHAOS_DURATION and GC_DOLT_CHAOS_SEED to control runtime and replay failures.
+## Set PC_DOLT_CHAOS_DURATION and PC_DOLT_CHAOS_SEED to control runtime and replay failures.
 test-chaos-dolt:
 	$(TEST_ENV) \
-		GC_DOLT_CHAOS_DURATION=$${GC_DOLT_CHAOS_DURATION:-2m} \
-		GC_DOLT_CHAOS_SEED="$${GC_DOLT_CHAOS_SEED-}" \
+		PC_DOLT_CHAOS_DURATION=$${PC_DOLT_CHAOS_DURATION:-2m} \
+		PC_DOLT_CHAOS_SEED="$${PC_DOLT_CHAOS_SEED-}" \
 		go test -tags 'integration chaos_dolt' -timeout 45m -run 'TestManagedDoltChaos_CityAndRigCallersRemainConsistent' -count=1 ./test/integration
 
 
@@ -867,36 +867,36 @@ check-docs:
 # Packages for coverage — exclude noise:
 #   session/tmux: integration-test-only, not meaningful for unit coverage
 #   beadstest: conformance helper, runs under internal/beads coverage
-# cmd/gc excluded: it runs sharded below in test-cover to stay under per-package timeout
-UNIT_COVER_PKGS_NONCMDGC = $(shell go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./... | grep -v -e /session/tmux -e /beadstest -e '/cmd/gc$$')
+# cmd/pc excluded: it runs sharded below in test-cover to stay under per-package timeout
+UNIT_COVER_PKGS_NONCMDGC = $(shell go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' ./... | grep -v -e /session/tmux -e /beadstest -e '/cmd/pc$$')
 
 ## test-cover: run fast unit-test coverage without the integration-tagged package sweep.
-## cmd/gc is sharded CMD_GC_COVER_TOTAL (default 6) ways via test-go-test-shard so each
+## cmd/pc is sharded CMD_GC_COVER_TOTAL (default 6) ways via test-go-test-shard so each
 ## shard lands well under the per-package timeout; profiles are merged via merge-coverprofiles.
-## The skipped cmd/gc process-backed scenarios remain covered by
-## `make test-cmd-gc-process` locally and the CI `cmd/gc process suite` job.
+## The skipped cmd/pc process-backed scenarios remain covered by
+## `make test-cmd-gc-process` locally and the CI `cmd/pc process suite` job.
 test-cover: test-fsys-darwin-compile
-	$(TEST_ENV) GC_FAST_UNIT=1 go test -timeout 10m -coverprofile=coverage.noncmdgc.txt $(UNIT_COVER_PKGS_NONCMDGC)
+	$(TEST_ENV) PC_FAST_UNIT=1 go test -timeout 10m -coverprofile=coverage.noncmdgc.txt $(UNIT_COVER_PKGS_NONCMDGC)
 	@rm -f coverage.cmdgc.*.txt
 	@for s in $$(seq 1 $(CMD_GC_COVER_TOTAL)); do \
 		$(TEST_ENV) GO_TEST_COVERPROFILE="coverage.cmdgc.$$s.txt" \
-		GC_FAST_UNIT=1 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=10m \
-		./scripts/test-go-test-shard ./cmd/gc "$$s" $(CMD_GC_COVER_TOTAL) || exit 1; \
+		PC_FAST_UNIT=1 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=10m \
+		./scripts/test-go-test-shard ./cmd/pc "$$s" $(CMD_GC_COVER_TOTAL) || exit 1; \
 	done
 	./scripts/merge-coverprofiles coverage.txt coverage.noncmdgc.txt coverage.cmdgc.*.txt
 
-## test-cover-mac: Mac coverage sweep with cmd/gc excluded; cmd/gc runs via the Mac sharded job.
-## Running the full test-cover cmd/gc shards sequentially on Mac would exceed the 25m job cap.
+## test-cover-mac: Mac coverage sweep with cmd/pc excluded; cmd/pc runs via the Mac sharded job.
+## Running the full test-cover cmd/pc shards sequentially on Mac would exceed the 25m job cap.
 test-cover-mac: test-fsys-darwin-compile
-	$(TEST_ENV) GC_FAST_UNIT=1 go test -timeout 10m -coverprofile=coverage.txt $(UNIT_COVER_PKGS_NONCMDGC)
+	$(TEST_ENV) PC_FAST_UNIT=1 go test -timeout 10m -coverprofile=coverage.txt $(UNIT_COVER_PKGS_NONCMDGC)
 
-## test-cover-noncmdgc: run unit coverage for all packages except cmd/gc (CI parallel half).
+## test-cover-noncmdgc: run unit coverage for all packages except cmd/pc (CI parallel half).
 test-cover-noncmdgc: test-fsys-darwin-compile
-	$(TEST_ENV) GC_FAST_UNIT=1 go test -timeout 10m -coverprofile=coverage.noncmdgc.txt $(UNIT_COVER_PKGS_NONCMDGC)
+	$(TEST_ENV) PC_FAST_UNIT=1 go test -timeout 10m -coverprofile=coverage.noncmdgc.txt $(UNIT_COVER_PKGS_NONCMDGC)
 
-## test-cover-cmdgc-shard: run unit coverage for one cmd/gc shard (CMD_GC_COVER_SHARD of CMD_GC_COVER_TOTAL).
+## test-cover-cmdgc-shard: run unit coverage for one cmd/pc shard (CMD_GC_COVER_SHARD of CMD_GC_COVER_TOTAL).
 test-cover-cmdgc-shard:
-	$(TEST_ENV) GO_TEST_COVERPROFILE=coverage.cmdgc.$(CMD_GC_COVER_SHARD).txt GC_FAST_UNIT=1 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=10m ./scripts/test-go-test-shard ./cmd/gc $(CMD_GC_COVER_SHARD) $(CMD_GC_COVER_TOTAL)
+	$(TEST_ENV) GO_TEST_COVERPROFILE=coverage.cmdgc.$(CMD_GC_COVER_SHARD).txt PC_FAST_UNIT=1 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=10m ./scripts/test-go-test-shard ./cmd/pc $(CMD_GC_COVER_SHARD) $(CMD_GC_COVER_TOTAL)
 
 ## cover: run tests and show coverage report
 cover: test-cover
@@ -953,7 +953,7 @@ install-buildx:
 	install -m 0755 "$$tmp" $(HOME)/.docker/cli-plugins/docker-buildx
 	@echo "Installed docker-buildx v$(BUILDX_VERSION)"
 
-## test-mail-wisp-insert: run the beads version-skew regression tests for gc mail send (wisp_events INSERT path)
+## test-mail-wisp-insert: run the beads version-skew regression tests for pc mail send (wisp_events INSERT path)
 ## Tripwire for the 2026-06-11 P0: covers both NativeDoltStore and BdStore → Dolt paths.
 test-mail-wisp-insert:
 	@echo "=== NativeDoltStore ephemeral mail (go.mod beads library) ==="
@@ -963,7 +963,7 @@ test-mail-wisp-insert:
 
 ## test-mcp-mail: run mcp_agent_mail live conformance test (auto-starts server)
 test-mcp-mail:
-	$(TEST_ENV) GC_TEST_MCP_MAIL=1 go test ./internal/mail/exec/ -run TestMCPMailConformanceLive -v -count=1
+	$(TEST_ENV) PC_TEST_MCP_MAIL=1 go test ./internal/mail/exec/ -run TestMCPMailConformanceLive -v -count=1
 
 ## test-openclaw-bridge: install + run the contrib/openclaw-bridge Node test suite
 test-openclaw-bridge:
@@ -1073,14 +1073,14 @@ dashboard-e2e-play: dashboard-build
 dashboard-e2e: dashboard-e2e-go dashboard-e2e-play
 
 ## dashboard-ci: regenerate the typed API client + rebuild the SPA bundle, and
-## fail if the generated gc-supervisor-client or the embedded dist/ is stale.
+## fail if the generated pc-supervisor-client or the embedded dist/ is stale.
 ## Used by CI to enforce that the dashboard's generated client (from
 ## internal/api/openapi.json via openapi-ts.config.ts) and dist/ match sources.
 dashboard-ci: dashboard-check
 	cd internal/api/dashboardspa/web && npm run generate:client
-	@if ! git diff --quiet -- internal/api/dashboardspa/web/shared/src/generated/gc-supervisor-client; then \
+	@if ! git diff --quiet -- internal/api/dashboardspa/web/shared/src/generated/pc-supervisor-client; then \
 		echo "ERROR: dashboard API client is stale — run 'npm run generate:client' in internal/api/dashboardspa/web and commit." >&2; \
-		git --no-pager diff --stat -- internal/api/dashboardspa/web/shared/src/generated/gc-supervisor-client; \
+		git --no-pager diff --stat -- internal/api/dashboardspa/web/shared/src/generated/pc-supervisor-client; \
 		exit 1; \
 	fi
 	@if ! git diff --quiet -- internal/api/dashboardspa/dist; then \
@@ -1106,28 +1106,28 @@ spec-ci: install-oapi-codegen
 docker-base: check-docker
 	. ./deps.env && docker build -f contrib/k8s/Dockerfile.base \
 		--build-arg DOLT_VERSION=$$DOLT_VERSION \
-		-t gc-agent-base:latest .
+		-t pc-agent-base:latest .
 
-## docker-agent: build base agent image (~5s on top of base). For prebaked images use: gc build-image
+## docker-agent: build base agent image (~5s on top of base). For prebaked images use: pc build-image
 docker-agent: check-docker
-	docker build -f contrib/k8s/Dockerfile.agent -t gc-agent:latest .
+	docker build -f contrib/k8s/Dockerfile.agent -t pc-agent:latest .
 	@if kubectl config current-context 2>/dev/null | grep -q '^kind-'; then \
 		cluster=$$(kubectl config current-context | sed 's/^kind-//'); \
-		echo "Loading gc-agent:latest into kind cluster '$$cluster'..."; \
-		kind load docker-image gc-agent:latest --name "$$cluster"; \
+		echo "Loading pc-agent:latest into kind cluster '$$cluster'..."; \
+		kind load docker-image pc-agent:latest --name "$$cluster"; \
 	fi
 
 ## docker-controller: build controller image for K8s deployment (~10s on top of agent)
 docker-controller: check-docker
-	docker build -f contrib/k8s/Dockerfile.controller -t gc-controller:latest .
+	docker build -f contrib/k8s/Dockerfile.controller -t pc-controller:latest .
 	@if kubectl config current-context 2>/dev/null | grep -q '^kind-'; then \
 		cluster=$$(kubectl config current-context | sed 's/^kind-//'); \
-		echo "Loading gc-controller:latest into kind cluster '$$cluster'..."; \
-		kind load docker-image gc-controller:latest --name "$$cluster"; \
+		echo "Loading pc-controller:latest into kind cluster '$$cluster'..."; \
+		kind load docker-image pc-controller:latest --name "$$cluster"; \
 	fi
 
 ## k8s-secret: create K8s secret with Claude credentials
-## Usage: make k8s-secret CLAUDE_CONFIG_SRC=~/.claude [GC_K8S_NAMESPACE=gc]
+## Usage: make k8s-secret CLAUDE_CONFIG_SRC=~/.claude [PC_K8S_NAMESPACE=pc]
 ## Source dir must contain .credentials.json (required) and optionally
 ## .claude.json (onboarding state) and settings.json.
 k8s-secret:
@@ -1136,7 +1136,7 @@ k8s-secret:
 		echo "  The directory must contain .credentials.json" >&2; \
 		exit 1; \
 	fi; \
-	ns="$${GC_K8S_NAMESPACE:-gc}"; \
+	ns="$${PC_K8S_NAMESPACE:-gc}"; \
 	src="$$CLAUDE_CONFIG_SRC"; \
 	if [ ! -f "$$src/.credentials.json" ]; then \
 		echo "Error: $$src/.credentials.json not found." >&2; \

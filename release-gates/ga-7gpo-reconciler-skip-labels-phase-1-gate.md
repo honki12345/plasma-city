@@ -12,7 +12,7 @@
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `bd show ga-tp47gr` contains `Review Verdict: PASS` from `gascity/reviewer` on 2026-05-15. |
+| 1 | Review PASS present | PASS | `bd show ga-tp47gr` contains `Review Verdict: PASS` from `plasmacity/reviewer` on 2026-05-15. |
 | 2 | Acceptance criteria met | PASS | Phase 1 ACs are satisfied: `ListQuery.SkipLabels` is added; `Prime` and `runReconciliation` request skipped-label semantics; reconciler comparisons are label-blind only when `skipLabels=true`; non-reconciler paths pass `false`; no `BdStore` argv wiring or `--no-labels` usage was added. |
 | 3 | Tests pass | PASS | `go test ./internal/beads/... -count=1`; `go vet ./internal/beads/...`; `make test-fast-parallel`; and `go vet ./...` all passed on the final branch before this gate commit. |
 | 4 | No high-severity review findings open | PASS | The review notes list only non-blocking observations; no HIGH or blocking findings are open. |
@@ -31,11 +31,11 @@
 
 ```text
 go test ./internal/beads/... -count=1
-ok  	github.com/gastownhall/gascity/internal/beads	3.735s
-?   	github.com/gastownhall/gascity/internal/beads/beadstest	[no test files]
-?   	github.com/gastownhall/gascity/internal/beads/closeorder	[no test files]
-ok  	github.com/gastownhall/gascity/internal/beads/contract	0.318s
-ok  	github.com/gastownhall/gascity/internal/beads/exec	6.751s
+ok  	github.com/honki12345/plasma-city/internal/beads	3.735s
+?   	github.com/honki12345/plasma-city/internal/beads/beadstest	[no test files]
+?   	github.com/honki12345/plasma-city/internal/beads/closeorder	[no test files]
+ok  	github.com/honki12345/plasma-city/internal/beads/contract	0.318s
+ok  	github.com/honki12345/plasma-city/internal/beads/exec	6.751s
 ```
 
 ```text

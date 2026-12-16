@@ -16,12 +16,12 @@
 
 Round 1 (`9c6ccc8537f5`, 2026-08-18) FAILed criterion 2/3: the reviewed change
 raised the canonical Go/config default from 15,000 ms to 120,000 ms but did
-not update the materialized `gc-beads-bd` shell fallback, so
+not update the materialized `pc-beads-bd` shell fallback, so
 `TestManagedDoltConfigGoWriterMatchesShellFallbackSemantics` caught a real
 Go-vs-shell parity mismatch. That FAIL record is preserved below for
 provenance. This round evaluates `cf412ecdd43de3ddb3b134f42783403fe409fbbf`,
 which includes the required shell-fallback fix
-(`examples/bd/assets/scripts/gc-beads-bd.sh`: `15000` → `120000` in both
+(`examples/bd/assets/scripts/pc-beads-bd.sh`: `15000` → `120000` in both
 producer sites, matching Go's existing `120000`) and closes the gap.
 
 ## Gate criteria (round 2)
@@ -34,15 +34,15 @@ producer sites, matching Go's existing `120000`) and closes the gap.
 | 4 | No HIGH-severity reviewer findings open | PASS | `ga-vqrdih` recorded no blocking findings. |
 | 5 | Final branch clean | PASS | Worktree clean at `cf412ecdd4` before this gate record was added. |
 | 6 | Branch diverges cleanly from main | PASS | Deploy branch `deploy/ga-v138pa-gate` cut directly from `cf412ecdd4`, already an ancestor-clean descendant of `origin/main` (confirmed via `git log`/`git merge-base`). |
-| 7 | Change is cohesive and reviewable | PASS | Diff touches `cmd/gc/**`, `internal/config/**`, `internal/doctor/checks_test.go`, `docs/reference/**`, and `examples/bd/assets/scripts/gc-beads-bd.sh` — one theme: the Dolt read-timeout default, its rationale/tests, doctor expectation, generated config docs, and (this round) the shell-fallback parity fix. |
+| 7 | Change is cohesive and reviewable | PASS | Diff touches `cmd/pc/**`, `internal/config/**`, `internal/doctor/checks_test.go`, `docs/reference/**`, and `examples/bd/assets/scripts/pc-beads-bd.sh` — one theme: the Dolt read-timeout default, its rationale/tests, doctor expectation, generated config docs, and (this round) the shell-fallback parity fix. |
 
 ## Verification evidence
 
 **Scope determination:** `git diff --stat origin/main...cf412ecdd4` touches
-`cmd/gc/**`, `internal/config/**`, `internal/doctor/checks_test.go`,
-`docs/reference/**`, `examples/bd/assets/scripts/gc-beads-bd.sh`. Cross-checked
+`cmd/pc/**`, `internal/config/**`, `internal/doctor/checks_test.go`,
+`docs/reference/**`, `examples/bd/assets/scripts/pc-beads-bd.sh`. Cross-checked
 against `.github/workflows/ci.yml` changes-job path filters: `cmd_gc_process`
-triggers on `internal/config/**` and `cmd/gc/**` (both touched) →
+triggers on `internal/config/**` and `cmd/pc/**` (both touched) →
 `make test-cmd-gc-process-shard` is the CI-required job for this diff (12
 shards in CI; local equivalent `test-cmd-gc-process-parallel`, 6 shards).
 
@@ -64,8 +64,8 @@ shards in CI; local equivalent `test-cmd-gc-process-parallel`, 6 shards).
    failure, both non-diff-owned:
    - `TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox`
      (shard 1): `OpenNativeStorage(): failed to initialize schema: context
-     deadline exceeded`. Re-ran isolated (`GC_FAST_UNIT=0 TMPDIR=/var/tmp go
-     test -run <name> -count=1 ./cmd/gc/`) — PASS in 4.41s. Not in this
+     deadline exceeded`. Re-ran isolated (`PC_FAST_UNIT=0 TMPDIR=/var/tmp go
+     test -run <name> -count=1 ./cmd/pc/`) — PASS in 4.41s. Not in this
      diff's touched files. This diff only *raises* a Dolt read-timeout
      default (15000→120000 shell-side, matching Go's existing 120000); it
      does not shorten any timeout, so it is not a plausible cause of a new
@@ -86,10 +86,10 @@ shards in CI; local equivalent `test-cmd-gc-process-parallel`, 6 shards).
    match + zero path overlap + a focused exact-base rerun, all three): both
    failures satisfy it independently of each other and are not attributed to
    this diff.
-7. `shellcheck examples/bd/assets/scripts/gc-beads-bd.sh` — not a required CI
+7. `shellcheck examples/bd/assets/scripts/pc-beads-bd.sh` — not a required CI
    job (grepped `.github/workflows/ci.yml` and `Makefile`; no shellcheck step
    exists anywhere in this repo's CI). The diff itself
-   (`git diff origin/main...HEAD -- examples/bd/assets/scripts/gc-beads-bd.sh`)
+   (`git diff origin/main...HEAD -- examples/bd/assets/scripts/pc-beads-bd.sh`)
    is a pure numeric-literal change (15000→120000, two places) plus one new
    comment, around lines 1260–1270; all of shellcheck's SC3043/SC2016
    findings are pre-existing, file-wide, far from the touched region (lines
@@ -106,7 +106,7 @@ and does not include the process-tier regression test. The push required
 three attempts: the first two were refused before any test ran, by
 `push-ownership-guard`'s cardinality-gated `.[0]` assignee-fallback picking
 an unrelated held bead out of six concurrent in-progress beads under the
-shared `gascity/builder` pool identity (tracked: `ga-1qepfl`/`ga-phymuo`;
+shared `plasmacity/builder` pool identity (tracked: `ga-1qepfl`/`ga-phymuo`;
 fix in `ga-3d579a`, not yet merged — see
 `push_ownership_guard_pool_identity_mismatch` for the mechanism). Neither
 retry bypassed the guard (`--no-verify`/`--force`/`bd reclaim` were all
@@ -155,7 +155,7 @@ None of these change this verdict — none overlap this diff's touched paths.
 **Verdict:** FAIL — the managed shell fallback still emitted the old
 15-second read timeout. The reviewed change raised the canonical Go/config
 default from 15,000 ms to 120,000 ms, but did not update the materialized
-`gc-beads-bd` shell fallback. The required process suite compared both
+`pc-beads-bd` shell fallback. The required process suite compared both
 producers and failed with `ReadTimeoutMillis:120000` from Go versus
 `ReadTimeoutMillis:15000` from the shell fallback — a deterministic,
 diff-owned ownership-boundary regression. No environmental waiver applied.

@@ -46,7 +46,7 @@ Verified code facts that drove this decision:
   compiler and delete `phaseMapping`" is only partly possible — it relocates
   that knowledge, it does not eliminate it.
 - **`node-shape.ts` re-encodes Go-owned vocabulary.** The
-  `gc.kind`→`RunConstructKind` map and `HIDDEN_CONSTRUCTS` set encode kinds
+  `pc.kind`→`RunConstructKind` map and `HIDDEN_CONSTRUCTS` set encode kinds
   (`ralph`, `check`, `spec`, `fanout`, …) that are stamped by the Go
   dispatcher (`internal/dispatch/fanout.go`) and keyed in
   `internal/beadmeta/keys.go`. Same drift class as the stage tables.
@@ -81,7 +81,7 @@ declarative spec that is code-generated to both languages under one CI gate.
    on `internal/beads`, `internal/beadmeta`, `internal/formula` (all Layer
    0–1; no upward dependency).
 2. **`runspec/*.toml` + codegen (the data layer).** Per-formula stage tables,
-   phase-token vocabularies, lifecycle rank, the `gc.kind`→construct map
+   phase-token vocabularies, lifecycle rank, the `pc.kind`→construct map
    (sourced from `internal/beadmeta`/`internal/dispatch`), and the
    hidden-construct set are authored once as data and `go:generate` +
    npm-prebuild into `internal/runspec/spec_gen.go` and
@@ -89,7 +89,7 @@ declarative spec that is code-generated to both languages under one CI gate.
    (mirroring `TestOpenAPISpecInSync`) fails the build if either generated
    file diverges from the source `.toml`.
 3. **Per-city run-projection tailer in `internal/api/dashboardbff`** (modeled
-   on `citySampler`): lazy start, cold-replay `.gc/events.jsonl` via
+   on `citySampler`): lazy start, cold-replay `.pc/events.jsonl` via
    `ReadFiltered` (archives included), live-tail via read-only `Watch`, fold
    `bead.created/updated/closed/deleted` into `map[beadID]Bead`, and on each
    tick republish the summary + detail projections under a brief lock.
@@ -117,7 +117,7 @@ declarative spec that is code-generated to both languages under one CI gate.
    internal/runspec/spec_gen.go      shared/src/runs/spec/spec.gen.ts
                 │                             │ (presentation lookups only)
                 ▼                             │
- .gc/events.jsonl ──ReadFiltered(+.gz)──▶ runproj fold  map[beadID]Bead
+ .pc/events.jsonl ──ReadFiltered(+.gz)──▶ runproj fold  map[beadID]Bead
    bead.created/updated/closed/deleted     │   (read-only Watch, no 2nd writer)
                                            ├─▶ BuildRunSummary ─┐
                                            └─▶ BuildRunDetail ──┤ ONE classifier
@@ -156,7 +156,7 @@ only algorithm is the single Go interpreter pair.
   the daytona-trial-city log → 10 lanes) with expected `RunSummary` and
   `FormulaRunDetail` JSON captured from the *current* TS output **before** any
   port. The Go interpreters must reproduce them exactly. This preserves the
-  ~13 encoded `gascity-dashboard-*` bug fixes through the port.
+  ~13 encoded `plasmacity-dashboard-*` bug fixes through the port.
 - **Spec-conformance gate.** Regenerate-and-diff test fails the build if
   `spec_gen.go` or `spec.gen.ts` diverges from `runspec/*.toml` — turning the
   highest-probability drift (formula/stage edits) into a build-time failure.

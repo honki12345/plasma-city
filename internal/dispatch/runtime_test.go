@@ -15,14 +15,14 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/formulatest"
-	"github.com/gastownhall/gascity/internal/molecule"
-	"github.com/gastownhall/gascity/internal/sourceworkflow"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/formulatest"
+	"github.com/honki12345/plasma-city/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/sourceworkflow"
 )
 
 func TestProcessScopeCheckClosesScopeOnSuccess(t *testing.T) {
@@ -33,18 +33,18 @@ func TestProcessScopeCheckClosesScopeOnSuccess(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	step := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -52,20 +52,20 @@ func TestProcessScopeCheckClosesScopeOnSuccess(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	control = mustGetBead(t, store, control.ID)
@@ -73,18 +73,18 @@ func TestProcessScopeCheckClosesScopeOnSuccess(t *testing.T) {
 		Title: "cleanup",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "cleanup",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "teardown",
+			"pc.kind":         "cleanup",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "teardown",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -108,7 +108,7 @@ func TestProcessScopeCheckClosesScopeOnSuccess(t *testing.T) {
 	if bodyAfter.Status != "closed" {
 		t.Fatalf("body status = %q, want closed", bodyAfter.Status)
 	}
-	if got := bodyAfter.Metadata["gc.outcome"]; got != "pass" {
+	if got := bodyAfter.Metadata["pc.outcome"]; got != "pass" {
 		t.Fatalf("body outcome = %q, want pass", got)
 	}
 
@@ -127,18 +127,18 @@ func TestProcessScopeCheckSuccessUsesScopedSnapshotQueries(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "body",
 		},
 	})
 	step := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -146,20 +146,20 @@ func TestProcessScopeCheckSuccessUsesScopedSnapshotQueries(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	control = mustGetBead(t, store, control.ID)
@@ -194,18 +194,18 @@ func TestProcessScopeCheckPassWithRemainingOpenAvoidsClosedSnapshot(t *testing.T
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "body",
 		},
 	})
 	done := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -213,29 +213,29 @@ func TestProcessScopeCheckPassWithRemainingOpenAvoidsClosedSnapshot(t *testing.T
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 		},
 	})
 	stillOpen := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "still open",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for done",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -272,18 +272,18 @@ func TestProcessScopeCheckKeepsControlOpenIfBodyCloseoutFails(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "body",
 		},
 	})
 	store.failID = body.ID
@@ -292,10 +292,10 @@ func TestProcessScopeCheckKeepsControlOpenIfBodyCloseoutFails(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 			"review.verdict":  "done",
 		},
 	})
@@ -303,10 +303,10 @@ func TestProcessScopeCheckKeepsControlOpenIfBodyCloseoutFails(t *testing.T) {
 		Title: "Finalize scope for apply fixes",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	mustDepAdd(t, store, control.ID, step.ID, "blocks")
@@ -335,10 +335,10 @@ func TestProcessScopeCheckAbortsScopeOnFailure(t *testing.T) {
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -346,20 +346,20 @@ func TestProcessScopeCheckAbortsScopeOnFailure(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	control = mustGetBead(t, store, control.ID)
@@ -367,29 +367,29 @@ func TestProcessScopeCheckAbortsScopeOnFailure(t *testing.T) {
 		Title: "Finalize scope for implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	futureMember := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "cleanup",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "cleanup",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "teardown",
+			"pc.kind":         "cleanup",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "teardown",
 		},
 	})
 
@@ -415,7 +415,7 @@ func TestProcessScopeCheckAbortsScopeOnFailure(t *testing.T) {
 	if bodyAfter.Status != "closed" {
 		t.Fatalf("body status = %q, want closed", bodyAfter.Status)
 	}
-	if got := bodyAfter.Metadata["gc.outcome"]; got != "fail" {
+	if got := bodyAfter.Metadata["pc.outcome"]; got != "fail" {
 		t.Fatalf("body outcome = %q, want fail", got)
 	}
 
@@ -427,7 +427,7 @@ func TestProcessScopeCheckAbortsScopeOnFailure(t *testing.T) {
 		if member.Status != "closed" {
 			t.Fatalf("%s status = %q, want closed", beadID, member.Status)
 		}
-		if got := member.Metadata["gc.outcome"]; got != "skipped" {
+		if got := member.Metadata["pc.outcome"]; got != "skipped" {
 			t.Fatalf("%s outcome = %q, want skipped", beadID, got)
 		}
 	}
@@ -455,7 +455,7 @@ func TestProcessScopeCheckAbortsScopeOnFailure(t *testing.T) {
 // update is what real bd refused.
 //
 // The compiler mints this shape directly. formula/graph.go mints one scope-check
-// per scoped step, carrying that step's gc.scope_ref, and rewriteGraphRefs then
+// per scoped step, carrying that step's pc.scope_ref, and rewriteGraphRefs then
 // repoints every reference at a scoped step onto that step's scope-check —
 // leaving the raw name only for the body the control closes. So a scoped step B
 // that needs same-scope sibling A compiles to "B needs A-scope-check", with B
@@ -474,10 +474,10 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnInFlightControl(t *testing.T)
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -485,20 +485,20 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnInFlightControl(t *testing.T)
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	control = mustGetBead(t, store, control.ID)
@@ -506,9 +506,9 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnInFlightControl(t *testing.T)
 		Title: "implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 
@@ -536,7 +536,7 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnInFlightControl(t *testing.T)
 	}
 	// A fix that closes the member but drops the metadata leaves outcome
 	// aggregation unable to tell "skipped" from "passed".
-	if got := memberAfter.Metadata["gc.outcome"]; got != "skipped" {
+	if got := memberAfter.Metadata["pc.outcome"]; got != "skipped" {
 		t.Fatalf("futureMember outcome = %q, want skipped", got)
 	}
 	// close_reason is not decoration. BdStore.CloseAll forwards it as --reason,
@@ -585,7 +585,7 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnInFlightControl(t *testing.T)
 //
 // That is the intended reading of a skip — "this work will never run" is true
 // regardless of what else was blocking it, and an aborted scope has no business
-// waiting on anything. But it is a real change in what gc will do without
+// waiting on anything. But it is a real change in what pc will do without
 // complaint, so it gets a test that says so out loud. If someone later decides
 // the skip judgment should consult blockers outside the pending set, this test
 // is the one that should fail and force the conversation.
@@ -597,10 +597,10 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnOutOfScopeOpenBead(t *testing
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -608,20 +608,20 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnOutOfScopeOpenBead(t *testing
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	control = mustGetBead(t, store, control.ID)
@@ -629,12 +629,12 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnOutOfScopeOpenBead(t *testing
 		Title: "implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
-	// Deliberately carries no gc.root_bead_id: it is not a member of this scope,
+	// Deliberately carries no pc.root_bead_id: it is not a member of this scope,
 	// so it never enters the pending set and the skip judgment cannot see it.
 	outsider := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "unrelated open work",
@@ -657,7 +657,7 @@ func TestProcessScopeCheckAbortSkipsMemberBlockedOnOutOfScopeOpenBead(t *testing
 	if memberAfter.Status != "closed" {
 		t.Fatalf("member status = %q, want closed — the skip closes over the out-of-scope blocker", memberAfter.Status)
 	}
-	if got := memberAfter.Metadata["gc.outcome"]; got != "skipped" {
+	if got := memberAfter.Metadata["pc.outcome"]; got != "skipped" {
 		t.Fatalf("member outcome = %q, want skipped", got)
 	}
 	assertScopeSkipCloseReason(t, memberAfter)
@@ -720,10 +720,10 @@ func TestReconcileTerminalScopedMemberSkipsSiblingBlockedOnPreservedControl(t *t
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -731,10 +731,10 @@ func TestReconcileTerminalScopedMemberSkipsSiblingBlockedOnPreservedControl(t *t
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	// The failed member's own scope-check. preserveScopeCheckForSubject keeps
@@ -743,19 +743,19 @@ func TestReconcileTerminalScopedMemberSkipsSiblingBlockedOnPreservedControl(t *t
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	sibling := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 
@@ -781,7 +781,7 @@ func TestReconcileTerminalScopedMemberSkipsSiblingBlockedOnPreservedControl(t *t
 	if siblingAfter.Status != "closed" {
 		t.Fatalf("sibling status = %q, want closed", siblingAfter.Status)
 	}
-	if got := siblingAfter.Metadata["gc.outcome"]; got != "skipped" {
+	if got := siblingAfter.Metadata["pc.outcome"]; got != "skipped" {
 		t.Fatalf("sibling outcome = %q, want skipped", got)
 	}
 	assertScopeSkipCloseReason(t, siblingAfter)
@@ -813,10 +813,10 @@ func TestProcessScopeCheckAbortRefusesLegacyBodyBlockedOnControl(t *testing.T) {
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -824,20 +824,20 @@ func TestProcessScopeCheckAbortRefusesLegacyBodyBlockedOnControl(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	control = mustGetBead(t, store, control.ID)
@@ -866,11 +866,11 @@ func TestProcessScopeCheckHardFailureOverridesClosedPassBody(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
-			"gc.outcome":      "pass",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
+			"pc.outcome":      "pass",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -878,12 +878,12 @@ func TestProcessScopeCheckHardFailureOverridesClosedPassBody(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id":  "wf-1",
-			"gc.scope_ref":     "body",
-			"gc.scope_role":    "member",
-			"gc.outcome":       "fail",
-			"gc.failure_class": "hard",
-			"gc.on_fail":       "abort_scope",
+			"pc.root_bead_id":  "wf-1",
+			"pc.scope_ref":     "body",
+			"pc.scope_role":    "member",
+			"pc.outcome":       "fail",
+			"pc.failure_class": "hard",
+			"pc.on_fail":       "abort_scope",
 			"preflight.report": "failed",
 		},
 	})
@@ -891,10 +891,10 @@ func TestProcessScopeCheckHardFailureOverridesClosedPassBody(t *testing.T) {
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	mustDepAdd(t, store, control.ID, failed.ID, "blocks")
@@ -911,7 +911,7 @@ func TestProcessScopeCheckHardFailureOverridesClosedPassBody(t *testing.T) {
 	if bodyAfter.Status != "closed" {
 		t.Fatalf("body status = %q, want closed", bodyAfter.Status)
 	}
-	if got := bodyAfter.Metadata["gc.outcome"]; got != "fail" {
+	if got := bodyAfter.Metadata["pc.outcome"]; got != "fail" {
 		t.Fatalf("body outcome = %q, want fail", got)
 	}
 	if got := bodyAfter.Metadata["preflight.report"]; got != "failed" {
@@ -920,7 +920,7 @@ func TestProcessScopeCheckHardFailureOverridesClosedPassBody(t *testing.T) {
 }
 
 // scopeCheckAbortScopeFixture builds the canonical scope topology used by the
-// gc.on_fail=abort_scope contract tests: a scope body, a closed subject member
+// pc.on_fail=abort_scope contract tests: a scope body, a closed subject member
 // (metadata supplied by the caller), the subject's scope-check control, and a
 // downstream member + control wired the way graph compile rewires them
 // (downstream blocks on the subject's scope-check, not on the subject).
@@ -930,16 +930,16 @@ func scopeCheckAbortScopeFixture(t *testing.T, store beads.Store, subjectMeta ma
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	meta := map[string]string{
-		"gc.root_bead_id": "wf-1",
-		"gc.scope_ref":    "body",
-		"gc.scope_role":   "member",
+		"pc.root_bead_id": "wf-1",
+		"pc.scope_ref":    "body",
+		"pc.scope_role":   "member",
 	}
 	for k, v := range subjectMeta {
 		meta[k] = v
@@ -954,30 +954,30 @@ func scopeCheckAbortScopeFixture(t *testing.T, store beads.Store, subjectMeta ma
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	futureMember = mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.on_fail":      "abort_scope",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.on_fail":      "abort_scope",
 		},
 	})
 	futureControl = mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	mustDepAdd(t, store, control.ID, subject.ID, "blocks")
@@ -987,8 +987,8 @@ func scopeCheckAbortScopeFixture(t *testing.T, store beads.Store, subjectMeta ma
 	return control, futureMember, futureControl, body
 }
 
-// Regression test for gastownhall/gascity#1657: a scoped step that opted into
-// gc.on_fail=abort_scope and closes without an affirmative gc.outcome (the
+// Regression test for honki12345/plasma-city#1657: a scoped step that opted into
+// pc.on_fail=abort_scope and closes without an affirmative pc.outcome (the
 // worker-result contract violation — e.g. `bd close --reason "FAIL: ..."`)
 // must abort the scope. Downstream steps must be closed as skipped and must
 // NOT appear in ready-work queries, so no pool worker can claim and run them.
@@ -1002,15 +1002,15 @@ func TestProcessScopeCheckAbortScopeNormalizesFailureContract(t *testing.T) {
 		{
 			name: "bare close without outcome",
 			subjectMeta: map[string]string{
-				"gc.on_fail":   "abort_scope",
+				"pc.on_fail":   "abort_scope",
 				"close_reason": "FAIL: subagent returned non-zero",
 			},
 		},
 		{
 			name: "unknown outcome value",
 			subjectMeta: map[string]string{
-				"gc.on_fail": "abort_scope",
-				"gc.outcome": "banana",
+				"pc.on_fail": "abort_scope",
+				"pc.outcome": "banana",
 			},
 		},
 	}
@@ -1033,13 +1033,13 @@ func TestProcessScopeCheckAbortScopeNormalizesFailureContract(t *testing.T) {
 			}
 
 			bodyAfter := mustGetBead(t, store, body.ID)
-			if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "fail" {
-				t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+			if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "fail" {
+				t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 			}
 			for _, beadID := range []string{futureMember.ID, futureControl.ID} {
 				member := mustGetBead(t, store, beadID)
-				if member.Status != "closed" || member.Metadata["gc.outcome"] != "skipped" {
-					t.Fatalf("%s = status %q outcome %q, want closed/skipped", beadID, member.Status, member.Metadata["gc.outcome"])
+				if member.Status != "closed" || member.Metadata["pc.outcome"] != "skipped" {
+					t.Fatalf("%s = status %q outcome %q, want closed/skipped", beadID, member.Status, member.Metadata["pc.outcome"])
 				}
 			}
 			// The issue's repro assertion: with the subject's scope-check
@@ -1060,33 +1060,33 @@ func TestProcessRetryControlHardFailClosesScopeBodyWithPendingScopeCheck(t *test
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_role":   "body",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_role":   "body",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	preflight := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.max_attempts": "1",
-			"gc.on_exhausted": "hard_fail",
-			"gc.on_fail":      "abort_scope",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_id":      "preflight-tests",
-			"gc.step_ref":     "demo.preflight-tests",
+			"pc.kind":         "retry",
+			"pc.max_attempts": "1",
+			"pc.on_exhausted": "hard_fail",
+			"pc.on_fail":      "abort_scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_id":      "preflight-tests",
+			"pc.step_ref":     "demo.preflight-tests",
 		},
 	})
 	preflightAttempt := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1094,55 +1094,55 @@ func TestProcessRetryControlHardFailClosesScopeBodyWithPendingScopeCheck(t *test
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.attempt":         "1",
-			"gc.logical_bead_id": preflight.ID,
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "hard",
-			"gc.failure_reason":  "preflight_failed",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.step_id":         "preflight-tests",
-			"gc.step_ref":        "demo.preflight-tests.attempt.1",
+			"pc.attempt":         "1",
+			"pc.logical_bead_id": preflight.ID,
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "hard",
+			"pc.failure_reason":  "preflight_failed",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.step_id":         "preflight-tests",
+			"pc.step_ref":        "demo.preflight-tests.attempt.1",
 		},
 	})
 	preflightScopeCheck := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.control_for":  "preflight-tests",
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
-			"gc.step_id":      "preflight-tests",
-			"gc.step_ref":     "demo.preflight-tests-scope-check",
+			"pc.control_for":  "preflight-tests",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
+			"pc.step_id":      "preflight-tests",
+			"pc.step_ref":     "demo.preflight-tests-scope-check",
 		},
 	})
 	implement := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.max_attempts": "1",
-			"gc.on_exhausted": "hard_fail",
-			"gc.on_fail":      "abort_scope",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_id":      "implement",
-			"gc.step_ref":     "demo.implement",
+			"pc.kind":         "retry",
+			"pc.max_attempts": "1",
+			"pc.on_exhausted": "hard_fail",
+			"pc.on_fail":      "abort_scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_id":      "implement",
+			"pc.step_ref":     "demo.implement",
 		},
 	})
 	implementScopeCheck := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.control_for":  "implement",
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
-			"gc.step_id":      "implement",
-			"gc.step_ref":     "demo.implement-scope-check",
+			"pc.control_for":  "implement",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
+			"pc.step_id":      "implement",
+			"pc.step_ref":     "demo.implement-scope-check",
 		},
 	})
 	mustDepAdd(t, store, preflight.ID, preflightAttempt.ID, "blocks")
@@ -1160,20 +1160,20 @@ func TestProcessRetryControlHardFailClosesScopeBodyWithPendingScopeCheck(t *test
 		t.Fatalf("result = %+v, want processed hard-fail", result)
 	}
 	bodyAfter := mustGetBead(t, store, body.ID)
-	if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+	if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 	}
 	controlAfter := mustGetBead(t, store, preflightScopeCheck.ID)
 	if controlAfter.Status != "open" {
 		t.Fatalf("failed member scope-check status = %q, want open for idempotent body-close recovery", controlAfter.Status)
 	}
 	downstreamControlAfter := mustGetBead(t, store, implementScopeCheck.ID)
-	if downstreamControlAfter.Status != "closed" || downstreamControlAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("downstream scope-check = status %q outcome %q, want closed/skipped", downstreamControlAfter.Status, downstreamControlAfter.Metadata["gc.outcome"])
+	if downstreamControlAfter.Status != "closed" || downstreamControlAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("downstream scope-check = status %q outcome %q, want closed/skipped", downstreamControlAfter.Status, downstreamControlAfter.Metadata["pc.outcome"])
 	}
 }
 
-// Scoped members that did NOT opt into gc.on_fail=abort_scope keep the
+// Scoped members that did NOT opt into pc.on_fail=abort_scope keep the
 // legacy lenient contract: a bare close advances the scope, and an
 // affirmative pass never aborts even with the opt-in present.
 func TestProcessScopeCheckAbortScopeAffirmativeAndLegacyOutcomes(t *testing.T) {
@@ -1190,15 +1190,15 @@ func TestProcessScopeCheckAbortScopeAffirmativeAndLegacyOutcomes(t *testing.T) {
 		{
 			name: "pass outcome with abort_scope does not abort",
 			subjectMeta: map[string]string{
-				"gc.on_fail": "abort_scope",
-				"gc.outcome": "pass",
+				"pc.on_fail": "abort_scope",
+				"pc.outcome": "pass",
 			},
 		},
 		{
 			name: "skipped outcome with abort_scope does not abort",
 			subjectMeta: map[string]string{
-				"gc.on_fail": "abort_scope",
-				"gc.outcome": "skipped",
+				"pc.on_fail": "abort_scope",
+				"pc.outcome": "skipped",
 			},
 		},
 	}
@@ -1232,15 +1232,15 @@ func TestProcessScopeCheckAbortScopeAffirmativeAndLegacyOutcomes(t *testing.T) {
 }
 
 // Retry-managed attempt subjects are exempt from the fail-closed abort_scope
-// contract: a nested-retry attempt (gc.logical_bead_id + gc.attempt, with the
+// contract: a nested-retry attempt (pc.logical_bead_id + pc.attempt, with the
 // opt-in hardcoded at dispatch) must keep routing through retry-eval as a
 // transient contract violation, not abort its iteration scope — whether it
-// closed bare or with an explicit gc.outcome=fail. The retry controller
-// itself carries gc.on_fail=abort_scope and aborts the scope at the level
+// closed bare or with an explicit pc.outcome=fail. The retry controller
+// itself carries pc.on_fail=abort_scope and aborts the scope at the level
 // that owns the retry budget if the retry is ultimately exhausted
 // (internal/formula/ralph.go:237), so exempting the individual attempt does
 // not remove the abort, it moves it. A non-retry-attempt member still
-// fail-closes on an explicit gc.outcome=fail: the exemption is scoped to
+// fail-closes on an explicit pc.outcome=fail: the exemption is scoped to
 // retry attempts, not a blanket lenience. The opt-in match itself is
 // whitespace-tolerant so formula-authored variants cannot silently keep the
 // legacy lenient contract.
@@ -1255,45 +1255,45 @@ func TestBeadOutcomeFailedRetryAttemptExemptionAndOptInTrim(t *testing.T) {
 		{
 			name: "bare-closed retry attempt is exempt from fail-closed",
 			meta: map[string]string{
-				"gc.on_fail":         "abort_scope",
-				"gc.logical_bead_id": "ga-logical-1",
-				"gc.attempt":         "1",
+				"pc.on_fail":         "abort_scope",
+				"pc.logical_bead_id": "ga-logical-1",
+				"pc.attempt":         "1",
 			},
 			want: false,
 		},
 		{
-			// Regression for gc-pl7ujz: the exemption used to sit after the
-			// unconditional gc.outcome=fail short-circuit, so it was never
+			// Regression for pc-pl7ujz: the exemption used to sit after the
+			// unconditional pc.outcome=fail short-circuit, so it was never
 			// reached by the one case it exists for.
 			name: "explicit fail on retry attempt is exempt from fail-closed",
 			meta: map[string]string{
-				"gc.on_fail":         "abort_scope",
-				"gc.logical_bead_id": "ga-logical-1",
-				"gc.attempt":         "1",
-				"gc.outcome":         "fail",
+				"pc.on_fail":         "abort_scope",
+				"pc.logical_bead_id": "ga-logical-1",
+				"pc.attempt":         "1",
+				"pc.outcome":         "fail",
 			},
 			want: false,
 		},
 		{
 			name: "explicit fail on a non-retry-attempt member still counts as failed",
 			meta: map[string]string{
-				"gc.on_fail": "abort_scope",
-				"gc.outcome": "fail",
+				"pc.on_fail": "abort_scope",
+				"pc.outcome": "fail",
 			},
 			want: true,
 		},
 		{
 			name: "whitespace-padded opt-in still fail-closes a bare close",
 			meta: map[string]string{
-				"gc.on_fail": " abort_scope ",
+				"pc.on_fail": " abort_scope ",
 			},
 			want: true,
 		},
 		{
 			name: "canceled outcome on an abort_scope member is a terminal non-failure",
 			meta: map[string]string{
-				"gc.on_fail": "abort_scope",
-				"gc.outcome": "canceled",
+				"pc.on_fail": "abort_scope",
+				"pc.outcome": "canceled",
 			},
 			want: false,
 		},
@@ -1314,9 +1314,9 @@ func TestBeadOutcomeFailedRetryAttemptExemptionAndOptInTrim(t *testing.T) {
 	}
 }
 
-// Regression for gc-pl7ujz: reconcileTerminalScopedMember is one of the two
+// Regression for pc-pl7ujz: reconcileTerminalScopedMember is one of the two
 // direct abort_scope call sites (the other is processScopeCheck's non-retry
-// branch). A retry-managed attempt that closed gc.outcome=fail must not abort
+// branch). A retry-managed attempt that closed pc.outcome=fail must not abort
 // its scope through this path either, mirroring
 // TestReconcileTerminalScopedMemberAbortScopeBareCloseAbortsScope, whose bare
 // (non-retry) failed member must still abort.
@@ -1328,18 +1328,18 @@ func TestReconcileTerminalScopedMemberRetryAttemptExplicitFailDoesNotAbortScope(
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failedAttempt := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1347,28 +1347,28 @@ func TestReconcileTerminalScopedMemberRetryAttemptExplicitFailDoesNotAbortScope(
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.scope_ref":       "body",
-			"gc.scope_role":      "member",
-			"gc.on_fail":         "abort_scope",
-			"gc.logical_bead_id": "logical-review-codex",
-			"gc.attempt":         "1",
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "transient",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.scope_ref":       "body",
+			"pc.scope_role":      "member",
+			"pc.on_fail":         "abort_scope",
+			"pc.logical_bead_id": "logical-review-codex",
+			"pc.attempt":         "1",
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "transient",
 		},
 	})
 	// The retry controller's next attempt, still open: representative of the
-	// live-fleet timeline in gc-pl7ujz where attempt 1 fails before attempt 2
+	// live-fleet timeline in pc-pl7ujz where attempt 1 fails before attempt 2
 	// is spawned. Its presence is what must keep the scope open instead of
 	// aborting on attempt 1's own failure.
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review codex attempt 2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 
@@ -1385,7 +1385,7 @@ func TestReconcileTerminalScopedMemberRetryAttemptExplicitFailDoesNotAbortScope(
 	}
 }
 
-// Regression for gc-pl7ujz: beadOutcomeFailed backs three decision sites —
+// Regression for pc-pl7ujz: beadOutcomeFailed backs three decision sites —
 // the processScopeCheck non-retry abort branch (runtime.go:482), the
 // reconcileTerminalScopedMember abort branch (runtime.go:1499), and
 // terminalAbortScopeFailure used by workflow-finalize — and they must never
@@ -1401,43 +1401,43 @@ func TestBeadOutcomeFailedConvergesAcrossAbortScopeDecisionSites(t *testing.T) {
 		{
 			name: "retry attempt explicit fail is not terminal anywhere",
 			meta: map[string]string{
-				"gc.on_fail":         "abort_scope",
-				"gc.logical_bead_id": "logical-1",
-				"gc.attempt":         "1",
-				"gc.outcome":         "fail",
+				"pc.on_fail":         "abort_scope",
+				"pc.logical_bead_id": "logical-1",
+				"pc.attempt":         "1",
+				"pc.outcome":         "fail",
 			},
 			want: false,
 		},
 		{
 			name: "non-retry explicit fail is terminal everywhere",
 			meta: map[string]string{
-				"gc.on_fail": "abort_scope",
-				"gc.outcome": "fail",
+				"pc.on_fail": "abort_scope",
+				"pc.outcome": "fail",
 			},
 			want: true,
 		},
 		{
-			// gc.failure_class=transient is only ever set on retry-attempt
+			// pc.failure_class=transient is only ever set on retry-attempt
 			// subjects (classifyRetryAttempt in retry.go), so a realistic
 			// transient fixture also carries retry-attempt metadata.
 			name: "transient retry attempt failure is not terminal anywhere",
 			meta: map[string]string{
-				"gc.on_fail":         "abort_scope",
-				"gc.outcome":         "fail",
-				"gc.failure_class":   "transient",
-				"gc.attempt":         "2",
-				"gc.logical_bead_id": "logical-3",
+				"pc.on_fail":         "abort_scope",
+				"pc.outcome":         "fail",
+				"pc.failure_class":   "transient",
+				"pc.attempt":         "2",
+				"pc.logical_bead_id": "logical-3",
 			},
 			want: false,
 		},
 		{
 			name: "superseded attempt is not terminal anywhere",
 			meta: map[string]string{
-				"gc.on_fail":         "abort_scope",
-				"gc.outcome":         "fail",
-				"gc.failure_class":   "hard",
-				"gc.attempt":         "3",
-				"gc.logical_bead_id": "logical-2",
+				"pc.on_fail":         "abort_scope",
+				"pc.outcome":         "fail",
+				"pc.failure_class":   "hard",
+				"pc.attempt":         "3",
+				"pc.logical_bead_id": "logical-2",
 			},
 			want: false,
 		},
@@ -1455,7 +1455,7 @@ func TestBeadOutcomeFailedConvergesAcrossAbortScopeDecisionSites(t *testing.T) {
 			}
 
 			// terminalAbortScopeFailure additionally filters on
-			// gc.failure_class=transient and superseded attempts, but for
+			// pc.failure_class=transient and superseded attempts, but for
 			// these cases (all abort_scope, all closed) it must agree with
 			// the bare predicate: neither the transient nor the superseded
 			// case reaches terminalAbortScopeFailure's extra filters via a
@@ -1515,10 +1515,10 @@ func TestSkipOpenScopeMembersBatchesDependencyChecksAndCloses(t *testing.T) {
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1526,48 +1526,48 @@ func TestSkipOpenScopeMembersBatchesDependencyChecksAndCloses(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	futureMember := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 	futureControl := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for implement",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	independent := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "independent cleanup marker",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 
@@ -1610,7 +1610,7 @@ func TestSkipOpenScopeMembersBatchesDependencyChecksAndCloses(t *testing.T) {
 		if member.Status != "closed" {
 			t.Fatalf("%s status = %q, want closed", beadID, member.Status)
 		}
-		if got := member.Metadata["gc.outcome"]; got != "skipped" {
+		if got := member.Metadata["pc.outcome"]; got != "skipped" {
 			t.Fatalf("%s outcome = %q, want skipped", beadID, got)
 		}
 	}
@@ -1628,12 +1628,12 @@ func newPinnedScopeSkipStore() *scopeSkipBatchStore {
 func mustCreateScopeMember(t *testing.T, store beads.Store, id, title, kind, role string) beads.Bead {
 	t.Helper()
 	metadata := map[string]string{
-		"gc.root_bead_id": "wf-1",
-		"gc.scope_ref":    "body",
-		"gc.scope_role":   role,
+		"pc.root_bead_id": "wf-1",
+		"pc.scope_ref":    "body",
+		"pc.scope_role":   role,
 	}
 	if kind != "" {
-		metadata["gc.kind"] = kind
+		metadata["pc.kind"] = kind
 	}
 	return mustCreateWorkflowBead(t, store, beads.Bead{
 		ID:       id,
@@ -1650,10 +1650,10 @@ func mustCreateScopeSkipBody(t *testing.T, store beads.Store) beads.Bead {
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 }
@@ -1682,10 +1682,10 @@ func TestSkipOpenScopeMembersContinuesAfterPreserveOnlyRound(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	control := mustCreateScopeMember(t, store, "gcg-267019", "Finalize scope for scorecard", "scope-check", "control")
@@ -1727,7 +1727,7 @@ func TestSkipOpenScopeMembersContinuesAfterPreserveOnlyRound(t *testing.T) {
 		if member.Status != "closed" {
 			t.Fatalf("%s status = %q, want closed", beadID, member.Status)
 		}
-		if got := member.Metadata["gc.outcome"]; got != "skipped" {
+		if got := member.Metadata["pc.outcome"]; got != "skipped" {
 			t.Fatalf("%s outcome = %q, want skipped", beadID, got)
 		}
 	}
@@ -1887,23 +1887,23 @@ func TestProcessScopeCheckTreatsRetryAttemptFailureAsNonTerminalForScope(t *test
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review codex",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "demo.review-codex",
-			"gc.max_attempts": "3",
-			"gc.on_exhausted": "hard_fail",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "demo.review-codex",
+			"pc.max_attempts": "3",
+			"pc.on_exhausted": "hard_fail",
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -1911,26 +1911,26 @@ func TestProcessScopeCheckTreatsRetryAttemptFailureAsNonTerminalForScope(t *test
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    "wf-1",
-			"gc.scope_ref":       "body",
-			"gc.scope_role":      "member",
-			"gc.step_ref":        "demo.review-codex.run.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "transient",
-			"gc.failure_reason":  "transient_test_failure",
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    "wf-1",
+			"pc.scope_ref":       "body",
+			"pc.scope_role":      "member",
+			"pc.step_ref":        "demo.review-codex.run.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "transient",
+			"pc.failure_reason":  "transient_test_failure",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for review codex attempt 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -1949,7 +1949,7 @@ func TestProcessScopeCheckTreatsRetryAttemptFailureAsNonTerminalForScope(t *test
 	if controlAfter.Status != "closed" {
 		t.Fatalf("control status = %q, want closed", controlAfter.Status)
 	}
-	if got := controlAfter.Metadata["gc.outcome"]; got != "pass" {
+	if got := controlAfter.Metadata["pc.outcome"]; got != "pass" {
 		t.Fatalf("control outcome = %q, want pass", got)
 	}
 
@@ -1971,18 +1971,18 @@ func TestProcessScopeCheckReturnsPendingWhenSubjectStillOpen(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": "gc-1",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": "pc-1",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	// Retry control bead — still open, its attempt hasn't run yet.
@@ -1990,22 +1990,22 @@ func TestProcessScopeCheckReturnsPendingWhenSubjectStillOpen(t *testing.T) {
 		Title: "review codex",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": "gc-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "demo.review-codex",
-			"gc.max_attempts": "3",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": "pc-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "demo.review-codex",
+			"pc.max_attempts": "3",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for review codex",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": "gc-1",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": "pc-1",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -2036,51 +2036,51 @@ func TestProcessScopeCheckReturnsPendingWhenRetryAttemptSubjectStillOpen(t *test
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "apply fixes",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "demo.apply-fixes",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "demo.apply-fixes",
 		},
 	})
 	attempt := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "apply fixes attempt 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    workflow.ID,
-			"gc.scope_ref":       "body",
-			"gc.scope_role":      "member",
-			"gc.step_ref":        "demo.apply-fixes.attempt.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.scope_ref":       "body",
+			"pc.scope_role":      "member",
+			"pc.step_ref":        "demo.apply-fixes.attempt.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for apply fixes attempt 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -2111,18 +2111,18 @@ func TestProcessScopeCheckReturnsPendingWhenRetryAttemptSubjectOutsideScopeStill
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2130,35 +2130,35 @@ func TestProcessScopeCheckReturnsPendingWhenRetryAttemptSubjectOutsideScopeStill
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "demo.apply-fixes",
-			"gc.outcome":      "pass",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "demo.apply-fixes",
+			"pc.outcome":      "pass",
 		},
 	})
 	attempt := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "apply fixes attempt 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    workflow.ID,
-			"gc.scope_ref":       "attempt-body",
-			"gc.scope_role":      "member",
-			"gc.step_ref":        "demo.apply-fixes.attempt.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.output_json":     `{"verdict":"unfinished"}`,
+			"pc.root_bead_id":    workflow.ID,
+			"pc.scope_ref":       "attempt-body",
+			"pc.scope_role":      "member",
+			"pc.step_ref":        "demo.apply-fixes.attempt.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.output_json":     `{"verdict":"unfinished"}`,
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for apply fixes attempt 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -2179,8 +2179,8 @@ func TestProcessScopeCheckReturnsPendingWhenRetryAttemptSubjectOutsideScopeStill
 	if bodyAfter.Status != "open" {
 		t.Fatalf("body status = %q, want open", bodyAfter.Status)
 	}
-	if got := bodyAfter.Metadata["gc.output_json"]; got != "" {
-		t.Fatalf("body gc.output_json = %q, want empty", got)
+	if got := bodyAfter.Metadata["pc.output_json"]; got != "" {
+		t.Fatalf("body pc.output_json = %q, want empty", got)
 	}
 }
 
@@ -2192,18 +2192,18 @@ func TestProcessScopeCheckRetryAttemptPassPropagatesMemberMetadata(t *testing.T)
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2211,12 +2211,12 @@ func TestProcessScopeCheckRetryAttemptPassPropagatesMemberMetadata(t *testing.T)
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "demo.apply-fixes",
-			"gc.outcome":      "pass",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "demo.apply-fixes",
+			"pc.outcome":      "pass",
 		},
 	})
 	attempt := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2224,13 +2224,13 @@ func TestProcessScopeCheckRetryAttemptPassPropagatesMemberMetadata(t *testing.T)
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    workflow.ID,
-			"gc.scope_ref":       "body",
-			"gc.scope_role":      "member",
-			"gc.step_ref":        "demo.apply-fixes.attempt.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.attempt":         "1",
-			"gc.outcome":         "pass",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.scope_ref":       "body",
+			"pc.scope_role":      "member",
+			"pc.step_ref":        "demo.apply-fixes.attempt.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.attempt":         "1",
+			"pc.outcome":         "pass",
 			"review.verdict":     "done",
 		},
 	})
@@ -2238,10 +2238,10 @@ func TestProcessScopeCheckRetryAttemptPassPropagatesMemberMetadata(t *testing.T)
 		Title: "Finalize scope for apply fixes attempt 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -2274,8 +2274,8 @@ func TestProcessScopeCheckReturnsMalformedWhenScopeBodyMissing(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	step := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2283,20 +2283,20 @@ func TestProcessScopeCheckReturnsMalformedWhenScopeBodyMissing(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -2321,18 +2321,18 @@ func TestProcessScopeCheckRetriesTransientMissingScopeBody(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, mem, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	step := mustCreateWorkflowBead(t, mem, beads.Bead{
@@ -2340,20 +2340,20 @@ func TestProcessScopeCheckRetriesTransientMissingScopeBody(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 		},
 	})
 	control := mustCreateWorkflowBead(t, mem, beads.Bead{
 		Title: "Finalize scope for preflight",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 	mustDepAdd(t, mem, control.ID, step.ID, "blocks")
@@ -2389,7 +2389,7 @@ func TestProcessScopeCheckRetriesTransientMissingScopeBody(t *testing.T) {
 	if bodyAfter.Status != "closed" {
 		t.Fatalf("body status = %q, want closed", bodyAfter.Status)
 	}
-	if got := bodyAfter.Metadata["gc.outcome"]; got != "pass" {
+	if got := bodyAfter.Metadata["pc.outcome"]; got != "pass" {
 		t.Fatalf("body outcome = %q, want pass", got)
 	}
 }
@@ -2402,18 +2402,18 @@ func TestResolveScopeBodyStopsRetryWhenContextCanceled(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, mem, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	store := &transientMissingScopeBodyStore{
@@ -2442,19 +2442,19 @@ func TestProcessFanoutReturnsMalformedWhenScopeBodyMissing(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "fanout",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.fanout_state": "spawned",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "missing-scope",
-			"gc.scope_role":   "member",
+			"pc.kind":         "fanout",
+			"pc.fanout_state": "spawned",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "missing-scope",
+			"pc.scope_role":   "member",
 		},
 	})
 
@@ -2472,8 +2472,8 @@ func TestProcessFanoutReturnsMalformedForInvalidSourceOutputJSON(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2481,22 +2481,22 @@ func TestProcessFanoutReturnsMalformedForInvalidSourceOutputJSON(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  "/tmp/gc.output_json.pretty.json",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  "/tmp/pc.output_json.pretty.json",
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Fan out review items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.prepare-review-items",
-			"gc.for_each":     "output.personas",
-			"gc.bond":         "expansion-review",
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.prepare-review-items",
+			"pc.for_each":     "output.personas",
+			"pc.bond":         "expansion-review",
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -2515,8 +2515,8 @@ func TestProcessFanoutReturnsMalformedForInvalidBondVars(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2524,23 +2524,23 @@ func TestProcessFanoutReturnsMalformedForInvalidBondVars(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"personas":[{"name":"architect"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"personas":[{"name":"architect"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Fan out review items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.prepare-review-items",
-			"gc.for_each":     "output.personas",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    "{not-json",
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.prepare-review-items",
+			"pc.for_each":     "output.personas",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    "{not-json",
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -2581,8 +2581,8 @@ description = "Source {source_convoy_id}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2590,23 +2590,23 @@ description = "Source {source_convoy_id}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"personas":[{"name":"architect"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"personas":[{"name":"architect"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Fan out review items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.prepare-review-items",
-			"gc.for_each":     "output.personas",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.prepare-review-items",
+			"pc.for_each":     "output.personas",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -2628,18 +2628,18 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForFailingScope(t *testi
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, mem, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, mem, beads.Bead{
@@ -2647,10 +2647,10 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForFailingScope(t *testi
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 			"review.verdict":  "iterate",
 		},
 	})
@@ -2658,9 +2658,9 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForFailingScope(t *testi
 		Title: "later step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 	store := &scopeBodyVanishAfterFirstResolveStore{
@@ -2683,7 +2683,7 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForFailingScope(t *testi
 	if bodyAfter.Status != "closed" {
 		t.Fatalf("body status = %q, want closed", bodyAfter.Status)
 	}
-	if got := bodyAfter.Metadata["gc.outcome"]; got != "fail" {
+	if got := bodyAfter.Metadata["pc.outcome"]; got != "fail" {
 		t.Fatalf("body outcome = %q, want fail", got)
 	}
 	if got := bodyAfter.Metadata["review.verdict"]; got != "iterate" {
@@ -2693,14 +2693,14 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForFailingScope(t *testi
 	if openAfter.Status != "closed" {
 		t.Fatalf("open step status = %q, want closed", openAfter.Status)
 	}
-	if got := openAfter.Metadata["gc.outcome"]; got != "skipped" {
+	if got := openAfter.Metadata["pc.outcome"]; got != "skipped" {
 		t.Fatalf("open step outcome = %q, want skipped", got)
 	}
 }
 
-// Regression test for gastownhall/gascity#1657, reconcile-path symmetry: a
-// scoped member with gc.on_fail=abort_scope reconciled after a bare close
-// (no gc.outcome) must abort the scope instead of treating the close as pass.
+// Regression test for honki12345/plasma-city#1657, reconcile-path symmetry: a
+// scoped member with pc.on_fail=abort_scope reconciled after a bare close
+// (no pc.outcome) must abort the scope instead of treating the close as pass.
 func TestReconcileTerminalScopedMemberAbortScopeBareCloseAbortsScope(t *testing.T) {
 	t.Parallel()
 
@@ -2709,18 +2709,18 @@ func TestReconcileTerminalScopedMemberAbortScopeBareCloseAbortsScope(t *testing.
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2728,10 +2728,10 @@ func TestReconcileTerminalScopedMemberAbortScopeBareCloseAbortsScope(t *testing.
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.on_fail":      "abort_scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.on_fail":      "abort_scope",
 			"close_reason":    "FAIL: subagent returned non-zero",
 		},
 	})
@@ -2739,9 +2739,9 @@ func TestReconcileTerminalScopedMemberAbortScopeBareCloseAbortsScope(t *testing.
 		Title: "later step",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 
@@ -2756,12 +2756,12 @@ func TestReconcileTerminalScopedMemberAbortScopeBareCloseAbortsScope(t *testing.
 		t.Fatalf("skipped = %d, want 1", result.Skipped)
 	}
 	bodyAfter := mustGetBead(t, store, body.ID)
-	if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+	if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 	}
 	openAfter := mustGetBead(t, store, openStep.ID)
-	if openAfter.Status != "closed" || openAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("open step = status %q outcome %q, want closed/skipped", openAfter.Status, openAfter.Metadata["gc.outcome"])
+	if openAfter.Status != "closed" || openAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("open step = status %q outcome %q, want closed/skipped", openAfter.Status, openAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -2773,18 +2773,18 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForPassingScope(t *testi
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, mem, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	step := mustCreateWorkflowBead(t, mem, beads.Bead{
@@ -2792,11 +2792,11 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForPassingScope(t *testi
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id":  workflow.ID,
-			"gc.scope_ref":     "body",
-			"gc.scope_role":    "member",
-			"gc.outcome":       "pass",
-			"gc.output_json":   `{"verdict":"approved"}`,
+			"pc.root_bead_id":  workflow.ID,
+			"pc.scope_ref":     "body",
+			"pc.scope_role":    "member",
+			"pc.outcome":       "pass",
+			"pc.output_json":   `{"verdict":"approved"}`,
 			"review.verdict":   "done",
 			"operator.summary": "complete",
 		},
@@ -2818,11 +2818,11 @@ func TestReconcileTerminalScopedMemberReusesResolvedBodyForPassingScope(t *testi
 	if bodyAfter.Status != "closed" {
 		t.Fatalf("body status = %q, want closed", bodyAfter.Status)
 	}
-	if got := bodyAfter.Metadata["gc.outcome"]; got != "pass" {
+	if got := bodyAfter.Metadata["pc.outcome"]; got != "pass" {
 		t.Fatalf("body outcome = %q, want pass", got)
 	}
-	if got := bodyAfter.Metadata["gc.output_json"]; got != `{"verdict":"approved"}` {
-		t.Fatalf("body gc.output_json = %q, want propagated output", got)
+	if got := bodyAfter.Metadata["pc.output_json"]; got != `{"verdict":"approved"}` {
+		t.Fatalf("body pc.output_json = %q, want propagated output", got)
 	}
 	if got := bodyAfter.Metadata["review.verdict"]; got != "done" {
 		t.Fatalf("body review.verdict = %q, want done", got)
@@ -2840,18 +2840,18 @@ func TestProcessScopeCheckUsesSingleWorkflowSnapshotAndEmitsTrace(t *testing.T) 
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	step := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -2859,20 +2859,20 @@ func TestProcessScopeCheckUsesSingleWorkflowSnapshotAndEmitsTrace(t *testing.T) 
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for submit",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -2898,27 +2898,27 @@ func TestProcessScopeCheckUsesSingleWorkflowSnapshotAndEmitsTrace(t *testing.T) 
 		t.Fatalf("queries = %d, want 3", len(store.queries))
 	}
 	for i, query := range store.queries {
-		if got := query.Metadata["gc.root_bead_id"]; got != workflow.ID {
+		if got := query.Metadata["pc.root_bead_id"]; got != workflow.ID {
 			t.Fatalf("query[%d] root metadata = %q, want %q", i, got, workflow.ID)
 		}
 	}
-	if got := store.queries[0].Metadata["gc.kind"]; got != "scope" {
-		t.Fatalf("query[0] gc.kind = %q, want scope", got)
+	if got := store.queries[0].Metadata["pc.kind"]; got != "scope" {
+		t.Fatalf("query[0] pc.kind = %q, want scope", got)
 	}
-	if got := store.queries[0].Metadata["gc.scope_role"]; got != "body" {
-		t.Fatalf("query[0] gc.scope_role = %q, want body", got)
+	if got := store.queries[0].Metadata["pc.scope_role"]; got != "body" {
+		t.Fatalf("query[0] pc.scope_role = %q, want body", got)
 	}
 	if store.queries[0].IncludeClosed {
 		t.Fatal("query[0] should be active-only body lookup")
 	}
-	if got := store.queries[1].Metadata["gc.scope_ref"]; got != "body" {
-		t.Fatalf("query[1] gc.scope_ref = %q, want body", got)
+	if got := store.queries[1].Metadata["pc.scope_ref"]; got != "body" {
+		t.Fatalf("query[1] pc.scope_ref = %q, want body", got)
 	}
 	if store.queries[1].IncludeClosed {
 		t.Fatal("query[1] should be active-only completion check")
 	}
-	if got := store.queries[2].Metadata["gc.scope_ref"]; got != "body" {
-		t.Fatalf("query[2] gc.scope_ref = %q, want body", got)
+	if got := store.queries[2].Metadata["pc.scope_ref"]; got != "body" {
+		t.Fatalf("query[2] pc.scope_ref = %q, want body", got)
 	}
 	if !store.queries[2].IncludeClosed {
 		t.Fatal("query[2] should load closed scope members for final snapshot")
@@ -3069,10 +3069,10 @@ func (s *scopeBodyVanishAfterFirstResolveStore) canResolveScopeBody(query beads.
 }
 
 func canResolveScopeBodyQuery(query beads.ListQuery, rootID string) bool {
-	if query.Metadata["gc.root_bead_id"] != rootID {
+	if query.Metadata["pc.root_bead_id"] != rootID {
 		return false
 	}
-	if query.Metadata["gc.kind"] == "scope" && query.Metadata["gc.scope_role"] == "body" {
+	if query.Metadata["pc.kind"] == "scope" && query.Metadata["pc.scope_role"] == "body" {
 		return true
 	}
 	return len(query.Metadata) == 1
@@ -3135,19 +3135,19 @@ type scopeSnapshotQueryGuardStore struct {
 }
 
 func (s *scopeSnapshotQueryGuardStore) List(query beads.ListQuery) ([]beads.Bead, error) {
-	if root := strings.TrimSpace(query.Metadata["gc.root_bead_id"]); root != "" {
+	if root := strings.TrimSpace(query.Metadata["pc.root_bead_id"]); root != "" {
 		switch {
 		case len(query.Metadata) == 1:
 			s.broadRootQueries++
 			return nil, fmt.Errorf("unexpected broad workflow-root query for %s", root)
-		case query.Metadata["gc.scope_ref"] != "":
+		case query.Metadata["pc.scope_ref"] != "":
 			s.scopedMemberQueries++
 			if query.IncludeClosed {
 				s.closedScopedQueries++
 			} else {
 				s.activeScopedQueries++
 			}
-		case query.Metadata["gc.kind"] == "scope":
+		case query.Metadata["pc.kind"] == "scope":
 			s.scopeBodyQueries++
 		}
 	}
@@ -3522,8 +3522,8 @@ func TestProcessWorkflowFinalizeClosesWorkflow(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3531,15 +3531,15 @@ func TestProcessWorkflowFinalizeClosesWorkflow(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "fail",
+			"pc.outcome": "fail",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -3561,14 +3561,14 @@ func TestProcessWorkflowFinalizeClosesWorkflow(t *testing.T) {
 	if rootAfter.Status != "closed" {
 		t.Fatalf("workflow status = %q, want closed", rootAfter.Status)
 	}
-	if got := rootAfter.Metadata["gc.outcome"]; got != "fail" {
+	if got := rootAfter.Metadata["pc.outcome"]; got != "fail" {
 		t.Fatalf("workflow outcome = %q, want fail", got)
 	}
 }
 
-// Regression test for gastownhall/gascity#1657, finalize sibling site: a
-// workflow-finalize blocker with gc.on_fail=abort_scope that closed bare (no
-// gc.outcome) must fail the workflow instead of finalizing it green.
+// Regression test for honki12345/plasma-city#1657, finalize sibling site: a
+// workflow-finalize blocker with pc.on_fail=abort_scope that closed bare (no
+// pc.outcome) must fail the workflow instead of finalizing it green.
 func TestProcessWorkflowFinalizeAbortScopeBareCloseFailsWorkflow(t *testing.T) {
 	t.Parallel()
 
@@ -3577,8 +3577,8 @@ func TestProcessWorkflowFinalizeAbortScopeBareCloseFailsWorkflow(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	sink := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3586,8 +3586,8 @@ func TestProcessWorkflowFinalizeAbortScopeBareCloseFailsWorkflow(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.on_fail":      "abort_scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.on_fail":      "abort_scope",
 			"close_reason":    "FAIL: subagent returned non-zero",
 		},
 	})
@@ -3595,8 +3595,8 @@ func TestProcessWorkflowFinalizeAbortScopeBareCloseFailsWorkflow(t *testing.T) {
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -3611,8 +3611,8 @@ func TestProcessWorkflowFinalizeAbortScopeBareCloseFailsWorkflow(t *testing.T) {
 		t.Fatalf("workflow result = %+v, want processed workflow-fail", result)
 	}
 	rootAfter := mustGetBead(t, store, workflow.ID)
-	if rootAfter.Status != "closed" || rootAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("workflow = status %q outcome %q, want closed/fail", rootAfter.Status, rootAfter.Metadata["gc.outcome"])
+	if rootAfter.Status != "closed" || rootAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("workflow = status %q outcome %q, want closed/fail", rootAfter.Status, rootAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -3624,8 +3624,8 @@ func TestProcessWorkflowFinalizeFailsOnHardFailedAbortScopeDescendant(t *testing
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3633,11 +3633,11 @@ func TestProcessWorkflowFinalizeFailsOnHardFailedAbortScopeDescendant(t *testing
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
-			"gc.outcome":      "pass",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
+			"pc.outcome":      "pass",
 		},
 	})
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3645,12 +3645,12 @@ func TestProcessWorkflowFinalizeFailsOnHardFailedAbortScopeDescendant(t *testing
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id":  workflow.ID,
-			"gc.scope_ref":     "body",
-			"gc.scope_role":    "member",
-			"gc.outcome":       "fail",
-			"gc.failure_class": "hard",
-			"gc.on_fail":       "abort_scope",
+			"pc.root_bead_id":  workflow.ID,
+			"pc.scope_ref":     "body",
+			"pc.scope_role":    "member",
+			"pc.outcome":       "fail",
+			"pc.failure_class": "hard",
+			"pc.on_fail":       "abort_scope",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3658,17 +3658,17 @@ func TestProcessWorkflowFinalizeFailsOnHardFailedAbortScopeDescendant(t *testing
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.kind":         "cleanup",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.kind":         "cleanup",
+			"pc.outcome":      "pass",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -3683,8 +3683,8 @@ func TestProcessWorkflowFinalizeFailsOnHardFailedAbortScopeDescendant(t *testing
 		t.Fatalf("workflow result = %+v, want processed workflow-fail", result)
 	}
 	rootAfter := mustGetBead(t, store, workflow.ID)
-	if rootAfter.Status != "closed" || rootAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("workflow = status %q outcome %q, want closed/fail", rootAfter.Status, rootAfter.Metadata["gc.outcome"])
+	if rootAfter.Status != "closed" || rootAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("workflow = status %q outcome %q, want closed/fail", rootAfter.Status, rootAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -3696,8 +3696,8 @@ func TestProcessWorkflowFinalizeIgnoresTransientRetryDescendant(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3705,14 +3705,14 @@ func TestProcessWorkflowFinalizeIgnoresTransientRetryDescendant(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":          "retry-run",
-			"gc.root_bead_id":  workflow.ID,
-			"gc.scope_ref":     "body",
-			"gc.scope_role":    "member",
-			"gc.outcome":       "fail",
-			"gc.failure_class": "transient",
-			"gc.on_fail":       "abort_scope",
-			"gc.attempt":       "1",
+			"pc.kind":          "retry-run",
+			"pc.root_bead_id":  workflow.ID,
+			"pc.scope_ref":     "body",
+			"pc.scope_role":    "member",
+			"pc.outcome":       "fail",
+			"pc.failure_class": "transient",
+			"pc.on_fail":       "abort_scope",
+			"pc.attempt":       "1",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3720,17 +3720,17 @@ func TestProcessWorkflowFinalizeIgnoresTransientRetryDescendant(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.kind":         "cleanup",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.kind":         "cleanup",
+			"pc.outcome":      "pass",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -3745,23 +3745,23 @@ func TestProcessWorkflowFinalizeIgnoresTransientRetryDescendant(t *testing.T) {
 		t.Fatalf("workflow result = %+v, want processed workflow-pass", result)
 	}
 	rootAfter := mustGetBead(t, store, workflow.ID)
-	if rootAfter.Status != "closed" || rootAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("workflow = status %q outcome %q, want closed/pass", rootAfter.Status, rootAfter.Metadata["gc.outcome"])
+	if rootAfter.Status != "closed" || rootAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("workflow = status %q outcome %q, want closed/pass", rootAfter.Status, rootAfter.Metadata["pc.outcome"])
 	}
 }
 
 // TestTerminalAbortScopeFailureSupersededHardAttemptIsNotTerminal proves FIX 2:
 // the supersession guard applies to the hard failure class too. A closed
-// abort_scope bead that carries gc.attempt + gc.logical_bead_id is one attempt
+// abort_scope bead that carries pc.attempt + pc.logical_bead_id is one attempt
 // among many, so it must not count as a terminal abort even when it closed
 // hard; a genuinely terminal, non-superseded hard failure still counts.
 func TestTerminalAbortScopeFailureSupersededHardAttemptIsNotTerminal(t *testing.T) {
 	t.Parallel()
 
 	base := map[string]string{
-		"gc.on_fail":       "abort_scope",
-		"gc.outcome":       "fail",
-		"gc.failure_class": "hard",
+		"pc.on_fail":       "abort_scope",
+		"pc.outcome":       "fail",
+		"pc.failure_class": "hard",
 	}
 	clone := func(extra map[string]string) beads.Bead {
 		meta := map[string]string{}
@@ -3776,18 +3776,18 @@ func TestTerminalAbortScopeFailureSupersededHardAttemptIsNotTerminal(t *testing.
 
 	// v1 pattern: a cloned retry-run attempt of a logical bead that later passed.
 	superseded := clone(map[string]string{
-		"gc.kind":            "retry-run",
-		"gc.attempt":         "3",
-		"gc.logical_bead_id": "logical-1",
+		"pc.kind":            "retry-run",
+		"pc.attempt":         "3",
+		"pc.logical_bead_id": "logical-1",
 	})
 	if terminalAbortScopeFailure(superseded) {
 		t.Fatalf("superseded (v1) hard abort_scope attempt must not be terminal")
 	}
 
-	// v2 pattern: original kind, distinguished by gc.attempt + gc.logical_bead_id.
+	// v2 pattern: original kind, distinguished by pc.attempt + pc.logical_bead_id.
 	supersededV2 := clone(map[string]string{
-		"gc.attempt":         "5",
-		"gc.logical_bead_id": "logical-2",
+		"pc.attempt":         "5",
+		"pc.logical_bead_id": "logical-2",
 	})
 	if terminalAbortScopeFailure(supersededV2) {
 		t.Fatalf("superseded (v2) hard abort_scope attempt must not be terminal")
@@ -3812,8 +3812,8 @@ func TestProcessWorkflowFinalizeIgnoresSupersededHardRetryDescendant(t *testing.
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	// Logical review step that ultimately PASSED on a later iteration.
@@ -3822,28 +3822,28 @@ func TestProcessWorkflowFinalizeIgnoresSupersededHardRetryDescendant(t *testing.
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": workflow.ID,
-			"gc.outcome":      "pass",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": workflow.ID,
+			"pc.outcome":      "pass",
 		},
 	})
 	// Superseded attempt.3 that closed control_dispatch_error/hard before the
-	// later iterations recovered. Carries gc.attempt + gc.logical_bead_id.
+	// later iterations recovered. Carries pc.attempt + pc.logical_bead_id.
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
 		Title:  "review-codex attempt 3 (superseded)",
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.scope_ref":       "body",
-			"gc.scope_role":      "member",
-			"gc.outcome":         "fail",
-			"gc.failure_class":   "hard",
-			"gc.failure_reason":  "control_dispatch_error",
-			"gc.on_fail":         "abort_scope",
-			"gc.attempt":         "3",
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "retry-run",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.scope_ref":       "body",
+			"pc.scope_role":      "member",
+			"pc.outcome":         "fail",
+			"pc.failure_class":   "hard",
+			"pc.failure_reason":  "control_dispatch_error",
+			"pc.on_fail":         "abort_scope",
+			"pc.attempt":         "3",
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -3851,17 +3851,17 @@ func TestProcessWorkflowFinalizeIgnoresSupersededHardRetryDescendant(t *testing.
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.kind":         "cleanup",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.kind":         "cleanup",
+			"pc.outcome":      "pass",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -3876,8 +3876,8 @@ func TestProcessWorkflowFinalizeIgnoresSupersededHardRetryDescendant(t *testing.
 		t.Fatalf("workflow result = %+v, want processed workflow-pass", result)
 	}
 	rootAfter := mustGetBead(t, store, workflow.ID)
-	if rootAfter.Status != "closed" || rootAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("workflow = status %q outcome %q, want closed/pass", rootAfter.Status, rootAfter.Metadata["gc.outcome"])
+	if rootAfter.Status != "closed" || rootAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("workflow = status %q outcome %q, want closed/pass", rootAfter.Status, rootAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -3889,16 +3889,16 @@ func TestProcessWorkflowFinalizeUsesCloseOperationForTerminalBeads(t *testing.T)
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, workflow.ID, finalizer.ID, "blocks")
@@ -3915,8 +3915,8 @@ func TestProcessWorkflowFinalizeUsesCloseOperationForTerminalBeads(t *testing.T)
 		if after.Status != "closed" {
 			t.Fatalf("%s status = %q, want closed", beadID, after.Status)
 		}
-		if got := after.Metadata["gc.outcome"]; got != "pass" {
-			t.Fatalf("%s gc.outcome = %q, want pass", beadID, got)
+		if got := after.Metadata["pc.outcome"]; got != "pass" {
+			t.Fatalf("%s pc.outcome = %q, want pass", beadID, got)
 		}
 	}
 }
@@ -3929,26 +3929,26 @@ func TestProcessWorkflowFinalizeClosesOpenSpecSidecars(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	spec := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "generated step spec",
 		Type:  "spec",
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.root_bead_id": workflow.ID,
-			"gc.spec_for":     "implement",
-			"gc.spec_for_ref": "implement",
+			"pc.kind":         "spec",
+			"pc.root_bead_id": workflow.ID,
+			"pc.spec_for":     "implement",
+			"pc.spec_for_ref": "implement",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, workflow.ID, finalizer.ID, "blocks")
@@ -3965,8 +3965,8 @@ func TestProcessWorkflowFinalizeClosesOpenSpecSidecars(t *testing.T) {
 	if specAfter.Status != "closed" {
 		t.Fatalf("spec status = %q, want closed", specAfter.Status)
 	}
-	if got := specAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("spec gc.outcome = %q, want pass", got)
+	if got := specAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("spec pc.outcome = %q, want pass", got)
 	}
 	if got := specAfter.Metadata["close_reason"]; got != sourceworkflow.WorkflowSpecSidecarClosedReason {
 		t.Fatalf("spec close_reason = %q, want %q", got, sourceworkflow.WorkflowSpecSidecarClosedReason)
@@ -3981,24 +3981,24 @@ func TestProcessWorkflowFinalizeClosesRemainingGeneratedMembers(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	remaining := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "partially materialized step that can no longer execute",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "unused",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "unused",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, workflow.ID, finalizer.ID, "blocks")
@@ -4015,12 +4015,12 @@ func TestProcessWorkflowFinalizeClosesRemainingGeneratedMembers(t *testing.T) {
 	if remainingAfter.Status != "closed" {
 		t.Fatalf("remaining generated member status = %q, want closed", remainingAfter.Status)
 	}
-	if got := remainingAfter.Metadata["gc.outcome"]; got != "skipped" {
-		t.Fatalf("remaining generated member gc.outcome = %q, want skipped", got)
+	if got := remainingAfter.Metadata["pc.outcome"]; got != "skipped" {
+		t.Fatalf("remaining generated member pc.outcome = %q, want skipped", got)
 	}
 	finalizerAfter := mustGetBead(t, store, finalizer.ID)
-	if got := finalizerAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("finalizer gc.outcome = %q, want pass", got)
+	if got := finalizerAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("finalizer pc.outcome = %q, want pass", got)
 	}
 }
 
@@ -4032,27 +4032,27 @@ func TestProcessWorkflowFinalizeTreatsQuarantinedControlAsFailure(t *testing.T) 
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title:  "quarantined control",
 		Type:   "task",
 		Status: "closed",
-		Labels: []string{"gc:control-quarantined"},
+		Labels: []string{"pc:control-quarantined"},
 		Metadata: map[string]string{
-			"gc.outcome":             "fail",
-			"gc.control_quarantined": "true",
-			"gc.failure_reason":      "malformed_control_graph",
+			"pc.outcome":             "fail",
+			"pc.control_quarantined": "true",
+			"pc.failure_reason":      "malformed_control_graph",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -4067,8 +4067,8 @@ func TestProcessWorkflowFinalizeTreatsQuarantinedControlAsFailure(t *testing.T) 
 		t.Fatalf("workflow result = %+v, want processed workflow-fail", result)
 	}
 	rootAfter := mustGetBead(t, store, workflow.ID)
-	if rootAfter.Status != "closed" || rootAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("workflow = status %q outcome %q, want closed/fail", rootAfter.Status, rootAfter.Metadata["gc.outcome"])
+	if rootAfter.Status != "closed" || rootAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("workflow = status %q outcome %q, want closed/fail", rootAfter.Status, rootAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -4080,9 +4080,9 @@ func TestProcessWorkflowFinalizeOrphanedRootClosesFinalizerWithoutError(t *testi
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":           "workflow-finalize",
-			"gc.root_bead_id":   "missing-root-id",
-			"gc.root_store_ref": "rig:gascity",
+			"pc.kind":           "workflow-finalize",
+			"pc.root_bead_id":   "missing-root-id",
+			"pc.root_store_ref": "rig:plasmacity",
 		},
 	})
 
@@ -4104,7 +4104,7 @@ func TestProcessWorkflowFinalizeOrphanedRootClosesFinalizerWithoutError(t *testi
 	if finalizerAfter.Status != "closed" {
 		t.Fatalf("finalizer status = %q, want closed", finalizerAfter.Status)
 	}
-	if got := finalizerAfter.Metadata["gc.outcome"]; got != "missing_root" {
+	if got := finalizerAfter.Metadata["pc.outcome"]; got != "missing_root" {
 		t.Fatalf("finalizer outcome = %q, want missing_root", got)
 	}
 }
@@ -4117,8 +4117,8 @@ func TestProcessWorkflowFinalizeOrphanedRootReportsFinalizerCloseFailure(t *test
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": "missing-root-id",
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": "missing-root-id",
 		},
 	})
 	store := &workflowFinalizeCloseFailStore{
@@ -4152,8 +4152,8 @@ func TestProcessWorkflowFinalizeOrphanedRootReportsFinalizerCloseFailure(t *test
 //
 // Wiring under test:
 //   - city store: city source bead (the original "Adopt PR" request)
-//   - rig store:  rig launch bead     gc.source_bead_id=<city-source>, gc.source_store_ref=city:test
-//     workflow root       gc.source_bead_id=<rig-launch>,  gc.source_store_ref=rig:test
+//   - rig store:  rig launch bead     pc.source_bead_id=<city-source>, pc.source_store_ref=city:test
+//     workflow root       pc.source_bead_id=<rig-launch>,  pc.source_store_ref=rig:test
 //     cleanup, finalizer
 //
 // On a successful (outcome=pass) finalize, the engine should close BOTH the
@@ -4178,8 +4178,8 @@ func TestProcessWorkflowFinalizeClosesCrossStoreSourceBead(t *testing.T) {
 		Title: "Adopt PR workflow: gastownhall/example#1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.source_bead_id":         citySource.ID,
-			"gc.source_store_ref":       "city:test",
+			"pc.source_bead_id":         citySource.ID,
+			"pc.source_store_ref":       "city:test",
 			"pr_review.final_pr_url":    "https://github.com/gastownhall/example/pull/1",
 			"pr_review.workflow_status": "completed",
 			"workflow_id":               "wf-1",
@@ -4190,10 +4190,10 @@ func TestProcessWorkflowFinalizeClosesCrossStoreSourceBead(t *testing.T) {
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   rigLaunch.ID,
-			"gc.source_store_ref": "rig:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   rigLaunch.ID,
+			"pc.source_store_ref": "rig:test",
 		},
 	})
 
@@ -4202,7 +4202,7 @@ func TestProcessWorkflowFinalizeClosesCrossStoreSourceBead(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	})
 
@@ -4210,8 +4210,8 @@ func TestProcessWorkflowFinalizeClosesCrossStoreSourceBead(t *testing.T) {
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -4253,8 +4253,8 @@ func TestProcessWorkflowFinalizeClosesCrossStoreSourceBead(t *testing.T) {
 	if rigLaunchAfter.Status != "closed" {
 		t.Fatalf("rig launch bead status = %q, want closed", rigLaunchAfter.Status)
 	}
-	if got := rigLaunchAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Errorf("rig launch bead gc.outcome = %q, want %q", got, "pass")
+	if got := rigLaunchAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Errorf("rig launch bead pc.outcome = %q, want %q", got, "pass")
 	}
 
 	citySourceAfter, err := cityStore.Get(citySource.ID)
@@ -4264,8 +4264,8 @@ func TestProcessWorkflowFinalizeClosesCrossStoreSourceBead(t *testing.T) {
 	if citySourceAfter.Status != "closed" {
 		t.Fatalf("city source bead status = %q, want closed (cross-store closure on successful finalize)", citySourceAfter.Status)
 	}
-	if got := citySourceAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Errorf("city source bead gc.outcome = %q, want %q", got, "pass")
+	if got := citySourceAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Errorf("city source bead pc.outcome = %q, want %q", got, "pass")
 	}
 	if got := citySourceAfter.Metadata["pr_review.workflow_status"]; got != "completed" {
 		t.Errorf("city source bead pr_review.workflow_status = %q, want completed", got)
@@ -4300,18 +4300,18 @@ func newSourceChainFinalizeFixture(t *testing.T) sourceChainFinalizeFixture {
 		Title: "Adopt PR workflow: gastownhall/example#3",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	workflow := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   rigLaunch.ID,
-			"gc.source_store_ref": "rig:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   rigLaunch.ID,
+			"pc.source_store_ref": "rig:test",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, rigStore, beads.Bead{
@@ -4319,15 +4319,15 @@ func newSourceChainFinalizeFixture(t *testing.T) sourceChainFinalizeFixture {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, rigStore, finalizer.ID, cleanup.ID, "blocks")
@@ -4483,18 +4483,18 @@ func TestProcessWorkflowFinalizeConvergesUnderConcurrentSharedAncestor(t *testin
 			Title: "Adopt PR workflow: " + name,
 			Type:  "task",
 			Metadata: map[string]string{
-				"gc.source_bead_id":   citySource.ID,
-				"gc.source_store_ref": "city:test",
+				"pc.source_bead_id":   citySource.ID,
+				"pc.source_store_ref": "city:test",
 			},
 		})
 		workflow := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 			Title: "mol-adopt-pr-v2 " + name,
 			Type:  "task",
 			Metadata: map[string]string{
-				"gc.kind":             "workflow",
-				"gc.formula_contract": "graph.v2",
-				"gc.source_bead_id":   launch.ID,
-				"gc.source_store_ref": "rig:test",
+				"pc.kind":             "workflow",
+				"pc.formula_contract": "graph.v2",
+				"pc.source_bead_id":   launch.ID,
+				"pc.source_store_ref": "rig:test",
 			},
 		})
 		cleanup := mustCreateWorkflowBead(t, rigStore, beads.Bead{
@@ -4502,15 +4502,15 @@ func TestProcessWorkflowFinalizeConvergesUnderConcurrentSharedAncestor(t *testin
 			Type:   "task",
 			Status: "closed",
 			Metadata: map[string]string{
-				"gc.outcome": "pass",
+				"pc.outcome": "pass",
 			},
 		})
 		finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 			Title: "Finalize workflow " + name,
 			Type:  "task",
 			Metadata: map[string]string{
-				"gc.kind":         "workflow-finalize",
-				"gc.root_bead_id": workflow.ID,
+				"pc.kind":         "workflow-finalize",
+				"pc.root_bead_id": workflow.ID,
 			},
 		})
 		mustDepAdd(t, rigStore, finalizer.ID, cleanup.ID, "blocks")
@@ -4585,8 +4585,8 @@ func TestProcessWorkflowFinalizeConvergesUnderConcurrentSharedAncestor(t *testin
 	if citySourceAfter.Status != "closed" {
 		t.Fatalf("city source status = %q, want closed after both shared descendants finalize", citySourceAfter.Status)
 	}
-	if got := citySourceAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("city source gc.outcome = %q, want pass", got)
+	if got := citySourceAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("city source pc.outcome = %q, want pass", got)
 	}
 }
 
@@ -4594,7 +4594,7 @@ func TestProcessWorkflowFinalizePreservesExistingParentOutcome(t *testing.T) {
 	t.Parallel()
 
 	f := newSourceChainFinalizeFixture(t)
-	if err := f.cityStore.SetMetadata(f.citySource.ID, "gc.outcome", "quarantined"); err != nil {
+	if err := f.cityStore.SetMetadata(f.citySource.ID, "pc.outcome", "quarantined"); err != nil {
 		t.Fatalf("SetMetadata(city outcome): %v", err)
 	}
 
@@ -4610,8 +4610,8 @@ func TestProcessWorkflowFinalizePreservesExistingParentOutcome(t *testing.T) {
 	if citySourceAfter.Status != "closed" {
 		t.Fatalf("city source status = %q, want closed", citySourceAfter.Status)
 	}
-	if got := citySourceAfter.Metadata["gc.outcome"]; got != "quarantined" {
-		t.Fatalf("city source gc.outcome = %q, want preexisting outcome %q", got, "quarantined")
+	if got := citySourceAfter.Metadata["pc.outcome"]; got != "quarantined" {
+		t.Fatalf("city source pc.outcome = %q, want preexisting outcome %q", got, "quarantined")
 	}
 }
 
@@ -4665,8 +4665,8 @@ func TestProcessWorkflowFinalizeDoesNotCloseSourcesWhenRootCloseFails(t *testing
 	if err != nil {
 		t.Fatalf("get finalizer: %v", err)
 	}
-	if got := finalizerAfter.Metadata["gc.last_finalize_error"]; !strings.Contains(got, rootCloseErr.Error()) {
-		t.Fatalf("finalizer gc.last_finalize_error = %q, want root close failure", got)
+	if got := finalizerAfter.Metadata["pc.last_finalize_error"]; !strings.Contains(got, rootCloseErr.Error()) {
+		t.Fatalf("finalizer pc.last_finalize_error = %q, want root close failure", got)
 	}
 }
 
@@ -4702,8 +4702,8 @@ func TestProcessWorkflowFinalizeRecordsSourceWorkflowStoreScanFailure(t *testing
 	if finalizerAfter.Status == "closed" {
 		t.Fatal("finalizer status = closed; want open when source-workflow scan preflight fails")
 	}
-	if got := finalizerAfter.Metadata["gc.last_finalize_error"]; !strings.Contains(got, scanErr.Error()) {
-		t.Fatalf("finalizer gc.last_finalize_error = %q, want scan failure", got)
+	if got := finalizerAfter.Metadata["pc.last_finalize_error"]; !strings.Contains(got, scanErr.Error()) {
+		t.Fatalf("finalizer pc.last_finalize_error = %q, want scan failure", got)
 	}
 }
 
@@ -4739,10 +4739,10 @@ func TestProcessWorkflowFinalizeLeavesAncestorOpenWhenLiveRootExistsInAnotherSto
 		Title: "second live workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   f.citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   f.citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	var trace bytes.Buffer
@@ -4797,18 +4797,18 @@ func TestProcessWorkflowFinalizeLeavesSharedAncestorOpenForIndirectLiveRoot(t *t
 		Title: "Second Adopt PR workflow launch",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.source_bead_id":   f.citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.source_bead_id":   f.citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	otherRoot := mustCreateWorkflowBead(t, otherRigStore, beads.Bead{
 		Title: "second live workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   otherLaunch.ID,
-			"gc.source_store_ref": "rig:other",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   otherLaunch.ID,
+			"pc.source_store_ref": "rig:other",
 		},
 	})
 	resolver := func(ref string) (beads.Store, error) {
@@ -4879,9 +4879,9 @@ func TestProcessWorkflowFinalizeClosesIntraStoreSourceBeadWithoutResolver(t *tes
 		Title: "Same-store workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   source.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   source.ID,
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -4889,15 +4889,15 @@ func TestProcessWorkflowFinalizeClosesIntraStoreSourceBeadWithoutResolver(t *tes
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, finalizer.ID, cleanup.ID, "blocks")
@@ -4913,8 +4913,8 @@ func TestProcessWorkflowFinalizeClosesIntraStoreSourceBeadWithoutResolver(t *tes
 	if sourceAfter.Status != "closed" {
 		t.Fatalf("source status = %q, want closed", sourceAfter.Status)
 	}
-	if got := sourceAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("source gc.outcome = %q, want pass", got)
+	if got := sourceAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("source pc.outcome = %q, want pass", got)
 	}
 }
 
@@ -4926,18 +4926,18 @@ func TestProcessWorkflowFinalizeStopsOnSourceChainCycle(t *testing.T) {
 		Title: "Cyclic workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	parent := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Cyclic parent",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.source_bead_id": workflow.ID,
+			"pc.source_bead_id": workflow.ID,
 		},
 	})
-	if err := store.SetMetadata(workflow.ID, "gc.source_bead_id", parent.ID); err != nil {
+	if err := store.SetMetadata(workflow.ID, "pc.source_bead_id", parent.ID); err != nil {
 		t.Fatalf("SetMetadata(workflow source): %v", err)
 	}
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -4945,15 +4945,15 @@ func TestProcessWorkflowFinalizeStopsOnSourceChainCycle(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, finalizer.ID, cleanup.ID, "blocks")
@@ -4994,7 +4994,7 @@ func TestPreflightSourceBeadChainReportsDepthLimitBeforeMutation(t *testing.T) {
 		Title: "Workflow root",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.source_bead_id": "pending",
+			"pc.source_bead_id": "pending",
 		},
 	})
 	previousID := root.ID
@@ -5005,7 +5005,7 @@ func TestPreflightSourceBeadChainReportsDepthLimitBeforeMutation(t *testing.T) {
 			Type:  "task",
 		})
 		sourceIDs = append(sourceIDs, source.ID)
-		if err := store.SetMetadata(previousID, "gc.source_bead_id", source.ID); err != nil {
+		if err := store.SetMetadata(previousID, "pc.source_bead_id", source.ID); err != nil {
 			t.Fatalf("SetMetadata(source %d): %v", i, err)
 		}
 		previousID = source.ID
@@ -5079,8 +5079,8 @@ func TestProcessWorkflowFinalizeLeavesCrossStoreSourceBeadOpenOnFailure(t *testi
 		Title: "Adopt PR workflow: gastownhall/example#2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 
@@ -5088,10 +5088,10 @@ func TestProcessWorkflowFinalizeLeavesCrossStoreSourceBeadOpenOnFailure(t *testi
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   rigLaunch.ID,
-			"gc.source_store_ref": "rig:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   rigLaunch.ID,
+			"pc.source_store_ref": "rig:test",
 		},
 	})
 
@@ -5100,7 +5100,7 @@ func TestProcessWorkflowFinalizeLeavesCrossStoreSourceBeadOpenOnFailure(t *testi
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "fail",
+			"pc.outcome": "fail",
 		},
 	})
 
@@ -5108,8 +5108,8 @@ func TestProcessWorkflowFinalizeLeavesCrossStoreSourceBeadOpenOnFailure(t *testi
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -5144,8 +5144,8 @@ func TestProcessWorkflowFinalizeLeavesCrossStoreSourceBeadOpenOnFailure(t *testi
 	if rigRootAfter.Status != "closed" {
 		t.Fatalf("workflow root status = %q, want closed", rigRootAfter.Status)
 	}
-	if got := rigRootAfter.Metadata["gc.outcome"]; got != "fail" {
-		t.Errorf("workflow root gc.outcome = %q, want %q", got, "fail")
+	if got := rigRootAfter.Metadata["pc.outcome"]; got != "fail" {
+		t.Errorf("workflow root pc.outcome = %q, want %q", got, "fail")
 	}
 
 	finalizerAfter, err := rigStore.Get(finalizer.ID)
@@ -5155,8 +5155,8 @@ func TestProcessWorkflowFinalizeLeavesCrossStoreSourceBeadOpenOnFailure(t *testi
 	if finalizerAfter.Status != "closed" {
 		t.Fatalf("workflow finalizer status = %q, want closed", finalizerAfter.Status)
 	}
-	if got := finalizerAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Errorf("workflow finalizer gc.outcome = %q, want %q", got, "pass")
+	if got := finalizerAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Errorf("workflow finalizer pc.outcome = %q, want %q", got, "pass")
 	}
 
 	rigLaunchAfter, err := rigStore.Get(rigLaunch.ID)
@@ -5190,10 +5190,10 @@ func TestProcessWorkflowFinalizeKeepsFinalizerOpenWhenSourceResolverFails(t *tes
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   rigLaunch.ID,
-			"gc.source_store_ref": "rig:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   rigLaunch.ID,
+			"pc.source_store_ref": "rig:test",
 		},
 	})
 
@@ -5202,7 +5202,7 @@ func TestProcessWorkflowFinalizeKeepsFinalizerOpenWhenSourceResolverFails(t *tes
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	})
 
@@ -5210,8 +5210,8 @@ func TestProcessWorkflowFinalizeKeepsFinalizerOpenWhenSourceResolverFails(t *tes
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -5262,8 +5262,8 @@ func TestProcessWorkflowFinalizeKeepsFinalizerOpenWhenSourceStoreReadFails(t *te
 		Title: "Adopt PR workflow: gastownhall/example#4",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 
@@ -5271,10 +5271,10 @@ func TestProcessWorkflowFinalizeKeepsFinalizerOpenWhenSourceStoreReadFails(t *te
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   rigLaunch.ID,
-			"gc.source_store_ref": "rig:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   rigLaunch.ID,
+			"pc.source_store_ref": "rig:test",
 		},
 	})
 
@@ -5283,7 +5283,7 @@ func TestProcessWorkflowFinalizeKeepsFinalizerOpenWhenSourceStoreReadFails(t *te
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	})
 
@@ -5291,8 +5291,8 @@ func TestProcessWorkflowFinalizeKeepsFinalizerOpenWhenSourceStoreReadFails(t *te
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 
@@ -5374,7 +5374,7 @@ func TestProcessRalphCheckRetriesThenPasses(t *testing.T) {
 	t.Parallel()
 
 	cityPath := t.TempDir()
-	checkPath := writeCheckScript(t, cityPath, "retry-check.sh", "#!/bin/bash\nset -euo pipefail\nTARGET=\"$GC_CITY_PATH/retry-demo.txt\"\n[ -f \"$TARGET\" ]\ngrep -qx \"pass\" \"$TARGET\"\n")
+	checkPath := writeCheckScript(t, cityPath, "retry-check.sh", "#!/bin/bash\nset -euo pipefail\nTARGET=\"$PC_CITY_PATH/retry-demo.txt\"\n[ -f \"$TARGET\" ]\ngrep -qx \"pass\" \"$TARGET\"\n")
 
 	store, logical, run1, check1 := newSimpleRalphLoop(t, "implement", checkPath, 2)
 
@@ -5410,8 +5410,8 @@ func TestProcessRalphCheckRetriesThenPasses(t *testing.T) {
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -5438,7 +5438,7 @@ func TestProcessRalphCheckTransientAppendErrorStaysOpenForRetry(t *testing.T) {
 	if after.Status != "open" {
 		t.Fatalf("check status = %q, want open", after.Status)
 	}
-	if after.Metadata["gc.controller_error_class"] != "transient" || after.Metadata["gc.controller_retryable"] != "true" {
+	if after.Metadata["pc.controller_error_class"] != "transient" || after.Metadata["pc.controller_retryable"] != "true" {
 		t.Fatalf("controller retry metadata = %v, want transient retryable", after.Metadata)
 	}
 }
@@ -5454,7 +5454,7 @@ func TestProcessRalphCheckPassClosesCheckBeforeLogicalAndPropagatesOutputJSON(t 
 	store.logicalID = logical.ID
 	store.checkID = check1.ID
 
-	if err := store.SetMetadata(run1.ID, "gc.output_json", `{"items":[{"name":"claude"}]}`); err != nil {
+	if err := store.SetMetadata(run1.ID, "pc.output_json", `{"items":[{"name":"claude"}]}`); err != nil {
 		t.Fatalf("set run output json: %v", err)
 	}
 	if err := store.Close(run1.ID); err != nil {
@@ -5470,16 +5470,16 @@ func TestProcessRalphCheckPassClosesCheckBeforeLogicalAndPropagatesOutputJSON(t 
 	}
 
 	checkAfter := mustGetBead(t, store, check1.ID)
-	if checkAfter.Status != "closed" || checkAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("check = status %q outcome %q, want closed/pass", checkAfter.Status, checkAfter.Metadata["gc.outcome"])
+	if checkAfter.Status != "closed" || checkAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("check = status %q outcome %q, want closed/pass", checkAfter.Status, checkAfter.Metadata["pc.outcome"])
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if got := logicalAfter.Metadata["gc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
-		t.Fatalf("logical gc.output_json = %q, want propagated run output", got)
+	if got := logicalAfter.Metadata["pc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
+		t.Fatalf("logical pc.output_json = %q, want propagated run output", got)
 	}
 }
 
@@ -5494,34 +5494,34 @@ func TestNestedRalphScopePassPropagatesOutputJSONToLogical(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review-loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.step_id":      "review-loop",
-			"gc.max_attempts": "1",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "ralph",
+			"pc.step_id":      "review-loop",
+			"pc.max_attempts": "1",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review-loop.run.1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                 "scope",
-			"gc.scope_role":           "body",
-			"gc.scope_name":           "review-loop",
-			"gc.step_ref":             "review-loop.run.1",
-			"gc.step_id":              "review-loop",
-			"gc.ralph_step_id":        "review-loop",
-			"gc.attempt":              "1",
-			"gc.root_bead_id":         workflow.ID,
-			"gc.logical_bead_id":      logical.ID,
-			"gc.output_json_required": "true",
+			"pc.kind":                 "scope",
+			"pc.scope_role":           "body",
+			"pc.scope_name":           "review-loop",
+			"pc.step_ref":             "review-loop.run.1",
+			"pc.step_id":              "review-loop",
+			"pc.ralph_step_id":        "review-loop",
+			"pc.attempt":              "1",
+			"pc.root_bead_id":         workflow.ID,
+			"pc.logical_bead_id":      logical.ID,
+			"pc.output_json_required": "true",
 		},
 	})
 	member := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -5529,47 +5529,47 @@ func TestNestedRalphScopePassPropagatesOutputJSONToLogical(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.scope_ref":            "review-loop.run.1",
-			"gc.scope_role":           "member",
-			"gc.output_json_required": "true",
-			"gc.output_json":          `{"items":[{"name":"claude"}]}`,
-			"gc.outcome":              "pass",
-			"gc.step_id":              "review-loop",
-			"gc.ralph_step_id":        "review-loop",
-			"gc.attempt":              "1",
-			"gc.root_bead_id":         workflow.ID,
+			"pc.scope_ref":            "review-loop.run.1",
+			"pc.scope_role":           "member",
+			"pc.output_json_required": "true",
+			"pc.output_json":          `{"items":[{"name":"claude"}]}`,
+			"pc.outcome":              "pass",
+			"pc.step_id":              "review-loop",
+			"pc.ralph_step_id":        "review-loop",
+			"pc.attempt":              "1",
+			"pc.root_bead_id":         workflow.ID,
 		},
 	})
 	control := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for review-loop.run.1.synthesize",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":          "scope-check",
-			"gc.scope_ref":     "review-loop.run.1",
-			"gc.scope_role":    "control",
-			"gc.control_for":   "review-loop.run.1.synthesize",
-			"gc.step_id":       "review-loop",
-			"gc.ralph_step_id": "review-loop",
-			"gc.attempt":       "1",
-			"gc.on_fail":       "abort_scope",
-			"gc.root_bead_id":  workflow.ID,
+			"pc.kind":          "scope-check",
+			"pc.scope_ref":     "review-loop.run.1",
+			"pc.scope_role":    "control",
+			"pc.control_for":   "review-loop.run.1.synthesize",
+			"pc.step_id":       "review-loop",
+			"pc.ralph_step_id": "review-loop",
+			"pc.attempt":       "1",
+			"pc.on_fail":       "abort_scope",
+			"pc.root_bead_id":  workflow.ID,
 		},
 	})
 	check1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "check 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.step_id":         "review-loop",
-			"gc.ralph_step_id":   "review-loop",
-			"gc.attempt":         "1",
-			"gc.step_ref":        "review-loop.check.1",
-			"gc.check_mode":      "exec",
-			"gc.check_path":      checkPath,
-			"gc.check_timeout":   "30s",
-			"gc.max_attempts":    "1",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "check",
+			"pc.step_id":         "review-loop",
+			"pc.ralph_step_id":   "review-loop",
+			"pc.attempt":         "1",
+			"pc.step_ref":        "review-loop.check.1",
+			"pc.check_mode":      "exec",
+			"pc.check_path":      checkPath,
+			"pc.check_timeout":   "30s",
+			"pc.max_attempts":    "1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 
@@ -5587,11 +5587,11 @@ func TestNestedRalphScopePassPropagatesOutputJSONToLogical(t *testing.T) {
 	}
 
 	runAfter := mustGetBead(t, store, run1.ID)
-	if runAfter.Status != "closed" || runAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("run1 = status %q outcome %q, want closed/pass", runAfter.Status, runAfter.Metadata["gc.outcome"])
+	if runAfter.Status != "closed" || runAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("run1 = status %q outcome %q, want closed/pass", runAfter.Status, runAfter.Metadata["pc.outcome"])
 	}
-	if got := runAfter.Metadata["gc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
-		t.Fatalf("run1 gc.output_json = %q, want propagated body output", got)
+	if got := runAfter.Metadata["pc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
+		t.Fatalf("run1 pc.output_json = %q, want propagated body output", got)
 	}
 
 	checkResult, err := ProcessControl(store, check1, ProcessOptions{
@@ -5608,11 +5608,11 @@ func TestNestedRalphScopePassPropagatesOutputJSONToLogical(t *testing.T) {
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("logical = status %q outcome %q, want closed/pass", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if got := logicalAfter.Metadata["gc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
-		t.Fatalf("logical gc.output_json = %q, want propagated nested output", got)
+	if got := logicalAfter.Metadata["pc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
+		t.Fatalf("logical pc.output_json = %q, want propagated nested output", got)
 	}
 }
 
@@ -5644,7 +5644,7 @@ func TestProcessRalphCheckResumesExistingRetryAttemptWithoutDuplicates(t *testin
 	}
 	attempt2 := 0
 	for _, bead := range all {
-		if bead.Metadata["gc.attempt"] == "2" {
+		if bead.Metadata["pc.attempt"] == "2" {
 			attempt2++
 		}
 	}
@@ -5653,10 +5653,10 @@ func TestProcessRalphCheckResumesExistingRetryAttemptWithoutDuplicates(t *testin
 	}
 
 	check1After := mustGetBead(t, store, check1.ID)
-	if check1After.Status != "closed" || check1After.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("check1 = status %q outcome %q, want closed/fail", check1After.Status, check1After.Metadata["gc.outcome"])
+	if check1After.Status != "closed" || check1After.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("check1 = status %q outcome %q, want closed/fail", check1After.Status, check1After.Metadata["pc.outcome"])
 	}
-	if got := check1After.Metadata["gc.retry_state"]; got != "spawned" {
+	if got := check1After.Metadata["pc.retry_state"]; got != "spawned" {
 		t.Fatalf("check1 retry_state = %q, want spawned", got)
 	}
 }
@@ -5749,9 +5749,9 @@ max = -1
 	if err := store.Update(run1.ID, beads.UpdateOpts{
 		Assignee: &poolSlot,
 		Metadata: map[string]string{
-			"gc.continuation_group": "main",
-			"gc.routed_to":          "polecat",
-			"gc.session_affinity":   "require",
+			"pc.continuation_group": "main",
+			"pc.routed_to":          "polecat",
+			"pc.session_affinity":   "require",
 		},
 	}); err != nil {
 		t.Fatalf("assign pooled run1: %v", err)
@@ -5768,11 +5768,11 @@ max = -1
 	if run2.Assignee != "" {
 		t.Fatalf("run2 assignee = %q, want empty for pooled retry task", run2.Assignee)
 	}
-	if run2.Metadata["gc.session_affinity"] != "" {
-		t.Fatalf("run2 gc.session_affinity = %q, want cleared with pooled retry assignee", run2.Metadata["gc.session_affinity"])
+	if run2.Metadata["pc.session_affinity"] != "" {
+		t.Fatalf("run2 pc.session_affinity = %q, want cleared with pooled retry assignee", run2.Metadata["pc.session_affinity"])
 	}
-	if run2.Metadata["gc.continuation_group"] != "" {
-		t.Fatalf("run2 gc.continuation_group = %q, want cleared with pooled retry assignee", run2.Metadata["gc.continuation_group"])
+	if run2.Metadata["pc.continuation_group"] != "" {
+		t.Fatalf("run2 pc.continuation_group = %q, want cleared with pooled retry assignee", run2.Metadata["pc.continuation_group"])
 	}
 }
 
@@ -5784,86 +5784,86 @@ func TestAppendRalphRetryRemapsNestedRetryLogicalRefs(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.step_id":      "review-loop",
-			"gc.max_attempts": "2",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "ralph",
+			"pc.step_id":      "review-loop",
+			"pc.max_attempts": "2",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "attempt 1 body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "scope",
-			"gc.scope_role":      "body",
-			"gc.scope_name":      "review-loop",
-			"gc.step_ref":        "demo.review-loop.run.1",
-			"gc.step_id":         "review-loop",
-			"gc.ralph_step_id":   "review-loop",
-			"gc.attempt":         "1",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "scope",
+			"pc.scope_role":      "body",
+			"pc.scope_name":      "review-loop",
+			"pc.step_ref":        "demo.review-loop.run.1",
+			"pc.step_id":         "review-loop",
+			"pc.ralph_step_id":   "review-loop",
+			"pc.attempt":         "1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 	check1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "check review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.step_id":         "review-loop",
-			"gc.ralph_step_id":   "review-loop",
-			"gc.attempt":         "1",
-			"gc.max_attempts":    "2",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
-			"gc.step_ref":        "demo.review-loop.check.1",
+			"pc.kind":            "check",
+			"pc.step_id":         "review-loop",
+			"pc.ralph_step_id":   "review-loop",
+			"pc.attempt":         "1",
+			"pc.max_attempts":    "2",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
+			"pc.step_ref":        "demo.review-loop.check.1",
 		},
 	})
 	nestedLogical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.scope_ref":    "demo.review-loop.run.1",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "demo.review-loop.run.1.review-claude",
-			"gc.max_attempts": "3",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "retry",
+			"pc.scope_ref":    "demo.review-loop.run.1",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "demo.review-loop.run.1.review-claude",
+			"pc.max_attempts": "3",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	nestedRun := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review claude run 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-run",
-			"gc.scope_ref":       "demo.review-loop.run.1",
-			"gc.scope_role":      "member",
-			"gc.step_ref":        "demo.review-loop.run.1.review-claude.run.1",
-			"gc.attempt":         "1",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": nestedLogical.ID,
+			"pc.kind":            "retry-run",
+			"pc.scope_ref":       "demo.review-loop.run.1",
+			"pc.scope_role":      "member",
+			"pc.step_ref":        "demo.review-loop.run.1.review-claude.run.1",
+			"pc.attempt":         "1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": nestedLogical.ID,
 		},
 	})
 	nestedEval := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review claude eval 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.scope_ref":       "demo.review-loop.run.1",
-			"gc.scope_role":      "member",
-			"gc.step_ref":        "demo.review-loop.run.1.review-claude.eval.1",
-			"gc.control_for":     "demo.review-loop.run.1.review-claude.eval.1",
-			"gc.attempt":         "1",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": nestedLogical.ID,
+			"pc.kind":            "retry-eval",
+			"pc.scope_ref":       "demo.review-loop.run.1",
+			"pc.scope_role":      "member",
+			"pc.step_ref":        "demo.review-loop.run.1.review-claude.eval.1",
+			"pc.control_for":     "demo.review-loop.run.1.review-claude.eval.1",
+			"pc.attempt":         "1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": nestedLogical.ID,
 		},
 	})
 
@@ -5881,14 +5881,14 @@ func TestAppendRalphRetryRemapsNestedRetryLogicalRefs(t *testing.T) {
 	nestedRun2 := mustGetBead(t, store, mapping[nestedRun.ID])
 	nestedEval2 := mustGetBead(t, store, mapping[nestedEval.ID])
 
-	if got := nestedRun2.Metadata["gc.logical_bead_id"]; got != nestedLogical2.ID {
-		t.Fatalf("nested run gc.logical_bead_id = %q, want %q", got, nestedLogical2.ID)
+	if got := nestedRun2.Metadata["pc.logical_bead_id"]; got != nestedLogical2.ID {
+		t.Fatalf("nested run pc.logical_bead_id = %q, want %q", got, nestedLogical2.ID)
 	}
-	if got := nestedEval2.Metadata["gc.logical_bead_id"]; got != nestedLogical2.ID {
-		t.Fatalf("nested eval gc.logical_bead_id = %q, want %q", got, nestedLogical2.ID)
+	if got := nestedEval2.Metadata["pc.logical_bead_id"]; got != nestedLogical2.ID {
+		t.Fatalf("nested eval pc.logical_bead_id = %q, want %q", got, nestedLogical2.ID)
 	}
-	if got := nestedEval2.Metadata["gc.control_for"]; got != "demo.review-loop.run.2.review-claude.eval.1" {
-		t.Fatalf("nested eval gc.control_for = %q, want demo.review-loop.run.2.review-claude.eval.1", got)
+	if got := nestedEval2.Metadata["pc.control_for"]; got != "demo.review-loop.run.2.review-claude.eval.1" {
+		t.Fatalf("nested eval pc.control_for = %q, want demo.review-loop.run.2.review-claude.eval.1", got)
 	}
 }
 
@@ -5900,29 +5900,29 @@ func TestBuildRalphRetryGraphNodeRemapsNestedRetryLogicalRef(t *testing.T) {
 		Title: "eval",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "retry-eval",
-			"gc.attempt":         "1",
-			"gc.scope_ref":       "demo.review-loop.run.1",
-			"gc.step_ref":        "demo.review-loop.run.1.review-claude.eval.1",
-			"gc.control_for":     "demo.review-loop.run.1.review-claude.eval.1",
-			"gc.logical_bead_id": "old-logical",
+			"pc.kind":            "retry-eval",
+			"pc.attempt":         "1",
+			"pc.scope_ref":       "demo.review-loop.run.1",
+			"pc.step_ref":        "demo.review-loop.run.1.review-claude.eval.1",
+			"pc.control_for":     "demo.review-loop.run.1.review-claude.eval.1",
+			"pc.logical_bead_id": "old-logical",
 		},
 	}, "top-logical", "demo.review-loop.run.1", "demo.review-loop.run.2", 1, 2, map[string]bool{
 		"old-eval":    true,
 		"old-logical": true,
 	}, (*config.City)(nil))
 
-	if got := node.Metadata["gc.step_ref"]; got != "demo.review-loop.run.2.review-claude.eval.1" {
-		t.Fatalf("node gc.step_ref = %q, want demo.review-loop.run.2.review-claude.eval.1", got)
+	if got := node.Metadata["pc.step_ref"]; got != "demo.review-loop.run.2.review-claude.eval.1" {
+		t.Fatalf("node pc.step_ref = %q, want demo.review-loop.run.2.review-claude.eval.1", got)
 	}
-	if got := node.Metadata["gc.control_for"]; got != "demo.review-loop.run.2.review-claude.eval.1" {
-		t.Fatalf("node gc.control_for = %q, want demo.review-loop.run.2.review-claude.eval.1", got)
+	if got := node.Metadata["pc.control_for"]; got != "demo.review-loop.run.2.review-claude.eval.1" {
+		t.Fatalf("node pc.control_for = %q, want demo.review-loop.run.2.review-claude.eval.1", got)
 	}
-	if got := node.MetadataRefs["gc.logical_bead_id"]; got != "old-logical" {
-		t.Fatalf("node gc.logical_bead_id ref = %q, want old-logical", got)
+	if got := node.MetadataRefs["pc.logical_bead_id"]; got != "old-logical" {
+		t.Fatalf("node pc.logical_bead_id ref = %q, want old-logical", got)
 	}
-	if got := node.Metadata["gc.logical_bead_id"]; got != "" {
-		t.Fatalf("node gc.logical_bead_id = %q, want empty metadata when ref remap is used", got)
+	if got := node.Metadata["pc.logical_bead_id"]; got != "" {
+		t.Fatalf("node pc.logical_bead_id = %q, want empty metadata when ref remap is used", got)
 	}
 }
 
@@ -5934,19 +5934,19 @@ func TestBuildRalphRetryGraphNodeRemapsNestedScopeCheckControlForFromStepRef(t *
 		Title: "scope-check",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":        "scope-check",
-			"gc.attempt":     "3",
-			"gc.scope_ref":   "mol-adopt-pr-v2.review-loop.run.3",
-			"gc.step_ref":    "mol-adopt-pr-v2.review-loop.run.3.review-pipeline.review-codex.run.1-scope-check",
-			"gc.control_for": "review-loop.run.3.review-pipeline.review-codex.run.1",
+			"pc.kind":        "scope-check",
+			"pc.attempt":     "3",
+			"pc.scope_ref":   "mol-adopt-pr-v2.review-loop.run.3",
+			"pc.step_ref":    "mol-adopt-pr-v2.review-loop.run.3.review-pipeline.review-codex.run.1-scope-check",
+			"pc.control_for": "review-loop.run.3.review-pipeline.review-codex.run.1",
 		},
 	}, "top-logical", "mol-adopt-pr-v2.review-loop.run.3", "mol-adopt-pr-v2.review-loop.run.4", 3, 4, nil, (*config.City)(nil))
 
-	if got := node.Metadata["gc.step_ref"]; got != "mol-adopt-pr-v2.review-loop.run.4.review-pipeline.review-codex.run.1-scope-check" {
-		t.Fatalf("node gc.step_ref = %q, want rewritten outer Ralph scope with nested retry attempt unchanged", got)
+	if got := node.Metadata["pc.step_ref"]; got != "mol-adopt-pr-v2.review-loop.run.4.review-pipeline.review-codex.run.1-scope-check" {
+		t.Fatalf("node pc.step_ref = %q, want rewritten outer Ralph scope with nested retry attempt unchanged", got)
 	}
-	if got := node.Metadata["gc.control_for"]; got != "mol-adopt-pr-v2.review-loop.run.4.review-pipeline.review-codex.run.1" {
-		t.Fatalf("node gc.control_for = %q, want scope-check control_for derived from rewritten step_ref", got)
+	if got := node.Metadata["pc.control_for"]; got != "mol-adopt-pr-v2.review-loop.run.4.review-pipeline.review-codex.run.1" {
+		t.Fatalf("node pc.control_for = %q, want scope-check control_for derived from rewritten step_ref", got)
 	}
 }
 
@@ -5955,9 +5955,9 @@ func TestLogicalStepRefForAttemptBeadPrefersNestedAttemptOverOuterRalphScope(t *
 
 	bead := beads.Bead{
 		Metadata: map[string]string{
-			"gc.kind":     "scope-check",
-			"gc.attempt":  "3",
-			"gc.step_ref": "mol-adopt-pr-v2.review-loop.run.3.review-pipeline.review-codex.eval.1-scope-check",
+			"pc.kind":     "scope-check",
+			"pc.attempt":  "3",
+			"pc.step_ref": "mol-adopt-pr-v2.review-loop.run.3.review-pipeline.review-codex.eval.1-scope-check",
 		},
 	}
 
@@ -5971,8 +5971,8 @@ func TestLogicalStepRefForAttemptBeadMapsFlatScopeCheckToControlStep(t *testing.
 
 	bead := beads.Bead{
 		Metadata: map[string]string{
-			"gc.kind":     "scope-check",
-			"gc.step_ref": "demo.review-scope-check",
+			"pc.kind":     "scope-check",
+			"pc.step_ref": "demo.review-scope-check",
 		},
 	}
 
@@ -5989,8 +5989,8 @@ func TestResolveLogicalBeadIDPrefersExactScopeCheckTargetStep(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
@@ -5998,9 +5998,9 @@ func TestResolveLogicalBeadIDPrefersExactScopeCheckTargetStep(t *testing.T) {
 		Title: "loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.loop",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.loop",
 		},
 	})
 	child := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -6008,19 +6008,19 @@ func TestResolveLogicalBeadIDPrefersExactScopeCheckTargetStep(t *testing.T) {
 		Title: "child",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": root.ID,
-			"gc.step_ref":     "demo.loop.run.1.child",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": root.ID,
+			"pc.step_ref":     "demo.loop.run.1.child",
 		},
 	})
 	scopeCheck := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize child scope",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": root.ID,
-			"gc.attempt":      "1",
-			"gc.step_ref":     "demo.loop.run.1.child-scope-check",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": root.ID,
+			"pc.attempt":      "1",
+			"pc.step_ref":     "demo.loop.run.1.child-scope-check",
 		},
 	})
 
@@ -6061,10 +6061,10 @@ func TestProcessRalphCheckExhaustsRetries(t *testing.T) {
 	}
 
 	logicalAfter := mustGetBead(t, store, logical.ID)
-	if logicalAfter.Status != "closed" || logicalAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["gc.outcome"])
+	if logicalAfter.Status != "closed" || logicalAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("logical = status %q outcome %q, want closed/fail", logicalAfter.Status, logicalAfter.Metadata["pc.outcome"])
 	}
-	if got := logicalAfter.Metadata["gc.failed_attempt"]; got != "2" {
+	if got := logicalAfter.Metadata["pc.failed_attempt"]; got != "2" {
 		t.Fatalf("logical failed attempt = %q, want 2", got)
 	}
 }
@@ -6169,77 +6169,77 @@ func TestProcessRalphCheckRetriesNestedAttemptScope(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.step_id":      "review-loop",
-			"gc.max_attempts": "2",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "ralph",
+			"pc.step_id":      "review-loop",
+			"pc.max_attempts": "2",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "attempt 1 body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "scope",
-			"gc.scope_role":      "body",
-			"gc.scope_name":      "review-loop",
-			"gc.step_ref":        "mol-adopt-pr-v2.review-loop.run.1",
-			"gc.step_id":         "review-loop",
-			"gc.ralph_step_id":   "review-loop",
-			"gc.attempt":         "1",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "scope",
+			"pc.scope_role":      "body",
+			"pc.scope_name":      "review-loop",
+			"pc.step_ref":        "mol-adopt-pr-v2.review-loop.run.1",
+			"pc.step_id":         "review-loop",
+			"pc.ralph_step_id":   "review-loop",
+			"pc.attempt":         "1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 	member1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.scope_ref":     "review-loop.run.1",
-			"gc.scope_role":    "member",
-			"gc.on_fail":       "abort_scope",
-			"gc.step_id":       "review-loop",
-			"gc.ralph_step_id": "review-loop",
-			"gc.attempt":       "1",
-			"gc.root_bead_id":  workflow.ID,
+			"pc.scope_ref":     "review-loop.run.1",
+			"pc.scope_role":    "member",
+			"pc.on_fail":       "abort_scope",
+			"pc.step_id":       "review-loop",
+			"pc.ralph_step_id": "review-loop",
+			"pc.attempt":       "1",
+			"pc.root_bead_id":  workflow.ID,
 		},
 	})
 	control1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize scope for review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":          "scope-check",
-			"gc.scope_ref":     "review-loop.run.1",
-			"gc.scope_role":    "control",
-			"gc.control_for":   "review-loop.run.1.review-claude",
-			"gc.step_id":       "review-loop",
-			"gc.ralph_step_id": "review-loop",
-			"gc.attempt":       "1",
-			"gc.on_fail":       "abort_scope",
-			"gc.root_bead_id":  workflow.ID,
+			"pc.kind":          "scope-check",
+			"pc.scope_ref":     "review-loop.run.1",
+			"pc.scope_role":    "control",
+			"pc.control_for":   "review-loop.run.1.review-claude",
+			"pc.step_id":       "review-loop",
+			"pc.ralph_step_id": "review-loop",
+			"pc.attempt":       "1",
+			"pc.on_fail":       "abort_scope",
+			"pc.root_bead_id":  workflow.ID,
 		},
 	})
 	check1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "check review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.step_id":         "review-loop",
-			"gc.ralph_step_id":   "review-loop",
-			"gc.attempt":         "1",
-			"gc.check_mode":      "exec",
-			"gc.check_path":      checkPath,
-			"gc.check_timeout":   "30s",
-			"gc.max_attempts":    "2",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "check",
+			"pc.step_id":         "review-loop",
+			"pc.ralph_step_id":   "review-loop",
+			"pc.attempt":         "1",
+			"pc.check_mode":      "exec",
+			"pc.check_path":      checkPath,
+			"pc.check_timeout":   "30s",
+			"pc.max_attempts":    "2",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 
@@ -6248,7 +6248,7 @@ func TestProcessRalphCheckRetriesNestedAttemptScope(t *testing.T) {
 	mustDepAdd(t, store, check1.ID, run1.ID, "blocks")
 	mustDepAdd(t, store, logical.ID, check1.ID, "blocks")
 
-	if err := store.SetMetadataBatch(member1.ID, map[string]string{"gc.outcome": "fail"}); err != nil {
+	if err := store.SetMetadataBatch(member1.ID, map[string]string{"pc.outcome": "fail"}); err != nil {
 		t.Fatalf("mark member fail: %v", err)
 	}
 	if err := store.Close(member1.ID); err != nil {
@@ -6259,8 +6259,8 @@ func TestProcessRalphCheckRetriesNestedAttemptScope(t *testing.T) {
 	}
 
 	run1After := mustGetBead(t, store, run1.ID)
-	if run1After.Status != "closed" || run1After.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("run1/body = status %q outcome %q, want closed/fail", run1After.Status, run1After.Metadata["gc.outcome"])
+	if run1After.Status != "closed" || run1After.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("run1/body = status %q outcome %q, want closed/fail", run1After.Status, run1After.Metadata["pc.outcome"])
 	}
 
 	result, err := ProcessControl(store, check1, ProcessOptions{CityPath: cityPath})
@@ -6284,7 +6284,7 @@ func TestProcessRalphCheckRetriesNestedAttemptScope(t *testing.T) {
 		t.Fatalf("resolve run2 subject: %v", err)
 	}
 	run2 := mustGetBead(t, store, run2ID)
-	if run2.Metadata["gc.kind"] != "scope" || run2.Metadata["gc.attempt"] != "2" {
+	if run2.Metadata["pc.kind"] != "scope" || run2.Metadata["pc.attempt"] != "2" {
 		t.Fatalf("run2 metadata = %+v, want scope attempt 2", run2.Metadata)
 	}
 
@@ -6298,13 +6298,13 @@ func TestProcessRalphCheckRetriesNestedAttemptScope(t *testing.T) {
 		if bead.ID == member1.ID || bead.ID == control1.ID {
 			continue
 		}
-		if bead.Metadata["gc.attempt"] != "2" {
+		if bead.Metadata["pc.attempt"] != "2" {
 			continue
 		}
-		if bead.Metadata["gc.scope_ref"] != run2.Metadata["gc.step_ref"] {
+		if bead.Metadata["pc.scope_ref"] != run2.Metadata["pc.step_ref"] {
 			continue
 		}
-		switch bead.Metadata["gc.kind"] {
+		switch bead.Metadata["pc.kind"] {
 		case "scope-check":
 			clonedControl = bead
 		default:
@@ -6320,8 +6320,8 @@ func TestProcessRalphCheckRetriesNestedAttemptScope(t *testing.T) {
 	if clonedMember.Status != "open" {
 		t.Fatalf("cloned member status = %q, want open", clonedMember.Status)
 	}
-	if clonedControl.Metadata["gc.scope_ref"] != run2.Metadata["gc.step_ref"] {
-		t.Fatalf("cloned control scope_ref = %q, want %q", clonedControl.Metadata["gc.scope_ref"], run2.Metadata["gc.step_ref"])
+	if clonedControl.Metadata["pc.scope_ref"] != run2.Metadata["pc.step_ref"] {
+		t.Fatalf("cloned control scope_ref = %q, want %q", clonedControl.Metadata["pc.scope_ref"], run2.Metadata["pc.step_ref"])
 	}
 
 	ready, err := store.Ready()
@@ -6347,83 +6347,83 @@ func TestAppendRalphRetryClonesIterationFanoutControls(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.step_id":      "review-loop",
-			"gc.step_ref":     "mol-review.review-loop",
-			"gc.max_attempts": "2",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "ralph",
+			"pc.step_id":      "review-loop",
+			"pc.step_ref":     "mol-review.review-loop",
+			"pc.max_attempts": "2",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "review loop iteration 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "scope",
-			"gc.scope_role":      "body",
-			"gc.scope_name":      "review-loop",
-			"gc.step_ref":        "mol-review.review-loop.iteration.1",
-			"gc.step_id":         "review-loop",
-			"gc.ralph_step_id":   "review-loop",
-			"gc.attempt":         "1",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "scope",
+			"pc.scope_role":      "body",
+			"pc.scope_name":      "review-loop",
+			"pc.step_ref":        "mol-review.review-loop.iteration.1",
+			"pc.step_id":         "review-loop",
+			"pc.ralph_step_id":   "review-loop",
+			"pc.attempt":         "1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "List design council members",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.scope_ref":            "mol-review.review-loop.iteration.1",
-			"gc.scope_role":           "member",
-			"gc.step_ref":             "mol-review.review-loop.iteration.1.dc-members",
-			"gc.step_id":              "dc-members",
-			"gc.ralph_step_id":        "review-loop",
-			"gc.attempt":              "1",
-			"gc.root_bead_id":         workflow.ID,
-			"gc.output_json_required": "true",
+			"pc.scope_ref":            "mol-review.review-loop.iteration.1",
+			"pc.scope_role":           "member",
+			"pc.step_ref":             "mol-review.review-loop.iteration.1.dc-members",
+			"pc.step_id":              "dc-members",
+			"pc.ralph_step_id":        "review-loop",
+			"pc.attempt":              "1",
+			"pc.root_bead_id":         workflow.ID,
+			"pc.output_json_required": "true",
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for List design council members",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":          "fanout",
-			"gc.scope_ref":     "mol-review.review-loop.iteration.1",
-			"gc.scope_role":    "member",
-			"gc.step_ref":      "mol-review.review-loop.iteration.1.dc-members-fanout",
-			"gc.control_for":   "mol-review.review-loop.iteration.1.dc-members",
-			"gc.for_each":      "output.members",
-			"gc.bond":          "review-member",
-			"gc.fanout_mode":   "parallel",
-			"gc.step_id":       "dc-members",
-			"gc.ralph_step_id": "review-loop",
-			"gc.attempt":       "1",
-			"gc.root_bead_id":  workflow.ID,
+			"pc.kind":          "fanout",
+			"pc.scope_ref":     "mol-review.review-loop.iteration.1",
+			"pc.scope_role":    "member",
+			"pc.step_ref":      "mol-review.review-loop.iteration.1.dc-members-fanout",
+			"pc.control_for":   "mol-review.review-loop.iteration.1.dc-members",
+			"pc.for_each":      "output.members",
+			"pc.bond":          "review-member",
+			"pc.fanout_mode":   "parallel",
+			"pc.step_id":       "dc-members",
+			"pc.ralph_step_id": "review-loop",
+			"pc.attempt":       "1",
+			"pc.root_bead_id":  workflow.ID,
 		},
 	})
 	check1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "check review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.step_id":         "review-loop",
-			"gc.ralph_step_id":   "review-loop",
-			"gc.attempt":         "1",
-			"gc.step_ref":        "mol-review.review-loop.check.1",
-			"gc.check_mode":      "exec",
-			"gc.check_path":      ".gc/scripts/check.sh",
-			"gc.check_timeout":   "30s",
-			"gc.max_attempts":    "2",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "check",
+			"pc.step_id":         "review-loop",
+			"pc.ralph_step_id":   "review-loop",
+			"pc.attempt":         "1",
+			"pc.step_ref":        "mol-review.review-loop.check.1",
+			"pc.check_mode":      "exec",
+			"pc.check_path":      ".pc/scripts/check.sh",
+			"pc.check_timeout":   "30s",
+			"pc.max_attempts":    "2",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 
@@ -6440,29 +6440,29 @@ func TestAppendRalphRetryClonesIterationFanoutControls(t *testing.T) {
 	source2 := mustGetBead(t, store, mapping[source.ID])
 	fanout2 := mustGetBead(t, store, mapping[fanout.ID])
 
-	if got := run2.Metadata["gc.step_ref"]; got != "mol-review.review-loop.iteration.2" {
-		t.Fatalf("run2 gc.step_ref = %q, want mol-review.review-loop.iteration.2", got)
+	if got := run2.Metadata["pc.step_ref"]; got != "mol-review.review-loop.iteration.2" {
+		t.Fatalf("run2 pc.step_ref = %q, want mol-review.review-loop.iteration.2", got)
 	}
-	if got := source2.Metadata["gc.scope_ref"]; got != run2.Metadata["gc.step_ref"] {
-		t.Fatalf("source2 gc.scope_ref = %q, want %q", got, run2.Metadata["gc.step_ref"])
+	if got := source2.Metadata["pc.scope_ref"]; got != run2.Metadata["pc.step_ref"] {
+		t.Fatalf("source2 pc.scope_ref = %q, want %q", got, run2.Metadata["pc.step_ref"])
 	}
-	if got := source2.Metadata["gc.step_ref"]; got != "mol-review.review-loop.iteration.2.dc-members" {
-		t.Fatalf("source2 gc.step_ref = %q, want mol-review.review-loop.iteration.2.dc-members", got)
+	if got := source2.Metadata["pc.step_ref"]; got != "mol-review.review-loop.iteration.2.dc-members" {
+		t.Fatalf("source2 pc.step_ref = %q, want mol-review.review-loop.iteration.2.dc-members", got)
 	}
-	if got := source2.Metadata["gc.output_json_required"]; got != "true" {
-		t.Fatalf("source2 gc.output_json_required = %q, want true", got)
+	if got := source2.Metadata["pc.output_json_required"]; got != "true" {
+		t.Fatalf("source2 pc.output_json_required = %q, want true", got)
 	}
-	if got := fanout2.Metadata["gc.scope_ref"]; got != run2.Metadata["gc.step_ref"] {
-		t.Fatalf("fanout2 gc.scope_ref = %q, want %q", got, run2.Metadata["gc.step_ref"])
+	if got := fanout2.Metadata["pc.scope_ref"]; got != run2.Metadata["pc.step_ref"] {
+		t.Fatalf("fanout2 pc.scope_ref = %q, want %q", got, run2.Metadata["pc.step_ref"])
 	}
-	if got := fanout2.Metadata["gc.control_for"]; got != source2.Metadata["gc.step_ref"] {
-		t.Fatalf("fanout2 gc.control_for = %q, want %q", got, source2.Metadata["gc.step_ref"])
+	if got := fanout2.Metadata["pc.control_for"]; got != source2.Metadata["pc.step_ref"] {
+		t.Fatalf("fanout2 pc.control_for = %q, want %q", got, source2.Metadata["pc.step_ref"])
 	}
-	if got := fanout2.Metadata["gc.step_ref"]; got != "mol-review.review-loop.iteration.2.dc-members-fanout" {
-		t.Fatalf("fanout2 gc.step_ref = %q, want mol-review.review-loop.iteration.2.dc-members-fanout", got)
+	if got := fanout2.Metadata["pc.step_ref"]; got != "mol-review.review-loop.iteration.2.dc-members-fanout" {
+		t.Fatalf("fanout2 pc.step_ref = %q, want mol-review.review-loop.iteration.2.dc-members-fanout", got)
 	}
-	if got := fanout2.Metadata["gc.attempt"]; got != "2" {
-		t.Fatalf("fanout2 gc.attempt = %q, want 2", got)
+	if got := fanout2.Metadata["pc.attempt"]; got != "2" {
+		t.Fatalf("fanout2 pc.attempt = %q, want 2", got)
 	}
 
 	deps, err := store.DepList(fanout2.ID, "down")
@@ -6492,14 +6492,14 @@ func TestProcessRalphCheckRecoversPartialRetryAttempt(t *testing.T) {
 		Title: "run 2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "run",
-			"gc.step_id":         "implement",
-			"gc.ralph_step_id":   "implement",
-			"gc.attempt":         "2",
-			"gc.step_ref":        "implement.run.2",
-			"gc.retry_from":      run1.ID,
-			"gc.logical_bead_id": logical.ID,
-			"gc.root_bead_id":    logical.Metadata["gc.root_bead_id"],
+			"pc.kind":            "run",
+			"pc.step_id":         "implement",
+			"pc.ralph_step_id":   "implement",
+			"pc.attempt":         "2",
+			"pc.step_ref":        "implement.run.2",
+			"pc.retry_from":      run1.ID,
+			"pc.logical_bead_id": logical.ID,
+			"pc.root_bead_id":    logical.Metadata["pc.root_bead_id"],
 		},
 	})
 	if err := store.Close(run1.ID); err != nil {
@@ -6515,16 +6515,16 @@ func TestProcessRalphCheckRecoversPartialRetryAttempt(t *testing.T) {
 	}
 
 	partialAfter := mustGetBead(t, store, partialRun2.ID)
-	if partialAfter.Status != "closed" || partialAfter.Metadata["gc.partial_retry"] != "true" || partialAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("partial run2 = status %q partial_retry=%q outcome=%q, want closed/true/skipped", partialAfter.Status, partialAfter.Metadata["gc.partial_retry"], partialAfter.Metadata["gc.outcome"])
+	if partialAfter.Status != "closed" || partialAfter.Metadata["pc.partial_retry"] != "true" || partialAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("partial run2 = status %q partial_retry=%q outcome=%q, want closed/true/skipped", partialAfter.Status, partialAfter.Metadata["pc.partial_retry"], partialAfter.Metadata["pc.outcome"])
 	}
 
 	run2, check2 := nextSimpleAttempt(t, store, logical.ID)
 	if run2.ID == partialRun2.ID {
 		t.Fatal("expected recreated run2, got preserved partial bead")
 	}
-	if check2.Metadata["gc.attempt"] != "2" {
-		t.Fatalf("check2 attempt = %q, want 2", check2.Metadata["gc.attempt"])
+	if check2.Metadata["pc.attempt"] != "2" {
+		t.Fatalf("check2 attempt = %q, want 2", check2.Metadata["pc.attempt"])
 	}
 }
 
@@ -6539,28 +6539,28 @@ func TestProcessRalphCheckRecoversIncompletelyWiredRetryAttempt(t *testing.T) {
 		Title: "run 2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "run",
-			"gc.step_id":         "implement",
-			"gc.ralph_step_id":   "implement",
-			"gc.attempt":         "2",
-			"gc.step_ref":        "implement.run.2",
-			"gc.retry_from":      run1.ID,
-			"gc.logical_bead_id": logical.ID,
-			"gc.root_bead_id":    logical.Metadata["gc.root_bead_id"],
+			"pc.kind":            "run",
+			"pc.step_id":         "implement",
+			"pc.ralph_step_id":   "implement",
+			"pc.attempt":         "2",
+			"pc.step_ref":        "implement.run.2",
+			"pc.retry_from":      run1.ID,
+			"pc.logical_bead_id": logical.ID,
+			"pc.root_bead_id":    logical.Metadata["pc.root_bead_id"],
 		},
 	})
 	partialCheck2 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "check 2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.step_id":         "implement",
-			"gc.ralph_step_id":   "implement",
-			"gc.attempt":         "2",
-			"gc.step_ref":        "implement.check.2",
-			"gc.retry_from":      check1.ID,
-			"gc.logical_bead_id": logical.ID,
-			"gc.root_bead_id":    logical.Metadata["gc.root_bead_id"],
+			"pc.kind":            "check",
+			"pc.step_id":         "implement",
+			"pc.ralph_step_id":   "implement",
+			"pc.attempt":         "2",
+			"pc.step_ref":        "implement.check.2",
+			"pc.retry_from":      check1.ID,
+			"pc.logical_bead_id": logical.ID,
+			"pc.root_bead_id":    logical.Metadata["pc.root_bead_id"],
 		},
 	})
 	if err := store.DepAdd(logical.ID, partialCheck2.ID, "blocks"); err != nil {
@@ -6580,8 +6580,8 @@ func TestProcessRalphCheckRecoversIncompletelyWiredRetryAttempt(t *testing.T) {
 
 	for _, partialID := range []string{partialRun2.ID, partialCheck2.ID} {
 		partial := mustGetBead(t, store, partialID)
-		if partial.Status != "closed" || partial.Metadata["gc.partial_retry"] != "true" || partial.Metadata["gc.outcome"] != "skipped" {
-			t.Fatalf("partial bead %s = status %q partial_retry=%q outcome=%q, want closed/true/skipped", partialID, partial.Status, partial.Metadata["gc.partial_retry"], partial.Metadata["gc.outcome"])
+		if partial.Status != "closed" || partial.Metadata["pc.partial_retry"] != "true" || partial.Metadata["pc.outcome"] != "skipped" {
+			t.Fatalf("partial bead %s = status %q partial_retry=%q outcome=%q, want closed/true/skipped", partialID, partial.Status, partial.Metadata["pc.partial_retry"], partial.Metadata["pc.outcome"])
 		}
 	}
 
@@ -6613,28 +6613,28 @@ func TestProcessRalphCheckRecoversRetryAttemptMissingFinalAssigneePass(t *testin
 		Title: "run 2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "run",
-			"gc.step_id":         "implement",
-			"gc.ralph_step_id":   "implement",
-			"gc.attempt":         "2",
-			"gc.step_ref":        "implement.run.2",
-			"gc.retry_from":      run1.ID,
-			"gc.logical_bead_id": logical.ID,
-			"gc.root_bead_id":    logical.Metadata["gc.root_bead_id"],
+			"pc.kind":            "run",
+			"pc.step_id":         "implement",
+			"pc.ralph_step_id":   "implement",
+			"pc.attempt":         "2",
+			"pc.step_ref":        "implement.run.2",
+			"pc.retry_from":      run1.ID,
+			"pc.logical_bead_id": logical.ID,
+			"pc.root_bead_id":    logical.Metadata["pc.root_bead_id"],
 		},
 	})
 	partialCheck2 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "check 2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.step_id":         "implement",
-			"gc.ralph_step_id":   "implement",
-			"gc.attempt":         "2",
-			"gc.step_ref":        "implement.check.2",
-			"gc.retry_from":      check1.ID,
-			"gc.logical_bead_id": logical.ID,
-			"gc.root_bead_id":    logical.Metadata["gc.root_bead_id"],
+			"pc.kind":            "check",
+			"pc.step_id":         "implement",
+			"pc.ralph_step_id":   "implement",
+			"pc.attempt":         "2",
+			"pc.step_ref":        "implement.check.2",
+			"pc.retry_from":      check1.ID,
+			"pc.logical_bead_id": logical.ID,
+			"pc.root_bead_id":    logical.Metadata["pc.root_bead_id"],
 		},
 	})
 	mustDepAdd(t, store, partialCheck2.ID, partialRun2.ID, "blocks")
@@ -6653,8 +6653,8 @@ func TestProcessRalphCheckRecoversRetryAttemptMissingFinalAssigneePass(t *testin
 
 	for _, partialID := range []string{partialRun2.ID, partialCheck2.ID} {
 		partial := mustGetBead(t, store, partialID)
-		if partial.Status != "closed" || partial.Metadata["gc.partial_retry"] != "true" || partial.Metadata["gc.outcome"] != "skipped" {
-			t.Fatalf("partial bead %s = status %q partial_retry=%q outcome=%q, want closed/true/skipped", partialID, partial.Status, partial.Metadata["gc.partial_retry"], partial.Metadata["gc.outcome"])
+		if partial.Status != "closed" || partial.Metadata["pc.partial_retry"] != "true" || partial.Metadata["pc.outcome"] != "skipped" {
+			t.Fatalf("partial bead %s = status %q partial_retry=%q outcome=%q, want closed/true/skipped", partialID, partial.Status, partial.Metadata["pc.partial_retry"], partial.Metadata["pc.outcome"])
 		}
 	}
 
@@ -6686,7 +6686,7 @@ default = ""
 [[template]]
 id = "{target}.review"
 title = "Review {reviewer}"
-metadata = { "gc.scope_ref" = "{scope_ref}" }
+metadata = { "pc.scope_ref" = "{scope_ref}" }
 
 [[template]]
 id = "{target}.synth"
@@ -6702,8 +6702,8 @@ needs = ["{target}.review"]
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -6711,26 +6711,26 @@ needs = ["{target}.review"]
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                   "fanout",
-			"gc.root_bead_id":           workflow.ID,
-			"gc.control_for":            "demo.survey",
-			"gc.for_each":               "output.items",
-			"gc.bond":                   "expansion-review",
-			"gc.bond_vars":              `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":            "parallel",
-			"gc.controller_error":       "previous invalid connection",
-			"gc.controller_error_class": "transient",
-			"gc.controller_retryable":   "true",
+			"pc.kind":                   "fanout",
+			"pc.root_bead_id":           workflow.ID,
+			"pc.control_for":            "demo.survey",
+			"pc.for_each":               "output.items",
+			"pc.bond":                   "expansion-review",
+			"pc.bond_vars":              `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":            "parallel",
+			"pc.controller_error":       "previous invalid connection",
+			"pc.controller_error_class": "transient",
+			"pc.controller_retryable":   "true",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -6747,7 +6747,7 @@ needs = ["{target}.review"]
 	if fanoutAfterSpawn.Status != "open" {
 		t.Fatalf("fanout status after spawn = %q, want open", fanoutAfterSpawn.Status)
 	}
-	if got := fanoutAfterSpawn.Metadata["gc.fanout_state"]; got != "spawned" {
+	if got := fanoutAfterSpawn.Metadata["pc.fanout_state"]; got != "spawned" {
 		t.Fatalf("fanout state = %q, want spawned", got)
 	}
 
@@ -6759,22 +6759,22 @@ needs = ["{target}.review"]
 	reviewCount := 0
 	synthCount := 0
 	for _, bead := range all {
-		if bead.Metadata["gc.root_bead_id"] != workflow.ID {
+		if bead.Metadata["pc.root_bead_id"] != workflow.ID {
 			continue
 		}
 		switch {
-		case strings.HasSuffix(bead.Metadata["gc.step_ref"], ".review"):
+		case strings.HasSuffix(bead.Metadata["pc.step_ref"], ".review"):
 			reviewCount++
 			if !strings.Contains(bead.Title, "claude") && !strings.Contains(bead.Title, "codex") {
 				t.Fatalf("unexpected review title %q", bead.Title)
 			}
-			if err := store.SetMetadataBatch(bead.ID, map[string]string{"gc.outcome": "pass"}); err != nil {
+			if err := store.SetMetadataBatch(bead.ID, map[string]string{"pc.outcome": "pass"}); err != nil {
 				t.Fatalf("mark review pass: %v", err)
 			}
 			if err := store.Close(bead.ID); err != nil {
 				t.Fatalf("close review: %v", err)
 			}
-		case strings.HasSuffix(bead.Metadata["gc.step_ref"], ".synth"):
+		case strings.HasSuffix(bead.Metadata["pc.step_ref"], ".synth"):
 			synthCount++
 			sinkIDs = append(sinkIDs, bead.ID)
 		}
@@ -6784,7 +6784,7 @@ needs = ["{target}.review"]
 	}
 
 	for _, sinkID := range sinkIDs {
-		if err := store.SetMetadataBatch(sinkID, map[string]string{"gc.outcome": "pass"}); err != nil {
+		if err := store.SetMetadataBatch(sinkID, map[string]string{"pc.outcome": "pass"}); err != nil {
 			t.Fatalf("mark sink pass: %v", err)
 		}
 		if err := store.Close(sinkID); err != nil {
@@ -6801,12 +6801,12 @@ needs = ["{target}.review"]
 	}
 
 	fanoutClosed := mustGetBead(t, store, fanout.ID)
-	if fanoutClosed.Status != "closed" || fanoutClosed.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("fanout = status %q outcome %q, want closed/pass", fanoutClosed.Status, fanoutClosed.Metadata["gc.outcome"])
+	if fanoutClosed.Status != "closed" || fanoutClosed.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("fanout = status %q outcome %q, want closed/pass", fanoutClosed.Status, fanoutClosed.Metadata["pc.outcome"])
 	}
-	if fanoutClosed.Metadata["gc.controller_error"] != "" ||
-		fanoutClosed.Metadata["gc.controller_error_class"] != "" ||
-		fanoutClosed.Metadata["gc.controller_retryable"] != "" {
+	if fanoutClosed.Metadata["pc.controller_error"] != "" ||
+		fanoutClosed.Metadata["pc.controller_error_class"] != "" ||
+		fanoutClosed.Metadata["pc.controller_retryable"] != "" {
 		t.Fatalf("controller error metadata = %#v, want cleared", fanoutClosed.Metadata)
 	}
 }
@@ -6834,8 +6834,8 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, base, beads.Bead{
@@ -6843,23 +6843,23 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, base, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, base, fanout.ID, source.ID, "blocks")
@@ -6877,7 +6877,7 @@ title = "Review {reviewer}"
 	if after.Status != "open" {
 		t.Fatalf("fanout status = %q, want open", after.Status)
 	}
-	if after.Metadata["gc.controller_error_class"] != "transient" || after.Metadata["gc.controller_retryable"] != "true" {
+	if after.Metadata["pc.controller_error_class"] != "transient" || after.Metadata["pc.controller_retryable"] != "true" {
 		t.Fatalf("controller retry metadata = %v, want transient retryable", after.Metadata)
 	}
 }
@@ -6891,16 +6891,16 @@ func TestProcessFanoutRoutesFragmentRetryControlsToControlDispatcher(t *testing.
 name = "maintainer-city"
 
 [[rig]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 
 [[agent]]
 name = "reviewer"
-dir = "gascity"
+dir = "plasmacity"
 
 [[agent]]
 name = "control-dispatcher"
-dir = "gascity"
+dir = "plasmacity"
 max_active_sessions = 1
 `), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
@@ -6914,7 +6914,7 @@ contract = "graph.v2"
 [[template]]
 id = "{target}.review"
 title = "Review {reviewer}"
-metadata = { "gc.run_target" = "{reviewer}", "gc.scope_ref" = "body", "gc.scope_role" = "member" }
+metadata = { "pc.run_target" = "{reviewer}", "pc.scope_ref" = "body", "pc.scope_role" = "member" }
 
 [template.retry]
 max_attempts = 3
@@ -6929,8 +6929,8 @@ on_exhausted = "hard_fail"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -6938,24 +6938,24 @@ on_exhausted = "hard_fail"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"gascity/reviewer"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"plasmacity/reviewer"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "fanout",
-			"gc.root_bead_id":        workflow.ID,
-			"gc.control_for":         "demo.survey",
-			"gc.execution_routed_to": "gascity/reviewer",
-			"gc.for_each":            "output.items",
-			"gc.bond":                "expansion-review",
-			"gc.bond_vars":           `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":         "parallel",
+			"pc.kind":                "fanout",
+			"pc.root_bead_id":        workflow.ID,
+			"pc.control_for":         "demo.survey",
+			"pc.execution_routed_to": "plasmacity/reviewer",
+			"pc.for_each":            "output.items",
+			"pc.bond":                "expansion-review",
+			"pc.bond_vars":           `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":         "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -6975,17 +6975,17 @@ on_exhausted = "hard_fail"
 	if logical.ID == "" {
 		t.Fatal("logical retry control not created")
 	}
-	if logical.Metadata["gc.kind"] != "retry" {
-		t.Fatalf("logical gc.kind = %q, want retry", logical.Metadata["gc.kind"])
+	if logical.Metadata["pc.kind"] != "retry" {
+		t.Fatalf("logical pc.kind = %q, want retry", logical.Metadata["pc.kind"])
 	}
 	if got := logical.Assignee; got != "" {
 		t.Fatalf("logical retry assignee = %q, want empty routed control-dispatcher queue", got)
 	}
-	if got := logical.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("logical retry gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := logical.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("logical retry pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
-	if got := logical.Metadata["gc.execution_routed_to"]; got != "gascity/reviewer" {
-		t.Fatalf("logical retry gc.execution_routed_to = %q, want gascity/reviewer", got)
+	if got := logical.Metadata["pc.execution_routed_to"]; got != "plasmacity/reviewer" {
+		t.Fatalf("logical retry pc.execution_routed_to = %q, want plasmacity/reviewer", got)
 	}
 }
 
@@ -6998,16 +6998,16 @@ func TestProcessFanoutRoutesFragmentMemberSteps(t *testing.T) {
 name = "maintainer-city"
 
 [[rig]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 
 [[agent]]
 name = "reviewer"
-dir = "gascity"
+dir = "plasmacity"
 
 [[agent]]
 name = "control-dispatcher"
-dir = "gascity"
+dir = "plasmacity"
 `), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
 	}
@@ -7020,7 +7020,7 @@ contract = "graph.v2"
 [[template]]
 id = "{target}.review"
 title = "Review {reviewer}"
-metadata = { "gc.run_target" = "{reviewer}", "gc.scope_ref" = "body", "gc.scope_role" = "member" }
+metadata = { "pc.run_target" = "{reviewer}", "pc.scope_ref" = "body", "pc.scope_role" = "member" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "expansion-review.toml"), []byte(expansion), 0o644); err != nil {
 		t.Fatalf("write expansion formula: %v", err)
@@ -7031,8 +7031,8 @@ metadata = { "gc.run_target" = "{reviewer}", "gc.scope_ref" = "body", "gc.scope_
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7040,24 +7040,24 @@ metadata = { "gc.run_target" = "{reviewer}", "gc.scope_ref" = "body", "gc.scope_
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"gascity/reviewer"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"plasmacity/reviewer"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "fanout",
-			"gc.root_bead_id":        workflow.ID,
-			"gc.control_for":         "demo.survey",
-			"gc.execution_routed_to": "gascity/reviewer",
-			"gc.for_each":            "output.items",
-			"gc.bond":                "expansion-review",
-			"gc.bond_vars":           `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":         "parallel",
+			"pc.kind":                "fanout",
+			"pc.root_bead_id":        workflow.ID,
+			"pc.control_for":         "demo.survey",
+			"pc.execution_routed_to": "plasmacity/reviewer",
+			"pc.for_each":            "output.items",
+			"pc.bond":                "expansion-review",
+			"pc.bond_vars":           `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":         "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7080,11 +7080,11 @@ metadata = { "gc.run_target" = "{reviewer}", "gc.scope_ref" = "body", "gc.scope_
 	if got := member.Assignee; got != "" {
 		t.Fatalf("member assignee = %q, want empty metadata-routed assignee", got)
 	}
-	if got := member.Metadata["gc.routed_to"]; got != "gascity/reviewer" {
-		t.Fatalf("member gc.routed_to = %q, want gascity/reviewer", got)
+	if got := member.Metadata["pc.routed_to"]; got != "plasmacity/reviewer" {
+		t.Fatalf("member pc.routed_to = %q, want plasmacity/reviewer", got)
 	}
-	if got := member.Metadata["gc.execution_routed_to"]; got != "gascity/reviewer" {
-		t.Fatalf("member gc.execution_routed_to = %q, want gascity/reviewer", got)
+	if got := member.Metadata["pc.execution_routed_to"]; got != "plasmacity/reviewer" {
+		t.Fatalf("member pc.execution_routed_to = %q, want plasmacity/reviewer", got)
 	}
 }
 
@@ -7097,12 +7097,12 @@ func TestProcessFanoutDoesNotUseControlRoutedToAsExecutionRoute(t *testing.T) {
 name = "maintainer-city"
 
 [[rig]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 
 [[agent]]
 name = "control-dispatcher"
-dir = "gascity"
+dir = "plasmacity"
 max_active_sessions = 1
 `), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
@@ -7130,8 +7130,8 @@ on_exhausted = "hard_fail"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7139,24 +7139,24 @@ on_exhausted = "hard_fail"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":           "fanout",
-			"gc.root_bead_id":   workflow.ID,
-			"gc.root_store_ref": "rig:gascity",
-			"gc.control_for":    "demo.survey",
-			"gc.routed_to":      "gascity/control-dispatcher",
-			"gc.for_each":       "output.items",
-			"gc.bond":           "expansion-review",
-			"gc.fanout_mode":    "parallel",
+			"pc.kind":           "fanout",
+			"pc.root_bead_id":   workflow.ID,
+			"pc.root_store_ref": "rig:plasmacity",
+			"pc.control_for":    "demo.survey",
+			"pc.routed_to":      "plasmacity/control-dispatcher",
+			"pc.for_each":       "output.items",
+			"pc.bond":           "expansion-review",
+			"pc.fanout_mode":    "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7176,8 +7176,8 @@ on_exhausted = "hard_fail"
 	if logical.ID == "" {
 		t.Fatal("logical retry control not created")
 	}
-	if got := logical.Metadata["gc.execution_routed_to"]; got != "" {
-		t.Fatalf("logical retry gc.execution_routed_to = %q, want empty when control has no execution route", got)
+	if got := logical.Metadata["pc.execution_routed_to"]; got != "" {
+		t.Fatalf("logical retry pc.execution_routed_to = %q, want empty when control has no execution route", got)
 	}
 }
 
@@ -7190,16 +7190,16 @@ func TestProcessFanoutPreservesPreparedControlExecutionRoutes(t *testing.T) {
 name = "maintainer-city"
 
 [[rig]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 
 [[agent]]
 name = "reviewer"
-dir = "gascity"
+dir = "plasmacity"
 
 [[agent]]
 name = "control-dispatcher"
-dir = "gascity"
+dir = "plasmacity"
 max_active_sessions = 1
 `), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
@@ -7213,7 +7213,7 @@ contract = "graph.v2"
 [[template]]
 id = "{target}.review"
 title = "Review {reviewer}"
-metadata = { "gc.run_target" = "{reviewer}", "gc.scope_ref" = "body", "gc.scope_role" = "member" }
+metadata = { "pc.run_target" = "{reviewer}", "pc.scope_ref" = "body", "pc.scope_role" = "member" }
 
 [template.retry]
 max_attempts = 3
@@ -7228,8 +7228,8 @@ on_exhausted = "hard_fail"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7237,24 +7237,24 @@ on_exhausted = "hard_fail"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"gascity/reviewer"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"plasmacity/reviewer"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "fanout",
-			"gc.root_bead_id":        workflow.ID,
-			"gc.control_for":         "demo.survey",
-			"gc.execution_routed_to": "gascity/reviewer",
-			"gc.for_each":            "output.items",
-			"gc.bond":                "expansion-review",
-			"gc.bond_vars":           `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":         "parallel",
+			"pc.kind":                "fanout",
+			"pc.root_bead_id":        workflow.ID,
+			"pc.control_for":         "demo.survey",
+			"pc.execution_routed_to": "plasmacity/reviewer",
+			"pc.for_each":            "output.items",
+			"pc.bond":                "expansion-review",
+			"pc.bond_vars":           `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":         "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7267,22 +7267,22 @@ on_exhausted = "hard_fail"
 				if fragment.Steps[i].Metadata == nil {
 					fragment.Steps[i].Metadata = make(map[string]string)
 				}
-				fragment.Steps[i].Metadata["gc.dynamic_fragment"] = "true"
+				fragment.Steps[i].Metadata["pc.dynamic_fragment"] = "true"
 			}
 			formula.ApplyFragmentRecipeGraphControls(fragment)
 			for i := range fragment.Steps {
 				step := &fragment.Steps[i]
-				switch step.Metadata["gc.kind"] {
+				switch step.Metadata["pc.kind"] {
 				case "workflow", "scope", "ralph", "retry", "spec":
 					continue
 				case "scope-check", "workflow-finalize", "fanout", "check", "retry-eval":
-					step.Metadata["gc.execution_routed_to"] = "gascity/reviewer"
-					step.Metadata["gc.routed_to"] = "gascity/control-dispatcher"
+					step.Metadata["pc.execution_routed_to"] = "plasmacity/reviewer"
+					step.Metadata["pc.routed_to"] = "plasmacity/control-dispatcher"
 					step.Assignee = ""
 				default:
-					step.Metadata["gc.routed_to"] = "gascity/reviewer"
-					delete(step.Metadata, "gc.execution_routed_to")
-					step.Assignee = "gascity--reviewer"
+					step.Metadata["pc.routed_to"] = "plasmacity/reviewer"
+					delete(step.Metadata, "pc.execution_routed_to")
+					step.Assignee = "plasmacity--reviewer"
 				}
 			}
 			return nil
@@ -7299,34 +7299,34 @@ on_exhausted = "hard_fail"
 	if retryControl.ID == "" {
 		t.Fatal("retry control not created")
 	}
-	if retryControl.Metadata["gc.kind"] != "retry" {
-		t.Fatalf("retry control gc.kind = %q, want retry", retryControl.Metadata["gc.kind"])
+	if retryControl.Metadata["pc.kind"] != "retry" {
+		t.Fatalf("retry control pc.kind = %q, want retry", retryControl.Metadata["pc.kind"])
 	}
 	if got := retryControl.Assignee; got != "" {
 		t.Fatalf("retry control assignee = %q, want empty routed control-dispatcher queue", got)
 	}
-	if got := retryControl.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("retry control gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := retryControl.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("retry control pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
-	if got := retryControl.Metadata["gc.execution_routed_to"]; got != "gascity/reviewer" {
-		t.Fatalf("retry control gc.execution_routed_to = %q, want gascity/reviewer", got)
+	if got := retryControl.Metadata["pc.execution_routed_to"]; got != "plasmacity/reviewer" {
+		t.Fatalf("retry control pc.execution_routed_to = %q, want plasmacity/reviewer", got)
 	}
 
 	scopeCheck := findAttemptByRef(t, store, workflow.ID, "expansion-review.demo.survey.item.1.review-scope-check")
 	if scopeCheck.ID == "" {
 		t.Fatal("scope-check control not created")
 	}
-	if scopeCheck.Metadata["gc.kind"] != "scope-check" {
-		t.Fatalf("scope-check gc.kind = %q, want scope-check", scopeCheck.Metadata["gc.kind"])
+	if scopeCheck.Metadata["pc.kind"] != "scope-check" {
+		t.Fatalf("scope-check pc.kind = %q, want scope-check", scopeCheck.Metadata["pc.kind"])
 	}
 	if got := scopeCheck.Assignee; got != "" {
 		t.Fatalf("scope-check assignee = %q, want empty routed control-dispatcher queue", got)
 	}
-	if got := scopeCheck.Metadata["gc.routed_to"]; got != "gascity/control-dispatcher" {
-		t.Fatalf("scope-check gc.routed_to = %q, want gascity/control-dispatcher", got)
+	if got := scopeCheck.Metadata["pc.routed_to"]; got != "plasmacity/control-dispatcher" {
+		t.Fatalf("scope-check pc.routed_to = %q, want plasmacity/control-dispatcher", got)
 	}
-	if got := scopeCheck.Metadata["gc.execution_routed_to"]; got != "gascity/reviewer" {
-		t.Fatalf("scope-check gc.execution_routed_to = %q, want gascity/reviewer", got)
+	if got := scopeCheck.Metadata["pc.execution_routed_to"]; got != "plasmacity/reviewer" {
+		t.Fatalf("scope-check pc.execution_routed_to = %q, want plasmacity/reviewer", got)
 	}
 }
 
@@ -7350,7 +7350,7 @@ default = "body"
 [[template]]
 id = "{target}.review"
 title = "Review {reviewer}"
-metadata = { "gc.scope_ref" = "{scope_ref}" }
+metadata = { "pc.scope_ref" = "{scope_ref}" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "expansion-review.toml"), []byte(expansion), 0o644); err != nil {
 		t.Fatalf("write expansion formula: %v", err)
@@ -7361,8 +7361,8 @@ metadata = { "gc.scope_ref" = "{scope_ref}" }
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7370,10 +7370,10 @@ metadata = { "gc.scope_ref" = "{scope_ref}" }
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"stale"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"stale"}]}`,
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7381,24 +7381,24 @@ metadata = { "gc.scope_ref" = "{scope_ref}" }
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol.review-loop.iteration.2.design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol.review-loop.iteration.2.design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "mol.review-loop.iteration.2",
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}","scope_ref":"body"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "mol.review-loop.iteration.2",
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}","scope_ref":"body"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7417,11 +7417,11 @@ metadata = { "gc.scope_ref" = "{scope_ref}" }
 	if child.ID == "" {
 		t.Fatal("missing iteration-qualified fanout child")
 	}
-	if got := child.Metadata["gc.scope_ref"]; got != "mol.review-loop.iteration.2" {
-		t.Fatalf("child gc.scope_ref = %q, want live fanout scope", got)
+	if got := child.Metadata["pc.scope_ref"]; got != "mol.review-loop.iteration.2" {
+		t.Fatalf("child pc.scope_ref = %q, want live fanout scope", got)
 	}
 	if stale := findAttemptByRef(t, store, workflow.ID, "expansion-review.design-review.prepare-review-items.item.1.review"); stale.ID != "" {
-		t.Fatalf("spawned stale logical child ref %q; want iteration-qualified source step ref", stale.Metadata["gc.step_ref"])
+		t.Fatalf("spawned stale logical child ref %q; want iteration-qualified source step ref", stale.Metadata["pc.step_ref"])
 	}
 }
 
@@ -7445,7 +7445,7 @@ default = "body"
 [[template]]
 id = "{target}.review"
 title = "Review {reviewer}"
-metadata = { "gc.scope_ref" = "{scope_ref}" }
+metadata = { "pc.scope_ref" = "{scope_ref}" }
 `
 	if err := os.WriteFile(filepath.Join(dir, "expansion-review.toml"), []byte(expansion), 0o644); err != nil {
 		t.Fatalf("write expansion formula: %v", err)
@@ -7456,8 +7456,8 @@ metadata = { "gc.scope_ref" = "{scope_ref}" }
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7465,24 +7465,24 @@ metadata = { "gc.scope_ref" = "{scope_ref}" }
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol.review-loop.iteration.4.design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol.review-loop.iteration.4.design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "mol.review-loop.iteration.4",
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "mol.review-loop.iteration.4",
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7501,8 +7501,8 @@ metadata = { "gc.scope_ref" = "{scope_ref}" }
 	if child.ID == "" {
 		t.Fatal("missing iteration-qualified fanout child")
 	}
-	if got := child.Metadata["gc.scope_ref"]; got != "mol.review-loop.iteration.4" {
-		t.Fatalf("child gc.scope_ref = %q, want live fanout scope without bond_vars scope_ref", got)
+	if got := child.Metadata["pc.scope_ref"]; got != "mol.review-loop.iteration.4" {
+		t.Fatalf("child pc.scope_ref = %q, want live fanout scope without bond_vars scope_ref", got)
 	}
 }
 
@@ -7533,8 +7533,8 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	_ = mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7542,9 +7542,9 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "expansion-review.design-review.prepare-review-items.item.1.review",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "expansion-review.design-review.prepare-review-items.item.1.review",
+			"pc.outcome":      "pass",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7552,24 +7552,24 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol.review-loop.iteration.3.design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol.review-loop.iteration.3.design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "mol.review-loop.iteration.3",
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "mol.review-loop.iteration.3",
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7613,8 +7613,8 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7622,23 +7622,23 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7660,16 +7660,16 @@ func TestProcessFanoutRecreatesExistingFragmentWithStaleRouteMetadata(t *testing
 name = "maintainer-city"
 
 [[rig]]
-name = "gascity"
-path = "/tmp/gascity"
+name = "plasmacity"
+path = "/tmp/plasmacity"
 
 [[agent]]
 name = "reviewer"
-dir = "gascity"
+dir = "plasmacity"
 
 [[agent]]
 name = "control-dispatcher"
-dir = "gascity"
+dir = "plasmacity"
 max_active_sessions = 1
 `), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
@@ -7683,7 +7683,7 @@ contract = "graph.v2"
 [[template]]
 id = "{target}.review"
 title = "Review {reviewer}"
-metadata = { "gc.run_target" = "{reviewer}", "gc.scope_ref" = "body", "gc.scope_role" = "member" }
+metadata = { "pc.run_target" = "{reviewer}", "pc.scope_ref" = "body", "pc.scope_role" = "member" }
 
 [template.retry]
 max_attempts = 3
@@ -7698,8 +7698,8 @@ on_exhausted = "hard_fail"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7707,25 +7707,25 @@ on_exhausted = "hard_fail"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"gascity/reviewer"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"plasmacity/reviewer"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":                "fanout",
-			"gc.root_bead_id":        workflow.ID,
-			"gc.control_for":         "demo.survey",
-			"gc.execution_routed_to": "gascity/reviewer",
-			"gc.for_each":            "output.items",
-			"gc.bond":                "expansion-review",
-			"gc.bond_vars":           `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":         "parallel",
-			"gc.fanout_state":        "spawning",
+			"pc.kind":                "fanout",
+			"pc.root_bead_id":        workflow.ID,
+			"pc.control_for":         "demo.survey",
+			"pc.execution_routed_to": "plasmacity/reviewer",
+			"pc.for_each":            "output.items",
+			"pc.bond":                "expansion-review",
+			"pc.bond_vars":           `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":         "parallel",
+			"pc.fanout_state":        "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7734,7 +7734,7 @@ on_exhausted = "hard_fail"
 		ID:          "demo.survey.item.1",
 		Title:       source.Title,
 		Description: source.Description,
-	}, map[string]string{"reviewer": "gascity/reviewer"})
+	}, map[string]string{"reviewer": "plasmacity/reviewer"})
 	if err != nil {
 		t.Fatalf("CompileExpansionFragment: %v", err)
 	}
@@ -7748,7 +7748,7 @@ on_exhausted = "hard_fail"
 	if staleRetryControl.ID == "" {
 		t.Fatal("stale retry control not created")
 	}
-	if err := store.SetMetadataBatch(staleRetryControl.ID, map[string]string{"gc.execution_routed_to": "gascity/old-reviewer"}); err != nil {
+	if err := store.SetMetadataBatch(staleRetryControl.ID, map[string]string{"pc.execution_routed_to": "plasmacity/old-reviewer"}); err != nil {
 		t.Fatalf("stale route metadata: %v", err)
 	}
 
@@ -7767,15 +7767,15 @@ on_exhausted = "hard_fail"
 	}
 
 	staleAfter := mustGetBead(t, store, staleRetryControl.ID)
-	if staleAfter.Status != "closed" || staleAfter.Metadata["gc.partial_fragment"] != "true" || staleAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("stale retry control = status %q partial=%q outcome=%q, want closed/true/skipped", staleAfter.Status, staleAfter.Metadata["gc.partial_fragment"], staleAfter.Metadata["gc.outcome"])
+	if staleAfter.Status != "closed" || staleAfter.Metadata["pc.partial_fragment"] != "true" || staleAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("stale retry control = status %q partial=%q outcome=%q, want closed/true/skipped", staleAfter.Status, staleAfter.Metadata["pc.partial_fragment"], staleAfter.Metadata["pc.outcome"])
 	}
 	recreated := findAttemptByRef(t, store, workflow.ID, "expansion-review.demo.survey.item.1.review")
 	if recreated.ID == "" || recreated.ID == staleRetryControl.ID {
 		t.Fatalf("recreated retry control ID = %q, stale ID = %q", recreated.ID, staleRetryControl.ID)
 	}
-	if got := recreated.Metadata["gc.execution_routed_to"]; got != "gascity/reviewer" {
-		t.Fatalf("recreated retry control gc.execution_routed_to = %q, want gascity/reviewer", got)
+	if got := recreated.Metadata["pc.execution_routed_to"]; got != "plasmacity/reviewer" {
+		t.Fatalf("recreated retry control pc.execution_routed_to = %q, want plasmacity/reviewer", got)
 	}
 }
 
@@ -7807,8 +7807,8 @@ needs = ["{target}.review"]
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7816,24 +7816,24 @@ needs = ["{target}.review"]
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
-			"gc.fanout_state": "spawning",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
+			"pc.fanout_state": "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -7878,7 +7878,7 @@ needs = ["{target}.review"]
 	}
 
 	fanoutAfter := mustGetBead(t, store, fanout.ID)
-	if got := fanoutAfter.Metadata["gc.fanout_state"]; got != "spawned" {
+	if got := fanoutAfter.Metadata["pc.fanout_state"]; got != "spawned" {
 		t.Fatalf("fanout state after resume = %q, want spawned", got)
 	}
 }
@@ -7912,8 +7912,8 @@ needs = ["{target}.review"]
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -7921,25 +7921,25 @@ needs = ["{target}.review"]
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol.review-loop.iteration.5.design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol.review-loop.iteration.5.design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "mol.review-loop.iteration.5",
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
-			"gc.fanout_state": "spawning",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "mol.review-loop.iteration.5",
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
+			"pc.fanout_state": "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8024,8 +8024,8 @@ needs = ["{target}.review"]
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8033,24 +8033,24 @@ needs = ["{target}.review"]
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol.review-loop.iteration.6.design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol.review-loop.iteration.6.design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "mol.review-loop.iteration.6",
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "mol.review-loop.iteration.6",
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8079,8 +8079,8 @@ needs = ["{target}.review"]
 	}
 
 	fanoutAfter := mustGetBead(t, store, fanout.ID)
-	if got := fanoutAfter.Metadata["gc.fanout_state"]; got != "spawned" {
-		t.Fatalf("fanout gc.fanout_state = %q, want spawned", got)
+	if got := fanoutAfter.Metadata["pc.fanout_state"]; got != "spawned" {
+		t.Fatalf("fanout pc.fanout_state = %q, want spawned", got)
 	}
 	if child := findAttemptByRef(t, store, workflow.ID, "expansion-review.mol.review-loop.iteration.6.design-review.prepare-review-items.item.1.review"); child.ID == "" {
 		t.Fatal("missing new iteration-qualified review child")
@@ -8094,8 +8094,8 @@ needs = ["{target}.review"]
 		if legacy.Status != "closed" {
 			t.Fatalf("legacy bead %s status = %q, want closed", legacy.ID, legacy.Status)
 		}
-		if legacy.Metadata["gc.partial_fragment"] != "true" {
-			t.Fatalf("legacy bead %s gc.partial_fragment = %q, want true", legacy.ID, legacy.Metadata["gc.partial_fragment"])
+		if legacy.Metadata["pc.partial_fragment"] != "true" {
+			t.Fatalf("legacy bead %s pc.partial_fragment = %q, want true", legacy.ID, legacy.Metadata["pc.partial_fragment"])
 		}
 		if mustReadyContains(t, store, legacy.ID) {
 			t.Fatalf("legacy bead %s should no longer be ready/open", legacy.ID)
@@ -8132,8 +8132,8 @@ needs = ["{target}.review"]
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8141,25 +8141,25 @@ needs = ["{target}.review"]
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol.review-loop.iteration.7.design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol.review-loop.iteration.7.design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "mol.review-loop.iteration.7",
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
-			"gc.fanout_state": "spawning",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "mol.review-loop.iteration.7",
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
+			"pc.fanout_state": "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8199,8 +8199,8 @@ needs = ["{target}.review"]
 		if legacy.Status != "closed" {
 			t.Fatalf("legacy bead %s status = %q, want closed", legacy.ID, legacy.Status)
 		}
-		if legacy.Metadata["gc.partial_fragment"] != "true" {
-			t.Fatalf("legacy bead %s gc.partial_fragment = %q, want true", legacy.ID, legacy.Metadata["gc.partial_fragment"])
+		if legacy.Metadata["pc.partial_fragment"] != "true" {
+			t.Fatalf("legacy bead %s pc.partial_fragment = %q, want true", legacy.ID, legacy.Metadata["pc.partial_fragment"])
 		}
 		if mustReadyContains(t, store, legacy.ID) {
 			t.Fatalf("legacy bead %s should no longer be ready/open", legacy.ID)
@@ -8232,8 +8232,8 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8241,25 +8241,25 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "mol.review-loop.iteration.7.design-review.prepare-review-items",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "mol.review-loop.iteration.7.design-review.prepare-review-items",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for prepare items",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "mol.review-loop.iteration.7",
-			"gc.control_for":  "design-review.prepare-review-items",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
-			"gc.fanout_state": "spawning",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "mol.review-loop.iteration.7",
+			"pc.control_for":  "design-review.prepare-review-items",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
+			"pc.fanout_state": "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8281,7 +8281,7 @@ title = "Review {reviewer}"
 	if legacy.ID == "" {
 		t.Fatal("missing legacy fragment bead")
 	}
-	if err := store.SetMetadataBatch(legacy.ID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := store.SetMetadataBatch(legacy.ID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("mark legacy fragment pass: %v", err)
 	}
 	if err := store.Close(legacy.ID); err != nil {
@@ -8307,13 +8307,13 @@ title = "Review {reviewer}"
 		t.Fatalf("reused closed legacy fragment %q for current iteration", current.ID)
 	}
 
-	all, err := store.ListByMetadata(map[string]string{"gc.root_bead_id": workflow.ID}, 0, beads.IncludeClosed)
+	all, err := store.ListByMetadata(map[string]string{"pc.root_bead_id": workflow.ID}, 0, beads.IncludeClosed)
 	if err != nil {
 		t.Fatalf("ListByMetadata(root): %v", err)
 	}
 	var legacyAfter beads.Bead
 	for _, bead := range all {
-		if bead.Metadata["gc.step_ref"] == legacyRef {
+		if bead.Metadata["pc.step_ref"] == legacyRef {
 			legacyAfter = bead
 			break
 		}
@@ -8324,11 +8324,11 @@ title = "Review {reviewer}"
 	if legacyAfter.Status != "closed" {
 		t.Fatalf("legacy fragment status = %q, want closed", legacyAfter.Status)
 	}
-	if got := legacyAfter.Metadata["gc.partial_fragment"]; got != "" {
-		t.Fatalf("legacy fragment gc.partial_fragment = %q, want preserved historical bead", got)
+	if got := legacyAfter.Metadata["pc.partial_fragment"]; got != "" {
+		t.Fatalf("legacy fragment pc.partial_fragment = %q, want preserved historical bead", got)
 	}
-	if got := legacyAfter.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("legacy fragment gc.outcome = %q, want preserved pass outcome", got)
+	if got := legacyAfter.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("legacy fragment pc.outcome = %q, want preserved pass outcome", got)
 	}
 }
 
@@ -8355,8 +8355,8 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8364,23 +8364,23 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-seq",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "sequential",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-seq",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "sequential",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8399,8 +8399,8 @@ title = "Review {reviewer}"
 	}
 	stepByRef := make(map[string]beads.Bead)
 	for _, bead := range all {
-		if strings.HasSuffix(bead.Metadata["gc.step_ref"], ".review") {
-			stepByRef[bead.Metadata["gc.step_ref"]] = bead
+		if strings.HasSuffix(bead.Metadata["pc.step_ref"], ".review") {
+			stepByRef[bead.Metadata["pc.step_ref"]] = bead
 		}
 	}
 	first := stepByRef["expansion-seq.demo.survey.item.1.review"]
@@ -8459,8 +8459,8 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8468,24 +8468,24 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"},{"name":"codex"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-seq",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "sequential",
-			"gc.fanout_state": "spawning",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-seq",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "sequential",
+			"pc.fanout_state": "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8494,16 +8494,16 @@ title = "Review {reviewer}"
 		Title: "Review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "expansion-seq.demo.survey.item.1.review",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "expansion-seq.demo.survey.item.1.review",
 		},
 	})
 	secondPartial := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Review codex",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "expansion-seq.demo.survey.item.2.review",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "expansion-seq.demo.survey.item.2.review",
 		},
 	})
 
@@ -8516,8 +8516,8 @@ title = "Review {reviewer}"
 	}
 
 	secondPartialAfter := mustGetBead(t, store, secondPartial.ID)
-	if secondPartialAfter.Status != "closed" || secondPartialAfter.Metadata["gc.partial_fragment"] != "true" || secondPartialAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("partial second review = status %q partial_fragment=%q outcome=%q, want closed/true/skipped", secondPartialAfter.Status, secondPartialAfter.Metadata["gc.partial_fragment"], secondPartialAfter.Metadata["gc.outcome"])
+	if secondPartialAfter.Status != "closed" || secondPartialAfter.Metadata["pc.partial_fragment"] != "true" || secondPartialAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("partial second review = status %q partial_fragment=%q outcome=%q, want closed/true/skipped", secondPartialAfter.Status, secondPartialAfter.Metadata["pc.partial_fragment"], secondPartialAfter.Metadata["pc.outcome"])
 	}
 
 	all, err := store.ListOpen()
@@ -8529,7 +8529,7 @@ title = "Review {reviewer}"
 		if bead.ID == secondPartial.ID {
 			continue
 		}
-		if bead.Metadata["gc.step_ref"] == "expansion-seq.demo.survey.item.2.review" {
+		if bead.Metadata["pc.step_ref"] == "expansion-seq.demo.survey.item.2.review" {
 			second = bead
 			break
 		}
@@ -8577,8 +8577,8 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8586,23 +8586,23 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"},{"name":"skip"},{"name":"gemini"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"},{"name":"skip"},{"name":"gemini"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-seq-conditional",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "sequential",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-seq-conditional",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "sequential",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8635,8 +8635,8 @@ title = "Review {reviewer}"
 	}
 	stepByRef := make(map[string]beads.Bead)
 	for _, bead := range all {
-		if strings.HasSuffix(bead.Metadata["gc.step_ref"], ".review") {
-			stepByRef[bead.Metadata["gc.step_ref"]] = bead
+		if strings.HasSuffix(bead.Metadata["pc.step_ref"], ".review") {
+			stepByRef[bead.Metadata["pc.step_ref"]] = bead
 		}
 	}
 	first := stepByRef["expansion-seq-conditional.demo.survey.item.1.review"]
@@ -8703,8 +8703,8 @@ needs = ["{target}.review"]
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8712,24 +8712,24 @@ needs = ["{target}.review"]
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
-			"gc.fanout_state": "spawning",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
+			"pc.fanout_state": "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8738,8 +8738,8 @@ needs = ["{target}.review"]
 		Title: "Review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "expansion-review.demo.survey.item.1.review",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "expansion-review.demo.survey.item.1.review",
 		},
 	})
 
@@ -8752,8 +8752,8 @@ needs = ["{target}.review"]
 	}
 
 	partialAfter := mustGetBead(t, store, partial.ID)
-	if partialAfter.Status != "closed" || partialAfter.Metadata["gc.partial_fragment"] != "true" || partialAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("partial bead = status %q partial=%q outcome=%q, want closed/true/skipped", partialAfter.Status, partialAfter.Metadata["gc.partial_fragment"], partialAfter.Metadata["gc.outcome"])
+	if partialAfter.Status != "closed" || partialAfter.Metadata["pc.partial_fragment"] != "true" || partialAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("partial bead = status %q partial=%q outcome=%q, want closed/true/skipped", partialAfter.Status, partialAfter.Metadata["pc.partial_fragment"], partialAfter.Metadata["pc.outcome"])
 	}
 
 	all, err := store.ListOpen()
@@ -8765,7 +8765,7 @@ needs = ["{target}.review"]
 		if bead.ID == partial.ID {
 			continue
 		}
-		switch bead.Metadata["gc.step_ref"] {
+		switch bead.Metadata["pc.step_ref"] {
 		case "expansion-review.demo.survey.item.1.review", "expansion-review.demo.survey.item.1.synth":
 			recreated++
 		}
@@ -8803,8 +8803,8 @@ needs = ["{target}.review"]
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8812,24 +8812,24 @@ needs = ["{target}.review"]
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
-			"gc.fanout_state": "spawning",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
+			"pc.fanout_state": "spawning",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -8838,16 +8838,16 @@ needs = ["{target}.review"]
 		Title: "Review claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "expansion-review.demo.survey.item.1.review",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "expansion-review.demo.survey.item.1.review",
 		},
 	})
 	partialSynth := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Synthesize claude",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "expansion-review.demo.survey.item.1.synth",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "expansion-review.demo.survey.item.1.synth",
 		},
 	})
 
@@ -8861,8 +8861,8 @@ needs = ["{target}.review"]
 
 	for _, partialID := range []string{partialReview.ID, partialSynth.ID} {
 		partial := mustGetBead(t, store, partialID)
-		if partial.Status != "closed" || partial.Metadata["gc.partial_fragment"] != "true" || partial.Metadata["gc.outcome"] != "skipped" {
-			t.Fatalf("partial bead %s = status %q partial_fragment=%q outcome=%q, want closed/true/skipped", partialID, partial.Status, partial.Metadata["gc.partial_fragment"], partial.Metadata["gc.outcome"])
+		if partial.Status != "closed" || partial.Metadata["pc.partial_fragment"] != "true" || partial.Metadata["pc.outcome"] != "skipped" {
+			t.Fatalf("partial bead %s = status %q partial_fragment=%q outcome=%q, want closed/true/skipped", partialID, partial.Status, partial.Metadata["pc.partial_fragment"], partial.Metadata["pc.outcome"])
 		}
 	}
 }
@@ -8875,9 +8875,9 @@ func TestFragmentInstanceCompleteAllowsRetriedRalphLogicalDep(t *testing.T) {
 		Title: "Review loop",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "demo.review-loop",
+			"pc.kind":         "ralph",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "demo.review-loop",
 		},
 	})
 	originalCheck := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -8885,21 +8885,21 @@ func TestFragmentInstanceCompleteAllowsRetriedRalphLogicalDep(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.root_bead_id":    "wf-1",
-			"gc.step_ref":        "demo.review-loop.check.1",
-			"gc.logical_bead_id": logical.ID,
-			"gc.outcome":         "fail",
+			"pc.kind":            "check",
+			"pc.root_bead_id":    "wf-1",
+			"pc.step_ref":        "demo.review-loop.check.1",
+			"pc.logical_bead_id": logical.ID,
+			"pc.outcome":         "fail",
 		},
 	})
 	retryCheck := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Check review-loop retry",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.root_bead_id":    "wf-1",
-			"gc.step_ref":        "demo.review-loop.check.2",
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "check",
+			"pc.root_bead_id":    "wf-1",
+			"pc.step_ref":        "demo.review-loop.check.2",
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 	mustDepAdd(t, store, logical.ID, retryCheck.ID, "blocks")
@@ -8910,12 +8910,12 @@ func TestFragmentInstanceCompleteAllowsRetriedRalphLogicalDep(t *testing.T) {
 			{
 				ID:       "expansion-review.review-loop",
 				Title:    "Review loop",
-				Metadata: map[string]string{"gc.kind": "ralph"},
+				Metadata: map[string]string{"pc.kind": "ralph"},
 			},
 			{
 				ID:       "expansion-review.review-loop.check.1",
 				Title:    "Check review-loop",
-				Metadata: map[string]string{"gc.kind": "check"},
+				Metadata: map[string]string{"pc.kind": "check"},
 			},
 		},
 		Deps: []formula.RecipeDep{
@@ -8948,26 +8948,26 @@ func TestCollectRalphAttemptBeadsSkipsDynamicFragments(t *testing.T) {
 		Title: "Review scope",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": "wf-1",
-			"gc.step_ref":     "review-loop.run.1",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": "wf-1",
+			"pc.step_ref":     "review-loop.run.1",
 		},
 	})
 	staticMember := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Synthesis",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": "wf-1",
-			"gc.scope_ref":    "review-loop.run.1",
+			"pc.root_bead_id": "wf-1",
+			"pc.scope_ref":    "review-loop.run.1",
 		},
 	})
 	dynamicMember := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Fanout child",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id":     "wf-1",
-			"gc.scope_ref":        "review-loop.run.1",
-			"gc.dynamic_fragment": "true",
+			"pc.root_bead_id":     "wf-1",
+			"pc.scope_ref":        "review-loop.run.1",
+			"pc.dynamic_fragment": "true",
 		},
 	})
 
@@ -8989,8 +8989,8 @@ func TestCollectRalphAttemptBeadsSkipsDynamicFragments(t *testing.T) {
 func TestResolveWorkflowStepByRefFromBeadsPrefersExactMatch(t *testing.T) {
 	t.Parallel()
 
-	exact := beads.Bead{ID: "exact", Metadata: map[string]string{"gc.step_ref": "demo.survey"}}
-	suffix := beads.Bead{ID: "suffix", Metadata: map[string]string{"gc.step_ref": "other.demo.survey"}}
+	exact := beads.Bead{ID: "exact", Metadata: map[string]string{"pc.step_ref": "demo.survey"}}
+	suffix := beads.Bead{ID: "suffix", Metadata: map[string]string{"pc.step_ref": "other.demo.survey"}}
 
 	got, err := resolveWorkflowStepByRefFromBeads([]beads.Bead{suffix, exact}, "wf-1", "demo.survey", workflowStepMatchOptions{})
 	if err != nil {
@@ -9004,8 +9004,8 @@ func TestResolveWorkflowStepByRefFromBeadsPrefersExactMatch(t *testing.T) {
 func TestResolveWorkflowStepByRefFromBeadsPrefersCurrentBlockerMatch(t *testing.T) {
 	t.Parallel()
 
-	exact := beads.Bead{ID: "exact", Metadata: map[string]string{"gc.step_ref": "demo.survey"}}
-	current := beads.Bead{ID: "current", Metadata: map[string]string{"gc.step_ref": "mol.iteration.2.demo.survey"}}
+	exact := beads.Bead{ID: "exact", Metadata: map[string]string{"pc.step_ref": "demo.survey"}}
+	current := beads.Bead{ID: "current", Metadata: map[string]string{"pc.step_ref": "mol.iteration.2.demo.survey"}}
 
 	got, err := resolveWorkflowStepByRefFromBeads(
 		[]beads.Bead{exact, current},
@@ -9031,7 +9031,7 @@ func TestCopyRetryDepsSkipsDynamicFragmentTargets(t *testing.T) {
 		Title: "dynamic sink",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.dynamic_fragment": "true",
+			"pc.dynamic_fragment": "true",
 		},
 	})
 	mustDepAdd(t, store, oldControl.ID, dynamicSink.ID, "blocks")
@@ -9059,7 +9059,7 @@ func TestCopiedDepsPresentSkipsDynamicFragmentTargets(t *testing.T) {
 		Title: "dynamic sink",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.dynamic_fragment": "true",
+			"pc.dynamic_fragment": "true",
 		},
 	})
 	mustDepAdd(t, store, oldControl.ID, dynamicSink.ID, "blocks")
@@ -9116,18 +9116,18 @@ title = "Review {reviewer}"
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "body",
-			"gc.scope_role":   "body",
+			"pc.kind":         "scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "body",
+			"pc.scope_role":   "body",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -9135,27 +9135,27 @@ title = "Review {reviewer}"
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
-			"gc.output_json":  `{"items":[{"name":"claude"}]}`,
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
+			"pc.output_json":  `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
-			"gc.bond_vars":    `{"reviewer":"{item.name}"}`,
-			"gc.fanout_mode":  "parallel",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
+			"pc.bond_vars":    `{"reviewer":"{item.name}"}`,
+			"pc.fanout_mode":  "parallel",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -9175,7 +9175,7 @@ title = "Review {reviewer}"
 		t.Fatalf("store.List: %v", err)
 	}
 	for _, bead := range all {
-		if strings.HasSuffix(bead.Metadata["gc.step_ref"], ".review") {
+		if strings.HasSuffix(bead.Metadata["pc.step_ref"], ".review") {
 			sinkID = bead.ID
 			break
 		}
@@ -9183,7 +9183,7 @@ title = "Review {reviewer}"
 	if sinkID == "" {
 		t.Fatal("missing spawned fanout sink")
 	}
-	if err := store.SetMetadataBatch(sinkID, map[string]string{"gc.outcome": "pass"}); err != nil {
+	if err := store.SetMetadataBatch(sinkID, map[string]string{"pc.outcome": "pass"}); err != nil {
 		t.Fatalf("set sink outcome: %v", err)
 	}
 	if err := store.Close(sinkID); err != nil {
@@ -9199,11 +9199,11 @@ title = "Review {reviewer}"
 	}
 
 	bodyAfter := mustGetBead(t, store, body.ID)
-	if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("body = status %q outcome %q, want closed/pass", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+	if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("body = status %q outcome %q, want closed/pass", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 	}
-	if got := bodyAfter.Metadata["gc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
-		t.Fatalf("body gc.output_json = %q, want propagated source output", got)
+	if got := bodyAfter.Metadata["pc.output_json"]; got != `{"items":[{"name":"claude"}]}` {
+		t.Fatalf("body pc.output_json = %q, want propagated source output", got)
 	}
 }
 
@@ -9215,15 +9215,15 @@ func TestProcessFanoutSpawnedNoOpsWhileBlockersRemainOpen(t *testing.T) {
 		Title: "survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.output_json": `{"items":[{"name":"claude"}]}`,
+			"pc.output_json": `{"items":[{"name":"claude"}]}`,
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "fanout",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.fanout_state": "spawned",
+			"pc.kind":         "fanout",
+			"pc.fanout_state": "spawned",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -9253,7 +9253,7 @@ func TestDiscardPartialFragmentMarksClosedBeads(t *testing.T) {
 	}
 
 	after := mustGetBead(t, store, bead.ID)
-	if after.Metadata["gc.partial_fragment"] != "true" || after.Metadata["gc.outcome"] != "skipped" {
+	if after.Metadata["pc.partial_fragment"] != "true" || after.Metadata["pc.outcome"] != "skipped" {
 		t.Fatalf("closed partial fragment metadata = %#v, want tombstone metadata", after.Metadata)
 	}
 }
@@ -9269,7 +9269,7 @@ func TestDiscardPartialRetryMarksClosedBeads(t *testing.T) {
 	}
 
 	after := mustGetBead(t, store, bead.ID)
-	if after.Metadata["gc.partial_retry"] != "true" || after.Metadata["gc.outcome"] != "skipped" {
+	if after.Metadata["pc.partial_retry"] != "true" || after.Metadata["pc.outcome"] != "skipped" {
 		t.Fatalf("closed partial retry metadata = %#v, want tombstone metadata", after.Metadata)
 	}
 }
@@ -9282,8 +9282,8 @@ func TestProcessFanoutFailsWhenSourceFailed(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -9291,20 +9291,20 @@ func TestProcessFanoutFailsWhenSourceFailed(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.outcome":      "fail",
 		},
 	})
 	fanout := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -9318,13 +9318,13 @@ func TestProcessFanoutFailsWhenSourceFailed(t *testing.T) {
 	}
 
 	fanoutAfter := mustGetBead(t, store, fanout.ID)
-	if fanoutAfter.Status != "closed" || fanoutAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("fanout = status %q outcome %q, want closed/fail", fanoutAfter.Status, fanoutAfter.Metadata["gc.outcome"])
+	if fanoutAfter.Status != "closed" || fanoutAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("fanout = status %q outcome %q, want closed/fail", fanoutAfter.Status, fanoutAfter.Metadata["pc.outcome"])
 	}
 }
 
-// Regression test for gastownhall/gascity#1657, fanout sibling site: a fanout
-// whose abort_scope source closed bare (no gc.outcome) must fail instead of
+// Regression test for honki12345/plasma-city#1657, fanout sibling site: a fanout
+// whose abort_scope source closed bare (no pc.outcome) must fail instead of
 // attempting expansion against the missing required output.
 func TestProcessFanoutFailsWhenAbortScopeSourceClosedBare(t *testing.T) {
 	t.Parallel()
@@ -9334,8 +9334,8 @@ func TestProcessFanoutFailsWhenAbortScopeSourceClosedBare(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	source := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -9343,9 +9343,9 @@ func TestProcessFanoutFailsWhenAbortScopeSourceClosedBare(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.survey",
-			"gc.on_fail":      "abort_scope",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.survey",
+			"pc.on_fail":      "abort_scope",
 			"close_reason":    "FAIL: subagent returned non-zero",
 		},
 	})
@@ -9353,11 +9353,11 @@ func TestProcessFanoutFailsWhenAbortScopeSourceClosedBare(t *testing.T) {
 		Title: "Expand fanout for survey",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "fanout",
-			"gc.root_bead_id": workflow.ID,
-			"gc.control_for":  "demo.survey",
-			"gc.for_each":     "output.items",
-			"gc.bond":         "expansion-review",
+			"pc.kind":         "fanout",
+			"pc.root_bead_id": workflow.ID,
+			"pc.control_for":  "demo.survey",
+			"pc.for_each":     "output.items",
+			"pc.bond":         "expansion-review",
 		},
 	})
 	mustDepAdd(t, store, fanout.ID, source.ID, "blocks")
@@ -9371,8 +9371,8 @@ func TestProcessFanoutFailsWhenAbortScopeSourceClosedBare(t *testing.T) {
 	}
 
 	fanoutAfter := mustGetBead(t, store, fanout.ID)
-	if fanoutAfter.Status != "closed" || fanoutAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("fanout = status %q outcome %q, want closed/fail", fanoutAfter.Status, fanoutAfter.Metadata["gc.outcome"])
+	if fanoutAfter.Status != "closed" || fanoutAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("fanout = status %q outcome %q, want closed/fail", fanoutAfter.Status, fanoutAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -9380,28 +9380,28 @@ func TestClearRetryEphemeraPreservesRoutingAndClearsFanoutState(t *testing.T) {
 	t.Parallel()
 
 	meta := map[string]string{
-		"gc.routed_to":     "demo/reviewer",
-		"gc.outcome":       "pass",
-		"gc.fanout_state":  "spawned",
-		"gc.spawned_count": "2",
+		"pc.routed_to":     "demo/reviewer",
+		"pc.outcome":       "pass",
+		"pc.fanout_state":  "spawned",
+		"pc.spawned_count": "2",
 	}
 
 	clearRetryEphemera(meta)
 
-	if got := meta["gc.routed_to"]; got != "demo/reviewer" {
-		t.Fatalf("gc.routed_to = %q, want preserved", got)
+	if got := meta["pc.routed_to"]; got != "demo/reviewer" {
+		t.Fatalf("pc.routed_to = %q, want preserved", got)
 	}
-	if _, ok := meta["gc.outcome"]; ok {
-		t.Fatal("gc.outcome should be cleared")
+	if _, ok := meta["pc.outcome"]; ok {
+		t.Fatal("pc.outcome should be cleared")
 	}
-	if _, ok := meta["gc.fanout_state"]; ok {
-		t.Fatal("gc.fanout_state should be cleared")
+	if _, ok := meta["pc.fanout_state"]; ok {
+		t.Fatal("pc.fanout_state should be cleared")
 	}
-	if _, ok := meta["gc.spawned_count"]; ok {
-		t.Fatal("gc.spawned_count should be cleared")
+	if _, ok := meta["pc.spawned_count"]; ok {
+		t.Fatal("pc.spawned_count should be cleared")
 	}
-	if _, ok := meta["gc.output_json"]; ok {
-		t.Fatal("gc.output_json should be cleared")
+	if _, ok := meta["pc.output_json"]; ok {
+		t.Fatal("pc.output_json should be cleared")
 	}
 }
 
@@ -9484,8 +9484,8 @@ func TestResolveInheritedMetadataPrefersParentBeforeWorkflowRoot(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow",
-			"gc.root_bead_id": "wf-root",
+			"pc.kind":         "workflow",
+			"pc.root_bead_id": "wf-root",
 			"work_dir":        "/workflow/root",
 		},
 	})
@@ -9494,7 +9494,7 @@ func TestResolveInheritedMetadataPrefersParentBeforeWorkflowRoot(t *testing.T) {
 		Type:     "task",
 		ParentID: root.ID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 			"work_dir":        "/run/body",
 		},
 	})
@@ -9503,7 +9503,7 @@ func TestResolveInheritedMetadataPrefersParentBeforeWorkflowRoot(t *testing.T) {
 		Type:     "task",
 		ParentID: parent.ID,
 		Metadata: map[string]string{
-			"gc.root_bead_id": root.ID,
+			"pc.root_bead_id": root.ID,
 		},
 	})
 
@@ -9529,12 +9529,12 @@ func TestRunRalphCheckResolvesRelativeWorkDirAgainstCityPath(t *testing.T) {
 		ID:   "check-1",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path": "checks/pass.sh",
+			"pc.check_path": "checks/pass.sh",
 			// This test is about relative path resolution, not timeout behavior.
 			// Use a generous deadline so repo-wide test load does not turn it into
 			// a spurious timeout flake.
-			"gc.check_timeout": "30s",
-			"gc.work_dir":      "frontend",
+			"pc.check_timeout": "30s",
+			"pc.work_dir":      "frontend",
 		},
 	}
 	subject := beads.Bead{ID: "run-1", Type: "task"}
@@ -9560,10 +9560,10 @@ func TestRunRalphCheckRejectsNonPositiveMetadataTimeouts(t *testing.T) {
 		key  string
 		raw  string
 	}{
-		{name: "step zero", key: "gc.step_timeout", raw: "0s"},
-		{name: "step negative", key: "gc.step_timeout", raw: "-1s"},
-		{name: "check zero", key: "gc.check_timeout", raw: "0s"},
-		{name: "check negative", key: "gc.check_timeout", raw: "-1s"},
+		{name: "step zero", key: "pc.step_timeout", raw: "0s"},
+		{name: "step negative", key: "pc.step_timeout", raw: "-1s"},
+		{name: "check zero", key: "pc.check_timeout", raw: "0s"},
+		{name: "check negative", key: "pc.check_timeout", raw: "-1s"},
 	}
 
 	for _, tt := range tests {
@@ -9573,7 +9573,7 @@ func TestRunRalphCheckRejectsNonPositiveMetadataTimeouts(t *testing.T) {
 				ID:   "check-1",
 				Type: "task",
 				Metadata: map[string]string{
-					"gc.check_path": checkPath,
+					"pc.check_path": checkPath,
 					tt.key:          tt.raw,
 				},
 			}
@@ -9600,8 +9600,8 @@ func TestRunRalphCheckTimeoutMetadataPrecedence(t *testing.T) {
 		ID:   "step-only",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":   checkPath,
-			"gc.step_timeout": "1ms",
+			"pc.check_path":   checkPath,
+			"pc.step_timeout": "1ms",
 		},
 	}
 	stepResult, err := runRalphCheck(store, stepOnly, subject, 1, ProcessOptions{CityPath: cityPath})
@@ -9616,9 +9616,9 @@ func TestRunRalphCheckTimeoutMetadataPrecedence(t *testing.T) {
 		ID:   "check-overrides",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    checkPath,
-			"gc.step_timeout":  "1ms",
-			"gc.check_timeout": "30s",
+			"pc.check_path":    checkPath,
+			"pc.step_timeout":  "1ms",
+			"pc.check_timeout": "30s",
 		},
 	}
 	checkResult, err := runRalphCheck(store, checkOverrides, subject, 1, ProcessOptions{CityPath: cityPath})
@@ -9634,8 +9634,8 @@ func TestRunRalphCheckUsesStorePathForRelativeCheckAndSubjectEnv(t *testing.T) {
 	cityPath := t.TempDir()
 	// storePath models a rig store living as a subtree of the city, matching
 	// the production rig layout. The disjoint-tempdir construction this test
-	// previously used was unrealistic and obscured the gastownhall/gascity#2320
-	// envelope/base distinction: relative gc.check_path now resolves under
+	// previously used was unrealistic and obscured the honki12345/plasma-city#2320
+	// envelope/base distinction: relative pc.check_path now resolves under
 	// storePath (the join base) but containment is validated against cityPath
 	// (the security envelope).
 	storePath := filepath.Join(cityPath, "rig-store")
@@ -9651,9 +9651,9 @@ func TestRunRalphCheckUsesStorePathForRelativeCheckAndSubjectEnv(t *testing.T) {
 	checkPath := filepath.Join(checkDir, "env.sh")
 	script := "#!/bin/sh\n" +
 		"pwd\n" +
-		"printf 'BEAD=%s\\n' \"$GC_BEAD_ID\"\n" +
-		"printf 'CITY=%s\\n' \"$GC_CITY\"\n" +
-		"printf 'STORE=%s\\n' \"$GC_STORE_PATH\"\n" +
+		"printf 'BEAD=%s\\n' \"$PC_BEAD_ID\"\n" +
+		"printf 'CITY=%s\\n' \"$PC_CITY\"\n" +
+		"printf 'STORE=%s\\n' \"$PC_STORE_PATH\"\n" +
 		"printf 'BEADS=%s\\n' \"$BEADS_DIR\"\n"
 	writeExecutableScript(t, checkPath, script)
 
@@ -9662,9 +9662,9 @@ func TestRunRalphCheckUsesStorePathForRelativeCheckAndSubjectEnv(t *testing.T) {
 		ID:   "check-1",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    "checks/env.sh",
-			"gc.check_timeout": "30s",
-			"gc.work_dir":      "frontend",
+			"pc.check_path":    "checks/env.sh",
+			"pc.check_timeout": "30s",
+			"pc.work_dir":      "frontend",
 		},
 	}
 	subject := beads.Bead{ID: "run-1", Type: "task"}
@@ -9693,9 +9693,9 @@ func TestRunRalphCheckUsesStorePathForRelativeCheckAndSubjectEnv(t *testing.T) {
 }
 
 // TestRunRalphCheckRigScopedRelativeCheckPathResolvesAgainstStore pins the
-// gastownhall/gascity#2320 fix: a ralph check bead with a relative
-// gc.check_path and a storePath that is a SUBTREE of cityPath. The
-// gc.check_path here (`../scripts/check.sh`) deliberately escapes the store
+// honki12345/plasma-city#2320 fix: a ralph check bead with a relative
+// pc.check_path and a storePath that is a SUBTREE of cityPath. The
+// pc.check_path here (`../scripts/check.sh`) deliberately escapes the store
 // (the join base) upward into the city tree (the security envelope) — the
 // exact shape that fails pre-fix. Before the envelope/base split,
 // ResolveConditionPath conflated the two roles, so this relative path was
@@ -9708,7 +9708,7 @@ func TestRunRalphCheckRigScopedRelativeCheckPathResolvesAgainstStore(t *testing.
 		t.Fatalf("mkdir store: %v", err)
 	}
 	// Script lives under the city tree, NOT under the store. A relative
-	// gc.check_path must climb out of the store to reach it.
+	// pc.check_path must climb out of the store to reach it.
 	scriptDir := filepath.Join(cityPath, "scripts")
 	if err := os.MkdirAll(scriptDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
@@ -9721,8 +9721,8 @@ func TestRunRalphCheckRigScopedRelativeCheckPathResolvesAgainstStore(t *testing.
 		ID:   "check-rig",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    "../scripts/check.sh",
-			"gc.check_timeout": "30s",
+			"pc.check_path":    "../scripts/check.sh",
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-rig", Type: "task"}
@@ -9740,8 +9740,8 @@ func TestRunRalphCheckRigScopedRelativeCheckPathResolvesAgainstStore(t *testing.
 }
 
 // TestRunRalphCheckSiblingStoreRelativeCheckPathResolves pins the
-// gastownhall/gascity#2354 fix: when storePath is a SIBLING of cityPath
-// (neither a subtree of the other), a relative gc.check_path that joins
+// honki12345/plasma-city#2354 fix: when storePath is a SIBLING of cityPath
+// (neither a subtree of the other), a relative pc.check_path that joins
 // under the store must still resolve. Before the fix, the traversal
 // guard rejected paths under the store because they were outside the
 // city envelope; this is the canonical operator layout where rig and
@@ -9754,7 +9754,7 @@ func TestRunRalphCheckSiblingStoreRelativeCheckPathResolves(t *testing.T) {
 		t.Fatalf("mkdir city: %v", err)
 	}
 	// Script lives under the store at the path runRalphCheck would synthesize
-	// for a pack-shipped check (relative gc.check_path joined against base).
+	// for a pack-shipped check (relative pc.check_path joined against base).
 	scriptDir := filepath.Join(storePath, "assets", "pack", "scripts")
 	if err := os.MkdirAll(scriptDir, 0o755); err != nil {
 		t.Fatalf("mkdir script dir: %v", err)
@@ -9769,8 +9769,8 @@ func TestRunRalphCheckSiblingStoreRelativeCheckPathResolves(t *testing.T) {
 		ID:   "check-sibling",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    "assets/pack/scripts/check.sh",
-			"gc.check_timeout": "30s",
+			"pc.check_path":    "assets/pack/scripts/check.sh",
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-sibling", Type: "task"}
@@ -9789,7 +9789,7 @@ func TestRunRalphCheckSiblingStoreRelativeCheckPathResolves(t *testing.T) {
 
 // TestRunRalphCheckRejectsPathTraversalAboveCityPath pins the security
 // contract: when envelope (cityPath) and base (scriptBase) diverge, a
-// relative gc.check_path that traverses above the city must still be
+// relative pc.check_path that traverses above the city must still be
 // rejected even though it might otherwise resolve via the join base.
 func TestRunRalphCheckRejectsPathTraversalAboveCityPath(t *testing.T) {
 	parent := t.TempDir()
@@ -9811,8 +9811,8 @@ func TestRunRalphCheckRejectsPathTraversalAboveCityPath(t *testing.T) {
 		ID:   "check-evil",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    "../../outside/check.sh",
-			"gc.check_timeout": "30s",
+			"pc.check_path":    "../../outside/check.sh",
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-evil", Type: "task"}
@@ -9831,12 +9831,12 @@ func TestRunRalphCheckRejectsPathTraversalAboveCityPath(t *testing.T) {
 
 // TestRunRalphCheckAllowsAbsoluteCheckPath pins the registry/import-pack
 // behavior: packs can be installed outside the city/store roots, so formula
-// expansion may produce an absolute gc.check_path.
+// expansion may produce an absolute pc.check_path.
 func TestRunRalphCheckAllowsAbsoluteCheckPath(t *testing.T) {
 	parent := t.TempDir()
 	home := filepath.Join(parent, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(parent, "city")
 	storePath := filepath.Join(parent, "rig")
 	if err := os.MkdirAll(cityPath, 0o755); err != nil {
@@ -9845,7 +9845,7 @@ func TestRunRalphCheckAllowsAbsoluteCheckPath(t *testing.T) {
 	if err := os.MkdirAll(storePath, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	packDir := filepath.Join(home, ".gc", "cache", "repos", "pack-key", "packs", "workflows")
+	packDir := filepath.Join(home, ".pc", "cache", "repos", "pack-key", "packs", "workflows")
 	if err := os.MkdirAll(filepath.Join(packDir, "formulas"), 0o755); err != nil {
 		t.Fatalf("mkdir pack formulas: %v", err)
 	}
@@ -9859,8 +9859,8 @@ func TestRunRalphCheckAllowsAbsoluteCheckPath(t *testing.T) {
 		ID:   "check-abs",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    checkScript,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    checkScript,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-abs", Type: "task"}
@@ -9899,8 +9899,8 @@ func TestRunRalphCheckAllowsAbsoluteCheckPathUnderFormulaPackRoot(t *testing.T) 
 		ID:   "check-local-pack",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    checkScript,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    checkScript,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-local-pack", Type: "task"}
@@ -9922,11 +9922,11 @@ func TestRunRalphCheckRejectsAbsoluteCheckPathUnderUnrelatedCachedPack(t *testin
 	parent := t.TempDir()
 	home := filepath.Join(parent, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(parent, "city")
 	storePath := filepath.Join(parent, "rig")
-	activePackRoot := filepath.Join(home, ".gc", "cache", "repos", "active-key", "packs", "workflows")
-	otherPackRoot := filepath.Join(home, ".gc", "cache", "repos", "other-key", "packs", "workflows")
+	activePackRoot := filepath.Join(home, ".pc", "cache", "repos", "active-key", "packs", "workflows")
+	otherPackRoot := filepath.Join(home, ".pc", "cache", "repos", "other-key", "packs", "workflows")
 	for _, dir := range []string{cityPath, storePath, filepath.Join(activePackRoot, "formulas"), filepath.Join(otherPackRoot, "assets", "scripts")} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatalf("mkdir %s: %v", dir, err)
@@ -9942,8 +9942,8 @@ func TestRunRalphCheckRejectsAbsoluteCheckPathUnderUnrelatedCachedPack(t *testin
 		ID:   "check-other-pack",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    checkScript,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    checkScript,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-other-pack", Type: "task"}
@@ -9965,7 +9965,7 @@ func TestRunRalphCheckRejectsAbsoluteCheckPathOutsideTrustedRoots(t *testing.T) 
 	parent := t.TempDir()
 	home := filepath.Join(parent, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(parent, "city")
 	storePath := filepath.Join(parent, "rig")
 	outsideDir := filepath.Join(parent, "outside")
@@ -9988,8 +9988,8 @@ func TestRunRalphCheckRejectsAbsoluteCheckPathOutsideTrustedRoots(t *testing.T) 
 		ID:   "check-abs-outside",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    checkScript,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    checkScript,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-abs-outside", Type: "task"}
@@ -10013,10 +10013,10 @@ func TestRunRalphCheckRejectsAbsoluteCheckPathSymlinkOutsideTrustedRoots(t *test
 	parent := t.TempDir()
 	home := filepath.Join(parent, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 	cityPath := filepath.Join(parent, "city")
 	storePath := filepath.Join(parent, "rig")
-	packDir := filepath.Join(home, ".gc", "cache", "repos", "pack-key")
+	packDir := filepath.Join(home, ".pc", "cache", "repos", "pack-key")
 	outsideDir := filepath.Join(parent, "outside")
 	for _, dir := range []string{cityPath, storePath, packDir, outsideDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -10037,8 +10037,8 @@ func TestRunRalphCheckRejectsAbsoluteCheckPathSymlinkOutsideTrustedRoots(t *test
 		ID:   "check-abs-symlink-outside",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    checkLink,
-			"gc.check_timeout": "30s",
+			"pc.check_path":    checkLink,
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-abs-symlink-outside", Type: "task"}
@@ -10077,7 +10077,7 @@ func TestRunRalphCheckAllowsAbsoluteCheckPathWithExternalWorkDir(t *testing.T) {
 		}
 	}
 	checkScript := filepath.Join(packRoot, "assets", "scripts", "checks", "review-approved.sh")
-	if err := os.WriteFile(checkScript, []byte("#!/bin/sh\nprintf '%s\\n%s\\n' \"$GC_WORK_DIR\" \"$(pwd)\"\nexit 0\n"), 0o755); err != nil {
+	if err := os.WriteFile(checkScript, []byte("#!/bin/sh\nprintf '%s\\n%s\\n' \"$PC_WORK_DIR\" \"$(pwd)\"\nexit 0\n"), 0o755); err != nil {
 		t.Fatalf("write pack check script: %v", err)
 	}
 
@@ -10086,9 +10086,9 @@ func TestRunRalphCheckAllowsAbsoluteCheckPathWithExternalWorkDir(t *testing.T) {
 		ID:   "check-abs-workdir",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    checkScript,
-			"gc.work_dir":      worktreeDir, // absolute, outside both roots
-			"gc.check_timeout": "30s",
+			"pc.check_path":    checkScript,
+			"pc.work_dir":      worktreeDir, // absolute, outside both roots
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-abs-workdir", Type: "task"}
@@ -10105,13 +10105,13 @@ func TestRunRalphCheckAllowsAbsoluteCheckPathWithExternalWorkDir(t *testing.T) {
 		t.Fatalf("Outcome = %q, want pass (stderr=%q)", result.Outcome, result.Stderr)
 	}
 	if !strings.Contains(result.Stdout, worktreeDir) {
-		t.Fatalf("stdout = %q, want GC_WORK_DIR %q", result.Stdout, worktreeDir)
+		t.Fatalf("stdout = %q, want PC_WORK_DIR %q", result.Stdout, worktreeDir)
 	}
 }
 
 // TestRunRalphCheckRejectsRelativeCheckPathWithExternalWorkDir keeps
 // metadata-derived external work_dir values from becoming the trusted base for
-// relative gc.check_path scripts.
+// relative pc.check_path scripts.
 func TestRunRalphCheckRejectsRelativeCheckPathWithExternalWorkDir(t *testing.T) {
 	parent := t.TempDir()
 	cityPath := filepath.Join(parent, "city")
@@ -10124,7 +10124,7 @@ func TestRunRalphCheckRejectsRelativeCheckPathWithExternalWorkDir(t *testing.T) 
 		}
 	}
 	for _, dir := range []string{absoluteWorktreeDir, relativeWorktreeDir} {
-		if err := os.WriteFile(filepath.Join(dir, "check.sh"), []byte("#!/bin/sh\necho \"$GC_WORK_DIR\"\nexit 0\n"), 0o755); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "check.sh"), []byte("#!/bin/sh\necho \"$PC_WORK_DIR\"\nexit 0\n"), 0o755); err != nil {
 			t.Fatalf("write worktree script in %s: %v", dir, err)
 		}
 	}
@@ -10143,9 +10143,9 @@ func TestRunRalphCheckRejectsRelativeCheckPathWithExternalWorkDir(t *testing.T) 
 				ID:   "check-rel-workdir",
 				Type: "task",
 				Metadata: map[string]string{
-					"gc.check_path":    "check.sh",
-					"gc.work_dir":      tc.workDir,
-					"gc.check_timeout": "30s",
+					"pc.check_path":    "check.sh",
+					"pc.work_dir":      tc.workDir,
+					"pc.check_timeout": "30s",
 				},
 			}
 			subject := beads.Bead{ID: "run-rel-workdir", Type: "task"}
@@ -10165,7 +10165,7 @@ func TestRunRalphCheckRejectsRelativeCheckPathWithExternalWorkDir(t *testing.T) 
 }
 
 // TestRunRalphCheckRejectsSymlinkEscapeViaStore pins the symlink half
-// of the gastownhall/gascity#2354 review: a script that lives under
+// of the honki12345/plasma-city#2354 review: a script that lives under
 // storePath (so the pre-resolution containment check passes) but
 // symlinks to a location outside both roots must be rejected by the
 // post-EvalSymlinks containment check in convergence.ResolveConditionPath.
@@ -10197,8 +10197,8 @@ func TestRunRalphCheckRejectsSymlinkEscapeViaStore(t *testing.T) {
 		ID:   "check-symlink-escape",
 		Type: "task",
 		Metadata: map[string]string{
-			"gc.check_path":    "scripts/check.sh",
-			"gc.check_timeout": "30s",
+			"pc.check_path":    "scripts/check.sh",
+			"pc.check_timeout": "30s",
 		},
 	}
 	subject := beads.Bead{ID: "run-symlink-escape", Type: "task"}
@@ -10217,13 +10217,13 @@ func TestRunRalphCheckRejectsSymlinkEscapeViaStore(t *testing.T) {
 
 func writeCheckScript(t *testing.T, cityPath, name, contents string) string {
 	t.Helper()
-	scriptDir := filepath.Join(cityPath, ".gc", "scripts")
+	scriptDir := filepath.Join(cityPath, ".pc", "scripts")
 	if err := os.MkdirAll(scriptDir, 0o755); err != nil {
 		t.Fatalf("mkdir script dir: %v", err)
 	}
 	scriptPath := filepath.Join(scriptDir, name)
 	writeExecutableScript(t, scriptPath, contents)
-	return filepath.ToSlash(filepath.Join(".gc", "scripts", name))
+	return filepath.ToSlash(filepath.Join(".pc", "scripts", name))
 }
 
 func writeExecutableScript(t *testing.T, scriptPath, contents string) {
@@ -10266,48 +10266,48 @@ func newSimpleRalphLoopInStore(t *testing.T, store beads.Store, stepID, checkPat
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	logical := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "logical",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "ralph",
-			"gc.step_id":      stepID,
-			"gc.max_attempts": strconv.Itoa(maxAttempts),
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "ralph",
+			"pc.step_id":      stepID,
+			"pc.max_attempts": strconv.Itoa(maxAttempts),
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	run1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "run 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "run",
-			"gc.step_id":         stepID,
-			"gc.ralph_step_id":   stepID,
-			"gc.attempt":         "1",
-			"gc.step_ref":        stepID + ".run.1",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "run",
+			"pc.step_id":         stepID,
+			"pc.ralph_step_id":   stepID,
+			"pc.attempt":         "1",
+			"pc.step_ref":        stepID + ".run.1",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 	check1 := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "check 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "check",
-			"gc.step_id":         stepID,
-			"gc.ralph_step_id":   stepID,
-			"gc.attempt":         "1",
-			"gc.step_ref":        stepID + ".check.1",
-			"gc.check_mode":      "exec",
-			"gc.check_path":      checkPath,
-			"gc.check_timeout":   "30s",
-			"gc.max_attempts":    strconv.Itoa(maxAttempts),
-			"gc.root_bead_id":    workflow.ID,
-			"gc.logical_bead_id": logical.ID,
+			"pc.kind":            "check",
+			"pc.step_id":         stepID,
+			"pc.ralph_step_id":   stepID,
+			"pc.attempt":         "1",
+			"pc.step_ref":        stepID + ".check.1",
+			"pc.check_mode":      "exec",
+			"pc.check_path":      checkPath,
+			"pc.check_timeout":   "30s",
+			"pc.max_attempts":    strconv.Itoa(maxAttempts),
+			"pc.root_bead_id":    workflow.ID,
+			"pc.logical_bead_id": logical.ID,
 		},
 	})
 	mustDepAdd(t, store, check1.ID, run1.ID, "blocks")
@@ -10333,7 +10333,7 @@ func nextSimpleAttempt(t *testing.T, store beads.Store, logicalID string) (beads
 		t.Fatalf("logical deps = %+v, want exactly one current blocker", logicalDeps)
 	}
 	check2 := mustGetBead(t, store, logicalDeps[0].DependsOnID)
-	if check2.Metadata["gc.kind"] != "check" || check2.Metadata["gc.attempt"] != "2" {
+	if check2.Metadata["pc.kind"] != "check" || check2.Metadata["pc.attempt"] != "2" {
 		t.Fatalf("check2 metadata = %+v, want check attempt 2", check2.Metadata)
 	}
 
@@ -10342,7 +10342,7 @@ func nextSimpleAttempt(t *testing.T, store beads.Store, logicalID string) (beads
 		t.Fatalf("ready after retry append: %v", err)
 	}
 	for _, bead := range ready {
-		if bead.Metadata["gc.kind"] == "run" && bead.Metadata["gc.attempt"] == "2" {
+		if bead.Metadata["pc.kind"] == "run" && bead.Metadata["pc.attempt"] == "2" {
 			return bead, check2
 		}
 	}
@@ -10423,7 +10423,7 @@ func findWorkflowBeadByRef(t *testing.T, store beads.Store, rootID, stepRef stri
 		t.Fatalf("list workflow beads: %v", err)
 	}
 	for _, bead := range all {
-		if bead.Metadata["gc.step_ref"] == stepRef {
+		if bead.Metadata["pc.step_ref"] == stepRef {
 			return bead
 		}
 	}
@@ -10459,7 +10459,7 @@ func (s *assigneeVisibilityOnCreateStore) Create(bead beads.Bead) (beads.Bead, e
 	if err != nil {
 		return created, err
 	}
-	if created.Metadata["gc.attempt"] != "2" || bead.Assignee == "" {
+	if created.Metadata["pc.attempt"] != "2" || bead.Assignee == "" {
 		return created, nil
 	}
 	assigned, err := s.ListByAssignee(bead.Assignee, "open", 0)
@@ -10474,7 +10474,7 @@ func (s *assigneeVisibilityOnCreateStore) Create(bead beads.Bead) (beads.Bead, e
 
 // --- Metadata propagation regression tests ---
 
-// Regression: retry control must propagate non-gc metadata from its
+// Regression: retry control must propagate non-pc metadata from its
 // successful attempt to itself (compositional bubbling).
 func TestRetryControlPropagatesAttemptMetadata(t *testing.T) {
 	t.Parallel()
@@ -10484,13 +10484,13 @@ func TestRetryControlPropagatesAttemptMetadata(t *testing.T) {
 		Title: "review codex",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "retry",
-			"gc.root_bead_id":     "wf-1",
-			"gc.step_ref":         "demo.review-codex",
-			"gc.max_attempts":     "3",
-			"gc.on_exhausted":     "hard_fail",
-			"gc.source_step_spec": "{}",
-			"gc.control_epoch":    "1",
+			"pc.kind":             "retry",
+			"pc.root_bead_id":     "wf-1",
+			"pc.step_ref":         "demo.review-codex",
+			"pc.max_attempts":     "3",
+			"pc.on_exhausted":     "hard_fail",
+			"pc.source_step_spec": "{}",
+			"pc.control_epoch":    "1",
 		},
 	})
 	attempt := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -10498,11 +10498,11 @@ func TestRetryControlPropagatesAttemptMetadata(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id":    "wf-1",
-			"gc.step_ref":        "demo.review-codex.attempt.1",
-			"gc.logical_bead_id": retryControl.ID,
-			"gc.attempt":         "1",
-			"gc.outcome":         "pass",
+			"pc.root_bead_id":    "wf-1",
+			"pc.step_ref":        "demo.review-codex.attempt.1",
+			"pc.logical_bead_id": retryControl.ID,
+			"pc.attempt":         "1",
+			"pc.outcome":         "pass",
 			"review.verdict":     "done",
 			"review.summary":     "LGTM",
 		},
@@ -10529,7 +10529,7 @@ func TestRetryControlPropagatesAttemptMetadata(t *testing.T) {
 	}
 }
 
-// Regression: scope body must propagate non-gc metadata from its closed
+// Regression: scope body must propagate non-pc metadata from its closed
 // members when the scope completes with pass.
 func TestScopeBodyPropagatesMemberMetadata(t *testing.T) {
 	t.Parallel()
@@ -10539,18 +10539,18 @@ func TestScopeBodyPropagatesMemberMetadata(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	step := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -10558,10 +10558,10 @@ func TestScopeBodyPropagatesMemberMetadata(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 			"review.verdict":  "done",
 		},
 	})
@@ -10569,10 +10569,10 @@ func TestScopeBodyPropagatesMemberMetadata(t *testing.T) {
 		Title: "Finalize scope",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -10607,8 +10607,8 @@ func TestFullMetadataPropagationChain(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 
@@ -10617,12 +10617,12 @@ func TestFullMetadataPropagationChain(t *testing.T) {
 		Title: "iteration 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":            "scope",
-			"gc.scope_role":      "body",
-			"gc.root_bead_id":    workflow.ID,
-			"gc.step_ref":        "review-loop.iteration.1",
-			"gc.logical_bead_id": "ralph-1",
-			"gc.attempt":         "1",
+			"pc.kind":            "scope",
+			"pc.scope_role":      "body",
+			"pc.root_bead_id":    workflow.ID,
+			"pc.step_ref":        "review-loop.iteration.1",
+			"pc.logical_bead_id": "ralph-1",
+			"pc.attempt":         "1",
 		},
 	})
 
@@ -10632,11 +10632,11 @@ func TestFullMetadataPropagationChain(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.kind":         "retry",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 			"review.verdict":  "done",
 		},
 	})
@@ -10646,10 +10646,10 @@ func TestFullMetadataPropagationChain(t *testing.T) {
 		Title: "Finalize iteration",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "control",
 		},
 	})
 
@@ -10682,29 +10682,29 @@ func TestProcessScopeCheckIgnoresOpenSpecBeadsWhenCompletingScope(t *testing.T) 
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "iteration 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "review-loop.iteration.1",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "review-loop.iteration.1",
 		},
 	})
 	mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Step spec for apply",
 		Type:  "spec",
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "review-loop.iteration.1.apply.spec",
+			"pc.kind":         "spec",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "review-loop.iteration.1.apply.spec",
 		},
 	})
 	member := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -10712,20 +10712,20 @@ func TestProcessScopeCheckIgnoresOpenSpecBeadsWhenCompletingScope(t *testing.T) 
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "pass",
 		},
 	})
 	scopeCheck := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize apply",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "control",
 		},
 	})
 	mustDepAdd(t, store, scopeCheck.ID, member.ID, "blocks")
@@ -10740,8 +10740,8 @@ func TestProcessScopeCheckIgnoresOpenSpecBeadsWhenCompletingScope(t *testing.T) 
 	}
 
 	bodyAfter := mustGetBead(t, store, body.ID)
-	if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "pass" {
-		t.Fatalf("scope body = status %q outcome %q, want closed/pass", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+	if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "pass" {
+		t.Fatalf("scope body = status %q outcome %q, want closed/pass", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -10753,38 +10753,38 @@ func TestProcessScopeCheckDoesNotSkipOpenSpecBeadsWhenFailingScope(t *testing.T)
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "iteration 1",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.step_ref":     "review-loop.iteration.1",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.step_ref":     "review-loop.iteration.1",
 		},
 	})
 	spec := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Step spec for apply",
 		Type:  "spec",
 		Metadata: map[string]string{
-			"gc.kind":         "spec",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "member",
-			"gc.step_ref":     "review-loop.iteration.1.apply.spec",
+			"pc.kind":         "spec",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "member",
+			"pc.step_ref":     "review-loop.iteration.1.apply.spec",
 		},
 	})
 	openMember := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "apply",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "member",
 		},
 	})
 	failedMember := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -10792,20 +10792,20 @@ func TestProcessScopeCheckDoesNotSkipOpenSpecBeadsWhenFailingScope(t *testing.T)
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 		},
 	})
 	scopeCheck := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize review",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope-check",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "review-loop.iteration.1",
-			"gc.scope_role":   "control",
+			"pc.kind":         "scope-check",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "review-loop.iteration.1",
+			"pc.scope_role":   "control",
 		},
 	})
 	mustDepAdd(t, store, scopeCheck.ID, failedMember.ID, "blocks")
@@ -10827,12 +10827,12 @@ func TestProcessScopeCheckDoesNotSkipOpenSpecBeadsWhenFailingScope(t *testing.T)
 		t.Fatalf("spec status = %q, want open", specAfter.Status)
 	}
 	openMemberAfter := mustGetBead(t, store, openMember.ID)
-	if openMemberAfter.Status != "closed" || openMemberAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("open member = status %q outcome %q, want closed/skipped", openMemberAfter.Status, openMemberAfter.Metadata["gc.outcome"])
+	if openMemberAfter.Status != "closed" || openMemberAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("open member = status %q outcome %q, want closed/skipped", openMemberAfter.Status, openMemberAfter.Metadata["pc.outcome"])
 	}
 	bodyAfter := mustGetBead(t, store, body.ID)
-	if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+	if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 	}
 }
 
@@ -10853,8 +10853,8 @@ func TestProcessControlEmitsSkipReasonWhenNotOpen(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.kind":         "retry",
-			"gc.max_attempts": "3",
+			"pc.kind":         "retry",
+			"pc.max_attempts": "3",
 		},
 	})
 	if err != nil {
@@ -10906,10 +10906,10 @@ func TestProcessControlClosesControlWhenWorkflowRootMissing(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.kind":           "retry",
-			"gc.max_attempts":   "3",
-			"gc.root_bead_id":   "missing-root",
-			"gc.root_store_ref": "rig:gascity",
+			"pc.kind":           "retry",
+			"pc.max_attempts":   "3",
+			"pc.root_bead_id":   "missing-root",
+			"pc.root_store_ref": "rig:plasmacity",
 		},
 	})
 	if err != nil {
@@ -10935,17 +10935,17 @@ func TestProcessControlClosesControlWhenWorkflowRootMissing(t *testing.T) {
 	if after.Status != "closed" {
 		t.Fatalf("status = %q, want closed", after.Status)
 	}
-	if after.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("gc.outcome = %q, want fail", after.Metadata["gc.outcome"])
+	if after.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("pc.outcome = %q, want fail", after.Metadata["pc.outcome"])
 	}
-	if after.Metadata["gc.failure_reason"] != "missing_workflow_root" {
-		t.Fatalf("gc.failure_reason = %q, want missing_workflow_root", after.Metadata["gc.failure_reason"])
+	if after.Metadata["pc.failure_reason"] != "missing_workflow_root" {
+		t.Fatalf("pc.failure_reason = %q, want missing_workflow_root", after.Metadata["pc.failure_reason"])
 	}
-	if after.Metadata["gc.final_disposition"] != "orphaned_workflow" {
-		t.Fatalf("gc.final_disposition = %q, want orphaned_workflow", after.Metadata["gc.final_disposition"])
+	if after.Metadata["pc.final_disposition"] != "orphaned_workflow" {
+		t.Fatalf("pc.final_disposition = %q, want orphaned_workflow", after.Metadata["pc.final_disposition"])
 	}
-	if after.Metadata["gc.missing_root_bead_id"] != "missing-root" {
-		t.Fatalf("gc.missing_root_bead_id = %q, want missing-root", after.Metadata["gc.missing_root_bead_id"])
+	if after.Metadata["pc.missing_root_bead_id"] != "missing-root" {
+		t.Fatalf("pc.missing_root_bead_id = %q, want missing-root", after.Metadata["pc.missing_root_bead_id"])
 	}
 	traced := traceBuf.String()
 	if !strings.Contains(traced, "close reason=missing_workflow_root") {
@@ -10954,7 +10954,7 @@ func TestProcessControlClosesControlWhenWorkflowRootMissing(t *testing.T) {
 }
 
 // TestProcessControlClosesControlWhenWorkflowRootCanceled pins the run-cancel
-// gate: a control bead whose workflow root is closed with gc.outcome=canceled is
+// gate: a control bead whose workflow root is closed with pc.outcome=canceled is
 // closed as canceled instead of being spawned/continued, so POST /runs/{id}/cancel
 // converges to stopped rather than racing the dispatcher. The gate must record a
 // cancellation, NOT a failure.
@@ -10966,15 +10966,15 @@ func TestProcessControlClosesControlWhenWorkflowRootCanceled(t *testing.T) {
 		Title:    "canceled run root",
 		Type:     "molecule",
 		Status:   "open",
-		Metadata: map[string]string{"gc.kind": "workflow"},
+		Metadata: map[string]string{"pc.kind": "workflow"},
 	})
 	if err != nil {
 		t.Fatalf("create root: %v", err)
 	}
 	// Close the root as canceled, exactly as run cancel does (outcome + intent).
 	if _, err := store.CloseAll([]string{root.ID}, map[string]string{
-		"gc.outcome":          "canceled",
-		"gc.cancel_requested": "true",
+		"pc.outcome":          "canceled",
+		"pc.cancel_requested": "true",
 	}); err != nil {
 		t.Fatalf("close root canceled: %v", err)
 	}
@@ -10983,9 +10983,9 @@ func TestProcessControlClosesControlWhenWorkflowRootCanceled(t *testing.T) {
 		Type:   "task",
 		Status: "open",
 		Metadata: map[string]string{
-			"gc.kind":           "fanout",
-			"gc.root_bead_id":   root.ID,
-			"gc.root_store_ref": "rig:gascity",
+			"pc.kind":           "fanout",
+			"pc.root_bead_id":   root.ID,
+			"pc.root_store_ref": "rig:plasmacity",
 		},
 	})
 	if err != nil {
@@ -11011,15 +11011,15 @@ func TestProcessControlClosesControlWhenWorkflowRootCanceled(t *testing.T) {
 	if after.Status != "closed" {
 		t.Fatalf("status = %q, want closed", after.Status)
 	}
-	if after.Metadata["gc.outcome"] != "canceled" {
-		t.Fatalf("gc.outcome = %q, want canceled", after.Metadata["gc.outcome"])
+	if after.Metadata["pc.outcome"] != "canceled" {
+		t.Fatalf("pc.outcome = %q, want canceled", after.Metadata["pc.outcome"])
 	}
 	// A cancellation must not be recorded as a failure.
-	if got := after.Metadata["gc.failure_reason"]; got != "" {
-		t.Fatalf("gc.failure_reason = %q, want empty (cancellation is not a failure)", got)
+	if got := after.Metadata["pc.failure_reason"]; got != "" {
+		t.Fatalf("pc.failure_reason = %q, want empty (cancellation is not a failure)", got)
 	}
-	if got := after.Metadata["gc.failure_class"]; got != "" {
-		t.Fatalf("gc.failure_class = %q, want empty (cancellation is not a failure)", got)
+	if got := after.Metadata["pc.failure_class"]; got != "" {
+		t.Fatalf("pc.failure_class = %q, want empty (cancellation is not a failure)", got)
 	}
 	traced := traceBuf.String()
 	if !strings.Contains(traced, "close reason=root_canceled") {
@@ -11040,22 +11040,22 @@ func TestProcessWorkflowFinalize_PurgesMoleculeArtifactDir(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "finalize",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, workflow.ID, finalizer.ID, "blocks")
 
 	// Simulate a polecat writing artifacts during the workflow.
-	artifactDir := filepath.Join(cityPath, ".gc", "molecules", workflow.ID, "artifacts", "step-1")
+	artifactDir := filepath.Join(cityPath, ".pc", "molecules", workflow.ID, "artifacts", "step-1")
 	if err := os.MkdirAll(artifactDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -11089,16 +11089,16 @@ func TestProcessWorkflowFinalize_NoCityPath(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "finalize",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, workflow.ID, finalizer.ID, "blocks")
@@ -11130,16 +11130,16 @@ func TestProcessWorkflowFinalize_PurgeOnMissingDir(t *testing.T) {
 		Title: "workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "finalize",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, workflow.ID, finalizer.ID, "blocks")
@@ -11174,18 +11174,18 @@ func TestCloseScopeAsPassedSharedConvergence(t *testing.T) {
 			workflow := mustCreateWorkflowBead(t, store, beads.Bead{
 				Title:    "workflow",
 				Type:     "task",
-				Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+				Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 			})
 			body := mustCreateWorkflowBead(t, store, beads.Bead{
 				Title:  "body",
 				Type:   "task",
 				Status: tc.bodyStatus,
 				Metadata: map[string]string{
-					"gc.kind":         "scope",
-					"gc.scope_role":   "body",
-					"gc.root_bead_id": workflow.ID,
-					"gc.scope_ref":    "body",
-					"gc.step_ref":     "demo.body",
+					"pc.kind":         "scope",
+					"pc.scope_role":   "body",
+					"pc.root_bead_id": workflow.ID,
+					"pc.scope_ref":    "body",
+					"pc.step_ref":     "demo.body",
 				},
 			})
 			subject := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -11193,11 +11193,11 @@ func TestCloseScopeAsPassedSharedConvergence(t *testing.T) {
 				Type:   "task",
 				Status: "closed",
 				Metadata: map[string]string{
-					"gc.root_bead_id": workflow.ID,
-					"gc.scope_ref":    "body",
-					"gc.scope_role":   "member",
-					"gc.outcome":      "pass",
-					"gc.output_json":  `{"verdict":"approved"}`,
+					"pc.root_bead_id": workflow.ID,
+					"pc.scope_ref":    "body",
+					"pc.scope_role":   "member",
+					"pc.outcome":      "pass",
+					"pc.output_json":  `{"verdict":"approved"}`,
 					"review.verdict":  "done",
 				},
 			})
@@ -11223,11 +11223,11 @@ func TestCloseScopeAsPassedSharedConvergence(t *testing.T) {
 			if got := bodyAfter.Metadata["review.verdict"]; got != "done" {
 				t.Fatalf("body review.verdict = %q, want done", got)
 			}
-			if got := bodyAfter.Metadata["gc.output_json"]; got != `{"verdict":"approved"}` {
-				t.Fatalf("body gc.output_json = %q, want approved payload", got)
+			if got := bodyAfter.Metadata["pc.output_json"]; got != `{"verdict":"approved"}` {
+				t.Fatalf("body pc.output_json = %q, want approved payload", got)
 			}
 			if tc.wantCloseTrace {
-				if got := bodyAfter.Metadata["gc.outcome"]; got != "pass" {
+				if got := bodyAfter.Metadata["pc.outcome"]; got != "pass" {
 					t.Fatalf("body outcome = %q, want pass", got)
 				}
 			}
@@ -11257,17 +11257,17 @@ func TestAbortScopeSharedConvergence(t *testing.T) {
 	workflow := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title:    "workflow",
 		Type:     "task",
-		Metadata: map[string]string{"gc.kind": "workflow", "gc.formula_contract": "graph.v2"},
+		Metadata: map[string]string{"pc.kind": "workflow", "pc.formula_contract": "graph.v2"},
 	})
 	body := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "body",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "scope",
-			"gc.scope_role":   "body",
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.step_ref":     "demo.body",
+			"pc.kind":         "scope",
+			"pc.scope_role":   "body",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.step_ref":     "demo.body",
 		},
 	})
 	failed := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -11275,10 +11275,10 @@ func TestAbortScopeSharedConvergence(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
-			"gc.outcome":      "fail",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
+			"pc.outcome":      "fail",
 			"review.verdict":  "blocked",
 		},
 	})
@@ -11286,9 +11286,9 @@ func TestAbortScopeSharedConvergence(t *testing.T) {
 		Title: "open member",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.scope_ref":    "body",
-			"gc.scope_role":   "member",
+			"pc.root_bead_id": workflow.ID,
+			"pc.scope_ref":    "body",
+			"pc.scope_role":   "member",
 		},
 	})
 
@@ -11309,15 +11309,15 @@ func TestAbortScopeSharedConvergence(t *testing.T) {
 	}
 
 	bodyAfter := mustGetBead(t, store, body.ID)
-	if bodyAfter.Status != "closed" || bodyAfter.Metadata["gc.outcome"] != "fail" {
-		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["gc.outcome"])
+	if bodyAfter.Status != "closed" || bodyAfter.Metadata["pc.outcome"] != "fail" {
+		t.Fatalf("body = status %q outcome %q, want closed/fail", bodyAfter.Status, bodyAfter.Metadata["pc.outcome"])
 	}
 	if got := bodyAfter.Metadata["review.verdict"]; got != "blocked" {
 		t.Fatalf("body review.verdict = %q, want blocked", got)
 	}
 	openAfter := mustGetBead(t, store, openMember.ID)
-	if openAfter.Status != "closed" || openAfter.Metadata["gc.outcome"] != "skipped" {
-		t.Fatalf("open member = status %q outcome %q, want closed/skipped", openAfter.Status, openAfter.Metadata["gc.outcome"])
+	if openAfter.Status != "closed" || openAfter.Metadata["pc.outcome"] != "skipped" {
+		t.Fatalf("open member = status %q outcome %q, want closed/skipped", openAfter.Status, openAfter.Metadata["pc.outcome"])
 	}
 
 	traceText := trace.String()
@@ -11432,7 +11432,7 @@ func TestProcessWorkflowFinalizeSettlesWithOpenTeardownTail(t *testing.T) {
 		t.Fatalf("non-teardown straggler status = %q, want closed", stragglerAfter.Status)
 	}
 	if got := stragglerAfter.Metadata[beadmeta.OutcomeMetadataKey]; got != beadmeta.OutcomeSkipped {
-		t.Fatalf("non-teardown straggler gc.outcome = %q, want skipped", got)
+		t.Fatalf("non-teardown straggler pc.outcome = %q, want skipped", got)
 	}
 }
 
@@ -11482,7 +11482,7 @@ contract = "graph.v2"
 [[steps]]
 id = "work"
 title = "Work"
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.retry]
 max_attempts = 3
@@ -11492,13 +11492,13 @@ on_exhausted = "hard_fail"
 id = "body"
 title = "Body"
 needs = ["work"]
-metadata = { "gc.kind" = "scope", "gc.scope_role" = "body", "gc.scope_name" = "worktree" }
+metadata = { "pc.kind" = "scope", "pc.scope_role" = "body", "pc.scope_name" = "worktree" }
 
 [[steps]]
 id = "cleanup-worktree"
 title = "Clean up the worktree"
 needs = ["body"]
-metadata = { "gc.kind" = "cleanup", "gc.scope_ref" = "body", "gc.scope_role" = "teardown" }
+metadata = { "pc.kind" = "cleanup", "pc.scope_ref" = "body", "pc.scope_role" = "teardown" }
 
 [steps.retry]
 max_attempts = 3
@@ -11641,10 +11641,10 @@ func closeAsWorker(t *testing.T, store beads.Store, bead beads.Bead, rootID, wor
 	}
 }
 
-// teardownStepIDs collects the gc.step_id of every teardown-scoped member. The
+// teardownStepIDs collects the pc.step_id of every teardown-scoped member. The
 // same step runs for every attempt, so this is what identifies an attempt as
 // teardown work — the attempt beads themselves are inconsistent about it
-// (attempt 1 has gc.scope_role stripped by retry expansion; re-spawned attempts
+// (attempt 1 has pc.scope_role stripped by retry expansion; re-spawned attempts
 // inherit it from the frozen step spec).
 func teardownStepIDs(members []beads.Bead) map[string]bool {
 	out := make(map[string]bool)
@@ -11750,7 +11750,7 @@ func TestTeardownTailClosesItselfAfterSettlement(t *testing.T) {
 		t.Fatalf("root status = %q, want closed:\n%s", root.Status, memberReport(t, store, rootID))
 	}
 	if got := root.Metadata[beadmeta.OutcomeMetadataKey]; got != beadmeta.OutcomePass {
-		t.Fatalf("root gc.outcome = %q, want pass — a teardown control must not grade the run:\n%s",
+		t.Fatalf("root pc.outcome = %q, want pass — a teardown control must not grade the run:\n%s",
 			got, memberReport(t, store, rootID))
 	}
 
@@ -11758,13 +11758,13 @@ func TestTeardownTailClosesItselfAfterSettlement(t *testing.T) {
 	control = mustGetBead(t, store, control.ID)
 	attempt = mustGetBead(t, store, attempt.ID)
 	if got := attempt.Metadata[beadmeta.OutcomeMetadataKey]; got != beadmeta.OutcomePass {
-		t.Fatalf("teardown attempt %s gc.outcome = %q, want pass (it must run, not be skip-closed)", attempt.ID, got)
+		t.Fatalf("teardown attempt %s pc.outcome = %q, want pass (it must run, not be skip-closed)", attempt.ID, got)
 	}
 	if got := attempt.Metadata["close_reason"]; got == sourceworkflow.WorkflowSkippedCloseReason {
 		t.Fatalf("teardown attempt %s was swept by the terminal close, not executed", attempt.ID)
 	}
 	if got := control.Metadata[beadmeta.OutcomeMetadataKey]; got != beadmeta.OutcomePass {
-		t.Fatalf("teardown control %s gc.outcome = %q, want pass (the dispatcher must serve it after settlement)", control.ID, got)
+		t.Fatalf("teardown control %s pc.outcome = %q, want pass (the dispatcher must serve it after settlement)", control.ID, got)
 	}
 	if got := control.Metadata["close_reason"]; got == sourceworkflow.WorkflowSkippedCloseReason {
 		t.Fatalf("teardown control %s was swept by the terminal close, not served", control.ID)
@@ -11787,23 +11787,23 @@ func TestTeardownTailClosesItselfAfterFailedSettlement(t *testing.T) {
 		t.Fatalf("root status = %q, want closed:\n%s", root.Status, memberReport(t, store, rootID))
 	}
 	if got := root.Metadata[beadmeta.OutcomeMetadataKey]; got != beadmeta.OutcomeFail {
-		t.Fatalf("root gc.outcome = %q, want fail:\n%s", got, memberReport(t, store, rootID))
+		t.Fatalf("root pc.outcome = %q, want fail:\n%s", got, memberReport(t, store, rootID))
 	}
 
 	control, attempt := teardownTailBeads(t, store, rootID)
 	if got := mustGetBead(t, store, attempt.ID).Metadata[beadmeta.OutcomeMetadataKey]; got != beadmeta.OutcomePass {
-		t.Fatalf("teardown attempt %s gc.outcome = %q, want pass after a failed settlement", attempt.ID, got)
+		t.Fatalf("teardown attempt %s pc.outcome = %q, want pass after a failed settlement", attempt.ID, got)
 	}
 	if got := mustGetBead(t, store, control.ID).Metadata[beadmeta.OutcomeMetadataKey]; got != beadmeta.OutcomePass {
-		t.Fatalf("teardown control %s gc.outcome = %q, want pass after a failed settlement", control.ID, got)
+		t.Fatalf("teardown control %s pc.outcome = %q, want pass after a failed settlement", control.ID, got)
 	}
 	assertNoOpenMembers(t, store, rootID)
 }
 
 // TestProcessWorkflowFinalizeStampsFailureOnOpenDomainParent pins the failed-DAG
 // diagnostics contract: a FAILED workflow finalize stamps the failing step's
-// gc.failure_reason/class/subject onto the cross-store domain parent (the first
-// gc.source_bead_id hop from the root) and leaves it OPEN/redispatchable, so
+// pc.failure_reason/class/subject onto the cross-store domain parent (the first
+// pc.source_bead_id hop from the root) and leaves it OPEN/redispatchable, so
 // the human-visible source bead shows why the DAG failed instead of sitting
 // open and indistinguishable from never-run.
 func TestProcessWorkflowFinalizeStampsFailureOnOpenDomainParent(t *testing.T) {
@@ -11821,10 +11821,10 @@ func TestProcessWorkflowFinalizeStampsFailureOnOpenDomainParent(t *testing.T) {
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, rigStore, beads.Bead{
@@ -11832,17 +11832,17 @@ func TestProcessWorkflowFinalizeStampsFailureOnOpenDomainParent(t *testing.T) {
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome":        "fail",
-			"gc.failure_reason": "postcondition_failed",
-			"gc.failure_class":  "hard",
+			"pc.outcome":        "fail",
+			"pc.failure_reason": "postcondition_failed",
+			"pc.failure_class":  "hard",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, rigStore, finalizer.ID, cleanup.ID, "blocks")
@@ -11863,22 +11863,22 @@ func TestProcessWorkflowFinalizeStampsFailureOnOpenDomainParent(t *testing.T) {
 	if parent.Status != "open" {
 		t.Fatalf("domain parent status = %q, want open (failure leaves it redispatchable)", parent.Status)
 	}
-	if got := parent.Metadata["gc.failure_reason"]; got != "postcondition_failed" {
-		t.Fatalf("parent gc.failure_reason = %q, want postcondition_failed (no cross-store failure signal stamped)", got)
+	if got := parent.Metadata["pc.failure_reason"]; got != "postcondition_failed" {
+		t.Fatalf("parent pc.failure_reason = %q, want postcondition_failed (no cross-store failure signal stamped)", got)
 	}
-	if got := parent.Metadata["gc.failure_class"]; got != "hard" {
-		t.Errorf("parent gc.failure_class = %q, want hard", got)
+	if got := parent.Metadata["pc.failure_class"]; got != "hard" {
+		t.Errorf("parent pc.failure_class = %q, want hard", got)
 	}
-	if got := parent.Metadata["gc.failure_subject"]; got != cleanup.ID {
-		t.Errorf("parent gc.failure_subject = %q, want %q", got, cleanup.ID)
+	if got := parent.Metadata["pc.failure_subject"]; got != cleanup.ID {
+		t.Errorf("parent pc.failure_subject = %q, want %q", got, cleanup.ID)
 	}
-	if got := parent.Metadata["gc.outcome"]; got != "" {
-		t.Errorf("parent gc.outcome = %q, want unset (the parent is not terminal)", got)
+	if got := parent.Metadata["pc.outcome"]; got != "" {
+		t.Errorf("parent pc.outcome = %q, want unset (the parent is not terminal)", got)
 	}
 }
 
 // TestProcessWorkflowFinalizeFailureStampFallsBackToGenericReason: a failed
-// finalize whose failed blocker carries no gc.failure_reason still stamps a
+// finalize whose failed blocker carries no pc.failure_reason still stamps a
 // generic workflow_failed marker on the domain parent, so the parent always
 // carries a visible failure signal.
 func TestProcessWorkflowFinalizeFailureStampFallsBackToGenericReason(t *testing.T) {
@@ -11892,24 +11892,24 @@ func TestProcessWorkflowFinalizeFailureStampFallsBackToGenericReason(t *testing.
 		Title: "wf",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title:    "step",
 		Type:     "task",
 		Status:   "closed",
-		Metadata: map[string]string{"gc.outcome": "fail"},
+		Metadata: map[string]string{"pc.outcome": "fail"},
 	})
 	finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "fin",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, rigStore, finalizer.ID, cleanup.ID, "blocks")
@@ -11926,11 +11926,11 @@ func TestProcessWorkflowFinalizeFailureStampFallsBackToGenericReason(t *testing.
 	if parent.Status != "open" {
 		t.Fatalf("domain parent status = %q, want open", parent.Status)
 	}
-	if got := parent.Metadata["gc.failure_reason"]; got != "workflow_failed" {
-		t.Fatalf("parent gc.failure_reason = %q, want the generic workflow_failed fallback", got)
+	if got := parent.Metadata["pc.failure_reason"]; got != "workflow_failed" {
+		t.Fatalf("parent pc.failure_reason = %q, want the generic workflow_failed fallback", got)
 	}
-	if got := parent.Metadata["gc.failure_subject"]; got != cleanup.ID {
-		t.Errorf("parent gc.failure_subject = %q, want %q", got, cleanup.ID)
+	if got := parent.Metadata["pc.failure_subject"]; got != cleanup.ID {
+		t.Errorf("parent pc.failure_subject = %q, want %q", got, cleanup.ID)
 	}
 }
 
@@ -11946,24 +11946,24 @@ func TestProcessWorkflowFinalizeFailAnnotationFailsLoudWithoutResolver(t *testin
 		Title: "wf",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   "ga-parent",
-			"gc.source_store_ref": "city:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   "ga-parent",
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title:    "step",
 		Type:     "task",
 		Status:   "closed",
-		Metadata: map[string]string{"gc.outcome": "fail"},
+		Metadata: map[string]string{"pc.outcome": "fail"},
 	})
 	finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "fin",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, rigStore, finalizer.ID, cleanup.ID, "blocks")
@@ -11985,9 +11985,9 @@ func TestProcessWorkflowFinalizeFailAnnotationFailsLoudWithoutResolver(t *testin
 // domain parent. Every assertion about supersede/clear behavior starts here.
 func staleFailureStamp() map[string]string {
 	return map[string]string{
-		"gc.failure_reason":  "postcondition_failed",
-		"gc.failure_class":   "hard",
-		"gc.failure_subject": "ga-previous-attempt-step",
+		"pc.failure_reason":  "postcondition_failed",
+		"pc.failure_class":   "hard",
+		"pc.failure_subject": "ga-previous-attempt-step",
 	}
 }
 
@@ -11997,9 +11997,9 @@ func staleFailureStamp() map[string]string {
 func assertFailureStamp(t *testing.T, bead beads.Bead, reason, class, subject string) {
 	t.Helper()
 	want := map[string]string{
-		"gc.failure_reason":  reason,
-		"gc.failure_class":   class,
-		"gc.failure_subject": subject,
+		"pc.failure_reason":  reason,
+		"pc.failure_class":   class,
+		"pc.failure_subject": subject,
 	}
 	for key, wantValue := range want {
 		if got := strings.TrimSpace(bead.Metadata[key]); got != wantValue {
@@ -12019,7 +12019,7 @@ func cityStoreRefResolver(store beads.Store) func(string) (beads.Store, error) {
 
 // TestProcessWorkflowFinalizeFailureStampSupersedesStaleDiagnostics: a second
 // DAG for the same domain parent fails with sparser diagnostics than the first
-// (a failed step carrying no gc.failure_reason/class). Because the stamp is
+// (a failed step carrying no pc.failure_reason/class). Because the stamp is
 // applied as a per-key merge, a sparse second stamp must still overwrite every
 // key — otherwise the parent reports the NEW subject next to the OLD DAG's
 // class, a diagnosis that never existed.
@@ -12038,10 +12038,10 @@ func TestProcessWorkflowFinalizeFailureStampSupersedesStaleDiagnostics(t *testin
 		Title: "mol-adopt-pr-v2 (second attempt)",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	// Sparse failure: outcome only, no reason and no class.
@@ -12049,14 +12049,14 @@ func TestProcessWorkflowFinalizeFailureStampSupersedesStaleDiagnostics(t *testin
 		Title:    "Review",
 		Type:     "task",
 		Status:   "closed",
-		Metadata: map[string]string{"gc.outcome": "fail"},
+		Metadata: map[string]string{"pc.outcome": "fail"},
 	})
 	finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, rigStore, finalizer.ID, step.ID, "blocks")
@@ -12079,7 +12079,7 @@ func TestProcessWorkflowFinalizeFailureStampSupersedesStaleDiagnostics(t *testin
 
 // TestProcessWorkflowFinalizePassCloseClearsStaleFailureStamp: after an earlier
 // DAG failed and stamped the domain parent, a later DAG for the same parent
-// passes and closes it. The closed parent must not carry gc.outcome=pass next
+// passes and closes it. The closed parent must not carry pc.outcome=pass next
 // to the superseded failure stamp — that is a self-contradictory audit record.
 func TestProcessWorkflowFinalizePassCloseClearsStaleFailureStamp(t *testing.T) {
 	t.Parallel()
@@ -12096,24 +12096,24 @@ func TestProcessWorkflowFinalizePassCloseClearsStaleFailureStamp(t *testing.T) {
 		Title: "mol-adopt-pr-v2 (passing retry)",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	step := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title:    "Review",
 		Type:     "task",
 		Status:   "closed",
-		Metadata: map[string]string{"gc.outcome": "pass"},
+		Metadata: map[string]string{"pc.outcome": "pass"},
 	})
 	finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, rigStore, finalizer.ID, step.ID, "blocks")
@@ -12131,8 +12131,8 @@ func TestProcessWorkflowFinalizePassCloseClearsStaleFailureStamp(t *testing.T) {
 	if parent.Status != "closed" {
 		t.Fatalf("domain parent status = %q, want closed", parent.Status)
 	}
-	if got := parent.Metadata["gc.outcome"]; got != "pass" {
-		t.Fatalf("domain parent gc.outcome = %q, want pass", got)
+	if got := parent.Metadata["pc.outcome"]; got != "pass" {
+		t.Fatalf("domain parent pc.outcome = %q, want pass", got)
 	}
 	assertFailureStamp(t, parent, "", "", "")
 }
@@ -12156,10 +12156,10 @@ func TestProcessWorkflowFinalizeFailureStampNamesAbortScopeMember(t *testing.T) 
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   citySource.ID,
-			"gc.source_store_ref": "city:test",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   citySource.ID,
+			"pc.source_store_ref": "city:test",
 		},
 	})
 	preflight := mustCreateWorkflowBead(t, rigStore, beads.Bead{
@@ -12167,13 +12167,13 @@ func TestProcessWorkflowFinalizeFailureStampNamesAbortScopeMember(t *testing.T) 
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id":   workflow.ID,
-			"gc.scope_ref":      "body",
-			"gc.scope_role":     "member",
-			"gc.on_fail":        "abort_scope",
-			"gc.outcome":        "fail",
-			"gc.failure_reason": "preflight_rejected",
-			"gc.failure_class":  "hard",
+			"pc.root_bead_id":   workflow.ID,
+			"pc.scope_ref":      "body",
+			"pc.scope_role":     "member",
+			"pc.on_fail":        "abort_scope",
+			"pc.outcome":        "fail",
+			"pc.failure_reason": "preflight_rejected",
+			"pc.failure_class":  "hard",
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, rigStore, beads.Bead{
@@ -12181,17 +12181,17 @@ func TestProcessWorkflowFinalizeFailureStampNamesAbortScopeMember(t *testing.T) 
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.root_bead_id": workflow.ID,
-			"gc.kind":         "cleanup",
-			"gc.outcome":      "pass",
+			"pc.root_bead_id": workflow.ID,
+			"pc.kind":         "cleanup",
+			"pc.outcome":      "pass",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, rigStore, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, rigStore, finalizer.ID, cleanup.ID, "blocks")
@@ -12214,7 +12214,7 @@ func TestProcessWorkflowFinalizeFailureStampNamesAbortScopeMember(t *testing.T) 
 
 // TestProcessWorkflowFinalizeStampsFailureOnSameStoreDomainParent pins the
 // DEFAULT single-store configuration of the same contract: with no
-// gc.source_store_ref on the root, the domain parent lives in the workflow's
+// pc.source_store_ref on the root, the domain parent lives in the workflow's
 // own store and no resolver is wired at all. The failing step's diagnostics
 // must still reach it, and it must still be left OPEN/redispatchable — the
 // cross-store tests all carry a ref, so this is the only coverage of the
@@ -12232,9 +12232,9 @@ func TestProcessWorkflowFinalizeStampsFailureOnSameStoreDomainParent(t *testing.
 		Title: "mol-adopt-pr-v2",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.source_bead_id":   source.ID,
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.source_bead_id":   source.ID,
 		},
 	})
 	cleanup := mustCreateWorkflowBead(t, store, beads.Bead{
@@ -12242,17 +12242,17 @@ func TestProcessWorkflowFinalizeStampsFailureOnSameStoreDomainParent(t *testing.
 		Type:   "task",
 		Status: "closed",
 		Metadata: map[string]string{
-			"gc.outcome":        "fail",
-			"gc.failure_reason": "postcondition_failed",
-			"gc.failure_class":  "hard",
+			"pc.outcome":        "fail",
+			"pc.failure_reason": "postcondition_failed",
+			"pc.failure_class":  "hard",
 		},
 	})
 	finalizer := mustCreateWorkflowBead(t, store, beads.Bead{
 		Title: "Finalize workflow",
 		Type:  "task",
 		Metadata: map[string]string{
-			"gc.kind":         "workflow-finalize",
-			"gc.root_bead_id": workflow.ID,
+			"pc.kind":         "workflow-finalize",
+			"pc.root_bead_id": workflow.ID,
 		},
 	})
 	mustDepAdd(t, store, finalizer.ID, cleanup.ID, "blocks")
@@ -12271,7 +12271,7 @@ func TestProcessWorkflowFinalizeStampsFailureOnSameStoreDomainParent(t *testing.
 		t.Fatalf("domain parent status = %q, want open (failure leaves it redispatchable)", parent.Status)
 	}
 	assertFailureStamp(t, parent, "postcondition_failed", "hard", cleanup.ID)
-	if got := parent.Metadata["gc.outcome"]; got != "" {
-		t.Errorf("parent gc.outcome = %q, want unset (the parent is not terminal)", got)
+	if got := parent.Metadata["pc.outcome"]; got != "" {
+		t.Errorf("parent pc.outcome = %q, want unset (the parent is not terminal)", got)
 	}
 }

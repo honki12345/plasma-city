@@ -1,4 +1,4 @@
-// Package dolt embeds the dolt database management pack for bundling into the gc binary.
+// Package dolt embeds the dolt database management pack for bundling into the pc binary.
 package dolt
 
 import "embed"

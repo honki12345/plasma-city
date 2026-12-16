@@ -263,7 +263,7 @@ func TestKimiSessionIDAndWorkDirHash(t *testing.T) {
 	if got := kimiWorkDirHash(""); got != "" {
 		t.Fatalf("kimiWorkDirHash(empty) = %q, want empty", got)
 	}
-	if got := kimiWorkDirHash("/tmp/gascity/phase1/kimi"); got != "5decc6790b1207964f31266c8258989e" {
+	if got := kimiWorkDirHash("/tmp/plasmacity/phase1/kimi"); got != "5decc6790b1207964f31266c8258989e" {
 		t.Fatalf("kimiWorkDirHash() = %q, want Kimi CLI 1.42.0 lexical-path MD5", got)
 	}
 }
@@ -271,7 +271,7 @@ func TestKimiSessionIDAndWorkDirHash(t *testing.T) {
 func TestFindKimiSessionFileByIDUsesSessionKey(t *testing.T) {
 	isolateKimiSearchRoots(t)
 	base := t.TempDir()
-	workDir := "/tmp/gascity/phase1/kimi"
+	workDir := "/tmp/plasmacity/phase1/kimi"
 	workHash := kimiWorkDirHash(workDir)
 	oldPath := writeKimiContext(t, filepath.Join(base, "sessions", workHash, "old-session", "context.jsonl"), []string{
 		`{"role":"user","content":"old"}`,
@@ -296,7 +296,7 @@ func TestFindKimiSessionFileFollowsSymlinkedRoots(t *testing.T) {
 	isolateKimiSearchRoots(t)
 	base := t.TempDir()
 	accountRoot := t.TempDir()
-	workDir := "/tmp/gascity/phase1/kimi"
+	workDir := "/tmp/plasmacity/phase1/kimi"
 	workHash := kimiWorkDirHash(workDir)
 	want := writeKimiContext(t, filepath.Join(accountRoot, workHash, "session-key", "context.jsonl"), []string{
 		`{"role":"user","content":"via symlink"}`,
@@ -349,7 +349,7 @@ func TestFindKimiSessionFileLogsMissingWorkDirHashDiagnostic(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(base, "other-workdir-hash", "session-1"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	workDir := "/tmp/gascity/missing-kimi-workdir"
+	workDir := "/tmp/plasmacity/missing-kimi-workdir"
 	workHash := kimiWorkDirHash(workDir)
 
 	if got := FindKimiSessionFile([]string{base}, workDir); got != "" {
@@ -367,7 +367,7 @@ func TestFindKimiSessionFileLogsMissingWorkDirHashDiagnostic(t *testing.T) {
 func TestFindKimiSessionFileByIDRejectsTraversalSessionID(t *testing.T) {
 	isolateKimiSearchRoots(t)
 	base := t.TempDir()
-	workDir := "/tmp/gascity/phase1/kimi"
+	workDir := "/tmp/plasmacity/phase1/kimi"
 	if got := FindKimiSessionFileByID([]string{base}, workDir, "../escape"); got != "" {
 		t.Fatalf("FindKimiSessionFileByID traversal = %q, want empty", got)
 	}

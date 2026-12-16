@@ -6,7 +6,7 @@ description: Trigger v2 formulas — and the orchestration the orchestrator driv
 
 Formulas describe _what_ work looks like. Orders describe _when_ it should
 happen. An order pairs a trigger with an action — a formula or a shell script.
-The _orchestrator_ (`gc start` launches it) wakes every 30 seconds — a _tick_ —
+The _orchestrator_ (`pc start` launches it) wakes every 30 seconds — a _tick_ —
 and evaluates each order's trigger. When a trigger opens, the order fires, no
 human dispatch needed.
 
@@ -14,7 +14,7 @@ For a v2 formula, firing hands the whole job to the orchestrator: it decomposes
 the formula into a graph of beads, fans the ready steps out across the pool's
 agents, gates each step on its dependencies, retries failures, and drives the
 graph to completion outside any session — now on a schedule or in response to
-events instead of a person typing `gc sling`.
+events instead of a person typing `pc sling`.
 
 This page assumes `my-city` is running with agents and formulas configured (as
 built up through [Tutorial 06](/tutorials/06-beads)).
@@ -52,7 +52,7 @@ The `pool` field tells the orchestrator where to send the work. A _pool_ is a
 named group of agents that share a work queue (you saw the bundled `dolt.dog`
 pool in Tutorial 01); a single agent's name works as a pool target too, so the
 examples here route to the `worker` agent from Tutorial 05. When the order
-fires, the orchestrator runs the formula and writes `gc.routed_to=worker` on the
+fires, the orchestrator runs the formula and writes `pc.routed_to=worker` on the
 resulting work beads — the marker that the pool's `bd ready` query and the
 supervisor's `scale_check` both read. Any agent in the pool can then pick the
 work up.
@@ -72,7 +72,7 @@ A v1 formula whose root materializes as a container bead puts no
 immediately-Ready work on the pool — `bd ready` filters the container out, and
 the dispatcher logs a warning telling you to convert the formula to v2 before
 routing it to a pool. After upgrading from an older dispatcher, drain any
-already-dispatched container work with `gc order sweep-tracking --include-wisps
+already-dispatched container work with `pc order sweep-tracking --include-wisps
 <order>`, or let a min-floor worker clear it, before expecting the order to fire
 again from a scale-from-zero pool.
 </Accordion>
@@ -86,11 +86,11 @@ restart needed.
 Three commands show you what the orchestrator sees: which orders exist, what
 their triggers look like, and whether any are due.
 
-`gc order list` shows every enabled order, whether or not it has ever fired:
+`pc order list` shows every enabled order, whether or not it has ever fired:
 
 ```shell
 ~/my-city
-$ gc order list
+$ pc order list
 NAME                 TYPE     TRIGGER      INTERVAL/SCHED  TARGET
 pancakes-check       formula  cooldown     5m              worker
 dep-update           formula  cooldown     1h              worker
@@ -108,7 +108,7 @@ To see the full definition:
 
 ```shell
 ~/my-city
-$ gc order show pancakes-check
+$ pc order show pancakes-check
 Order:  pancakes-check
 Description: Cook pancakes on a timer
 Formula:     pancakes
@@ -123,7 +123,7 @@ To check which orders are due right now:
 
 ```shell
 ~/my-city
-$ gc order check
+$ pc order check
 NAME                 TRIGGER      DUE   REASON
 pancakes-check       cooldown     yes   never run
 dep-update           cooldown     no    cooldown: 59m52s remaining
@@ -136,11 +136,11 @@ Any order can be triggered by hand, bypassing its trigger:
 
 ```shell
 ~/my-city
-$ gc order run pancakes-check
-Order "pancakes-check" executed: wisp mc-2xz → gc.routed_to=worker
+$ pc order run pancakes-check
+Order "pancakes-check" executed: wisp mc-2xz → pc.routed_to=worker
 ```
 
-The bead ID (`mc-2xz`) is the dispatched work, stamped `gc.routed_to=worker` so
+The bead ID (`mc-2xz`) is the dispatched work, stamped `pc.routed_to=worker` so
 the pool sees it (`wisp` is the CLI's label for that v1 materialization). Exec
 orders print `Order "<name>" executed (exec)`. Use this to test a new order or
 kick off work that's almost due anyway.
@@ -156,7 +156,7 @@ from `[order]`:
 | `cron`      | wall-clock matches the schedule     | `schedule` (5-field cron) | `schedule = "0 3 * * *"` |
 | `condition` | a shell command exits 0             | `check`                | `check = "test -f /tmp/deploy-flag"` |
 | `event`     | a named event hits the event bus    | `on`                   | `on = "bead.closed"`     |
-| `manual`    | never — only `gc order run`         | _(none)_               | —                        |
+| `manual`    | never — only `pc order run`         | _(none)_               | —                        |
 
 ```toml
 # orders/stale-branches.toml
@@ -191,14 +191,14 @@ Notes per trigger:
 - **`event`** — fires whenever the named event appears on the bus. Cursor-based
   tracking advances a sequence marker per firing, so the same event isn't
   processed twice.
-- **`manual`** — shows up in `gc order list` and `gc order check` (always DUE
-  `no`, reason `manual trigger — use gc order run`), but auto-fires never.
+- **`manual`** — shows up in `pc order list` and `pc order check` (always DUE
+  `no`, reason `manual trigger — use pc order run`), but auto-fires never.
 
 ![Cooldown vs cron timing on two timelines: cooldown fires a fixed interval after each run ends, so its wall-clock times drift later as runs take longer; cron fires at fixed clock times no matter how long runs take.](/diagrams/excalidraw-rendered/cooldown-vs-cron.svg)
 
 <Accordion title="Cron catch-up after a missed minute">
 If no orchestrator tick landed during a scheduled minute (the orchestrator was busy
-or down), the next tick fires the missed occurrence once — `gc order check`
+or down), the next tick fires the missed occurrence once — `pc order check`
 shows the reason `cron: caught up missed occurrence`. Orders that have never run
 don't backfill; they fire only on an exact match.
 </Accordion>
@@ -275,7 +275,7 @@ exec = "scripts/convoy-sweep.sh"
 scope = "city"          # "city" or "rig"; default "rig"
 ```
 
-A `scope = "city"` order appears once in `gc order list` with no rig qualifier;
+A `scope = "city"` order appears once in `pc order list` with no rig qualifier;
 rig-scoped orders appear once per importing rig (mirroring `scope` on
 `[[named_session]]`). A city-scoped order keeps the formula layer of the pack it
 was scanned from, so its formula must resolve from that pack rather than from any
@@ -284,7 +284,7 @@ one rig's local `orders/` directory.
 ## Disabling and skipping orders
 
 Set `enabled = false` in an order's own definition to drop it from scanning
-entirely — it won't appear in `gc order list` or get evaluated:
+entirely — it won't appear in `pc order list` or get evaluated:
 
 ```toml
 [order]
@@ -323,7 +323,7 @@ schedule = "0 6 * * *"
 Overrides match by order name and can change `enabled`, `trigger`, `interval`,
 `schedule`, `check`, `on`, `pool`, `timeout`, `check_timeout`, `idempotent`,
 and `env`. An override targeting a nonexistent order is an error, not a silent
-no-op — `gc order` commands fail; the orchestrator logs the error and skips
+no-op — `pc order` commands fail; the orchestrator logs the error and skips
 that override and every override listed after it.
 
 An override without `rig` reaches only an order's city-level instance. A pack
@@ -375,12 +375,12 @@ is reserved as the wildcard token and may not be a real rig name.
 
 ## Order history
 
-Every time an order fires, Gas City creates a tracking bead labeled with the
+Every time an order fires, Plasma City creates a tracking bead labeled with the
 order name. You can query the history:
 
 ```shell
 ~/my-city
-$ gc order history
+$ pc order history
 ORDER           BEAD     EXECUTED
 pancakes-check  mc-3hb   2026-04-08T07:36:36Z
 dep-update      mc-784   2026-04-08T06:48:12Z
@@ -388,7 +388,7 @@ pancakes-check  mc-zbd   2026-04-08T07:31:22Z
 release-notes   mc-zb8   2026-04-07T13:00:01Z
 
 ~/my-city
-$ gc order history pancakes-check
+$ pc order history pancakes-check
 ORDER           BEAD     EXECUTED
 pancakes-check  mc-3hb   2026-04-08T07:36:36Z
 pancakes-check  mc-zbd   2026-04-08T07:31:22Z
@@ -468,7 +468,7 @@ source = "./packs/dev-ops"
 ```
 
 ```toml
-# .gc/site.toml
+# .pc/site.toml
 [[rig]]
 name = "my-api"
 path = "../my-api"
@@ -482,26 +482,26 @@ Now the city has the same order running independently for each rig:
 
 ```shell
 ~/my-city
-$ gc order list
+$ pc order list
 NAME                 TYPE     TRIGGER      INTERVAL/SCHED  RIG             TARGET
 test-suite           formula  cooldown     5m              my-api          worker
 test-suite           formula  cooldown     5m              my-frontend     worker
 ```
 
 Two rows, same name, one per importing rig. As soon as any rig-scoped order
-exists, `gc order list` adds a RIG column (city-level orders show `-`). To act
+exists, `pc order list` adds a RIG column (city-level orders show `-`). To act
 on a specific instance, pass `--rig`:
 
 ```shell
-$ gc order show test-suite --rig my-api
-$ gc order run test-suite --rig my-api
+$ pc order show test-suite --rig my-api
+$ pc order run test-suite --rig my-api
 ```
 
 These are two independent orders — each copy has its own cooldown timer,
 tracking beads, and history, distinguished internally by _scoped name_
 (`test-suite:rig:my-api` vs `test-suite:rig:my-frontend`). The pool target is
 auto-qualified at dispatch: `pool = "worker"` becomes
-`gc.routed_to=my-api/worker`, routing work to the rig's own agents rather than
+`pc.routed_to=my-api/worker`, routing work to the rig's own agents rather than
 the city-level pool.
 
 ## Order layering
@@ -567,17 +567,17 @@ needs = ["summarize"]
 
 ```shell
 ~/my-city
-$ gc start
+$ pc start
 City 'my-city' started
 
 ~/my-city
-$ gc order list
+$ pc order list
 NAME                 TYPE     TRIGGER      INTERVAL/SCHED  TARGET
 lint-check           exec     cooldown     30s             -
 release-notes        formula  cron         0 9 * * 1       worker
 
 ~/my-city
-$ gc order check
+$ pc order check
 NAME                 TRIGGER      DUE   REASON
 lint-check           cooldown     yes   never run
 release-notes        cron         no    cron: schedule not matched
@@ -588,7 +588,7 @@ seconds. The release notes fire Monday at 9 AM: the orchestrator compiles the
 three-step formula into a graph, makes `gather` Ready, and routes step beads to
 the `worker` pool; `summarize` unblocks only when `gather` closes, `post` only
 after `summarize`. The orchestrator drives the sequence to completion — no one
-types `gc sling`, no single session babysits the run.
+types `pc sling`, no single session babysits the run.
 
 That's the whole idea. An order binds a trigger to an action. For a v2 formula,
 the action is the full orchestration the orchestrator drives outside any session —

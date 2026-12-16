@@ -23,7 +23,7 @@ const eventSources: FakeEventSource[] = [];
 const mockReportClientError = reportClientError as Mock;
 
 const envelope: SessionStreamStructuredMessageEvent = {
-  id: 'gc-session-1',
+  id: 'pc-session-1',
   template: 'mayor',
   provider: 'claude',
   format: 'structured',
@@ -72,7 +72,7 @@ describe('useStructuredSessionStream', () => {
   it('seeds from the structured snapshot and opens a format=structured stream', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
 
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     expect(result.current).toEqual({ status: 'loading', stream: { status: 'connecting' } });
 
     await flush();
@@ -83,7 +83,7 @@ describe('useStructuredSessionStream', () => {
     ]);
     expect(result.current.result.history?.transcript_stream_id).toBe('stream-1');
     expect(result.current.result.activity).toBe('idle');
-    expect(eventSources[0]?.url).toContain('/v0/city/test-city/session/gc-session-1/stream');
+    expect(eventSources[0]?.url).toContain('/v0/city/test-city/session/pc-session-1/stream');
     expect(eventSources[0]?.url).toContain('format=structured');
     expect(eventSources[0]?.url).toContain('after_cursor=st1.snapshot');
     expect(eventSources[0]?.url).not.toContain('after=');
@@ -94,7 +94,7 @@ describe('useStructuredSessionStream', () => {
 
   it('appends structured frames in arrival order', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => eventSources[0]?.emit('structured', structuredFrame('m2')));
@@ -107,7 +107,7 @@ describe('useStructuredSessionStream', () => {
 
   it('does not duplicate the REST snapshot when the stream replays it', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => eventSources[0]?.emit('structured', JSON.stringify(envelope)));
@@ -131,7 +131,7 @@ describe('useStructuredSessionStream', () => {
       ],
     } satisfies SessionStreamStructuredMessageEvent;
     mockFetchStructuredTranscript.mockResolvedValue(partial);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() =>
@@ -155,7 +155,7 @@ describe('useStructuredSessionStream', () => {
 
   it('keeps only the final value when an upsert batch repeats a new message ID', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     const partial = {
@@ -189,7 +189,7 @@ describe('useStructuredSessionStream', () => {
 
   it('does not infer a reset when an upsert changes transcript generation evidence', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
     if (envelope.history === undefined) throw new Error('fixture history is required');
 
@@ -224,7 +224,7 @@ describe('useStructuredSessionStream', () => {
 
   it('replaces messages while preserving pending interactions when a snapshot frame arrives', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() =>
@@ -259,7 +259,7 @@ describe('useStructuredSessionStream', () => {
 
   it('replaces messages while preserving pending interactions when a reset frame arrives', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() =>
@@ -295,7 +295,7 @@ describe('useStructuredSessionStream', () => {
     ['unknown', 'append'],
   ])('degrades on a %s structured operation', async (_label, operation) => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     const malformed = { ...envelope, operation };
@@ -313,7 +313,7 @@ describe('useStructuredSessionStream', () => {
 
   it('degrades when a reset frame omits its reset reason', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() =>
@@ -329,7 +329,7 @@ describe('useStructuredSessionStream', () => {
 
   it('updates activity from activity frames without adding items', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => eventSources[0]?.emit('activity', JSON.stringify({ activity: 'in-turn' })));
@@ -340,7 +340,7 @@ describe('useStructuredSessionStream', () => {
 
   it('appends pending interactions as items', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() =>
@@ -359,7 +359,7 @@ describe('useStructuredSessionStream', () => {
 
   it('replaces a replayed pending interaction with the same request ID', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => {
@@ -389,7 +389,7 @@ describe('useStructuredSessionStream', () => {
 
   it('replaces the previous pending interaction when the authoritative request ID changes', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => {
@@ -412,7 +412,7 @@ describe('useStructuredSessionStream', () => {
 
   it('clears stale pending state on reconnect before the server reseeds its current slot', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() =>
@@ -448,7 +448,7 @@ describe('useStructuredSessionStream', () => {
 
   it('removes a pending interaction when the server reports it cleared', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => {
@@ -467,7 +467,7 @@ describe('useStructuredSessionStream', () => {
 
   it('treats heartbeat frames as liveness no-ops', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() =>
@@ -480,7 +480,7 @@ describe('useStructuredSessionStream', () => {
 
   it('keeps a degraded stream sticky across heartbeats', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => eventSources[0]?.emit('message', JSON.stringify({ role: 'assistant' })));
@@ -497,7 +497,7 @@ describe('useStructuredSessionStream', () => {
 
   it('rejects raw message frames and surfaces a degraded stream', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(envelope);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
 
     act(() => eventSources[0]?.emit('message', JSON.stringify({ role: 'assistant', text: 'raw' })));
@@ -510,13 +510,13 @@ describe('useStructuredSessionStream', () => {
     expect(mockReportClientError).toHaveBeenCalledWith({
       component: 'structured-session-stream',
       operation: 'parse structured frame',
-      message: 'gc-session-1: Malformed structured session frame.',
+      message: 'pc-session-1: Malformed structured session frame.',
     });
   });
 
   it('reports unavailable when the server returns a non-structured transcript', async () => {
     mockFetchStructuredTranscript.mockResolvedValue(null);
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
     expect(result.current).toEqual({ status: 'unavailable', stream: { status: 'idle' } });
     expect(eventSources).toHaveLength(0);
@@ -524,7 +524,7 @@ describe('useStructuredSessionStream', () => {
 
   it('fails when the snapshot fetch rejects', async () => {
     mockFetchStructuredTranscript.mockRejectedValue(new Error('peek failed'));
-    const { result } = renderHook(() => useStructuredSessionStream('gc-session-1', true));
+    const { result } = renderHook(() => useStructuredSessionStream('pc-session-1', true));
     await flush();
     expect(result.current).toEqual({
       status: 'failed',
@@ -534,7 +534,7 @@ describe('useStructuredSessionStream', () => {
     expect(mockReportClientError).toHaveBeenCalledWith({
       component: 'structured-session-stream',
       operation: 'load structured transcript',
-      message: 'gc-session-1: peek failed',
+      message: 'pc-session-1: peek failed',
     });
   });
 });

@@ -18,7 +18,7 @@ uses the deployer release criteria, `TESTING.md`, and
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | Review bead ga-4htypx is closed with `verdict: pass` on the exact reviewed commit. The SHA resolves locally to b046d172e6f32988358b1919c7f42f91b5f942f1. |
 | 2 | Acceptance criteria met | PASS | Configured named sessions retain their identity through suspend, drain acknowledgement, and transient start rollback; genuine startup deaths still roll back with or without a session key. All seven diff-owned regression tests passed twice in the full suite. `TestE2E_SuspendResume_City` passed in the full suite and in two additional independent runs (34.52s, 36.59s, 36.57s). `TestGastown_Reconciler_SessionRestartsAfterExit` passed in the full suite and five additional candidate processes, each observing 2-3 restarts. |
-| 3 | Tests pass | PASS | The documented full local CI sweep ran all 40 job logs: 50,003 PASS, 2 FAIL, 210 SKIP. Both failures occurred during fixture `gc init` on the shared-server pending-schema-migration refusal before either test's scenario could run; they are non-diff-owned and attributed to pre-existing tracker ga-esyijp under all four attribution proofs below. All required `cmd_gc_process` shards passed, all diff-owned tests executed, and no diff-owned test failed or skipped. |
+| 3 | Tests pass | PASS | The documented full local CI sweep ran all 40 job logs: 50,003 PASS, 2 FAIL, 210 SKIP. Both failures occurred during fixture `pc init` on the shared-server pending-schema-migration refusal before either test's scenario could run; they are non-diff-owned and attributed to pre-existing tracker ga-esyijp under all four attribution proofs below. All required `cmd_gc_process` shards passed, all diff-owned tests executed, and no diff-owned test failed or skipped. |
 | 4 | No high-severity review findings open | PASS | Review bead ga-4htypx records no style, security, specification, or other HIGH findings. Unresolved HIGH count: 0. |
 | 5 | Final branch is clean | PASS | `git status --short` was empty at the reviewed commit before this gate file was created. The gate file is the only deploy-only addition and will be committed as the isolated branch tip. |
 | 6 | Branch diverges cleanly from main | PASS | After refreshing `origin/main`, `git merge-tree --write-tree origin/main b046d172e6f32988358b1919c7f42f91b5f942f1` succeeded and produced tree 623ee83da4d484f3b0d2ce396ba8ab1ad98f51c9. No self-rebase was required. The deploy ancestry scope guard also passed for ga-9atyeu/ga-pmafyc/ga-wwnbvk. |
@@ -67,7 +67,7 @@ uses the deployer release criteria, `TESTING.md`, and
   job logs were green; the two red logs contain only the attributed failures
   below.
 - `diff_tests_executed:` all seven tests listed in Acceptance evidence ran in
-  both the `cmd-gc-process` and `integration-packages-cmd-gc` required lanes;
+  both the `cmd-gc-process` and `integration-packages-cmd-pc` required lanes;
   14 PASS observations, 0 FAIL, 0 SKIP.
 - `skip_justification:` 210 suite-declared platform, optional/live,
   persistence, or helper skips; none is added or modified by this diff.
@@ -75,7 +75,7 @@ uses the deployer release criteria, `TESTING.md`, and
 - `ci_lane_run: n/a (no CI-config change)`
 - `policy_lane: make test-ci-policy — PASS`
 - The `cmd_gc_process` path filter applies because this diff changes
-  `cmd/gc/**`. All six configured process shards completed successfully in
+  `cmd/pc/**`. All six configured process shards completed successfully in
   the full sweep; this includes the coverage that the default fast tier omits.
 
 ## Pre-existing failure attribution
@@ -83,11 +83,11 @@ uses the deployer release criteria, `TESTING.md`, and
 `failure_attribution:`
 
 - `TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash -> ga-esyijp`
-  (mechanism proof): fixture `gc init` refused 32 pending schema migrations on
+  (mechanism proof): fixture `pc init` refused 32 pending schema migrations on
   the shared server (v34 to v66), before the managed-worker recovery scenario
   began.
 - `TestHumaBinary_CityCreateAsync -> ga-esyijp` (mechanism proof): city
-  creation failed while fixture `gc init` refused 30 pending schema migrations
+  creation failed while fixture `pc init` refused 30 pending schema migrations
   on the shared server (v36 to v66), before the API scenario could run.
 
 All four attribution requirements hold for both sightings:
@@ -95,7 +95,7 @@ All four attribution requirements hold for both sightings:
 1. Neither failure is diff-owned. Their test files are
    `test/integration/review_formula_test.go` and
    `test/integration/huma_binary_test.go`; the candidate changes only five
-   `cmd/gc` reconciler files.
+   `cmd/pc` reconciler files.
 2. Open `gate-tracker` bead ga-esyijp covers this shared-server schema
    condition and predates this run (created 2026-08-29). This run's sightings
    were appended to that tracker.

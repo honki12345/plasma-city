@@ -10,7 +10,7 @@ import (
 
 // A synthetic cache directory is keyed on the normalized clone URL with the
 // subpath stripped, and every import resolves to <cache>/<subpath> — never the
-// cache root. So a gascity.git cache directory can only ever serve gascity.git
+// cache root. So a plasmacity.git cache directory can only ever serve plasmacity.git
 // subpaths. It used to be materialized with EVERY repository's layouts anyway,
 // and ValidateSyntheticRepo then byte-compared all of them on every readiness
 // pass.
@@ -27,7 +27,7 @@ func TestMaterializeSyntheticRepoWritesOnlyItsRepositorysLayouts(t *testing.T) {
 		name       string
 		repository string
 	}{
-		{"gascity.git", Repository},
+		{"plasmacity.git", Repository},
 		{"public packs", PublicRepository},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -69,7 +69,7 @@ func TestMaterializeSyntheticRepoScopingActuallyDropsLayouts(t *testing.T) {
 // TestValidateSyntheticRepoRejectsCrossRepositoryStray is the load-bearing one:
 // it distinguishes "correctly scoped" from "silently stopped checking".
 //
-// A public-repository layout dropped into a gascity.git cache is no longer part
+// A public-repository layout dropped into a plasmacity.git cache is no longer part
 // of that cache's expected file set — so it must be reported as an unexpected
 // file, not ignored. Without this assertion, an implementation that narrowed
 // the allowed set AND narrowed the walk would look identical to a correct one.
@@ -207,14 +207,14 @@ func TestRepositoryForSourceMapsBothRepositories(t *testing.T) {
 // TestSyntheticCacheKeyComponentBindsToMarkerSchema pins the property that
 // keeps a rollout from thrashing.
 //
-// The cache is machine-global and shared by every gc on the box. A marker
+// The cache is machine-global and shared by every pc on the box. A marker
 // schema change alters the on-disk layout a binary expects WITHOUT altering the
 // embedded content that produced it, so two generations would resolve to one
 // directory and each reject the other's marker — re-materializing the entire
 // tree on every invocation, in both directions, for the length of the rollout.
 // The cost is not just the wasted rewrite: each re-materialization takes the
 // EXCLUSIVE repo-cache lock, which covers the whole machine-global cache root,
-// so every other gc on the box waits behind it.
+// so every other pc on the box waits behind it.
 //
 // The component already binds to embedded content for the same reason (see its
 // doc comment, which names the side-by-side-deploy wedge). This asserts the

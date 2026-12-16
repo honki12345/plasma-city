@@ -3,7 +3,7 @@ package runproj
 import (
 	"regexp"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // sessionIDRe gates a value before it is fed to the supervisor session routes.
@@ -28,7 +28,7 @@ import (
 // returns it before it ever consults supervisorSessionIDSuffixRe, so this gate —
 // not the suffix regex — decides every handle that matches end to end.
 // "bd-x-gc-335812" and "qa-agent-1" are therefore taken whole rather than
-// reduced to a trailing "gc-335812" or rejected outright. Extraction is the
+// reduced to a trailing "pc-335812" or rejected outright. Extraction is the
 // fallback for handles this gate REJECTS — "polecat-gc-333573", and the
 // qualified-identity assignees whose "__"/"--" separator encoding
 // (agent.SanitizeQualifiedNameForSession) leaves a non-hyphen byte after the
@@ -44,7 +44,7 @@ import (
 var sessionIDRe = regexp.MustCompile(`^[a-z]{2,4}-[a-z0-9-]{1,40}$`)
 
 // supervisorSessionIDSuffixRe extracts a trailing supervisor id from a
-// pool-qualified handle (polecat-gc-333573 → gc-333573). Same id alphabet as
+// pool-qualified handle (polecat-gc-333573 → pc-333573). Same id alphabet as
 // sessionIDRe. It is consulted ONLY after the whole value fails sessionIDRe (see
 // supervisorSessionIDFrom), so it never narrows a handle the gate already
 // accepted.
@@ -108,7 +108,7 @@ func buildRunSessionIndex(sessions RunSessions) runSessionIndex {
 }
 
 // SessionIDsForSnapshot returns the durable session ids a run's steps reference —
-// the stamped gc.session_id (and its legacy/camelCase aliases) or, absent a stamp,
+// the stamped pc.session_id (and its legacy/camelCase aliases) or, absent a stamp,
 // the supervisor id derived from the assignee — deduped in first-seen bead order.
 // Steps that have not started (pending/ready) and values the link resolver would
 // reject are excluded, so the list is the set of CANDIDATE ids — pre-index
@@ -167,7 +167,7 @@ func sessionIDForLookup(bead runSnapshotBead) string {
 // Resolution precedence:
 //
 //  1. Durable stamp (authoritative, INDEX-INDEPENDENT): when the step carries a
-//     gc.session_id stamped by gc hook --claim (or direct routing), that value is
+//     pc.session_id stamped by pc hook --claim (or direct routing), that value is
 //     a real session BEAD id by provenance — it identifies the session that ran
 //     the step even after that session CLOSES and drops out of the active-only
 //     session index. It is trusted directly and never overridden by a name/assignee
@@ -207,7 +207,7 @@ func runSessionLinkFor(bead runSnapshotBead, status string, ctx runSessionLinkCo
 }
 
 // stampedSessionID returns the durable session bead id a step carries in metadata
-// (gc.session_id / its legacy and camelCase aliases), stamped at claim time or by
+// (pc.session_id / its legacy and camelCase aliases), stamped at claim time or by
 // direct routing. Unlike sessionIDFromBead it does NOT fall back to the transient
 // assignee, so an empty result cleanly means "no durable stamp" — the signal that
 // the resolver must use the ambiguous, gated name fallback instead.
@@ -221,7 +221,7 @@ func stampedSessionID(bead runSnapshotBead) string {
 }
 
 // stampedSessionName returns the durable session display name a step carries in
-// metadata (gc.session_name / aliases), or "" when absent.
+// metadata (pc.session_name / aliases), or "" when absent.
 func stampedSessionName(bead runSnapshotBead) string {
 	for _, key := range []string{"session_name", beadmeta.SessionNameMetadataKey, beadmeta.SessionNameCamelMetadataKey} {
 		if v := beadMeta(bead, key); v != "" {

@@ -7,7 +7,7 @@ go_library(
         "hermetic.go",
         "medium.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/testpolicy/resourcecensus",
+    importpath = "github.com/honki12345/plasma-city/internal/testpolicy/resourcecensus",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/testpolicy/waiverclock",

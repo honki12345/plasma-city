@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // BindingReapStats summarizes a single ReapStaleBindings sweep.
@@ -190,7 +190,7 @@ func ReapStaleParticipantsWithSessionDirectory(ctx context.Context, store beads.
 		if err := checkContext(ctx); err != nil {
 			return stats, err
 		}
-		if !hasLabel(item, "gc:extmsg-participant") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-participant") || item.Status == "closed" {
 			continue
 		}
 		record, err := decodeParticipantBead(item)

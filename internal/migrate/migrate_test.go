@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestDropRedundantControlDispatcherNamedSession pins the stale-city cleanup:
-// gc doctor --fix (via migrate.Apply) drops the auto-created control-dispatcher
-// named session (bare or core-qualified backing template) that older gc init
+// pc doctor --fix (via migrate.Apply) drops the auto-created control-dispatcher
+// named session (bare or core-qualified backing template) that older pc init
 // versions injected, leaves user-defined named sessions untouched, and is
 // idempotent.
 func TestDropRedundantControlDispatcherNamedSession(t *testing.T) {
@@ -291,7 +291,7 @@ func TestMigrateUsesSiteBoundWorkspaceNameForPackFallback(t *testing.T) {
 	[workspace]
 	includes = ["../packs/gastown"]
 	`)
-	writeFile(t, cityDir, ".gc/site.toml", `
+	writeFile(t, cityDir, ".pc/site.toml", `
 	workspace_name = "site-city"
 	`)
 
@@ -349,7 +349,7 @@ name = "legacy-city"
 includes = ["../packs/gastown"]
 
 [agent_defaults]
-future_unknown = "written by a newer gc, silently dropped by this rewrite"
+future_unknown = "written by a newer pc, silently dropped by this rewrite"
 `)
 
 	beforeCity := readFile(t, filepath.Join(cityDir, "city.toml"))
@@ -509,8 +509,8 @@ provider = "local"
 
 // TestMigratePreservesRootPackUpstreams guards the migrate packFile round-trip
 // for pack-level [upstreams]. The normal loader accepts [upstreams.<name>] in a
-// city's own pack.toml (a valid authoring surface, mirroring [providers]), so gc
-// migrate / gc doctor --fix must not fail it on the undecoded-key gate, and the
+// city's own pack.toml (a valid authoring surface, mirroring [providers]), so pc
+// migrate / pc doctor --fix must not fail it on the undecoded-key gate, and the
 // table — including its nested [upstreams.<name>.env] block — must survive the
 // pack.toml rewrite rather than being silently dropped.
 func TestMigratePreservesRootPackUpstreams(t *testing.T) {
@@ -1109,7 +1109,7 @@ func TestAgentConfigFromAgentCoversPersistedFields(t *testing.T) {
 		Name:                   "worker",
 		Description:            "test agent description",
 		Dir:                    "demo",
-		WorkDir:                ".gc/agents/worker",
+		WorkDir:                ".pc/agents/worker",
 		TmuxAlias:              "worker--{{.CityName}}",
 		Scope:                  "city",
 		Suspended:              true,

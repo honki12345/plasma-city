@@ -12,11 +12,11 @@ on:
       - ".github/requirements/mcp-agent-mail.txt"
       - ".github/scripts/install-*.sh"
       - ".github/workflows/container-scan.yml"
-      - "contrib/beads-scripts/gc-beads-br"
-      - "contrib/events-scripts/gc-events-k8s"
+      - "contrib/beads-scripts/pc-beads-br"
+      - "contrib/events-scripts/pc-events-k8s"
       - "contrib/k8s/**"
-      - "contrib/mail-scripts/gc-mail-mcp-agent-mail"
-      - "contrib/session-scripts/gc-controller-k8s"
+      - "contrib/mail-scripts/pc-mail-mcp-agent-mail"
+      - "contrib/session-scripts/pc-controller-k8s"
       - "deps.env"
       - "go.mod"
       - "go.sum"
@@ -36,11 +36,11 @@ on:
       - ".github/requirements/mcp-agent-mail.txt"
       - ".github/scripts/install-*.sh"
       - ".github/workflows/container-scan.yml"
-      - "contrib/beads-scripts/gc-beads-br"
-      - "contrib/events-scripts/gc-events-k8s"
+      - "contrib/beads-scripts/pc-beads-br"
+      - "contrib/events-scripts/pc-events-k8s"
       - "contrib/k8s/**"
-      - "contrib/mail-scripts/gc-mail-mcp-agent-mail"
-      - "contrib/session-scripts/gc-controller-k8s"
+      - "contrib/mail-scripts/pc-mail-mcp-agent-mail"
+      - "contrib/session-scripts/pc-controller-k8s"
       - "deps.env"
       - "go.mod"
       - "go.sum"
@@ -94,7 +94,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          bin_dir="${RUNNER_TEMP}/gascity-trivy-bin"
+          bin_dir="${RUNNER_TEMP}/plasmacity-trivy-bin"
           TRIVY_INSTALL_BIN_DIR="$bin_dir" .github/scripts/install-trivy-archive.sh "${TRIVY_VERSION}"
           echo "$bin_dir" >> "$GITHUB_PATH"
 
@@ -167,7 +167,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          bin_dir="${RUNNER_TEMP}/gascity-trivy-bin"
+          bin_dir="${RUNNER_TEMP}/plasmacity-trivy-bin"
           TRIVY_INSTALL_BIN_DIR="$bin_dir" .github/scripts/install-trivy-archive.sh "${TRIVY_VERSION}"
           echo "$bin_dir" >> "$GITHUB_PATH"
 
@@ -177,11 +177,11 @@ jobs:
         run: |
           set -euo pipefail
           . ./deps.env
-          bin_dir="${RUNNER_TEMP}/gascity-container-scan-bin"
+          bin_dir="${RUNNER_TEMP}/plasmacity-container-scan-bin"
           mkdir -p "$bin_dir"
           BD_INSTALL_BIN_DIR="$bin_dir" .github/scripts/install-bd-archive.sh "$BD_VERSION"
           BR_INSTALL_BIN_DIR="$bin_dir" .github/scripts/install-br-archive.sh "$BR_VERSION"
-          CGO_ENABLED=0 go build -o gc ./cmd/gc
+          CGO_ENABLED=0 go build -o pc ./cmd/pc
           cp -f "$bin_dir/bd" bd
           cp -f "$bin_dir/br" br
 
@@ -192,26 +192,26 @@ jobs:
           docker build \
             -f contrib/k8s/Dockerfile.base \
             --build-arg DOLT_VERSION="$DOLT_VERSION" \
-            -t "gc-agent-base:${IMAGE_TAG}" \
+            -t "pc-agent-base:${IMAGE_TAG}" \
             .
-          docker tag "gc-agent-base:${IMAGE_TAG}" gc-agent-base:latest
+          docker tag "pc-agent-base:${IMAGE_TAG}" pc-agent-base:latest
 
           docker build \
             -f contrib/k8s/Dockerfile.agent \
-            --build-arg BASE_IMAGE=gc-agent-base:latest \
-            -t "gc-agent:${IMAGE_TAG}" \
+            --build-arg BASE_IMAGE=pc-agent-base:latest \
+            -t "pc-agent:${IMAGE_TAG}" \
             .
-          docker tag "gc-agent:${IMAGE_TAG}" gc-agent:latest
+          docker tag "pc-agent:${IMAGE_TAG}" pc-agent:latest
 
           docker build \
             -f contrib/k8s/Dockerfile.controller \
-            --build-arg BASE=gc-agent:latest \
-            -t "gc-controller:${IMAGE_TAG}" \
+            --build-arg BASE=pc-agent:latest \
+            -t "pc-controller:${IMAGE_TAG}" \
             .
 
           docker build \
             -f contrib/k8s/Dockerfile.mail \
-            -t "gc-mcp-mail:${IMAGE_TAG}" \
+            -t "pc-mcp-mail:${IMAGE_TAG}" \
             .
 
       - name: Generate image SARIF and SBOMs
@@ -219,10 +219,10 @@ jobs:
           set -euo pipefail
           mkdir -p trivy-results
           images=(
-            "gc-agent-base:${IMAGE_TAG}"
-            "gc-agent:${IMAGE_TAG}"
-            "gc-controller:${IMAGE_TAG}"
-            "gc-mcp-mail:${IMAGE_TAG}"
+            "pc-agent-base:${IMAGE_TAG}"
+            "pc-agent:${IMAGE_TAG}"
+            "pc-controller:${IMAGE_TAG}"
+            "pc-mcp-mail:${IMAGE_TAG}"
           )
           for image in "${images[@]}"; do
             name="${image%%:*}"
@@ -248,10 +248,10 @@ jobs:
         run: |
           set -euo pipefail
           images=(
-            "gc-agent-base:${IMAGE_TAG}"
-            "gc-agent:${IMAGE_TAG}"
-            "gc-controller:${IMAGE_TAG}"
-            "gc-mcp-mail:${IMAGE_TAG}"
+            "pc-agent-base:${IMAGE_TAG}"
+            "pc-agent:${IMAGE_TAG}"
+            "pc-controller:${IMAGE_TAG}"
+            "pc-mcp-mail:${IMAGE_TAG}"
           )
           overall_rc=0
           for image in "${images[@]}"; do
@@ -276,29 +276,29 @@ jobs:
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: github/codeql-action/upload-sarif@95e58e9a2cdfd71adc6e0353d5c52f41a045d225 # v4
         with:
-          sarif_file: trivy-results/gc-agent-base.sarif
-          category: trivy-image/gc-agent-base
+          sarif_file: trivy-results/pc-agent-base.sarif
+          category: trivy-image/pc-agent-base
 
       - name: Upload agent image SARIF
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: github/codeql-action/upload-sarif@95e58e9a2cdfd71adc6e0353d5c52f41a045d225 # v4
         with:
-          sarif_file: trivy-results/gc-agent.sarif
-          category: trivy-image/gc-agent
+          sarif_file: trivy-results/pc-agent.sarif
+          category: trivy-image/pc-agent
 
       - name: Upload controller image SARIF
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: github/codeql-action/upload-sarif@95e58e9a2cdfd71adc6e0353d5c52f41a045d225 # v4
         with:
-          sarif_file: trivy-results/gc-controller.sarif
-          category: trivy-image/gc-controller
+          sarif_file: trivy-results/pc-controller.sarif
+          category: trivy-image/pc-controller
 
       - name: Upload MCP mail image SARIF
         if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: github/codeql-action/upload-sarif@95e58e9a2cdfd71adc6e0353d5c52f41a045d225 # v4
         with:
-          sarif_file: trivy-results/gc-mcp-mail.sarif
-          category: trivy-image/gc-mcp-mail
+          sarif_file: trivy-results/pc-mcp-mail.sarif
+          category: trivy-image/pc-mcp-mail
 
       - name: Upload image scan artifacts
         if: ${{ always() }}

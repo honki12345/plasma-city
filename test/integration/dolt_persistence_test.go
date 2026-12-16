@@ -17,19 +17,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/doctor"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/doctor"
 )
 
 // Dolt persistence reproducer suite.
 //
 // These tests reproduce the destructive auto-import behavior reported in
-// gastownhall/gascity issues #2079, #2080, #2093, #2131, and the persistence
+// honki12345/plasma-city issues #2079, #2080, #2093, #2131, and the persistence
 // portion of #2094.
 // The persistence failure reduced to one mechanism in affected bd versions:
 // server-mode, non-read-only bd subprocesses could auto-import
 // .beads/issues.jsonl into Dolt as a blanket overwrite, with no merge or
-// freshness check. Combined with the export.auto: false setting that Gas City
+// freshness check. Combined with the export.auto: false setting that Plasma City
 // intentionally uses for managed Dolt-backed stores, JSONL goes stale and a
 // later bd write can revert Dolt mutations that occurred since the last export.
 //
@@ -45,7 +45,7 @@ import (
 // the cross-version contract matrix — so the suite stays opt-in rather than
 // auto-enumerated into the rest-full shards. Flip this on in the same change
 // that raises every bd pin the shards use past 1cf8337.
-const bdPersistenceOptInEnv = "GC_INTEGRATION_BD_PERSISTENCE"
+const bdPersistenceOptInEnv = "PC_INTEGRATION_BD_PERSISTENCE"
 
 var doltPersistenceWorkspaceCounter atomic.Int64
 
@@ -53,7 +53,7 @@ var doltPersistenceWorkspaceCounter atomic.Int64
 // real bd binary (via realBDBinary, set in integration_test.go) rather
 // than the file-shim used by the conformance suite. envOverrides is
 // merged on top of the inherited environment so each test can mirror
-// gascity's prod settings (BD_EXPORT_AUTO=false, BEADS_DOLT_AUTO_START=0).
+// plasmacity's prod settings (BD_EXPORT_AUTO=false, BEADS_DOLT_AUTO_START=0).
 //
 // The runner logs one timing line for every bd subprocess. These tests are the
 // guardrail for the Dolt persistence contract, and the timing lines make any
@@ -75,7 +75,7 @@ func realBdRunner(t testing.TB, envOverrides map[string]string) beads.CommandRun
 }
 
 // doltPersistenceWorkspace bundles the per-test bd workspace + the store handle
-// configured to look like a gascity-managed city.
+// configured to look like a plasmacity-managed city.
 type doltPersistenceWorkspace struct {
 	dir    string
 	prefix string
@@ -89,7 +89,7 @@ type doltPersistenceWorkspace struct {
 // the "permissive" state with export.auto=true so initial writes populate
 // .beads/issues.jsonl. After setup, callers must invoke
 // freezeJSONLAndDisableAutoExport on the workspace to lock in the canonical
-// Gas City managed-city stance (export.auto=false plus BD_EXPORT_AUTO=false on
+// Plasma City managed-city stance (export.auto=false plus BD_EXPORT_AUTO=false on
 // every subsequent runner invocation). At that point Dolt is the only live
 // authority, and JSONL is only a stale snapshot. Affected bd versions violated
 // that rule by importing the snapshot before later writes.
@@ -128,7 +128,7 @@ func newDoltPersistenceWorkspace(t *testing.T, env []string, doltPort string) *d
 }
 
 // freezeJSONLAndDisableAutoExport switches the workspace from the
-// permissive setup mode to gascity's canonical managed-city stance:
+// permissive setup mode to plasmacity's canonical managed-city stance:
 //   - .beads/config.yaml has export.auto: false (persists across bd calls)
 //   - every subsequent CommandRunner invocation also sets BD_EXPORT_AUTO=false
 //   - JSONL is locked at the state captured by `bd export` here, so any
@@ -554,20 +554,20 @@ func TestDoltPersistence_SessionAwakeMetadataSurvivesSubsequentBdWrite(t *testin
 }
 
 // TestDoltPersistence_HandoffRoutingMetadataSurvivesSubsequentBdWrite
-// covers handoff routing: gc.routed_to updates must remain in Dolt after a
+// covers handoff routing: pc.routed_to updates must remain in Dolt after a
 // later bd write runs with managed-city JSONL export suppressed.
 func TestDoltPersistence_HandoffRoutingMetadataSurvivesSubsequentBdWrite(t *testing.T) {
 	withDoltPersistenceFixture(t, func(ws *doltPersistenceWorkspace) {
 		target, err := ws.store.Create(beads.Bead{
 			Title:    "handoff target",
-			Metadata: map[string]string{"gc.routed_to": "test-rig/agent-a"},
+			Metadata: map[string]string{"pc.routed_to": "test-rig/agent-a"},
 		})
 		if err != nil {
 			t.Fatalf("create target: %v", err)
 		}
 		ws.freezeJSONLAndDisableAutoExport(t)
 
-		if err := ws.store.SetMetadata(target.ID, "gc.routed_to", "test-rig/agent-b"); err != nil {
+		if err := ws.store.SetMetadata(target.ID, "pc.routed_to", "test-rig/agent-b"); err != nil {
 			t.Fatalf("set handoff routed_to: %v", err)
 		}
 
@@ -575,9 +575,9 @@ func TestDoltPersistence_HandoffRoutingMetadataSurvivesSubsequentBdWrite(t *test
 		if err != nil {
 			t.Fatalf("get after handoff: %v", err)
 		}
-		if got.Metadata["gc.routed_to"] != "test-rig/agent-b" {
+		if got.Metadata["pc.routed_to"] != "test-rig/agent-b" {
 			t.Fatalf("precondition: routed_to = %q, want %q",
-				got.Metadata["gc.routed_to"], "test-rig/agent-b")
+				got.Metadata["pc.routed_to"], "test-rig/agent-b")
 		}
 
 		if _, err := ws.store.Create(beads.Bead{Title: "decoy"}); err != nil {
@@ -588,9 +588,9 @@ func TestDoltPersistence_HandoffRoutingMetadataSurvivesSubsequentBdWrite(t *test
 		if err != nil {
 			t.Fatalf("get after decoy: %v", err)
 		}
-		if got.Metadata["gc.routed_to"] != "test-rig/agent-b" {
-			t.Errorf("gc.routed_to on %s = %q, want %q after unrelated bd write (#2080)\n%s",
-				target.ID, got.Metadata["gc.routed_to"], "test-rig/agent-b",
+		if got.Metadata["pc.routed_to"] != "test-rig/agent-b" {
+			t.Errorf("pc.routed_to on %s = %q, want %q after unrelated bd write (#2080)\n%s",
+				target.ID, got.Metadata["pc.routed_to"], "test-rig/agent-b",
 				dumpDoltPersistenceState(ws, target.ID))
 		}
 	})

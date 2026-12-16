@@ -716,7 +716,7 @@ func TestSQLiteStoreListAppliesResidualAssigneeFilterBeforeLimit(t *testing.T) {
 	t.Cleanup(func() { _ = store.CloseStore() })
 
 	if _, err := store.Create(Bead{
-		ID:        "gc-before",
+		ID:        "pc-before",
 		Title:     "unmatched first row",
 		Assignee:  "other-worker",
 		CreatedAt: time.Unix(1, 0).UTC(),
@@ -724,7 +724,7 @@ func TestSQLiteStoreListAppliesResidualAssigneeFilterBeforeLimit(t *testing.T) {
 		t.Fatalf("Create unmatched bead: %v", err)
 	}
 	if _, err := store.Create(Bead{
-		ID:        "gc-match",
+		ID:        "pc-match",
 		Title:     "matching second row",
 		Assignee:  "target-worker",
 		CreatedAt: time.Unix(2, 0).UTC(),
@@ -740,8 +740,8 @@ func TestSQLiteStoreListAppliesResidualAssigneeFilterBeforeLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	if len(rows) != 1 || rows[0].ID != "gc-match" {
-		t.Fatalf("List residual-assignee rows = %#v, want only gc-match", rows)
+	if len(rows) != 1 || rows[0].ID != "pc-match" {
+		t.Fatalf("List residual-assignee rows = %#v, want only pc-match", rows)
 	}
 }
 

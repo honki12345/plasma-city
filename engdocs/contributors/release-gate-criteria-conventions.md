@@ -19,15 +19,15 @@ job's path filters (same file): a filter matching the change's paths means
 its job is a required, blocking check whenever it runs — not an optional
 extra.
 
-The most common miss: anything touching `cmd/gc/**`, `internal/**`, or
+The most common miss: anything touching `cmd/pc/**`, `internal/**`, or
 `examples/gastown/**` is covered by the `cmd_gc_process` filter, whose job
-runs `TestTutorial01` (`cmd/gc/main_test.go`) under `GC_FAST_UNIT=0`
-(`cmd/gc/fast_loop_helpers_test.go`). Every other default-tier entry point —
-`make test`, `make test-fast-parallel`, bare `go test ./cmd/gc/`,
-`make check` — sets `GC_FAST_UNIT` to `1` or leaves it unset, which skips
+runs `TestTutorial01` (`cmd/pc/main_test.go`) under `PC_FAST_UNIT=0`
+(`cmd/pc/fast_loop_helpers_test.go`). Every other default-tier entry point —
+`make test`, `make test-fast-parallel`, bare `go test ./cmd/pc/`,
+`make check` — sets `PC_FAST_UNIT` to `1` or leaves it unset, which skips
 `TestTutorial01` entirely. Citing any of those alone, for a change in that
 filter's scope, does not demonstrate `TestTutorial01` ran. Name
-`make test-cmd-gc-process[-parallel]` (or the CI `cmd/gc process` job's
+`make test-cmd-gc-process[-parallel]` (or the CI `cmd/pc process` job's
 actual result) explicitly, or don't claim that criterion covers this path.
 
 The general principle behind the example: "tests pass" must mean "the
@@ -39,7 +39,7 @@ Don't let convenience substitute for coverage.
 Two independent gate files recorded "Tests pass: PASS" against suites
 structurally incapable of reaching the regression they were meant to catch,
 both citing `make test-fast-parallel` plus scoped/package-level commands
-that leave `GC_FAST_UNIT` at `1` or unset:
+that leave `PC_FAST_UNIT` at `1` or unset:
 
 - `release-gates/ga-bucf4p-live-session-workdir-isolation-gate.md`, on the
   branch of open PR #4735 (not yet in `main`): the cwd-collision guard
@@ -47,7 +47,7 @@ that leave `GC_FAST_UNIT` at `1` or unset:
   scenario. Per the root-cause trace in bead `ga-9x4z1g`,
   `TestTutorial01/08-agent-pools` is the scenario that exercises that path.
 - `release-gates/ga-7vhfyj-cwd-fallback-guard-gate.md` (PR #4738): recorded
-  "The reviewer independently ran the full `cmd/gc` package: 8,030 PASS,
+  "The reviewer independently ran the full `cmd/pc` package: 8,030 PASS,
   0 FAIL, 96 SKIP" — `TestTutorial01` was inside the 96 `SKIP`. The change
   broke `TestTutorial01/01-hello-gas-city` and `TestTutorial01/session-fail`
   on CI shard 7.

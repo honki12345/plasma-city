@@ -181,7 +181,7 @@ test.describe('dashboard render smoke over the seeded corpus', () => {
     // ALWAYS renders one row per tool, so assert the row STRUCTURE (data-tool-version-row),
     // never a version value. Holds on both a dev box (versions) and CI (unavailable).
     await expect(page.getByRole('heading', { name: 'Tool versions' })).toBeVisible();
-    await expect(page.locator('[data-tool-version-row="gc"]')).toBeVisible();
+    await expect(page.locator('[data-tool-version-row="pc"]')).toBeVisible();
     await expect(page.locator('[data-tool-version-row="bd"]')).toBeVisible();
     await expect(page.locator('[data-tool-version-row="dolt"]')).toBeVisible();
 

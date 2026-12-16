@@ -2,4 +2,4 @@
 
 package poolplan
 
-import _ "github.com/gastownhall/gascity/internal/testenv"
+import _ "github.com/honki12345/plasma-city/internal/testenv"

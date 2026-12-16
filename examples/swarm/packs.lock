@@ -1,10 +1,10 @@
 schema = 1
 
 [packs]
-[packs."https://github.com/gastownhall/gascity.git//internal/bootstrap/packs/core"]
+[packs."https://github.com/honki12345/plasma-city.git//internal/bootstrap/packs/core"]
 version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"
 commit = "5618ef7125124542c1765d6cfe50dfcd975b126a"
 
-[packs."https://github.com/gastownhall/gascity.git//examples/bd"]
+[packs."https://github.com/honki12345/plasma-city.git//examples/bd"]
 version = "sha:5618ef7125124542c1765d6cfe50dfcd975b126a"
 commit = "5618ef7125124542c1765d6cfe50dfcd975b126a"

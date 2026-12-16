@@ -8,19 +8,19 @@
 - Reviewer bead: ga-sd5w70
 - Implementation bead: ga-p0u752
 
-Note: `docs/PROJECT_MANIFEST.md` is absent in this Gas City checkout. This gate uses the deployer prompt's seven release criteria and the repository's `TESTING.md` guidance.
+Note: `docs/PROJECT_MANIFEST.md` is absent in this Plasma City checkout. This gate uses the deployer prompt's seven release criteria and the repository's `TESTING.md` guidance.
 
 ## Criteria
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | `ga-sd5w70` is closed with `REVIEWER VERDICT: PASS` and no blocking findings. |
-| 2 | Acceptance criteria met | PASS | Diff contains the structural named-session skip in `cmd/gc/pool_desired_state.go`, removes the old expanded-identity guard in `cmd/gc/build_desired_state.go`, and adds/reuses the required tests. |
-| 3 | Tests pass | PASS | `go build ./cmd/gc/...`, `go vet ./...`, focused `cmd/gc` tests, and `make test-fast-parallel` passed on the final branch. First fast run failed in unrelated supervisor-city tests under a longer TMPDIR; the exact failures passed on both branch and `origin/main` with short TMPDIR, then the full fast baseline passed with short TMPDIR. |
+| 2 | Acceptance criteria met | PASS | Diff contains the structural named-session skip in `cmd/pc/pool_desired_state.go`, removes the old expanded-identity guard in `cmd/pc/build_desired_state.go`, and adds/reuses the required tests. |
+| 3 | Tests pass | PASS | `go build ./cmd/pc/...`, `go vet ./...`, focused `cmd/pc` tests, and `make test-fast-parallel` passed on the final branch. First fast run failed in unrelated supervisor-city tests under a longer TMPDIR; the exact failures passed on both branch and `origin/main` with short TMPDIR, then the full fast baseline passed with short TMPDIR. |
 | 4 | No high-severity review findings open | PASS | Review notes contain no unresolved HIGH findings. Prior Medium/Low findings from the design chain are resolved or documented as non-blocking. |
 | 5 | Final branch is clean | PASS | `git status --short --branch` was clean before this gate file was added; this file is the only gate commit payload. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree --write-tree HEAD origin/main` exited 0 and produced tree `acdc91b0de0eed899a1ed8d33e13bfe6aca23d22`. The new main commit since the branch base touches only `.github/workflows/ci.yml`, `Makefile`, and `scripts/check-core-boundary.sh`. |
-| 7 | Single feature theme | PASS | Commit set is one `cmd/gc` reconciler/session-demand fix: `cmd/gc/build_desired_state.go`, `cmd/gc/build_desired_state_ga80pen8_test.go`, `cmd/gc/pool_desired_state.go`, `cmd/gc/pool_desired_state_test.go`. |
+| 7 | Single feature theme | PASS | Commit set is one `cmd/pc` reconciler/session-demand fix: `cmd/pc/build_desired_state.go`, `cmd/pc/build_desired_state_ga80pen8_test.go`, `cmd/pc/pool_desired_state.go`, `cmd/pc/pool_desired_state_test.go`. |
 
 ## Acceptance Evidence
 
@@ -35,13 +35,13 @@ Implementation bead `ga-p0u752` required:
 
 ## Test Log
 
-- `gofmt -l cmd/gc/build_desired_state.go cmd/gc/build_desired_state_ga80pen8_test.go cmd/gc/pool_desired_state.go cmd/gc/pool_desired_state_test.go`: PASS, no output.
+- `gofmt -l cmd/pc/build_desired_state.go cmd/pc/build_desired_state_ga80pen8_test.go cmd/pc/pool_desired_state.go cmd/pc/pool_desired_state_test.go`: PASS, no output.
 - `git diff --check origin/main...HEAD`: PASS.
 - `git config core.hooksPath`: `.githooks`.
-- `TMPDIR=/var/tmp/gascity-test-ga-cjhqf0 go build ./cmd/gc/...`: PASS.
-- `TMPDIR=/var/tmp/gascity-test-ga-cjhqf0 go vet ./...`: PASS.
-- `TMPDIR=/var/tmp/gascity-test-ga-cjhqf0 go test ./cmd/gc/ -run 'ControlReady|WorkflowServeControlReadyQuery|RunWorkflowServe|ComputePoolDesiredStates_WakeKnownIdentitySkipsConfiguredNamedSession|IsConfiguredNamedSessionIdentity|BuildDesiredState_NamedSessionBareIdentityReaped_RecoversViaNamedTier|BuildDesiredState_MultiSlotPoolNamedSession_OneRoutedBeadProvisionsTwoWorkers|SharedTemplateAssignee_Tier1CrashRecoveryCrossAdopts' -count=1 -v`: PASS.
-- `TMPDIR=/var/tmp/gascity-test-ga-cjhqf0 make test-fast-parallel`: initial FAIL in supervisor-city tests unrelated to the diff.
+- `TMPDIR=/var/tmp/plasmacity-test-ga-cjhqf0 go build ./cmd/pc/...`: PASS.
+- `TMPDIR=/var/tmp/plasmacity-test-ga-cjhqf0 go vet ./...`: PASS.
+- `TMPDIR=/var/tmp/plasmacity-test-ga-cjhqf0 go test ./cmd/pc/ -run 'ControlReady|WorkflowServeControlReadyQuery|RunWorkflowServe|ComputePoolDesiredStates_WakeKnownIdentitySkipsConfiguredNamedSession|IsConfiguredNamedSessionIdentity|BuildDesiredState_NamedSessionBareIdentityReaped_RecoversViaNamedTier|BuildDesiredState_MultiSlotPoolNamedSession_OneRoutedBeadProvisionsTwoWorkers|SharedTemplateAssignee_Tier1CrashRecoveryCrossAdopts' -count=1 -v`: PASS.
+- `TMPDIR=/var/tmp/plasmacity-test-ga-cjhqf0 make test-fast-parallel`: initial FAIL in supervisor-city tests unrelated to the diff.
 - Exact initial failures rerun on branch with short TMPDIR: PASS.
 - Exact initial failures rerun on `origin/main` with short TMPDIR: PASS.
 - `TMPDIR=$(mktemp -d /var/tmp/gf.XXXXXX) make test-fast-parallel`: PASS, all 8 fast jobs passed.
@@ -57,9 +57,9 @@ Implementation bead `ga-p0u752` required:
 `git diff --stat origin/main...20bce6d3d30910f97e5b29edf4cd43356dbce1b2`:
 
 ```text
-cmd/gc/build_desired_state.go               | 26 +++++-----
-cmd/gc/build_desired_state_ga80pen8_test.go | 76 +++++++++++++++++++++++++++++
-cmd/gc/pool_desired_state.go                | 29 +++++++++++
-cmd/gc/pool_desired_state_test.go           | 75 ++++++++++++++++++++++++++++
+cmd/pc/build_desired_state.go               | 26 +++++-----
+cmd/pc/build_desired_state_ga80pen8_test.go | 76 +++++++++++++++++++++++++++++
+cmd/pc/pool_desired_state.go                | 29 +++++++++++
+cmd/pc/pool_desired_state_test.go           | 75 ++++++++++++++++++++++++++++
 4 files changed, 192 insertions(+), 14 deletions(-)
 ```

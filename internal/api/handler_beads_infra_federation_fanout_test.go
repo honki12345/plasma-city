@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/splittest"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/splittest"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // Fan-out properties of the split-city bead list: page bounding, cross-leg id
@@ -22,8 +22,8 @@ import (
 // alive no matter what the handler does with the leg — the exact dimension
 // these tests are about. The canonical compiled-in binding hands the API a raw
 // *beads.SQLiteStore (internal/storebinding/sqlite/beads_engine.go OpenEngine →
-// beads.OpenSQLiteStore; cmd/gc/storage_boot.go stores it verbatim and
-// cmd/gc/class_store.go returns it unwrapped), and *beads.SQLiteStore has no
+// beads.OpenSQLiteStore; cmd/pc/storage_boot.go stores it verbatim and
+// cmd/pc/class_store.go returns it unwrapped), and *beads.SQLiteStore has no
 // Count method at all. nonCounterLeg models THAT.
 
 // nonCounterLeg is a store with no beads.Counter capability, modeling the
@@ -55,7 +55,7 @@ func seedMoleculeLeg(idPrefix string, n int) *beads.MemStore {
 }
 
 // newBoundedSplitState wires a split city whose WORK legs are Counter-capable
-// (every production work store is: cmd/gc/api_state.go caching-wraps the city
+// (every production work store is: cmd/pc/api_state.go caching-wraps the city
 // and each rig, and CachingStore/NativeDoltStore both implement beads.Counter)
 // and whose graph leg is whatever capability shape the caller wants to model.
 func newBoundedSplitState(t *testing.T, graph beads.Store) (*fakeState, *countingListStore, *countingListStore) {
@@ -180,7 +180,7 @@ func TestBeadListSplitCityBoundedWalkIsTheFullScanPrefix(t *testing.T) {
 
 // TestBeadListDedupesBeadIDsAcrossLegs is the cross-leg identity guard. A
 // migrated split city keeps its pre-cutover infrastructure rows in the work
-// store — `gc storage migrate` copies with CreateWithForeignID (ids preserved)
+// store — `pc storage migrate` copies with CreateWithForeignID (ids preserved)
 // and never deletes back — so the same bead id is genuinely resident in the
 // work store and in the binding. Without a cross-leg id gate the list arm
 // serves it twice and double-counts it, while the ready arm (which has one)

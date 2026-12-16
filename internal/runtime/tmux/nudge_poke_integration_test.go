@@ -11,7 +11,7 @@ import (
 
 // TestNudgePokeRealTmux dogfoods the nudge-path poke fix (residual of #3049) against a
 // REAL, isolated tmux server (its own -L socket, killed on cleanup — it never
-// touches the gc tmux server or any live agent session). It proves what the
+// touches the pc tmux server or any live agent session). It proves what the
 // pure discountPokeActivity unit tests cannot: that NudgeSession/NudgePane
 // themselves record a poke, that the stamped timestamp brackets the LAST
 // keystroke (not the call's start) so a slow send span — including
@@ -23,8 +23,8 @@ import (
 // are unchanged by this fix — only the nudge path (NudgeSession/NudgePane) is
 // touched. See recordPokeAt.
 func TestNudgePokeRealTmux(t *testing.T) {
-	if os.Getenv("GC_TMUX_INTEGRATION") != "1" {
-		t.Skip("set GC_TMUX_INTEGRATION=1 to run this real-tmux dogfood (spins a throwaway tmux server)")
+	if os.Getenv("PC_TMUX_INTEGRATION") != "1" {
+		t.Skip("set PC_TMUX_INTEGRATION=1 to run this real-tmux dogfood (spins a throwaway tmux server)")
 	}
 
 	t.Run("never-busy claude nudge burns full submitEnterAndConfirm budget, still stamps at completion", func(t *testing.T) {
@@ -35,14 +35,14 @@ func TestNudgePokeRealTmux(t *testing.T) {
 		if _, err := tm.run("new-session", "-d", "-s", sess, "-x", "80", "-y", "24"); err != nil {
 			t.Skipf("cannot create tmux session (tmux unavailable?): %v", err)
 		}
-		// GC_PROVIDER=claude routes through submitVerifyEligible ->
+		// PC_PROVIDER=claude routes through submitVerifyEligible ->
 		// submitEnterAndConfirm. The plain shell pane never shows Claude's busy
 		// indicator, so this burns the FULL confirm budget
 		// (submitEnterMaxSends=3 sends x submitConfirmPollsPerSend=4 polls x
 		// submitConfirmPollInterval=150ms, plus submitReEnterBackoff=200ms
 		// between sends) — well over pokeEcho(3s). A naive "stamp at entry"
 		// implementation would bracket the wrong window here.
-		if err := tm.SetEnvironment(sess, "GC_PROVIDER", "claude"); err != nil {
+		if err := tm.SetEnvironment(sess, "PC_PROVIDER", "claude"); err != nil {
 			t.Fatalf("SetEnvironment: %v", err)
 		}
 		time.Sleep(300 * time.Millisecond)
@@ -53,7 +53,7 @@ func TestNudgePokeRealTmux(t *testing.T) {
 		// finding 1: this must no longer collapse to a false "delivered" nil).
 		// The keystrokes still reached tmux (delivered=true is set before this
 		// return), so the poke below must still be recorded.
-		if err := tm.NudgeSession(sess, "# gc-nudge-neverbusy"); err != nil && !errors.Is(err, ErrNudgeSubmitUnconfirmed) {
+		if err := tm.NudgeSession(sess, "# pc-nudge-neverbusy"); err != nil && !errors.Is(err, ErrNudgeSubmitUnconfirmed) {
 			t.Fatalf("NudgeSession: %v", err)
 		}
 		callEnd := time.Now()
@@ -105,11 +105,11 @@ func TestNudgePokeRealTmux(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 
-		// No GC_PROVIDER set and a plain shell pane: submitVerifyEligible is
+		// No PC_PROVIDER set and a plain shell pane: submitVerifyEligible is
 		// false, so this exercises the fallback best-effort delivery path.
 		// This family can never confirm delivery, so a successful send still
 		// reports nil (see recordUnconfirmedSubmit for the diagnostic record).
-		if err := tm.NudgeSession(sess, "# gc-nudge-plain"); err != nil {
+		if err := tm.NudgeSession(sess, "# pc-nudge-plain"); err != nil {
 			t.Fatalf("NudgeSession: %v", err)
 		}
 
@@ -131,7 +131,7 @@ func TestNudgePokeRealTmux(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 
-		if err := tm.NudgeSession(sess, "# gc-nudge-turn"); err != nil {
+		if err := tm.NudgeSession(sess, "# pc-nudge-turn"); err != nil {
 			t.Fatalf("NudgeSession: %v", err)
 		}
 		tm.pokeMu.Lock()
@@ -172,7 +172,7 @@ func TestNudgePokeRealTmux(t *testing.T) {
 
 		// (a) session-not-found: sendKeysLiteralWithRetry fails non-transiently.
 		const missing = "dogfood-does-not-exist"
-		if err := tm.NudgeSession(missing, "# gc-nudge-missing"); err == nil {
+		if err := tm.NudgeSession(missing, "# pc-nudge-missing"); err == nil {
 			t.Fatal("NudgeSession on a nonexistent session succeeded, want error")
 		}
 		tm.pokeMu.Lock()
@@ -192,7 +192,7 @@ func TestNudgePokeRealTmux(t *testing.T) {
 		}
 		defer releaseNudgeLock(locked)
 
-		if err := tm.NudgeSession(locked, "# gc-nudge-locked"); err == nil {
+		if err := tm.NudgeSession(locked, "# pc-nudge-locked"); err == nil {
 			t.Fatal("NudgeSession succeeded despite held lock, want lock-timeout error")
 		}
 		tm.pokeMu.Lock()
@@ -221,7 +221,7 @@ func TestNudgePokeRealTmux(t *testing.T) {
 			t.Fatal("empty pane_id")
 		}
 
-		if err := tm.NudgePane(paneID, "# gc-nudge-pane"); err != nil {
+		if err := tm.NudgePane(paneID, "# pc-nudge-pane"); err != nil {
 			t.Fatalf("NudgePane: %v", err)
 		}
 

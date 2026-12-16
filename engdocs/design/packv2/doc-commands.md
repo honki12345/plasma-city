@@ -24,27 +24,27 @@ This is a companion to [doc-pack-v2.md](doc-pack-v2.md), which covers the pack/c
 
 ## Problem
 
-Gas City's current pack command model works, but it is still shaped by the V1 composition model rather than the import-oriented structure we want in Pack/City v.next.
+Plasma City's current pack command model works, but it is still shaped by the V1 composition model rather than the import-oriented structure we want in Pack/City v.next.
 
-Today, a pack can declare `[[commands]]` in `pack.toml`, and the `gc` CLI discovers those commands from the resolved pack directories and registers them as:
+Today, a pack can declare `[[commands]]` in `pack.toml`, and the `pc` CLI discovers those commands from the resolved pack directories and registers them as:
 
 ```text
-gc <pack-name> <command-name>
+pc <pack-name> <command-name>
 ```
 
 That creates eight problems:
 
 1. **Command namespace comes from pack definition, not import binding.** In V2, packs are supposed to enter a city through named imports. The local binding is the durable identity. Commands still key off `[pack].name` instead.
 
-2. **Aliasing does not carry through to commands.** If a city imports `gastown` as `gs`, the current model gives us no natural way to expose `gc gs ...`. The command surface ignores the user's chosen composition name.
+2. **Aliasing does not carry through to commands.** If a city imports `gastown` as `gs`, the current model gives us no natural way to expose `pc gs ...`. The command surface ignores the user's chosen composition name.
 
 3. **Flattening leaks through the CLI.** V1 composition expands packs into directories and then discovers commands from the resulting pack dirs. That is implementation-shaped, not model-shaped.
 
-4. **Collision handling is under-specified.** The current implementation protects only against a pack name shadowing a core `gc` command. It does not yet define the right rules for imported aliases, duplicate command names across imports, or repeated import of the same pack under multiple bindings.
+4. **Collision handling is under-specified.** The current implementation protects only against a pack name shadowing a core `pc` command. It does not yet define the right rules for imported aliases, duplicate command names across imports, or repeated import of the same pack under multiple bindings.
 
 5. **Command structure is less mature than the rest of the pack model.** Agents, formulas, prompts, and imports now have an explicit design direction. Commands still need a clear answer to basic questions like identity, transitivity, export, and scope.
 
-6. **Packs have too little control over how they contribute to the `gc` surface area.** Today a command definition mostly implies CLI exposure. We need a model where a pack can define commands without necessarily exporting all of them the same way.
+6. **Packs have too little control over how they contribute to the `pc` surface area.** Today a command definition mostly implies CLI exposure. We need a model where a pack can define commands without necessarily exporting all of them the same way.
 
 7. **The current model conflates the unit of implementation with the unit of CLI exposure.** A single subsystem may want to share named sessions, providers, prompts, overlays, assets, and helpers while still contributing to more than one user-facing command tree.
 
@@ -75,7 +75,7 @@ The implementation currently treats commands as script-backed leaves with minima
 
 ### Discovery and registration
 
-At CLI startup, `gc`:
+At CLI startup, `pc`:
 
 1. loads city config
 2. collects all resolved pack directories
@@ -86,9 +86,9 @@ At CLI startup, `gc`:
 That means the visible CLI shape is:
 
 ```text
-gc gastown status
-gc dolt logs
-gc dolt sql
+pc gastown status
+pc dolt logs
+pc dolt sql
 ```
 
 ### Invocation model
@@ -111,7 +111,7 @@ The current model does **not** yet answer:
 - whether the same pack imported twice produces two command namespaces
 - whether city-local commands and imported commands should follow the same naming rules
 - whether rig imports can expose rig-specific commands
-- whether packs may contribute to top-level command trees such as `gc import ...`
+- whether packs may contribute to top-level command trees such as `pc import ...`
 - how commands and doctor checks should share structure
 
 ## Design principles
@@ -137,7 +137,7 @@ A pack owns its command definitions. A city or pack import decides how those com
 
 This is the central shift:
 
-- V1 thinking: "the `gastown` pack creates `gc gastown ...`"
+- V1 thinking: "the `gastown` pack creates `pc gastown ...`"
 - V2 thinking: "the `gastown` import binding exposes a command namespace"
 
 ### 2. Import binding is the public namespace
@@ -262,15 +262,15 @@ sql
 The importing city exposes them as:
 
 ```text
-gc <binding> <command>
+pc <binding> <command>
 ```
 
 Examples:
 
 ```text
-gc gastown status
-gc gs status
-gc dolt sql
+pc gastown status
+pc gs status
+pc dolt sql
 ```
 
 where `gastown`, `gs`, and `dolt` are import bindings, not intrinsic pack names.
@@ -283,11 +283,11 @@ The current preferred direction is that a command may be placed in one of two br
 
 1. **binding-scoped**
    - exposed under the import binding
-   - example: `gc gs status`
+   - example: `pc gs status`
 2. **root extension**
    - exposed under an approved top-level command tree
-   - example: `gc import add`
-   - example: `gc import upgrade`
+   - example: `pc import add`
+   - example: `pc import upgrade`
 
 This keeps the binding model available by default while leaving room for shared product surfaces that are not awkwardly tied to pack boundaries.
 
@@ -314,7 +314,7 @@ We need a distinction between:
 - **re-export behavior**
   - "this command can or cannot be re-exposed through parent packs"
 
-The exact schema is still open, but the conceptual need is clear: a pack should have more control over how it contributes to `gc` than just "every declared command becomes public."
+The exact schema is still open, but the conceptual need is clear: a pack should have more control over how it contributes to `pc` than just "every declared command becomes public."
 
 Possible controls include:
 
@@ -356,8 +356,8 @@ source = "github.com/example/deploy-pack"
 Then both of these may exist:
 
 ```text
-gc prod status
-gc staging status
+pc prod status
+pc staging status
 ```
 
 This is a feature, not a bug. The command namespace belongs to the binding.
@@ -366,7 +366,7 @@ This is a feature, not a bug. The command namespace belongs to the binding.
 
 The city pack itself should be able to define commands. The exact exposure shape is still open, but the likely options are:
 
-1. expose them as top-level `gc <command>`
+1. expose them as top-level `pc <command>`
 2. expose them under an explicit local namespace
 3. reserve a distinguished namespace for the root city pack
 
@@ -433,10 +433,10 @@ Import commands are useful stress tests because they can be modeled either as:
 
 ```toml
 [imports.import_add]
-source = "https://github.com/gastownhall/gc-import-add"
+source = "https://github.com/gastownhall/pc-import-add"
 
 [imports.import_upgrade]
-source = "https://github.com/gastownhall/gc-import-upgrade"
+source = "https://github.com/gastownhall/pc-import-upgrade"
 ```
 
 Commands in the add pack:
@@ -454,8 +454,8 @@ commands/import/upgrade/run.sh
 Result:
 
 ```text
-gc import add
-gc import upgrade
+pc import add
+pc import upgrade
 ```
 
 This is the cleanest case when the user-facing feature split and the
@@ -470,7 +470,7 @@ commands/repo/sync/run.sh
 becoming:
 
 ```text
-gc <binding> repo sync
+pc <binding> repo sync
 ```
 
 with `command.toml` only added when the default mapping is not enough.
@@ -479,21 +479,21 @@ with `command.toml` only added when the default mapping is not enough.
 
 ```toml
 [imports.packman]
-source = "https://github.com/gastownhall/gc-packman"
+source = "https://github.com/gastownhall/pc-packman"
 ```
 
 If this pack contributes only under its binding, the result would be:
 
 ```text
-gc packman import add
-gc packman import upgrade
+pc packman import add
+pc packman import upgrade
 ```
 
 If this pack is allowed to contribute to extension roots, it could instead define entries that land under:
 
 ```text
-gc import add
-gc import upgrade
+pc import add
+pc import upgrade
 ```
 
 This is the reason command placement and pack implementation should be separable.
@@ -555,23 +555,23 @@ These are the main unresolved design questions as of this draft.
 The current favored shape is:
 
 ```text
-gc <binding> <command> [args...]
+pc <binding> <command> [args...]
 ```
 
 Open alternatives:
 
-- `gc command <binding> <command>`
-- `gc <binding>:<command>`
-- `gc run <binding>.<command>`
+- `pc command <binding> <command>`
+- `pc <binding>:<command>`
+- `pc run <binding>.<command>`
 
-The default should probably stay close to today's `gc <namespace> <leaf>` shape unless we uncover a strong reason to centralize under a dedicated verb.
+The default should probably stay close to today's `pc <namespace> <leaf>` shape unless we uncover a strong reason to centralize under a dedicated verb.
 
 ### 2. How should city-pack commands be exposed?
 
 Options include:
 
 1. top-level commands
-2. a reserved namespace such as `gc city <command>`
+2. a reserved namespace such as `pc city <command>`
 3. a namespace derived from the root pack name
 
 This is mostly a question of ergonomics versus collision safety.
@@ -601,7 +601,7 @@ Current leaning:
 If pack `A` re-exports pack `B`, and `B` provides a `status` command, should the user see:
 
 ```text
-gc a status
+pc a status
 ```
 
 or should the nested provenance remain visible somehow?
@@ -614,8 +614,8 @@ If city imports can expose commands, should rig imports also expose commands? If
 
 Candidates:
 
-- `gc <rig> <binding> <command>`
-- `gc rig <rig> <binding> <command>`
+- `pc <rig> <binding> <command>`
+- `pc rig <rig> <binding> <command>`
 - commands remain city-scoped only
 
 My current leaning is to keep commands city-scoped first and only add rig-scoped command exposure if a real use case demands it.
@@ -678,7 +678,7 @@ Current leaning:
 
 We need explicit rules for:
 
-- imported binding colliding with a core `gc` command
+- imported binding colliding with a core `pc` command
 - city-local command colliding with a core command
 - command name collisions inside a single namespace
 - collisions introduced by re-export
@@ -712,7 +712,7 @@ The current design direction is:
 3. imports expose commands
 4. import bindings, not pack names, define the command namespace
 5. every pack, including the root city pack, can define commands
-6. packs need explicit control over how they contribute to `gc` surface area
+6. packs need explicit control over how they contribute to `pc` surface area
 7. command placement and pack implementation should be separable
 8. some top-level command trees may become explicit extension roots
 9. commands and doctor checks should be designed as sibling operational surfaces

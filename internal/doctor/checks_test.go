@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 type partialListDoctorProvider struct {
@@ -35,11 +35,11 @@ func (p *partialListDoctorProvider) ListRunning(prefix string) ([]string, error)
 	return names, p.listErr
 }
 
-// helper creates .gc/ and city.toml in a temp dir.
+// helper creates .pc/ and city.toml in a temp dir.
 func setupCity(t *testing.T, tomlContent string) string {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "city.toml"), []byte(tomlContent), 0o644); err != nil {
@@ -48,7 +48,7 @@ func setupCity(t *testing.T, tomlContent string) string {
 	return dir
 }
 
-// holdControllerLock creates cityDir/.gc/controller.lock and takes an
+// holdControllerLock creates cityDir/.pc/controller.lock and takes an
 // exclusive flock on it, simulating a live controller for IsControllerRunning.
 // flock conflicts are per open-file-description, so IsControllerRunning's own
 // probe-open in this same process still observes the lock as held — exactly
@@ -57,9 +57,9 @@ func setupCity(t *testing.T, tomlContent string) string {
 // test.
 func holdControllerLock(t *testing.T, cityDir string) {
 	t.Helper()
-	gcDir := filepath.Join(cityDir, ".gc")
+	gcDir := filepath.Join(cityDir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
-		t.Fatalf("mkdir .gc: %v", err)
+		t.Fatalf("mkdir .pc: %v", err)
 	}
 	path := filepath.Join(gcDir, "controller.lock")
 	if err := os.WriteFile(path, nil, 0o600); err != nil {
@@ -79,23 +79,23 @@ func holdControllerLock(t *testing.T, cityDir string) {
 	})
 }
 
-// clearInheritedBeadsEnv scrubs GC_BEADS_SCOPE_ROOT (and related beads/dolt
-// env) before a test sets an explicit GC_BEADS override. The doctor provider
-// resolution honors an explicit GC_BEADS only when GC_BEADS_SCOPE_ROOT is
-// unset or points back to cityPath; an inherited GC_BEADS_SCOPE_ROOT from a
-// gc agent's outer city disqualifies the override and the provider falls back
+// clearInheritedBeadsEnv scrubs PC_BEADS_SCOPE_ROOT (and related beads/dolt
+// env) before a test sets an explicit PC_BEADS override. The doctor provider
+// resolution honors an explicit PC_BEADS only when PC_BEADS_SCOPE_ROOT is
+// unset or points back to cityPath; an inherited PC_BEADS_SCOPE_ROOT from a
+// pc agent's outer city disqualifies the override and the provider falls back
 // to the test's city.toml peek, defeating the assertion.
 func clearInheritedBeadsEnv(t *testing.T) {
 	t.Helper()
 	for _, key := range []string{
-		"GC_BEADS",
-		"GC_BEADS_SCOPE_ROOT",
-		"GC_BIN",
-		"GC_DOLT",
-		"GC_DOLT_HOST",
-		"GC_DOLT_PORT",
-		"GC_DOLT_USER",
-		"GC_DOLT_PASSWORD",
+		"PC_BEADS",
+		"PC_BEADS_SCOPE_ROOT",
+		"PC_BIN",
+		"PC_DOLT",
+		"PC_DOLT_HOST",
+		"PC_DOLT_PORT",
+		"PC_DOLT_USER",
+		"PC_DOLT_PASSWORD",
 		"BEADS_DOLT_SERVER_HOST",
 		"BEADS_DOLT_SERVER_PORT",
 		"BEADS_DOLT_SERVER_USER",
@@ -131,7 +131,7 @@ func TestCityStructureCheck_MissingGC(t *testing.T) {
 
 func TestCityStructureCheck_MissingToml(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -173,7 +173,7 @@ func TestCityConfigCheck_NoName(t *testing.T) {
 
 func TestCityConfigCheck_SiteBoundName(t *testing.T) {
 	dir := setupCity(t, "[workspace]\n")
-	if err := os.WriteFile(filepath.Join(dir, ".gc", "site.toml"), []byte("workspace_name = \"site-city\"\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".pc", "site.toml"), []byte("workspace_name = \"site-city\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c := &CityConfigCheck{}
@@ -630,7 +630,7 @@ func TestBuiltinPackFamilyCheck_PartialOverrideFails(t *testing.T) {
 
 func TestBuiltinPackFamilyCheck_GCBeadsFileOverrideSkipsRequirement(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("GC_BEADS", "file")
+	t.Setenv("PC_BEADS", "file")
 	doltDir := filepath.Join(dir, "packs", "dolt")
 	if err := os.MkdirAll(doltDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -680,7 +680,7 @@ schema = 1
 
 func TestBuiltinPackFamilyCheck_ExecGcBeadsBdOverrideStillRequiresFamily(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("GC_BEADS", "exec:/tmp/gc-beads-bd")
+	t.Setenv("PC_BEADS", "exec:/tmp/pc-beads-bd")
 	doltDir := filepath.Join(dir, "packs", "dolt")
 	if err := os.MkdirAll(doltDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -704,7 +704,7 @@ schema = 1
 
 func TestBuiltinPackFamilyCheck_IgnoresSystemPacks(t *testing.T) {
 	dir := t.TempDir()
-	systemDolt := filepath.Join(dir, ".gc", "system", "packs", "dolt")
+	systemDolt := filepath.Join(dir, ".pc", "system", "packs", "dolt")
 	if err := os.MkdirAll(systemDolt, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -743,12 +743,12 @@ func TestBinaryCheck_NotFound(t *testing.T) {
 }
 
 func TestBinaryCheck_Skipped(t *testing.T) {
-	c := NewBinaryCheck("bd", "skipped (GC_BEADS=file)", nil)
+	c := NewBinaryCheck("bd", "skipped (PC_BEADS=file)", nil)
 	r := c.Run(&CheckContext{})
 	if r.Status != StatusOK {
 		t.Errorf("status = %d, want OK (skipped)", r.Status)
 	}
-	if r.Message != "skipped (GC_BEADS=file)" {
+	if r.Message != "skipped (PC_BEADS=file)" {
 		t.Errorf("message = %q, want skip message", r.Message)
 	}
 }
@@ -1240,7 +1240,7 @@ func TestBeadsStoreCheck_FileProviderSkipsDoltPreflight(t *testing.T) {
 	}
 }
 
-// TestBeadsStoreCheck_WarnsOnBdStoreFallback covers gastownhall/gascity#4245:
+// TestBeadsStoreCheck_WarnsOnBdStoreFallback covers honki12345/plasma-city#4245:
 // a silent native-store-eligibility fallback to the fork-per-op BdStore
 // looked identical to a healthy native store ("store accessible", StatusOK)
 // because the check only ever saw the opened Store, never the selection
@@ -1346,7 +1346,7 @@ func TestBDSplitStoreCheck_EmbeddedActiveWarnsWhenServerStoreHasRepos(t *testing
 	}
 }
 
-// TestBDSplitStoreCheck_WarnsWhenOnlyTheUnreadStoreExists covers the shape gc's
+// TestBDSplitStoreCheck_WarnsWhenOnlyTheUnreadStoreExists covers the shape pc's
 // own storage-mode change produces, and the one the change's announcement
 // steers an operator here for.
 //
@@ -1381,7 +1381,7 @@ func TestBDSplitStoreCheck_WarnsWhenOnlyTheUnreadStoreExists(t *testing.T) {
 }
 
 // TestBDSplitStoreCheck_OneStoreScopesStayOK is the false-positive budget for
-// the check above. Every scope here has exactly one ledger, which is what a gc
+// the check above. Every scope here has exactly one ledger, which is what a pc
 // -created city looks like, and a warning on any of them would train operators
 // to ignore the one that matters.
 func TestBDSplitStoreCheck_OneStoreScopesStayOK(t *testing.T) {
@@ -1437,7 +1437,7 @@ func TestBDSplitStoreCheck_ExternalCityTreatsLocalReposAsLegacy(t *testing.T) {
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -1463,7 +1463,7 @@ func TestBDSplitStoreCheck_InvalidExternalCityConfigUsesNeutralGuidance(t *testi
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -1490,7 +1490,7 @@ func TestBDSplitStoreCheck_InvalidExternalCityConfigUsesNeutralGuidance(t *testi
 
 func TestBDSplitStoreCheck_FileProviderUsesNeutralRecoveryGuidance(t *testing.T) {
 	clearInheritedBeadsEnv(t)
-	t.Setenv("GC_BEADS", "file")
+	t.Setenv("PC_BEADS", "file")
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	if err := os.MkdirAll(filepath.Join(dir, ".beads"), 0o700); err != nil {
@@ -1517,7 +1517,7 @@ func TestBDSplitStoreCheck_ManagedCityUsesCanonicalSourceInMessage(t *testing.T)
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1543,7 +1543,7 @@ func TestRigBDSplitStoreCheck_InheritedRigTreatsLocalReposAsLegacy(t *testing.T)
 	rigDir := filepath.Join(cityDir, "demo")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1604,7 +1604,7 @@ name = "demo"
 [beads]
 provider = "file"
 `)
-	t.Setenv("GC_BEADS", "exec:"+filepath.Join(cityDir, ".gc", "system", "packs", "bd", "assets", "scripts", "gc-beads-bd.sh"))
+	t.Setenv("PC_BEADS", "exec:"+filepath.Join(cityDir, ".pc", "system", "packs", "bd", "assets", "scripts", "pc-beads-bd.sh"))
 	rigDir := filepath.Join(cityDir, "demo")
 	fs := fsys.OSFS{}
 	if err := os.MkdirAll(filepath.Join(rigDir, ".beads"), 0o700); err != nil {
@@ -1631,7 +1631,7 @@ func TestRigBDSplitStoreCheck_InvalidExternalCityConfigUsesNeutralGuidance(t *te
 	rigDir := filepath.Join(cityDir, "demo")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -1760,7 +1760,7 @@ func TestDoltServerCheck_ManagedCityUsesRuntimeState(t *testing.T) {
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1786,7 +1786,7 @@ func TestDoltServerCheck_ManagedCityUsesRuntimeState(t *testing.T) {
 // net.Listen then fails with "bind: invalid argument".
 func socketCityDir(t *testing.T) string {
 	t.Helper()
-	return testutil.ShortTempDir(t, "gc-doctor-")
+	return testutil.ShortTempDir(t, "pc-doctor-")
 }
 
 func TestDoltServerCheck_ProxiedSidecarUnixReachable(t *testing.T) {
@@ -1900,7 +1900,7 @@ func TestDoltServerCheck_ManagedCityReportsStartHint(t *testing.T) {
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1924,8 +1924,8 @@ func TestDoltServerCheck_ManagedCityReportsStartHint(t *testing.T) {
 	if !strings.Contains(r.Message, "resolve dolt target") {
 		t.Fatalf("message = %q, want resolve failure when runtime state is unavailable", r.Message)
 	}
-	if !strings.Contains(r.FixHint, "gc start") {
-		t.Fatalf("fix hint = %q, want gc start hint", r.FixHint)
+	if !strings.Contains(r.FixHint, "pc start") {
+		t.Fatalf("fix hint = %q, want pc start hint", r.FixHint)
 	}
 }
 
@@ -1933,14 +1933,14 @@ func TestDoltServerCheck_ManagedCityRejectsInvalidRuntimeStateEvenWhenPortReacha
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
 	writeDoctorCanonicalMetadata(t, fs, dir, "hq")
 
 	port := listenLoopbackPort(t)
-	runtimeDir := filepath.Join(dir, ".gc", "runtime", "packs", "dolt")
+	runtimeDir := filepath.Join(dir, ".pc", "runtime", "packs", "dolt")
 	if err := fs.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1968,7 +1968,7 @@ func TestDoltServerCheck_ExternalCityUsesCanonicalTarget(t *testing.T) {
 	port := strconv.Itoa(4411)
 
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -1990,8 +1990,8 @@ func TestDoltServerCheck_ExternalCityUsesCanonicalTarget(t *testing.T) {
 	if !strings.Contains(r.FixHint, "external") {
 		t.Fatalf("fix hint = %q, want external endpoint hint", r.FixHint)
 	}
-	if strings.Contains(r.FixHint, "gc start") {
-		t.Fatalf("fix hint = %q, want external hint instead of gc start", r.FixHint)
+	if strings.Contains(r.FixHint, "pc start") {
+		t.Fatalf("fix hint = %q, want external hint instead of pc start", r.FixHint)
 	}
 }
 
@@ -2001,7 +2001,7 @@ func TestDoltServerCheck_LegacyExternalCityUsesExternalHint(t *testing.T) {
 	port := strconv.Itoa(4412)
 
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix: "gc",
+		IssuePrefix: "pc",
 		DoltHost:    "db.example.com",
 		DoltPort:    port,
 	})
@@ -2018,8 +2018,8 @@ func TestDoltServerCheck_LegacyExternalCityUsesExternalHint(t *testing.T) {
 	if !strings.Contains(r.FixHint, "external") {
 		t.Fatalf("fix hint = %q, want external endpoint hint", r.FixHint)
 	}
-	if strings.Contains(r.FixHint, "gc start") {
-		t.Fatalf("fix hint = %q, want external hint instead of gc start", r.FixHint)
+	if strings.Contains(r.FixHint, "pc start") {
+		t.Fatalf("fix hint = %q, want external hint instead of pc start", r.FixHint)
 	}
 }
 
@@ -2028,7 +2028,7 @@ func TestDoltServerCheck_InvalidCityExplicitOriginFailsResolution(t *testing.T) 
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginExplicit,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2060,7 +2060,7 @@ func TestRigDoltServerCheck_ExplicitRigUsesCanonicalTarget(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2082,8 +2082,8 @@ func TestRigDoltServerCheck_ExplicitRigUsesCanonicalTarget(t *testing.T) {
 	if !strings.Contains(r.Message, "rig-db.example.com:4406") {
 		t.Fatalf("message = %q, want explicit rig target", r.Message)
 	}
-	if strings.Contains(r.FixHint, "gc start") {
-		t.Fatalf("fix hint = %q, want external hint instead of gc start", r.FixHint)
+	if strings.Contains(r.FixHint, "pc start") {
+		t.Fatalf("fix hint = %q, want external hint instead of pc start", r.FixHint)
 	}
 }
 
@@ -2093,7 +2093,7 @@ func TestRigHasExplicitEndpointConfigLegacyExplicitRig(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2127,7 +2127,7 @@ func TestRigDoltServerCheck_LegacyExplicitRigUsesDerivedTarget(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2149,8 +2149,8 @@ func TestRigDoltServerCheck_LegacyExplicitRigUsesDerivedTarget(t *testing.T) {
 	if !strings.Contains(r.Message, "rig-db.example.com:4406") {
 		t.Fatalf("message = %q, want derived explicit rig target", r.Message)
 	}
-	if strings.Contains(r.FixHint, "gc start") {
-		t.Fatalf("fix hint = %q, want external hint instead of gc start", r.FixHint)
+	if strings.Contains(r.FixHint, "pc start") {
+		t.Fatalf("fix hint = %q, want external hint instead of pc start", r.FixHint)
 	}
 }
 
@@ -2167,7 +2167,7 @@ func TestRigDoltServerCheck_ExplicitRigReachable(t *testing.T) {
 	port := strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2204,7 +2204,7 @@ func TestRigDoltServerCheck_ExplicitRigUnixSocketReachable(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = ln.Close(); _ = os.Remove(socket) })
 	fs := fsys.OSFS{}
-	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeDoctorCanonicalMetadata(t, fs, cityDir, "hq")
 	writeDoctorCanonicalConfig(t, fs, rigDir, contract.ConfigState{IssuePrefix: "de", EndpointOrigin: contract.EndpointOriginExplicit, EndpointStatus: contract.EndpointStatusVerified, DoltSocket: socket})
 	writeDoctorCanonicalMetadata(t, fs, rigDir, "de")
@@ -2220,7 +2220,7 @@ func TestRigDoltServerCheck_InheritedRigIsSkipped(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2252,7 +2252,7 @@ func TestRigDoltServerCheck_InheritedRigDriftIsError(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2285,7 +2285,7 @@ func TestBeadsStoreCheck_ManagedCityMissingRuntimeStateFailsBeforePing(t *testin
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2304,8 +2304,8 @@ func TestBeadsStoreCheck_ManagedCityMissingRuntimeStateFailsBeforePing(t *testin
 	if !strings.Contains(r.Message, "resolve dolt target") {
 		t.Fatalf("message = %q, want resolve error", r.Message)
 	}
-	if !strings.Contains(r.FixHint, "gc start") {
-		t.Fatalf("fix hint = %q, want gc start hint", r.FixHint)
+	if !strings.Contains(r.FixHint, "pc start") {
+		t.Fatalf("fix hint = %q, want pc start hint", r.FixHint)
 	}
 	if pinged {
 		t.Fatal("Ping should not run when managed runtime state is missing")
@@ -2316,7 +2316,7 @@ func TestBeadsStoreCheck_ExternalCityUnavailableFailsBeforePing(t *testing.T) {
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2349,11 +2349,11 @@ func TestBeadsStoreCheck_ExecGcBeadsBdExternalCityUnavailableFailsBeforePing(t *
 	dir := setupCity(t, `[workspace]
 name = "test"
 [beads]
-provider = "exec:/tmp/gc-beads-bd"
+provider = "exec:/tmp/pc-beads-bd"
 `)
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2378,7 +2378,7 @@ provider = "exec:/tmp/gc-beads-bd"
 		t.Fatalf("fix hint = %q, want external endpoint hint", r.FixHint)
 	}
 	if pinged {
-		t.Fatal("Ping should not run when exec:gc-beads-bd external endpoint is unreachable")
+		t.Fatal("Ping should not run when exec:pc-beads-bd external endpoint is unreachable")
 	}
 }
 
@@ -2389,10 +2389,10 @@ name = "test"
 [beads]
 provider = "file"
 `)
-	t.Setenv("GC_BEADS", "exec:/tmp/gc-beads-bd")
+	t.Setenv("PC_BEADS", "exec:/tmp/pc-beads-bd")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2417,7 +2417,7 @@ provider = "file"
 		t.Fatalf("fix hint = %q, want external endpoint hint", r.FixHint)
 	}
 	if pinged {
-		t.Fatal("Ping should not run when GC_BEADS exec override makes the city bd-backed")
+		t.Fatal("Ping should not run when PC_BEADS exec override makes the city bd-backed")
 	}
 }
 
@@ -2426,10 +2426,10 @@ func TestBeadsStoreCheck_GCBeadsFileOverrideSkipsBdPreflight(t *testing.T) {
 	dir := setupCity(t, `[workspace]
 name = "test"
 `)
-	t.Setenv("GC_BEADS", "file")
+	t.Setenv("PC_BEADS", "file")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2448,7 +2448,7 @@ name = "test"
 		t.Fatalf("status = %d, want OK; msg = %s", r.Status, r.Message)
 	}
 	if !pinged {
-		t.Fatal("Ping should run when GC_BEADS=file overrides bd-backed defaults")
+		t.Fatal("Ping should run when PC_BEADS=file overrides bd-backed defaults")
 	}
 }
 
@@ -2460,7 +2460,7 @@ func TestRigBeadsCheck_ManagedInheritedMissingRuntimeStateFailsBeforePing(t *tes
 	}
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2485,8 +2485,8 @@ func TestRigBeadsCheck_ManagedInheritedMissingRuntimeStateFailsBeforePing(t *tes
 	if !strings.Contains(r.Message, "resolve dolt target") {
 		t.Fatalf("message = %q, want resolve error", r.Message)
 	}
-	if !strings.Contains(r.FixHint, "gc start") {
-		t.Fatalf("fix hint = %q, want gc start hint", r.FixHint)
+	if !strings.Contains(r.FixHint, "pc start") {
+		t.Fatalf("fix hint = %q, want pc start hint", r.FixHint)
 	}
 	if pinged {
 		t.Fatal("Ping should not run when inherited managed runtime state is missing")
@@ -2540,7 +2540,7 @@ func writeDoctorSidecar(t *testing.T, dir, body string) {
 //nolint:unparam // helper keeps FS explicit in tests
 func writeDoctorRuntimeState(t *testing.T, fs fsys.FS, dir, port string) {
 	t.Helper()
-	runtimeDir := filepath.Join(dir, ".gc", "runtime", "packs", "dolt")
+	runtimeDir := filepath.Join(dir, ".pc", "runtime", "packs", "dolt")
 	if err := fs.MkdirAll(runtimeDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2558,7 +2558,7 @@ func writeDoctorRuntimeState(t *testing.T, fs fsys.FS, dir, port string) {
 
 func TestEventsLogCheck_OK(t *testing.T) {
 	dir := t.TempDir()
-	gcDir := filepath.Join(dir, ".gc")
+	gcDir := filepath.Join(dir, ".pc")
 	if err := os.MkdirAll(gcDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2575,7 +2575,7 @@ func TestEventsLogCheck_OK(t *testing.T) {
 
 func TestEventsLogCheck_Missing(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -2701,7 +2701,7 @@ func TestRigBeadsCheck_UsesPing(t *testing.T) {
 
 func TestIsControllerRunning_NoLockFile(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// No lock file, no controller.
@@ -2712,11 +2712,11 @@ func TestIsControllerRunning_NoLockFile(t *testing.T) {
 
 func TestIsControllerRunning_UnlockedFile(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, ".gc"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// Create lock file but don't hold the lock.
-	if err := os.WriteFile(filepath.Join(dir, ".gc", "controller.lock"), nil, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".pc", "controller.lock"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if IsControllerRunning(dir) {
@@ -2728,7 +2728,7 @@ func TestIsControllerRunning_UnlockedFile(t *testing.T) {
 
 func TestPackCacheCheck_OK(t *testing.T) {
 	dir := t.TempDir()
-	cacheDir := filepath.Join(dir, ".gc", "cache", "packs", "gastown")
+	cacheDir := filepath.Join(dir, ".pc", "cache", "packs", "gastown")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2765,7 +2765,7 @@ func TestPackCacheCheck_Missing(t *testing.T) {
 
 func TestPackCacheCheck_WithPath(t *testing.T) {
 	dir := t.TempDir()
-	cacheDir := filepath.Join(dir, ".gc", "cache", "packs", "mono", "packages", "topo")
+	cacheDir := filepath.Join(dir, ".pc", "cache", "packs", "mono", "packages", "topo")
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2798,7 +2798,7 @@ func TestWorktreeCheckAllValid(t *testing.T) {
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 
 	// Create a worktree dir with a valid .git file pointing to a real target.
-	wtDir := filepath.Join(dir, ".gc", "worktrees", "myrig", "agent1")
+	wtDir := filepath.Join(dir, ".pc", "worktrees", "myrig", "agent1")
 	if err := os.MkdirAll(wtDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2824,7 +2824,7 @@ func TestWorktreeCheckBroken(t *testing.T) {
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 
 	// Create a worktree with a .git file pointing to a nonexistent path.
-	wtDir := filepath.Join(dir, ".gc", "worktrees", "myrig", "agent1")
+	wtDir := filepath.Join(dir, ".pc", "worktrees", "myrig", "agent1")
 	if err := os.MkdirAll(wtDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2847,7 +2847,7 @@ func TestWorktreeCheckFix(t *testing.T) {
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 
 	// Create a broken worktree.
-	wtDir := filepath.Join(dir, ".gc", "worktrees", "myrig", "agent1")
+	wtDir := filepath.Join(dir, ".pc", "worktrees", "myrig", "agent1")
 	if err := os.MkdirAll(wtDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -2888,14 +2888,14 @@ func TestWorktreeCheckFix(t *testing.T) {
 // and returns its path. Runtime state is written for the pinned database.
 func setupManagedDoltCity(t *testing.T) string {
 	t.Helper()
-	t.Setenv("GC_DOLT_DATA_DIR", "")
-	t.Setenv("GC_DOLT_CONFIG_FILE", "")
-	t.Setenv("GC_DOLT_LOG_FILE", "")
+	t.Setenv("PC_DOLT_DATA_DIR", "")
+	t.Setenv("PC_DOLT_CONFIG_FILE", "")
+	t.Setenv("PC_DOLT_LOG_FILE", "")
 	const db = "hq"
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2964,8 +2964,8 @@ while True:
 
 func setupFreshManagedDoltCity(t *testing.T) string {
 	t.Helper()
-	t.Setenv("GC_DOLT_DATA_DIR", "")
-	t.Setenv("GC_DOLT_CONFIG_FILE", "")
+	t.Setenv("PC_DOLT_DATA_DIR", "")
+	t.Setenv("PC_DOLT_CONFIG_FILE", "")
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "city.toml"), []byte(`[workspace]
 name = "demo"
@@ -3031,7 +3031,7 @@ func TestDoltNomsSizeCheck_SkipsExternalTargets(t *testing.T) {
 		dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "gc",
+			IssuePrefix:    "pc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",
@@ -3092,7 +3092,7 @@ path = "demo"
 		rigDir := filepath.Join(dir, "demo")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "gc",
+			IssuePrefix:    "pc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",
@@ -3370,15 +3370,15 @@ func TestDoltNomsSizeCheck_LegacyManagedDataDirWarnAtThreshold(t *testing.T) {
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "gc",
+		IssuePrefix:    "pc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
 	writeDoctorCanonicalMetadata(t, fs, dir, "hq")
-	if err := os.MkdirAll(filepath.Join(dir, ".gc", "runtime", "packs", "dolt"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, ".pc", "runtime", "packs", "dolt"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeFakeFile(t, filepath.Join(dir, ".gc", "dolt-data", "hq", ".dolt", "noms", "big"), 3*1024*1024*1024)
+	writeFakeFile(t, filepath.Join(dir, ".pc", "dolt-data", "hq", ".dolt", "noms", "big"), 3*1024*1024*1024)
 
 	c := newTestDoltNomsSizeCheck(dir, false)
 	r := c.Run(&CheckContext{})
@@ -3392,7 +3392,7 @@ func TestDoltNomsSizeCheck_LegacyManagedDataDirWarnAtThreshold(t *testing.T) {
 
 func TestDoltNomsSizeCheck_IgnoresAmbientDataDirOverride(t *testing.T) {
 	dir := setupManagedDoltCity(t)
-	t.Setenv("GC_DOLT_DATA_DIR", filepath.Join(t.TempDir(), "wrong-dolt-data"))
+	t.Setenv("PC_DOLT_DATA_DIR", filepath.Join(t.TempDir(), "wrong-dolt-data"))
 
 	c := NewDoltNomsSizeCheck(dir, false)
 	c.measureDir = func(path string) (int64, bool, error) {
@@ -3414,7 +3414,7 @@ func TestDoltNomsSizeCheck_UsesPublishedRuntimeDataDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	proc, port := startDoctorTCPListenerProcess(t, dataDir)
-	statePath := filepath.Join(dir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(dir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	state := fmt.Sprintf(`{"running":true,"pid":%d,"port":%d,"data_dir":%q}`, proc.Process.Pid, port, dataDir)
 	if err := os.WriteFile(statePath, []byte(state), 0o644); err != nil {
 		t.Fatal(err)
@@ -3447,7 +3447,7 @@ func TestDoltNomsSizeCheck_IgnoresPublishedRuntimeDataDirWithUnreachablePort(t *
 	if err := ln.Close(); err != nil {
 		t.Fatalf("Close listener: %v", err)
 	}
-	statePath := filepath.Join(dir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(dir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	state := fmt.Sprintf(`{"running":true,"pid":%d,"port":%d,"data_dir":%q}`, os.Getpid(), port, dataDir)
 	if err := os.WriteFile(statePath, []byte(state), 0o644); err != nil {
 		t.Fatal(err)
@@ -3475,7 +3475,7 @@ func TestDoltNomsSizeCheck_UsesStoppedPublishedRuntimeDataDir(t *testing.T) {
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	statePath := filepath.Join(dir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(dir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	state := fmt.Sprintf(`{"running":false,"pid":0,"port":0,"data_dir":%q}`, dataDir)
 	if err := os.WriteFile(statePath, []byte(state), 0o644); err != nil {
 		t.Fatal(err)
@@ -3500,7 +3500,7 @@ func TestDoltNomsSizeCheck_IgnoresStaleStoppedPublishedRuntimeDataDir(t *testing
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	statePath := filepath.Join(dir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(dir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	state := fmt.Sprintf(`{"running":false,"pid":0,"port":0,"data_dir":%q}`, dataDir)
 	if err := os.WriteFile(statePath, []byte(state), 0o644); err != nil {
 		t.Fatal(err)
@@ -3522,7 +3522,7 @@ func TestDoltNomsSizeCheck_IgnoresStaleStoppedPublishedRuntimeDataDir(t *testing
 func TestDoltNomsSizeCheck_IgnoresMissingPublishedRuntimeDataDir(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	dataDir := filepath.Join(t.TempDir(), "missing-relocated-dolt-data")
-	statePath := filepath.Join(dir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(dir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	state := fmt.Sprintf(`{"running":false,"pid":0,"port":0,"data_dir":%q}`, dataDir)
 	if err := os.WriteFile(statePath, []byte(state), 0o644); err != nil {
 		t.Fatal(err)
@@ -3547,7 +3547,7 @@ func TestDoltNomsSizeCheck_IgnoresStaleRunningPublishedRuntimeDataDir(t *testing
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	statePath := filepath.Join(dir, ".gc", "runtime", "packs", "dolt", "dolt-state.json")
+	statePath := filepath.Join(dir, ".pc", "runtime", "packs", "dolt", "dolt-state.json")
 	state := fmt.Sprintf(`{"running":true,"pid":99999999,"port":3307,"data_dir":%q}`, dataDir)
 	if err := os.WriteFile(statePath, []byte(state), 0o644); err != nil {
 		t.Fatal(err)
@@ -3691,8 +3691,8 @@ func TestDoltConfigCheck_MissingFile(t *testing.T) {
 	if !strings.Contains(r.Message, "not found") {
 		t.Errorf("message = %q, want not-found", r.Message)
 	}
-	if !strings.Contains(r.FixHint, "gc start") {
-		t.Errorf("fix hint = %q, want gc start reference", r.FixHint)
+	if !strings.Contains(r.FixHint, "pc start") {
+		t.Errorf("fix hint = %q, want pc start reference", r.FixHint)
 	}
 }
 
@@ -3729,7 +3729,7 @@ func TestDoltConfigCheck_OK(t *testing.T) {
 }
 
 func TestDoltConfigCheck_AcceptsConfiguredWaitTimeout(t *testing.T) {
-	t.Setenv("GC_DOLT_WAIT_TIMEOUT", "60")
+	t.Setenv("PC_DOLT_WAIT_TIMEOUT", "60")
 	dir := setupManagedDoltCity(t)
 	writeDoctorManagedDoltConfig(t, dir, map[string]any{
 		"system_variables.wait_timeout": "60",
@@ -3742,7 +3742,7 @@ func TestDoltConfigCheck_AcceptsConfiguredWaitTimeout(t *testing.T) {
 }
 
 func TestDoltConfigCheck_AcceptsDisabledWaitTimeout(t *testing.T) {
-	t.Setenv("GC_DOLT_WAIT_TIMEOUT", "-1")
+	t.Setenv("PC_DOLT_WAIT_TIMEOUT", "-1")
 	dir := setupManagedDoltCity(t)
 	writeDoctorManagedDoltConfig(t, dir, map[string]any{
 		"system_variables.wait_timeout": "__missing__",
@@ -3787,7 +3787,7 @@ max_connections = 1024
 
 // TestDoltConfigCheck_AcceptsCityConfiguredWaitTimeout is the regression for the
 // false drift this check used to report. It resolved the expected wait_timeout
-// from the doctor process's own GC_DOLT_WAIT_TIMEOUT, so a city that configures
+// from the doctor process's own PC_DOLT_WAIT_TIMEOUT, so a city that configures
 // the value looked drifted whenever doctor ran from a shell that does not export
 // it — and the remediation hint then advised the stop/restart that would have
 // really introduced drift. The env is deliberately left UNSET here: that is the
@@ -3834,8 +3834,8 @@ func TestDoltConfigCheck_AcceptsLegacyArchiveLevelOne(t *testing.T) {
 func TestDoltConfigCheck_UsesTrustedCityRuntimeDir(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	customRuntimeDir := filepath.Join(t.TempDir(), "runtime-root")
-	t.Setenv("GC_CITY_PATH", dir)
-	t.Setenv("GC_CITY_RUNTIME_DIR", customRuntimeDir)
+	t.Setenv("PC_CITY_PATH", dir)
+	t.Setenv("PC_CITY_RUNTIME_DIR", customRuntimeDir)
 	packStateDir := doctorDoltPackStateDir(dir)
 	if err := os.MkdirAll(packStateDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -3881,7 +3881,7 @@ func TestDoltConfigCheck_AcceptsSymlinkEquivalentDataDir(t *testing.T) {
 func TestDoltConfigCheck_IgnoresAmbientConfigOverride(t *testing.T) {
 	dir := setupManagedDoltCity(t)
 	writeDoctorManagedDoltConfig(t, dir, nil)
-	t.Setenv("GC_DOLT_CONFIG_FILE", filepath.Join(t.TempDir(), "missing-dolt-config.yaml"))
+	t.Setenv("PC_DOLT_CONFIG_FILE", filepath.Join(t.TempDir(), "missing-dolt-config.yaml"))
 
 	c := NewDoltConfigCheck(dir, false)
 	r := c.Run(&CheckContext{})
@@ -3903,7 +3903,7 @@ func TestDoltConfigCheck_MissingKey(t *testing.T) {
 	if !strings.Contains(r.Message, "listener.back_log") {
 		t.Errorf("message = %q, want listener.back_log mention", r.Message)
 	}
-	if !strings.Contains(r.FixHint, "gc dolt stop") {
+	if !strings.Contains(r.FixHint, "pc dolt stop") {
 		t.Errorf("fix hint = %q, want stop/restart hint", r.FixHint)
 	}
 }
@@ -3984,7 +3984,7 @@ func TestDoltConfigCheck_SkipsExternalTargets(t *testing.T) {
 		dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "gc",
+			IssuePrefix:    "pc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",
@@ -4245,7 +4245,7 @@ func TestDoltVersionCheck_SkipsExternalTargets(t *testing.T) {
 		dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "gc",
+			IssuePrefix:    "pc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",

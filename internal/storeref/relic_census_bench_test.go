@@ -3,7 +3,7 @@ package storeref
 // What the census costs, and on which population.
 //
 // The census reads the binding's WHOLE history, not its working set — closed
-// rows included — and the verdict is load-bearing on `gc bd`'s by-id path, the
+// rows included — and the verdict is load-bearing on `pc bd`'s by-id path, the
 // busiest one-shot route in the CLI. A one-shot process pays this before it
 // answers anything.
 //
@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // benchmarkCensusStore seeds a clean binding store: rows minted under the

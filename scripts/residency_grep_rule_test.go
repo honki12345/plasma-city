@@ -175,8 +175,8 @@ func TestResidencyBoundaryGrepRatchet(t *testing.T) {
 func TestResidencyBoundaryGrepControls(t *testing.T) {
 	patterns := loadResidencyPatterns(t, residencyScriptsDir(t))
 	root := t.TempDir()
-	writeResidencyFixture(t, root, "cmd/gc/pinned.go", "package main\n\nfunc a() { _ = BeadStores() }\n")
-	base := map[string]int{"cmd/gc/pinned.go\ta\ta:BeadStores": 1}
+	writeResidencyFixture(t, root, "cmd/pc/pinned.go", "package main\n\nfunc a() { _ = BeadStores() }\n")
+	base := map[string]int{"cmd/pc/pinned.go\ta\ta:BeadStores": 1}
 	scan := func(t *testing.T, baseline map[string]int) []string {
 		t.Helper()
 		found, err := scanResidencyGrepSites(root, residencyScanDirs, nil, patterns)
@@ -193,7 +193,7 @@ func TestResidencyBoundaryGrepControls(t *testing.T) {
 	})
 
 	t.Run("new site fails", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", "package main\n\nfunc b() { _ = rigBeadStores() }\n")
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", "package main\n\nfunc b() { _ = rigBeadStores() }\n")
 		v := scan(t, base)
 		if len(v) == 0 || !strings.Contains(strings.Join(v, " "), "eleventh.go") {
 			t.Fatalf("the guard accepted a NEW enumeration site: %v", v)
@@ -201,7 +201,7 @@ func TestResidencyBoundaryGrepControls(t *testing.T) {
 	})
 
 	t.Run("marker suppresses", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go",
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go",
 			"package main\n\nfunc b() { _ = rigBeadStores() } // "+residencyAllowMarker+" tested escape hatch\n")
 		if v := scan(t, base); len(v) != 0 {
 			t.Fatalf("the marker did not suppress the hit: %v", v)
@@ -209,17 +209,17 @@ func TestResidencyBoundaryGrepControls(t *testing.T) {
 	})
 
 	t.Run("a comment is not a site", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/eleventh.go", "package main\n\n// b would call rigBeadStores() but only in prose.\nfunc b() {}\n")
+		writeResidencyFixture(t, root, "cmd/pc/eleventh.go", "package main\n\n// b would call rigBeadStores() but only in prose.\nfunc b() {}\n")
 		if v := scan(t, base); len(v) != 0 {
 			t.Fatalf("prose was counted as a site: %v", v)
 		}
 	})
 
 	t.Run("stale baseline forces a shrink", func(t *testing.T) {
-		if err := os.Remove(filepath.Join(root, "cmd/gc/eleventh.go")); err != nil {
+		if err := os.Remove(filepath.Join(root, "cmd/pc/eleventh.go")); err != nil {
 			t.Fatalf("remove: %v", err)
 		}
-		stale := map[string]int{"cmd/gc/pinned.go\ta\ta:BeadStores": 1, "cmd/gc/gone.go\tgone\ta:BeadStores": 1}
+		stale := map[string]int{"cmd/pc/pinned.go\ta\ta:BeadStores": 1, "cmd/pc/gone.go\tgone\ta:BeadStores": 1}
 		v := scan(t, stale)
 		if len(v) == 0 || !strings.Contains(strings.Join(v, " "), "gone.go") {
 			t.Fatalf("the guard accepted a baseline entry the tree no longer reaches: %v", v)
@@ -236,11 +236,11 @@ func TestResidencyBoundaryGrepControls(t *testing.T) {
 	// subject, and a nil allowlist would make this row green either way.
 	t.Run("a wrapper in a formerly-allowlisted file is censused", func(t *testing.T) {
 		wrapped := t.TempDir()
-		writeResidencyFixture(t, wrapped, "cmd/gc/cmd_storage.go",
+		writeResidencyFixture(t, wrapped, "cmd/pc/cmd_storage.go",
 			"package main\n\nfunc launder() map[string]beads.Store { return BeadStores() }\n")
 		// The exemption that survives: the fork-only router exists in no upstream
 		// tree, so it can have no baseline row to be pinned by.
-		writeResidencyFixture(t, wrapped, "cmd/gc/cmd_bd_topology.go",
+		writeResidencyFixture(t, wrapped, "cmd/pc/cmd_bd_topology.go",
 			"package main\n\nfunc workAxis() { _ = BeadStores() }\n")
 		found, err := scanResidencyGrepSites(wrapped, residencyScanDirs, residencyAllowlist, patterns)
 		if err != nil {
@@ -254,7 +254,7 @@ func TestResidencyBoundaryGrepControls(t *testing.T) {
 		if strings.Contains(joined, "cmd_bd_topology.go") {
 			t.Errorf("the fork-only work-axis router lost its exemption; it has no upstream baseline row to be pinned by: %v", v)
 		}
-		pinned := map[string]int{"cmd/gc/cmd_storage.go\tlaunder\ta:BeadStores": 1}
+		pinned := map[string]int{"cmd/pc/cmd_storage.go\tlaunder\ta:BeadStores": 1}
 		if v := ratchetViolations(found, pinned); len(v) != 0 {
 			t.Errorf("the same site, pinned, must pass — the exemption moved to the call, it did not vanish: %v", v)
 		}
@@ -265,16 +265,16 @@ func TestResidencyBoundaryGrepControls(t *testing.T) {
 	// per file, and family (a) is consumption-shaped so no signature changes —
 	// nothing but the enclosing-function key can see this.
 	t.Run("a same-file swap into another function fails", func(t *testing.T) {
-		writeResidencyFixture(t, root, "cmd/gc/swap.go",
+		writeResidencyFixture(t, root, "cmd/pc/swap.go",
 			"package main\n\nfunc keeper() { _ = BeadStores() }\n\nfunc other() {}\n")
 		swapBase := map[string]int{
-			"cmd/gc/pinned.go\ta\ta:BeadStores":    1,
-			"cmd/gc/swap.go\tkeeper\ta:BeadStores": 1,
+			"cmd/pc/pinned.go\ta\ta:BeadStores":    1,
+			"cmd/pc/swap.go\tkeeper\ta:BeadStores": 1,
 		}
 		if v := scan(t, swapBase); len(v) != 0 {
 			t.Fatalf("the pre-swap fixture must be clean: %v", v)
 		}
-		writeResidencyFixture(t, root, "cmd/gc/swap.go",
+		writeResidencyFixture(t, root, "cmd/pc/swap.go",
 			"package main\n\nfunc keeper() {}\n\nfunc other() { _ = BeadStores() }\n")
 		v := scan(t, swapBase)
 		if len(v) == 0 {

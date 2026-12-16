@@ -12,10 +12,10 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/pathutil"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/pathutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 const (
@@ -30,12 +30,12 @@ const (
 )
 
 func controllerCityPath(cfgEnv map[string]string) string {
-	ctrlCity := strings.TrimSpace(cfgEnv["GC_CITY"])
+	ctrlCity := strings.TrimSpace(cfgEnv["PC_CITY"])
 	if ctrlCity == "" {
-		ctrlCity = strings.TrimSpace(cfgEnv["GC_CITY_PATH"])
+		ctrlCity = strings.TrimSpace(cfgEnv["PC_CITY_PATH"])
 	}
 	if ctrlCity == "" {
-		ctrlCity = strings.TrimSpace(cfgEnv["GC_CITY_ROOT"])
+		ctrlCity = strings.TrimSpace(cfgEnv["PC_CITY_ROOT"])
 	}
 	return ctrlCity
 }
@@ -102,7 +102,7 @@ func buildRespawnCommand(cfg runtime.Config) string {
 }
 
 func projectedPodStoreRoot(cfg runtime.Config, podWorkDir string) string {
-	storeRoot := strings.TrimSpace(cfg.Env["GC_STORE_ROOT"])
+	storeRoot := strings.TrimSpace(cfg.Env["PC_STORE_ROOT"])
 	if storeRoot == "" {
 		storeRoot = strings.TrimSpace(cfg.WorkDir)
 	}
@@ -118,7 +118,7 @@ func projectedPodStoreRoot(cfg runtime.Config, podWorkDir string) string {
 
 func projectedPodRuntimeDir(cfgEnv map[string]string, ctrlCity string) string {
 	podCity := "/workspace"
-	runtimeDir := strings.TrimSpace(cfgEnv["GC_CITY_RUNTIME_DIR"])
+	runtimeDir := strings.TrimSpace(cfgEnv["PC_CITY_RUNTIME_DIR"])
 	if runtimeDir == "" {
 		return citylayout.RuntimeDataDir(podCity)
 	}
@@ -152,11 +152,11 @@ func projectControllerRuntimePathToPod(path, ctrlCity, ctrlRuntimeDir, podRuntim
 }
 
 // projectedPodDoltEnv adapts the controller projection to a pod-visible Dolt
-// target. Managed-local controller projections intentionally omit GC_DOLT_HOST
+// target. Managed-local controller projections intentionally omit PC_DOLT_HOST
 // and use a host-local runtime port; pods translate that blank-host managed
 // shape to the provider-configured in-cluster alias at this adapter edge so
-// agents still consume one GC_DOLT_* connection contract. Explicit
-// GC_DOLT_HOST values are preserved as written.
+// agents still consume one PC_DOLT_* connection contract. Explicit
+// PC_DOLT_HOST values are preserved as written.
 // BEADS_DOLT_SERVER_HOST/PORT are compatibility mirrors derived from the GC
 // projection, not independent input authorities.
 func controllerLocalDoltHost(host string) bool {
@@ -170,8 +170,8 @@ func controllerLocalDoltHost(host string) bool {
 }
 
 func projectedPodDoltEnv(cfgEnv map[string]string, managedHost, managedPort string) (map[string]string, error) {
-	host := strings.TrimSpace(cfgEnv["GC_DOLT_HOST"])
-	port := strings.TrimSpace(cfgEnv["GC_DOLT_PORT"])
+	host := strings.TrimSpace(cfgEnv["PC_DOLT_HOST"])
+	port := strings.TrimSpace(cfgEnv["PC_DOLT_PORT"])
 	managedHost = strings.TrimSpace(managedHost)
 	managedPort = strings.TrimSpace(managedPort)
 	if managedHost == "" {
@@ -185,30 +185,30 @@ func projectedPodDoltEnv(cfgEnv map[string]string, managedHost, managedPort stri
 	case host == "" && port == "":
 		return map[string]string{}, nil
 	case host != "" && port == "":
-		return nil, fmt.Errorf("requires both GC_DOLT_HOST and GC_DOLT_PORT when GC_DOLT_HOST is set")
+		return nil, fmt.Errorf("requires both PC_DOLT_HOST and PC_DOLT_PORT when PC_DOLT_HOST is set")
 	case controllerLocalDoltHost(host):
 		host = managedHost
 		port = managedPort
 	}
 
 	projected := map[string]string{
-		"GC_DOLT_HOST":           host,
-		"GC_DOLT_PORT":           port,
+		"PC_DOLT_HOST":           host,
+		"PC_DOLT_PORT":           port,
 		"BEADS_DOLT_SERVER_HOST": host,
 		"BEADS_DOLT_SERVER_PORT": port,
 	}
 	return projected, nil
 }
 
-// buildPod creates a pod manifest compatible with gc-session-k8s.
+// buildPod creates a pod manifest compatible with pc-session-k8s.
 // Same labels, annotations, container names, volumes, and tmux-inside-pod
 // pattern so mixed-mode migration works.
 func buildPod(name string, cfg runtime.Config, p *Provider) (*corev1.Pod, error) {
 	podName := SanitizeName(name)
 	label := SanitizeLabel(name)
-	agentName := cfg.Env["GC_ALIAS"]
+	agentName := cfg.Env["PC_ALIAS"]
 	if agentName == "" {
-		agentName = cfg.Env["GC_AGENT"]
+		agentName = cfg.Env["PC_AGENT"]
 	}
 	if agentName == "" {
 		agentName = "unknown"
@@ -322,7 +322,7 @@ func buildPod(name string, cfg runtime.Config, p *Provider) (*corev1.Pod, error)
 		},
 	})
 
-	// If GC_CITY differs from work_dir, add a city volume (not needed when prebaked).
+	// If PC_CITY differs from work_dir, add a city volume (not needed when prebaked).
 	if !p.prebaked && ctrlCity != "" && ctrlCity != cfg.WorkDir {
 		mainVolMounts = append(mainVolMounts, corev1.VolumeMount{
 			Name: "city", MountPath: ctrlCity,
@@ -344,12 +344,12 @@ func buildPod(name string, cfg runtime.Config, p *Provider) (*corev1.Pod, error)
 			Name:      podName,
 			Namespace: p.namespace,
 			Labels: map[string]string{
-				"app":        "gc-agent",
-				"gc-session": label,
-				"gc-agent":   agentLabel,
+				"app":        "pc-agent",
+				"pc-session": label,
+				"pc-agent":   agentLabel,
 			},
 			Annotations: map[string]string{
-				"gc-session-name": name,
+				"pc-session-name": name,
 			},
 		},
 		Spec: corev1.PodSpec{
@@ -443,21 +443,21 @@ func agentSecurityContext(linuxUsername string) *corev1.SecurityContext {
 // and remaps pod-visible ones.
 func buildPodEnv(cfgEnv map[string]string, podWorkDir, managedServiceHost, managedServicePort string) ([]corev1.EnvVar, error) {
 	// Start with cfg.Env, removing controller-only vars.
-	// Auth creds (GC_DOLT_USER, GC_DOLT_PASSWORD, BEADS_DOLT_*_USER/PASSWORD) intentionally pass through.
+	// Auth creds (PC_DOLT_USER, PC_DOLT_PASSWORD, BEADS_DOLT_*_USER/PASSWORD) intentionally pass through.
 	skip := map[string]bool{
-		"GC_BEADS":               true,
-		"GC_SESSION":             true,
-		"GC_EVENTS":              true,
-		"GC_K8S_DOLT_HOST":       true,
-		"GC_K8S_DOLT_PORT":       true,
-		"GC_DOLT_HOST":           true,
-		"GC_DOLT_PORT":           true,
+		"PC_BEADS":               true,
+		"PC_SESSION":             true,
+		"PC_EVENTS":              true,
+		"PC_K8S_DOLT_HOST":       true,
+		"PC_K8S_DOLT_PORT":       true,
+		"PC_DOLT_HOST":           true,
+		"PC_DOLT_PORT":           true,
 		"BEADS_DOLT_SERVER_HOST": true,
 		"BEADS_DOLT_SERVER_PORT": true,
 	}
 
 	ctrlCity := controllerCityPath(cfgEnv)
-	ctrlRuntimeDir := strings.TrimSpace(cfgEnv["GC_CITY_RUNTIME_DIR"])
+	ctrlRuntimeDir := strings.TrimSpace(cfgEnv["PC_CITY_RUNTIME_DIR"])
 	podRuntimeDir := projectedPodRuntimeDir(cfgEnv, ctrlCity)
 
 	var env []corev1.EnvVar
@@ -468,15 +468,15 @@ func buildPodEnv(cfgEnv map[string]string, podWorkDir, managedServiceHost, manag
 		val := v
 		// Remap city/workdir vars to pod-visible paths.
 		switch k {
-		case "GC_CITY", "GC_CITY_PATH", "GC_CITY_ROOT":
+		case "PC_CITY", "PC_CITY_PATH", "PC_CITY_ROOT":
 			val = "/workspace"
-		case "GC_DIR":
+		case "PC_DIR":
 			val = podWorkDir
-		case "GC_CITY_RUNTIME_DIR":
+		case "PC_CITY_RUNTIME_DIR":
 			val = podRuntimeDir
-		case "GC_CONTROL_DISPATCHER_TRACE_DEFAULT", "GC_PACK_STATE_DIR":
+		case "PC_CONTROL_DISPATCHER_TRACE_DEFAULT", "PC_PACK_STATE_DIR":
 			val = projectControllerRuntimePathToPod(val, ctrlCity, ctrlRuntimeDir, podRuntimeDir)
-		case "GC_STORE_ROOT", "GC_RIG_ROOT", "BEADS_DIR", "GT_ROOT", "GC_PACK_DIR":
+		case "PC_STORE_ROOT", "PC_RIG_ROOT", "BEADS_DIR", "GT_ROOT", "PC_PACK_DIR":
 			val = remapControllerPathToPod(val, ctrlCity)
 		}
 		env = append(env, corev1.EnvVar{Name: k, Value: val})
@@ -496,7 +496,7 @@ func buildPodEnv(cfgEnv map[string]string, podWorkDir, managedServiceHost, manag
 	}
 
 	// Add tmux session env so agent's tmux provider uses the same session.
-	env = append(env, corev1.EnvVar{Name: "GC_TMUX_SESSION", Value: tmuxSession})
+	env = append(env, corev1.EnvVar{Name: "PC_TMUX_SESSION", Value: tmuxSession})
 
 	// CLAUDE_CONFIG_DIR: use dynamic username home if LINUX_USERNAME is set,
 	// otherwise fall back to the baked-in gcagent user.
@@ -551,14 +551,14 @@ func buildResources(p *Provider) (corev1.ResourceRequirements, error) {
 		if p.cpuRequest != "" {
 			q, err := resource.ParseQuantity(p.cpuRequest)
 			if err != nil {
-				return req, fmt.Errorf("parsing GC_K8S_CPU_REQUEST %q: %w", p.cpuRequest, err)
+				return req, fmt.Errorf("parsing PC_K8S_CPU_REQUEST %q: %w", p.cpuRequest, err)
 			}
 			req.Requests[corev1.ResourceCPU] = q
 		}
 		if p.memRequest != "" {
 			q, err := resource.ParseQuantity(p.memRequest)
 			if err != nil {
-				return req, fmt.Errorf("parsing GC_K8S_MEM_REQUEST %q: %w", p.memRequest, err)
+				return req, fmt.Errorf("parsing PC_K8S_MEM_REQUEST %q: %w", p.memRequest, err)
 			}
 			req.Requests[corev1.ResourceMemory] = q
 		}
@@ -568,14 +568,14 @@ func buildResources(p *Provider) (corev1.ResourceRequirements, error) {
 		if p.cpuLimit != "" {
 			q, err := resource.ParseQuantity(p.cpuLimit)
 			if err != nil {
-				return req, fmt.Errorf("parsing GC_K8S_CPU_LIMIT %q: %w", p.cpuLimit, err)
+				return req, fmt.Errorf("parsing PC_K8S_CPU_LIMIT %q: %w", p.cpuLimit, err)
 			}
 			req.Limits[corev1.ResourceCPU] = q
 		}
 		if p.memLimit != "" {
 			q, err := resource.ParseQuantity(p.memLimit)
 			if err != nil {
-				return req, fmt.Errorf("parsing GC_K8S_MEM_LIMIT %q: %w", p.memLimit, err)
+				return req, fmt.Errorf("parsing PC_K8S_MEM_LIMIT %q: %w", p.memLimit, err)
 			}
 			req.Limits[corev1.ResourceMemory] = q
 		}

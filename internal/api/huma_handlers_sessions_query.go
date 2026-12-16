@@ -7,12 +7,12 @@ import (
 	"log"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	"github.com/gastownhall/gascity/internal/sessionlog"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	"github.com/honki12345/plasma-city/internal/sessionlog"
+	"github.com/honki12345/plasma-city/internal/worker"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -533,7 +533,7 @@ func (s *Server) humaHandleSessionAgentList(_ context.Context, input *SessionIDI
 
 	mappings, err := sessionlog.FindAgentMappings(logPath)
 	if err != nil {
-		log.Printf("gc api: session %s agent mapping failed for %s: %v", id, logPath, err)
+		log.Printf("pc api: session %s agent mapping failed for %s: %v", id, logPath, err)
 		return nil, apierr.Internal.Msg("failed to list agents")
 	}
 	if mappings == nil {

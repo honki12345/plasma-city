@@ -10,14 +10,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/deps"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/packman"
-	"github.com/gastownhall/gascity/internal/packregistry"
-	"github.com/gastownhall/gascity/internal/remotesource"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/deps"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/packman"
+	"github.com/honki12345/plasma-city/internal/packregistry"
+	"github.com/honki12345/plasma-city/internal/remotesource"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestPackRegistryMainIsPreRegisteredOnVanillaInstall(t *testing.T) {
@@ -25,7 +25,7 @@ func TestPackRegistryMainIsPreRegisteredOnVanillaInstall(t *testing.T) {
 
 	out, err := helpers.RunGC(env, "", "pack", "registry", "list")
 	if err != nil {
-		t.Fatalf("gc pack registry list failed: %v\n%s", err, out)
+		t.Fatalf("pc pack registry list failed: %v\n%s", err, out)
 	}
 	if !strings.Contains(out, packregistry.DefaultRegistryName) || !strings.Contains(out, packregistry.DefaultRegistrySource) {
 		t.Fatalf("default registry not listed as main:\n%s", out)
@@ -33,9 +33,9 @@ func TestPackRegistryMainIsPreRegisteredOnVanillaInstall(t *testing.T) {
 }
 
 func TestPackRegistryLiveImportsEveryCatalogPack(t *testing.T) {
-	source := strings.TrimSpace(os.Getenv("GC_TEST_GASCITY_PACKS_REGISTRY"))
+	source := strings.TrimSpace(os.Getenv("PC_TEST_GASCITY_PACKS_REGISTRY"))
 	if source == "" {
-		t.Skip("set GC_TEST_GASCITY_PACKS_REGISTRY to a gascity-packs registry.toml source to run this live import smoke test")
+		t.Skip("set PC_TEST_GASCITY_PACKS_REGISTRY to a gascity-packs registry.toml source to run this live import smoke test")
 	}
 	env := newIsolatedAcceptanceEnv(t)
 	var out string
@@ -44,21 +44,21 @@ func TestPackRegistryLiveImportsEveryCatalogPack(t *testing.T) {
 		var err error
 		out, err = helpers.RunGC(env, "", "pack", "registry", "refresh", packregistry.DefaultRegistryName)
 		if err != nil {
-			t.Fatalf("gc pack registry refresh main failed: %v\n%s", err, out)
+			t.Fatalf("pc pack registry refresh main failed: %v\n%s", err, out)
 		}
 	} else {
 		var err error
 		out, err = helpers.RunGC(env, "", "pack", "registry", "remove", packregistry.DefaultRegistryName)
 		if err != nil {
-			t.Fatalf("gc pack registry remove main failed: %v\n%s", err, out)
+			t.Fatalf("pc pack registry remove main failed: %v\n%s", err, out)
 		}
 		out, err = helpers.RunGC(env, "", "pack", "registry", "add", packregistry.DefaultRegistryName, source)
 		if err != nil {
-			t.Fatalf("gc pack registry add main failed: %v\n%s", err, out)
+			t.Fatalf("pc pack registry add main failed: %v\n%s", err, out)
 		}
 	}
 
-	cfg, err := packregistry.LoadConfig(env.Get("GC_HOME"))
+	cfg, err := packregistry.LoadConfig(env.Get("PC_HOME"))
 	if err != nil {
 		t.Fatalf("LoadConfig: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestPackRegistryLiveImportsEveryCatalogPack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	catalog, _, err := packregistry.ReadCachedRegistryCatalog(env.Get("GC_HOME"), regs[0])
+	catalog, _, err := packregistry.ReadCachedRegistryCatalog(env.Get("PC_HOME"), regs[0])
 	if err != nil {
 		t.Fatalf("ReadCachedRegistryCatalog(main): %v", err)
 	}
@@ -105,7 +105,7 @@ func TestPackRegistryLiveImportsEveryCatalogPack(t *testing.T) {
 				skipped++
 				continue
 			}
-			t.Fatalf("gc import add %s failed: %v\n%s", pack.Name, err, out)
+			t.Fatalf("pc import add %s failed: %v\n%s", pack.Name, err, out)
 		}
 		expected = append(expected, expectedPack{
 			Name:    pack.Name,
@@ -132,15 +132,15 @@ func TestPackRegistryLiveImportsEveryCatalogPack(t *testing.T) {
 
 	out, err = c.GC("import", "install")
 	if err != nil {
-		t.Fatalf("gc import install failed: %v\n%s", err, out)
+		t.Fatalf("pc import install failed: %v\n%s", err, out)
 	}
 	out, err = c.GC("import", "check")
 	if err != nil {
-		t.Fatalf("gc import check failed: %v\n%s", err, out)
+		t.Fatalf("pc import check failed: %v\n%s", err, out)
 	}
 	out, err = c.GC("config", "show", "--validate")
 	if err != nil {
-		t.Fatalf("gc config show --validate failed: %v\n%s", err, out)
+		t.Fatalf("pc config show --validate failed: %v\n%s", err, out)
 	}
 
 	lock, err := packman.ReadLockfile(fsys.OSFS{}, c.Dir)
@@ -169,7 +169,7 @@ func TestPackRegistryLiveImportsEveryCatalogPack(t *testing.T) {
 func newIsolatedAcceptanceEnv(t *testing.T) *helpers.Env {
 	t.Helper()
 	root := helpers.TempDir(t)
-	gcHome := filepath.Join(root, "gc-home")
+	gcHome := filepath.Join(root, "pc-home")
 	runtimeDir := filepath.Join(root, "runtime")
 	for _, dir := range []string{gcHome, runtimeDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -179,9 +179,9 @@ func newIsolatedAcceptanceEnv(t *testing.T) *helpers.Env {
 	if err := helpers.WriteSupervisorConfig(gcHome); err != nil {
 		t.Fatalf("acceptance: %v", err)
 	}
-	t.Setenv("GC_HOME", gcHome)
+	t.Setenv("PC_HOME", gcHome)
 	t.Setenv("XDG_RUNTIME_DIR", runtimeDir)
-	return helpers.NewEnv(testEnv.Get("GC_ACCEPTANCE_GC_BIN"), gcHome, runtimeDir)
+	return helpers.NewEnv(testEnv.Get("PC_ACCEPTANCE_GC_BIN"), gcHome, runtimeDir)
 }
 
 func latestAcceptanceRelease(pack packregistry.CatalogPack) (packregistry.CatalogRelease, bool) {

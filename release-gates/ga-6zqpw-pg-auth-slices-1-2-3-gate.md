@@ -5,7 +5,7 @@ before merge.
 
 - Primary review bead: `ga-6zqpw`
 - Workflow review root: `ga-st3pu8g`
-- PR: `gastownhall/gascity#1792`
+- PR: `honki12345/plasma-city#1792`
 - Branch: `quad341:builder/ga-wvka-1`
 - Rebase base: `origin/main` `3d2636b7`
 - Stack: 10 commits ahead of `origin/main`
@@ -17,7 +17,7 @@ before merge.
 | 1 | `feat(pgauth): add Postgres credential resolver mirroring internal/doltauth` |
 | 2 | `feat(contract): add Postgres MetadataState fields with parse validation` |
 | 3 | `fix(contract): correct misspell 'behaviour' -> 'behavior'` |
-| 4 | `feat(bd_env): wire pgauth into gc bd subprocess env` |
+| 4 | `feat(bd_env): wire pgauth into pc bd subprocess env` |
 | 5 | `docs(bd_env): drop historical rename comment from godoc` |
 | 6 | `fix(lint): resolve four golangci findings on PG-auth slice 2/3 stack` |
 | 7 | `chore: release gate PASS for ga-6zqpw + ga-pnqg.1 (PG-auth slices 1+2+3)` |
@@ -71,12 +71,12 @@ backend-exclusivity gaps remained. This local fixup:
 
 - `git diff --check` - PASS
 - `go test ./internal/pgauth ./internal/beads/contract ./internal/doctor` - PASS
-- Focused cmd/gc regression suite for PG projection, inherited city PG,
+- Focused cmd/pc regression suite for PG projection, inherited city PG,
   env-override fallback, order env, and Beads override rejection - PASS
-- `GC_FAST_UNIT=1 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=10m ./scripts/test-go-test-shard ./cmd/gc <shard> 6` for shards 1-6 - PASS
-- `timeout 300s go test ./cmd/gc ./internal/pgauth ./internal/beads/contract`
+- `PC_FAST_UNIT=1 GO_TEST_COUNT=1 GO_TEST_TIMEOUT=10m ./scripts/test-go-test-shard ./cmd/pc <shard> 6` for shards 1-6 - PASS
+- `timeout 300s go test ./cmd/pc ./internal/pgauth ./internal/beads/contract`
   - TIMED OUT with no diagnostics; replaced by the passing package-specific
-  and sharded cmd/gc validation above.
+  and sharded cmd/pc validation above.
 
 ## Review status
 

@@ -6,7 +6,7 @@
 - Reviewed commit: `f9e383074bd8e0c22505c74428baa87b4505704b`
 - Reviewed-source merge base: `e3bee4cd15f279ad11abe9257014e413926b41ba`
 - Base: `origin/main@c5fd5fb9683c3b85198e3675af874e090cd45584`
-- Deploy mode: remote (`gastownhall/gascity`)
+- Deploy mode: remote (`honki12345/plasma-city`)
 - Gate result: **PASS with attributed non-diff failures**
 
 The pre-flight lookup found no pull request associated with the reviewed
@@ -22,7 +22,7 @@ and required no bounded self-rebase.
 | 3 | Tests pass | **PASS with attribution** | The documented full-scope command completed all 40 jobs: **38 PASS / 2 raw FAIL / 0 SKIP**. The logs contain 377 package-level `ok` results, two package failures, and no named SKIP. Both failures satisfy all four non-diff attribution clauses below. The diff-owned regression test passed by explicit name. |
 | 3a | Pre-existing failures attributable | **PASS** | `TestBdFlagManifestCurrent` is tracked by `ga-f0uceo`; `TestE2E_SuspendResume_City` is tracked by `ga-dqd7gf`. Both trackers predate this run, cover the exact signatures, have independent base/cross-candidate evidence, and received verified sightings for this run. Neither failing path overlaps or can execute the candidate workflow/static-test diff. |
 | 3b | Policy/lint lane | **PASS with attribution** | `make test-ci-policy`, `make fmt-check`, and `make vet` exited 0. Full-scope `make lint` reported only two `govet` and one `revive` diagnostic in ignored third-party `internal/api/dashboardspa/web/node_modules/flatted/...`; exact clean-main reproduction is tracked by predating bug `ga-bvixfw`, and this run's sighting was comment-verified. No candidate-owned file produced a diagnostic. |
-| 3c | CI-config lane | **PASS with attributed job failure** | `ci_lane_run`: [run 33628277602, job 100241213629](https://github.com/gastownhall/gascity/actions/runs/33628277602/job/100241213629), exact reviewed SHA, completed (not timeout/partial). The modified step reached all four images, emitted four per-image `FAIL:` summaries, and exited 1 in aggregate. The failure condition is the pre-existing unwaived bundled-image vulnerability set tracked by `ga-ei3zwo`; scheduled main [run 33625891833](https://github.com/gastownhall/gascity/actions/runs/33625891833) failed the same condition 27 minutes earlier. The candidate changes control flow and a static test only, not image inputs or waiver policy. |
+| 3c | CI-config lane | **PASS with attributed job failure** | `ci_lane_run`: [run 33628277602, job 100241213629](https://github.com/honki12345/plasma-city/actions/runs/33628277602/job/100241213629), exact reviewed SHA, completed (not timeout/partial). The modified step reached all four images, emitted four per-image `FAIL:` summaries, and exited 1 in aggregate. The failure condition is the pre-existing unwaived bundled-image vulnerability set tracked by `ga-ei3zwo`; scheduled main [run 33625891833](https://github.com/honki12345/plasma-city/actions/runs/33625891833) failed the same condition 27 minutes earlier. The candidate changes control flow and a static test only, not image inputs or waiver policy. |
 | 4 | No high-severity review findings open | **PASS** | The reviewer recorded no style, security, specification, or coverage findings; unresolved HIGH count is 0. |
 | 5 | Final branch is clean | **PASS** | `git status --porcelain` was empty at the reviewed commit before this gate record was created; `git diff --check origin/main...HEAD` also passed. |
 | 6 | Branch diverges cleanly from main | **PASS** | After fetching current main, `git merge-tree --write-tree origin/main f9e383074bd8e0c22505c74428baa87b4505704b` exited 0 and produced tree `c8b8cc56343c04fe607ba62ae311d60954442e77`. |
@@ -38,9 +38,9 @@ Container preflight found the rootless Podman socket at
 - `test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true GO_TEST_TIMEOUT=30m make test-local-full-parallel`
 - `test_cmd_scope: full-suite`
 - `test_counts: 38 PASS jobs / 2 raw FAIL jobs / 0 SKIP jobs (40 total); 377 package ok / 2 package fail / 0 named skip`
-- Raw logs: `/var/tmp/gc-local-tests.Gc7xvk`
+- Raw logs: `/var/tmp/pc-local-tests.Gc7xvk`
 - `diff_tests_executed: TestContainerScanImagePolicyDoesNotFailFast PASS`
-  - The full suite's `unit-core` job passed `github.com/gastownhall/gascity/scripts`.
+  - The full suite's `unit-core` job passed `github.com/honki12345/plasma-city/scripts`.
   - Fresh named confirmation: `go test -json -count=1 ./scripts -run '^TestContainerScanImagePolicyDoesNotFailFast$'` emitted a real `pass` event.
 - `skip_justification: none — no local-suite job or named test skipped`
 - `waiver_ref: none — all raw failures are non-diff-owned and satisfy criterion 3a attribution`
@@ -58,10 +58,10 @@ run, has independent evidence that the condition is not caused by this
 candidate, and has no path overlap:
 
 - `failure_attribution: TestBdFlagManifestCurrent -> ga-f0uceo | clause 3(a), mechanism/cross-candidate proof — the host's installed bd exposes flags absent from internal/bdflags; workflow YAML and a scripts-package static test cannot alter either surface.`
-  - Log: `/var/tmp/gc-local-tests.Gc7xvk/integration-packages-core-1-of-4.log`.
+  - Log: `/var/tmp/pc-local-tests.Gc7xvk/integration-packages-core-1-of-4.log`.
   - Sighting comment: `e89883ef-2782-5872-b240-f9f4e35a21bd`.
 - `failure_attribution: TestE2E_SuspendResume_City -> ga-dqd7gf | clause 3(a), mechanism/base proof — the test timed out waiting for citysus.report under the 40-job load. The candidate's static test had already completed in unit-core, and workflow YAML cannot enter the integration binary.`
-  - Log: `/var/tmp/gc-local-tests.Gc7xvk/integration-rest-full-2-of-8.log`.
+  - Log: `/var/tmp/pc-local-tests.Gc7xvk/integration-rest-full-2-of-8.log`.
   - Sighting comment: `9becac9d-997e-56cb-8faf-dedf030e9e69`.
 
 Policy and CI-lane raw failures are likewise retained rather than hidden:

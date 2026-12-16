@@ -5,13 +5,13 @@ import (
 	"time"
 )
 
-// TestDiscountPokeActivity covers the core fix: gc's own send-keys (wakes/nudges)
+// TestDiscountPokeActivity covers the core fix: pc's own send-keys (wakes/nudges)
 // must not make a woken-but-unresponsive agent look active. The agent only
 // "did work" when it produces output AFTER the poke; an unanswered poke, once
 // the grace elapses, must reveal the genuine pre-poke activity.
 func TestDiscountPokeActivity(t *testing.T) {
 	turn := time.Date(2026, 6, 4, 1, 0, 0, 0, time.UTC) // last real turn
-	poke := turn.Add(5 * time.Hour)                     // gc poked 5h after that turn
+	poke := turn.Add(5 * time.Hour)                     // pc poked 5h after that turn
 
 	tests := []struct {
 		name string
@@ -68,13 +68,13 @@ func TestDiscountPokeActivity(t *testing.T) {
 	}
 }
 
-// TestPokePriorBaseline covers the chained-nudge fix: when gc records a new poke
+// TestPokePriorBaseline covers the chained-nudge fix: when pc records a new poke
 // while an earlier poke is still unanswered (raw window_activity is only that
 // poke's own echo), the new poke's prior must carry the earlier genuine baseline
-// forward instead of snapshotting gc's own echo.
+// forward instead of snapshotting pc's own echo.
 func TestPokePriorBaseline(t *testing.T) {
 	genuine := time.Date(2026, 6, 4, 1, 0, 0, 0, time.UTC) // last real agent turn
-	poke := genuine.Add(time.Hour)                         // an earlier gc poke
+	poke := genuine.Add(time.Hour)                         // an earlier pc poke
 
 	tests := []struct {
 		name    string
@@ -126,7 +126,7 @@ func TestPokePriorBaseline(t *testing.T) {
 
 // TestChainedUnansweredNudgesPreserveGenuinePrior walks the full chained-nudge
 // sequence the codex review flagged: two unanswered nudges inside pokeGrace must
-// not let last_active advance to gc's own earlier nudge echo. It composes the
+// not let last_active advance to pc's own earlier nudge echo. It composes the
 // prior-selection (pokePriorBaseline) with the discount (discountPokeActivity)
 // so the regression is covered without a real tmux server.
 func TestChainedUnansweredNudgesPreserveGenuinePrior(t *testing.T) {
@@ -147,19 +147,19 @@ func TestChainedUnansweredNudgesPreserveGenuinePrior(t *testing.T) {
 	raw2 := t0
 	prior2 := pokePriorBaseline(raw2, poke1, true)
 	if !prior2.Equal(genuine) {
-		t.Fatalf("chained nudge prior = %v, want genuine %v (must not ratchet to gc's echo %v)", prior2, genuine, t0)
+		t.Fatalf("chained nudge prior = %v, want genuine %v (must not ratchet to pc's echo %v)", prior2, genuine, t0)
 	}
 	poke2 := pokeInfo{at: t1, prior: prior2}
 
 	// After the second grace elapses with still no answer, last_active must
-	// resolve to the genuine turn, not gc's earlier nudge echo.
+	// resolve to the genuine turn, not pc's earlier nudge echo.
 	raw3 := t1 // still just the second nudge echo
 	if got := discountPokeActivity(raw3, poke2, t1.Add(pokeGrace+time.Second)); !got.Equal(genuine) {
 		t.Errorf("last_active after chained unanswered nudges = %v, want genuine %v", got, genuine)
 	}
 
 	// Regression guard: the pre-fix baseline (snapshot the in-grace echo) would
-	// have surfaced gc's own nudge as last_active, so this test must fail against
+	// have surfaced pc's own nudge as last_active, so this test must fail against
 	// the buggy behavior.
 	buggyPoke2 := pokeInfo{at: t1, prior: raw2}
 	if leaked := discountPokeActivity(raw3, buggyPoke2, t1.Add(pokeGrace+time.Second)); leaked.Equal(genuine) {

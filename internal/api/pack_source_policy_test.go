@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/importsvc"
-	"github.com/gastownhall/gascity/internal/ssrf"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/importsvc"
+	"github.com/honki12345/plasma-city/internal/ssrf"
 )
 
 func TestValidateHTTPPackSource_AllowsPublicRemotes(t *testing.T) {

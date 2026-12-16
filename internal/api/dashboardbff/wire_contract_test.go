@@ -107,7 +107,7 @@ func TestWireContractSystemHealth(t *testing.T) {
 
 func TestWireContractLocalTools(t *testing.T) {
 	m := wireGet(t, contractPlane(), "/api/health/local-tools")
-	for _, tool := range []string{"dolt", "beads", "gc"} {
+	for _, tool := range []string{"dolt", "beads", "pc"} {
 		mustObject(t, m, tool)
 		mustString(t, m[tool].(map[string]any), "status")
 	}
@@ -156,7 +156,7 @@ func TestWireContractRigStoreHealth(t *testing.T) {
 // suppression, so the field must always be present and a bool.
 func TestWireContractRunDetailProgressTerminal(t *testing.T) {
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"),
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"),
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
 	)
@@ -180,7 +180,7 @@ func TestWireContractRunDetailProgressTerminal(t *testing.T) {
 // hard-derefs, so a Go struct that drifts from the TS decoder fails here.
 func TestWireContractRunDetailStreamFrame(t *testing.T) {
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"),
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"),
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
 	)

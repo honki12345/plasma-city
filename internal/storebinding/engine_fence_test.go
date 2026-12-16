@@ -16,8 +16,8 @@ package storebinding
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 func fenceFor(t *testing.T, classes ...coordclass.Class) []string {

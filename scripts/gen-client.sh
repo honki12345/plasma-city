@@ -10,7 +10,7 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 target="$repo_root/internal/api/genclient/client_gen.go"
-tmp=$(mktemp -t gc-client-gen.XXXXXX.go)
+tmp=$(mktemp -t pc-client-gen.XXXXXX.go)
 trap 'rm -f "$tmp"' EXIT
 
 (cd "$repo_root" && go run ./cmd/gen-client) > "$tmp"

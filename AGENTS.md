@@ -1,6 +1,6 @@
-# Gas City
+# Plasma City
 
-Gas City is an orchestration-builder SDK — a Go toolkit for composing
+Plasma City is an orchestration-builder SDK — a Go toolkit for composing
 multi-agent coding workflows. It extracts the battle-tested subsystems from
 Steve Yegge's Gas Town (github.com/steveyegge/gastown) into a configurable
 SDK where **all role behavior is user-supplied configuration** and the SDK
@@ -8,30 +8,30 @@ provides only infrastructure. The core principle: **ZERO hardcoded roles.**
 The SDK has no built-in Mayor, Deacon, Polecat, or any other role. If a
 line of Go references a specific role name, it's a bug.
 
-You can build Gas Town in Gas City, or Ralph, or Claude Code Agent Teams,
+You can build Gas Town in Plasma City, or Ralph, or Claude Code Agent Teams,
 or any other orchestration pack — via specific configurations.
 
-**Why Gas City exists:** Gas Town proved multi-agent orchestration works,
+**Why Plasma City exists:** Gas Town proved multi-agent orchestration works,
 but all its roles are hardwired in Go code. Steve realized the way work is
 expressed — as beads composed into formulas — was powerful enough to abstract
-roles into configuration. Gas City extracts that insight into an SDK where Gas
+roles into configuration. Plasma City extracts that insight into an SDK where Gas
 Town becomes one configuration among many.
 
 ## Current integration mission
 
-This fork is integrating **Gas City + T3 Code + a DoltLite-backed beads
-store**. The target is not a permanent divergence from upstream Gas City.
+This fork is integrating **Plasma City + T3 Code + a DoltLite-backed beads
+store**. The target is not a permanent divergence from upstream Plasma City.
 The target is a maintainable integration branch whose useful changes can
 track upstream easily and whose fork-specific behavior is isolated behind
 small, obvious ownership boundaries.
 
 When working here, assume three codebases matter:
 
-- **This repo** (`/data/projects/gascity`): the Gas City SDK and the fork
+- **This repo** (`/data/projects/plasmacity`): the Plasma City SDK and the fork
   integration layer.
 - **T3 Code** (`/data/projects/t3code` when present): the UI/runtime that
   hosts visible agent threads through the `t3bridge` runtime provider.
-- **Beads / bd with DoltLite**: the work ledger backend. Gas City should use
+- **Beads / bd with DoltLite**: the work ledger backend. Plasma City should use
   the normal beads abstractions and keep DoltLite-specific read/write behavior
   contained in beads/provider boundaries.
 
@@ -67,7 +67,7 @@ git range-diff upstream/main...HEAD
 Useful search targets:
 
 - T3 bridge/runtime: `t3bridge`, `T3Bridge`, `internal/runtime/t3bridge`,
-  `cmd/gc/template_resolve_t3bridge.go`
+  `cmd/pc/template_resolve_t3bridge.go`
 - DoltLite/beads backend: `doltlite`, `DoltLite`, `internal/beads`,
   `providers.go`, `beads_provider_lifecycle`
 - Prior parity work: `engdocs/archive/analysis/gastown-upstream-audit.md`,
@@ -106,7 +106,7 @@ five primitives. That composability is what lets the same SDK be configured
 as Gas Town, Ralph, or any other pack; no role name appears in Go. (A single
 agent running a formula's steps in sequence in the user's own session —
 formula v1 — is still supported as a peer shape, but graph orchestration is
-why Gas City exists.)
+why Plasma City exists.)
 
 ### Code-layering view (implements the six primitives)
 
@@ -210,7 +210,7 @@ Read **`engdocs/architecture/api-control-plane.md`** and
 **`engdocs/contributors/huma-usage.md`** before touching:
 
 - `internal/api/` (HTTP + SSE API layer)
-- `cmd/gc/` (CLI) — especially anything that constructs events,
+- `cmd/pc/` (CLI) — especially anything that constructs events,
   calls `apiroute.go:apiClient()`, or uses
   `internal/api/genclient`
 - `internal/events/` (event bus, registry)
@@ -224,7 +224,7 @@ build; full rationale is in the architecture docs):
 
 - **Object model at the center.** `internal/{beads, mail, convoy,
   formula, events, session, worker, sling, ...}` is the canonical
-  domain. The CLI (`cmd/gc/`) and the HTTP+SSE API
+  domain. The CLI (`cmd/pc/`) and the HTTP+SSE API
   (`internal/api/`) are projections over it. Neither re-implements
   domain logic. `internal/agent/` is a small helper package
   (session-name utilities, startup hints) — not a primitive.
@@ -240,8 +240,8 @@ build; full rationale is in the architecture docs):
   capture the semantics. Enforced by
   `TestEveryKnownEventTypeHasRegisteredPayload`.
 - **Vendor-neutral hosted-service wire.** The OSS client of a hosted
-  Gas City service (`internal/cliauth`, `internal/serviceproto`, the
-  `gc login`/`gc whoami` commands) speaks a generic, published protocol
+  Plasma City service (`internal/cliauth`, `internal/serviceproto`, the
+  `pc login`/`pc whoami` commands) speaks a generic, published protocol
   (`docs/reference/specs/service-protocol-v0.md`) and holds an **opaque
   bearer** it never parses. Account/commercial policy — trial, billing,
   credit, plan, quota, org/tenant identity — must **never** be a wire
@@ -260,13 +260,13 @@ the canonical route, not the legacy route.
 
 - **Worker boundary (started `12a0a848` on Apr 17 2026, in progress).**
   `internal/worker/handle.go` is the canonical boundary for session
-  creation and lifecycle operations. Production `cmd/gc/*.go` files
+  creation and lifecycle operations. Production `cmd/pc/*.go` files
   must route through `worker.Handle` — enforced by
   `TestGCNonTestFilesStayOnWorkerBoundary` in
-  `cmd/gc/worker_boundary_import_test.go`, which forbids non-test
+  `cmd/pc/worker_boundary_import_test.go`, which forbids non-test
   files from importing `session.NewManagerWithOptions(`,
   `worker.SessionHandle`, `sessionlog`, and similar bypass paths in
-  `cmd/gc`. The remaining manager-construction/direct-create bypasses
+  `cmd/pc`. The remaining manager-construction/direct-create bypasses
   are split by category: `internal/api/session_manager.go` constructs
   `session.Manager` values for API handlers.
   (`internal/api/session_resolution.go`'s named-session create was
@@ -294,15 +294,15 @@ the canonical route, not the legacy route.
 These decisions are final. Do not revisit them.
 
 - **City-as-directory model.** A city is a directory on disk containing
-  `city.toml`, `.gc/` runtime state, and `rigs/` infrastructure.
-- **Fresh binary, not a Gas Town fork.** We build `gc` from scratch.
+  `city.toml`, `.pc/` runtime state, and `rigs/` infrastructure.
+- **Fresh binary, not a Gas Town fork.** We build `pc` from scratch.
 - **TOML for config.** `pack.toml` (definition) and `city.toml` (deployment) are the config files.
 - **Tutorials win over architecture docs.** When the docs disagree, we update the docs.
 - **No premature abstraction.** Don't build interfaces until two
   implementations exist.
 - **Mayor is overseer, not worker.** The mayor plans; coding agents work.
 - **`internal/` packages for now.** SDK exports (`pkg/`) are future work.
-  Everything is private to the `gc` binary until the API stabilizes.
+  Everything is private to the `pc` binary until the API stabilizes.
 - **ZERO hardcoded roles.** Roles are pure configuration. No role name
   appears in Go source code.
 
@@ -349,7 +349,7 @@ These decisions are final. Do not revisit them.
   if removing a `[[agent]]` entry breaks an SDK feature, it's a
   violation.
 
-## What Gas City does NOT contain
+## What Plasma City does NOT contain
 
 These are permanent exclusions, not "not yet." Each fails the test of
 becoming more useful as models improve — it becomes LESS useful instead.
@@ -373,11 +373,11 @@ becoming more useful as models improve — it becomes LESS useful instead.
   it's a design error.
 - **Tmux safety:** Never run bare `tmux kill-server` as cleanup. Never kill the
   default tmux server. If tmux cleanup is required, target only the known
-  city/test socket explicitly with `tmux -L <socket> ...`, or prefer `gc stop`
+  city/test socket explicitly with `tmux -L <socket> ...`, or prefer `pc stop`
   for city shutdown. Treat personal tmux servers as out of bounds.
 - **Git safety:** Never run `git checkout <ref> -- .` (or any pathspec
   checkout) in a worktree you do not own — above all the shared rig root
-  (`$GC_RIG_ROOT`). Unlike `git checkout <ref>`, the pathspec form overwrites
+  (`$PC_RIG_ROOT`). Unlike `git checkout <ref>`, the pathspec form overwrites
   the index and worktree for every tracked path, moves no HEAD (so no reflog
   entry) and stages nothing (so no dangling blob): overwritten uncommitted
   work is unrecoverable. To read a file at a ref use `git show <ref>:<path>`.
@@ -394,7 +394,7 @@ becoming more useful as models improve — it becomes LESS useful instead.
   (merge + `toAgentPatch` completeness), and `TestAgentCloneIsDeep` (clone
   deepness). Both patch and rig override share `applyAgentMutation`, and both
   the pack-load cache (`deepCopyAgents`) and pool expansion
-  (`cmd/gc/pool.go` `deepCopyAgent`) share `Agent.Clone`.
+  (`cmd/pc/pool.go` `deepCopyAgent`) share `Agent.Clone`.
 - **Adding rig config fields:** When adding a field to `config.Rig`, also
   add the corresponding optional field to `RigPatch` and wire the merge
   into `applyRigPatch` so layered configs (fragments, patches) can
@@ -440,7 +440,7 @@ linker's own scratch also stays off tmpfs:
 
 ```bash
 tmp=$(mktemp -d -p /var/tmp) && trap 'rm -rf "$tmp"' EXIT
-GOCACHE="$tmp" TMPDIR="$tmp" go build ./cmd/gc/
+GOCACHE="$tmp" TMPDIR="$tmp" go build ./cmd/pc/
 ```
 
 **Exception:** `go clean -testcache` is explicitly allowed. It clears only the
@@ -550,7 +550,7 @@ bd close <id>         # Complete work
 - Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
 - Run `bd prime` for detailed command reference and session close protocol
 - Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-- For controller or session reconciler incidents, use `gc trace` and follow `engdocs/contributors/reconciler-debugging.md` for the artifact collection workflow.
+- For controller or session reconciler incidents, use `pc trace` and follow `engdocs/contributors/reconciler-debugging.md` for the artifact collection workflow.
 - When a bead needs to pause on a specific actor or condition, only `hold:mayor` and `hold:external` are canonical (set via `bd set-state <id> hold=mayor|external --reason "..."`) — never invent a new ad hoc hold/blocked label. See `engdocs/contributors/hold-label-conventions.md`.
 
 ## Session Completion
@@ -568,12 +568,12 @@ bd close <id>         # Complete work
    git push
    git status  # MUST show "up to date with origin"
    ```
-   NOTE: gascity Dolt is LOCAL-ONLY (no remote). Do NOT run `bd dolt push`,
+   NOTE: plasmacity Dolt is LOCAL-ONLY (no remote). Do NOT run `bd dolt push`,
    `bd dolt pull`, or `bd dolt remote add` here -- they fail and re-introduce
    a doomed `origin` remote (ga-9wsri). Use `git push` only.
 
    That same no-remote shape is why bd >= 1.3.0 refuses to auto-apply pending
-   schema migrations to gascity's shared Dolt sql-server: migrating would lock
+   schema migrations to plasmacity's shared Dolt sql-server: migrating would lock
    out every co-resident bd still on the old schema. If a bd WRITE fails with a
    refusal naming pending migrations, the sanctioned fix is `bd migrate schema`
    run once by a designated migrator after every bd client is upgraded -- NOT

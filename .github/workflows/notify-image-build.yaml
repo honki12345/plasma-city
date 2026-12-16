@@ -1,11 +1,11 @@
-# Notify gasworks-control-plane to rebuild the gc-runtime image when Go source
+# Notify gasworks-control-plane to rebuild the pc-runtime image when Go source
 # changes.
 #
-# gascity provides the gc binary embedded in runtime images.
+# plasmacity provides the pc binary embedded in runtime images.
 # When source code changes, images need rebuilding.
 #
 # Required secret: GASCITY_HOSTED_TOKEN — a token with contents:write on
-# gascity/gasworks-control-plane (needed for repository_dispatch). A
+# plasmacity/gasworks-control-plane (needed for repository_dispatch). A
 # fine-grained PAT scoped to that repo, or a classic PAT with repo scope.
 
 name: Notify Image Rebuilds
@@ -30,7 +30,7 @@ jobs:
     # Forks intentionally lack the canonical cross-repository dispatch token.
     # Skip there instead of turning every upstream fast-forward red; the exact
     # repository guard keeps a missing/invalid canonical secret fail-visible.
-    if: github.repository == 'gastownhall/gascity'
+    if: github.repository == 'honki12345/plasma-city'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger runtime image rebuild
@@ -39,5 +39,5 @@ jobs:
         run: |
           gh api \
             --method POST \
-            repos/gascity/gasworks-control-plane/dispatches \
+            repos/plasmacity/gasworks-control-plane/dispatches \
             -f event_type=runtime-dep-updated

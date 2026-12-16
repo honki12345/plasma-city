@@ -6,14 +6,14 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// ErrorModel is the Gas City problem+json body. It embeds huma.ErrorModel (so it
+// ErrorModel is the Plasma City problem+json body. It embeds huma.ErrorModel (so it
 // inherits the RFC 9457 shape — type/title/status/detail/instance/errors — plus
 // the StatusError behavior and the application/problem+json content type) and
 // adds a first-class machine-readable `code`. The Go type is named ErrorModel so
 // Huma's DefaultSchemaNamer keeps the OpenAPI schema name "ErrorModel"; `code` is
 // an additive, omitempty member, so the wire shape stays backward compatible.
 //
-// The canonical machine identifier is the `type` URN (urn:gascity:error:<code>);
+// The canonical machine identifier is the `type` URN (urn:plasmacity:error:<code>);
 // `code` is a convenience projection of the URN's final segment for consumers
 // that switch on short slugs. The registry entry is the single source of truth.
 type ErrorModel struct {
@@ -38,7 +38,7 @@ func (pt ProblemType) new(status int, detail string, details []*huma.ErrorDetail
 
 // Msg builds an error of this problem type at its default status with a
 // human-readable detail. This is the primary constructor — the one way to mint a
-// gascity API error so the registered code/URN is always stamped.
+// plasmacity API error so the registered code/URN is always stamped.
 func (pt ProblemType) Msg(detail string) *ErrorModel { return pt.new(pt.Status, detail, nil) }
 
 // Msgf is Msg with a printf-style detail.

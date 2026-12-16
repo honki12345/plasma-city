@@ -1,0 +1,73 @@
+# Agent suspend/resume and city-scoped add tests with fake session provider.
+
+env PC_SESSION=fake
+env PC_BEADS=file
+env PC_DOLT=skip
+
+# 1. pc start skips suspended agents.
+exec pc start $WORK/city
+! stdout 'Woke session .builder.'
+stdout 'City started.'
+
+# 2. pc config show shows suspended annotation.
+cd $WORK/city
+exec pc config show
+stdout 'mayor'
+stdout 'builder'
+stdout 'suspended = true'
+
+# 3. pc agent resume clears suspended.
+exec pc agent resume builder
+stdout 'Resumed agent'
+
+# 4. After resume, pc start spawns the agent.
+exec pc start $WORK/city
+stdout 'City started.'
+
+# 5. pc agent suspend sets suspended.
+exec pc agent suspend builder
+stdout 'Suspended agent'
+
+# 6. pc config show confirms suspended status.
+exec pc config show
+stdout 'suspended = true'
+
+# 7. pc agent add --suspended registers a city-scoped agent correctly.
+exec pc agent add --name tester --suspended
+stdout 'Scaffolded agent'
+
+exec pc config show
+stdout 'tester'
+
+# 8. pc agent add without --suspended.
+exec pc agent add --name reviewer
+stdout 'Scaffolded agent'
+
+exec pc config show
+stdout 'builder'
+stdout 'reviewer'
+
+# 9. Error cases.
+! exec pc agent suspend nonexistent
+stderr 'not found'
+
+! exec pc agent resume nonexistent
+stderr 'not found'
+
+-- city/.pc/.keep --
+-- city/.pc/site.toml --
+workspace_name = "bright-lights"
+-- city/rigs/.keep --
+-- city/city.toml --
+[workspace]
+-- city/pack.toml --
+[pack]
+name = "bright-lights"
+schema = 2
+-- city/agents/mayor/agent.toml --
+start_command = "echo hello"
+-- city/agents/builder/agent.toml --
+suspended = true
+start_command = "echo hello"
+-- city/agents/builder/prompt.template.md --
+You are the builder.

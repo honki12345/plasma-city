@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // StartupHealthEpisodeType is the bead type for a persisted startup-health

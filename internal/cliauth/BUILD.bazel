@@ -8,7 +8,7 @@ go_library(
         "store.go",
         "wire.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/cliauth",
+    importpath = "github.com/honki12345/plasma-city/internal/cliauth",
     visibility = ["//:__subpackages__"],
     deps = ["//internal/gchome"],
 )

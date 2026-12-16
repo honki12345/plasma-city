@@ -31,7 +31,7 @@
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 make test-local-full-parallel
 test_counts: 32 PASS, 8 FAIL, 0 SKIP jobs (40 total)
 container_evidence: rootless Podman available; pinned dolthub/dolt:2.1.7 image cached
-logs: /var/tmp/gc-local-tests.HQ6JNT
+logs: /var/tmp/pc-local-tests.HQ6JNT
 ```
 
 The raw failures remain visible here; none is rewritten green:
@@ -73,7 +73,7 @@ failure was `TestCmdStopSupervisorManagedInvalidCityTomlFailsWhenShutdownFails`:
 it hit the tracked five-second stop timeout instead of reaching the bead-store
 shutdown assertion.
 
-`failure_attribution: TestCmdStopSupervisorManagedInvalidCityTomlFailsWhenShutdownFails -> ga-tvgyen | clause 3b cross-branch proof: the tracker predates this run and records the exact timeout/assertion failure on unrelated ga-soa96t; the candidate has no cmd/gc path overlap`. The test is not diff-owned, all other fast jobs passed, and a clause-3 proof landed. Per the non-diff-owned pre-push protocol, this attribution was recorded before pushing the exact final head with `--no-verify`.
+`failure_attribution: TestCmdStopSupervisorManagedInvalidCityTomlFailsWhenShutdownFails -> ga-tvgyen | clause 3b cross-branch proof: the tracker predates this run and records the exact timeout/assertion failure on unrelated ga-soa96t; the candidate has no cmd/pc path overlap`. The test is not diff-owned, all other fast jobs passed, and a clause-3 proof landed. Per the non-diff-owned pre-push protocol, this attribution was recorded before pushing the exact final head with `--no-verify`.
 
 ## Acceptance and trust-boundary audit
 

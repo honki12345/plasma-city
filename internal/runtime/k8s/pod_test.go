@@ -7,26 +7,26 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 func TestBuildPod_NodeSelector(t *testing.T) {
 	p := newProviderWithOps(newFakeK8sOps())
-	p.nodeSelector = map[string]string{"workload": "gc-agents"}
+	p.nodeSelector = map[string]string{"workload": "pc-agents"}
 	pod, err := buildPod("test-session", runtime.Config{Command: "/bin/bash"}, p)
 	if err != nil {
 		t.Fatalf("buildPod: %v", err)
 	}
-	if pod.Spec.NodeSelector["workload"] != "gc-agents" {
-		t.Errorf("NodeSelector[workload] = %q, want \"gc-agents\"", pod.Spec.NodeSelector["workload"])
+	if pod.Spec.NodeSelector["workload"] != "pc-agents" {
+		t.Errorf("NodeSelector[workload] = %q, want \"pc-agents\"", pod.Spec.NodeSelector["workload"])
 	}
 }
 
 func TestBuildPod_Tolerations(t *testing.T) {
 	p := newProviderWithOps(newFakeK8sOps())
 	p.tolerations = []corev1.Toleration{{
-		Key: "gc-agents", Operator: corev1.TolerationOpExists, Effect: corev1.TaintEffectNoSchedule,
+		Key: "pc-agents", Operator: corev1.TolerationOpExists, Effect: corev1.TaintEffectNoSchedule,
 	}}
 	pod, err := buildPod("test-session", runtime.Config{Command: "/bin/bash"}, p)
 	if err != nil {
@@ -35,8 +35,8 @@ func TestBuildPod_Tolerations(t *testing.T) {
 	if len(pod.Spec.Tolerations) != 1 {
 		t.Fatalf("len(Tolerations) = %d, want 1", len(pod.Spec.Tolerations))
 	}
-	if pod.Spec.Tolerations[0].Key != "gc-agents" {
-		t.Errorf("Toleration.Key = %q, want \"gc-agents\"", pod.Spec.Tolerations[0].Key)
+	if pod.Spec.Tolerations[0].Key != "pc-agents" {
+		t.Errorf("Toleration.Key = %q, want \"pc-agents\"", pod.Spec.Tolerations[0].Key)
 	}
 }
 
@@ -71,13 +71,13 @@ func TestBuildPod_Affinity(t *testing.T) {
 
 func TestBuildPod_PriorityClassName(t *testing.T) {
 	p := newProviderWithOps(newFakeK8sOps())
-	p.priorityClassName = "gc-agent-high"
+	p.priorityClassName = "pc-agent-high"
 	pod, err := buildPod("test-session", runtime.Config{Command: "/bin/bash"}, p)
 	if err != nil {
 		t.Fatalf("buildPod: %v", err)
 	}
-	if pod.Spec.PriorityClassName != "gc-agent-high" {
-		t.Errorf("PriorityClassName = %q, want \"gc-agent-high\"", pod.Spec.PriorityClassName)
+	if pod.Spec.PriorityClassName != "pc-agent-high" {
+		t.Errorf("PriorityClassName = %q, want \"pc-agent-high\"", pod.Spec.PriorityClassName)
 	}
 }
 
@@ -105,9 +105,9 @@ func TestBuildPod_NoSchedulingFields_NoBehaviorChange(t *testing.T) {
 func TestBuildPod_ClonesSchedulingFields(t *testing.T) {
 	seconds := int64(30)
 	p := newProviderWithOps(newFakeK8sOps())
-	p.nodeSelector = map[string]string{"workload": "gc-agents"}
+	p.nodeSelector = map[string]string{"workload": "pc-agents"}
 	p.tolerations = []corev1.Toleration{{
-		Key:               "gc-agents",
+		Key:               "pc-agents",
 		Operator:          corev1.TolerationOpExists,
 		Effect:            corev1.TaintEffectNoSchedule,
 		TolerationSeconds: &seconds,
@@ -133,10 +133,10 @@ func TestBuildPod_ClonesSchedulingFields(t *testing.T) {
 	pod.Spec.Tolerations[0].Key = "changed"
 	pod.Spec.Affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[0].MatchExpressions[0].Values[0] = "changed"
 
-	if p.nodeSelector["workload"] != "gc-agents" {
+	if p.nodeSelector["workload"] != "pc-agents" {
 		t.Fatalf("provider nodeSelector mutated to %q", p.nodeSelector["workload"])
 	}
-	if p.tolerations[0].Key != "gc-agents" {
+	if p.tolerations[0].Key != "pc-agents" {
 		t.Fatalf("provider toleration key mutated to %q", p.tolerations[0].Key)
 	}
 	values := p.affinity.NodeAffinity.RequiredDuringSchedulingIgnoredDuringExecution.NodeSelectorTerms[0].MatchExpressions[0].Values
@@ -152,7 +152,7 @@ func perBeadWorkDirConfig() runtime.Config {
 	return runtime.Config{
 		Command: "/bin/bash",
 		WorkDir: "/city/rigs/testrig/tr-abc-slug",
-		Env:     map[string]string{"GC_CITY": "/city"},
+		Env:     map[string]string{"PC_CITY": "/city"},
 	}
 }
 

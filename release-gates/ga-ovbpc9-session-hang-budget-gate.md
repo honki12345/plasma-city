@@ -46,7 +46,7 @@ focused_log: /var/tmp/ga-ovbpc9-session-focused.log
 
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 test_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP (40 total)
-full_logs: /var/tmp/gc-local-tests.bJtQ8D
+full_logs: /var/tmp/pc-local-tests.bJtQ8D
 
 policy_lane: make test-ci-policy — PASS
 static_lane: go vet ./... — PASS
@@ -57,7 +57,7 @@ format_lane: gofmt check on all three changed Go files — PASS
 
 The failures below remain failures in the raw output. None is diff-owned.
 Candidate changes are confined to `internal/session/*_test.go`; they cannot
-execute in `cmd/gc`, `internal/bdflags`, `internal/runtime/tmux`, or
+execute in `cmd/pc`, `internal/bdflags`, `internal/runtime/tmux`, or
 `test/integration`. The candidate-owned session package and product-metrics
 hook both passed in the required union.
 

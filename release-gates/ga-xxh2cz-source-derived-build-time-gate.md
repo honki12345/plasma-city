@@ -22,8 +22,8 @@ green.
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `gascity/reviewer` independently re-reviewed exact commit `279316bde0bbdbe3c29ac762a0b9fb14cfcbced9` in round 2 and sent durable PASS mail `gm-wisp-lyrolh`. |
-| 2 | Acceptance criteria met | PASS — 2 explicit waivers | `TestBuildTimeIsSourceDerivedNotWallClock` proves the value is derived from `git show --format=%cI HEAD`, rejects wall-clock derivation, and requires the non-git fallback. `TestBuildStampsWorkingTreeDirtiness` preserves the dirty marker. Mayor mails `gm-wisp-2rpri4` and `gm-wisp-o7ixlp` explicitly waive a live linker/cache timing test and the pre-existing `gc version --long` coverage gap; both mails were independently peek-verified. |
+| 1 | Review PASS present | PASS | `plasmacity/reviewer` independently re-reviewed exact commit `279316bde0bbdbe3c29ac762a0b9fb14cfcbced9` in round 2 and sent durable PASS mail `gm-wisp-lyrolh`. |
+| 2 | Acceptance criteria met | PASS — 2 explicit waivers | `TestBuildTimeIsSourceDerivedNotWallClock` proves the value is derived from `git show --format=%cI HEAD`, rejects wall-clock derivation, and requires the non-git fallback. `TestBuildStampsWorkingTreeDirtiness` preserves the dirty marker. Mayor mails `gm-wisp-2rpri4` and `gm-wisp-o7ixlp` explicitly waive a live linker/cache timing test and the pre-existing `pc version --long` coverage gap; both mails were independently peek-verified. |
 | 3 | Required tests pass | **FAIL — WAIVED** | `Makefile` is a `shared` path in `.github/workflows/ci.yml`, so `make test-local-full-parallel` ran the 40-job full union. Result: 36 PASS, 4 FAIL. The four failures are attributed below; none is candidate-owned. Focused provenance, policy, build, vet, format, and lint gates passed. |
 | 4 | No HIGH-severity review findings open | PASS | Round-2 review reports no blockers, majors, minors, style findings, or security findings. |
 | 5 | Final branch is clean | PASS | The exact reviewed commit had a clean worktree before this gate record; `git diff --check origin/main...HEAD` passed. |
@@ -38,7 +38,7 @@ green.
 - `make -pn` resolved `BUILD_TIME` to
   `2026-08-18T17:37:13-07:00`, exactly matching `git show -s --format=%cI
   HEAD`.
-- `make build`: PASS. `./bin/gc version --long` reported
+- `make build`: PASS. `./bin/pc version --long` reported
   `dev (commit: 279316bde0, built: 2026-08-18T17:37:13-07:00)`.
 - `go build ./...`: PASS.
 - `go vet ./...`: PASS.
@@ -50,14 +50,14 @@ green.
 ## Required full-union evidence
 
 ```text
-PATH=/var/tmp/gc-gate-ga-f8it32-tools/bin:$PATH \
+PATH=/var/tmp/pc-gate-ga-f8it32-tools/bin:$PATH \
 DOCKER_HOST=unix:///run/user/1000/podman/podman.sock \
 TESTCONTAINERS_RYUK_DISABLED=true TMPDIR=/var/tmp LOCAL_TEST_JOBS=4 \
 make test-local-full-parallel
 ```
 
 Result: **36 jobs passed, 4 jobs failed**. Logs are under
-`/var/tmp/gc-local-tests.c8zBvw`.
+`/var/tmp/pc-local-tests.c8zBvw`.
 
 ### Waived, non-candidate failures
 
@@ -66,7 +66,7 @@ Result: **36 jobs passed, 4 jobs failed**. Logs are under
    late-started runtime. `ga-550z2h` contains a forced reproduction, confirmed
    test-only root cause, validated fix, and prior occurrence on this exact
    Makefile BUILD_TIME feature. A focused `-count=20` rerun reproduced twice,
-   consistent with that tracker. The candidate touches neither `cmd/gc` nor
+   consistent with that tracker. The candidate touches neither `cmd/pc` nor
    lifecycle code.
 2. `integration-packages-runtime-tmux-2-of-3` and `-3-of-3` —
    `TestGetKeyBinding_CapturesDefaultBinding` and its `WithArgs` sibling saw an

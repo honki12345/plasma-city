@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // TestStrictStorePinnedIDFenceConformance runs the shared fenced-Create suite

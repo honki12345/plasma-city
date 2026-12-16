@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 func TestHandleOrderList_Empty(t *testing.T) {
@@ -50,7 +50,7 @@ func TestHandleOrderList(t *testing.T) {
 			Interval:    "5m",
 			Enabled:     &enabled,
 			Env: map[string]string{
-				"GC_JSONL_MIN_PREV_FOR_SPIKE": "250",
+				"PC_JSONL_MIN_PREV_FOR_SPIKE": "250",
 			},
 		},
 		{
@@ -97,8 +97,8 @@ func TestHandleOrderList(t *testing.T) {
 	if !a0.Enabled {
 		t.Error("expected enabled=true")
 	}
-	if a0.Env["GC_JSONL_MIN_PREV_FOR_SPIKE"] != "250" {
-		t.Fatalf("env = %+v, want GC_JSONL_MIN_PREV_FOR_SPIKE=250", a0.Env)
+	if a0.Env["PC_JSONL_MIN_PREV_FOR_SPIKE"] != "250" {
+		t.Fatalf("env = %+v, want PC_JSONL_MIN_PREV_FOR_SPIKE=250", a0.Env)
 	}
 
 	a1 := resp.Orders[1]
@@ -126,7 +126,7 @@ func TestHandleOrderGet(t *testing.T) {
 			Trigger:     "cooldown",
 			Interval:    "5m",
 			Env: map[string]string{
-				"GC_JSONL_MIN_PREV_FOR_SPIKE": "250",
+				"PC_JSONL_MIN_PREV_FOR_SPIKE": "250",
 			},
 		},
 	}
@@ -150,8 +150,8 @@ func TestHandleOrderGet(t *testing.T) {
 	if resp.Type != "exec" {
 		t.Errorf("type = %q, want %q", resp.Type, "exec")
 	}
-	if resp.Env["GC_JSONL_MIN_PREV_FOR_SPIKE"] != "250" {
-		t.Fatalf("env = %+v, want GC_JSONL_MIN_PREV_FOR_SPIKE=250", resp.Env)
+	if resp.Env["PC_JSONL_MIN_PREV_FOR_SPIKE"] != "250" {
+		t.Fatalf("env = %+v, want PC_JSONL_MIN_PREV_FOR_SPIKE=250", resp.Env)
 	}
 }
 
@@ -417,13 +417,13 @@ func TestHandleOrdersFeedReturnsWorkflowAndScheduledOrderRuns(t *testing.T) {
 		Title: "Adopt PR",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-123",
-			"gc.routed_to":        "myrig/claude",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
-			"gc.source_bead_id":   "bd-42",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-123",
+			"pc.routed_to":        "myrig/claude",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
+			"pc.source_bead_id":   "bd-42",
 		},
 	})
 	if err != nil {
@@ -578,12 +578,12 @@ func TestHandleOrdersFeedIgnoresUnrelatedStoreListFailures(t *testing.T) {
 		Title: "Adopt PR",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-healthy",
-			"gc.routed_to":        "myrig/claude",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-healthy",
+			"pc.routed_to":        "myrig/claude",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
 		},
 	})
 	if err != nil {
@@ -633,12 +633,12 @@ func TestHandleOrdersFeedCityScopeIncludesRigWorkflowRuns(t *testing.T) {
 		Title: "Cross-rig run",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-city-view",
-			"gc.routed_to":        "myrig/codex",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-city-view",
+			"pc.routed_to":        "myrig/codex",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
 		},
 	})
 	if err != nil {
@@ -683,12 +683,12 @@ func TestHandleOrdersFeedCityScopeReportsPartialRigFailures(t *testing.T) {
 		Title: "Cross-rig run",
 		Ref:   "mol-adopt-pr-v2",
 		Metadata: map[string]string{
-			"gc.kind":             "workflow",
-			"gc.formula_contract": "graph.v2",
-			"gc.workflow_id":      "wf-city-view",
-			"gc.routed_to":        "myrig/codex",
-			"gc.scope_kind":       "rig",
-			"gc.scope_ref":        "myrig",
+			"pc.kind":             "workflow",
+			"pc.formula_contract": "graph.v2",
+			"pc.workflow_id":      "wf-city-view",
+			"pc.routed_to":        "myrig/codex",
+			"pc.scope_kind":       "rig",
+			"pc.scope_ref":        "myrig",
 		},
 	})
 	if err != nil {

@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 type tutorialWorkspace struct {
@@ -58,9 +58,9 @@ func newTutorialWorkspace(t *testing.T) *tutorialWorkspace {
 			return nil
 		})
 		for _, cityDir := range cityDirs {
-			_, _ = runEnvCommandWithTimeout(env, cityDir, 20*time.Second, "gc", "stop")
+			_, _ = runEnvCommandWithTimeout(env, cityDir, 20*time.Second, "pc", "stop")
 		}
-		_, _ = runEnvCommandWithTimeout(env, env.Home, 30*time.Second, "gc", "supervisor", "stop", "--wait")
+		_, _ = runEnvCommandWithTimeout(env, env.Home, 30*time.Second, "pc", "supervisor", "stop", "--wait")
 	})
 	return w
 }
@@ -102,8 +102,8 @@ func (w *tutorialWorkspace) attachDiagnostics(t *testing.T, pageName string) {
 			t.Logf("diagnostic notes:\n%s", strings.Join(w.diagNotes, "\n"))
 		}
 		for _, cmd := range []string{
-			"gc status",
-			"gc session list",
+			"pc status",
+			"pc session list",
 			"bd list --json --limit=20",
 			"ls -la",
 			"find . -maxdepth 3 -type f | sort",
@@ -118,7 +118,7 @@ func (w *tutorialWorkspace) attachDiagnostics(t *testing.T, pageName string) {
 				t.Logf("%s:\n%s", label, out)
 			}
 		}
-		controllerLog := filepath.Join(w.cwd, ".gc", "acceptance-controller.log")
+		controllerLog := filepath.Join(w.cwd, ".pc", "acceptance-controller.log")
 		if data, err := os.ReadFile(controllerLog); err == nil {
 			t.Logf("%s:\n%s", controllerLog, string(data))
 		}
@@ -148,14 +148,14 @@ func (w *tutorialWorkspace) runShellWithTimeout(timeout time.Duration, command, 
 			return string(out), fmt.Errorf("timed out after %s: %w", timeout, ctx.Err())
 		}
 		if err == nil {
-			if strings.HasPrefix(trimmed, "gc init ") {
+			if strings.HasPrefix(trimmed, "pc init ") {
 				if cfgErr := w.configureInitializedCities(); cfgErr != nil {
 					return string(out), cfgErr
 				}
 			}
 			return string(out), nil
 		}
-		if !strings.HasPrefix(trimmed, "gc init ") || !isTransientGCInitManagedDoltFailure(string(out)) || attempt == gcInitTransientRetryLimit {
+		if !strings.HasPrefix(trimmed, "pc init ") || !isTransientGCInitManagedDoltFailure(string(out)) || attempt == gcInitTransientRetryLimit {
 			return string(out), err
 		}
 		w.noteWarning("tutorial runtime workaround: retrying `%s` after transient managed Dolt startup failure (attempt %d/%d)", trimmed, attempt+1, gcInitTransientRetryLimit)
@@ -172,7 +172,7 @@ func isTransientGCInitManagedDoltFailure(out string) bool {
 
 func (w *tutorialWorkspace) sessionTargetByID(sessionID, template string) (string, error) {
 	w.t.Helper()
-	command := "gc session list"
+	command := "pc session list"
 	if template != "" {
 		command += " --template " + template
 	}
@@ -195,7 +195,7 @@ func (w *tutorialWorkspace) sessionTargetByID(sessionID, template string) (strin
 
 func (w *tutorialWorkspace) firstSessionByTemplate(template string) (string, string, error) {
 	w.t.Helper()
-	command := "gc session list --template " + template
+	command := "pc session list --template " + template
 	out, err := w.runShell(command, "")
 	if err != nil {
 		return "", "", err
@@ -215,7 +215,7 @@ func (w *tutorialWorkspace) firstSessionByTemplate(template string) (string, str
 
 func (w *tutorialWorkspace) firstSessionByTarget(target string) (string, error) {
 	w.t.Helper()
-	command := "gc session list"
+	command := "pc session list"
 	out, err := w.runShell(command, "")
 	if err != nil {
 		return "", err
@@ -256,11 +256,11 @@ func (w *tutorialWorkspace) waitForSessionByTemplateOrTarget(template, target st
 		return sessionID, nil
 	}
 
-	out, err := w.runShell("gc session list", "")
+	out, err := w.runShell("pc session list", "")
 	if err != nil {
 		return "", fmt.Errorf("resolving session template=%q target=%q: %w", template, target, err)
 	}
-	return "", fmt.Errorf("no session found for template=%q target=%q in `gc session list`\n%s", template, target, out)
+	return "", fmt.Errorf("no session found for template=%q target=%q in `pc session list`\n%s", template, target, out)
 }
 
 type runningShell struct {
@@ -408,8 +408,8 @@ func tutorialShellCommand(command, home string) string {
 	if home == "" || !strings.Contains(command, "~/") {
 		return command
 	}
-	rewritten := strings.ReplaceAll(command, "~/", "${GC_TUTORIAL_HOME}/")
-	return fmt.Sprintf("GC_TUTORIAL_HOME=%s; %s", shellQuote(home), rewritten)
+	rewritten := strings.ReplaceAll(command, "~/", "${PC_TUTORIAL_HOME}/")
+	return fmt.Sprintf("PC_TUTORIAL_HOME=%s; %s", shellQuote(home), rewritten)
 }
 
 func (w *tutorialWorkspace) configureInitializedCities() error {
@@ -590,7 +590,7 @@ func TestRunEnvCommandWithTimeoutUsesAcceptanceGCBinary(t *testing.T) {
 
 	fakeBinDir := filepath.Join(home, "bin")
 	mustMkdirAll(t, fakeBinDir)
-	fakeGC := filepath.Join(fakeBinDir, "gc")
+	fakeGC := filepath.Join(fakeBinDir, "pc")
 	writeFile(t, fakeGC, "#!/bin/sh\nprintf 'tutorial-env-gc\\n'\n", 0o755)
 
 	env := helpers.NewEnv(fakeGC, home, runtimeDir).With("PATH", "/does/not/exist")
@@ -600,19 +600,19 @@ func TestRunEnvCommandWithTimeoutUsesAcceptanceGCBinary(t *testing.T) {
 		Env:        env,
 	}
 
-	out, err := runEnvCommandWithTimeout(tutorial, home, 2*time.Second, "gc", "supervisor", "status")
+	out, err := runEnvCommandWithTimeout(tutorial, home, 2*time.Second, "pc", "supervisor", "status")
 	if err != nil {
 		t.Fatalf("runEnvCommandWithTimeout: %v\n%s", err, out)
 	}
-	if got := strings.TrimSpace(out); got != "tutorial-env-gc" {
-		t.Fatalf("expected acceptance gc binary output, got %q", got)
+	if got := strings.TrimSpace(out); got != "tutorial-env-pc" {
+		t.Fatalf("expected acceptance pc binary output, got %q", got)
 	}
 }
 
 func TestTutorialShellCommandRehomesTildePaths(t *testing.T) {
 	home := "/tmp/tutorial-home"
-	got := tutorialShellCommand("cd ~/my-city && gc rig add ~/my-project", home)
-	want := "GC_TUTORIAL_HOME='/tmp/tutorial-home'; cd ${GC_TUTORIAL_HOME}/my-city && gc rig add ${GC_TUTORIAL_HOME}/my-project"
+	got := tutorialShellCommand("cd ~/my-city && pc rig add ~/my-project", home)
+	want := "PC_TUTORIAL_HOME='/tmp/tutorial-home'; cd ${PC_TUTORIAL_HOME}/my-city && pc rig add ${PC_TUTORIAL_HOME}/my-project"
 	if got != want {
 		t.Fatalf("tutorialShellCommand() = %q, want %q", got, want)
 	}
@@ -688,7 +688,7 @@ func resolveEnvCommand(env *tutorialEnv, name string) (string, error) {
 		return name, nil
 	}
 	if env != nil && env.Env != nil {
-		if name == "gc" {
+		if name == "pc" {
 			return helpers.ResolveGCPath(env.Env)
 		}
 		if path := findExecutableInPath(env.Env.Get("PATH"), name); path != "" {

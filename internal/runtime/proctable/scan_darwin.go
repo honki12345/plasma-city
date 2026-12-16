@@ -13,13 +13,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 const processSnapshotTimeout = 10 * time.Second
 
 // ScanBySessionID returns live agent root processes whose environment carries
-// GC_SESSION_ID equal to id. Empty id returns all roots with any GC_SESSION_ID.
+// PC_SESSION_ID equal to id. Empty id returns all roots with any PC_SESSION_ID.
 func ScanBySessionID(id string) ([]runtime.LiveRuntime, error) {
 	if err := liveScanGuard(); err != nil {
 		return []runtime.LiveRuntime{}, err
@@ -41,15 +41,15 @@ func scanRecordsBySessionID(records map[int]psRecord, id string) []runtime.LiveR
 		}
 		// A process that is itself infrastructure is never an agent root,
 		// whoever its parent is. The tmux server a session's first new-session
-		// call founded inherits that session's GC_SESSION_ID and reparents to
+		// call founded inherits that session's PC_SESSION_ID and reparents to
 		// launchd, so the parent-envelope test below cannot exclude it; reported
 		// as a root, it is handed to the orphan sweep, which kills the one server
 		// every agent in the city shares — one socket per city is the default
-		// topology, so that is the whole city (gastownhall/gascity#5392).
+		// topology, so that is the whole city (honki12345/plasma-city#5392).
 		if isInfrastructureCommand(record.command) {
 			continue
 		}
-		sessionID := record.env["GC_SESSION_ID"]
+		sessionID := record.env["PC_SESSION_ID"]
 		if sessionID == "" {
 			continue
 		}
@@ -57,13 +57,13 @@ func scanRecordsBySessionID(records map[int]psRecord, id string) []runtime.LiveR
 			continue
 		}
 		parent, hasParent := records[record.ppid]
-		if hasParent && parent.env["GC_SESSION_ID"] == sessionID && !isInfrastructureCommand(parent.command) {
+		if hasParent && parent.env["PC_SESSION_ID"] == sessionID && !isInfrastructureCommand(parent.command) {
 			continue
 		}
-		epoch, _ := strconv.Atoi(record.env["GC_RUNTIME_EPOCH"])
-		city := record.env["GC_CITY_PATH"]
+		epoch, _ := strconv.Atoi(record.env["PC_RUNTIME_EPOCH"])
+		city := record.env["PC_CITY_PATH"]
 		if city == "" {
-			city = record.env["GC_CITY"]
+			city = record.env["PC_CITY"]
 		}
 		out = append(out, runtime.LiveRuntime{
 			SessionID: sessionID,
@@ -88,9 +88,9 @@ func scanRecordsBySessionID(records map[int]psRecord, id string) []runtime.LiveR
 }
 
 // IsScanRoot reports whether pid should be treated as an agent root. A root
-// carries a GC_SESSION_ID, is not itself infrastructure — a tmux server or
+// carries a PC_SESSION_ID, is not itself infrastructure — a tmux server or
 // client is never a root, whoever its parent is — and sits outside its
-// parent's envelope: the parent is gone, carries a different GC_SESSION_ID,
+// parent's envelope: the parent is gone, carries a different PC_SESSION_ID,
 // or is infrastructure.
 func IsScanRoot(pid int) bool {
 	if err := liveScanGuard(); err != nil {
@@ -123,12 +123,12 @@ func isRecordScanRoot(records map[int]psRecord, record psRecord) bool {
 	if isInfrastructureCommand(record.command) {
 		return false
 	}
-	sessionID := record.env["GC_SESSION_ID"]
+	sessionID := record.env["PC_SESSION_ID"]
 	if sessionID == "" {
 		return false
 	}
 	parent, ok := records[record.ppid]
-	return !ok || parent.env["GC_SESSION_ID"] != sessionID || isInfrastructureCommand(parent.command)
+	return !ok || parent.env["PC_SESSION_ID"] != sessionID || isInfrastructureCommand(parent.command)
 }
 
 type psRecord struct {

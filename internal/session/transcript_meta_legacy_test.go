@@ -9,16 +9,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	storebindingsqlite "github.com/gastownhall/gascity/internal/storebinding/sqlite"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	storebindingsqlite "github.com/honki12345/plasma-city/internal/storebinding/sqlite"
 	_ "modernc.org/sqlite"
 )
 
 // TestPersistedTranscriptMetaSnapshotReadsLegacySessionsDB keeps the historical
 // supervisor pass compatible with cities that still have their authoritative
-// session identities in .gc/store/sessions.db. The current store wins an ID
+// session identities in .pc/store/sessions.db. The current store wins an ID
 // collision: the legacy database is an additive recovery source, never a way
 // to overwrite the active store's identity.
 func TestPersistedTranscriptMetaSnapshotReadsLegacySessionsDB(t *testing.T) {
@@ -92,7 +92,7 @@ func TestPersistedTranscriptMetaSnapshotRefusesLegacySessionsDBSidecarContent(t 
 
 func legacyTranscriptMetaDatabase(t *testing.T, city string) string {
 	t.Helper()
-	path := filepath.Join(city, ".gc", "store", "sessions.db")
+	path := filepath.Join(city, ".pc", "store", "sessions.db")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatalf("MkdirAll legacy store: %v", err)
 	}
@@ -125,7 +125,7 @@ func legacyTranscriptMetaInsert(t *testing.T, path, id, provider, key string) {
 	}
 	defer db.Close() //nolint:errcheck
 	_, err = db.Exec(`INSERT INTO sessions (id,title,bead_type,status,assignee,description,created_at,updated_at,labels,meta)
-		VALUES (?,?,?,?,?,?,?,?,?,?)`, id, id, "session", "closed", "", "", time.Now().UnixNano(), time.Now().UnixNano(), `["gc:session"]`, `{"provider":"`+provider+`","session_key":"`+key+`","work_dir":"/legacy"}`)
+		VALUES (?,?,?,?,?,?,?,?,?,?)`, id, id, "session", "closed", "", "", time.Now().UnixNano(), time.Now().UnixNano(), `["pc:session"]`, `{"provider":"`+provider+`","session_key":"`+key+`","work_dir":"/legacy"}`)
 	if err != nil {
 		t.Fatalf("insert legacy session %s: %v", id, err)
 	}

@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 var (
@@ -789,7 +789,7 @@ func isGraphV2ReservedVarName(name string) bool {
 }
 
 // GraphV2OutputJSONWarnings returns one warning string per step in a graph.v2
-// formula that sets gc.output_json_required without using drain. graph.v1
+// formula that sets pc.output_json_required without using drain. graph.v1
 // formulas and steps that use drain are not flagged — drain is the graph.v2
 // canonical fan-out primitive.
 func GraphV2OutputJSONWarnings(f *Formula) []string {
@@ -805,7 +805,7 @@ func collectOutputJSONWarnings(steps []*Step, formulaName string, out *[]string)
 	for _, step := range steps {
 		if step.Drain == nil && strings.TrimSpace(step.Metadata[beadmeta.OutputJSONRequiredMetadataKey]) == "true" {
 			*out = append(*out, fmt.Sprintf(
-				"formula %s step %s: gc.output_json is deprecated; use drain in v2 formulas (see: engdocs/drain-fanout.md)",
+				"formula %s step %s: pc.output_json is deprecated; use drain in v2 formulas (see: engdocs/drain-fanout.md)",
 				formulaName, step.ID,
 			))
 		}

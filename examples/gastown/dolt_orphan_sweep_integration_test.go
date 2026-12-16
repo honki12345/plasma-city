@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/clock"
-	"github.com/gastownhall/gascity/internal/doltorphan"
+	"github.com/honki12345/plasma-city/internal/clock"
+	"github.com/honki12345/plasma-city/internal/doltorphan"
 )
 
 // TestSweep_ReapsRealDoltDataDirAfterSIGKILL exercises acceptance criterion 3
@@ -44,7 +44,7 @@ func TestSweep_ReapsRealDoltDataDirAfterSIGKILL(t *testing.T) {
 	if err := os.MkdirAll(dbDir, 0o755); err != nil {
 		t.Fatalf("MkdirAll(%s): %v", dbDir, err)
 	}
-	runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Gas City", "--email", "test@example.com")
+	runDoltForMaintenanceTest(t, doltPath, dbDir, "init", "--name", "Plasma City", "--email", "test@example.com")
 
 	pid, port, killAndWait := startSweepDoltServer(t, doltPath, dataDir)
 	t.Logf("dolt sql-server pid=%d port=%d dataDir=%s", pid, port, dataDir)

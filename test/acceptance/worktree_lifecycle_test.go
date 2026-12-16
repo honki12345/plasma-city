@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // lifecycleWorktreeSetupScript returns the path to the lifecycle example
@@ -84,7 +84,7 @@ func TestLifecycleWorktreeSetupRedirectAppliesToPreExistingWorktree(t *testing.T
 	wt := filepath.Join(t.TempDir(), "worktree")
 	// Simulate a worktree created by some other path -- the setup
 	// script has never touched it yet.
-	git(t, repoDir, "worktree", "add", "-b", "gc-agent-b", wt)
+	git(t, repoDir, "worktree", "add", "-b", "pc-agent-b", wt)
 
 	if _, err := os.Stat(filepath.Join(wt, ".beads", "redirect")); err == nil {
 		t.Fatal("redirect already present before setup script ran -- test setup is wrong")

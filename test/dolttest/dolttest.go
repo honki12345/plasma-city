@@ -1,7 +1,7 @@
 // Package dolttest is a lean, test-only reaper for orphaned
 // `dolt sql-server` processes spawned by the real-dolt integration and
-// acceptance suites. It fills the role the cmd/gc leak-guard
-// (doltLeakGuardedTestingM) plays for cmd/gc tests, which cannot be imported
+// acceptance suites. It fills the role the cmd/pc leak-guard
+// (doltLeakGuardedTestingM) plays for cmd/pc tests, which cannot be imported
 // because it lives in package main. See issue #3640.
 //
 // Discovery is Linux-only via /proc and a no-op elsewhere, mirroring the
@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/doltorphan"
+	"github.com/honki12345/plasma-city/internal/doltorphan"
 )
 
 // reap sends SIGTERM, then SIGKILL to survivors, to every `dolt sql-server`

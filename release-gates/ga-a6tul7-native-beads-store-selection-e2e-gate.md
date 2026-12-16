@@ -7,7 +7,7 @@ Result: FAIL
 - Deploy bead: `ga-a6tul7`
 - Review bead: `ga-3birkh`
 - Source bead: `ga-r20uo4`
-- PR: https://github.com/gastownhall/gascity/pull/2640
+- PR: https://github.com/honki12345/plasma-city/pull/2640
 - Branch: `builder/ga-l2souo-6-e2e`
 - Head evaluated: `9f321b32c326c0d852afbe932fd4bb09b028674b`
 - Base evaluated: `origin/main` at `4b19290c8ea2713c250c9cf9f073ea64236e9cc5`
@@ -17,7 +17,7 @@ Result: FAIL
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | `ga-3birkh` is closed with `Review Verdict: PASS`, reviewer `gascity/reviewer`, head `9f321b32c`, branch `builder/ga-l2souo-6-e2e`, PR #2640. Deploy bead `ga-a6tul7` records the same reviewed head and no blockers. |
+| 1 | Review PASS present | PASS | `ga-3birkh` is closed with `Review Verdict: PASS`, reviewer `plasmacity/reviewer`, head `9f321b32c`, branch `builder/ga-l2souo-6-e2e`, PR #2640. Deploy bead `ga-a6tul7` records the same reviewed head and no blockers. |
 | 2 | Acceptance criteria met | PASS | The branch contains the native Dolt store adapter, seven preflight checks, factory fallback, status JSON diagnostics, typed `bead.deleted` event registration, dashboard/API generated surfaces, and `TestOpenStoreAtForCity(EligibleNative|ContextDrift|ForceFallback)` E2E coverage. Focused selection tests passed locally. |
 | 3 | Tests pass | PASS | Local gate commands passed: `GOTOOLCHAIN=auto go test ./internal/beads -run 'TestOpenStoreAtForCity(EligibleNative|ContextDrift|ForceFallback)' -count=1`; `GOTOOLCHAIN=auto make check-native-dependency-surface`; `GOTOOLCHAIN=auto go vet ./...`; `GOTOOLCHAIN=auto make test-fast-parallel`; `GOTOOLCHAIN=auto make dashboard-check`; explicit dashboard preview smoke served `http://127.0.0.1:4187/` and returned 22,831 bytes. Initial inherited `GOTOOLCHAIN=local` was Go 1.26.2 and failed before test execution, so the gate used `GOTOOLCHAIN=auto`, which resolved Go 1.26.3 as required by this branch. |
 | 4 | No high-severity review findings open | FAIL | `gh pr checks 2640` reports failing security checks at this head. `Image vulnerabilities` fails with two HIGH findings in `usr/local/bin/bd`: `CVE-2026-41602` (`github.com/apache/thrift` v0.19.0, fixed in 0.23.0) and `CVE-2026-34986` (`github.com/go-jose/go-jose/v4` v4.1.3, fixed in 4.1.4). `deps.env` still pins `BD_VERSION=v1.0.4`, so the container scan packages the vulnerable bd binary even though the install script knows v1.0.5 checksums. CodeQL check run `78708764017` reports one critical and ten high annotations. Most annotations are in files outside this PR diff, but one critical annotation is in `internal/config/config.go:2915`; these remain unresolved as GitHub security check failures. |
@@ -48,6 +48,6 @@ git diff --check origin/main...HEAD
 git merge-tree origin/main HEAD
 gh pr checks 2640
 gh run view 26706519281 --job 78708734697 --log-failed
-gh api repos/gastownhall/gascity/check-runs/78708764017
-gh api repos/gastownhall/gascity/check-runs/78708764017/annotations --paginate
+gh api repos/honki12345/plasma-city/check-runs/78708764017
+gh api repos/honki12345/plasma-city/check-runs/78708764017/annotations --paginate
 ```

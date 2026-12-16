@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/gitcred"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/gitcred"
 )
 
 // TestSSHInjectionKeepaliveMatchesGitPackage pins the keepalive flags that
@@ -18,7 +18,7 @@ import (
 // gitcred_test.
 func TestSSHInjectionKeepaliveMatchesGitPackage(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	t.Setenv(gitcred.EnvCredentialsFile, "")
 	t.Setenv(gitcred.EnvCredentialCommand, "")
 	t.Setenv("GITHUB_TOKEN", "")
@@ -29,7 +29,7 @@ func TestSSHInjectionKeepaliveMatchesGitPackage(t *testing.T) {
 		t.Fatalf("write credentials.toml: %v", err)
 	}
 
-	inj, err := gitcred.CredentialedNetworkArgs("/usr/bin/gc", "", "git@github.com:org/repo.git")
+	inj, err := gitcred.CredentialedNetworkArgs("/usr/bin/pc", "", "git@github.com:org/repo.git")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}

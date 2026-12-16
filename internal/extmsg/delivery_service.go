@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 type deliveryContextService struct {
@@ -75,7 +75,7 @@ func (s *deliveryContextService) Record(ctx context.Context, caller Caller, inpu
 				if err := checkContext(ctx); err != nil {
 					return err
 				}
-				if !hasLabel(item, "gc:extmsg-delivery") || item.Status == "closed" {
+				if !hasLabel(item, "pc:extmsg-delivery") || item.Status == "closed" {
 					continue
 				}
 				record, err := decodeDeliveryBead(item)
@@ -96,7 +96,7 @@ func (s *deliveryContextService) Record(ctx context.Context, caller Caller, inpu
 			_, err = s.store.Create(beads.Bead{
 				Title:    title,
 				Type:     "task",
-				Labels:   []string{"gc:extmsg-delivery", labelDeliveryBase, label, deliverySessionLabel(sessionID)},
+				Labels:   []string{"pc:extmsg-delivery", labelDeliveryBase, label, deliverySessionLabel(sessionID)},
 				Metadata: fields,
 			})
 			if err != nil {
@@ -135,7 +135,7 @@ func (s *deliveryContextService) Resolve(ctx context.Context, sessionID string, 
 				if err := checkContext(ctx); err != nil {
 					return err
 				}
-				if !hasLabel(item, "gc:extmsg-delivery") || item.Status == "closed" {
+				if !hasLabel(item, "pc:extmsg-delivery") || item.Status == "closed" {
 					continue
 				}
 				record, err := decodeDeliveryBead(item)
@@ -219,7 +219,7 @@ func (c deliveryCleaner) ClearForConversation(ctx context.Context, sessionID str
 			if err := checkContext(ctx); err != nil {
 				return err
 			}
-			if !hasLabel(item, "gc:extmsg-delivery") || item.Status == "closed" {
+			if !hasLabel(item, "pc:extmsg-delivery") || item.Status == "closed" {
 				continue
 			}
 			record, err := decodeDeliveryBead(item)

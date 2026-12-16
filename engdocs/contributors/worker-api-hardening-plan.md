@@ -23,7 +23,7 @@ This plan is grounded in:
   [`internal/api/handler_session_transcript.go`](../../internal/api/handler_session_transcript.go),
   [`internal/api/handler_session_stream.go`](../../internal/api/handler_session_stream.go),
   [`internal/worker/workertest/phase2_conformance_test.go`](../../internal/worker/workertest/phase2_conformance_test.go),
-  and [`cmd/gc/worker_handle.go`](../../cmd/gc/worker_handle.go)
+  and [`cmd/pc/worker_handle.go`](../../cmd/pc/worker_handle.go)
 
 ## Baseline Scores
 
@@ -124,7 +124,7 @@ Finish centralizing session/runtime resolution behind `Factory` so API and CLI
 callers stop constructing session specs by hand.
 
 **Acceptance criteria:**
-- [ ] `cmd/gc` uses `Factory` helpers instead of reconstructing worker session
+- [ ] `cmd/pc` uses `Factory` helpers instead of reconstructing worker session
       specs locally.
 - [ ] `internal/api` routes session-backed handle construction through
       `Factory.SessionByID`.
@@ -132,8 +132,8 @@ callers stop constructing session specs by hand.
       call sites.
 
 **Verification:**
-- [ ] `go test -count=1 ./cmd/gc ./internal/api`
-- [ ] `golangci-lint run --new ./cmd/gc ./internal/api ./internal/worker`
+- [ ] `go test -count=1 ./cmd/pc ./internal/api`
+- [ ] `golangci-lint run --new ./cmd/pc ./internal/api ./internal/worker`
 
 **Status:** In progress on this branch.
 
@@ -153,7 +153,7 @@ poll-driven state transitions where possible.
 **Verification:**
 - [ ] targeted Worker/session/API regressions for start, interrupt, and pending
       interaction flows
-- [ ] broader package tests for `./internal/worker ./internal/session ./internal/api ./cmd/gc`
+- [ ] broader package tests for `./internal/worker ./internal/session ./internal/api ./cmd/pc`
 
 **Status:** Pending.
 
@@ -173,7 +173,7 @@ empty strings.
 
 **Verification:**
 - [ ] targeted constructor and resolution tests
-- [ ] package tests for `./internal/worker ./internal/api ./cmd/gc`
+- [ ] package tests for `./internal/worker ./internal/api ./cmd/pc`
 
 **Status:** Pending.
 

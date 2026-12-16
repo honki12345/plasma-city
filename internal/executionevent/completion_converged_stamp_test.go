@@ -3,14 +3,14 @@ package executionevent
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // countingGraphStore counts the metadata listings a sweep issues, split by
 // shape: root listings (kind=workflow) versus per-root step listings
-// (gc.root_bead_id=...). The completions sweep's cost story is exactly these
+// (pc.root_bead_id=...). The completions sweep's cost story is exactly these
 // two counters — 917 step listings per sweep per city was 7m41s of store
 // reads to rediscover a converged state every hour (ga-wevcl).
 type sweepCountingGraphStore struct {

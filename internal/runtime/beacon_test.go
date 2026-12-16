@@ -30,16 +30,16 @@ func TestFormatBeaconAt_WithPrimeInstruction(t *testing.T) {
 	if !strings.HasPrefix(got, "[bright-lights] worker \u2022 2026-02-26T15:30:00") {
 		t.Errorf("beacon should start with identification, got %q", got)
 	}
-	if !strings.Contains(got, "gc prime`") {
-		t.Errorf("beacon should include gc prime instruction, got %q", got)
+	if !strings.Contains(got, "pc prime`") {
+		t.Errorf("beacon should include pc prime instruction, got %q", got)
 	}
 }
 
 func TestFormatBeaconAt_NoPrimeInstruction(t *testing.T) {
 	ts := time.Date(2026, 2, 26, 15, 30, 0, 0, time.UTC)
 	got := FormatBeaconAt("bright-lights", "mayor", false, ts)
-	if strings.Contains(got, "gc prime") {
-		t.Errorf("beacon should NOT include gc prime for hook agents, got %q", got)
+	if strings.Contains(got, "pc prime") {
+		t.Errorf("beacon should NOT include pc prime for hook agents, got %q", got)
 	}
 }
 

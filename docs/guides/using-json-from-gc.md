@@ -1,43 +1,43 @@
 ---
-title: "Use JSON from the gc CLI"
-description: Use `gc --json` and `gc --json-schema` from scripts, agents, tests, and other software.
+title: "Use JSON from the pc CLI"
+description: Use `pc --json` and `pc --json-schema` from scripts, agents, tests, and other software.
 ---
 
-Gas City's CLI is human-readable by default. When software calls `gc` — agents,
+Plasma City's CLI is human-readable by default. When software calls `pc` — agents,
 shell scripts, dashboard tools, smoke tests, CI — pass `--json` on commands that
 support it, so callers read JSON fields instead of parsing tables, status text,
 or progress messages. Human-readable output stays the default for interactive
 use.
 
-![Driving gc from software: a gc command with --json prints a JSON result on stdout, and with --json-schema=result prints the command's JSON Schema; a caller validates the result against the schema at the command boundary.](/diagrams/excalidraw-rendered/json-discover-validate.svg)
+![Driving pc from software: a pc command with --json prints a JSON result on stdout, and with --json-schema=result prints the command's JSON Schema; a caller validates the result against the schema at the command boundary.](/diagrams/excalidraw-rendered/json-discover-validate.svg)
 
 ## Quick Start
 
 Use `--json` on supported commands:
 
 ```sh
-gc status --json
-gc session list --json
-gc rig list --json
-gc mail inbox --json
+pc status --json
+pc session list --json
+pc rig list --json
+pc mail inbox --json
 ```
 
 Most bounded commands emit one JSON value followed by a newline. Ordinary JSON
 parsers can read the whole stdout body:
 
 ```sh
-gc status --json | jq .
+pc status --json | jq .
 ```
 
 Shell scripts should use the process exit code for control flow, then parse
 stdout only after a successful exit:
 
 ```sh
-if out="$(gc status --json)"; then
+if out="$(pc status --json)"; then
   jq -r '.city_name' <<<"$out"
 else
   code=$?
-  printf 'gc status failed with exit code %s\n' "$code" >&2
+  printf 'pc status failed with exit code %s\n' "$code" >&2
   exit "$code"
 fi
 ```
@@ -77,7 +77,7 @@ Action commands usually include a `command` field and an `action` field:
   "ok": true,
   "command": "session pin",
   "action": "pin",
-  "session_id": "gc-1"
+  "session_id": "pc-1"
 }
 ```
 
@@ -92,11 +92,11 @@ capture stderr separately for diagnostics. Many failures write to stderr without
 a command-specific JSON failure record, so don't assume every `--json` command
 emits a structured failure payload.
 
-JSON Schema requests are different: if a requested schema is unavailable, `gc`
+JSON Schema requests are different: if a requested schema is unavailable, `pc`
 returns a structured failure payload on stdout and exits nonzero:
 
 ```sh
-gc dashboard --json-schema=result
+pc dashboard --json-schema=result
 ```
 
 ```json
@@ -113,7 +113,7 @@ gc dashboard --json-schema=result
 
 ## JSONL Framing
 
-`gc` writes complete JSON records followed by newlines. For most bounded
+`pc` writes complete JSON records followed by newlines. For most bounded
 commands, stdout has exactly one record.
 
 Some streaming commands can emit multiple records. Their result schema may use
@@ -146,7 +146,7 @@ Use `--json-schema` to discover a command's JSON contract without running the
 command's normal behavior:
 
 ```sh
-gc status --json-schema
+pc status --json-schema
 ```
 
 That prints a manifest record:
@@ -159,7 +159,7 @@ That prints a manifest record:
   "schemas": {
     "result": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "title": "gc status --json result",
+      "title": "pc status --json result",
       "type": "object"
     },
     "failure": {
@@ -173,21 +173,21 @@ That prints a manifest record:
 Use role-specific schema requests when a caller only needs one schema:
 
 ```sh
-gc status --json-schema=result
-gc status --json-schema=failure
+pc status --json-schema=result
+pc status --json-schema=failure
 ```
 
 The role may be passed with `=` or as the next argument:
 
 ```sh
-gc status --json-schema result
+pc status --json-schema result
 ```
 
 If a known command does not declare JSON support, the manifest still succeeds
 and reports `json_supported: false`:
 
 ```sh
-gc dashboard --json-schema
+pc dashboard --json-schema
 ```
 
 ```json
@@ -208,8 +208,8 @@ Tools can combine `--json` and `--json-schema=result` to validate command
 output. Start by fetching the schema and command result:
 
 ```sh
-schema="$(gc status --json-schema=result)"
-result="$(gc status --json)"
+schema="$(pc status --json-schema=result)"
+result="$(pc status --json)"
 printf '%s\n' "$result" | jq .
 ```
 
@@ -221,8 +221,8 @@ script.
 For streaming commands, validate each JSONL record against the result schema:
 
 ```sh
-gc events --json-schema=result > /tmp/gc-events.schema.json
-gc events --json --follow | while IFS= read -r line; do
+pc events --json-schema=result > /tmp/pc-events.schema.json
+pc events --json --follow | while IFS= read -r line; do
   printf '%s\n' "$line" | jq .
 done
 ```
@@ -244,26 +244,26 @@ surface, including:
 - schema discovery for supported commands.
 
 Use the generated [CLI Reference](/reference/cli) for exact flags on each
-command. Use `gc <command> --json-schema` to confirm whether a command declares
+command. Use `pc <command> --json-schema` to confirm whether a command declares
 JSON support.
 
 ## Passthrough Commands
 
-Some commands pass arguments through to another CLI. For example, `gc bd ...`
+Some commands pass arguments through to another CLI. For example, `pc bd ...`
 routes to the bead CLI in the correct city or rig context.
 
-Passthrough commands are not native `gc` JSON contracts. If the downstream tool
-supports JSON, it owns that output shape. Gas City should not represent
+Passthrough commands are not native `pc` JSON contracts. If the downstream tool
+supports JSON, it owns that output shape. Plasma City should not represent
 passthrough output with a fake "anything is valid" schema.
 
 For compatibility, local pack-defined commands can still pass their own `--json`
 handling through when they do not declare schemas. Set
-`GC_JSON_CONTRACT_STRICT=1` in tests or CI when you want missing local command
+`PC_JSON_CONTRACT_STRICT=1` in tests or CI when you want missing local command
 schemas to fail instead of passing through.
 
 ## Pack-Defined Commands
 
-Pack-defined commands can be scripts or external programs, so Gas City does not
+Pack-defined commands can be scripts or external programs, so Plasma City does not
 automatically make arbitrary pack command output JSON-safe.
 
 Pack command schemas live next to the command implementation:
@@ -302,6 +302,6 @@ command's normal human behavior is intentionally changed.
 ## Related Reference
 
 Use the generated [CLI Reference](/reference/cli) for exact command flags.
-Use [Events](/reference/events) for the `gc events` JSONL event contract.
+Use [Events](/reference/events) for the `pc events` JSONL event contract.
 Use [Schemas](/reference/schema) for published non-CLI schema artifacts such as OpenAPI,
 events, and city config.

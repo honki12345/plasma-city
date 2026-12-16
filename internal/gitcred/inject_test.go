@@ -11,7 +11,7 @@ import (
 // clearCredEnv resets the credential env so a test starts from a clean slate.
 func clearCredEnv(t *testing.T) {
 	t.Helper()
-	t.Setenv("GC_HOME", t.TempDir())
+	t.Setenv("PC_HOME", t.TempDir())
 	t.Setenv(EnvCredentialsFile, "")
 	t.Setenv(EnvCredentialCommand, "")
 	// Clear the ambient GitHub token env so the built-in github.com default rule
@@ -29,7 +29,7 @@ func stubExe(t *testing.T, path string) {
 
 func TestInjectionZeroWhenNoFilesNoMatch(t *testing.T) {
 	clearCredEnv(t)
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "https://github.com/org/repo")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
@@ -41,11 +41,11 @@ func TestInjectionZeroWhenNoFilesNoMatch(t *testing.T) {
 func TestInjectionZeroWhenTransportIncompatibleOnly(t *testing.T) {
 	home := t.TempDir()
 	clearCredEnv(t)
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	writeCredFile(t, filepath.Join(home, "credentials.toml"),
 		"[[credential]]\nmatch=\"github.com/org\"\nssh_key_file=\"~/.ssh/id\"\n", 0o600)
 	// https URL with only an ssh rule → no match → zero injection.
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "https://github.com/org/repo")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
@@ -57,11 +57,11 @@ func TestInjectionZeroWhenTransportIncompatibleOnly(t *testing.T) {
 func TestInjectionHTTPSMatch(t *testing.T) {
 	home := t.TempDir()
 	clearCredEnv(t)
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	writeCredFile(t, filepath.Join(home, "credentials.toml"),
 		"[[credential]]\nmatch=\"github.com/org\"\nhelper=\"gh auth token\"\n", 0o600)
 
-	gcExe := "/opt/my gc/bin/gc" // path with a space to exercise sq-quoting.
+	gcExe := "/opt/my gc/bin/pc" // path with a space to exercise sq-quoting.
 	inj, err := CredentialedNetworkArgs(gcExe, "/city", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
@@ -71,13 +71,13 @@ func TestInjectionHTTPSMatch(t *testing.T) {
 	}
 	wantCfg := []string{
 		"-c", "credential.helper=",
-		"-c", "credential.helper=!'/opt/my gc/bin/gc' git-credential",
+		"-c", "credential.helper=!'/opt/my gc/bin/pc' git-credential",
 		"-c", "credential.useHttpPath=true",
 	}
 	if !reflect.DeepEqual(inj.CfgArgs, wantCfg) {
 		t.Fatalf("CfgArgs = %#v\nwant %#v", inj.CfgArgs, wantCfg)
 	}
-	wantEnv := []string{"GIT_TERMINAL_PROMPT=0", "GC_CREDENTIAL_CITY=/city"}
+	wantEnv := []string{"GIT_TERMINAL_PROMPT=0", "PC_CREDENTIAL_CITY=/city"}
 	if !reflect.DeepEqual(inj.Env, wantEnv) {
 		t.Fatalf("Env = %#v\nwant %#v", inj.Env, wantEnv)
 	}
@@ -86,16 +86,16 @@ func TestInjectionHTTPSMatch(t *testing.T) {
 func TestInjectionOmitsCityWhenEmpty(t *testing.T) {
 	home := t.TempDir()
 	clearCredEnv(t)
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	writeCredFile(t, filepath.Join(home, "credentials.toml"),
 		"[[credential]]\nmatch=\"github.com\"\nhelper=\"gh auth token\"\n", 0o600)
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "https://github.com/org/repo")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
 	for _, e := range inj.Env {
 		if strings.HasPrefix(e, EnvCredentialCity+"=") {
-			t.Fatalf("GC_CREDENTIAL_CITY must be omitted when cityRoot is empty, got %v", inj.Env)
+			t.Fatalf("PC_CREDENTIAL_CITY must be omitted when cityRoot is empty, got %v", inj.Env)
 		}
 	}
 }
@@ -103,10 +103,10 @@ func TestInjectionOmitsCityWhenEmpty(t *testing.T) {
 func TestInjectionSSHMatch(t *testing.T) {
 	home := t.TempDir()
 	clearCredEnv(t)
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	writeCredFile(t, filepath.Join(home, "credentials.toml"),
 		"[[credential]]\nmatch=\"github.com/org\"\nssh_key_file=\"/keys/id ed\"\n", 0o600)
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "git@github.com:org/repo.git")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "git@github.com:org/repo.git")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
@@ -122,15 +122,15 @@ func TestInjectionSSHMatch(t *testing.T) {
 func TestInjectionResolvesExeViaSeamWhenEmpty(t *testing.T) {
 	home := t.TempDir()
 	clearCredEnv(t)
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	writeCredFile(t, filepath.Join(home, "credentials.toml"),
 		"[[credential]]\nmatch=\"github.com\"\nhelper=\"gh auth token\"\n", 0o600)
-	stubExe(t, "/seam/gc")
+	stubExe(t, "/seam/pc")
 	inj, err := CredentialedNetworkArgs("", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
-	if !strings.Contains(strings.Join(inj.CfgArgs, " "), "'/seam/gc' git-credential") {
+	if !strings.Contains(strings.Join(inj.CfgArgs, " "), "'/seam/pc' git-credential") {
 		t.Fatalf("expected seam exe in helper, got %#v", inj.CfgArgs)
 	}
 }
@@ -138,9 +138,9 @@ func TestInjectionResolvesExeViaSeamWhenEmpty(t *testing.T) {
 func TestInjectionFailsClosedOnBadPerms(t *testing.T) {
 	city := t.TempDir()
 	clearCredEnv(t)
-	writeCredFile(t, filepath.Join(city, ".gc", "credentials.toml"),
+	writeCredFile(t, filepath.Join(city, ".pc", "credentials.toml"),
 		"[[credential]]\nmatch=\"github.com\"\nhelper=\"x\"\n", 0o644)
-	if _, err := CredentialedNetworkArgs("/usr/bin/gc", city, "https://github.com/org/repo"); err == nil {
+	if _, err := CredentialedNetworkArgs("/usr/bin/pc", city, "https://github.com/org/repo"); err == nil {
 		t.Fatalf("expected fail-closed error on bad perms")
 	}
 }
@@ -148,7 +148,7 @@ func TestInjectionFailsClosedOnBadPerms(t *testing.T) {
 func TestInjectionMatchedUnresolvableExe(t *testing.T) {
 	home := t.TempDir()
 	clearCredEnv(t)
-	t.Setenv("GC_HOME", home)
+	t.Setenv("PC_HOME", home)
 	writeCredFile(t, filepath.Join(home, "credentials.toml"),
 		"[[credential]]\nmatch=\"github.com\"\nhelper=\"x\"\n", 0o600)
 	prev := osExecutable
@@ -162,12 +162,12 @@ func TestInjectionMatchedUnresolvableExe(t *testing.T) {
 func TestInjectionCommandLayerWiresHelper(t *testing.T) {
 	clearCredEnv(t)
 	t.Setenv(EnvCredentialCommand, "my-helper get")
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "https://github.com/org/repo")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
 	if len(inj.CfgArgs) == 0 {
-		t.Fatalf("command layer must wire gc as the helper for https URLs")
+		t.Fatalf("command layer must wire pc as the helper for https URLs")
 	}
 	if inj.Matched {
 		t.Fatalf("command-layer fallback is not a rule match")
@@ -179,8 +179,8 @@ func TestInjectionGitHubDefaultTokenFromEnv(t *testing.T) {
 	// github.com default rule authenticates an https github.com pack clone.
 	clearCredEnv(t)
 	t.Setenv("GITHUB_TOKEN", "ghp_example")
-	stubExe(t, "/usr/bin/gc")
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "https://github.com/org/repo")
+	stubExe(t, "/usr/bin/pc")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
@@ -241,8 +241,8 @@ func TestInjectionGitHubDefaultHTTPSOnly(t *testing.T) {
 	// token over cleartext.
 	clearCredEnv(t)
 	t.Setenv("GITHUB_TOKEN", "ghp_example")
-	stubExe(t, "/usr/bin/gc")
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "http://github.com/org/repo")
+	stubExe(t, "/usr/bin/pc")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "http://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestInjectionGitHubDefaultHTTPSOnly(t *testing.T) {
 func TestInjectionGitHubDefaultInertWithoutToken(t *testing.T) {
 	// No ambient token → byte-identical to today (no rule, no injection).
 	clearCredEnv(t)
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "https://github.com/org/repo")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}
@@ -272,8 +272,8 @@ func TestInjectionCommandLayerBeatsGitHubDefault(t *testing.T) {
 	clearCredEnv(t)
 	t.Setenv("GITHUB_TOKEN", "ghp_example")
 	t.Setenv(EnvCredentialCommand, "my-helper get")
-	stubExe(t, "/usr/bin/gc")
-	inj, err := CredentialedNetworkArgs("/usr/bin/gc", "", "https://github.com/org/repo")
+	stubExe(t, "/usr/bin/pc")
+	inj, err := CredentialedNetworkArgs("/usr/bin/pc", "", "https://github.com/org/repo")
 	if err != nil {
 		t.Fatalf("CredentialedNetworkArgs: %v", err)
 	}

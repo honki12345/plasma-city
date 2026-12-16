@@ -53,9 +53,9 @@ current `origin/main`:
 ## Test Log
 
 - PASS: `go test ./examples/gastown/ -run 'Reaper|Maintenance'`
-  - `ok github.com/gastownhall/gascity/examples/gastown 16.363s`
+  - `ok github.com/honki12345/plasma-city/examples/gastown 16.363s`
 - PASS: `go test ./examples/gastown/`
-  - `ok github.com/gastownhall/gascity/examples/gastown 24.921s`
+  - `ok github.com/honki12345/plasma-city/examples/gastown 24.921s`
 - PASS: `make test-fast-parallel`
   - `All fast jobs passed`
 - PASS: `go vet ./...`

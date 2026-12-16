@@ -45,7 +45,7 @@ func writeScript(t *testing.T, stateDir string, bodies map[string]string) string
 	}
 	b.WriteString("  *) exit 2 ;;\nesac\n")
 
-	path := filepath.Join(t.TempDir(), "gc-runtime-golden")
+	path := filepath.Join(t.TempDir(), "pc-runtime-golden")
 	if err := os.WriteFile(path, []byte(b.String()), 0o755); err != nil {
 		t.Fatal(err)
 	}

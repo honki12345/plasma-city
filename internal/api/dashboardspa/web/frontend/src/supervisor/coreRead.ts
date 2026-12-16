@@ -5,7 +5,7 @@ import { SupervisorApiError } from './client';
 // box runs at high load under a slung-pipeline burst, so a single core read
 // occasionally crosses an interactive budget. Retry once on a transient
 // timeout/5xx before giving up; a sustained failure still propagates after the
-// retry is spent (upstream gascity-dashboard#88).
+// retry is spent (upstream plasmacity-dashboard#88).
 export const CORE_FETCH_RETRIES = 1;
 export const CORE_FETCH_RETRY_BACKOFF_MS = 250;
 

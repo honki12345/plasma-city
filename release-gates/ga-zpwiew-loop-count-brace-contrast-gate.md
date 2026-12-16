@@ -20,7 +20,7 @@ Date: 2026-06-25
 checkout. This gate applies the deployer release criteria from the active role
 instructions plus the repository testing guidance in `TESTING.md`. Because this
 branch touches `docs/tutorials/05-formulas.md`, the docs verification floor from
-the Gas City docs conventions was also applied.
+the Plasma City docs conventions was also applied.
 
 ## Changed Paths
 
@@ -52,10 +52,10 @@ git merge-tree --write-tree origin/main HEAD
 fb3316b9616d988210b51b90bc74428139771c26
 
 go test ./internal/formula -run 'Test(ParseTOML_LoopCountStringRejectsTemplateVar|Compile_LoopCountStringParseError)$' -count=1
-ok  	github.com/gastownhall/gascity/internal/formula	0.003s
+ok  	github.com/honki12345/plasma-city/internal/formula	0.003s
 
 make check-docs
-ok  	github.com/gastownhall/gascity/test/docsync	2.053s
+ok  	github.com/honki12345/plasma-city/test/docsync	2.053s
 
 make test-fast-parallel
 All fast jobs passed
@@ -70,5 +70,5 @@ PASS
 - No diagram sources changed, so `make diagrams-excalidraw` was not applicable.
 - No dashboard/API files changed, so `make dashboard-check` was not applicable.
 - The normal deployer worktree is in an unrelated interrupted rebase; this gate
-  was evaluated in `/tmp/gascity-deploy-ga-zpwiew-1782348101` to avoid touching
+  was evaluated in `/tmp/plasmacity-deploy-ga-zpwiew-1782348101` to avoid touching
   that state.

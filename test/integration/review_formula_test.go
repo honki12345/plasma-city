@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/testfixtures/reviewworkflows"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/testfixtures/reviewworkflows"
 )
 
 // reviewWorkflowTimeout bounds waits for review-formula workflow beads to
@@ -35,26 +35,26 @@ const reviewWorkflowSlingTimeout = 5 * time.Minute
 const testAdoptPRReviewCheck = `#!/usr/bin/env bash
 set -euo pipefail
 
-BEAD_ID="${GC_BEAD_ID:-}"
+BEAD_ID="${PC_BEAD_ID:-}"
 [ -n "$BEAD_ID" ] || exit 1
 
-BEAD_JSON=$(gc bd show "$BEAD_ID" --json 2>/dev/null)
-ATTEMPT="${GC_ITERATION:-}"
+BEAD_JSON=$(pc bd show "$BEAD_ID" --json 2>/dev/null)
+ATTEMPT="${PC_ITERATION:-}"
 if [ -z "$ATTEMPT" ]; then
-  ATTEMPT=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["gc.attempt"] // "") else (.metadata["gc.attempt"] // "") end')
+  ATTEMPT=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["pc.attempt"] // "") else (.metadata["pc.attempt"] // "") end')
 fi
-ROOT_ID=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["gc.root_bead_id"] // "") else (.metadata["gc.root_bead_id"] // "") end')
+ROOT_ID=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["pc.root_bead_id"] // "") else (.metadata["pc.root_bead_id"] // "") end')
 [ -n "$ATTEMPT" ] && [ -n "$ROOT_ID" ] || exit 1
 
 VERDICT=$(
-  gc bd list --all --json --limit=0 --metadata-field "gc.root_bead_id=$ROOT_ID" 2>/dev/null |
+  pc bd list --all --json --limit=0 --metadata-field "pc.root_bead_id=$ROOT_ID" 2>/dev/null |
     jq -r --arg attempt "$ATTEMPT" --arg root "$ROOT_ID" '
       [
         .[]
-        | select(.metadata["gc.root_bead_id"] == $root)
-        | select((.metadata["gc.attempt"] // "") == $attempt)
+        | select(.metadata["pc.root_bead_id"] == $root)
+        | select((.metadata["pc.attempt"] // "") == $attempt)
         | select((.metadata["review.verdict"] // "") != "")
-        | select((.metadata["gc.step_ref"] // "") | test("(^|\\.)apply-fixes(\\.attempt\\.1|\\.run\\.1)?$"))
+        | select((.metadata["pc.step_ref"] // "") | test("(^|\\.)apply-fixes(\\.attempt\\.1|\\.run\\.1)?$"))
         | .metadata["review.verdict"]
       ] | first // ""
     ' 2>/dev/null
@@ -69,26 +69,26 @@ esac
 const testDesignReviewCheck = `#!/usr/bin/env bash
 set -euo pipefail
 
-BEAD_ID="${GC_BEAD_ID:-}"
+BEAD_ID="${PC_BEAD_ID:-}"
 [ -n "$BEAD_ID" ] || exit 1
 
-BEAD_JSON=$(gc bd show "$BEAD_ID" --json 2>/dev/null)
-ATTEMPT="${GC_ITERATION:-}"
+BEAD_JSON=$(pc bd show "$BEAD_ID" --json 2>/dev/null)
+ATTEMPT="${PC_ITERATION:-}"
 if [ -z "$ATTEMPT" ]; then
-  ATTEMPT=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["gc.attempt"] // "") else (.metadata["gc.attempt"] // "") end')
+  ATTEMPT=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["pc.attempt"] // "") else (.metadata["pc.attempt"] // "") end')
 fi
-ROOT_ID=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["gc.root_bead_id"] // "") else (.metadata["gc.root_bead_id"] // "") end')
+ROOT_ID=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["pc.root_bead_id"] // "") else (.metadata["pc.root_bead_id"] // "") end')
 [ -n "$ATTEMPT" ] && [ -n "$ROOT_ID" ] || exit 1
 
 VERDICT=$(
-  gc bd list --all --json --limit=0 --metadata-field "gc.root_bead_id=$ROOT_ID" 2>/dev/null |
+  pc bd list --all --json --limit=0 --metadata-field "pc.root_bead_id=$ROOT_ID" 2>/dev/null |
     jq -r --arg attempt "$ATTEMPT" --arg root "$ROOT_ID" '
       [
         .[]
-        | select(.metadata["gc.root_bead_id"] == $root)
-        | select((.metadata["gc.attempt"] // "") == $attempt)
+        | select(.metadata["pc.root_bead_id"] == $root)
+        | select((.metadata["pc.attempt"] // "") == $attempt)
         | select((.metadata["design_review.verdict"] // "") != "")
-        | select((.metadata["gc.step_ref"] // "") | test("(^|\\.)apply-design-changes(\\.attempt\\.1|\\.run\\.1)?$"))
+        | select((.metadata["pc.step_ref"] // "") | test("(^|\\.)apply-design-changes(\\.attempt\\.1|\\.run\\.1)?$"))
         | .metadata["design_review.verdict"]
       ] | first // ""
     ' 2>/dev/null
@@ -103,26 +103,26 @@ esac
 const testCodeReviewCheck = `#!/usr/bin/env bash
 set -euo pipefail
 
-BEAD_ID="${GC_BEAD_ID:-}"
+BEAD_ID="${PC_BEAD_ID:-}"
 [ -n "$BEAD_ID" ] || exit 1
 
-BEAD_JSON=$(gc bd show "$BEAD_ID" --json 2>/dev/null)
-ATTEMPT="${GC_ITERATION:-}"
+BEAD_JSON=$(pc bd show "$BEAD_ID" --json 2>/dev/null)
+ATTEMPT="${PC_ITERATION:-}"
 if [ -z "$ATTEMPT" ]; then
-  ATTEMPT=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["gc.attempt"] // "") else (.metadata["gc.attempt"] // "") end')
+  ATTEMPT=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["pc.attempt"] // "") else (.metadata["pc.attempt"] // "") end')
 fi
-ROOT_ID=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["gc.root_bead_id"] // "") else (.metadata["gc.root_bead_id"] // "") end')
+ROOT_ID=$(printf '%s\n' "$BEAD_JSON" | jq -r 'if type == "array" then (.[0].metadata["pc.root_bead_id"] // "") else (.metadata["pc.root_bead_id"] // "") end')
 [ -n "$ATTEMPT" ] && [ -n "$ROOT_ID" ] || exit 1
 
 VERDICT=$(
-  gc bd list --all --json --limit=0 --metadata-field "gc.root_bead_id=$ROOT_ID" 2>/dev/null |
+  pc bd list --all --json --limit=0 --metadata-field "pc.root_bead_id=$ROOT_ID" 2>/dev/null |
     jq -r --arg attempt "$ATTEMPT" --arg root "$ROOT_ID" '
       [
         .[]
-        | select(.metadata["gc.root_bead_id"] == $root)
-        | select((.metadata["gc.attempt"] // "") == $attempt)
+        | select(.metadata["pc.root_bead_id"] == $root)
+        | select((.metadata["pc.attempt"] // "") == $attempt)
         | select((.metadata["code_review.verdict"] // "") != "")
-        | select((.metadata["gc.step_ref"] // "") | test("(^|\\.)apply-code-fixes(\\.attempt\\.1|\\.run\\.1)?$"))
+        | select((.metadata["pc.step_ref"] // "") | test("(^|\\.)apply-code-fixes(\\.attempt\\.1|\\.run\\.1)?$"))
         | .metadata["code_review.verdict"]
       ] | first // ""
     ' 2>/dev/null
@@ -145,7 +145,7 @@ func TestAdoptPRFormulaCompileAndRun(t *testing.T) {
 	})
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, reviewWorkflowTimeout)
-	if got := metaValue(workflow, "gc.outcome"); got != "pass" {
+	if got := metaValue(workflow, "pc.outcome"); got != "pass" {
 		dumpWorkflowState(t, cityDir, workflowID)
 		t.Fatalf("workflow outcome = %q, want pass", got)
 	}
@@ -185,7 +185,7 @@ func TestPersonalWorkFormulaCompileAndRun(t *testing.T) {
 	})
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, reviewWorkflowTimeout)
-	if got := metaValue(workflow, "gc.outcome"); got != "pass" {
+	if got := metaValue(workflow, "pc.outcome"); got != "pass" {
 		dumpWorkflowState(t, cityDir, workflowID)
 		t.Fatalf("workflow outcome = %q, want pass", got)
 	}
@@ -215,7 +215,7 @@ func TestPersonalWorkFormulaCompileAndRun(t *testing.T) {
 
 func TestAdoptPRFormulaRetriesTransientReviewerStep(t *testing.T) {
 	cityDir := setupReviewFormulaCity(t, "success", map[string]string{
-		"GC_GRAPH_TRANSIENT_ONCE_SUFFIXES": "review-loop.iteration.1.review-pipeline.review-codex.attempt.1",
+		"PC_GRAPH_TRANSIENT_ONCE_SUFFIXES": "review-loop.iteration.1.review-pipeline.review-codex.attempt.1",
 	})
 	_, workflowID := startReviewWorkflow(t, cityDir, "mol-adopt-pr-v2", map[string]string{
 		"pr_ref":      "refs/heads/test",
@@ -224,7 +224,7 @@ func TestAdoptPRFormulaRetriesTransientReviewerStep(t *testing.T) {
 	})
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, reviewWorkflowTimeout)
-	if got := metaValue(workflow, "gc.outcome"); got != "pass" {
+	if got := metaValue(workflow, "pc.outcome"); got != "pass" {
 		dumpWorkflowState(t, cityDir, workflowID)
 		t.Fatalf("workflow outcome = %q, want pass", got)
 	}
@@ -239,14 +239,14 @@ func TestAdoptPRFormulaRetriesTransientReviewerStep(t *testing.T) {
 	}
 
 	logical := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, "review-loop.iteration.1.review-pipeline.review-codex")
-	if got := metaValue(logical, "gc.outcome"); got != "pass" {
+	if got := metaValue(logical, "pc.outcome"); got != "pass" {
 		t.Fatalf("review-codex logical outcome = %q, want pass", got)
 	}
 }
 
 func TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries(t *testing.T) {
 	cityDir := setupReviewFormulaCity(t, "success", map[string]string{
-		"GC_GRAPH_ALWAYS_TRANSIENT_SUFFIXES": strings.Join([]string{
+		"PC_GRAPH_ALWAYS_TRANSIENT_SUFFIXES": strings.Join([]string{
 			"review-loop.iteration.1.review-pipeline.review-gemini.attempt.1",
 			"review-loop.iteration.1.review-pipeline.review-gemini.attempt.2",
 			"review-loop.iteration.1.review-pipeline.review-gemini.attempt.3",
@@ -259,7 +259,7 @@ func TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries(t *testing.T) {
 	})
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, reviewWorkflowTimeout)
-	if got := metaValue(workflow, "gc.outcome"); got != "pass" {
+	if got := metaValue(workflow, "pc.outcome"); got != "pass" {
 		dumpWorkflowState(t, cityDir, workflowID)
 		t.Fatalf("workflow outcome = %q, want pass", got)
 	}
@@ -276,21 +276,21 @@ func TestAdoptPRFormulaSoftFailsGeminiAfterTransientRetries(t *testing.T) {
 	}
 
 	logical := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, "review-loop.iteration.1.review-pipeline.review-gemini")
-	if got := metaValue(logical, "gc.outcome"); got != "pass" {
+	if got := metaValue(logical, "pc.outcome"); got != "pass" {
 		t.Fatalf("review-gemini logical outcome = %q, want pass", got)
 	}
-	if got := metaValue(logical, "gc.final_disposition"); got != "soft_fail" {
-		t.Fatalf("review-gemini gc.final_disposition = %q, want soft_fail", got)
+	if got := metaValue(logical, "pc.final_disposition"); got != "soft_fail" {
+		t.Fatalf("review-gemini pc.final_disposition = %q, want soft_fail", got)
 	}
-	if got := metaValue(logical, "gc.failure_reason"); got != "rate_limited" {
-		t.Fatalf("review-gemini gc.failure_reason = %q, want rate_limited", got)
+	if got := metaValue(logical, "pc.failure_reason"); got != "rate_limited" {
+		t.Fatalf("review-gemini pc.failure_reason = %q, want rate_limited", got)
 	}
 }
 
 func TestRetryManagedPooledWorkerRecoversClaimedAttemptAfterCrash(t *testing.T) {
 	cityDir := setupReviewFormulaCity(t, "success", map[string]string{
-		"GC_GRAPH_TRANSIENT_ONCE_SUFFIXES":        "review.attempt.1",
-		"GC_GRAPH_EXIT_AFTER_CLAIM_ONCE_SUFFIXES": "review.attempt.2",
+		"PC_GRAPH_TRANSIENT_ONCE_SUFFIXES":        "review.attempt.1",
+		"PC_GRAPH_EXIT_AFTER_CLAIM_ONCE_SUFFIXES": "review.attempt.2",
 	})
 	writeLocalFormula(t, cityDir, "mol-retry-recovery-smoke", `description = """
 Minimal pooled retry workflow used to verify crash-before-result recovery.
@@ -302,7 +302,7 @@ contract = "graph.v2"
 [[steps]]
 id = "review"
 title = "Single pooled retry step"
-metadata = { "gc.run_target" = "polecat" }
+metadata = { "pc.run_target" = "polecat" }
 description = """
 Exercise pooled retry behavior on a single durable step.
 """
@@ -315,7 +315,7 @@ on_exhausted = "hard_fail"
 	_, workflowID := startReviewWorkflow(t, cityDir, "mol-retry-recovery-smoke", map[string]string{})
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, 4*time.Minute)
-	if got := metaValue(workflow, "gc.outcome"); got != "pass" {
+	if got := metaValue(workflow, "pc.outcome"); got != "pass" {
 		dumpWorkflowState(t, cityDir, workflowID)
 		t.Fatalf("workflow outcome = %q, want pass", got)
 	}
@@ -327,7 +327,7 @@ on_exhausted = "hard_fail"
 	attempt2 := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, "review.attempt.2")
 
 	logical := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, ".review")
-	if got := metaValue(logical, "gc.outcome"); got != "pass" {
+	if got := metaValue(logical, "pc.outcome"); got != "pass" {
 		t.Fatalf("logical review outcome = %q, want pass", got)
 	}
 
@@ -354,11 +354,11 @@ on_exhausted = "hard_fail"
 //
 // Iteration 1 records review.verdict=iterate, so the check fails and the loop
 // spawns iteration 2, where apply-fixes records done. The check joins
-// apply-fixes beads on gc.attempt == the iteration, like the workflows pack
+// apply-fixes beads on pc.attempt == the iteration, like the workflows pack
 // gates do. Every bead of iteration 2, retry attempts included, must carry the
-// iteration in gc.attempt: pack reviewer prompts name their artifact
-// directory from their own bead's gc.attempt, and {attempt} artifact paths
-// resolve it (ga-ud05j). The retry counter lives in gc.retry_attempt.
+// iteration in pc.attempt: pack reviewer prompts name their artifact
+// directory from their own bead's pc.attempt, and {attempt} artifact paths
+// resolve it (ga-ud05j). The retry counter lives in pc.retry_attempt.
 //
 // In iteration 2 the review child also fails transiently once and must retry.
 // It allows 2 attempts, so that retry only exists if the retry counter
@@ -367,8 +367,8 @@ on_exhausted = "hard_fail"
 // failure retries instead of aborting the scope.
 func TestReviewLoopApprovesInIterationTwoWithBodyRetry(t *testing.T) {
 	cityDir := setupReviewFormulaCity(t, "success", map[string]string{
-		"GC_GRAPH_ITERATE_VERDICT_SUFFIXES": "review-loop.iteration.1.apply-fixes.attempt.1",
-		"GC_GRAPH_TRANSIENT_ONCE_SUFFIXES":  "review-loop.iteration.2.review.attempt.1",
+		"PC_GRAPH_ITERATE_VERDICT_SUFFIXES": "review-loop.iteration.1.apply-fixes.attempt.1",
+		"PC_GRAPH_TRANSIENT_ONCE_SUFFIXES":  "review-loop.iteration.2.review.attempt.1",
 	})
 	writeLocalFormula(t, cityDir, "mol-review-loop-iteration-smoke", `description = """
 Minimal review loop that must approve in iteration 2 after a body retry.
@@ -382,20 +382,20 @@ id = "body"
 title = "Review body"
 needs = ["review-loop"]
 description = "Terminal latch for the workflow body."
-metadata = { "gc.kind" = "scope", "gc.scope_name" = "review", "gc.scope_role" = "body" }
+metadata = { "pc.kind" = "scope", "pc.scope_name" = "review", "pc.scope_role" = "body" }
 
 [[steps]]
 id = "review-loop"
 title = "Review loop"
 description = "Check loop for iterative review and fixes."
-metadata = { "gc.scope_ref" = "body", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+metadata = { "pc.scope_ref" = "body", "pc.scope_role" = "member", "pc.on_fail" = "abort_scope" }
 
 [steps.check]
 max_attempts = 3
 
 [steps.check.check]
 mode = "exec"
-path = ".gc/scripts/checks/adopt-pr-review-approved.sh"
+path = ".pc/scripts/checks/adopt-pr-review-approved.sh"
 timeout = "2m"
 
 [[steps.children]]
@@ -421,7 +421,7 @@ on_exhausted = "hard_fail"
 	_, workflowID := startReviewWorkflow(t, cityDir, "mol-review-loop-iteration-smoke", map[string]string{})
 
 	workflow := waitForBeadClosed(t, cityDir, workflowID, 8*time.Minute)
-	if got := metaValue(workflow, "gc.outcome"); got != "pass" {
+	if got := metaValue(workflow, "pc.outcome"); got != "pass" {
 		dumpWorkflowState(t, cityDir, workflowID)
 		t.Fatalf("workflow outcome = %q, want pass (review loop must approve in iteration 2)", got)
 	}
@@ -444,19 +444,19 @@ on_exhausted = "hard_fail"
 	} {
 		bead := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, suffix)
 		got := counters{
-			attempt:      metaValue(bead, "gc.attempt"),
-			retryAttempt: metaValue(bead, "gc.retry_attempt"),
-			iteration:    metaValue(bead, "gc.iteration"),
+			attempt:      metaValue(bead, "pc.attempt"),
+			retryAttempt: metaValue(bead, "pc.retry_attempt"),
+			iteration:    metaValue(bead, "pc.iteration"),
 		}
 		if got != want {
 			dumpWorkflowState(t, cityDir, workflowID)
-			t.Fatalf("%s counters (gc.attempt, gc.retry_attempt, gc.iteration) = %+v, want %+v", suffix, got, want)
+			t.Fatalf("%s counters (pc.attempt, pc.retry_attempt, pc.iteration) = %+v, want %+v", suffix, got, want)
 		}
 	}
 
 	for _, suffix := range []string{"review-loop.iteration.2.review", "review-loop.iteration.2.apply-fixes"} {
 		control := mustFindWorkflowBeadByRefSuffix(t, cityDir, workflowID, suffix)
-		if got := metaValue(control, "gc.outcome"); got != "pass" {
+		if got := metaValue(control, "pc.outcome"); got != "pass" {
 			t.Fatalf("%s outcome = %q, want pass", suffix, got)
 		}
 	}
@@ -469,7 +469,7 @@ func setupReviewFormulaCity(t *testing.T, mode string, extraEnv map[string]strin
 	env := newIsolatedCommandEnv(t, true)
 	// Reduce bd probe timeout so pool respawn gaps don't stall CI runners.
 	// 30s is well above the floor (5s) and well below the 180s production default.
-	env = append(env, "GC_BD_PROBE_TIMEOUT=30s")
+	env = append(env, "PC_BD_PROBE_TIMEOUT=30s")
 
 	var cityName string
 	if usingSubprocess() {
@@ -490,7 +490,7 @@ func setupReviewFormulaCity(t *testing.T, mode string, extraEnv map[string]strin
 	// design-review fan-out. Polecat work created by the fan-out is discovered
 	// by the next patrol scale_check (~1s here), well within the workflow's time
 	// budget.
-	polecatScaleCheck := `ready_json=$(bd ready --include-ephemeral --metadata-field gc.routed_to=polecat --unassigned --exclude-type=epic --json --limit=8) && printf '%s\n' "$ready_json" | jq 'length'`
+	polecatScaleCheck := `ready_json=$(bd ready --include-ephemeral --metadata-field pc.routed_to=polecat --unassigned --exclude-type=epic --json --limit=8) && printf '%s\n' "$ready_json" | jq 'length'`
 	cityToml := fmt.Sprintf(
 		"[workspace]\nname = %q\n\n[session]\nprovider = \"subprocess\"\n\n[daemon]\nformula_v2 = true\npatrol_interval = \"1s\"\n\n"+
 			"[[agent]]\nname = \"worker\"\nmax_active_sessions = 1\nstart_command = %q\n\n"+
@@ -507,7 +507,7 @@ func setupReviewFormulaCity(t *testing.T, mode string, extraEnv map[string]strin
 	if err := os.MkdirAll(formulaDir, 0o755); err != nil {
 		t.Fatalf("mkdir formulas: %v", err)
 	}
-	checksDir := filepath.Join(cityDir, ".gc", "scripts", "checks")
+	checksDir := filepath.Join(cityDir, ".pc", "scripts", "checks")
 	if err := os.MkdirAll(checksDir, 0o755); err != nil {
 		t.Fatalf("mkdir checks: %v", err)
 	}
@@ -535,7 +535,7 @@ func setupReviewFormulaCity(t *testing.T, mode string, extraEnv map[string]strin
 }
 
 func workflowAgentStartCommand(mode string, extraEnv map[string]string) string {
-	parts := []string{"GC_GRAPH_MODE=" + mode}
+	parts := []string{"PC_GRAPH_MODE=" + mode}
 	if len(extraEnv) > 0 {
 		keys := make([]string, 0, len(extraEnv))
 		for key := range extraEnv {
@@ -603,7 +603,7 @@ func startReviewWorkflow(t *testing.T, cityDir, formula string, vars map[string]
 
 	out, err = gcDolt(cityDir, "convoy", "create", "Test review workflow", first.ID, second.ID, "--json")
 	if err != nil {
-		t.Fatalf("gc convoy create failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc convoy create failed: %v\noutput: %s", err, out)
 	}
 	var created graphConvoyCreateResult
 	if err := json.Unmarshal([]byte(strings.TrimSpace(extractJSONPayload(out))), &created); err != nil {
@@ -611,7 +611,7 @@ func startReviewWorkflow(t *testing.T, cityDir, formula string, vars map[string]
 	}
 	convoyID := created.ConvoyID
 	if convoyID == "" {
-		t.Fatalf("gc convoy create returned empty convoy id\njson: %s", out)
+		t.Fatalf("pc convoy create returned empty convoy id\njson: %s", out)
 	}
 
 	args := []string{"sling", "worker", convoyID, "--on=" + formula}
@@ -621,7 +621,7 @@ func startReviewWorkflow(t *testing.T, cityDir, formula string, vars map[string]
 	out, err = gcDoltWithTimeout(cityDir, reviewWorkflowSlingTimeout, args...)
 	if err != nil {
 		dumpReviewFormulaCityState(t, cityDir)
-		t.Fatalf("gc sling failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc sling failed: %v\noutput: %s", err, out)
 	}
 	slingOutput := out
 
@@ -641,13 +641,13 @@ func listWorkflowSteps(t *testing.T, cityDir, workflowID string) []string {
 	}
 	var refs []string
 	for _, b := range beads {
-		rootID := metaValue(b, "gc.root_bead_id")
+		rootID := metaValue(b, "pc.root_bead_id")
 		if rootID != workflowID {
 			continue
 		}
 		ref := b.Ref
 		if ref == "" {
-			ref = metaValue(b, "gc.step_ref")
+			ref = metaValue(b, "pc.step_ref")
 		}
 		if ref != "" {
 			refs = append(refs, ref)
@@ -735,7 +735,7 @@ func installReviewFormulaFixtures(t *testing.T, cityDir string) {
 	writeLocalFormula(t, cityDir, "mol-adopt-pr-v2", reviewworkflows.AdoptPR)
 	writeLocalFormula(t, cityDir, "mol-personal-work-v2", reviewworkflows.PersonalWork)
 
-	checksDir := filepath.Join(cityDir, ".gc", "scripts", "checks")
+	checksDir := filepath.Join(cityDir, ".pc", "scripts", "checks")
 	writeLocalExecutable(t, filepath.Join(checksDir, "adopt-pr-review-approved.sh"), testAdoptPRReviewCheck)
 	writeLocalExecutable(t, filepath.Join(checksDir, "design-review-approved.sh"), testDesignReviewCheck)
 	writeLocalExecutable(t, filepath.Join(checksDir, "code-review-approved.sh"), testCodeReviewCheck)

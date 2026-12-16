@@ -25,11 +25,11 @@ on_item_failure = "continue"  # or "skip_remaining"
 | Situation | Use |
 |-----------|-----|
 | New `graph.v2` formula needs fan-out | `drain` ← **canonical** |
-| `graph.v2` formula already uses `gc.output_json` | Leave as-is (grandfathered); migrate at next major refactor |
+| `graph.v2` formula already uses `pc.output_json` | Leave as-is (grandfathered); migrate at next major refactor |
 | `graph.v1` formula | Upgrade to `graph.v2` first, then use `drain` |
 
 **Decision rule:** If you are writing a new `graph.v2` formula that needs to
-scatter work, use `drain`. Do not introduce `gc.output_json` in new `graph.v2`
+scatter work, use `drain`. Do not introduce `pc.output_json` in new `graph.v2`
 formulas.
 
 ## `drain` Field Reference
@@ -70,28 +70,28 @@ The item formula (`review-one`) is an ordinary `graph.v2` formula. It receives
 `convoy_id` pointing to a one-member item convoy. It does not need any
 drain-specific template variables — it inspects convoy membership directly.
 
-## `gc.output_json` — Legacy Fan-Out (Grandfathered)
+## `pc.output_json` — Legacy Fan-Out (Grandfathered)
 
-`gc.output_json` is the **legacy** fan-out mechanism used by `graph.v1`
+`pc.output_json` is the **legacy** fan-out mechanism used by `graph.v1`
 formulas and early `graph.v2` formulas written before `drain` was available.
 
-**Rule:** Existing callers of `gc.output_json` are grandfathered. Do not
+**Rule:** Existing callers of `pc.output_json` are grandfathered. Do not
 remove or change them without explicit migration planning. New `graph.v2`
 formulas must use `drain` instead.
 
-`gc validate` warns on `gc.output_json` in `graph.v2` formulas to surface
+`pc validate` warns on `pc.output_json` in `graph.v2` formulas to surface
 the opportunity for migration, but the warning does not fail validation
 or break CI. Grandfathered callers can keep running.
 
 ## Frequently Asked Questions
 
-**Q: Do I need to change existing formulas that use `gc.output_json`?**
+**Q: Do I need to change existing formulas that use `pc.output_json`?**
 
-No. Existing callers are grandfathered. `gc validate` will warn, but the
+No. Existing callers are grandfathered. `pc validate` will warn, but the
 warning is informational only. Migrate them at your next major refactor
 opportunity, not as part of routine work.
 
-**Q: Can I mix `drain` and `gc.output_json` in the same formula?**
+**Q: Can I mix `drain` and `pc.output_json` in the same formula?**
 
 No. Use one or the other. A `graph.v2` formula should use `drain` exclusively.
 
@@ -131,7 +131,7 @@ ordering existed:
   semantics).
 - A drain stalled by an intermediate pre-fix build that embedded raw
   source-member dependency edges does not heal automatically. Run
-  `gc convoy control <drain-id>` once; the control pass repairs the embedded
+  `pc convoy control <drain-id>` once; the control pass repairs the embedded
   edges and the drain resumes.
 
 **Q: Is there a `max_units` limit?**
@@ -149,5 +149,5 @@ the work bead.
 ## See Also
 
 - [`engdocs/design/convoy-first-formulas-and-drain-v0.md`](design/convoy-first-formulas-and-drain-v0.md) — design spec for drain v0
-- [`internal/formula/types.go`](https://github.com/gastownhall/gascity/blob/main/internal/formula/types.go) — `DrainSpec` and `DrainItemSpec` struct definitions
-- [`internal/dispatch/fanout.go`](https://github.com/gastownhall/gascity/blob/main/internal/dispatch/fanout.go) — `gc.output_json` / `gc.fanout_state` runtime (legacy)
+- [`internal/formula/types.go`](https://github.com/honki12345/plasma-city/blob/main/internal/formula/types.go) — `DrainSpec` and `DrainItemSpec` struct definitions
+- [`internal/dispatch/fanout.go`](https://github.com/honki12345/plasma-city/blob/main/internal/dispatch/fanout.go) — `pc.output_json` / `pc.fanout_state` runtime (legacy)

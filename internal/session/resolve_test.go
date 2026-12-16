@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 type listCountingStore struct {
@@ -209,7 +209,7 @@ func TestResolveSessionID_DoesNotResolveExactTemplateWithOpenCandidate(t *testin
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"template":       "gascity/claude",
+			"template":       "plasmacity/claude",
 			"session_name":   "s-old",
 			"state":          "asleep",
 			"sleep_reason":   "drained",
@@ -220,7 +220,7 @@ func TestResolveSessionID_DoesNotResolveExactTemplateWithOpenCandidate(t *testin
 		Type:   session.BeadType,
 		Labels: []string{session.LabelSession},
 		Metadata: map[string]string{
-			"template":             "gascity/claude",
+			"template":             "plasmacity/claude",
 			"session_name":         "s-new",
 			"state":                "creating",
 			"pending_create_claim": "true",
@@ -228,7 +228,7 @@ func TestResolveSessionID_DoesNotResolveExactTemplateWithOpenCandidate(t *testin
 		},
 	})
 
-	_, err := session.ResolveSessionID(store, "gascity/claude")
+	_, err := session.ResolveSessionID(store, "plasmacity/claude")
 	if !errors.Is(err, session.ErrSessionNotFound) {
 		t.Fatalf("ResolveSessionID(exact template) = %v, want ErrSessionNotFound", err)
 	}
@@ -695,7 +695,7 @@ func TestResolveSessionID_ResolvesEmptyTypeAliasLookup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Alias lookup should still resolve via the gc:session label.
+	// Alias lookup should still resolve via the pc:session label.
 	id, err := session.ResolveSessionID(store, "overseer")
 	if err != nil {
 		t.Fatalf("expected resolution to succeed, got: %v", err)
@@ -713,7 +713,7 @@ func TestResolveSessionID_ResolvesEmptyTypeAliasLookup(t *testing.T) {
 
 func TestResolveSessionID_SkipsEmptyTypeWithoutLabel(t *testing.T) {
 	store := beads.NewMemStore()
-	// A bead with empty type and no gc:session label should not be treated
+	// A bead with empty type and no pc:session label should not be treated
 	// as a session bead.
 	b, _ := store.Create(beads.Bead{
 		Type:   "task",

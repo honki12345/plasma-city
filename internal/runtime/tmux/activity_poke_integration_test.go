@@ -7,7 +7,7 @@ import (
 )
 
 // TestPokeActivityRealTmux dogfoods the #3049 fix against a REAL, isolated tmux
-// server (its own -L socket, killed on cleanup — it never touches the gc tmux
+// server (its own -L socket, killed on cleanup — it never touches the pc tmux
 // server or any live agent session). TestDiscountPokeActivity already covers the
 // pure decision logic with synthetic times; this proves the real-tmux integration
 // the unit test cannot:
@@ -17,8 +17,8 @@ import (
 //   - recordPoke snapshots the genuine pre-poke activity; and
 //   - genuine pane output AFTER the echo window is NOT discounted (a real turn).
 func TestPokeActivityRealTmux(t *testing.T) {
-	if os.Getenv("GC_TMUX_INTEGRATION") != "1" {
-		t.Skip("set GC_TMUX_INTEGRATION=1 to run this real-tmux dogfood (spins a throwaway tmux server)")
+	if os.Getenv("PC_TMUX_INTEGRATION") != "1" {
+		t.Skip("set PC_TMUX_INTEGRATION=1 to run this real-tmux dogfood (spins a throwaway tmux server)")
 	}
 	tm := NewTmuxWithConfig(Config{SocketName: "gcdogfood3049"})
 	const sess = "dogfood"
@@ -43,10 +43,10 @@ func TestPokeActivityRealTmux(t *testing.T) {
 	// Space the poke clearly after the genuine turn (no pane activity in between).
 	time.Sleep(2 * time.Second)
 
-	// THE POKE — the gc wake/nudge path. "# ..." is a bash no-op (comment): it
+	// THE POKE — the pc wake/nudge path. "# ..." is a bash no-op (comment): it
 	// advances #{window_activity} via the keystroke echo but produces no turn,
 	// exactly like a wake landing on a parked agent that never replies.
-	if err := tm.SendKeysDebounced(sess, "# gc-wake", 50); err != nil {
+	if err := tm.SendKeysDebounced(sess, "# pc-wake", 50); err != nil {
 		t.Fatalf("SendKeysDebounced poke: %v", err)
 	}
 

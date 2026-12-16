@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SessionTranscriptGetResponse } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { SessionTranscriptGetResponse } from 'gas-city-dashboard-shared/pc-supervisor';
 import { structuredTranscriptOrNull } from './sessionReads';
 
 describe('structuredTranscriptOrNull', () => {

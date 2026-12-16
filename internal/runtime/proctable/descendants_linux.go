@@ -41,7 +41,7 @@ func snapshotProcesses() ([]ProcessRecord, error) {
 			Name:      strings.TrimSpace(string(comm)),
 		}
 		if env, err := parseEnvironFile(filepath.Join("/proc", e.Name(), "environ")); err == nil {
-			rec.SessionID = env["GC_SESSION_ID"]
+			rec.SessionID = env["PC_SESSION_ID"]
 		}
 		records = append(records, rec)
 	}

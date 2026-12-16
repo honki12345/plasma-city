@@ -4,9 +4,9 @@
 # Includes the dolt pack for server lifecycle, health monitoring,
 # operational formulas, and CLI commands.
 #
-# This pack is bundled with the gc binary and active by default.
+# This pack is bundled with the pc binary and active by default.
 # The SDK's default [beads].provider = "bd" relies on this pack's
-# doctor checks and the dolt pack's gc-beads-bd exec: provider script.
+# doctor checks and the dolt pack's pc-beads-bd exec: provider script.
 
 [pack]
 name = "bd"

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 func boolPtr(b bool) *bool { return &b }
@@ -101,14 +101,14 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 }
 
 // TestSave_CreatesRuntimeDirectory verifies Save provisions the
-// .gc/runtime/ directory rather than failing when it does not exist.
+// .pc/runtime/ directory rather than failing when it does not exist.
 func TestSave_CreatesRuntimeDirectory(t *testing.T) {
 	cityDir := t.TempDir()
 	if err := Save(fsys.OSFS{}, cityDir, State{}); err != nil {
 		t.Fatalf("Save into fresh city: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(cityDir, ".gc", "runtime")); err != nil {
-		t.Errorf("Save should create .gc/runtime/, got: %v", err)
+	if _, err := os.Stat(filepath.Join(cityDir, ".pc", "runtime")); err != nil {
+		t.Errorf("Save should create .pc/runtime/, got: %v", err)
 	}
 }
 

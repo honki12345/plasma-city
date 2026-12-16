@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // newSlingDashboardTestServer is newSlingTestServer plus a dashboard base
@@ -21,7 +21,7 @@ import (
 func newSlingDashboardTestServer(t *testing.T, base string) (http.Handler, *fakeMutatorState) {
 	t.Helper()
 	state := newFakeMutatorState(t)
-	state.cfg.Rigs[0].Prefix = "gc" // match MemStore's auto-generated prefix
+	state.cfg.Rigs[0].Prefix = "pc" // match MemStore's auto-generated prefix
 	srv := New(state)
 	srv.SlingRunnerFunc = func(_ string, _ string, _ map[string]string) (string, error) {
 		return "", nil // no-op runner
@@ -48,49 +48,49 @@ func TestSlingDashboardURLResolver(t *testing.T) {
 		},
 		{
 			name:       "workflow id links to run detail",
-			base:       "http://127.0.0.1:8372",
+			base:       "http://127.0.0.1:8373",
 			cityName:   "test-city",
 			workflowID: "gcg-run-1",
-			want:       "http://127.0.0.1:8372/city/test-city/runs/gcg-run-1",
+			want:       "http://127.0.0.1:8373/city/test-city/runs/gcg-run-1",
 		},
 		{
 			name:     "no workflow id links to runs list",
-			base:     "http://127.0.0.1:8372",
+			base:     "http://127.0.0.1:8373",
 			cityName: "test-city",
-			want:     "http://127.0.0.1:8372/city/test-city/runs",
+			want:     "http://127.0.0.1:8373/city/test-city/runs",
 		},
 		{
 			name:       "trailing slash on base is trimmed",
-			base:       "http://127.0.0.1:8372/",
+			base:       "http://127.0.0.1:8373/",
 			cityName:   "test-city",
 			workflowID: "gcg-run-1",
-			want:       "http://127.0.0.1:8372/city/test-city/runs/gcg-run-1",
+			want:       "http://127.0.0.1:8373/city/test-city/runs/gcg-run-1",
 		},
 		{
-			// gascity#5316: the registry grammar allows dots, so a dotted
+			// plasmacity#5316: the registry grammar allows dots, so a dotted
 			// city name is servable and must mint a link, not be dropped.
 			name:       "dotted city name mints a link",
-			base:       "http://127.0.0.1:8372",
+			base:       "http://127.0.0.1:8373",
 			cityName:   "bright.lights",
 			workflowID: "gcg-run-1",
-			want:       "http://127.0.0.1:8372/city/bright.lights/runs/gcg-run-1",
+			want:       "http://127.0.0.1:8373/city/bright.lights/runs/gcg-run-1",
 		},
 		{
 			// The registry has no length cap, but dashboardbff.ValidCityName
 			// caps at 64 chars — a registry-valid name can still exceed the
 			// BFF's own limit.
 			name:       "city name outside BFF grammar omits link",
-			base:       "http://127.0.0.1:8372",
+			base:       "http://127.0.0.1:8373",
 			cityName:   strings.Repeat("a", 65),
 			workflowID: "gcg-run-1",
 			want:       "",
 		},
 		{
 			name:       "workflow id is path escaped",
-			base:       "http://127.0.0.1:8372",
+			base:       "http://127.0.0.1:8373",
 			cityName:   "test-city",
 			workflowID: "gcg/run 1",
-			want:       "http://127.0.0.1:8372/city/test-city/runs/gcg%2Frun%201",
+			want:       "http://127.0.0.1:8373/city/test-city/runs/gcg%2Frun%201",
 		},
 	}
 	for _, tt := range tests {
@@ -117,14 +117,14 @@ func TestSlingDashboardURLResolverEmptyBase(t *testing.T) {
 func TestWithDashboardBasePropagatesToCityServers(t *testing.T) {
 	state := newFakeMutatorState(t)
 	sm := NewSupervisorMux(&stateCityResolver{state: state}, nil, false, "test", "", time.Now())
-	sm.WithDashboardBase(func() string { return "http://127.0.0.1:8372" })
+	sm.WithDashboardBase(func() string { return "http://127.0.0.1:8373" })
 
 	srv := sm.getCityServer(state.CityName(), state)
 	if srv.dashboardBase == nil {
 		t.Fatal("dashboardBase = nil, want provider propagated from WithDashboardBase")
 	}
-	if got := srv.dashboardBase(); got != "http://127.0.0.1:8372" {
-		t.Fatalf("dashboardBase() = %q, want http://127.0.0.1:8372", got)
+	if got := srv.dashboardBase(); got != "http://127.0.0.1:8373" {
+		t.Fatalf("dashboardBase() = %q, want http://127.0.0.1:8373", got)
 	}
 }
 
@@ -150,7 +150,7 @@ func TestWithDashboardBaseNilIsNoOp(t *testing.T) {
 }
 
 func TestSlingResponseDashboardURLRunsListForDirectRoute(t *testing.T) {
-	h, state := newSlingDashboardTestServer(t, "http://127.0.0.1:8372/")
+	h, state := newSlingDashboardTestServer(t, "http://127.0.0.1:8373/")
 	store := state.stores["myrig"]
 	b, err := store.Create(beads.Bead{Title: "test task", Type: "task"})
 	if err != nil {
@@ -174,7 +174,7 @@ func TestSlingResponseDashboardURLRunsListForDirectRoute(t *testing.T) {
 	if resp.Status != "slung" {
 		t.Fatalf("status = %q, want slung", resp.Status)
 	}
-	if want := "http://127.0.0.1:8372/city/test-city/runs"; resp.DashboardURL != want {
+	if want := "http://127.0.0.1:8373/city/test-city/runs"; resp.DashboardURL != want {
 		t.Fatalf("dashboard_url = %q, want %q (runs list for a non-workflow sling)", resp.DashboardURL, want)
 	}
 }
@@ -186,7 +186,7 @@ func TestSlingResponseDashboardURLRunDetailForGraphLaunch(t *testing.T) {
 	// syncFeatureFlags cannot stomp them back.
 	enableGraphV2 := lockGraphV2SlingFlagsForTest(t)
 
-	h, state := newSlingDashboardTestServer(t, "http://127.0.0.1:8372")
+	h, state := newSlingDashboardTestServer(t, "http://127.0.0.1:8373")
 	enableGraphV2()
 	formulaDir := t.TempDir()
 	state.cfg.FormulaLayers.City = []string{formulaDir}
@@ -228,7 +228,7 @@ title = "Do work"
 	if resp.WorkflowID == "" {
 		t.Fatal("workflow_id empty, want graph.v2 launch to mint a run root")
 	}
-	if want := "http://127.0.0.1:8372/city/test-city/runs/" + resp.WorkflowID; resp.DashboardURL != want {
+	if want := "http://127.0.0.1:8373/city/test-city/runs/" + resp.WorkflowID; resp.DashboardURL != want {
 		t.Fatalf("dashboard_url = %q, want %q (run detail for a workflow launch)", resp.DashboardURL, want)
 	}
 }
@@ -260,12 +260,12 @@ func TestSlingResponseOmitsDashboardURLForUnservableCityName(t *testing.T) {
 	// so the link must be omitted, not minted dead.
 	state := newFakeMutatorState(t)
 	state.cityName = strings.Repeat("a", 65)
-	state.cfg.Rigs[0].Prefix = "gc"
+	state.cfg.Rigs[0].Prefix = "pc"
 	srv := New(state)
 	srv.SlingRunnerFunc = func(_ string, _ string, _ map[string]string) (string, error) {
 		return "", nil
 	}
-	srv.dashboardBase = func() string { return "http://127.0.0.1:8372" }
+	srv.dashboardBase = func() string { return "http://127.0.0.1:8373" }
 	h := newTestCityHandlerWith(t, state, srv)
 
 	store := state.stores["myrig"]
@@ -287,9 +287,9 @@ func TestSlingResponseOmitsDashboardURLForUnservableCityName(t *testing.T) {
 }
 
 func TestSlingFailureResponseHasNoDashboardURL(t *testing.T) {
-	h, state := newSlingDashboardTestServer(t, "http://127.0.0.1:8372")
+	h, state := newSlingDashboardTestServer(t, "http://127.0.0.1:8373")
 
-	body := `{"target":"myrig/worker","bead":"gc-does-not-exist"}`
+	body := `{"target":"myrig/worker","bead":"pc-does-not-exist"}`
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, newPostRequest(cityURL(state, "/sling"), strings.NewReader(body)))
 

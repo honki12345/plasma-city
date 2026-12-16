@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "description": "Result payload for gc pack registry refresh.",
+  "description": "Result payload for pc pack registry refresh.",
   "required": ["schema_version", "ok", "refreshed", "failures", "pruned_caches"],
   "properties": {
     "schema_version": {

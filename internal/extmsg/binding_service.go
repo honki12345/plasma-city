@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 const defaultTouchDebounce = 30 * time.Second
@@ -168,7 +168,7 @@ func (s *bindingService) Bind(ctx context.Context, caller Caller, input BindInpu
 // createBindingLocked creates a fresh binding for ref under the conversation
 // lock. It coalesces the binding bead, its transcript membership, and an
 // optional displaced-binding close into a single commit so a bind costs one
-// DOLT_COMMIT (gastownhall/gascity#3735). When displaceID is non-empty the
+// DOLT_COMMIT (honki12345/plasma-city#3735). When displaceID is non-empty the
 // displaced binding is closed in the SAME transaction; on a store with atomic
 // transactions (the only caller that passes displaceID, see
 // handoffActiveBindingLocked) a failure creating the replacement or its
@@ -181,7 +181,7 @@ func (s *bindingService) createBindingLocked(caller Caller, ref ConversationRef,
 	// or a concrete session. Agent bindings get only the agent label; session
 	// bindings get the volatile session-id label plus the stable session-name
 	// label (which survives respawn) when a name is known.
-	labels := []string{"gc:extmsg-binding", labelBindingBase, bindingConversationLabel(ref)}
+	labels := []string{"pc:extmsg-binding", labelBindingBase, bindingConversationLabel(ref)}
 	if target.agentName != "" {
 		labels = append(labels, bindingAgentLabel(target.agentName))
 	} else {
@@ -191,7 +191,7 @@ func (s *bindingService) createBindingLocked(caller Caller, ref ConversationRef,
 		}
 	}
 	var out SessionBindingRecord
-	if err := s.store.Tx("gc: extmsg bind "+conversationLockKey(ref), func(tx beads.Tx) error {
+	if err := s.store.Tx("pc: extmsg bind "+conversationLockKey(ref), func(tx beads.Tx) error {
 		if displaceID != "" {
 			if err := tx.Close(displaceID); err != nil {
 				return fmt.Errorf("close displaced binding %s: %w", displaceID, err)
@@ -250,9 +250,9 @@ func (s *bindingService) createBindingLocked(caller Caller, ref ConversationRef,
 // rebindActiveLocked refreshes the already-active binding when Bind targets the
 // same endpoint: it backfills a now-known session name, updates binding
 // metadata, and re-ensures transcript membership, coalescing all writes into a
-// single commit (gastownhall/gascity#3735).
+// single commit (honki12345/plasma-city#3735).
 func (s *bindingService) rebindActiveLocked(caller Caller, ref ConversationRef, active SessionBindingRecord, target bindTarget, input BindInput, now time.Time) (SessionBindingRecord, error) {
-	if err := s.store.Tx("gc: extmsg rebind "+conversationLockKey(ref), func(tx beads.Tx) error {
+	if err := s.store.Tx("pc: extmsg rebind "+conversationLockKey(ref), func(tx beads.Tx) error {
 		if active.SessionName == "" && target.sessionName != "" {
 			if err := tx.Update(active.ID, beads.UpdateOpts{
 				Labels:   []string{bindingSessionNameLabel(target.sessionName)},
@@ -425,7 +425,7 @@ func (s *bindingService) ListBySession(ctx context.Context, sessionID string) ([
 		if err := checkContext(ctx); err != nil {
 			return nil, err
 		}
-		if !hasLabel(item, "gc:extmsg-binding") {
+		if !hasLabel(item, "pc:extmsg-binding") {
 			continue
 		}
 		record, err := decodeBindingBead(item)
@@ -536,7 +536,7 @@ func (s *bindingService) Unbind(ctx context.Context, caller Caller, input Unbind
 			return nil, fmt.Errorf("list bindings by target label: %w", err)
 		}
 		for _, item := range items {
-			if !hasLabel(item, "gc:extmsg-binding") {
+			if !hasLabel(item, "pc:extmsg-binding") {
 				continue
 			}
 			record, err := decodeBindingBead(item)
@@ -765,7 +765,7 @@ func ReassignSessionParticipants(ctx context.Context, store beads.Store, oldSess
 		if err := checkContext(ctx); err != nil {
 			return err
 		}
-		if !hasLabel(item, "gc:extmsg-participant") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-participant") || item.Status == "closed" {
 			continue
 		}
 		if !participantReassignmentPending(item.Metadata, oldSessionID, newSessionID) {
@@ -777,7 +777,7 @@ func ReassignSessionParticipants(ctx context.Context, store beads.Store, oldSess
 			if err != nil {
 				return fmt.Errorf("get participant %s: %w", item.ID, err)
 			}
-			if !hasLabel(latest, "gc:extmsg-participant") || latest.Status == "closed" {
+			if !hasLabel(latest, "pc:extmsg-participant") || latest.Status == "closed" {
 				return nil
 			}
 			record, err := decodeParticipantBead(latest)
@@ -841,9 +841,9 @@ func ReassignSessionParticipants(ctx context.Context, store beads.Store, oldSess
 //
 // The Unbind cascade only closes memberships through the binding seed loop, so
 // a session whose only extmsg state is a participant-driven membership (e.g.
-// created via POST /extmsg/participants by gc slack bind-room, with no
-// corresponding gc:extmsg-binding bead) is left as a zombie. Worse, the
-// gc:extmsg-participant beads themselves stay open and remain visible to
+// created via POST /extmsg/participants by pc slack bind-room, with no
+// corresponding pc:extmsg-binding bead) is left as a zombie. Worse, the
+// pc:extmsg-participant beads themselves stay open and remain visible to
 // ResolveInbound / ResolveOutbound, so group routing can still target the
 // dead session. Sweep both explicitly.
 func CloseSessionBindings(ctx context.Context, store beads.Store, sessionID string, now time.Time) error {
@@ -871,7 +871,7 @@ func CloseSessionBindings(ctx context.Context, store beads.Store, sessionID stri
 	return closeSessionMemberships(ctx, svc, caller, sessionID, now)
 }
 
-// closeSessionParticipants closes every gc:extmsg-participant bead labeled
+// closeSessionParticipants closes every pc:extmsg-participant bead labeled
 // for sessionID by delegating to RemoveParticipant, which also cleans up the
 // group-owned portion of the corresponding membership.
 func closeSessionParticipants(ctx context.Context, store beads.Store, svc Services, caller Caller, sessionID string) error {
@@ -885,7 +885,7 @@ func closeSessionParticipants(ctx context.Context, store beads.Store, svc Servic
 	}
 	seen := make(map[pair]struct{}, len(items))
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-participant") || item.Status == "closed" {
+		if !hasLabel(item, "pc:extmsg-participant") || item.Status == "closed" {
 			continue
 		}
 		record, decodeErr := decodeParticipantBead(item)
@@ -980,7 +980,7 @@ func (s *bindingService) listBindingsForConversation(ref ConversationRef) ([]Ses
 	}
 	out := make([]SessionBindingRecord, 0, len(items))
 	for _, item := range items {
-		if !hasLabel(item, "gc:extmsg-binding") {
+		if !hasLabel(item, "pc:extmsg-binding") {
 			continue
 		}
 		record, err := decodeBindingBead(item)
@@ -1185,7 +1185,7 @@ func resolveActiveBindingLocked(ctx context.Context, store beads.Store, delivery
 		if err := checkContext(ctx); err != nil {
 			return nil, err
 		}
-		if !hasLabel(item, "gc:extmsg-binding") {
+		if !hasLabel(item, "pc:extmsg-binding") {
 			continue
 		}
 		record, err := decodeBindingBead(item)

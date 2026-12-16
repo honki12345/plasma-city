@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
 )
 
 // newIdemTestServer builds a Server with only the idempotency cache wired —

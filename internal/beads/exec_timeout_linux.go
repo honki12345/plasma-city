@@ -16,8 +16,8 @@ import (
 // Without Pdeathsig the group isolation that makes our own timeout kill
 // reliable is exactly what shields the child from the parent's death: an
 // external SIGKILL of the caller's group (a Bazel or `go test` timeout, a
-// ctrl-c on `bazel test //cmd/gc:gc_test`) only reaches the caller, and the
-// wrapper tree — gc-beads-bd.sh plus the gc re-execs under it — runs on
+// ctrl-c on `bazel test //cmd/pc:pc_test`) only reaches the caller, and the
+// wrapper tree — pc-beads-bd.sh plus the pc re-execs under it — runs on
 // forever. On cherry 2026-09-23 that left 510 such processes (oldest 21 h)
 // and load ~250 on 192 cores. Pdeathsig is kernel-enforced and fires no
 // matter how the parent exits; only the direct child receives it, so a

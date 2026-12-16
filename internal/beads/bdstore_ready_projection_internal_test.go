@@ -11,7 +11,7 @@ import (
 // and bd's denormalized is_blocked column flaps NULL<->false for ephemeral mail
 // wisps. Feeding them through the ready projection makes the CachingStore
 // reconciler re-emit bead.updated for them every cycle (an event flood that
-// starved gc-hook work queries). The enrichment must leave their IsBlocked nil
+// starved pc-hook work queries). The enrichment must leave their IsBlocked nil
 // so the reconcile diff converges, while still enriching real work beads.
 func TestEnrichReadyProjectionForCacheSkipsMessageBeads(t *testing.T) {
 	runner := func(_, name string, args ...string) ([]byte, error) {
@@ -59,14 +59,14 @@ func TestEnrichReadyProjectionForCacheSkipsNudgeBeads(t *testing.T) {
 		case joined == "bd version":
 			return []byte("bd version 1.1.0\n"), nil
 		case len(args) > 0 && args[0] == "sql":
-			return []byte(`[{"id":"gc-wisp-nudge","is_blocked":false},{"id":"gcg-task","is_blocked":false}]`), nil
+			return []byte(`[{"id":"pc-wisp-nudge","is_blocked":false},{"id":"gcg-task","is_blocked":false}]`), nil
 		}
 		return nil, fmt.Errorf("unexpected command: %s", joined)
 	}
 	s := NewBdStore("/city", runner)
 
 	items := []Bead{
-		{ID: "gc-wisp-nudge", Type: "chore", Status: "open", Labels: []string{"gc:nudge"}},
+		{ID: "pc-wisp-nudge", Type: "chore", Status: "open", Labels: []string{"pc:nudge"}},
 		{ID: "gcg-task", Type: "task", Status: "open"},
 	}
 	out, err := s.enrichReadyProjectionForCache(items)
@@ -78,7 +78,7 @@ func TestEnrichReadyProjectionForCacheSkipsNudgeBeads(t *testing.T) {
 	for _, b := range out {
 		byID[b.ID] = b
 	}
-	if got := byID["gc-wisp-nudge"].IsBlocked; got != nil {
+	if got := byID["pc-wisp-nudge"].IsBlocked; got != nil {
 		t.Errorf("nudge bead IsBlocked = &%v, want nil (must be skipped so the reconcile diff converges)", *got)
 	}
 	if got := byID["gcg-task"].IsBlocked; got == nil || *got {

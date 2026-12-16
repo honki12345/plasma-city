@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/featureflags"
-	"github.com/gastownhall/gascity/internal/rollout"
-	"github.com/gastownhall/gascity/internal/sling"
-	"github.com/gastownhall/gascity/internal/webhookverify"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/featureflags"
+	"github.com/honki12345/plasma-city/internal/rollout"
+	"github.com/honki12345/plasma-city/internal/sling"
+	"github.com/honki12345/plasma-city/internal/webhookverify"
+	"github.com/honki12345/plasma-city/internal/worker"
 	"golang.org/x/sync/singleflight"
 )
 

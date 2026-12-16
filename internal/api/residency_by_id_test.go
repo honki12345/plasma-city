@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/storeref"
-	"github.com/gastownhall/gascity/internal/storeref/storereftest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/storeref"
+	"github.com/honki12345/plasma-city/internal/storeref/storereftest"
 )
 
 // beadStoresForID renders the by-id PLAN as the ordered store list this
@@ -37,7 +37,7 @@ func (s *Server) beadStoresForID(id string) []beads.Store {
 // The tests below cover the residence probe: the leg that reaches a bead
 // RESIDENT in the class binding under a work-shaped id.
 //
-// Two populations wear that shape. `gc storage migrate` preserves ids, so every
+// Two populations wear that shape. `pc storage migrate` preserves ids, so every
 // row it relocated kept its HQ/rig-era prefix; and a class store MINTS from its
 // own binding workspace's prefix, so a synthetic created there with no id — an
 // input convoy, a patrol root, a wisp — is born work-shaped and class-resident.
@@ -83,7 +83,7 @@ func seedWithPinnedID(t *testing.T, store beads.Store, id, title string) string 
 //
 // In front, not behind, and that is the decision this slice makes: the binding
 // holds the live copy of a relocated bead while the work store holds at most the
-// migration's retained one, frozen when it was copied. cmd/gc's by-id door and
+// migration's retained one, frozen when it was copied. cmd/pc's by-id door and
 // classRoutedStoreForID have always probed the binding first, so leading with it
 // is also what makes the two surfaces answer one id the same way.
 func TestByIDPlanLeadsWithTheResidenceProbe(t *testing.T) {
@@ -393,7 +393,7 @@ func TestBeadWriteLandsInClassStoreForWorkPrefixedResident(t *testing.T) {
 // TestBeadDualResidentAnswersFromTheBinding is the ambiguity pin, and it is the
 // one place S1 deliberately CHANGES an answer this surface already served.
 //
-// `gc storage migrate` copies with ids preserved and never deletes the source,
+// `pc storage migrate` copies with ids preserved and never deletes the source,
 // so a relocated bead can be resident in both stores. The API used to answer
 // such an id from the work store; #5245 proposed keeping that by appending the
 // class leg behind the prefix-routed ones. S1 leads with it instead, for two
@@ -403,7 +403,7 @@ func TestBeadWriteLandsInClassStoreForWorkPrefixedResident(t *testing.T) {
 //     The binding holds the row the controller and the class doors read and
 //     write. Serving the work copy is not "the old answer"; it is a stale answer,
 //     and a write that follows it lands where nothing reads.
-//   - cmd/gc already answers this id from the binding — the by-id class door and
+//   - cmd/pc already answers this id from the binding — the by-id class door and
 //     classRoutedStoreForID both probe residence first. Appending behind would
 //     have left the CLI and the API disagreeing about which copy of one id is
 //     real, which is the divergence the one-lookup-contract exists to end.
@@ -413,7 +413,7 @@ func TestBeadWriteLandsInClassStoreForWorkPrefixedResident(t *testing.T) {
 // binding winning everything.
 //
 // The clauses themselves live in storereftest because they are only worth
-// anything if BOTH by-id surfaces satisfy them — this one and cmd/gc's class
+// anything if BOTH by-id surfaces satisfy them — this one and cmd/pc's class
 // door (TestBdCloseDualResidentWritesServingCopy). Two planes each passing their
 // own well-written pin while answering one id differently is precisely the bug,
 // so the property is written once and this test supplies the HTTP adapter.
@@ -479,7 +479,7 @@ func wholeSplitState(t *testing.T) (*fakeState, beads.Store, beads.Store) {
 // The retired resolver's class arm was GRAPH ONLY — its own doc said adding the
 // other classes "would change which stores answer for gcs-/gco-/gcn- ids". The
 // resolver takes the topology as it is, so on a city serving the whole split the
-// binding is the AUTHORITY for every prefix it mints, which is what cmd/gc has
+// binding is the AUTHORITY for every prefix it mints, which is what cmd/pc has
 // always done (bdIDIsClassReserved reads the whole reserved set) and therefore
 // what makes the two surfaces answer one id the same way.
 //
@@ -507,7 +507,7 @@ func TestWholeSplitBindingIsAuthorityForEveryReservedPrefix(t *testing.T) {
 //
 // On a split city the binding can hold a bead under ANY id, so a binding that
 // cannot be read has told the resolution nothing — and answering from the work
-// store anyway would serve `gc storage migrate`'s retained copy, frozen at
+// store anyway would serve `pc storage migrate`'s retained copy, frozen at
 // migration time, as though it were the live row. That is the failure this lane
 // exists to prevent, so the read fails loud with the store named instead.
 //
@@ -570,7 +570,7 @@ func TestByIDFailsLoudWhenTheBindingCannotBeRead(t *testing.T) {
 // configuration, as distinct from a fault the read ran into.
 type standingRefusalErr struct{}
 
-func (standingRefusalErr) Error() string           { return "storage refused: run `gc storage migrate`" }
+func (standingRefusalErr) Error() string           { return "storage refused: run `pc storage migrate`" }
 func (standingRefusalErr) StandingStorageRefusal() {}
 
 // TestBeadMissThenUnreachableClassStoreIs500Not404 keeps the fail-loud doctrine

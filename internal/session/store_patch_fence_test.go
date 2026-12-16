@@ -5,15 +5,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
 // patchFenceBackend opens one store kind for the lifecycle-fenced patch tests.
 // store is what the session front door wraps. backing is where a concurrent
 // writer lands: the raw store underneath any cache, the way another process
-// (a `gc session suspend` CLI) writes the row while the controller holds a
+// (a `pc session suspend` CLI) writes the row while the controller holds a
 // cached view of it. fenced reports whether the store resolves a conditional
 // writer, so the patch is revision-fenced rather than re-read-checked only.
 // staleCache marks a cached front door whose re-read cannot see a write to the
@@ -110,7 +110,7 @@ func patchFenceBackends() []patchFenceBackend {
 	}
 }
 
-// suspendPatch is what `gc session suspend` writes on a managed city.
+// suspendPatch is what `pc session suspend` writes on a managed city.
 var suspendPatch = map[string]string{
 	"held_until":   "2099-01-01T00:00:00Z",
 	"sleep_intent": "user-hold",
@@ -144,7 +144,7 @@ func assertSuspendSurvived(t *testing.T, store beads.Store, id string) {
 
 // TestApplyPatchIfLifecycleUnchangedRefusesOverAConcurrentSuspend is the
 // regression for the stale status heal. The heal is decided from a snapshot
-// read before `gc session suspend` wrote {state=suspended, user-hold,
+// read before `pc session suspend` wrote {state=suspended, user-hold,
 // held_until}. Before the fix the heal wrote state=awake unconditionally,
 // reverting the suspend's state and leaving the row awake+user-hold+held. The
 // patch must now write nothing, on every store kind, so the suspend survives.

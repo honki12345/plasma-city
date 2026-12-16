@@ -4,21 +4,21 @@
 # poll for beads assigned to this agent → fetch → find branch →
 # merge to main → push → close bead → loop.
 #
-# Required env vars (set by gc start):
-#   GC_AGENT — this agent's name
-#   GC_CITY  — path to the city directory
-#   GC_DIR   — path to the rig's repo (working copy)
-#   GIT_WORK_DIR — override for git repo path (optional, defaults to GC_DIR)
-#   PATH     — must include gc, bd, and jq binaries
+# Required env vars (set by pc start):
+#   PC_AGENT — this agent's name
+#   PC_CITY  — path to the city directory
+#   PC_DIR   — path to the rig's repo (working copy)
+#   GIT_WORK_DIR — override for git repo path (optional, defaults to PC_DIR)
+#   PATH     — must include pc, bd, and jq binaries
 
 set -euo pipefail
-cd "$GC_CITY"
+cd "$PC_CITY"
 
-REPO_DIR="${GIT_WORK_DIR:-$GC_DIR}"
+REPO_DIR="${GIT_WORK_DIR:-$PC_DIR}"
 
 while true; do
     # Check for beads assigned to this agent
-    work_id=$(bd ready --assignee="$GC_AGENT" --json 2>/dev/null \
+    work_id=$(bd ready --assignee="$PC_AGENT" --json 2>/dev/null \
         | jq -r '.[0].id // empty' 2>/dev/null || true)
 
     if [ -n "$work_id" ]; then
@@ -45,7 +45,7 @@ while true; do
                 git push origin "$default_branch" >/dev/null 2>&1
             fi
 
-            cd "$GC_CITY"
+            cd "$PC_CITY"
         fi
 
         # Close the bead

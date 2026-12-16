@@ -4,7 +4,7 @@
 - Deploy bead: ga-9us8ti
 - Review bead: ga-iatqga
 - Source bead: ga-jbwx5u
-- PR: https://github.com/gastownhall/gascity/pull/2670
+- PR: https://github.com/honki12345/plasma-city/pull/2670
 - Branch: feat/coordstore-soak-chaos-slim
 - Evaluated head: c6a2cf7bfaf26a67b1c8fb0e74075e52191450fc
 - Base: origin/main @ 801fa89192110be29aa3b317388a71768133b89b
@@ -14,7 +14,7 @@
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
-| 1 | Review PASS present | PASS | Review bead ga-iatqga is closed with `Review Verdict: PASS` for head c6a2cf7bfaf26a67b1c8fb0e74075e52191450fc. PR comment https://github.com/gastownhall/gascity/pull/2670#issuecomment-4593751402 records re-review PASS on the rebased head. |
+| 1 | Review PASS present | PASS | Review bead ga-iatqga is closed with `Review Verdict: PASS` for head c6a2cf7bfaf26a67b1c8fb0e74075e52191450fc. PR comment https://github.com/honki12345/plasma-city/pull/2670#issuecomment-4593751402 records re-review PASS on the rebased head. |
 | 2 | Acceptance criteria met | PASS | The branch publishes the slim coordstore soak and chaos harness, preserves current main's HQStore backend removal, keeps soak/chaos tests gated behind `COORDSTORE_SOAK=1`, redacts Dolt DSN provenance, uses portable Go environment defaults in launch scripts, and avoids new module dependencies. |
 | 3 | Tests pass | PASS | Local gates passed: coordstore soak shell syntax, focused coordstore soak tests, short coordstore package sweep, `go vet ./...`, `make test-fast-parallel`, docsync, `git diff --check`, and merge-tree check. GitHub PR checks for #2670 are all passing or intentionally skipped; merge state is CLEAN. |
 | 4 | No high-severity review findings open | PASS | ga-iatqga reports no unresolved high findings. Remaining review notes are low/info only and explicitly acceptable for benchmark/operator tooling. Unresolved HIGH count: 0. |

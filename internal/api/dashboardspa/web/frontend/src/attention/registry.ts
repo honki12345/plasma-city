@@ -24,7 +24,7 @@ import type {
   HealthOutputBody,
   Message,
   TypedEventStreamEnvelope,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import type { AgentPendingInteraction } from '../supervisor/agentPending';
 import { supervisorEventDetail, supervisorEventSignal } from '../supervisor/eventSignals';
 import {
@@ -47,11 +47,11 @@ export interface HealthAttentionFacts {
 
 export interface RunsAttentionFacts {
   /**
-   * The bead-derived run summary (gascity-dashboard-2j8e.2). The Runs badge
+   * The bead-derived run summary (plasmacity-dashboard-2j8e.2). The Runs badge
    * counts genuinely-blocked runs from `summary.blockedLanes` — the same
    * selectBlockedRuns the /runs page reads, so the badge and the page count
    * cannot disagree. The formula feed is deliberately NOT a source here: it
-   * surfaced phantom feed-only roots (gc-1920 codeprobe upstream_error) and
+   * surfaced phantom feed-only roots (pc-1920 codeprobe upstream_error) and
    * flapped 6<->13 on partial fan-outs.
    */
   summary?: RunSummary;
@@ -80,7 +80,7 @@ export interface BeadsAttentionFacts {
   cityUnavailable?: boolean;
   /**
    * The label marking a bead as a mayor-decision (DASHBOARD_DECISION_LABEL,
-   * gascity-dashboard-bhvn). Carried in the facts so the registry derives the
+   * plasmacity-dashboard-bhvn). Carried in the facts so the registry derives the
    * decision skip from runtime config instead of a hardcoded literal. The live
    * producer (liveContributors) sets it from the operator config.
    */
@@ -95,9 +95,9 @@ export interface BeadsAttentionFacts {
    */
   decisions?: readonly Bead[];
   /**
-   * The open-`gc:escalation` queue: the help-request / escalation beads
-   * (gascity-dashboard-2j8e.3). Fetched with the dedicated label+status filter
-   * because the general bead list drops `gc:`-labelled bookkeeping beads, so an
+   * The open-`pc:escalation` queue: the help-request / escalation beads
+   * (plasmacity-dashboard-2j8e.3). Fetched with the dedicated label+status filter
+   * because the general bead list drops `pc:`-labelled bookkeeping beads, so an
    * escalation would never reach the generic triage. The same dedicated-queue
    * shape as `decisions`.
    */
@@ -150,14 +150,14 @@ const DASHBOARD_PROCESS_HEAP_HIGH_BYTES = 1_000_000_000;
 const DASHBOARD_PROCESS_HEAP_ELEVATED_BYTES = 512_000_000;
 
 /**
- * The gc-native escalation marker (gascity-dashboard-2j8e.3). An open bead
+ * The pc-native escalation marker (plasmacity-dashboard-2j8e.3). An open bead
  * carrying it has raised a help-request / escalation — abnormal blocking that
  * needs a human, unlike a bead in `blocked` status that is merely waiting on a
- * dependency. The same marker the prior `gc dashboard` escalations panel keyed
+ * dependency. The same marker the prior `pc dashboard` escalations panel keyed
  * on. Exported so the dedicated fetch filter (liveContributors) resolves the
  * same marker — a rename touches one line.
  */
-export const GC_ESCALATION_LABEL = 'gc:escalation';
+export const PC_ESCALATION_LABEL = 'pc:escalation';
 
 /**
  * Flat metadata key for the mayor's one-sentence decision question (the spec's
@@ -263,11 +263,11 @@ function deriveRunsAttention(facts: RunsAttentionFacts | undefined): readonly At
   const summary = facts.summary;
   if (summary === undefined) return items;
 
-  // dash-ygj + gascity-dashboard-2j8e.2: degraded runs reads land in the
+  // dash-ygj + plasmacity-dashboard-2j8e.2: degraded runs reads land in the
   // `unavailable` tier, which BadgeSeverity excludes — so a partial fan-out and
   // any lane whose health could not be read surface as quiet, non-counting items
   // (never a badge number) and ride read freshness so a stale read can be aged.
-  // The formula feed is no longer a source (it produced the gc-1920 phantom roots
+  // The formula feed is no longer a source (it produced the pc-1920 phantom roots
   // and flapped 6<->13), so #91's feed-derived emitters are gone; only the
   // summary-derived degraded reads survive.
   if (summary.lanesPartial === true) {
@@ -299,7 +299,7 @@ function deriveRunsAttention(facts: RunsAttentionFacts | undefined): readonly At
     );
   }
 
-  // gascity-dashboard-2j8e.2: the Runs badge counts GENUINELY-BLOCKED runs only
+  // plasmacity-dashboard-2j8e.2: the Runs badge counts GENUINELY-BLOCKED runs only
   // — exactly the selectBlockedRuns set the /runs page renders, so the badge
   // number and the page's Blocked count read one selector and cannot disagree.
   // A supervisor `partial` read is never counted (it lands in the unavailable
@@ -321,7 +321,7 @@ function deriveAgentsAttention(facts: AgentsAttentionFacts | undefined): readonl
   const items: AttentionItem[] = [];
   if (facts === undefined) return items;
 
-  // gascity-dashboard-2j8e.4: data-availability degradation lands in the
+  // plasmacity-dashboard-2j8e.4: data-availability degradation lands in the
   // `unavailable` tier (BadgeSeverity excludes it), so a failed/partial read
   // surfaces the degradation WITHOUT inflating the needs-you badge number. A
   // whole-roster failure can't be projected into needs-you, so return with just
@@ -425,12 +425,12 @@ function deriveBeadsAttention(facts: BeadsAttentionFacts | undefined): readonly 
     items.push(mayorDecisionAttention(decision));
   }
   const nowMs = facts.nowMs ?? Date.now();
-  // gascity-dashboard-2j8e.3: the Beads badge counts exactly the ready-unclaimed
+  // plasmacity-dashboard-2j8e.3: the Beads badge counts exactly the ready-unclaimed
   // + abnormally-blocked (escalated / help-requested) set — plain
   // dependency-blocked is excluded (bd `blocked` = "blocked by a dependency",
   // working-as-intended queuing). Ready-unclaimed comes from the general list;
-  // escalations from the dedicated gc:escalation queue (the general list drops
-  // gc:-labelled beads). Marker beads surface via the decision queue above, so
+  // escalations from the dedicated pc:escalation queue (the general list drops
+  // pc:-labelled beads). Marker beads surface via the decision queue above, so
   // skip them in the general list (no double-surfacing). selectBeadsNeedingAttention
   // is the membership SSOT the /beads page also reads, so the nav badge count
   // and the page count cannot disagree.
@@ -529,7 +529,7 @@ function deriveMailAttention(facts: MailAttentionFacts | undefined): readonly At
     );
   }
   const nowMs = facts.nowMs ?? Date.now();
-  // gascity-dashboard-2j8e.5: the Mail badge counts the operator's needs-you
+  // plasmacity-dashboard-2j8e.5: the Mail badge counts the operator's needs-you
   // mail — unread, minus the pool-worker firehose (the ~93 inflation) — via the
   // SAME selectOperatorActionableUnread the Mail page reads over the operator
   // inbox, so the badge and the page agree on one selector (mirrors the Runs

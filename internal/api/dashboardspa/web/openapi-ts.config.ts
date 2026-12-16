@@ -13,7 +13,7 @@ import { defineConfig } from "@hey-api/openapi-ts";
 export default defineConfig({
   input: "../../openapi.json",
   output: {
-    path: "shared/src/generated/gc-supervisor-client",
+    path: "shared/src/generated/pc-supervisor-client",
     postProcess: ["prettier"],
     importFileExtension: ".js",
   },

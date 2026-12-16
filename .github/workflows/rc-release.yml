@@ -25,7 +25,7 @@ permissions: {}
 jobs:
   rc-release:
     name: Draft RC release
-    if: ${{ github.repository == 'gastownhall/gascity' }}
+    if: ${{ github.repository == 'honki12345/plasma-city' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

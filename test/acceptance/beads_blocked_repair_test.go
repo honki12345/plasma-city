@@ -1,6 +1,6 @@
 //go:build acceptance_a
 
-// gc start's one-shot is_blocked repair (beads#7037) on the default topology:
+// pc start's one-shot is_blocked repair (beads#7037) on the default topology:
 // a proxied city and a proxied rig, each served by its own bd proxy and Dolt
 // child. Migration 0059's damage is inflicted through bd's own front door
 // (`bd sql`), the scopes are marked as last repaired under an older bd, and a
@@ -19,12 +19,12 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// blockedRepairMarkerKey mirrors cmd/gc's marker key: the bd config key, in
+// blockedRepairMarkerKey mirrors cmd/pc's marker key: the bd config key, in
 // the scope's own database, naming the bd version that last repaired it.
-const blockedRepairMarkerKey = "custom.gascity.blocked_repair_bd_version"
+const blockedRepairMarkerKey = "custom.plasmacity.blocked_repair_bd_version"
 
 type blockedRepairEvent struct {
 	Subject string `json:"subject"`
@@ -39,7 +39,7 @@ type blockedRepairEvent struct {
 // recorded, in log order.
 func blockedRepairEvents(t *testing.T, cityDir string) []blockedRepairEvent {
 	t.Helper()
-	f, err := os.Open(filepath.Join(cityDir, ".gc", "events.jsonl"))
+	f, err := os.Open(filepath.Join(cityDir, ".pc", "events.jsonl"))
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -67,7 +67,7 @@ func blockedRepairEvents(t *testing.T, cityDir string) []blockedRepairEvent {
 	return out
 }
 
-// blockedRepairScopeBD runs `gc bd` against one scope: the city when rig is
+// blockedRepairScopeBD runs `pc bd` against one scope: the city when rig is
 // "", else the named rig.
 func blockedRepairScopeBD(t *testing.T, run *helpers.TopologyRun, rig string, args ...string) string {
 	t.Helper()
@@ -78,7 +78,7 @@ func blockedRepairScopeBD(t *testing.T, run *helpers.TopologyRun, rig string, ar
 	full = append(full, args...)
 	out, err := run.City.GCStdout(full...)
 	if err != nil {
-		t.Fatalf("gc %s: %v\n%s", strings.Join(full, " "), err, out)
+		t.Fatalf("pc %s: %v\n%s", strings.Join(full, " "), err, out)
 	}
 	return out
 }
@@ -177,14 +177,14 @@ func TestBlockedRepairOnProxiedCityAndRig(t *testing.T) {
 	run := helpers.StartTopology(t, testEnv, topo, bdPath, doltPath)
 	const rig = "blockedrig"
 	if out, err := run.GC("rig", "add", run.RigWorkspace(t, rig)); err != nil {
-		t.Fatalf("gc rig add: %v\n%s", err, out)
+		t.Fatalf("pc rig add: %v\n%s", err, out)
 	}
 	scopeID := map[string]string{"": "city", rig: "rig/" + rig}
 
-	// `gc rig add` repairs the rig it added, on its own: an existing store
+	// `pc rig add` repairs the rig it added, on its own: an existing store
 	// adopted as a rig must not wait for the next start.
 	if added := blockedRepairEvents(t, run.City.Dir); len(added) != 1 || added[0].Payload.Scope != "rig/"+rig {
-		t.Fatalf("gc rig add recorded repair events %+v, want one for rig/%s", added, rig)
+		t.Fatalf("pc rig add recorded repair events %+v, want one for rig/%s", added, rig)
 	}
 
 	// First start of the fresh city: the city scope is repaired once (nothing
@@ -207,7 +207,7 @@ func TestBlockedRepairOnProxiedCityAndRig(t *testing.T) {
 	}
 
 	// The upgrade start: both scopes are repaired.
-	logPath := filepath.Join(run.Env.Get("GC_HOME"), "supervisor.log")
+	logPath := filepath.Join(run.Env.Get("PC_HOME"), "supervisor.log")
 	run.Start(t)
 	repaired := blockedRepairEvents(t, run.City.Dir)[len(first):]
 	got := map[string]int{}

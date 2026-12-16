@@ -42,7 +42,7 @@ var (
 const BackendNotOpenedGuarantee = "no storage database was opened or modified"
 
 // BackendRegistry is an explicit, freezeable, non-global registry of the
-// backend names one assembly of gc recognizes.
+// backend names one assembly of pc recognizes.
 //
 // It is the storebinding.ProviderRegistry shape applied to a second vocabulary:
 // registration is explicit and returns an error rather than panicking, the
@@ -152,7 +152,7 @@ func validateBackendName(name BackendName) error {
 
 // UnknownBackendError refuses a backend name the registry does not carry.
 //
-// It reports three things on purpose, and every backend refusal in gc renders
+// It reports three things on purpose, and every backend refusal in pc renders
 // the same three: the name that was refused, what this build actually
 // registers, and the guarantee that nothing was opened. The middle one is why
 // this type exists — an assembly that registers a different set must say so

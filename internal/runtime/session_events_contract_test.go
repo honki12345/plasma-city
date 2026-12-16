@@ -9,7 +9,7 @@ import (
 // TestSessionEventCarriesNoProviderVocabulary guards the property the whole
 // event contract rests on: a generic consumer must never have to know one
 // provider's words. Every field here is either a semantic value this package
-// defines (Kind), a gc-side identifier (Session), a timestamp, or Ref, which is
+// defines (Kind), a pc-side identifier (Session), a timestamp, or Ref, which is
 // documented as opaque and diagnostic.
 //
 // This is a field-set assertion rather than a comment because the failure mode

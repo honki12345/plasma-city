@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // q1StorageClasses is the closed set of semantic classes Q1 must account for.
@@ -172,7 +172,7 @@ provider = "sqlite-beads"
 
 // TestQ1DefaultCityReloadNeverRequiresRestart pins the operational consequence
 // of that contract for a running default city: because storage handles are immutable,
-// gc reloads config in place only while the effective storage resolution is
+// pc reloads config in place only while the effective storage resolution is
 // unchanged. Two default cities always agree, however much else differs — so no
 // pre-existing city acquires a storage-driven restart it did not have before.
 //

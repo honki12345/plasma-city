@@ -28,7 +28,7 @@ was not present in this worktree.
 
 ```text
 go test ./internal/doctor -run TestNamedAlwaysMinConflictCheck -count=1
-ok  	github.com/gastownhall/gascity/internal/doctor	0.003s
+ok  	github.com/honki12345/plasma-city/internal/doctor	0.003s
 
 make test-fast-parallel
 All fast jobs passed

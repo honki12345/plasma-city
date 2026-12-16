@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/mail"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/mail"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 func TestHandleStatus(t *testing.T) {
@@ -667,7 +667,7 @@ func seedStatusBodyState(t *testing.T) *fakeState {
 
 // TestBuildStatusBodyFullIncludesExpensiveBlocks pins the unchanged default
 // body: StoreHealth, SessionCountsDetail, and Work counts are all present
-// (gascity#3186 Fix B must not regress the full body `gc status` renders).
+// (plasmacity#3186 Fix B must not regress the full body `pc status` renders).
 func TestBuildStatusBodyFullIncludesExpensiveBlocks(t *testing.T) {
 	state := seedStatusBodyState(t)
 	s := &Server{state: state}

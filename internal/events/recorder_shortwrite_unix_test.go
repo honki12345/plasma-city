@@ -14,13 +14,13 @@ import (
 )
 
 // shortWriteHelperEnv marks the child test process that lowers RLIMIT_FSIZE.
-// The GC_*_HELPER shape is a test-gate var that internal/testenv passes
+// The PC_*_HELPER shape is a test-gate var that internal/testenv passes
 // through untouched.
-const shortWriteHelperEnv = "GC_EVENTS_SHORTWRITE_HELPER"
+const shortWriteHelperEnv = "PC_EVENTS_SHORTWRITE_HELPER"
 
 // shortWriteSkipMarker is what the helper prints when the kernel honors the
 // full write despite the lowered limit, so the parent can skip in turn.
-const shortWriteSkipMarker = "GC_EVENTS_SHORTWRITE_SKIP"
+const shortWriteSkipMarker = "PC_EVENTS_SHORTWRITE_SKIP"
 
 // TestFileRecorderWriteRecordLockedDetectsShortWrite pins that
 // writeRecordLocked surfaces a partial write instead of silently treating it

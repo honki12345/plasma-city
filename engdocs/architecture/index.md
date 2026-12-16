@@ -1,9 +1,9 @@
 ---
 title: Architecture Overview
-description: Current-state subsystem documentation for Gas City.
+description: Current-state subsystem documentation for Plasma City.
 ---
 
-Current-state documentation for Gas City's subsystems. Each document
+Current-state documentation for Plasma City's subsystems. Each document
 describes how the subsystem works **today**, not how we wish it worked.
 For proposed changes, write a design doc in [`engdocs/design/`](../design/).
 
@@ -62,7 +62,7 @@ Each is provably composable from the primitives.
     reconciliation tick, order dispatch
 14. **[Orders](./orders.md)** — trigger-conditioned formula/exec
     dispatch, rig-scoped labels
-15. **[Gas City Pack Specification (2.0)](../../docs/reference/specs/pack-spec.md)** —
+15. **[Plasma City Pack Specification (2.0)](../../docs/reference/specs/pack-spec.md)** —
     authoritative pack data model, file format, and loader semantics
 
 ### End-to-End Traces
@@ -77,7 +77,7 @@ way to understand how the system fits together.
 
 ## Document Types
 
-Gas City uses four document types (following CockroachDB's tech-note /
+Plasma City uses four document types (following CockroachDB's tech-note /
 RFC distinction):
 
 | Type | Directory | Purpose | Lifecycle |
@@ -92,7 +92,7 @@ RFC distinction):
 - **Code references** use repo-relative paths: `internal/beads/store.go`
 - **Cross-references** use descriptive link text explaining why you'd
   follow the link
-- **No role names** in examples — Gas City has zero hardcoded roles
+- **No role names** in examples — Plasma City has zero hardcoded roles
 - **Invariants** are stated as testable assertions
 - **Update date** at the top of each doc tracks when it was last
   verified against code

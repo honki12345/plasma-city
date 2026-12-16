@@ -73,19 +73,19 @@ TOP_EVIDENCE_PREVIEW_KEYS = 3
 
 
 def main() -> int:
-    report_dir = os.environ.get("GC_WORKER_REPORT_DIR", "").strip()
+    report_dir = os.environ.get("PC_WORKER_REPORT_DIR", "").strip()
     if not report_dir:
         return run_attempt(DEFAULT_COMMAND, {})
 
     profile = os.environ.get("PROFILE", "").strip() or "all-profiles"
-    immediate_delay = env_seconds("GC_WORKER_INFERENCE_RETRY_IMMEDIATE_DELAY_SECONDS", 0)
-    delayed_delay = env_seconds("GC_WORKER_INFERENCE_RETRY_DELAY_SECONDS", 90)
+    immediate_delay = env_seconds("PC_WORKER_INFERENCE_RETRY_IMMEDIATE_DELAY_SECONDS", 0)
+    delayed_delay = env_seconds("PC_WORKER_INFERENCE_RETRY_DELAY_SECONDS", 90)
 
     with tempfile.TemporaryDirectory(prefix=f"worker-inference-retry-{sanitize(profile)}-") as root:
         attempt1_dir = os.path.join(root, "attempt-1")
         attempt2_dir = os.path.join(root, "attempt-2")
 
-        attempt1_exit = run_attempt(DEFAULT_COMMAND, {"GC_WORKER_REPORT_DIR": attempt1_dir})
+        attempt1_exit = run_attempt(DEFAULT_COMMAND, {"PC_WORKER_REPORT_DIR": attempt1_dir})
         attempt1_reports = load_reports(attempt1_dir)
         if not attempt1_reports:
             return attempt1_exit
@@ -102,7 +102,7 @@ def main() -> int:
         if plan["delay_seconds"] > 0:
             time.sleep(plan["delay_seconds"])
 
-        attempt2_exit = run_attempt(DEFAULT_COMMAND, {"GC_WORKER_REPORT_DIR": attempt2_dir})
+        attempt2_exit = run_attempt(DEFAULT_COMMAND, {"PC_WORKER_REPORT_DIR": attempt2_dir})
         attempt2_reports = load_reports(attempt2_dir)
         if not attempt2_reports:
             write_reports(attempt1_reports, report_dir)
@@ -135,7 +135,7 @@ def env_seconds(name: str, default: int) -> int:
 def run_attempt(command: list[str], env_updates: dict[str, str]) -> int:
     env = os.environ.copy()
     env.update(env_updates)
-    os.makedirs(env_updates.get("GC_WORKER_REPORT_DIR", "") or ".", exist_ok=True)
+    os.makedirs(env_updates.get("PC_WORKER_REPORT_DIR", "") or ".", exist_ok=True)
     completed = subprocess.run(command, env=env, check=False)
     return int(completed.returncode)
 

@@ -48,7 +48,7 @@ func TestNarrowKeepsPlanOrderAndOnlyDropsLegs(t *testing.T) {
 }
 
 // TestNarrowRuntimeRefusesTheLedgerOnASplitCity is the operator invariant as a
-// resolver property (bd memory gascity-runtime-infra-store-invariant): a
+// resolver property (bd memory plasmacity-runtime-infra-store-invariant): a
 // runtime-plane caller may not even be HANDED a work-ledger leg.
 func TestNarrowRuntimeRefusesTheLedgerOnASplitCity(t *testing.T) {
 	f := newT2() // work ledger + two rigs + one binding: every leg family at once

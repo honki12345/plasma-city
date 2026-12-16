@@ -5,13 +5,13 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gastownhall/gascity/test/dolttest"
+	"github.com/honki12345/plasma-city/test/dolttest"
 )
 
 // gastownTestRootPrefix scopes this binary's temp root so dolttest.Guard
 // only ever reaps dolt sql-servers this run itself spawned, never an
 // unrelated process elsewhere under os.TempDir().
-const gastownTestRootPrefix = "gc-examples-gastown-"
+const gastownTestRootPrefix = "pc-examples-gastown-"
 
 // TestMain establishes a scoped temp root for the whole examples/gastown
 // test binary — including TestReaperWorkflowRootCleanupRealDoltSemantics
@@ -32,8 +32,8 @@ const gastownTestRootPrefix = "gc-examples-gastown-"
 //     root on SIGINT/SIGTERM/SIGQUIT (go test -timeout) or normal exit.
 //
 // Setting TMPDIR before m.Run() makes every subsequent t.TempDir() call in
-// this binary nest under runRoot, the same technique cmd/gc's own TestMain
-// uses (cmd/gc/main_test.go) to keep Guard's kill-scope limited to this
+// this binary nest under runRoot, the same technique cmd/pc's own TestMain
+// uses (cmd/pc/main_test.go) to keep Guard's kill-scope limited to this
 // run's own processes rather than every dolt sql-server on the host.
 func TestMain(m *testing.M) {
 	parent := os.TempDir()

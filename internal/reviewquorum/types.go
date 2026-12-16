@@ -1,4 +1,4 @@
-// Package reviewquorum defines the durable contract for Gas City review
+// Package reviewquorum defines the durable contract for Plasma City review
 // quorum lanes and synthesis.
 package reviewquorum
 

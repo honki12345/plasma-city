@@ -6,7 +6,7 @@ go_library(
         "engine.go",
         "provider.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/storebinding/beadsworkspace",
+    importpath = "github.com/honki12345/plasma-city/internal/storebinding/beadsworkspace",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beads",

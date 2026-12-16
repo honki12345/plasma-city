@@ -11,7 +11,7 @@ import (
 // pins `[workspace.env] BD_BIN=/opt/beads-rc2/bd` had its store read — and, on
 // --fix, written — through whatever binary PATH happened to hold: not the one
 // that created the store, and for a proxied scope not the one that owns the
-// proxy. Every other gc bd call resolves the pin first; this one did not, and
+// proxy. Every other pc bd call resolves the pin first; this one did not, and
 // the topology matrix cannot see it because TopologyEnv symlinks the run's bd
 // onto PATH so pin and PATH never diverge.
 func TestCustomTypesCheckRunsThePinnedBdBinary(t *testing.T) {
@@ -109,7 +109,7 @@ func writeCustomTypesStateBdStub(t *testing.T, dir, recorded, row string, table 
 // TestCustomTypesCheckFixPreservesTableOnlyTypes is the A3 guard for #6495.
 // `bd config set types.custom` replaces the custom_types table wholesale, so a
 // Fix that merged only the config row deleted every type the table alone
-// carried -- the shape an upgraded legacy-managed store has once gc's start
+// carried -- the shape an upgraded legacy-managed store has once pc's start
 // path rewrote the row. Fix must merge row ∪ table ∪ required.
 func TestCustomTypesCheckFixPreservesTableOnlyTypes(t *testing.T) {
 	dir := guardedTempDir(t)

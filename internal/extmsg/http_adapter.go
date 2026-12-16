@@ -12,9 +12,9 @@ import (
 
 // csrfHeaderName mirrors internal/api/city_scope.go:csrfHeaderName.
 // http_adapter's outbound requests must set it because adapters often
-// register a callback URL pointing at gc's own /svc/<service>/publish
+// register a callback URL pointing at pc's own /svc/<service>/publish
 // proxy (proxy_process mode), which is gated by the same CSRF check
-// gc's CLI client already passes. Defined locally to avoid an import
+// pc's CLI client already passes. Defined locally to avoid an import
 // cycle on internal/api.
 const csrfHeaderName = "X-GC-Request"
 

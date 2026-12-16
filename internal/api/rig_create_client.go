@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 // Rig-create wait tuning (gate G21). These are deliberately distinct from the
@@ -27,7 +27,7 @@ const (
 	// rigCreateReconnectInitial is the first reconnect backoff delay.
 	rigCreateReconnectInitial = 1 * time.Second
 	// rigCreateReconnectMaxDelay caps the exponential reconnect backoff
-	// (mirrors streamReconnectMax, cmd/gc/cmd_events.go).
+	// (mirrors streamReconnectMax, cmd/pc/cmd_events.go).
 	rigCreateReconnectMaxDelay = 30 * time.Second
 	// rigCreateMaxSilentAttempts bounds consecutive connects that deliver no frame
 	// at all — the "server is gone" cutoff. Any delivered frame (heartbeat or
@@ -325,7 +325,7 @@ func (c *Client) waitForEventReconnecting(ctx context.Context, requestID, succes
 		if lastSeq > 0 {
 			resume = strconv.FormatUint(lastSeq, 10)
 		}
-		// TODO(remote-gc): a resume of "0" (the overloaded
+		// TODO(remote-pc): a resume of "0" (the overloaded
 		// no-provider EventCursor) replays the whole log, which can re-surface a
 		// stale terminal for a since-recycled request_id, and a per-city seq
 		// regression or event-log rotation could invalidate a numeric after_seq.
@@ -432,7 +432,7 @@ type rigStreamRetry struct {
 	delay     time.Duration // Retry-After floor; 0 => use the caller's exponential backoff
 }
 
-// classifyRigStreamStatus is the internal/api twin of cmd/gc's
+// classifyRigStreamStatus is the internal/api twin of cmd/pc's
 // classifyStreamStatus (unifying the two is future work): 429/503 transient
 // honoring Retry-After, 401 re-auth, everything else permanent.
 func classifyRigStreamStatus(status int, retryAfter string, maxDelay time.Duration) rigStreamRetry {
@@ -448,7 +448,7 @@ func classifyRigStreamStatus(status int, retryAfter string, maxDelay time.Durati
 
 // parseRigRetryAfter parses a Retry-After delta-seconds value, bounded so a
 // hostile server cannot pin the client offline. An HTTP-date form is ignored
-// (over-precise for a client backoff). Mirrors cmd/gc's parseRetryAfter.
+// (over-precise for a client backoff). Mirrors cmd/pc's parseRetryAfter.
 func parseRigRetryAfter(v string, maxDelay time.Duration) time.Duration {
 	v = strings.TrimSpace(v)
 	if v == "" {

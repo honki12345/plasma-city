@@ -1,9 +1,9 @@
 ---
-title: How Gas City Works
-description: The orientation for Gas City — how it orchestrates fleets of agents, and the six primitives that compose into that orchestration.
+title: How Plasma City Works
+description: The orientation for Plasma City — how it orchestrates fleets of agents, and the six primitives that compose into that orchestration.
 ---
 
-Gas City **orchestrates fleets of coding agents** through real engineering work.
+Plasma City **orchestrates fleets of coding agents** through real engineering work.
 You write a **formula** — a method for how a job gets done — and the
 **orchestrator** runs it as a graph: it decomposes the job into beads, fans the
 ready ones out to as many agents as the work allows, holds each step back until
@@ -88,7 +88,7 @@ file of steps and their dependencies. Applying it compiles the steps into a grap
 and materializes them as beads; from that moment a **run** is independent of the
 file and of any session. The orchestrator drives the run outside your session,
 fanning ready steps out to many agents at once and gating each on its
-dependencies. **Sling** (`gc sling`) is the dispatch op that creates *and* routes
+dependencies. **Sling** (`pc sling`) is the dispatch op that creates *and* routes
 in one motion. An **Order** automates *when* a formula runs, pairing a trigger
 (cooldown, cron, condition, event, or manual) with the formula to fire — no human
 runs a verb. **Health patrol** is one kind of order: each tick the orchestrator
@@ -97,7 +97,7 @@ evaluates due triggers and fires them.
 ### Rig
 
 A **rig** is *where* the work happens — an external project, usually a git repo,
-registered with the city with `gc rig add <path>`. A rig carries a repo, its own
+registered with the city with `pc rig add <path>`. A rig carries a repo, its own
 **bead namespace**, and an **agent scope**. Its directory can live anywhere on
 disk, inside or outside the city. Isolation is by bead-ID prefix, not a separate
 database: the city and all its rigs share one underlying store, and reads and
@@ -125,7 +125,7 @@ the stream from any point. Beads
 fire `bead.created` / `bead.closed`, sessions fire `session.woke` /
 `session.crashed`, convoys fire `convoy.created` / `convoy.closed`, and orders
 fire `order.fired` / `order.completed`. Humans watch the stream with `bd show
---watch`, the `gc events --follow` CLI, or the dashboard; agents and bd hooks
+--watch`, the `pc events --follow` CLI, or the dashboard; agents and bd hooks
 observe and emit too. Events also close the automation loop: an event-triggered
 order *reads* the stream to decide when its formula runs — so the same
 notifications humans watch can drive the fleet, with no specific agent role

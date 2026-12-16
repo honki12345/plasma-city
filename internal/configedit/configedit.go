@@ -1,7 +1,7 @@
 // Package configedit provides serialized, atomic mutations of city.toml.
 //
 // It extracts the load → mutate → validate → write-back pattern used
-// throughout the CLI (cmd/gc) into a reusable package that the API layer
+// throughout the CLI (cmd/pc) into a reusable package that the API layer
 // can share. All mutations go through [Editor], which serializes access
 // with a mutex and writes atomically via temp file + rename.
 package configedit
@@ -17,10 +17,10 @@ import (
 	"sync"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/internal/suspensionstate"
-	"github.com/gastownhall/gascity/internal/workspacesvc"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/suspensionstate"
+	"github.com/honki12345/plasma-city/internal/workspacesvc"
 )
 
 // Sentinel errors for typed error matching. API handlers use errors.Is() to
@@ -200,8 +200,8 @@ func (e *Editor) LoadRaw() (*config.City, error) {
 	return e.loadForEdit()
 }
 
-// write persists city.toml first, then .gc/site.toml. A crash between the
-// two writes leaves city.toml with rig paths stripped while .gc/site.toml
+// write persists city.toml first, then .pc/site.toml. A crash between the
+// two writes leaves city.toml with rig paths stripped while .pc/site.toml
 // retains its previous state — producing an orphan legacy/unbound rig
 // that the loader surfaces via warnings rather than the silent
 // site-wins-over-stale-city state the reverse order would create.
@@ -263,7 +263,7 @@ func SetAgentSuspended(cfg *config.City, name string, suspended bool) error {
 // SetRigSuspendedOnStart sets the suspended_on_start field on an
 // inline rig. This is the committable "default suspension state at city
 // start" — the explicit runtime override in
-// .gc/runtime/suspension-state.json still wins when present. Returns an error
+// .pc/runtime/suspension-state.json still wins when present. Returns an error
 // if the rig is not found in the config.
 func SetRigSuspendedOnStart(cfg *config.City, name string, suspended bool) error {
 	for i := range cfg.Rigs {
@@ -698,9 +698,9 @@ func removeLocalDiscoveredAgentConfig(fs fsys.FS, cityRoot string, agent config.
 }
 
 // SuspendRig suspends a rig by recording an explicit "suspended"
-// preference in the runtime state file (.gc/runtime/suspension-state.json).
+// preference in the runtime state file (.pc/runtime/suspension-state.json).
 // The rig must exist in the config. The legacy `suspended` field in
-// city.toml is no longer touched — `gc doctor` warns about it
+// city.toml is no longer touched — `pc doctor` warns about it
 // separately.
 func (e *Editor) SuspendRig(name string) error {
 	e.mu.Lock()
@@ -739,7 +739,7 @@ func (e *Editor) ResumeRig(name string) error {
 }
 
 // SuspendCity records an explicit "suspended" preference for the city
-// in .gc/runtime/suspension-state.json. The legacy `[workspace] suspended`
+// in .pc/runtime/suspension-state.json. The legacy `[workspace] suspended`
 // field in city.toml is no longer touched.
 func (e *Editor) SuspendCity() error {
 	cityPath := filepath.Dir(e.tomlPath)

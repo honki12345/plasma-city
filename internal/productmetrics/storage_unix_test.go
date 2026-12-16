@@ -19,8 +19,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/testutil"
 	"golang.org/x/sys/unix"
 )
 
@@ -42,7 +42,7 @@ func inspectStorageTestHome(t *testing.T, createRoot bool) gchome.ProductUsageHo
 	if err := os.Chmod(privateAncestor, 0o700); err != nil {
 		t.Fatalf("Chmod private ancestor: %v", err)
 	}
-	homePath := filepath.Join(privateAncestor, ".gc")
+	homePath := filepath.Join(privateAncestor, ".pc")
 	if err := os.Mkdir(homePath, 0o700); err != nil {
 		t.Fatalf("Mkdir home: %v", err)
 	}
@@ -51,7 +51,7 @@ func inspectStorageTestHome(t *testing.T, createRoot bool) gchome.ProductUsageHo
 			t.Fatalf("Mkdir product root: %v", err)
 		}
 	}
-	t.Setenv("GC_HOME", homePath)
+	t.Setenv("PC_HOME", homePath)
 	inspection, err := gchome.InspectProductUsageHome(gchome.ResolveReadOnly())
 	if err != nil {
 		t.Fatalf("InspectProductUsageHome: %v", err)
@@ -136,11 +136,11 @@ func TestStorageRejectsRelativeAndUnboundedNamesBeforeSyscalls(t *testing.T) {
 
 func TestStorageAllowsTrustedHomeComponentsOutsideMetadataAlphabet(t *testing.T) {
 	base := inspectStorageTestHome(t, false)
-	homePath := filepath.Join(filepath.Dir(base.Home().Path()), "gc home-é")
+	homePath := filepath.Join(filepath.Dir(base.Home().Path()), "pc home-é")
 	if err := os.Mkdir(homePath, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("GC_HOME", homePath)
+	t.Setenv("PC_HOME", homePath)
 	inspection, err := gchome.InspectProductUsageHome(gchome.ResolveReadOnly())
 	if err != nil {
 		t.Fatal(err)
@@ -1013,8 +1013,8 @@ func TestStorageRootCreationRetryRecoversMissingIntermediateParentSync(t *testin
 		t.Fatal(err)
 	}
 	intermediate := filepath.Join(privateAncestor, "created-intermediate")
-	homePath := filepath.Join(intermediate, ".gc")
-	t.Setenv("GC_HOME", homePath)
+	homePath := filepath.Join(intermediate, ".pc")
+	t.Setenv("PC_HOME", homePath)
 	inspection, err := gchome.InspectProductUsageHome(gchome.ResolveReadOnly())
 	if err != nil {
 		t.Fatal(err)
@@ -3899,7 +3899,7 @@ func TestStorageLockHolderHelper(t *testing.T) {
 	if !ok {
 		return
 	}
-	if err := os.Setenv("GC_HOME", home); err != nil {
+	if err := os.Setenv("PC_HOME", home); err != nil {
 		t.Fatal(err)
 	}
 	inspection, err := gchome.InspectProductUsageHome(gchome.ResolveReadOnly())

@@ -1,4 +1,4 @@
-// Same-origin transport (gascity-dashboard-soo). The gc supervisor serves the
+// Same-origin transport (plasmacity-dashboard-soo). The pc supervisor serves the
 // SPA, the typed `/v0/*` API, and `/health` on a single listener, so the
 // browser addresses the supervisor at `location.origin` with no proxy prefix.
 // Kept as an absolute origin (not a bare `/`) so BOTH the generated @hey-api

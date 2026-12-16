@@ -27,9 +27,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
-	"github.com/gastownhall/gascity/internal/storebinding/storebindingtest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/storebinding/storebindingtest"
 )
 
 // beadsOverSQLiteCapability is what this binding declares for every class it
@@ -103,7 +103,7 @@ func beadsOverSQLiteTopology(tb storebindingtest.TB) storebinding.WorkTopology {
 		}
 	}
 	topology, err := storebinding.NewWorkTopology(
-		workspace(storebinding.HQScope(), "gc", "hq"),
+		workspace(storebinding.HQScope(), "pc", "hq"),
 		[]storebinding.Workspace{workspace(storebinding.RigScope("alpha"), "ga", "alpha")},
 	)
 	if err != nil {

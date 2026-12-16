@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/promptsafe"
-	"github.com/gastownhall/gascity/internal/runtime"
-	sessionpkg "github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/promptsafe"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 )
 
 // ErrOperationUnsupported reports that a worker handle cannot support the
@@ -215,7 +215,7 @@ func (h *RuntimeHandle) State(context.Context) (State, error) {
 
 // Message submits a runtime nudge as a synchronous worker message.
 // Runtime-only sessions are permanently excluded from invocation
-// telemetry (gc.agent.tokens.*, gc.agent.invocation.cost_usd); see
+// telemetry (pc.agent.tokens.*, pc.agent.invocation.cost_usd); see
 // SessionHandle.recordInvocationTelemetry. Do not add a telemetry hook here.
 func (h *RuntimeHandle) Message(ctx context.Context, req MessageRequest) (result MessageResult, err error) {
 	event := h.beginOperationEvent(ctx, workerOperationMessage)
@@ -373,7 +373,7 @@ func (h *RuntimeHandle) LiveObservation(_ context.Context) (LiveObservation, err
 	if suspended, err := h.provider.GetMeta(h.sessionName, "suspended"); err == nil && strings.TrimSpace(suspended) == "true" {
 		obs.Suspended = true
 	}
-	if sessionID, err := h.provider.GetMeta(h.sessionName, "GC_SESSION_ID"); err == nil {
+	if sessionID, err := h.provider.GetMeta(h.sessionName, "PC_SESSION_ID"); err == nil {
 		obs.RuntimeSessionID = strings.TrimSpace(sessionID)
 	}
 	if obs.Running {
@@ -427,7 +427,7 @@ func (h *RuntimeHandle) nudgeWaitIdle(ctx context.Context, req NudgeRequest) (Nu
 	// Not a silent false: a caller that downgrades to the queue has to be able
 	// to say WHY, and "this provider cannot take live delivery" is a permanent
 	// property of the runtime rather than a transient miss. Reporting it as a
-	// bare Delivered:false is how `gc session nudge` came to print an
+	// bare Delivered:false is how `pc session nudge` came to print an
 	// unqualified success line for a delivery path that is a no-op end to end.
 	if h.providerName != "claude" {
 		return NudgeResult{Delivered: false, Undelivered: NudgeUndeliveredProviderUnsupported}, nil
@@ -463,7 +463,7 @@ func formatRuntimeWaitIdleReminder(source, message string) string {
 	// <system-reminder> block. The deferred-nudge body is sender-supplied, so
 	// without this a sender can embed </system-reminder> sequences to break out
 	// of the reminder and inject a forged operator/system directive.
-	// See gastownhall/gascity#2195 and the ga-vs7 notification-injection incident.
+	// See honki12345/plasma-city#2195 and the ga-vs7 notification-injection incident.
 	source = promptsafe.SanitizeForSystemReminder(source)
 	message = promptsafe.SanitizeForSystemReminder(message)
 	var sb strings.Builder

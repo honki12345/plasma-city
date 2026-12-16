@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/deps"
+	"github.com/honki12345/plasma-city/internal/deps"
 )
 
 // TestBDVersionPins keeps every independently-edited bd version anchor in
@@ -110,7 +110,7 @@ func TestBDVersionPins(t *testing.T) {
 	// BD_VERSION. Tying it to BD_VERSION would drag the hard floor up the moment
 	// BD_VERSION is promoted (e.g. -> v1.0.5) and drop support for the
 	// min-supported matrix cell these contract tests exist to keep green.
-	bdMin := extractGoStringConst(t, root, "cmd/gc/init_provider_readiness.go", "bdMinVersion")
+	bdMin := extractGoStringConst(t, root, "cmd/pc/init_provider_readiness.go", "bdMinVersion")
 	if bdMin != strings.TrimPrefix(bdPrev, "v") {
 		t.Fatalf("bdMinVersion = %q but deps.env BD_PREV_VERSION = %q (want %q); the init hard floor is the minimum-supported bd and must track BD_PREV_VERSION, not BD_VERSION",
 			bdMin, bdPrev, strings.TrimPrefix(bdPrev, "v"))
@@ -144,13 +144,13 @@ func TestBDVersionPins(t *testing.T) {
 	// through bd's persisted ownership/transport contract needs a bd that has
 	// it. It may equal the init floor (both are 1.3.0 since the v1.5.2 bridge)
 	// but never sit below it, and it must be reachable -- no supported bd could
-	// satisfy a floor above the newest matrix cell, so a fresh `gc init` would
+	// satisfy a floor above the newest matrix cell, so a fresh `pc init` would
 	// refuse on every cell. deps.CompareVersions strips prerelease identifiers,
 	// so a v1.3.0-rc.N cell compares equal to the 1.3.0 floor rather than below
 	// it.
-	freshProviderFloor := extractGoStringConst(t, root, "cmd/gc/init_provider_readiness.go", "bdFreshProviderMinVersion")
+	freshProviderFloor := extractGoStringConst(t, root, "cmd/pc/init_provider_readiness.go", "bdFreshProviderMinVersion")
 	if freshProviderFloor == "" {
-		t.Fatal("cmd/gc/init_provider_readiness.go missing bdFreshProviderMinVersion const")
+		t.Fatal("cmd/pc/init_provider_readiness.go missing bdFreshProviderMinVersion const")
 	}
 	if deps.CompareVersions(freshProviderFloor, bdMin) < 0 {
 		t.Fatalf("bdFreshProviderMinVersion (%q) is below bdMinVersion (%q); the init floor already refuses every bd it would admit", freshProviderFloor, bdMin)
@@ -160,7 +160,7 @@ func TestBDVersionPins(t *testing.T) {
 			freshProviderFloor, bdCurrent)
 	}
 
-	// The bd_compatibility config enum selects which bd CLI semantics gc relies
+	// The bd_compatibility config enum selects which bd CLI semantics pc relies
 	// on (bd-1.0.4 history-backed ready vs bd-1.0.5 ready flags). It is a
 	// behavior selector, not a support floor, so neither its members nor its
 	// default track the init floor. The ready-projection floor must still be
@@ -202,7 +202,7 @@ func TestBDVersionPins(t *testing.T) {
 	assertDocPinAnchor(t, root, ".devcontainer/README.md", "BD_VERSION", bdVersion)
 
 	// The fresh-init floor is the one an operator meets as a typed refusal from
-	// `gc init`, so the design note that explains it is an anchor too. It went
+	// `pc init`, so the design note that explains it is an anchor too. It went
 	// stale once already -- the note said proxied was the default "on bd >=
 	// 1.3.0" while the code refused outright below it.
 	assertDocStatesVersion(t, root, "engdocs/design/beads-proxied-local-default.md",

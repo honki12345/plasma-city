@@ -13,7 +13,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 // TesthookPauseKey is a tagged-only signed-pause trust entry.

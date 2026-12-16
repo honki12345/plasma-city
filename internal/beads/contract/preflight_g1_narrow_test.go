@@ -10,7 +10,7 @@ import (
 // Final review B of the v1.5.2 bridge narrowed the G1 exception (owner
 // decision: bd version unrunnable AND bd context unreachable -> native) so
 // that "unrunnable" means the bd executable was NOT FOUND, and so that the
-// promotion it allows rests on proofs gc made over SQL itself.
+// promotion it allows rests on proofs pc made over SQL itself.
 
 func g1UnreachableContext(string) (PreflightBDContext, error) {
 	return PreflightBDContext{}, errors.New("bd context unavailable")
@@ -24,7 +24,7 @@ func TestG1PromotesOnlyWhenBDIsNotFound(t *testing.T) {
 	}{
 		{name: "exec not found", err: &exec.Error{Name: "bd", Err: exec.ErrNotFound}, promote: true},
 		{name: "wrapped exec not found", err: fmt.Errorf("run bd version: %w", &exec.Error{Name: "bd", Err: exec.ErrNotFound}), promote: true},
-		{name: "gc resolver: not on PATH", err: fmt.Errorf("bd not found in PATH: %w", ErrBDNotFound), promote: true},
+		{name: "pc resolver: not on PATH", err: fmt.Errorf("bd not found in PATH: %w", ErrBDNotFound), promote: true},
 		{name: "timeout", err: errors.New("context deadline exceeded")},
 		{name: "killed", err: errors.New("signal: killed")},
 		{name: "env projection", err: errors.New("project bd env: managed dolt port not published")},

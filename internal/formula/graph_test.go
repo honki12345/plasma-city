@@ -3,7 +3,7 @@ package formula
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 func TestApplyGraphControlsRecursesIntoNestedChildren(t *testing.T) {
@@ -26,7 +26,7 @@ func TestApplyGraphControlsRecursesIntoNestedChildren(t *testing.T) {
 					{
 						ID:       "member",
 						Title:    "Member",
-						Metadata: map[string]string{"gc.scope_ref": "body", "gc.scope_role": "member"},
+						Metadata: map[string]string{"pc.scope_ref": "body", "pc.scope_role": "member"},
 					},
 				},
 			},
@@ -44,25 +44,25 @@ func TestApplyGraphControlsRecursesIntoNestedChildren(t *testing.T) {
 	if survey == nil {
 		t.Fatal("missing nested survey step")
 	}
-	if got := survey.Metadata["gc.output_json_required"]; got != "true" {
-		t.Fatalf("survey gc.output_json_required = %q, want true", got)
+	if got := survey.Metadata["pc.output_json_required"]; got != "true" {
+		t.Fatalf("survey pc.output_json_required = %q, want true", got)
 	}
-	if got := fanout.Metadata["gc.kind"]; got != "fanout" {
-		t.Fatalf("survey-fanout gc.kind = %q, want fanout", got)
+	if got := fanout.Metadata["pc.kind"]; got != "fanout" {
+		t.Fatalf("survey-fanout pc.kind = %q, want fanout", got)
 	}
-	if got := fanout.Metadata["gc.control_for"]; got != "survey" {
-		t.Fatalf("survey-fanout gc.control_for = %q, want survey", got)
+	if got := fanout.Metadata["pc.control_for"]; got != "survey" {
+		t.Fatalf("survey-fanout pc.control_for = %q, want survey", got)
 	}
 
 	scopeCheck := findGraphStepByID(steps, "member-scope-check")
 	if scopeCheck == nil {
 		t.Fatal("missing nested member-scope-check control")
 	}
-	if got := scopeCheck.Metadata["gc.kind"]; got != "scope-check" {
-		t.Fatalf("member-scope-check gc.kind = %q, want scope-check", got)
+	if got := scopeCheck.Metadata["pc.kind"]; got != "scope-check" {
+		t.Fatalf("member-scope-check pc.kind = %q, want scope-check", got)
 	}
-	if got := scopeCheck.Metadata["gc.control_for"]; got != "member" {
-		t.Fatalf("member-scope-check gc.control_for = %q, want member", got)
+	if got := scopeCheck.Metadata["pc.control_for"]; got != "member" {
+		t.Fatalf("member-scope-check pc.control_for = %q, want member", got)
 	}
 
 	finalizer := findGraphStepByID(steps, "workflow-finalize")
@@ -93,7 +93,7 @@ func TestApplyGraphControlsRalphOnCompleteOnlyControlsLogicalStep(t *testing.T) 
 					MaxAttempts: 3,
 					Check: &RalphCheckSpec{
 						Mode: "exec",
-						Path: ".gascity/checks/review.sh",
+						Path: ".plasmacity/checks/review.sh",
 					},
 				},
 				Children: []*Step{
@@ -117,16 +117,16 @@ func TestApplyGraphControlsRalphOnCompleteOnlyControlsLogicalStep(t *testing.T) 
 	if logical == nil {
 		t.Fatal("missing review-loop logical step")
 	}
-	if got := logical.Metadata["gc.output_json_required"]; got != "true" {
-		t.Fatalf("review-loop gc.output_json_required = %q, want true", got)
+	if got := logical.Metadata["pc.output_json_required"]; got != "true" {
+		t.Fatalf("review-loop pc.output_json_required = %q, want true", got)
 	}
 
 	logicalFanout := findGraphStepByID(steps, "review-loop-fanout")
 	if logicalFanout == nil {
 		t.Fatal("missing logical fanout control")
 	}
-	if got := logicalFanout.Metadata["gc.control_for"]; got != "review-loop" {
-		t.Fatalf("logical fanout gc.control_for = %q, want review-loop", got)
+	if got := logicalFanout.Metadata["pc.control_for"]; got != "review-loop" {
+		t.Fatalf("logical fanout pc.control_for = %q, want review-loop", got)
 	}
 
 	if run := findGraphStepByID(steps, "review-loop.iteration.1"); run == nil {
@@ -135,8 +135,8 @@ func TestApplyGraphControlsRalphOnCompleteOnlyControlsLogicalStep(t *testing.T) 
 		if run.OnComplete != nil {
 			t.Fatal("review-loop.iteration.1 should not retain OnComplete")
 		}
-		if got := run.Metadata["gc.output_json_required"]; got != "true" {
-			t.Fatalf("review-loop.iteration.1 gc.output_json_required = %q, want true", got)
+		if got := run.Metadata["pc.output_json_required"]; got != "true" {
+			t.Fatalf("review-loop.iteration.1 pc.output_json_required = %q, want true", got)
 		}
 	}
 
@@ -148,16 +148,16 @@ func TestApplyGraphControlsRalphOnCompleteOnlyControlsLogicalStep(t *testing.T) 
 	if sink == nil {
 		t.Fatal("missing nested sink step")
 	}
-	if got := sink.Metadata["gc.output_json_required"]; got != "true" {
-		t.Fatalf("review-loop.iteration.1.synthesize gc.output_json_required = %q, want true", got)
+	if got := sink.Metadata["pc.output_json_required"]; got != "true" {
+		t.Fatalf("review-loop.iteration.1.synthesize pc.output_json_required = %q, want true", got)
 	}
 
 	nonSink := findGraphStepByID(steps, "review-loop.iteration.1.review")
 	if nonSink == nil {
 		t.Fatal("missing nested non-sink step")
 	}
-	if got := nonSink.Metadata["gc.output_json_required"]; got != "" {
-		t.Fatalf("review-loop.iteration.1.review gc.output_json_required = %q, want empty", got)
+	if got := nonSink.Metadata["pc.output_json_required"]; got != "" {
+		t.Fatalf("review-loop.iteration.1.review pc.output_json_required = %q, want empty", got)
 	}
 }
 
@@ -173,7 +173,7 @@ func TestApplyGraphControlsFinalizerExcludesRalphIterationScope(t *testing.T) {
 					MaxAttempts: 3,
 					Check: &RalphCheckSpec{
 						Mode: "exec",
-						Path: ".gascity/checks/review.sh",
+						Path: ".plasmacity/checks/review.sh",
 					},
 				},
 				Children: []*Step{
@@ -231,7 +231,7 @@ func TestApplyGraphControlsFinalizerExcludesNestedRalphAttemptLineage(t *testing
 				Title: "Outer loop",
 				Ralph: &RalphSpec{
 					MaxAttempts: 3,
-					Check:       &RalphCheckSpec{Mode: "exec", Path: ".gascity/checks/outer.sh"},
+					Check:       &RalphCheckSpec{Mode: "exec", Path: ".plasmacity/checks/outer.sh"},
 				},
 				Children: []*Step{
 					{
@@ -239,7 +239,7 @@ func TestApplyGraphControlsFinalizerExcludesNestedRalphAttemptLineage(t *testing
 						Title: "Inner loop",
 						Ralph: &RalphSpec{
 							MaxAttempts: 2,
-							Check:       &RalphCheckSpec{Mode: "exec", Path: ".gascity/checks/inner.sh"},
+							Check:       &RalphCheckSpec{Mode: "exec", Path: ".plasmacity/checks/inner.sh"},
 						},
 						Children: []*Step{{ID: "review", Title: "Review", Type: "task"}},
 					},
@@ -343,15 +343,15 @@ func TestApplyGraphControlsSimpleRalphInsideScopeDoesNotCreateRunScopeCheck(t *t
 				ID:    "review-loop",
 				Title: "Review loop",
 				Metadata: map[string]string{
-					"gc.scope_ref":  "body",
-					"gc.scope_role": "member",
-					"gc.on_fail":    "abort_scope",
+					"pc.scope_ref":  "body",
+					"pc.scope_role": "member",
+					"pc.on_fail":    "abort_scope",
 				},
 				Ralph: &RalphSpec{
 					MaxAttempts: 2,
 					Check: &RalphCheckSpec{
 						Mode: "exec",
-						Path: ".gascity/checks/review.sh",
+						Path: ".plasmacity/checks/review.sh",
 					},
 				},
 			},
@@ -371,14 +371,14 @@ func TestApplyGraphControlsSimpleRalphInsideScopeDoesNotCreateRunScopeCheck(t *t
 	if run == nil {
 		t.Fatal("missing review-loop.iteration.1")
 	}
-	if got := run.Metadata["gc.scope_ref"]; got != "" {
-		t.Fatalf("review-loop.iteration.1 gc.scope_ref = %q, want empty", got)
+	if got := run.Metadata["pc.scope_ref"]; got != "" {
+		t.Fatalf("review-loop.iteration.1 pc.scope_ref = %q, want empty", got)
 	}
-	if got := run.Metadata["gc.scope_role"]; got != "" {
-		t.Fatalf("review-loop.iteration.1 gc.scope_role = %q, want empty", got)
+	if got := run.Metadata["pc.scope_role"]; got != "" {
+		t.Fatalf("review-loop.iteration.1 pc.scope_role = %q, want empty", got)
 	}
-	if got := run.Metadata["gc.on_fail"]; got != "" {
-		t.Fatalf("review-loop.iteration.1 gc.on_fail = %q, want empty", got)
+	if got := run.Metadata["pc.on_fail"]; got != "" {
+		t.Fatalf("review-loop.iteration.1 pc.on_fail = %q, want empty", got)
 	}
 	if scopeCheck := findGraphStepByID(steps, "review-loop.iteration.1-scope-check"); scopeCheck != nil {
 		t.Fatalf("unexpected run scope-check control: %+v", scopeCheck)
@@ -438,7 +438,7 @@ func TestNeedsScopeCheckTracksBeadmetaExemptKinds(t *testing.T) {
 
 // teardownSinkFormula builds the mol-adopt-pr-v2 / mol-scoped-work shape: a
 // body scope over one member step, plus a cleanup step that needs the body.
-// role is the cleanup step's gc.scope_role, which is the only variable under
+// role is the cleanup step's pc.scope_role, which is the only variable under
 // test.
 func teardownSinkFormula(role string) *Formula {
 	return &Formula{
@@ -523,9 +523,9 @@ func TestWorkflowFinalizeExcludesTeardownSinks(t *testing.T) {
 		}
 	})
 
-	// Control: the same cleanup step differing only in gc.scope_role still
+	// Control: the same cleanup step differing only in pc.scope_role still
 	// reaches finalize through its minted scope-check. Proves the exclusion
-	// keys on the teardown role, not on gc.kind=cleanup and not on retry
+	// keys on the teardown role, not on pc.kind=cleanup and not on retry
 	// controls in general.
 	t.Run("member role still gates finalize", func(t *testing.T) {
 		t.Parallel()
@@ -637,9 +637,9 @@ func TestApplyGraphControls_FanoutControlScopeRoleIsControl(t *testing.T) {
 		t.Fatal("missing minted fanout control work-fanout")
 	}
 	if got := control.Metadata[beadmeta.ScopeRefMetadataKey]; got != "scope-1" {
-		t.Fatalf("fanout control gc.scope_ref = %q, want scope-1", got)
+		t.Fatalf("fanout control pc.scope_ref = %q, want scope-1", got)
 	}
 	if got := control.Metadata[beadmeta.ScopeRoleMetadataKey]; got != beadmeta.ScopeRoleControl {
-		t.Fatalf("fanout control gc.scope_role = %q, want %q", got, beadmeta.ScopeRoleControl)
+		t.Fatalf("fanout control pc.scope_role = %q, want %q", got, beadmeta.ScopeRoleControl)
 	}
 }

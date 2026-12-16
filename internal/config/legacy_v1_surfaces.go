@@ -7,18 +7,18 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/citylayout"
 )
 
 // IsBuiltinSystemPackInclude reports whether a workspace include entry is a
-// canonical builtin system-pack include (".gc/system/packs/<name>"). This is
-// a retired transitional surface: older gc binaries wrote these includes into
+// canonical builtin system-pack include (".pc/system/packs/<name>"). This is
+// a retired transitional surface: older pc binaries wrote these includes into
 // city.toml to compose the bundled packs, but the supported V2 form is now a
 // pinned [imports.<name>] entry. They remain exempt from PackV1
 // workspace.includes deprecation and enforcement, and migration tooling
 // preserves them, so a city authored by an older binary keeps composing until
-// `gc doctor --fix` converts each one to a pinned [imports] entry and prunes
-// the .gc/system/packs tree.
+// `pc doctor --fix` converts each one to a pinned [imports] entry and prunes
+// the .pc/system/packs tree.
 func IsBuiltinSystemPackInclude(entry string) bool {
 	cleaned := path.Clean(filepath.ToSlash(strings.TrimSpace(entry)))
 	rest, ok := strings.CutPrefix(cleaned, citylayout.SystemPacksRoot+"/")
@@ -83,7 +83,7 @@ func IsLegacyV1SurfaceWarning(warning string) bool {
 // Stable ordering: agent → packs → workspace.includes →
 // workspace.default_rig_includes. Each warning is prefixed with the
 // provided source (typically the city.toml path) and points operators at
-// gc doctor as the canonical migration surface.
+// pc doctor as the canonical migration surface.
 func DetectLegacyV1Surfaces(cfg *City, source string) []string {
 	if cfg == nil {
 		return nil
@@ -92,31 +92,31 @@ func DetectLegacyV1Surfaces(cfg *City, source string) []string {
 	if len(cfg.Agents) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
 			"%s: [[agent]] tables are deprecated in v2; use directory-based "+
-				"agents under agents/<name>/. Run `gc doctor` to inspect; `gc doctor --fix` handles the safe mechanical rewrites available in this wave.",
+				"agents under agents/<name>/. Run `pc doctor` to inspect; `pc doctor --fix` handles the safe mechanical rewrites available in this wave.",
 			source))
 	}
 	if len(cfg.Packs) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
 			"%s: [packs] is deprecated in v2; use [imports] + packs.lock. "+
-				"Run `gc doctor` to inspect; `gc doctor --fix` migrates entries referenced by legacy workspace include lists, then migrate or remove any remaining [packs] entries manually.",
+				"Run `pc doctor` to inspect; `pc doctor --fix` migrates entries referenced by legacy workspace include lists, then migrate or remove any remaining [packs] entries manually.",
 			source))
 	}
 	// Direct raw-field access is intentional here: detection runs before pack
 	// expansion, and the accessors are used by post-parse migration paths.
 	// Canonical builtin system-pack includes are a retired transitional
-	// surface that `gc doctor --fix` converts to [imports]; they stay
+	// surface that `pc doctor --fix` converts to [imports]; they stay
 	// non-fatal here so an older-binary city keeps composing until then.
 	if len(NonBuiltinWorkspaceIncludes(cfg.Workspace.Includes)) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
 			"%s: workspace.includes is deprecated in v2; use [imports]. "+
-				"Run `gc doctor` to inspect; `gc doctor --fix` handles the safe mechanical rewrites available in this wave.",
+				"Run `pc doctor` to inspect; `pc doctor --fix` handles the safe mechanical rewrites available in this wave.",
 			source))
 	}
 	if len(cfg.Workspace.DefaultRigIncludes) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
 			"%s: workspace.default_rig_includes is deprecated in v2; use "+
 				"city.toml [defaults.rig.imports.<binding>]. Run "+
-				"`gc doctor` to inspect; `gc doctor --fix` handles the safe mechanical rewrites available in this wave.",
+				"`pc doctor` to inspect; `pc doctor --fix` handles the safe mechanical rewrites available in this wave.",
 			source))
 	}
 	return warnings

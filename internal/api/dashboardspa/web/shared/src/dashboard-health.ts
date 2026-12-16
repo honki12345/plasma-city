@@ -41,13 +41,13 @@ export type LocalToolVersion =
   | { status: 'unavailable'; reason: string };
 
 /** Installed versions of the host tools the dashboard probes locally — the same
- *  version data `gc doctor` surfaces, reported as a plain passthrough. The
+ *  version data `pc doctor` surfaces, reported as a plain passthrough. The
  *  dashboard does not maintain a recommended-version floor or compute drift
- *  verdicts; gc owns that policy. */
+ *  verdicts; pc owns that policy. */
 export interface LocalToolVersions {
   dolt: LocalToolVersion;
   beads: LocalToolVersion;
-  gc: LocalToolVersion;
+  pc: LocalToolVersion;
 }
 
 export interface DoltNomsSample {

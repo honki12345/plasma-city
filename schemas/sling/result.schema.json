@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "gc sling --json result",
-  "description": "One JSONL record describing the result of dispatching work through gc sling.",
+  "title": "pc sling --json result",
+  "description": "One JSONL record describing the result of dispatching work through pc sling.",
   "type": "object",
   "additionalProperties": false,
   "required": [

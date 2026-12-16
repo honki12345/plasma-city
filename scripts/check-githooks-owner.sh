@@ -15,7 +15,7 @@ configured="$(git config --get core.hooksPath || true)"
 expected="$repo_root/.githooks"
 
 if [ ! -d "$expected" ]; then
-	echo "ERROR: $expected does not exist — this does not look like a gascity clone." >&2
+	echo "ERROR: $expected does not exist — this does not look like a plasmacity clone." >&2
 	exit 1
 fi
 

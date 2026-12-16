@@ -25,7 +25,7 @@ type implicitImportFile struct {
 	Imports map[string]ImplicitImport `toml:"imports"`
 }
 
-// ReadImplicitImports reads ~/.gc/implicit-import.toml (or $GC_HOME) and
+// ReadImplicitImports reads ~/.pc/implicit-import.toml (or $PC_HOME) and
 // returns its imports. Missing files are treated as empty.
 func ReadImplicitImports() (map[string]ImplicitImport, string, error) {
 	imports, path, _, err := readImplicitImportsWithData()
@@ -66,50 +66,50 @@ func implicitImportPath() string {
 	return filepath.Join(home, "implicit-import.toml")
 }
 
-// ImplicitGCHome returns the user-global GC_HOME directory used to
+// ImplicitGCHome returns the user-global PC_HOME directory used to
 // resolve implicit-import bookkeeping and bootstrap pack caches.
 //
-// Resolution order: GC_HOME env var → user home/.gc → tmp fallback.
+// Resolution order: PC_HOME env var → user home/.pc → tmp fallback.
 // Returns "" under `go test` to keep unit tests hermetic unless the
-// caller opts in by setting GC_HOME explicitly.
+// caller opts in by setting PC_HOME explicitly.
 func ImplicitGCHome() string {
-	if v := strings.TrimSpace(os.Getenv("GC_HOME")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("PC_HOME")); v != "" {
 		return v
 	}
-	// Keep unit tests hermetic unless they explicitly opt into a GC_HOME.
+	// Keep unit tests hermetic unless they explicitly opt into a PC_HOME.
 	// Bazel test binaries drop the .test suffix but export TEST_SRCDIR and
 	// name the binary <target>_test; testscript re-invocations rename it
-	// (e.g. "gc"), so require both markers.
+	// (e.g. "pc"), so require both markers.
 	if (os.Getenv("TEST_SRCDIR") != "" && strings.HasSuffix(filepath.Base(os.Args[0]), "_test")) || strings.HasSuffix(os.Args[0], ".test") {
 		return ""
 	}
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
-		return filepath.Join(home, ".gc")
+		return filepath.Join(home, ".pc")
 	}
-	// Home unresolved. Never fall back to a fixed os.TempDir()/.gc: that path
+	// Home unresolved. Never fall back to a fixed os.TempDir()/.pc: that path
 	// is shared and world-writable, so concurrent processes clobber each
 	// other's state and unrelated city scans pick it up as a real city
 	// (#3506). Hand out a process-unique directory instead.
-	if dir, err := os.MkdirTemp("", "gc-home-*"); err == nil {
+	if dir, err := os.MkdirTemp("", "pc-home-*"); err == nil {
 		return dir
 	}
 	// MkdirTemp failed, so the temp directory itself is unusable. Return a
 	// process-unique path under it rather than "" (which callers would join
 	// into a CWD-relative path, silently writing state to the wrong place) or
-	// the shared os.TempDir()/.gc that #3506 is about. The caller then fails
+	// the shared os.TempDir()/.pc that #3506 is about. The caller then fails
 	// loudly when it cannot create or write this path.
-	return filepath.Join(os.TempDir(), fmt.Sprintf("gc-home-%d", os.Getpid()))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("pc-home-%d", os.Getpid()))
 }
 
 // GlobalRepoCacheRoot returns the user-global repo cache root
-// (<GC_HOME>/cache/repos), honoring the GC_HOME override the same way
-// every other user-global path does. It errors when no GC_HOME is
-// resolvable (hermetic test binaries without GC_HOME set) instead of
+// (<PC_HOME>/cache/repos), honoring the PC_HOME override the same way
+// every other user-global path does. It errors when no PC_HOME is
+// resolvable (hermetic test binaries without PC_HOME set) instead of
 // silently touching the developer's real cache.
 func GlobalRepoCacheRoot() (string, error) {
 	gcHome := ImplicitGCHome()
 	if gcHome == "" {
-		return "", fmt.Errorf("no GC_HOME available to resolve the repo cache; set GC_HOME")
+		return "", fmt.Errorf("no PC_HOME available to resolve the repo cache; set PC_HOME")
 	}
 	return filepath.Join(gcHome, "cache", "repos"), nil
 }

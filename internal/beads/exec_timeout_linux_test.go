@@ -27,8 +27,8 @@ func TestExecTimeoutChildDiesWithHardParentExit(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "child.pid")
 	cmd := exec.Command(exe, "-test.run=^TestExecTimeoutHardExitHarness$", "--")
 	cmd.Env = append(os.Environ(),
-		"GC_EXEC_TIMEOUT_HARNESS=1",
-		"GC_EXEC_TIMEOUT_PIDFILE="+pidFile,
+		"PC_EXEC_TIMEOUT_HARNESS=1",
+		"PC_EXEC_TIMEOUT_PIDFILE="+pidFile,
 	)
 	out, runErr := cmd.CombinedOutput()
 	var exitErr *exec.ExitError
@@ -57,12 +57,12 @@ func TestExecTimeoutChildDiesWithHardParentExit(t *testing.T) {
 
 // TestExecTimeoutHardExitHarness is the re-exec target for the test above.
 func TestExecTimeoutHardExitHarness(t *testing.T) {
-	if os.Getenv("GC_EXEC_TIMEOUT_HARNESS") != "1" {
+	if os.Getenv("PC_EXEC_TIMEOUT_HARNESS") != "1" {
 		t.Skip("harness process")
 	}
-	pidFile := os.Getenv("GC_EXEC_TIMEOUT_PIDFILE")
+	pidFile := os.Getenv("PC_EXEC_TIMEOUT_PIDFILE")
 	if pidFile == "" {
-		t.Fatal("GC_EXEC_TIMEOUT_PIDFILE not set")
+		t.Fatal("PC_EXEC_TIMEOUT_PIDFILE not set")
 	}
 	child := exec.Command("sleep", "300")
 	prepareCommandForTimeout(child)

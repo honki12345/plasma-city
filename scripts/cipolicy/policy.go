@@ -25,14 +25,14 @@ const (
 	// shapes had never executed in CI — every job lacked a bd with
 	// --proxied-server, so each test skipped and a suite that ran nothing
 	// reported green. The new job builds bd from BD_CURRENT_REF and sets
-	// GC_REQUIRE_ACCEPTANCE_TOOLING so a runner without that bd fails instead.
+	// PC_REQUIRE_ACCEPTANCE_TOOLING so a runner without that bd fails instead.
 	//
 	// Bumped again to widen that job's beads_topology path filter. The curated
-	// cmd/gc globs matched none of the files the proxied lifecycle actually lives
+	// cmd/pc globs matched none of the files the proxied lifecycle actually lives
 	// in — the ownership journal, the provider lifecycle, the bd env plumbing,
-	// the `gc init` transport flags — so a change to the feature skipped its own
+	// the `pc init` transport flags — so a change to the feature skipped its own
 	// acceptance job and ci-required still went green on the allowed skip. The
-	// filter is now cmd/gc/**, internal/beads/**, internal/doctor/**,
+	// filter is now cmd/pc/**, internal/beads/**, internal/doctor/**,
 	// examples/bd/**, test/acceptance/** plus the pins and the workflow.
 	//
 	// Bumped again on the merge with main, which carried its own reviewed delta
@@ -46,7 +46,7 @@ const (
 	// (internal/citylayout) and the pool/binding/health packages matched
 	// neither beads_topology nor shared, so a change to any of them skipped the
 	// only job that stands up the proxied shapes and ci-required accepted the
-	// skip. `go list -deps ./test/acceptance/... ./cmd/gc` names 139 of 166
+	// skip. `go list -deps ./test/acceptance/... ./cmd/pc` names 139 of 166
 	// internal packages, so the filter is now the graph itself.
 	//
 	// reviewed delta: cmd-gc-productmetrics-testhook timeout-minutes 5 -> 12
@@ -100,13 +100,13 @@ var requiredFilterPaths = map[string][]string{
 	"mail": {"internal/mail/**", "contrib/mail-scripts/**"},
 	"docker": {
 		"internal/session/**",
-		"scripts/gc-session-docker",
+		"scripts/pc-session-docker",
 		"scripts/test-docker-session",
 		"contrib/session-scripts/**",
 	},
 	"k8s": {
 		"internal/session/**",
-		"contrib/session-scripts/gc-session-k8s*",
+		"contrib/session-scripts/pc-session-k8s*",
 		"test/integration/session_k8s_test.go",
 	},
 	"beads": {
@@ -115,18 +115,18 @@ var requiredFilterPaths = map[string][]string{
 		"test/acceptance/beads_cli_contract_test.go",
 		"deps.env",
 		".github/scripts/install-bd-archive.sh",
-		"cmd/gc/init_provider_readiness.go",
+		"cmd/pc/init_provider_readiness.go",
 	},
 	// beads-topology-acceptance is the only job that stands up the proxied
 	// shapes for real, and ci-required allows its skip, so the paths that must
 	// trigger it are policy rather than convention. The internal/** entry is
 	// the dependency graph of the binaries the job builds:
-	// `go list -deps ./test/acceptance/... ./cmd/gc`.
+	// `go list -deps ./test/acceptance/... ./cmd/pc`.
 	"beads_topology": {
 		"go.mod",
 		"go.sum",
 		"deps.env",
-		"cmd/gc/**",
+		"cmd/pc/**",
 		"internal/**",
 		"examples/bd/**",
 		"test/acceptance/**",
@@ -136,7 +136,7 @@ var requiredFilterPaths = map[string][]string{
 		"examples/gastown/**",
 		"internal/config/pack.go",
 		"internal/config/compose.go",
-		"cmd/gc/embed_builtin_packs.go",
+		"cmd/pc/embed_builtin_packs.go",
 		"scripts/update-bundled-gastown-pack",
 	},
 	"worker": {
@@ -149,8 +149,8 @@ var requiredFilterPaths = map[string][]string{
 		"internal/modelwindow/**",
 		"internal/runtime/**",
 		"internal/config/**",
-		"cmd/gc/template_resolve*.go",
-		"cmd/gc/session_*",
+		"cmd/pc/template_resolve*.go",
+		"cmd/pc/session_*",
 		"test/**worker**",
 	},
 	"worker_phase2": {
@@ -163,14 +163,14 @@ var requiredFilterPaths = map[string][]string{
 		"internal/modelwindow/**",
 		"internal/runtime/**",
 		"internal/config/**",
-		"cmd/gc/**",
+		"cmd/pc/**",
 	},
 	"cmd_gc_process": {
 		"go.mod",
 		"go.sum",
 		".github/workflows/**",
 		"Makefile",
-		"cmd/gc/**",
+		"cmd/pc/**",
 		"internal/**",
 		"examples/gastown/**",
 	},
@@ -199,7 +199,7 @@ var requiredFilterPaths = map[string][]string{
 		"go.sum",
 		"Makefile",
 		".github/workflows/**",
-		".github/actions/setup-gascity-ubuntu/**",
+		".github/actions/setup-plasmacity-ubuntu/**",
 		".github/scripts/install-dolt-archive.sh",
 		".github/scripts/install-bd-archive.sh",
 		".github/scripts/install-claude-native.sh",
@@ -692,8 +692,8 @@ type providerSelectorMatch struct {
 }
 
 var providerSelectorNames = []string{
-	"GC_BEADS",
-	"GC_ACCEPTANCE_BEADS_PROVIDER",
+	"PC_BEADS",
+	"PC_ACCEPTANCE_BEADS_PROVIDER",
 }
 
 func findWorkflowProviderSelector(workflow map[string]any, path string) (providerSelectorMatch, bool) {

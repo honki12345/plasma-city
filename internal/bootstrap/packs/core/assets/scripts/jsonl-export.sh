@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # jsonl-export — export every bead scope to JSONL and push to a git archive.
 #
-# Core exec order. All operations are deterministic: `gc bd export` per scope
-# (the city and each rig, reached through `gc bd`, so bd picks the transport),
+# Core exec order. All operations are deterministic: `pc bd export` per scope
+# (the city and each rig, reached through `pc bd`, so bd picks the transport),
 # jq record-count comparisons against the spike threshold, git
 # add/commit/push. No LLM judgment needed.
 #
 # The archive holds bd's native export format, one issue per line with its
 # labels, dependencies and comments embedded, so a snapshot restores with
-# `gc bd import <file>`.
+# `pc bd import <file>`.
 #
 # Runs as an exec order (no LLM, no agent, no wisp).
 set -euo pipefail
 
-CITY="${GC_CITY_PATH:-${GC_CITY:-.}}"
+CITY="${PC_CITY_PATH:-${PC_CITY:-.}}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # CITY_ABS is read by scope_bd.sh.
 # shellcheck disable=SC2034
@@ -30,29 +30,29 @@ if ! command -v jq >/dev/null 2>&1; then
     echo "jsonl-export: jq is required but not found in PATH" >&2
     exit 1
 fi
-PACK_STATE_DIR="${GC_PACK_STATE_DIR:-${GC_CITY_RUNTIME_DIR:-$CITY/.gc/runtime}/packs/core}"
-LEGACY_PACK_STATE_DIR="${GC_CITY_RUNTIME_DIR:-$CITY/.gc/runtime}/packs/maintenance"
+PACK_STATE_DIR="${PC_PACK_STATE_DIR:-${PC_CITY_RUNTIME_DIR:-$CITY/.pc/runtime}/packs/core}"
+LEGACY_PACK_STATE_DIR="${PC_CITY_RUNTIME_DIR:-$CITY/.pc/runtime}/packs/maintenance"
 LEGACY_PACK_ARCHIVE_REPO="$LEGACY_PACK_STATE_DIR/jsonl-archive"
-LEGACY_ARCHIVE_REPO="$CITY/.gc/jsonl-archive"
-LEGACY_STATE_FILE="$CITY/.gc/jsonl-export-state.json"
+LEGACY_ARCHIVE_REPO="$CITY/.pc/jsonl-archive"
+LEGACY_STATE_FILE="$CITY/.pc/jsonl-export-state.json"
 
 # Configurable via environment (defaults match the old formula).
-SPIKE_THRESHOLD="${GC_JSONL_SPIKE_THRESHOLD:-20}"  # percentage (0-100)
+SPIKE_THRESHOLD="${PC_JSONL_SPIKE_THRESHOLD:-20}"  # percentage (0-100)
 # Skip the percentage spike check when the previous record count is below
 # this absolute floor — small-N percentages are noise. A fresh bead store
 # growing 10→309 records during stand-up legitimately trips a 20% delta on
 # every cycle; raising the floor to 100 keeps the check meaningful on real
 # data while suppressing stand-up flares. Set to 0 to disable.
-MIN_PREV_FOR_SPIKE_CHECK="${GC_JSONL_MIN_PREV_FOR_SPIKE:-100}"
-MAX_PUSH_FAILURES="${GC_JSONL_MAX_PUSH_FAILURES:-3}"
-PUSH_RETRY_DELAY_MIN="${GC_JSONL_PUSH_RETRY_DELAY_MIN:-1}"
-PUSH_RETRY_DELAY_SPAN="${GC_JSONL_PUSH_RETRY_DELAY_SPAN:-4}"
-SCRUB="${GC_JSONL_SCRUB:-true}"
-ARCHIVE_REPO="${GC_JSONL_ARCHIVE_REPO:-$PACK_STATE_DIR/jsonl-archive}"
+MIN_PREV_FOR_SPIKE_CHECK="${PC_JSONL_MIN_PREV_FOR_SPIKE:-100}"
+MAX_PUSH_FAILURES="${PC_JSONL_MAX_PUSH_FAILURES:-3}"
+PUSH_RETRY_DELAY_MIN="${PC_JSONL_PUSH_RETRY_DELAY_MIN:-1}"
+PUSH_RETRY_DELAY_SPAN="${PC_JSONL_PUSH_RETRY_DELAY_SPAN:-4}"
+SCRUB="${PC_JSONL_SCRUB:-true}"
+ARCHIVE_REPO="${PC_JSONL_ARCHIVE_REPO:-$PACK_STATE_DIR/jsonl-archive}"
 # Re-log the archive mode at least this often (seconds) even without a mode
 # transition, so operators who missed the first line still see the current
 # configuration. Default one week.
-MODE_RELOG_INTERVAL_SECONDS="${GC_JSONL_MODE_RELOG_INTERVAL:-604800}"
+MODE_RELOG_INTERVAL_SECONDS="${PC_JSONL_MODE_RELOG_INTERVAL:-604800}"
 
 # Cached archive mode ("push" or "local-only"). Resolved once on the first
 # get_archive_mode call and reused thereafter so every push checkpoint in a
@@ -63,13 +63,13 @@ ARCHIVE_MODE=""
 resolve_escalate_script() {
     local candidate
     local pack
-    local system_packs="${GC_SYSTEM_PACKS_DIR:-$CITY/.gc/system/packs}"
+    local system_packs="${PC_SYSTEM_PACKS_DIR:-$CITY/.pc/system/packs}"
 
-    if [ -n "${GC_ESCALATE_SCRIPT:-}" ]; then
-        printf '%s\n' "$GC_ESCALATE_SCRIPT"
+    if [ -n "${PC_ESCALATE_SCRIPT:-}" ]; then
+        printf '%s\n' "$PC_ESCALATE_SCRIPT"
         return
     fi
-    for pack in ${GC_ESCALATE_SEARCH_PACKS:-gastown maintenance bd core}; do
+    for pack in ${PC_ESCALATE_SEARCH_PACKS:-gastown maintenance bd core}; do
         candidate="$system_packs/$pack/assets/scripts/escalate.sh"
         if [ -x "$candidate" ]; then
             printf '%s\n' "$candidate"
@@ -83,15 +83,15 @@ ESCALATE_SCRIPT="$(resolve_escalate_script)"
 
 maintenance_done() {
     local summary="$1"
-    local target="${GC_MAINTENANCE_DONE_TARGET:-}"
+    local target="${PC_MAINTENANCE_DONE_TARGET:-}"
 
     [ -n "$target" ] || return 0
-    gc session nudge "$target" "MAINTENANCE_DONE: $summary" 2>/dev/null || true
+    pc session nudge "$target" "MAINTENANCE_DONE: $summary" 2>/dev/null || true
 }
 
-# Count issue records in an archived snapshot. Current snapshots are gc bd export
+# Count issue records in an archived snapshot. Current snapshots are pc bd export
 # JSONL (one record per line; memory records carry "_type":"memory" and are
-# not issues). Snapshots written before the switch to gc bd export are a single
+# not issues). Snapshots written before the switch to pc bd export are a single
 # `dolt sql -r json` object ({"rows":[...]}, or {} when empty); they are still
 # read so the first run after the switch compares against the old baseline
 # instead of tripping the spike check. Falls back to 0 on empty/missing/
@@ -112,20 +112,20 @@ push_retry_delay_seconds() {
         'BEGIN{srand(seed); printf "%.2f", min + rand() * span}'
 }
 
-# select_archived_records filters a `gc bd export --all` stream down to what the
-# archive keeps. `--all` is used because plain `gc bd export` also drops role
+# select_archived_records filters a `pc bd export --all` stream down to what the
+# archive keeps. `--all` is used because plain `pc bd export` also drops role
 # beads and templates, which the archive has always carried. Always dropped:
 # wisps-plane rows (ephemeral, or no-history wisps stamped "wisp_plane"),
 # which never belonged to the durable issue archive. Memory records
 # ("_type":"memory") are always kept. With scrub=true, issue records are also
 # filtered by the archive's scrub rules: test pollution, system issue types
-# (message, event, wisp, agent), gc:/order: system titles and sling
+# (message, event, wisp, agent), pc:/order: system titles and sling
 # auto-convoys. Every line must be a JSON object; anything else fails the
 # scope rather than scoring as zero rows.
 select_archived_records() {
     local scrub="$1"
     jq -c --arg scrub "$scrub" '
-        if type != "object" then error("gc bd export line is not a JSON object") else . end
+        if type != "object" then error("pc bd export line is not a JSON object") else . end
         | select(
             ((._type // "issue") == "memory") or (
                 ((._type // "issue") == "issue")
@@ -142,7 +142,7 @@ select_archived_records() {
                             ) | not
                         ) and
                         ((.issue_type // "") | test("^(message|event|wisp|agent)$") | not) and
-                        ((.title // "") | test("^(gc:|order:)") | not) and
+                        ((.title // "") | test("^(pc:|order:)") | not) and
                         ((((.issue_type // "") == "convoy") and ((.title // "") | test("^sling-"))) | not)
                     )
                 )
@@ -275,7 +275,7 @@ truncate_push_stderr_for_state() {
     '
 }
 
-# Record a successful push in state so `gc doctor` can surface a timestamp for
+# Record a successful push in state so `pc doctor` can surface a timestamp for
 # the archive health check. Clears any stale stderr from previous failures and
 # any prior escalation marker so the next failure-cycle escalates fresh.
 record_archive_push_success() {
@@ -608,7 +608,7 @@ $stderr_display
 Remediation:
 - Check remote: git -C $ARCHIVE_REPO remote -v
 - Verify remote is reachable and credentials are valid
-- Temporarily suppress: export GC_JSONL_MAX_PUSH_FAILURES=99
+- Temporarily suppress: export PC_JSONL_MAX_PUSH_FAILURES=99
 - See docs/getting-started/troubleshooting.md#jsonl-archive-push-failures
 ESCALATION
 )
@@ -757,7 +757,7 @@ discard_staged_archive_outputs() {
 STATE_FILE="$PACK_STATE_DIR/jsonl-export-state.json"
 LEGACY_PACK_STATE_FILE="$LEGACY_PACK_STATE_DIR/jsonl-export-state.json"
 
-if [ -z "${GC_JSONL_ARCHIVE_REPO:-}" ] && [ ! -d "$ARCHIVE_REPO/.git" ]; then
+if [ -z "${PC_JSONL_ARCHIVE_REPO:-}" ] && [ ! -d "$ARCHIVE_REPO/.git" ]; then
     if [ -d "$LEGACY_PACK_ARCHIVE_REPO/.git" ]; then
         ARCHIVE_REPO="$LEGACY_PACK_ARCHIVE_REPO"
     elif [ -d "$LEGACY_ARCHIVE_REPO/.git" ]; then
@@ -836,7 +836,7 @@ HALT_CURRENT_COUNT=0
 HALT_DELTA=0
 SCOPE_SCRUB_WHERE=""
 if [ "$SCRUB" = "true" ]; then
-    SCOPE_SCRUB_WHERE="WHERE issue_type NOT IN ('message', 'event', 'wisp', 'agent') AND title NOT LIKE 'gc:%' AND title NOT LIKE 'order:%' AND NOT (issue_type = 'convoy' AND title LIKE 'sling-%')"
+    SCOPE_SCRUB_WHERE="WHERE issue_type NOT IN ('message', 'event', 'wisp', 'agent') AND title NOT LIKE 'pc:%' AND title NOT LIKE 'order:%' AND NOT (issue_type = 'convoy' AND title LIKE 'sling-%')"
 fi
 
 record_failed_db() {
@@ -915,10 +915,10 @@ export_scope() {
     fi
     mkdir -p "$db_dir"
 
-    # Step 1: gc bd export of the whole scope (read-only; one consistent snapshot).
+    # Step 1: pc bd export of the whole scope (read-only; one consistent snapshot).
     raw_tmp=$(mktemp "$db_dir/export.jsonl.tmp.XXXXXX")
     if ! out=$(scope_bd export --all -o "$raw_tmp" 2>&1); then
-        echo "jsonl-export: gc bd export failed for $SCOPE_LABEL ($DB): $out" >&2
+        echo "jsonl-export: pc bd export failed for $SCOPE_LABEL ($DB): $out" >&2
         rm -f "$raw_tmp"
         discard_failed_db_outputs "$DB"
         return 1
@@ -928,7 +928,7 @@ export_scope() {
     # malformed export fails the scope so it cannot become the new baseline.
     filtered_tmp=$(mktemp "$db_dir/issues.jsonl.tmp.XXXXXX")
     if ! select_archived_records "$SCRUB" <"$raw_tmp" >"$filtered_tmp"; then
-        echo "jsonl-export: gc bd export for $SCOPE_LABEL ($DB) is not valid JSONL" >&2
+        echo "jsonl-export: pc bd export for $SCOPE_LABEL ($DB) is not valid JSONL" >&2
         rm -f "$raw_tmp" "$filtered_tmp"
         discard_failed_db_outputs "$DB"
         return 1
@@ -954,7 +954,7 @@ if RIG_NAMES=$(core_rig_names); then
 rig $rig_name"
     done <<< "$RIG_NAMES"
 else
-    echo "jsonl-export: gc rig list failed; exporting the city scope only" >&2
+    echo "jsonl-export: pc rig list failed; exporting the city scope only" >&2
     order_outcome_scope_skipped "rigs" "rig list unavailable"
 fi
 trap order_outcome_write EXIT
@@ -970,7 +970,7 @@ while IFS= read -r SCOPE_SPEC; do
             order_outcome_scope_skipped "$SCOPE_LABEL" "not a bd bead store"
             continue
         fi
-        echo "jsonl-export: $SCOPE_LABEL unreachable through gc bd: $SCOPE_LAST_ERROR" >&2
+        echo "jsonl-export: $SCOPE_LABEL unreachable through pc bd: $SCOPE_LAST_ERROR" >&2
         TOTAL_DBS=$((TOTAL_DBS + 1))
         record_failed_db "$SCOPE_LABEL"
         order_outcome_scope_skipped "$SCOPE_LABEL" "bead store unreachable"

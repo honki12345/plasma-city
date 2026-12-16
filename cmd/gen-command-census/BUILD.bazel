@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 go_library(
     name = "gen-command-census_lib",
     srcs = ["main.go"],
-    importpath = "github.com/gastownhall/gascity/cmd/gen-command-census",
+    importpath = "github.com/honki12345/plasma-city/cmd/gen-command-census",
     visibility = ["//visibility:private"],
     deps = ["//internal/commandcensus"],
 )
@@ -26,7 +26,7 @@ go_test(
     ) + [
         "//:go.mod",
         "//:repo_source_tree",
-        "//cmd/gc:productmetrics_command_census.json",
+        "//cmd/pc:productmetrics_command_census.json",
     ],
     embed = [":gen-command-census_lib"],
     deps = [

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // launchSpec is how Start launches a session's command under herdr ≥0.7.5,

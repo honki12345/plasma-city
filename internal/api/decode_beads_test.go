@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/genclient"
+	"github.com/honki12345/plasma-city/internal/api/genclient"
 )
 
 func TestBeadsFromGenList_Valid(t *testing.T) {
@@ -18,7 +18,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 	ephemeral := true
 	items := []genclient.Bead{
 		{
-			Id:          "gc-1",
+			Id:          "pc-1",
 			Title:       "first",
 			IssueType:   "task",
 			Status:      "open",
@@ -31,7 +31,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 			DeferUntil:  &deferUntil,
 			Ephemeral:   &ephemeral,
 		},
-		{Id: "gc-2", Title: "second", IssueType: "task", Status: "closed"},
+		{Id: "pc-2", Title: "second", IssueType: "task", Status: "closed"},
 	}
 	body := &genclient.ListBodyBead{Items: &items, Total: int64(len(items))}
 
@@ -40,7 +40,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("len = %d, want 2", len(got))
 	}
-	if got[0].ID != "gc-1" || got[0].Title != "first" || got[0].Type != "task" || got[0].Status != "open" {
+	if got[0].ID != "pc-1" || got[0].Title != "first" || got[0].Type != "task" || got[0].Status != "open" {
 		t.Errorf("got[0] = %+v", got[0])
 	}
 	if got[0].Assignee != "builder-1" {
@@ -67,7 +67,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 	if len(got[0].Labels) != 2 || got[0].Labels[0] != "ready-to-build" {
 		t.Errorf("got[0].Labels = %v", got[0].Labels)
 	}
-	if got[1].ID != "gc-2" || got[1].Status != "closed" || got[1].Assignee != "" {
+	if got[1].ID != "pc-2" || got[1].Status != "closed" || got[1].Assignee != "" {
 		t.Errorf("got[1] = %+v", got[1])
 	}
 }
@@ -103,7 +103,7 @@ func TestBeadsFromGenList_PartialMissingFields(t *testing.T) {
 	// A bead with optional pointer fields absent must decode to zero values
 	// without panicking — mirrors the convoy decoder's partial-field test.
 	items := []genclient.Bead{
-		{Id: "gc-sparse", Title: "minimal", IssueType: "task", Status: "open"},
+		{Id: "pc-sparse", Title: "minimal", IssueType: "task", Status: "open"},
 	}
 	body := &genclient.ListBodyBead{Items: &items, Total: 1}
 
@@ -113,7 +113,7 @@ func TestBeadsFromGenList_PartialMissingFields(t *testing.T) {
 		t.Fatalf("len = %d, want 1", len(got))
 	}
 	b := got[0]
-	if b.ID != "gc-sparse" || b.Title != "minimal" || b.Status != "open" {
+	if b.ID != "pc-sparse" || b.Title != "minimal" || b.Status != "open" {
 		t.Errorf("core fields: %+v", b)
 	}
 	if b.Assignee != "" {
@@ -144,9 +144,9 @@ func TestBeadFromGenPtr_Nil(t *testing.T) {
 }
 
 func TestBeadFromGenPtr_Valid(t *testing.T) {
-	g := &genclient.Bead{Id: "gc-99", Title: "ok", IssueType: "task", Status: "open"}
+	g := &genclient.Bead{Id: "pc-99", Title: "ok", IssueType: "task", Status: "open"}
 	b := beadFromGenPtr(g)
-	if b.ID != "gc-99" || b.Title != "ok" || b.Type != "task" {
+	if b.ID != "pc-99" || b.Title != "ok" || b.Type != "task" {
 		t.Errorf("beadFromGenPtr = %+v", b)
 	}
 }

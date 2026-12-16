@@ -1,4 +1,4 @@
-// Dashboard-owned DTO for the home-view alert system (gascity-dashboard-4s07,
+// Dashboard-owned DTO for the home-view alert system (plasmacity-dashboard-4s07,
 // PRD R1). This is the single source of truth for one ranked "actionable
 // work" item; both the backend snapshot read path and the frontend SSE
 // pending layer import it, so a shape mismatch is a compile error rather

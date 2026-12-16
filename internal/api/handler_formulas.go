@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/formula"
-	"github.com/gastownhall/gascity/internal/graphv2"
-	"github.com/gastownhall/gascity/internal/molecule"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/formula"
+	"github.com/honki12345/plasma-city/internal/graphv2"
+	"github.com/honki12345/plasma-city/internal/molecule"
 )
 
 var (
@@ -330,7 +330,7 @@ func formulaDetailPreviewVars(ctx context.Context, store beads.Store, name strin
 // consistent with ref-stable resolution (#2030 / PR #2537 Copilot
 // finding): a name visible in the working tree but absent at the
 // configured ref otherwise produces hard load errors during catalog
-// build under opt-in GC_FORMULA_REF.
+// build under opt-in PC_FORMULA_REF.
 func discoverFormulaNamesFromSource(src formula.Source, paths []string) []string {
 	if src == nil {
 		src = formula.FSSource{}

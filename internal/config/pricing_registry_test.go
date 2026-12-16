@@ -3,7 +3,7 @@ package config
 import (
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/pricing"
+	"github.com/honki12345/plasma-city/internal/pricing"
 )
 
 func TestPricingRegistryNilConfig(t *testing.T) {

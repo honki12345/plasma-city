@@ -7,7 +7,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testpolicy/waiverclock"
+	"github.com/honki12345/plasma-city/internal/testpolicy/waiverclock"
 )
 
 func TestValidateReviewedHermeticBodiesRequiresExactUniqueUntaggedTest(t *testing.T) {
@@ -145,7 +145,7 @@ func TestValidateReviewedHermeticBodiesRejectsDirectKnownResources(t *testing.T)
 		{name: "net listen config packet", imports: `"net"`, body: `_, _ = (net.ListenConfig{}).ListenPacket(t.Context(), "udp", "127.0.0.1:0")`, resource: ResourceNetListenConfig},
 		{name: "net packet listen", imports: `"net"`, body: `_, _ = net.ListenUDP("udp", nil)`, resource: ResourceNetListenPacket},
 		{name: "syscall listen", imports: `"syscall"`, body: `_ = syscall.Listen(0, 0)`, resource: ResourceSyscallListen},
-		{name: "tmux", imports: `tmuxtest "github.com/gastownhall/gascity/test/tmuxtest"`, body: `_ = tmuxtest.NewGuard(t)`, resource: ResourceTmux},
+		{name: "tmux", imports: `tmuxtest "github.com/honki12345/plasma-city/test/tmuxtest"`, body: `_ = tmuxtest.NewGuard(t)`, resource: ResourceTmux},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -164,16 +164,16 @@ func TestValidateReviewedHermeticBodiesRejectsDirectListenerHelper(t *testing.T)
 	t.Parallel()
 
 	census := scanHermeticFixture(t, fstest.MapFS{
-		"cmd/gc/helpers.go": &fstest.MapFile{Data: []byte(`package main
+		"cmd/pc/helpers.go": &fstest.MapFile{Data: []byte(`package main
 func runSupervisor() {}
 `)},
-		"cmd/gc/resource_test.go": &fstest.MapFile{Data: []byte(`package main
+		"cmd/pc/resource_test.go": &fstest.MapFile{Data: []byte(`package main
 import "testing"
 func TestHermetic(t *testing.T) { ((runSupervisor))() }
 `)},
 	})
 	row := ReviewedHermeticBody{
-		PackageDir:    "cmd/gc",
+		PackageDir:    "cmd/pc",
 		PackageName:   "main",
 		Owner:         "TestHermetic",
 		EffectiveSize: "medium",
@@ -325,7 +325,7 @@ func TestValidateReviewedHermeticBodiesRequiresRetainedRealOwner(t *testing.T) {
 
 	row := seedReviewedHermeticBody()
 	missing := scanHermeticFixture(t, fstest.MapFS{
-		"cmd/gc/owned_test.go": &fstest.MapFile{Data: []byte(`package main
+		"cmd/pc/owned_test.go": &fstest.MapFile{Data: []byte(`package main
 import "testing"
 func TestPrepareWaitWakeState_ResolvesRigDependencyBeads(t *testing.T) {}
 `)},
@@ -333,7 +333,7 @@ func TestPrepareWaitWakeState_ResolvesRigDependencyBeads(t *testing.T) {}
 	requireErrorContains(t, validateReviewedHermeticBodies([]ReviewedHermeticBody{row}, missing), "retained real composition owner")
 
 	complete := scanHermeticFixture(t, fstest.MapFS{
-		"cmd/gc/owned_test.go": &fstest.MapFile{Data: []byte(`package main
+		"cmd/pc/owned_test.go": &fstest.MapFile{Data: []byte(`package main
 import "testing"
 func TestPrepareWaitWakeState_ResolvesRigDependencyBeads(t *testing.T) {}
 func TestCmdSessionWait_AllowsRigDependencyBeads(t *testing.T) {}
@@ -372,7 +372,7 @@ func validReviewedHermeticBody(owner string) ReviewedHermeticBody {
 
 func seedReviewedHermeticBody() ReviewedHermeticBody {
 	return ReviewedHermeticBody{
-		PackageDir:    "cmd/gc",
+		PackageDir:    "cmd/pc",
 		PackageName:   "main",
 		Owner:         "TestPrepareWaitWakeState_ResolvesRigDependencyBeads",
 		EffectiveSize: "medium",

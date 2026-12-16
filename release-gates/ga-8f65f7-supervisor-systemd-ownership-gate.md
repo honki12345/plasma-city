@@ -14,7 +14,7 @@
 | # | Criterion | Result | Evidence |
 |---|---|---|---|
 | 1 | Review PASS present | **PASS** | Review bead `ga-qtio7p` is closed with `verdict: pass` for reviewed commit `7c750c475d024b77fd713e8d523d8a75875c2191`. Mayor ruling `gm-wisp-4l5pfx` authorized the ratchet-only rebase described below without another review. |
-| 2 | Acceptance criteria met | **PASS** | A directly forked supervisor drops inherited `GC_SESSION_ID` and forces the preserve-sessions-on-signal environment contract. Installed-but-inactive systemd ownership is surfaced before a bare fork, `gc supervisor status` reports ownership, and `gc doctor` checks a live PID against the unit `MainPID`. The proctable regression tests reproduce the unsafe inherited-identity shape and prove the scrubbed child is not selected as an orphan kill target. All ten diff-owned top-level tests pass. |
+| 2 | Acceptance criteria met | **PASS** | A directly forked supervisor drops inherited `PC_SESSION_ID` and forces the preserve-sessions-on-signal environment contract. Installed-but-inactive systemd ownership is surfaced before a bare fork, `pc supervisor status` reports ownership, and `pc doctor` checks a live PID against the unit `MainPID`. The proctable regression tests reproduce the unsafe inherited-identity shape and prove the scrubbed child is not selected as an orphan kill target. All ten diff-owned top-level tests pass. |
 | 3 | Tests pass | **PASS** | The required full local CI union completed all 40 jobs: **33 job PASS / 7 raw job FAIL**, containing **51,192 top-level PASS / 7 raw FAIL / 227 SKIP**. Every raw failure has the exact shared-server pending-migration refusal signature independently waived by the mayor in `gm-wisp-xm2ylq` and tracked by `ga-lejnse`; no other failure occurred. Each of the ten diff-owned tests passed in both its ordinary and process/integration lane, and a separate focused run passed all ten. The pool-session waiver condition passed ten consecutive runs. Policy, lint/format, build, vet, hook, and boundary checks passed. Details follow. |
 | 4 | No high-severity review findings open | **PASS** | Review `ga-qtio7p` records no blocking style, security, specification, or acceptance finding and `uncovered_criteria: none`. The mayor-authorized rebase changes no reviewed non-ratchet content. |
 | 5 | Final branch clean | **PASS** | `git status --short` was empty after the test matrix and all additive checks, before this gate record was written. |
@@ -53,17 +53,17 @@ records were updated. The final range-diff is retained at
 ## Criterion 3 evidence
 
 - `test_cmd`: rootless-Podman invocation of
-  `/home/jaword/projects/gc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
+  `/home/jaword/projects/pc-management/packs/actual/all/scripts/isolated-test-run.sh -- bash -c 'make test-local-full-parallel'`
   with `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`,
   `TESTCONTAINERS_RYUK_DISABLED=true`, `GOFLAGS=-v`,
   `GO_TEST_TIMEOUT=30m`, `LOCAL_TEST_JOBS=4`, and
   `CMD_GC_PROCESS_TOTAL=6`.
-- `test_cmd_scope`: full-suite; covers the required real-process `cmd/gc`
+- `test_cmd_scope`: full-suite; covers the required real-process `cmd/pc`
   lane as well as unit, integration, formula, tmux-runtime, and REST lanes.
 - `test_counts`: 40 jobs total; 33 PASS, 7 raw FAIL; 51,192 top-level PASS,
   7 raw FAIL, 227 SKIP.
 - Full log: `/var/tmp/ga-8f65f7-final-full.2UlClO.log`.
-- Per-job logs: `/var/tmp/gc-local-tests.cRE7kN/`.
+- Per-job logs: `/var/tmp/pc-local-tests.cRE7kN/`.
 - `diff_tests_executed`: all ten added or modified top-level tests passed
   twice in the full union, with zero diff-owned FAIL or SKIP:
   `TestSupervisorForkEnv`, `TestSupervisorPreForkOwnershipWarning`,
@@ -77,14 +77,14 @@ records were updated. The final range-diff is retained at
   `TestSetsidDoesNotPreventOrphanSelection`.
 - Focused confirmation: the same ten tests plus the resource-census package
   passed at the gated SHA; log `/var/tmp/ga-8f65f7-final-focused.log`.
-- Pool-session waiver condition: `go test ./cmd/gc -run
+- Pool-session waiver condition: `go test ./cmd/pc -run
   '^TestCreatePoolSessionBeadWithGuardedAliasSerializesResolvedTmuxAlias$'
   -count=10` passed; log
   `/var/tmp/ga-8f65f7-pool-waiver-count10.log`; tracker `ga-0ujvby`.
 - `skip_justification`: all 227 skips are emitted by unchanged suite code for
   platform-specific paths, subprocess helpers, explicit live-provider opt-ins,
   or scenarios assigned to another full-suite lane. None is diff-owned, and
-  the real-process `cmd/gc` shards ran.
+  the real-process `cmd/pc` shards ran.
 - `ci_lane_run`: n/a — no CI workflow, matrix, timeout, or required-check
   configuration changed.
 

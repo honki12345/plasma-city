@@ -13,12 +13,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/bazeltest"
-	"github.com/gastownhall/gascity/internal/testenv"
+	"github.com/honki12345/plasma-city/internal/bazeltest"
+	"github.com/honki12345/plasma-city/internal/testenv"
 )
 
 const (
-	importPath = "github.com/gastownhall/gascity/internal/testenv"
+	importPath = "github.com/honki12345/plasma-city/internal/testenv"
 	importFile = "testenv_import_test.go"
 )
 
@@ -168,7 +168,7 @@ func TestRequiresDedicatedTestenvImportFile(t *testing.T) {
 }
 
 // TestNoLeakVectorReadsAtPackageInit blocks direct `go test` regressions where
-// production code reads a leak-vector GC_* env var during package init or top-
+// production code reads a leak-vector PC_* env var during package init or top-
 // level var initialization before internal/testenv has a chance to scrub it.
 // Runtime reads are fine; init-time reads are not.
 func TestNoLeakVectorReadsAtPackageInit(t *testing.T) {
@@ -224,14 +224,14 @@ func TestNoLeakVectorReadsAtPackageInit(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatalf("scan init-time GC_* reads: %v", err)
+		t.Fatalf("scan init-time PC_* reads: %v", err)
 	}
 	if scanned == 0 {
 		t.Fatalf("init-time leak-vector guard parsed zero production Go files under %s; it evaluated nothing", root)
 	}
 	sort.Strings(offenders)
 	if len(offenders) > 0 {
-		t.Fatalf("production code must not read leak-vector GC_* vars during init or top-level var init:\n  %s", strings.Join(offenders, "\n  "))
+		t.Fatalf("production code must not read leak-vector PC_* vars during init or top-level var init:\n  %s", strings.Join(offenders, "\n  "))
 	}
 }
 
@@ -408,14 +408,14 @@ func (e errMalformed) Error() string {
 // TestScaffoldNoiseIsSkipped locks in defense against the two scaffold-noise
 // shapes that have tripped sibling repo-root walkers (test/docsync/docsync_test.go,
 // internal/api/apierr_guard_test.go via PR#4118): stray ga-* bead-worktree
-// checkouts and .gascity-worktree-stage.* staging dirs landing at/under repo
+// checkouts and .plasmacity-worktree-stage.* staging dirs landing at/under repo
 // root. See ga-5vzfgb.
 func TestScaffoldNoiseIsSkipped(t *testing.T) {
 	t.Run("dot-prefixed worktree-stage dir is skipped by name", func(t *testing.T) {
 		root := "/repo"
-		stage := filepath.Join(root, ".gascity-worktree-stage.abc123")
+		stage := filepath.Join(root, ".plasmacity-worktree-stage.abc123")
 		if !skipRepoLintDir(stage, root, filepath.Base(stage)) {
-			t.Fatal("skipRepoLintDir must skip .gascity-worktree-stage.* scaffold dirs")
+			t.Fatal("skipRepoLintDir must skip .plasmacity-worktree-stage.* scaffold dirs")
 		}
 	})
 

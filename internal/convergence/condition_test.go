@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 func TestConditionEnvEnviron(t *testing.T) {
-	t.Setenv("GC_HOME", "/operator/gc-home")
+	t.Setenv("PC_HOME", "/operator/pc-home")
 
 	env := ConditionEnv{
 		BeadID:               "bead-123",
@@ -22,7 +22,7 @@ func TestConditionEnvEnviron(t *testing.T) {
 		CityPath:             "/home/test/city",
 		WispID:               "wisp-456",
 		DocPath:              "/docs/review.md",
-		MoleculeDir:          "/home/test/city/.gc/molecules/root-xyz",
+		MoleculeDir:          "/home/test/city/.pc/molecules/root-xyz",
 		ArtifactDir:          "/tmp/artifacts",
 		IterationDurationMs:  1500,
 		CumulativeDurationMs: 4500,
@@ -44,23 +44,23 @@ func TestConditionEnvEnviron(t *testing.T) {
 	// Required vars.
 	checks := map[string]string{
 		"PATH":                      conditionPATH(),
-		"GC_HOME":                   "/operator/gc-home",
+		"PC_HOME":                   "/operator/pc-home",
 		"BEADS_DIR":                 "/home/test/city/.beads",
-		"GC_BEAD_ID":                "bead-123",
-		"GC_ITERATION":              "3",
-		"GC_CITY":                   "/home/test/city",
-		"GC_CITY_PATH":              "/home/test/city",
-		"GC_CITY_RUNTIME_DIR":       "/home/test/city/.gc/runtime",
-		"GC_WISP_ID":                "wisp-456",
-		"GC_DOC_PATH":               "/docs/review.md",
-		"GC_MOLECULE_DIR":           "/home/test/city/.gc/molecules/root-xyz",
-		"GC_ARTIFACT_DIR":           "/tmp/artifacts",
-		"GC_ITERATION_DURATION_MS":  "1500",
-		"GC_CUMULATIVE_DURATION_MS": "4500",
-		"GC_MAX_ITERATIONS":         "10",
-		"GC_AGENT_VERDICT":          "approve",
-		"GC_AGENT_PROVIDER":         "anthropic",
-		"GC_AGENT_MODEL":            "claude-3",
+		"PC_BEAD_ID":                "bead-123",
+		"PC_ITERATION":              "3",
+		"PC_CITY":                   "/home/test/city",
+		"PC_CITY_PATH":              "/home/test/city",
+		"PC_CITY_RUNTIME_DIR":       "/home/test/city/.pc/runtime",
+		"PC_WISP_ID":                "wisp-456",
+		"PC_DOC_PATH":               "/docs/review.md",
+		"PC_MOLECULE_DIR":           "/home/test/city/.pc/molecules/root-xyz",
+		"PC_ARTIFACT_DIR":           "/tmp/artifacts",
+		"PC_ITERATION_DURATION_MS":  "1500",
+		"PC_CUMULATIVE_DURATION_MS": "4500",
+		"PC_MAX_ITERATIONS":         "10",
+		"PC_AGENT_VERDICT":          "approve",
+		"PC_AGENT_PROVIDER":         "anthropic",
+		"PC_AGENT_MODEL":            "claude-3",
 	}
 
 	for key, want := range checks {
@@ -84,11 +84,11 @@ func TestConditionEnvEnviron(t *testing.T) {
 }
 
 func TestConditionGCHomeFallbackIsNotSharedTempDir(t *testing.T) {
-	t.Setenv("GC_HOME", "")
+	t.Setenv("PC_HOME", "")
 
 	got := conditionGCHome()
-	if got == filepath.Join(os.TempDir(), ".gc") {
-		t.Fatalf("conditionGCHome() = %q, must not be the shared world-writable temp home (gastownhall/gascity#3506)", got)
+	if got == filepath.Join(os.TempDir(), ".pc") {
+		t.Fatalf("conditionGCHome() = %q, must not be the shared world-writable temp home (honki12345/plasma-city#3506)", got)
 	}
 	if want := gchome.ResolveReadOnly().Path(); got != want {
 		t.Fatalf("conditionGCHome() = %q, want canonical gchome resolution %q", got, want)
@@ -113,18 +113,18 @@ func TestConditionEnvEnvironOptionalEmpty(t *testing.T) {
 		}
 	}
 
-	// Optional vars should be absent when empty. GC_ARTIFACT_DIR is omitted
-	// when ArtifactDir is empty, matching GC_MOLECULE_DIR and the sling-time
+	// Optional vars should be absent when empty. PC_ARTIFACT_DIR is omitted
+	// when ArtifactDir is empty, matching PC_MOLECULE_DIR and the sling-time
 	// contract (a non-molecule bead gets neither var).
-	for _, key := range []string{"GC_DOC_PATH", "GC_AGENT_VERDICT", "GC_AGENT_PROVIDER", "GC_AGENT_MODEL", "GC_MOLECULE_DIR", "GC_ARTIFACT_DIR"} {
+	for _, key := range []string{"PC_DOC_PATH", "PC_AGENT_VERDICT", "PC_AGENT_PROVIDER", "PC_AGENT_MODEL", "PC_MOLECULE_DIR", "PC_ARTIFACT_DIR"} {
 		if _, ok := lookup[key]; ok {
 			t.Errorf("expected %s to be absent for empty value, but it was present", key)
 		}
 	}
 
 	// Required vars should still be present.
-	if _, ok := lookup["GC_BEAD_ID"]; !ok {
-		t.Error("missing GC_BEAD_ID")
+	if _, ok := lookup["PC_BEAD_ID"]; !ok {
+		t.Error("missing PC_BEAD_ID")
 	}
 	if _, ok := lookup["PATH"]; !ok {
 		t.Error("missing PATH")
@@ -132,7 +132,7 @@ func TestConditionEnvEnvironOptionalEmpty(t *testing.T) {
 }
 
 func TestConditionEnvEnvironPreservesIntegrationRealBD(t *testing.T) {
-	t.Setenv("GC_INTEGRATION_REAL_BD", "/tmp/test-real-bd")
+	t.Setenv("PC_INTEGRATION_REAL_BD", "/tmp/test-real-bd")
 
 	env := ConditionEnv{
 		BeadID:      "bead-789",
@@ -151,8 +151,8 @@ func TestConditionEnvEnvironPreservesIntegrationRealBD(t *testing.T) {
 		}
 	}
 
-	if got := lookup["GC_INTEGRATION_REAL_BD"]; got != "/tmp/test-real-bd" {
-		t.Fatalf("GC_INTEGRATION_REAL_BD = %q, want %q", got, "/tmp/test-real-bd")
+	if got := lookup["PC_INTEGRATION_REAL_BD"]; got != "/tmp/test-real-bd" {
+		t.Fatalf("PC_INTEGRATION_REAL_BD = %q, want %q", got, "/tmp/test-real-bd")
 	}
 }
 
@@ -176,18 +176,18 @@ func TestConditionEnvEnvironUsesStorePathForBeadsDir(t *testing.T) {
 	if got := lookup["BEADS_DIR"]; got != filepath.Join("/rig", ".beads") {
 		t.Fatalf("BEADS_DIR = %q, want rig beads dir", got)
 	}
-	if got := lookup["GC_STORE_PATH"]; got != "/rig" {
-		t.Fatalf("GC_STORE_PATH = %q, want /rig", got)
+	if got := lookup["PC_STORE_PATH"]; got != "/rig" {
+		t.Fatalf("PC_STORE_PATH = %q, want /rig", got)
 	}
-	if got := lookup["GC_CITY"]; got != "/city" {
-		t.Fatalf("GC_CITY = %q, want /city", got)
+	if got := lookup["PC_CITY"]; got != "/city" {
+		t.Fatalf("PC_CITY = %q, want /city", got)
 	}
 }
 
 func TestConditionEnvEnvironPreservesDoltConnection(t *testing.T) {
 	t.Setenv("BEADS_DOLT_SERVER_PORT", "33061")
-	t.Setenv("GC_DOLT_HOST", "127.0.0.1")
-	t.Setenv("GC_DOLT_PASSWORD", "secret")
+	t.Setenv("PC_DOLT_HOST", "127.0.0.1")
+	t.Setenv("PC_DOLT_PASSWORD", "secret")
 
 	env := ConditionEnv{
 		BeadID:    "bead-dolt",
@@ -206,8 +206,8 @@ func TestConditionEnvEnvironPreservesDoltConnection(t *testing.T) {
 
 	for key, want := range map[string]string{
 		"BEADS_DOLT_SERVER_PORT": "33061",
-		"GC_DOLT_HOST":           "127.0.0.1",
-		"GC_DOLT_PASSWORD":       "secret",
+		"PC_DOLT_HOST":           "127.0.0.1",
+		"PC_DOLT_PASSWORD":       "secret",
 	} {
 		if got := lookup[key]; got != want {
 			t.Fatalf("%s = %q, want %q", key, got, want)
@@ -299,7 +299,7 @@ func TestResolveConditionPath(t *testing.T) {
 		}
 	})
 
-	// Pins gastownhall/gascity#2320: a relative path that escapes the base
+	// Pins honki12345/plasma-city#2320: a relative path that escapes the base
 	// (the rig subtree) upward but stays inside the envelope (the city tree)
 	// must resolve successfully. This is the exact case the envelope/base
 	// split fixes — and the only one that genuinely distinguishes the new
@@ -357,7 +357,7 @@ func TestResolveConditionPath(t *testing.T) {
 		}
 	})
 
-	// Pins gastownhall/gascity#2354: when the rig store is a sibling of
+	// Pins honki12345/plasma-city#2354: when the rig store is a sibling of
 	// the city (neither a subtree of the other), a relative conditionPath
 	// that resolves under `base` must succeed even though it lands
 	// outside `envelope`. Passing storePath as `base` is the dispatcher's
@@ -419,7 +419,7 @@ func TestResolveConditionPath(t *testing.T) {
 	// post-EvalSymlinks containment check. Pre-fix, the lexical check on
 	// absPath accepted such a path and the resolved target was returned
 	// verbatim. This is the regression test for the symlink half of the
-	// gastownhall/gascity#2354 review.
+	// honki12345/plasma-city#2354 review.
 	t.Run("symlink under base targeting outside both roots is rejected", func(t *testing.T) {
 		if runtime.GOOS == "windows" {
 			t.Skip("symlink semantics differ on Windows")
@@ -474,7 +474,7 @@ func TestResolveConditionPath(t *testing.T) {
 		testutil.AssertSamePath(t, got, script)
 	})
 
-	// Pins gastownhall/gascity#2354: when the rig store is a sibling of the
+	// Pins honki12345/plasma-city#2354: when the rig store is a sibling of the
 	// city (neither is a subtree of the other), a relative conditionPath that
 	// resolves under `base` must succeed even though it lands outside
 	// `envelope`. The dispatcher passing storePath as `base` is an explicit
@@ -593,7 +593,7 @@ func TestResolveConditionPath(t *testing.T) {
 		if runtime.GOOS != "darwin" {
 			t.Skip("darwin-only: the /private/{tmp,var} alias collapse is a no-op on other platforms")
 		}
-		root, err := os.MkdirTemp(os.TempDir(), "gc-cond-alias-")
+		root, err := os.MkdirTemp(os.TempDir(), "pc-cond-alias-")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -786,7 +786,7 @@ func TestConditionPATHUsesResolvedToolDirs(t *testing.T) {
 	})
 
 	toolDir := t.TempDir()
-	for _, name := range []string{"bd", "gc"} {
+	for _, name := range []string{"bd", "pc"} {
 		path := filepath.Join(toolDir, name)
 		if err := os.WriteFile(path, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
 			t.Fatal(err)
@@ -951,7 +951,7 @@ func TestRunConditionEnvVarsAvailable(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "envcheck.sh")
 	// Script prints specific env vars to stdout.
-	content := "#!/bin/sh\necho \"BEAD=$GC_BEAD_ID\"\necho \"ITER=$GC_ITERATION\"\necho \"PATH=$PATH\"\n"
+	content := "#!/bin/sh\necho \"BEAD=$PC_BEAD_ID\"\necho \"ITER=$PC_ITERATION\"\necho \"PATH=$PATH\"\n"
 	if err := os.WriteFile(script, []byte(content), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -969,10 +969,10 @@ func TestRunConditionEnvVarsAvailable(t *testing.T) {
 		t.Fatalf("Outcome = %q, want pass; stderr: %s", result.Outcome, result.Stderr)
 	}
 	if !strings.Contains(result.Stdout, "BEAD=bead-env-test") {
-		t.Errorf("expected GC_BEAD_ID in output, got: %s", result.Stdout)
+		t.Errorf("expected PC_BEAD_ID in output, got: %s", result.Stdout)
 	}
 	if !strings.Contains(result.Stdout, "ITER=7") {
-		t.Errorf("expected GC_ITERATION in output, got: %s", result.Stdout)
+		t.Errorf("expected PC_ITERATION in output, got: %s", result.Stdout)
 	}
 	if !strings.Contains(result.Stdout, "PATH="+conditionPATH()) {
 		t.Errorf("expected resolved PATH in output, got: %s", result.Stdout)

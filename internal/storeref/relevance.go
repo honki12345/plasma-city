@@ -28,15 +28,15 @@ package storeref
 //     census. It is a LATENCY contract, and it narrows to the infra/class
 //     binding: an infrastructure-class read on this plane hits the binding
 //     only (operator invariant 2026-08-15, bd memory
-//     gascity-runtime-infra-store-invariant, ga-l7jdg). It is why a claim needed
+//     plasmacity-runtime-infra-store-invariant, ga-l7jdg). It is why a claim needed
 //     a 240s window and why one tick leg cost 185s of a 360s tick.
 //
 //     One tick read is deliberately NOT on this plane: the default pool-demand
-//     probe (cmd/gc routedWorkCityDemandLegs) counts routed work over
+//     probe (cmd/pc routedWorkCityDemandLegs) counts routed work over
 //     Plan(RoutedWork) on the RECONCILE plane — the work ledger, then the
-//     binding. `gc sling` and formula dispatch stamp gc.routed_to on
+//     binding. `pc sling` and formula dispatch stamp pc.routed_to on
 //     WORK-class beads, which live in the ledger, and the claim reader
-//     (`gc ready`) federates the unnarrowed plan and serves them. A demand
+//     (`pc ready`) federates the unnarrowed plan and serves them. A demand
 //     count narrowed to the binding is therefore a claimable bead counted by
 //     nobody, and the pool never spawns for it (#6019). The cost is one ready
 //     read of the ledger per tick per city (the per-pass demand cache shares it

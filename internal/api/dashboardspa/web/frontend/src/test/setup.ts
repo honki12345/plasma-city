@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { setActiveCity } from '../api/cityBase';
 
-// gascity-dashboard-ucc: city-scoped `api.*` calls and EventSource URLs are
+// plasmacity-dashboard-ucc: city-scoped `api.*` calls and EventSource URLs are
 // built off the module-level active city (set by the router from the URL
 // segment in production). Tests render components in isolation without the
 // router, so seed a deterministic active city here — every city-scoped

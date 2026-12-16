@@ -1,4 +1,4 @@
-# Releasing Gas City
+# Releasing Plasma City
 
 ## Distribution Channels
 
@@ -6,10 +6,10 @@
 |---------|-----------|------------|
 | **GitHub Release** | GoReleaser via `release.yml` on tag push | Yes |
 | **GitHub draft prerelease** | GoReleaser via `rc-release.yml` on RC tag push or manual dispatch | Yes |
-| **Homebrew tap** (`gastownhall/gascity`) | `release.yml` writes an asset-based formula after archives upload | Yes |
+| **Homebrew tap** (`honki12345/plasma-city`) | `release.yml` writes an asset-based formula after archives upload | Yes |
 | **Homebrew core** (`Homebrew/homebrew-core`) | BrewTestBot autobump, once listed | Yes (~3h delay) |
 
-The homebrew-core submission is [in progress](https://github.com/Homebrew/homebrew-core). Until it lands and is added to the autobump list, users install via `brew install gascity`.
+The homebrew-core submission is [in progress](https://github.com/Homebrew/homebrew-core). Until it lands and is added to the autobump list, users install via `brew install plasmacity`.
 
 ## How to Release
 
@@ -86,7 +86,7 @@ If you want to do the steps by hand:
    git push origin vX.Y.Z
    ```
 
-Version numbers live **only** in the git tag — there is no `Version` constant in Go source to keep in sync. `cmd/gc/cmd_version.go` has `var version = "dev"` that the Makefile and `.goreleaser.yml` inject at build time via `-X main.version=$(VERSION)`.
+Version numbers live **only** in the git tag — there is no `Version` constant in Go source to keep in sync. `cmd/pc/cmd_version.go` has `var version = "dev"` that the Makefile and `.goreleaser.yml` inject at build time via `-X main.version=$(VERSION)`.
 
 ## What Happens After Tag Push
 
@@ -97,9 +97,9 @@ runs, in order:
 2. **`make check-version-tag`** — asserts the tag is a clean `vMAJOR.MINOR.PATCH` with no pre-release suffix. RC/beta tags are handled by `rc-release.yml` instead.
 3. **GoReleaser** — builds binaries for linux/darwin × amd64/arm64 and creates the GitHub Release with grouped changelog (`feat:` → Features, `fix:` → Bug Fixes, others → Others).
 4. **Release attestations** — downloads the published checksum manifest, uploads an SPDX SBOM asset, and creates GitHub artifact attestations for the release archives.
-5. **Homebrew tap update** — downloads the published checksums and writes an asset-based formula to `gastownhall/homebrew-gascity`.
+5. **Homebrew tap update** — downloads the published checksums and writes an asset-based formula to `gastownhall/homebrew-plasmacity`.
 
-Forks skip publish/announce steps automatically via the `--skip=publish --skip=announce` flag (the workflow checks `github.repository != 'gastownhall/gascity'`).
+Forks skip publish/announce steps automatically via the `--skip=publish --skip=announce` flag (the workflow checks `github.repository != 'honki12345/plasma-city'`).
 
 ### Running checks locally before pushing the tag
 
@@ -109,20 +109,20 @@ grep '^replace' go.mod    # should print nothing
 goreleaser check          # also enforced by CI
 ```
 
-## Homebrew tap (`gastownhall/gascity`)
+## Homebrew tap (`honki12345/plasma-city`)
 
-The release workflow automatically overwrites `Formula/gascity.rb` in the `gastownhall/homebrew-gascity` repo on every tag push. Publishing is GitHub App only: `HOMEBREW_TAP_APP_ID` and `HOMEBREW_TAP_APP_PRIVATE_KEY` must be configured in repository secrets for an app installed on `gastownhall/homebrew-gascity` with contents write.
+The release workflow automatically overwrites `Formula/plasmacity.rb` in the `gastownhall/homebrew-plasmacity` repo on every tag push. Publishing is GitHub App only: `HOMEBREW_TAP_APP_ID` and `HOMEBREW_TAP_APP_PRIVATE_KEY` must be configured in repository secrets for an app installed on `gastownhall/homebrew-plasmacity` with contents write.
 
 The tap formula installs prebuilt release assets, so users do not need Go or a source build:
 
 ```bash
-brew install gascity
+brew install plasmacity
 ```
 
 The intended long-term user-facing Homebrew path is homebrew-core:
 
 ```bash
-brew install gascity
+brew install plasmacity
 ```
 
 Until the core formula lands, the tap is the public install path. After core lands, keep the tap available for emergency updates while normal releases flow through homebrew-core.
@@ -134,18 +134,18 @@ Once the formula is merged to `Homebrew/homebrew-core` and added to the autobump
 1. Tag push → GoReleaser creates GitHub Release (as today).
 2. BrewTestBot polls releases every ~3h, opens a PR to homebrew-core bumping the formula's `url` and `sha256`.
 3. Homebrew maintainers merge; bottles are built for macOS (arm64 + x86_64) and Linux.
-4. `brew upgrade gascity` picks up the new version worldwide.
+4. `brew upgrade plasmacity` picks up the new version worldwide.
 
-Manual `brew bump-formula-pr` is refused for autobump formulae. If the bot stalls, check `https://github.com/Homebrew/homebrew-core/pulls?q=gascity` for stuck PRs.
+Manual `brew bump-formula-pr` is refused for autobump formulae. If the bot stalls, check `https://github.com/Homebrew/homebrew-core/pulls?q=plasmacity` for stuck PRs.
 
 ## Bridge releases (bd series moves)
 
 Homebrew `depends_on "beads"` cannot carry a version constraint, in the tap or
-in homebrew-core, so gc cannot hold bd back on a Homebrew install. When beads
+in homebrew-core, so pc cannot hold bd back on a Homebrew install. When beads
 ships a release series that changes the store format, cut a bridge release on
 the current hotfix line first (v1.5.2 for bd 1.4: works with both the old and
 the new bd series and never migrates a store), and tag the new beads series
-only after that gc is merged and bottled in homebrew-core. The bridge's
+only after that pc is merged and bottled in homebrew-core. The bridge's
 release notes carry the upgrade procedure, and the tap formula's `caveats`
 point at it.
 
@@ -157,7 +157,7 @@ point at it.
 | Git tag `vX.Y.Z` | Created and pushed | `scripts/bump-version.sh` |
 | GitHub Release page | Created with binaries + grouped changelog | GoReleaser in `release.yml` |
 | Release SBOM + attestations | SPDX SBOM uploaded and release archives attested | `attest-release` in `release.yml` |
-| `gastownhall/homebrew-gascity/Formula/gascity.rb` | asset URLs + `sha256` updated | `update-homebrew-formula` in `release.yml` |
+| `gastownhall/homebrew-plasmacity/Formula/plasmacity.rb` | asset URLs + `sha256` updated | `update-homebrew-formula` in `release.yml` |
 
 ## Troubleshooting
 
@@ -177,10 +177,10 @@ Check `.github/workflows/release.yml` still matches `tags: v*`. Verify the tag w
 
 ### Tap formula not updated
 
-Check the Homebrew tap GitHub App credentials in repo secrets: `HOMEBREW_TAP_APP_ID` and `HOMEBREW_TAP_APP_PRIVATE_KEY`. The app must be installed on `gastownhall/homebrew-gascity` with contents write. The workflow intentionally fails instead of falling back to a long-lived token.
+Check the Homebrew tap GitHub App credentials in repo secrets: `HOMEBREW_TAP_APP_ID` and `HOMEBREW_TAP_APP_PRIVATE_KEY`. The app must be installed on `gastownhall/homebrew-plasmacity` with contents write. The workflow intentionally fails instead of falling back to a long-lived token.
 
 ### Homebrew shows old version after a release
 
-While on the tap: a tag push updates the tap directly; users pick it up on the next `brew update && brew upgrade gascity`. If the formula wasn't updated, see above.
+While on the tap: a tag push updates the tap directly; users pick it up on the next `brew update && brew upgrade plasmacity`. If the formula wasn't updated, see above.
 
-After homebrew-core lands: the autobump bot runs every ~3h. After ~6h without a PR, check `https://github.com/Homebrew/homebrew-core/pulls?q=gascity`.
+After homebrew-core lands: the autobump bot runs every ~3h. After ~6h without a PR, check `https://github.com/Homebrew/homebrew-core/pulls?q=plasmacity`.

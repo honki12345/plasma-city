@@ -6,12 +6,12 @@
 #   - idx_wisps_defer_until for the control-dispatcher readiness probe
 #
 # Connection discovery order:
-#   database: GC_DOLT_DATABASE, BEADS_DOLT_DATABASE, then .beads/metadata.json dolt_database
-#   host:     GC_DOLT_HOST, BEADS_DOLT_SERVER_HOST, then 127.0.0.1
-#   port:     GC_DOLT_PORT, BEADS_DOLT_SERVER_PORT, .beads/dolt-server.port,
+#   database: PC_DOLT_DATABASE, BEADS_DOLT_DATABASE, then .beads/metadata.json dolt_database
+#   host:     PC_DOLT_HOST, BEADS_DOLT_SERVER_HOST, then 127.0.0.1
+#   port:     PC_DOLT_PORT, BEADS_DOLT_SERVER_PORT, .beads/dolt-server.port,
 #             .beads/config.yaml dolt.port, then GC runtime Dolt state JSON
-#   user:     GC_DOLT_USER, BEADS_DOLT_SERVER_USER, then root
-#   password: GC_DOLT_PASSWORD, BEADS_DOLT_PASSWORD, then empty
+#   user:     PC_DOLT_USER, BEADS_DOLT_SERVER_USER, then root
+#   password: PC_DOLT_PASSWORD, BEADS_DOLT_PASSWORD, then empty
 #
 # Rollback path: run ./rollback.sh from this directory against the same
 # connection settings.

@@ -4,7 +4,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 var runtimeHelpersLogf = log.Printf

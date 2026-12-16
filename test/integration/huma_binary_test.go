@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/testutil"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/testutil"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-// TestHumaBinary_SupervisorBootsAndServesSpec builds `gc`, starts the
-// supervisor against an isolated GC_HOME, polls /health, and asserts
+// TestHumaBinary_SupervisorBootsAndServesSpec builds `pc`, starts the
+// supervisor against an isolated PC_HOME, polls /health, and asserts
 // that /openapi.json returns a non-empty spec whose paths include
 // /v0/cities. This proves the whole stack wires end-to-end through a
 // real binary and a real socket — that the typed-API path generators,
@@ -37,8 +37,8 @@ func TestHumaBinary_SupervisorBootsAndServesSpec(t *testing.T) {
 
 	// macOS caps AF_UNIX paths at ~104 chars. t.TempDir() paths on
 	// macOS are long enough that <tempdir>/supervisor.sock blows past
-	// the limit. An isolated GC_HOME override keeps the supervisor
-	// socket under GC_HOME, so both GC_HOME and XDG_RUNTIME_DIR must
+	// the limit. An isolated PC_HOME override keeps the supervisor
+	// socket under PC_HOME, so both PC_HOME and XDG_RUNTIME_DIR must
 	// live under the short /tmp-rooted test directory.
 	root := shortTempDir(t)
 	gcHome := filepath.Join(root, "home")
@@ -76,9 +76,9 @@ func TestHumaBinary_SupervisorBootsAndServesSpec(t *testing.T) {
 	cityRegistered := false
 	t.Cleanup(func() {
 		if cityRegistered {
-			runCLIAllowError(t, bin, env, "gc unregister", "unregister", cityRoot)
+			runCLIAllowError(t, bin, env, "pc unregister", "unregister", cityRoot)
 		}
-		runCLIAllowError(t, bin, env, "gc supervisor stop --wait", "supervisor", "stop", "--wait")
+		runCLIAllowError(t, bin, env, "pc supervisor stop --wait", "supervisor", "stop", "--wait")
 		cancel()
 		_ = cmd.Wait()
 		if t.Failed() {
@@ -115,11 +115,11 @@ func TestHumaBinary_SupervisorBootsAndServesSpec(t *testing.T) {
 	// its real socket. Together these prove the full stack wires through
 	// the typed API for both supervisor-scope and per-city commands.
 
-	// 1) `gc cities list` — supervisor scope, no city required.
-	runCLI(t, bin, env, "gc cities list", "cities", "list")
+	// 1) `pc cities list` — supervisor scope, no city required.
+	runCLI(t, bin, env, "pc cities list", "cities", "list")
 
-	// 2) `gc cities` (default action) — legacy alias still must work.
-	runCLI(t, bin, env, "gc cities", "cities")
+	// 2) `pc cities` (default action) — legacy alias still must work.
+	runCLI(t, bin, env, "pc cities", "cities")
 
 	// 3) Create a minimal city the supervisor can register without relying on
 	// any real provider or agent runtime.
@@ -130,23 +130,23 @@ func TestHumaBinary_SupervisorBootsAndServesSpec(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityRoot, "city.toml"), []byte(cityConfig), 0o644); err != nil {
 		t.Fatalf("write city.toml: %v", err)
 	}
-	runCLI(t, bin, env, "gc register", "register", cityRoot, "--name", "humatest")
+	runCLI(t, bin, env, "pc register", "register", cityRoot, "--name", "humatest")
 	cityRegistered = true
 
 	// Give the supervisor a moment to pick up the registered city.
 	cityListURL := baseURL + "/v0/cities"
 	waitForCityRegistered(t, cityListURL, "humatest", 5*time.Second)
 
-	// 4) `gc city status --city <path>` — resolves the city path and calls the
+	// 4) `pc city status --city <path>` — resolves the city path and calls the
 	// per-city status endpoint through the supervisor.
-	runCLI(t, bin, env, "gc status", "--city", cityRoot, "status")
+	runCLI(t, bin, env, "pc status", "--city", cityRoot, "status")
 
-	// 5) `gc session list --city <path>` — per-city, exercises a different
+	// 5) `pc session list --city <path>` — per-city, exercises a different
 	// domain handler through the supervisor.
-	runCLI(t, bin, env, "gc session list", "--city", cityRoot, "session", "list", "--state", "all")
+	runCLI(t, bin, env, "pc session list", "--city", cityRoot, "session", "list", "--state", "all")
 }
 
-// runCLI executes a gc subcommand against the live supervisor and fails
+// runCLI executes a pc subcommand against the live supervisor and fails
 // the test if the command returns non-zero. label is included in error
 // messages to identify which command failed.
 func runCLI(t *testing.T, bin string, env []string, label string, args ...string) {
@@ -190,16 +190,16 @@ func waitForCityRegistered(t *testing.T, url, city string, deadline time.Duratio
 	t.Fatalf("timed out waiting for city %q to register at %s", city, url)
 }
 
-// buildGCBinary builds cmd/gc into a tempdir and returns the path.
+// buildGCBinary builds cmd/pc into a tempdir and returns the path.
 // Caching across subtests is unnecessary — one build per test is <1s.
 func buildGCBinary(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "gc")
-	cmd := exec.Command("go", "build", "-o", bin, "./cmd/gc")
+	bin := filepath.Join(dir, "pc")
+	cmd := exec.Command("go", "build", "-o", bin, "./cmd/pc")
 	cmd.Dir = findRepoRoot(t)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build gc: %v\n%s", err, string(out))
+		t.Fatalf("build pc: %v\n%s", err, string(out))
 	}
 	return bin
 }
@@ -240,13 +240,13 @@ func reserveFreePort(t *testing.T) int {
 	return port
 }
 
-// writeSupervisorConfig writes a minimal ~/.gc/supervisor.toml pinning
+// writeSupervisorConfig writes a minimal ~/.pc/supervisor.toml pinning
 // the port. Pre-writing this file prevents the seeding path from
 // picking its own port and leaves the test in control of the URL.
 func writeSupervisorConfig(t *testing.T, gcHome string, port int) {
 	t.Helper()
 	if err := os.MkdirAll(gcHome, 0o700); err != nil {
-		t.Fatalf("mkdir gc home: %v", err)
+		t.Fatalf("mkdir pc home: %v", err)
 	}
 	cfg := "[supervisor]\nport = " + strconv.Itoa(port) + "\n"
 	if err := os.WriteFile(filepath.Join(gcHome, "supervisor.toml"), []byte(cfg), 0o644); err != nil {
@@ -514,7 +514,7 @@ func TestHumaBinary_CityUnregisterAsync(t *testing.T) {
 	// This test covers the supervisor's async unregister contract, not
 	// provider startup. Keep the city runtime deterministic so unregister
 	// does not race provider resume/startup-key handling.
-	env = append(env, "GC_SESSION=fake")
+	env = append(env, "PC_SESSION=fake")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
@@ -781,7 +781,7 @@ func TestHumaBinary_SessionMessageAsync(t *testing.T) {
 	env := integrationEnvFor(gcHome, runtimeDir, true)
 	envMap := parseEnvList(env)
 	env = replaceEnv(env, "PATH", prependPath(providerBinDir, envMap["PATH"]))
-	env = replaceEnv(env, "GC_SESSION", "fake")
+	env = replaceEnv(env, "PC_SESSION", "fake")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)

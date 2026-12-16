@@ -16,16 +16,16 @@ const validManifestJSON = `{
   ],
   "global_conditional_modes": ["generic-machine-output", "managed-context", "provider-hook"],
   "commands": [
-    {"path":"gc","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable-group","classification":"help","canonical_target":"@help","mode":"standard","notice_policy":"eligible","recording_policy":"recordable","owner":"deferred","resolver":"root-dispatch","deferred_default":"help","id":1},
-    {"path":"gc completion bash","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_identity":true,"mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5},
-    {"path":"gc completion fish","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_target":"gc completion bash","mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5},
-    {"path":"gc completion powershell","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_target":"gc completion bash","mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5},
-    {"path":"gc completion zsh","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_target":"gc completion bash","mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5}
+    {"path":"pc","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable-group","classification":"help","canonical_target":"@help","mode":"standard","notice_policy":"eligible","recording_policy":"recordable","owner":"deferred","resolver":"root-dispatch","deferred_default":"help","id":1},
+    {"path":"pc completion bash","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_identity":true,"mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5},
+    {"path":"pc completion fish","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_target":"pc completion bash","mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5},
+    {"path":"pc completion powershell","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_target":"pc completion bash","mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5},
+    {"path":"pc completion zsh","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"completion","canonical_target":"pc completion bash","mode":"completion","notice_policy":"ineligible","recording_policy":"recordable","owner":"immediate","id":5}
   ],
   "synthetic": [
-    {"path":"gc <unknown>","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"unknown","mode":"standard","notice_policy":"eligible","recording_policy":"recordable","owner":"deferred","resolver":"root-dispatch","id":3},
-    {"path":"gc <pack-command>","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"pack-command","mode":"pack-command","notice_policy":"ineligible","recording_policy":"recordable","owner":"deferred","resolver":"pack-dispatch","id":4},
-    {"path":"gc __complete","aliases":["__completeNoDesc"],"conditional_modes":[],"hidden":true,"effective_hidden":true,"disable_flag_parsing":true,"shape":"runnable","classification":"excluded","mode":"private-completion","notice_policy":"ineligible","recording_policy":"excluded","owner":"excluded","exclusion":"private-completion"}
+    {"path":"pc <unknown>","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"unknown","mode":"standard","notice_policy":"eligible","recording_policy":"recordable","owner":"deferred","resolver":"root-dispatch","id":3},
+    {"path":"pc <pack-command>","aliases":[],"conditional_modes":[],"hidden":false,"effective_hidden":false,"disable_flag_parsing":false,"shape":"runnable","classification":"pack-command","mode":"pack-command","notice_policy":"ineligible","recording_policy":"recordable","owner":"deferred","resolver":"pack-dispatch","id":4},
+    {"path":"pc __complete","aliases":["__completeNoDesc"],"conditional_modes":[],"hidden":true,"effective_hidden":true,"disable_flag_parsing":true,"shape":"runnable","classification":"excluded","mode":"private-completion","notice_policy":"ineligible","recording_policy":"excluded","owner":"excluded","exclusion":"private-completion"}
   ],
   "tombstones": []
 }`
@@ -86,16 +86,16 @@ func TestValidateManifestEnforcesStableIDLedger(t *testing.T) {
 	for name, mutate := range map[string]func(*Manifest){
 		"same id different wire": func(m *Manifest) {
 			shared := m.Commands[1]
-			shared.Path = "gc completion nushell"
+			shared.Path = "pc completion nushell"
 			shared.Classification = "other"
-			shared.CanonicalTarget = "gc completion bash"
+			shared.CanonicalTarget = "pc completion bash"
 			m.Commands = append(m.Commands, shared)
 		},
 		"same wire different id": func(m *Manifest) {
 			shared := m.Commands[1]
-			shared.Path = "gc completion nushell"
+			shared.Path = "pc completion nushell"
 			shared.ID = 6
-			shared.CanonicalTarget = "gc completion bash"
+			shared.CanonicalTarget = "pc completion bash"
 			m.Commands = append(m.Commands, shared)
 			m.NextID = 7
 		},
@@ -194,8 +194,8 @@ func TestValidateManifestRejectsNonCanonicalOrderingAndAliases(t *testing.T) {
 		"unsorted rows":     func(m *Manifest) { m.Commands[1], m.Commands[2] = m.Commands[2], m.Commands[1] },
 		"unsorted aliases":  func(m *Manifest) { m.Commands[0].Aliases = []string{"z", "a"} },
 		"duplicate aliases": func(m *Manifest) { m.Commands[0].Aliases = []string{"alias", "alias"} },
-		"canonical alias":   func(m *Manifest) { m.Commands[0].Aliases = []string{"gc"} },
-		"invalid path":      func(m *Manifest) { m.Commands[1].Path = "gc  completion bash" },
+		"canonical alias":   func(m *Manifest) { m.Commands[0].Aliases = []string{"pc"} },
+		"invalid path":      func(m *Manifest) { m.Commands[1].Path = "pc  completion bash" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			cloned := manifest.DeepCopy()

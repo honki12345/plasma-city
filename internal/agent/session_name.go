@@ -75,7 +75,7 @@ func SessionNameFor(cityName, agentName, sessionTemplate string) string {
 
 	tmpl, err := template.New("session").Parse(sessionTemplate)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "gc: session_template parse error: %v (using default)\n", err)
+		fmt.Fprintf(os.Stderr, "pc: session_template parse error: %v (using default)\n", err)
 		return sanitized
 	}
 
@@ -87,7 +87,7 @@ func SessionNameFor(cityName, agentName, sessionTemplate string) string {
 		Name:  name,
 	}
 	if err := tmpl.Execute(&buf, data); err != nil {
-		fmt.Fprintf(os.Stderr, "gc: session_template execute error: %v (using default)\n", err)
+		fmt.Fprintf(os.Stderr, "pc: session_template execute error: %v (using default)\n", err)
 		return sanitized
 	}
 	return buf.String()

@@ -41,7 +41,7 @@ print-test-env-git:
 		// into the isolated HOME: the module cache's read-only files would
 		// defeat t.TempDir cleanup.
 		"GOTOOLCHAIN=local",
-		"GOMODCACHE=" + filepath.Join(os.TempDir(), "gc-makefile-git-gomodcache"),
+		"GOMODCACHE=" + filepath.Join(os.TempDir(), "pc-makefile-git-gomodcache"),
 	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -96,8 +96,8 @@ func TestShardTestEnvsIgnoreUserGitConfiguration(t *testing.T) {
 			content := string(data)
 			for _, pin := range []string{
 				"GIT_CONFIG_NOSYSTEM=1",
-				`GIT_CONFIG_GLOBAL="$gc_test_gitconfig"`,
-				`gc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"`,
+				`GIT_CONFIG_GLOBAL="$pc_test_gitconfig"`,
+				`pc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"`,
 			} {
 				if got := strings.Count(content, pin); got != 1 {
 					t.Errorf("%s has %d occurrences of %q, want 1", path, got, pin)
@@ -106,8 +106,8 @@ func TestShardTestEnvsIgnoreUserGitConfiguration(t *testing.T) {
 			// ga-cesmzs: only test-local-parallel crosses a subprocess boundary
 			// (the xargs fan-out worker), so only it must export the variable.
 			if path == "scripts/test-local-parallel" {
-				if got := strings.Count(content, "\nexport gc_test_gitconfig\n"); got != 1 {
-					t.Errorf("%s must export gc_test_gitconfig for the xargs fan-out workers (found %d)", path, got)
+				if got := strings.Count(content, "\nexport pc_test_gitconfig\n"); got != 1 {
+					t.Errorf("%s must export pc_test_gitconfig for the xargs fan-out workers (found %d)", path, got)
 				}
 			}
 		})
@@ -116,10 +116,10 @@ func TestShardTestEnvsIgnoreUserGitConfiguration(t *testing.T) {
 
 // TestFanOutWorkerReceivesExportedGitConfigGlobal exercises the real
 // run_fan_out xargs/bash -c dispatch end to end instead of asserting on
-// source text: it extracts the live gc_test_gitconfig preamble and the
+// source text: it extracts the live pc_test_gitconfig preamble and the
 // run_fan_out function body from the current file content and runs them
 // under a minimal synthetic harness. This catches an unexported
-// gc_test_gitconfig (ga-9t7vpl) by the worker actually failing, a class of
+// pc_test_gitconfig (ga-9t7vpl) by the worker actually failing, a class of
 // regression TestShardTestEnvsIgnoreUserGitConfiguration above cannot
 // detect since it only counts a string, not the variable's export scope.
 func TestFanOutWorkerReceivesExportedGitConfigGlobal(t *testing.T) {
@@ -131,13 +131,13 @@ func TestFanOutWorkerReceivesExportedGitConfigGlobal(t *testing.T) {
 	}
 	content := string(data)
 
-	const assignLine = `gc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"`
+	const assignLine = `pc_test_gitconfig="$("$repo_root/scripts/test-gitconfig-path")"`
 	if !strings.Contains(content, assignLine) {
-		t.Fatalf("%s: gc_test_gitconfig assignment line not found (expected exact text %q)", scriptPath, assignLine)
+		t.Fatalf("%s: pc_test_gitconfig assignment line not found (expected exact text %q)", scriptPath, assignLine)
 	}
 	preamble := assignLine
-	if strings.Contains(content, "\nexport gc_test_gitconfig\n") {
-		preamble += "\nexport gc_test_gitconfig"
+	if strings.Contains(content, "\nexport pc_test_gitconfig\n") {
+		preamble += "\nexport pc_test_gitconfig"
 	}
 
 	const fanOutOpen = "run_fan_out() {\n"

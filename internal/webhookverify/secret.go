@@ -7,13 +7,13 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // OperatorSecretEnvPrefix is the environment-variable namespace an operator
 // controls for webhook secrets. A WebhookVerify.SecretEnv must start with this
 // prefix so a pack cannot point secret resolution at an arbitrary ambient
-// variable (HOME, AWS_SECRET_ACCESS_KEY, GC_CITY, …). This is the load-bearing
+// variable (HOME, AWS_SECRET_ACCESS_KEY, PC_CITY, …). This is the load-bearing
 // half of security review R1. It aliases config.OperatorWebhookSecretEnvPrefix
 // so the runtime resolver here and config's load-time validation share one
 // source of truth and can never drift apart.

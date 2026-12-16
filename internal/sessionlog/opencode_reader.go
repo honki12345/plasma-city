@@ -10,7 +10,7 @@ import (
 )
 
 // ReadOpenCodeFile reads an OpenCode session export JSON file and converts it
-// to the standard Session format used by gc session logs.
+// to the standard Session format used by pc session logs.
 func ReadOpenCodeFile(path string, tailCompactions int) (*Session, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -420,14 +420,14 @@ func mergeOpenCodeSearchPaths(extraPaths []string) []string {
 	return mergePaths(DefaultOpenCodeSearchPaths(), extraPaths)
 }
 
-// DefaultOpenCodeSearchPaths returns Gas City's default OpenCode transcript
+// DefaultOpenCodeSearchPaths returns Plasma City's default OpenCode transcript
 // mirror directory.
 func DefaultOpenCodeSearchPaths() []string {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil
 	}
-	return []string{filepath.Join(home, ".local", "share", "gascity", "opencode-transcripts")}
+	return []string{filepath.Join(home, ".local", "share", "plasmacity", "opencode-transcripts")}
 }
 
 type openCodeExport struct {

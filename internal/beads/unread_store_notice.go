@@ -20,9 +20,9 @@ import (
 // different databases in two different directories, and nothing copies rows
 // between them.
 //
-// gc canonicalizes a managed scope's metadata to server mode on `gc rig add`,
-// `gc start`, `gc supervisor run`, `gc rig set-endpoint` and `gc beads city
-// use-managed|use-external` (cmd/gc/beads_provider_lifecycle.go
+// pc canonicalizes a managed scope's metadata to server mode on `pc rig add`,
+// `pc start`, `pc supervisor run`, `pc rig set-endpoint` and `pc beads city
+// use-managed|use-external` (cmd/pc/beads_provider_lifecycle.go
 // ensureCanonicalScopeMetadata). On a workspace an operator initialized in
 // embedded mode, that flip re-points the ledger at a server database which has
 // never held one of their beads and leaves the populated one on disk, unread.
@@ -30,7 +30,7 @@ import (
 // told to use, matches nothing, and returns an empty result with exit 0.
 //
 // That is a projection which cannot see its OWN ledger reporting the empty set,
-// and it defeats a federated reader from the inside: `gc ready` fails loudly on
+// and it defeats a federated reader from the inside: `pc ready` fails loudly on
 // a dead rig or an unreadable binding, but when the CITY WORK leg answers empty
 // because its metadata was rewritten underneath it, the federation reports a
 // confident short answer. It bites a SINGLE-STORE city exactly as hard as a
@@ -45,12 +45,12 @@ import (
 // and the evidence available at read time does not reach a refusal:
 //
 //   - "Empty active store beside a second Dolt repository" is the SAME on-disk
-//     shape as a plain `bd init -p X` workspace adopted by `gc rig add`. bd's
+//     shape as a plain `bd init -p X` workspace adopted by `pc rig add`. bd's
 //     default mode is embedded, so `bd init` creates an EMPTY
-//     .beads/embeddeddolt/X/.dolt, and gc's canonicalization then leaves this
+//     .beads/embeddeddolt/X/.dolt, and pc's canonicalization then leaves this
 //     condition true forever on a city that was never broken.
 //   - Separating the two requires OPENING the unread database — a store open, a
-//     Dolt file lock and a possible schema migration on the very directory `gc
+//     Dolt file lock and a possible schema migration on the very directory `pc
 //     doctor`'s splitStoreFixHint tells the operator to preserve ("keep both
 //     directories until reconciled"). A guard is not allowed to mutate the
 //     backup an operator was told to keep, and a read path is not allowed to
@@ -63,7 +63,7 @@ import (
 // So this states what is knowable — no read of this scope has returned a row in
 // this process, and a second bead database sits unread beside the one that
 // answered — on stderr, once per scope, and lets the read succeed. It carries
-// `gc doctor`'s remediation word for word so the two never send an operator in
+// `pc doctor`'s remediation word for word so the two never send an operator in
 // different directions, and names an override because a store-layer guard with
 // no escape is the difference between a warning and an outage.
 //
@@ -85,23 +85,23 @@ import (
 // the read already paid for: the row latch, the on-disk shape (one file read
 // and up to two stats), and nothing else. The price is a wider notice — an idle
 // ledger reads the same as a re-pointed one from here — which the message says
-// out loud. The question the probe was asking belongs to `gc doctor`, which
+// out loud. The question the probe was asking belongs to `pc doctor`, which
 // enumerates both databases with no caller waiting on it.
 
 // AllowUnreadStoreReadEnvVar silences the unread-store notice for a process
 // that already knows about the second database.
 //
-// It is the symmetrical escape to GC_BD_ALLOW_RELOCATED_CLASS_READ, and it
-// lives at the STORE layer rather than at the `gc bd` CLI seam because this
+// It is the symmetrical escape to PC_BD_ALLOW_RELOCATED_CLASS_READ, and it
+// lives at the STORE layer rather than at the `pc bd` CLI seam because this
 // guard fires from BdStore.List and BdStore.Ready on every path that reaches
 // them — a knob honored on only some of them would advertise an escape that
 // does not work, which is the same class of false statement the guard exists to
 // remove.
 //
-// The state it exists for is the one `gc doctor` prescribes: reconciliation
+// The state it exists for is the one `pc doctor` prescribes: reconciliation
 // says "keep both directories until reconciled", which means an operator is
 // deliberately parked in the shape this notice describes, possibly for days.
-const AllowUnreadStoreReadEnvVar = "GC_BD_ALLOW_UNREAD_STORE_READ"
+const AllowUnreadStoreReadEnvVar = "PC_BD_ALLOW_UNREAD_STORE_READ"
 
 // UnreadBeadDatabase reports a bead database sitting in scopeRoot/.beads/ that
 // the scope's metadata.json does not point at. It returns the path to that
@@ -114,11 +114,11 @@ const AllowUnreadStoreReadEnvVar = "GC_BD_ALLOW_UNREAD_STORE_READ"
 // It reports nothing — the safe direction — for every shape it cannot decide:
 // no metadata file, malformed metadata, a non-Dolt backend, a mode outside
 // {server, embedded, local}, a missing dolt_database, and (deliberately) a
-// dolt_database that is a path rather than a bare name, which is not a shape gc
+// dolt_database that is a path rather than a bare name, which is not a shape pc
 // writes. A city that has never had an embedded workspace has no
 // .beads/embeddeddolt at all and can never match.
 //
-// "A database" means a directory holding a Dolt repository, the same test `gc
+// "A database" means a directory holding a Dolt repository, the same test `pc
 // doctor`'s doltReposUnder applies: a `.dolt` subdirectory. An empty parent
 // directory left by a previous tool is not a ledger and does not match.
 //
@@ -173,7 +173,7 @@ func UnreadBeadDatabase(scopeRoot string) (unread, activeStore string, ok bool) 
 // activeStore is the .beads/ subdirectory the read was answered from.
 //
 // It is exported so the three places that talk about this one situation — the
-// announcement at flip time (cmd/gc), `gc doctor`'s bd-split-store check, and
+// announcement at flip time (cmd/pc), `pc doctor`'s bd-split-store check, and
 // this read-time notice — can be pinned against each other rather than drifting
 // into three different stories.
 //
@@ -189,16 +189,16 @@ func UnreadBeadDatabase(scopeRoot string) (unread, activeStore string, ok bool) 
 // What it can say is that no read of this scope has returned a row in this
 // process and that a second database is on disk, and it says exactly that.
 func UnreadStoreNotice(op, scopeRoot, unread, activeStore string) string {
-	return fmt.Sprintf("gc: %s returned no rows for %s from the %q bead store, no read of this scope has returned a row "+
+	return fmt.Sprintf("pc: %s returned no rows for %s from the %q bead store, no read of this scope has returned a row "+
 		"in this process, and %s is a Dolt bead database this scope's .beads/metadata.json does not point at. "+
 		"Nothing failed — bd opened the store its metadata names, ran the read successfully and matched nothing — so this "+
-		"empty answer is indistinguishable from a real one while a second ledger sits unread beside it. gc canonicalizes "+
-		"a managed scope's metadata to dolt_mode=server on `gc rig add`, `gc start`, `gc supervisor run`, `gc rig "+
-		"set-endpoint` and `gc beads city use-managed|use-external`, which re-points a workspace initialized in embedded "+
+		"empty answer is indistinguishable from a real one while a second ledger sits unread beside it. pc canonicalizes "+
+		"a managed scope's metadata to dolt_mode=server on `pc rig add`, `pc start`, `pc supervisor run`, `pc rig "+
+		"set-endpoint` and `pc beads city use-managed|use-external`, which re-points a workspace initialized in embedded "+
 		"mode without moving its rows. This is a notice and not a refusal, and it spends no bd subprocess of its own: an "+
 		"idle ledger and a workspace `bd init` created but never filed a bead into look the same from here, and the only "+
 		"ways to tell them apart are to open the database you were told to keep or to ask bd a second question on your "+
-		"read's deadline. Run `gc doctor` (check bd-split-store) to see both databases and which one is active, then "+
+		"read's deadline. Run `pc doctor` (check bd-split-store) to see both databases and which one is active, then "+
 		"export from a copy of the unread one, review with `bd import --dry-run`, and import into the active one; keep "+
 		"both directories until reconciled. Set %s=1 to silence this while you reconcile.\n",
 		op, scopeRoot, activeStore, unread, AllowUnreadStoreReadEnvVar)
@@ -215,7 +215,7 @@ func UnreadStoreNotice(op, scopeRoot, unread, activeStore string) string {
 // process.
 //
 // Per-scope rather than per-STORE is what makes the one-shot bound true where
-// it is actually needed. cmd/gc's scopedBdStoreForCity/scopedBdStoreForRig build
+// it is actually needed. cmd/pc's scopedBdStoreForCity/scopedBdStoreForRig build
 // a brand new BdStore for every request that needs a context-bound bd child, and
 // internal/api's status handler reaches them through State.ScopedStoreLike on
 // every /status — so a verdict memoized on the store degraded to once per READ
@@ -316,7 +316,7 @@ func (s *BdStore) noteServerRows(rows int) {
 //
 // It reads the latch and nothing else: no filesystem, no subprocess, one
 // atomic load. The per-scope memoization is what makes the answer useful to
-// the API server, where cmd/gc rebuilds a throwaway BdStore for every
+// the API server, where cmd/pc rebuilds a throwaway BdStore for every
 // context-bound read — a store built a moment ago inherits the verdict the
 // process already reached against the same directory.
 func (s *BdStore) SawRows() bool {
@@ -363,7 +363,7 @@ func (s *BdStore) noticeIfStoreCannotSeeItsLedger(op string) {
 }
 
 // noticeWriter returns where this store's operator notices are written.
-// os.Stderr by default, so an operator running `gc ready` sees them and the
+// os.Stderr by default, so an operator running `pc ready` sees them and the
 // controller's log captures them, without touching the stdout a caller may be
 // parsing.
 func (s *BdStore) noticeWriter() io.Writer {
@@ -399,7 +399,7 @@ func readyReadIsWholeFrontier(q ReadyQuery) bool {
 //
 // AllowScan without a filter is the only List shape whose empty answer is a
 // statement about the store; everything else is a statement about a predicate.
-// It is also the shape verifyCanonicalBdScopeStoreReady uses to gate `gc rig
+// It is also the shape verifyCanonicalBdScopeStoreReady uses to gate `pc rig
 // add`, which is why this guard must never turn it into an error.
 func listReadIsWholeLedger(q ListQuery) bool {
 	return q.AllowScan && !q.HasFilter()

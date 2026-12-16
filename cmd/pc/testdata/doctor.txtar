@@ -1,0 +1,43 @@
+# pc doctor — system health diagnostics.
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+# Doctor outside a city fails.
+! exec pc doctor
+stderr 'not in a city directory'
+
+# Initialize a healthy city.
+exec pc init $WORK/health-city
+cd $WORK/health-city
+
+# Create events.jsonl so that check passes.
+cp $WORK/empty $WORK/health-city/.pc/events.jsonl
+
+# Doctor on a healthy city passes.
+exec pc doctor
+stdout 'city-structure'
+stdout 'city-config'
+stdout 'tmux-binary'
+stdout 'git-binary'
+stdout 'controller'
+stdout 'events-log'
+stdout 'passed'
+
+# Doctor with --verbose shows extra output.
+exec pc doctor -v
+stdout 'city-structure'
+
+# Broken config reports errors.
+cp $WORK/bad-toml $WORK/broken-city/city.toml
+cd $WORK/broken-city
+! exec pc doctor
+stdout 'city-config'
+stdout 'parse error'
+stdout 'failed'
+
+-- empty --
+-- broken-city/.pc/.keep --
+-- bad-toml --
+{{invalid toml

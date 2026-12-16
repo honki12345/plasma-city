@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_binary", "go_library")
 go_library(
     name = "watchdog_lib",
     srcs = ["main.go"],
-    importpath = "github.com/gastownhall/gascity/scripts/prwatchdog/cmd/watchdog",
+    importpath = "github.com/honki12345/plasma-city/scripts/prwatchdog/cmd/watchdog",
     visibility = ["//visibility:private"],
     deps = ["//scripts/prwatchdog"],
 )

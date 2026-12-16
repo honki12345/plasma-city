@@ -3,7 +3,7 @@ package beads
 import (
 	"errors"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // Membership names the rule a projection uses to decide which beads belong to
@@ -17,10 +17,10 @@ import (
 //
 // Live city, molecule root gcg-arn:
 //
-//	beads carrying gc.root_bead_id == gcg-arn ... 60  (61 with the root)
-//	gc bd graph gcg-arn --json ................. 61
-//	gc bd dep tree gcg-arn --json .............. 48
-//	in graph but not in dep tree ............... 13, every one gc.kind=spec
+//	beads carrying pc.root_bead_id == gcg-arn ... 60  (61 with the root)
+//	pc bd graph gcg-arn --json ................. 61
+//	pc bd dep tree gcg-arn --json .............. 48
+//	in graph but not in dep tree ............... 13, every one pc.kind=spec
 //
 // 60 - 13 + 1 = 48, so dependency reachability returned exactly the set the
 // adopt-pr driver wanted. It did so by coincidence. Spec sidecars are built
@@ -43,7 +43,7 @@ import (
 //     ensureDrainWorkflowBlocksOn), so the walk admits beads that carry a
 //     different root id, or none.
 //
-// Gas City's answer is DIRECT membership: everything carrying the root id, and
+// Plasma City's answer is DIRECT membership: everything carrying the root id, and
 // consumers filter. The projection does not guess which subset a caller wants.
 // TestMoleculeMembershipPinsTheMeasuredGcgArnShape pins the numbers above
 // against this package's implementations.
@@ -60,7 +60,7 @@ import (
 // The tier is not an edge case for molecules. A wisp molecule materializes
 // with EVERY node in ephemeral storage — the wisp bead policy resolves to
 // ephemeral storage under bd-1.0.5 ready semantics, and molecule
-// instantiation stamps gc.root_bead_id on every node — so a tier-scoped
+// instantiation stamps pc.root_bead_id on every node — so a tier-scoped
 // membership read of a wisp molecule returns the root and nothing else. Bead
 // Get is tier-agnostic, so the root always resolves and the read always
 // succeeds: the molecule reads as complete and empty rather than as missing.
@@ -92,7 +92,7 @@ import (
 //	                                                    documented extras, see its doc
 //	bd dep tree ...................................... MembershipDepReachable
 //	bd graph ......................................... MembershipDirectRootID
-//	gc graph ......................................... none: the named ids, with only
+//	pc graph ......................................... none: the named ids, with only
 //	                                                    convoys expanded
 //
 // # The outstanding divergence between the direct-root-id implementations
@@ -121,7 +121,7 @@ type Membership string
 
 const (
 	// MembershipDirectRootID is the root bead plus every bead whose
-	// gc.root_bead_id metadata equals the root's id, open and closed alike.
+	// pc.root_bead_id metadata equals the root's id, open and closed alike.
 	// It is what materialization stamps (molecule.Instantiate writes the key
 	// on every step, InstantiateFragment on every fan-out fragment bead), so
 	// it is the only rule that is complete by construction rather than by
@@ -129,12 +129,12 @@ const (
 	MembershipDirectRootID Membership = "direct-root-id"
 
 	// MembershipDepReachable is the transitive closure of dependency edges
-	// from the root. No Gas City projection implements it; it is named
+	// from the root. No Plasma City projection implements it; it is named
 	// because `bd dep tree` does, because it is the rule a reader is most
 	// likely to assume, and because a surface that silently swapped to it
 	// would keep returning a plausible number. It is neither a subset nor a
 	// superset of MembershipDirectRootID: it drops dependency-isolated
-	// members (every gc.kind=spec sidecar) and admits out-of-molecule beads
+	// members (every pc.kind=spec sidecar) and admits out-of-molecule beads
 	// that a member merely blocks on.
 	MembershipDepReachable Membership = "dep-reachable"
 
@@ -183,7 +183,7 @@ func AllMemberships() []Membership {
 
 // DirectMembers returns the MembershipDirectRootID member set of the workflow
 // rooted at rootID: the root bead first, then every bead whose
-// gc.root_bead_id metadata equals rootID, closed beads included. Members are
+// pc.root_bead_id metadata equals rootID, closed beads included. Members are
 // read through the store's LIVE handle, so a caller that just wrote a member
 // sees it rather than a cached snapshot.
 //
@@ -193,7 +193,7 @@ func AllMemberships() []Membership {
 //
 // This is the fan-out membership: dispatch's fan-out, retry, ralph, drain and
 // scope paths all resolve their member set here, and findSpecBead depends on
-// it, because a gc.kind=spec sidecar has no dependency edges and is reachable
+// it, because a pc.kind=spec sidecar has no dependency edges and is reachable
 // by no other rule. See Membership for why the alternative rules are wrong for
 // these consumers.
 func DirectMembers(store Store, rootID string) ([]Bead, error) {

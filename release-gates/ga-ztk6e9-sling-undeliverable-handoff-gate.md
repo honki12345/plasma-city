@@ -12,11 +12,11 @@
 |---|-----------|--------|----------|
 | 1 | Review PASS present | **PASS** | `ga-3ejr8r` is closed with reason `pass` and records reviewed commit `ad7fe8f245aa9363c3f396eb0b8a3dc2daba956a`; no review carryover is involved. |
 | 2 | Acceptance criteria met | **PASS** | The assigned-parent/default-formula conflict now emits a distinct warning naming the blocking assignee and the undeliverable target state. The unassigned control still auto-burns the stale molecule and attaches normally. `TestDefaultFormulaFallbackOnAssignedBeadIsSilentlyUndeliverable`, `TestDefaultFormulaFallbackControlUnassignedBeadAttaches`, `TestOnFormulaExistingMoleculeErrors`, and `TestCheckNoMoleculeChildrenConvoyLookupDoesNotShadowV1Children` each passed twice in the full union, with 0 FAIL and 0 SKIP. |
-| 3 | Tests pass | **PASS with two attributed raw failures** | The documented full local CI union scheduled all 40 jobs: **38 PASS / 2 raw FAIL / 0 omitted**, comprising **48,717 PASS / 2 raw FAIL / 227 SKIP** top-level executions. Both diff-owned tests ran twice and passed twice: **4 PASS / 0 FAIL / 0 SKIP**. The two raw failures stopped during unrelated fixture `gc init` before workflow or sling execution and satisfy criterion 3a below. `test_cmd_scope: full-suite`; `waiver_ref: none`; `ci_lane_run: n/a (no CI-config change)`. |
+| 3 | Tests pass | **PASS with two attributed raw failures** | The documented full local CI union scheduled all 40 jobs: **38 PASS / 2 raw FAIL / 0 omitted**, comprising **48,717 PASS / 2 raw FAIL / 227 SKIP** top-level executions. Both diff-owned tests ran twice and passed twice: **4 PASS / 0 FAIL / 0 SKIP**. The two raw failures stopped during unrelated fixture `pc init` before workflow or sling execution and satisfy criterion 3a below. `test_cmd_scope: full-suite`; `waiver_ref: none`; `ci_lane_run: n/a (no CI-config change)`. |
 | 4 | No high-severity review findings open | **PASS** | Review bead `ga-3ejr8r` records no style, security, or specification finding requiring changes; unresolved HIGH count is 0. |
 | 5 | Final branch is clean | **PASS** | Before writing this gate record, `git status --short` was empty at the exact reviewed SHA. `gofmt -l` on both changed Go files and `git diff --check origin/main...HEAD` produced no output. |
 | 6 | Branch diverges cleanly from main | **PASS** | `git merge-tree --write-tree --messages origin/main ad7fe8f245aa9363c3f396eb0b8a3dc2daba956a` exited 0 against `origin/main@af8844ad697961e6f9d0503b5a001fbb9adfc0cb`, producing tree `a854381f375c2aafe438f77160eab684e4856530`; no bounded self-rebase was needed. The already-merged preflight found no PR carrying the reviewed SHA. |
-| 7 | Single feature theme | **PASS** | The two-commit delta touches only `internal/sling/sling_core.go` and its `cmd/gc` regression test. Both changes address the same default-formula hand-off observability defect; there is no independent feature theme. |
+| 7 | Single feature theme | **PASS** | The two-commit delta touches only `internal/sling/sling_core.go` and its `cmd/pc` regression test. Both changes address the same default-formula hand-off observability defect; there is no independent feature theme. |
 
 ## Criterion 3 evidence
 
@@ -31,10 +31,10 @@
 - `ci_lane_run: n/a (no CI configuration changed)`
 - `policy_lane: make test-ci-policy — PASS`
 - `go vet ./... — PASS`
-- Full log: `/var/tmp/gc-deploy-ga-ztk6e9-full.hBsGiH.log`
-- Job logs: `/var/tmp/gc-local-tests.8BqufF`
-- Policy log: `/var/tmp/gc-deploy-ga-ztk6e9-policy.log`
-- Vet log: `/var/tmp/gc-deploy-ga-ztk6e9-vet.log`
+- Full log: `/var/tmp/pc-deploy-ga-ztk6e9-full.hBsGiH.log`
+- Job logs: `/var/tmp/pc-local-tests.8BqufF`
+- Policy log: `/var/tmp/pc-deploy-ga-ztk6e9-policy.log`
+- Vet log: `/var/tmp/pc-deploy-ga-ztk6e9-vet.log`
 - Isolation tripwire count: 0
 
 Rootless Podman 5.8.4 was active before the run at `unix:///run/user/1000/podman/podman.sock`; Ryuk was disabled. The cached `docker.io/dolthub/dolt-sql-server:1.32.4` image matches the default pinned by `github.com/testcontainers/testcontainers-go/modules/dolt@v0.43.0`.
@@ -43,8 +43,8 @@ Rootless Podman 5.8.4 was active before the run at `unix:///run/user/1000/podman
 
 Both failures map to the open condition tracker `ga-lejnse`, created 2026-09-13 before this run. The tracker already names both tests and this exact random-cursor shared-server migration-refusal signature. This run's sighting was appended and read back as comment `b035ad6d-84bb-5694-aa69-66a526d77a1e`.
 
-- `TestAdoptPRFormulaCompileAndRun -> ga-lejnse | clause 1: test/integration/review_formula_test.go is not diff-owned | clause 2: predating open tracker inspected and updated | clause 3(a): setupReviewFormulaCity failed inside initCityWithManagedDoltRecovery when external bd refused 58 pending shared-server migrations (v8 -> v66), before startReviewWorkflow and before changed attachFormulaToBead could execute | clause 4: failing test package test/integration has no path overlap with internal/sling/sling_core.go or cmd/gc/cmd_sling_undeliverable_test.go`
-- `TestAdoptPRFormulaRetriesTransientReviewerStep -> ga-lejnse | clause 1: test/integration/review_formula_test.go is not diff-owned | clause 2: predating open tracker inspected and updated | clause 3(a): setupReviewFormulaCity failed inside initCityWithManagedDoltRecovery when external bd refused 11 pending shared-server migrations (v55 -> v66), before startReviewWorkflow and before changed attachFormulaToBead could execute | clause 4: failing test package test/integration has no path overlap with internal/sling/sling_core.go or cmd/gc/cmd_sling_undeliverable_test.go`
+- `TestAdoptPRFormulaCompileAndRun -> ga-lejnse | clause 1: test/integration/review_formula_test.go is not diff-owned | clause 2: predating open tracker inspected and updated | clause 3(a): setupReviewFormulaCity failed inside initCityWithManagedDoltRecovery when external bd refused 58 pending shared-server migrations (v8 -> v66), before startReviewWorkflow and before changed attachFormulaToBead could execute | clause 4: failing test package test/integration has no path overlap with internal/sling/sling_core.go or cmd/pc/cmd_sling_undeliverable_test.go`
+- `TestAdoptPRFormulaRetriesTransientReviewerStep -> ga-lejnse | clause 1: test/integration/review_formula_test.go is not diff-owned | clause 2: predating open tracker inspected and updated | clause 3(a): setupReviewFormulaCity failed inside initCityWithManagedDoltRecovery when external bd refused 11 pending shared-server migrations (v55 -> v66), before startReviewWorkflow and before changed attachFormulaToBead could execute | clause 4: failing test package test/integration has no path overlap with internal/sling/sling_core.go or cmd/pc/cmd_sling_undeliverable_test.go`
 
 No retry was used to turn either failure green. The first-run results remain preserved and attributed under the non-diff-owned gate-failure protocol.
 
@@ -56,7 +56,7 @@ unchanged: both findings are integration defects in the new warning, not
 regressions in the behavior the table certifies.
 
 1. **Routing identity.** The guard compared `holder.Assignee` against
-   `a.QualifiedName()`, but every writer and reader of `gc.routed_to` derives
+   `a.QualifiedName()`, but every writer and reader of `pc.routed_to` derives
    its identity through `agentutil.RoutedToIdentity` — which collapses a pool
    instance to its pool name — and a pool session claims work as
    `"<pool>-<session id>"`. A bead legitimately held by the target pool's own
@@ -71,7 +71,7 @@ regressions in the behavior the table certifies.
 
 Each fix is pinned by a test that fails without it:
 `TestDefaultFormulaFallbackPoolSessionClaimIsNotUndeliverable`
-(`cmd/gc/cmd_sling_undeliverable_test.go`) and the undeliverable assertion
+(`cmd/pc/cmd_sling_undeliverable_test.go`) and the undeliverable assertion
 added to
 `TestDoSlingDefaultFormulaFallsBackToPlainRouteWhenMoleculeAttachedGraphV2Formula`
 (`internal/sling/sling_core_test.go`); the legacy-branch test carries the
@@ -84,7 +84,7 @@ Re-run evidence:
 - `gofmt -l` on the three changed files — no output
 - `go test ./internal/sling/... -run 'DefaultFormula|AttachFormula|CheckBeadState' -count=2` — PASS
 - `go test ./internal/sling/... -count=1` — PASS
-- `go test ./cmd/gc/ -run 'DefaultFormulaFallback|TestOnFormulaExistingMolecule' -count=2` — PASS (4 tests x2, 0 FAIL)
+- `go test ./cmd/pc/ -run 'DefaultFormulaFallback|TestOnFormulaExistingMolecule' -count=2` — PASS (4 tests x2, 0 FAIL)
 - `go test ./internal/agentutil/ -run 'RoutedToIdentity' -count=1` — PASS
 - `make test-ci-policy` — PASS
-- `GC_FAST_UNIT=0 GO_TEST_COUNT=1 ./scripts/test-go-test-shard ./cmd/gc 4 12` — PASS, exit 0, 0 FAIL. This is the shard that was red in CI on the reviewed SHA; `TestCityRuntimeTick_RefreshesManualSessionOverlayAfterSync` (a `TempDir` cleanup race unrelated to this diff) passed on re-run.
+- `PC_FAST_UNIT=0 GO_TEST_COUNT=1 ./scripts/test-go-test-shard ./cmd/pc 4 12` — PASS, exit 0, 0 FAIL. This is the shard that was red in CI on the reviewed SHA; `TestCityRuntimeTick_RefreshesManualSessionOverlayAfterSync` (a `TempDir` cleanup race unrelated to this diff) passed on re-run.

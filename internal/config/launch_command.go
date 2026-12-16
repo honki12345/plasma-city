@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/shellquote"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/shellquote"
 )
 
 // ProviderLaunchCommand is the fully composed provider command plus any
@@ -199,7 +199,7 @@ func providerSettingsFamily(resolved *ResolvedProvider) string {
 		return family
 	}
 	// Keep settings discovery aligned with resolvedProviderLaunchFamily in
-	// cmd/gc: deprecated Kind is descriptive metadata, not launch family.
+	// cmd/pc: deprecated Kind is descriptive metadata, not launch family.
 	return strings.TrimSpace(resolved.Name)
 }
 
@@ -214,7 +214,7 @@ func ProviderSettingsSource(cityPath, providerName string) (src, rel string) {
 		src string
 		rel string
 	}{
-		{src: filepath.Join(cityPath, ".gc", "settings.json"), rel: path.Join(".gc", "settings.json")},
+		{src: filepath.Join(cityPath, ".pc", "settings.json"), rel: path.Join(".pc", "settings.json")},
 		{src: citylayout.ClaudeHookFilePath(cityPath), rel: path.Clean(strings.ReplaceAll(citylayout.ClaudeHookFile, string(filepath.Separator), "/"))},
 	}
 	for _, candidate := range candidates {

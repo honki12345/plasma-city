@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 const commentedCityToml = `# City header comment — operational notes live here.
-# EMERGENCY ROLLBACK: cp city.toml.bak city.toml && gc kickstart
+# EMERGENCY ROLLBACK: cp city.toml.bak city.toml && pc kickstart
 
 [workspace]
 name = "demo" # workspace trailing comment

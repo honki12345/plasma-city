@@ -10,7 +10,7 @@ import (
 // WorkspaceImportTrustRoot returns the root of the git repository that contains
 // dir, to be used as the trusted boundary for external CLAUDE.md imports with
 // WithTrustedImportRoot. It resolves the common git directory (so a linked
-// worktree under `<repo>/.gc/worktrees/<id>` maps back to `<repo>`, the main
+// worktree under `<repo>/.pc/worktrees/<id>` maps back to `<repo>`, the main
 // working tree that holds the repository's own AGENTS.md), then returns that
 // tree's root.
 //

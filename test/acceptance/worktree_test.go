@@ -16,7 +16,7 @@ import (
 
 	gascitypacks "github.com/gastownhall/gascity-packs"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
 )
 
 // TestWorktreeBranchNamespacing verifies that worktree-setup.sh creates
@@ -57,12 +57,12 @@ func TestWorktreeBranchNamespacing(t *testing.T) {
 		t.Fatalf("branch collision: both worktrees use %q — Bug 6 regression", branch1)
 	}
 
-	// Both must start with gc-refinery- (namespaced pattern).
-	if !strings.HasPrefix(branch1, "gc-refinery-") {
-		t.Fatalf("branch1 = %q, want gc-refinery-<hash> pattern", branch1)
+	// Both must start with pc-refinery- (namespaced pattern).
+	if !strings.HasPrefix(branch1, "pc-refinery-") {
+		t.Fatalf("branch1 = %q, want pc-refinery-<hash> pattern", branch1)
 	}
-	if !strings.HasPrefix(branch2, "gc-refinery-") {
-		t.Fatalf("branch2 = %q, want gc-refinery-<hash> pattern", branch2)
+	if !strings.HasPrefix(branch2, "pc-refinery-") {
+		t.Fatalf("branch2 = %q, want pc-refinery-<hash> pattern", branch2)
 	}
 }
 
@@ -155,7 +155,7 @@ func currentBranch(t *testing.T, dir string) string {
 }
 
 // worktreeSetupScript materializes worktree-setup.sh from the gastown pack
-// embedded in the gc binary (via the gascity-packs module) into a temp dir
+// embedded in the pc binary (via the gascity-packs module) into a temp dir
 // and returns its path. The checked-in example no longer carries a pack
 // copy, so the embedded bytes are the source of truth.
 func worktreeSetupScript(t *testing.T) string {

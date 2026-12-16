@@ -12,7 +12,7 @@ const recoverScript = "commands/recover/run.sh"
 
 // writeFakeDoltForRecover writes a stub `dolt` binary that always succeeds
 // with empty output, so the recover script's read-only write probe reports
-// "writable" and the script exits 0 without invoking gc-beads-bd.
+// "writable" and the script exits 0 without invoking pc-beads-bd.
 func writeFakeDoltForRecover(t *testing.T) string {
 	t.Helper()
 	binDir := t.TempDir()
@@ -31,20 +31,20 @@ func runRecoverWithHost(t *testing.T, host string) ([]byte, error) {
 
 	cmd := exec.Command("sh", filepath.Join(root, recoverScript))
 	cmd.Env = append(filteredEnv(
-		"PATH", "GC_DOLT_HOST", "GC_DOLT_PORT", "GC_DOLT_USER",
-		"GC_DOLT_PASSWORD", "GC_DOLT_DATA_DIR", "GC_CITY_PATH", "GC_PACK_DIR",
-		"GC_CITY_RUNTIME_DIR", "GC_PACK_STATE_DIR", "GC_DOLT_LOG_FILE",
-		"GC_BEADS_BD_SCRIPT",
+		"PATH", "PC_DOLT_HOST", "PC_DOLT_PORT", "PC_DOLT_USER",
+		"PC_DOLT_PASSWORD", "PC_DOLT_DATA_DIR", "PC_CITY_PATH", "PC_PACK_DIR",
+		"PC_CITY_RUNTIME_DIR", "PC_PACK_STATE_DIR", "PC_DOLT_LOG_FILE",
+		"PC_BEADS_BD_SCRIPT",
 	),
 		"PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_PORT=3311",
-		"GC_DOLT_USER=root",
-		"GC_DOLT_PASSWORD=",
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_PORT=3311",
+		"PC_DOLT_USER=root",
+		"PC_DOLT_PASSWORD=",
 	)
 	if host != "" {
-		cmd.Env = append(cmd.Env, "GC_DOLT_HOST="+host)
+		cmd.Env = append(cmd.Env, "PC_DOLT_HOST="+host)
 	}
 	return cmd.CombinedOutput()
 }
@@ -63,7 +63,7 @@ func TestRecoverTreatsLocalHostsAsManaged(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			out, err := runRecoverWithHost(t, host)
 			if err != nil {
-				t.Fatalf("gc dolt recover refused GC_DOLT_HOST=%q as if remote: %v\n%s", host, err, out)
+				t.Fatalf("pc dolt recover refused PC_DOLT_HOST=%q as if remote: %v\n%s", host, err, out)
 			}
 			if strings.Contains(string(out), "not supported for remote dolt servers") {
 				t.Fatalf("recover misclassified local host %q as remote:\n%s", host, out)
@@ -75,7 +75,7 @@ func TestRecoverTreatsLocalHostsAsManaged(t *testing.T) {
 func TestRecoverRejectsRemoteHostWithDiagnostic(t *testing.T) {
 	out, err := runRecoverWithHost(t, "db.example.com")
 	if err == nil {
-		t.Fatalf("gc dolt recover unexpectedly proceeded for a remote host:\n%s", out)
+		t.Fatalf("pc dolt recover unexpectedly proceeded for a remote host:\n%s", out)
 	}
 	if !strings.Contains(string(out), "not supported for remote dolt servers") {
 		t.Fatalf("recover did not explain remote-host refusal:\n%s", out)

@@ -9,11 +9,11 @@ import (
 
 const (
 	// EnvRequireTooling makes a missing bd or dolt fatal instead of a skip.
-	EnvRequireTooling = "GC_REQUIRE_ACCEPTANCE_TOOLING"
-	// EnvRequireLegacyGC makes a missing pre-journal gc fatal instead of a skip.
-	EnvRequireLegacyGC = "GC_REQUIRE_ACCEPTANCE_LEGACY_GC"
+	EnvRequireTooling = "PC_REQUIRE_ACCEPTANCE_TOOLING"
+	// EnvRequireLegacyGC makes a missing pre-journal pc fatal instead of a skip.
+	EnvRequireLegacyGC = "PC_REQUIRE_ACCEPTANCE_LEGACY_GC"
 	// EnvTopologyMatrix opts a run in to the full bd/dolt topology matrix.
-	EnvTopologyMatrix = "GC_ACCEPTANCE_TOPOLOGY_MATRIX"
+	EnvTopologyMatrix = "PC_ACCEPTANCE_TOPOLOGY_MATRIX"
 )
 
 // RequireTopologyMatrix skips unless the run opted in to the topology matrix.
@@ -23,7 +23,7 @@ const (
 // blew `make test-acceptance`'s 20-minute budget with M2-direct-local alone
 // taking 11 of them. Tier A is a smoke tier, so the matrix is not its job.
 // The Beads / topology acceptance workflow sets this and is where the shapes
-// actually run, under GC_REQUIRE_ACCEPTANCE_TOOLING so it cannot pass by
+// actually run, under PC_REQUIRE_ACCEPTANCE_TOOLING so it cannot pass by
 // skipping them.
 func RequireTopologyMatrix(t *testing.T) {
 	t.Helper()
@@ -34,7 +34,7 @@ func RequireTopologyMatrix(t *testing.T) {
 		"set %s=1 (the Beads / topology acceptance job does) to run it", EnvTopologyMatrix)
 }
 
-// requireSwitchOn reports whether a GC_REQUIRE_* switch is on. Unset, empty and
+// requireSwitchOn reports whether a PC_REQUIRE_* switch is on. Unset, empty and
 // "0" are off; anything else is on.
 func requireSwitchOn(name string) bool {
 	v := strings.TrimSpace(os.Getenv(name))
@@ -56,8 +56,8 @@ func MissingTooling(t *testing.T, format string, args ...any) {
 	skipOrFail(t, EnvRequireTooling, fmt.Sprintf(format, args...))
 }
 
-// MissingLegacyGC is the same contract for the pre-journal gc binary, on its
-// own switch. The migration tests and the M5 shape need a gc from before the
+// MissingLegacyGC is the same contract for the pre-journal pc binary, on its
+// own switch. The migration tests and the M5 shape need a pc from before the
 // ownership journal, which no job builds yet; a separate switch lets CI demand
 // bd and dolt without also demanding a binary nothing produces.
 func MissingLegacyGC(t *testing.T, format string, args ...any) {

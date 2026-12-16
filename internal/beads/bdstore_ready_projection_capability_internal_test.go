@@ -13,14 +13,14 @@ import (
 )
 
 // bdEmbeddedSQLRefusal is the verbatim failure a bd serving a non-Dolt backend
-// returns for `bd sql`, as gc's runner composes it: bd writes
+// returns for `bd sql`, as pc's runner composes it: bd writes
 // `Error: 'bd sql' is not yet supported in embedded mode` to stderr
 // (cmd/bd/sql.go HandleError) and classifyBDExecResult wraps it onto the exit
 // status.
 const bdEmbeddedSQLRefusal = "exit status 1: Error: 'bd sql' is not yet supported in embedded mode"
 
 // bdBlockedRefusal is how a bd too old to carry the blocked verb — or one whose
-// storage cannot answer it — fails gc's runner.
+// storage cannot answer it — fails pc's runner.
 const bdBlockedRefusal = "exit status 1: Error: unknown command \"blocked\" for \"bd\""
 
 // noProjectionDoorRunner answers `bd version` like bd 1.1.0 and refuses BOTH
@@ -152,8 +152,8 @@ func TestReadyProjectionLatchesOnTheEmbeddedModeRefusal(t *testing.T) {
 // switching the projection off.
 //
 // `bd sql` support is a property of the BACKEND, and the gate's reason for
-// withholding it on a backend gc does not implement is that gc cannot assume
-// that backend's SCHEMA carries gc's issues/wisps projection. That reason does
+// withholding it on a backend pc does not implement is that pc cannot assume
+// that backend's SCHEMA carries pc's issues/wisps projection. That reason does
 // not reach `bd blocked`, which is bd's own verb over its own blocked role, so
 // the scope gets its column from there instead of losing it. `bd sql` is still
 // never spent — that is the part of the gate that must not regress.
@@ -188,7 +188,7 @@ func TestReadyProjectionOnAnUnimplementedBackendTakesTheBlockedDoor(t *testing.T
 	}
 	for _, call := range runner.calls {
 		if len(call) > 1 && call[1] == "sql" {
-			t.Fatalf("an unimplemented backend spent %v; gc cannot assume that backend's schema", runner.calls)
+			t.Fatalf("an unimplemented backend spent %v; pc cannot assume that backend's schema", runner.calls)
 		}
 	}
 	if notices.Len() != 0 {
@@ -230,7 +230,7 @@ func TestReadyProjectionLatchesAnUnimplementedBackendWhoseBlockedDoorAlsoFails(t
 	blockedCalls := 0
 	for _, call := range runner.calls {
 		if len(call) > 1 && call[1] == "sql" {
-			t.Fatalf("an unimplemented backend spent %v; gc cannot assume that backend's schema", runner.calls)
+			t.Fatalf("an unimplemented backend spent %v; pc cannot assume that backend's schema", runner.calls)
 		}
 		if len(call) > 1 && call[1] == "blocked" {
 			blockedCalls++
@@ -247,8 +247,8 @@ func TestReadyProjectionLatchesAnUnimplementedBackendWhoseBlockedDoorAlsoFails(t
 // TestReadyProjectionVerdictIsPerScopeAcrossStoreRebuilds is the bound that
 // makes "once" mean anything.
 //
-// Nothing in gc holds one BdStore per scope for the life of the process:
-// cmd/gc's scoped stores are built per request, and the control-dispatcher
+// Nothing in pc holds one BdStore per scope for the life of the process:
+// cmd/pc's scoped stores are built per request, and the control-dispatcher
 // readiness scan rebuilds a store per scope every controlReadyCacheTTL (3s) and
 // primes it immediately, so a verdict memoized on the store object is
 // re-derived — and re-announced — a few times a minute, forever. That is the
@@ -324,7 +324,7 @@ func TestReadyProjectionVerdictIsPerScopeAcrossStoreRebuilds(t *testing.T) {
 // gate returns the SQL door — `bd sql` is not withheld up front. Only bd's
 // runtime refusal ("not yet supported in embedded mode") reveals the backend was
 // opened embedded, and `bd blocked` answers in its place. A choice recorded only
-// on the store object is re-derived on every rebuild: cmd/gc builds a store per
+// on the store object is re-derived on every rebuild: cmd/pc builds a store per
 // request and the control-ready scan rebuilds one per scope every
 // controlReadyCacheTTL (3s), so the SQL door would be re-picked and the failing
 // 6-16s `bd sql` re-spent a few times a minute, forever — the exact pathology
@@ -461,7 +461,7 @@ func TestReadyProjectionOnAnImplementedBackendIsUnchanged(t *testing.T) {
 }
 
 // TestReadyProjectionUnreadableMetadataFallsThroughToTheLatch keeps the gate
-// fail-open: metadata gc cannot read is not evidence about the backend, so the
+// fail-open: metadata pc cannot read is not evidence about the backend, so the
 // version probe still runs and the runtime latch is what catches the refusal.
 func TestReadyProjectionUnreadableMetadataFallsThroughToTheLatch(t *testing.T) {
 	scope := t.TempDir()

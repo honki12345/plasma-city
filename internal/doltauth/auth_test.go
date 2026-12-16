@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
 )
 
 func TestAuthScopeRoot(t *testing.T) {
@@ -34,8 +34,8 @@ func TestResolvePrefersProcessOverrides(t *testing.T) {
 	scopeRoot := t.TempDir()
 	writeStorePassword(t, scopeRoot, "store-secret")
 	credentialsPath := writeCredentialsFile(t, "db.example.com", 3307, "credentials-secret")
-	t.Setenv("GC_DOLT_USER", "override-user")
-	t.Setenv("GC_DOLT_PASSWORD", "override-secret")
+	t.Setenv("PC_DOLT_USER", "override-user")
+	t.Setenv("PC_DOLT_PASSWORD", "override-secret")
 	t.Setenv("BEADS_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_CREDENTIALS_FILE", credentialsPath)
 
@@ -54,8 +54,8 @@ func TestResolvePrefersProcessOverrides(t *testing.T) {
 func TestResolveUsesStoreLocalPasswordBeforeCredentialsFile(t *testing.T) {
 	scopeRoot := t.TempDir()
 	writeStorePassword(t, scopeRoot, "store-secret")
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_CREDENTIALS_FILE", writeCredentialsFile(t, "db.example.com", 3307, "credentials-secret"))
 
@@ -71,8 +71,8 @@ func TestResolveUsesStoreLocalPasswordBeforeCredentialsFile(t *testing.T) {
 func TestResolveUsesCredentialsFileFallback(t *testing.T) {
 	scopeRoot := t.TempDir()
 	credentialsPath := writeCredentialsFile(t, "db.example.com", 3307, "credentials-secret")
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_CREDENTIALS_FILE", credentialsPath)
 
@@ -85,8 +85,8 @@ func TestResolveUsesCredentialsFileFallback(t *testing.T) {
 func TestResolveReturnsNoCredentialsPasswordWithoutHostOrPort(t *testing.T) {
 	scopeRoot := t.TempDir()
 	credentialsPath := writeCredentialsFile(t, "db.example.com", 3307, "credentials-secret")
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_CREDENTIALS_FILE", credentialsPath)
 
@@ -99,12 +99,12 @@ func TestResolveReturnsNoCredentialsPasswordWithoutHostOrPort(t *testing.T) {
 func TestResolveFromEnvDefaultsLoopbackHostWhenOnlyPortIsPresent(t *testing.T) {
 	scopeRoot := t.TempDir()
 	credentialsPath := writeCredentialsFile(t, "127.0.0.1", 3307, "loopback-secret")
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_CREDENTIALS_FILE", credentialsPath)
 
-	resolved := ResolveFromEnv(scopeRoot, "fallback-user", map[string]string{"GC_DOLT_PORT": "3307"})
+	resolved := ResolveFromEnv(scopeRoot, "fallback-user", map[string]string{"PC_DOLT_PORT": "3307"})
 	if resolved.Password != "loopback-secret" {
 		t.Fatalf("Password = %q, want loopback-secret", resolved.Password)
 	}
@@ -112,8 +112,8 @@ func TestResolveFromEnvDefaultsLoopbackHostWhenOnlyPortIsPresent(t *testing.T) {
 
 func TestResolveFromEnvUsesAmbientBeadsDoltPassword(t *testing.T) {
 	scopeRoot := t.TempDir()
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "operator-secret")
 	t.Setenv("BEADS_CREDENTIALS_FILE", "")
 
@@ -125,8 +125,8 @@ func TestResolveFromEnvUsesAmbientBeadsDoltPassword(t *testing.T) {
 
 func TestResolveScopedFromEnvIgnoresAmbientBeadsDoltPassword(t *testing.T) {
 	scopeRoot := t.TempDir()
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "operator-secret")
 	t.Setenv("BEADS_CREDENTIALS_FILE", "")
 
@@ -138,8 +138,8 @@ func TestResolveScopedFromEnvIgnoresAmbientBeadsDoltPassword(t *testing.T) {
 
 func TestResolveFromEnvUsesProjectedBeadsDoltPassword(t *testing.T) {
 	scopeRoot := t.TempDir()
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_CREDENTIALS_FILE", "")
 
@@ -154,8 +154,8 @@ func TestResolveFromEnvUsesProjectedBeadsDoltPassword(t *testing.T) {
 func TestResolveFromEnvPrefersStoreLocalPasswordOverProjectedPassword(t *testing.T) {
 	scopeRoot := t.TempDir()
 	writeStorePassword(t, scopeRoot, "rig-secret")
-	t.Setenv("GC_DOLT_USER", "")
-	t.Setenv("GC_DOLT_PASSWORD", "")
+	t.Setenv("PC_DOLT_USER", "")
+	t.Setenv("PC_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_DOLT_PASSWORD", "")
 	t.Setenv("BEADS_CREDENTIALS_FILE", "")
 

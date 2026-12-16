@@ -34,7 +34,7 @@ type WorkerSpec struct {
 	Model     string // the single model request label ("opus-4.8")
 	Upstream  string // who serves+resolves the model ("anthropic", "bedrock", "proxy:acme")
 	Runtime   string // WHERE it runs ("local", "k8s", "ssh:user@host", "exec:<pack>", ...)
-	Transport string // HOW gc drives it ("tmux", "acp")
+	Transport string // HOW pc drives it ("tmux", "acp")
 
 	WorkDir string
 	Prompt  string
@@ -133,8 +133,8 @@ type Place interface {
 }
 
 // MetaStore is the per-session key-value store today's [Provider] carries via
-// SetMeta/GetMeta/RemoveMeta: session identity (GC_SESSION_ID, GC_PROVIDER),
-// lifecycle flags (suspended, drained, GC_ALIAS, GC_INSTANCE_TOKEN), and the
+// SetMeta/GetMeta/RemoveMeta: session identity (PC_SESSION_ID, PC_PROVIDER),
+// lifecycle flags (suspended, drained, PC_ALIAS, PC_INSTANCE_TOKEN), and the
 // config fingerprint. It has no natural home among Runtime/Place/Transport/
 // Attachment — the values are box ground-truth, read back to reconcile against
 // controller belief — so during the migration it stays a DISTINCT optional seam,

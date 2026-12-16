@@ -2,7 +2,7 @@
 title: "The Primitive Test"
 ---
 
-Decision framework for whether a capability belongs in Gas City's SDK
+Decision framework for whether a capability belongs in Plasma City's SDK
 primitive layer or in the consumer layer (agent prompts, `bd` CLI, user
 config, external binaries).
 
@@ -27,8 +27,8 @@ agents can call it directly.
 **Examples:**
 - `bd label add` → INSERT IGNORE deduplicates → safe → consumer layer
 - `bd slot clear` → idempotent set-to-empty → safe → consumer layer
-- `bd slot set hook` → read-check-write race → fix in beads, not Gas City
-- Two agents hooking the same bead → needs atomic CAS → Gas City's
+- `bd slot set hook` → read-check-write race → fix in beads, not Plasma City
+- Two agents hooking the same bead → needs atomic CAS → Plasma City's
   `beads.Store.Claim()` provides this when the underlying store doesn't
 
 ### 2. Does it become MORE useful as models improve?
@@ -50,7 +50,7 @@ become less necessary (→ consumer layer) or exactly as necessary
   (smarter model still needs this)
 - "Detect which agent should handle a task" → judgment → consumer layer
 - "Create a git worktree" → plumbing → primitive
-- "`gc done` command" → encodes judgment about when/how to finish →
+- "`pc done` command" → encodes judgment about when/how to finish →
   consumer layer (the agent decides its own done flow)
 
 ### 3. Is it transport or cognition?
@@ -96,18 +96,18 @@ decision belongs in the prompt, not the code.
 - Label management (fails Atomicity — `bd label` is safe)
 
 **Fix upstream (Atomicity problem in dependency):**
-- `bd slot set hook` race → fix in beads, not Gas City
+- `bd slot set hook` race → fix in beads, not Plasma City
 
 ## The corollary: when to fix upstream vs wrap
 
 If a capability fails the Primitive Test only because the underlying tool
 has a concurrency bug, the right fix is in the tool — not a wrapper in
-Gas City. Gas City wraps tools for ergonomics (consistent API), not to
+Plasma City. Plasma City wraps tools for ergonomics (consistent API), not to
 paper over bugs.
 
 **Fix upstream when:** The tool's own semantics should be atomic but aren't.
 (Example: `bd slot set hook` should be atomic but has a read-check-write race.)
 
-**Wrap in Gas City when:** The tool is correct but the SDK needs to compose
+**Wrap in Plasma City when:** The tool is correct but the SDK needs to compose
 multiple tool calls atomically. (Example: create worktree + setup redirect
 needs rollback if redirect fails.)

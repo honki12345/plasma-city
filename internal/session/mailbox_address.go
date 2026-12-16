@@ -3,7 +3,7 @@ package session
 import (
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file is the session-class READ half of the mailbox-address codec
@@ -11,7 +11,7 @@ import (
 // under is a session-attribute read, not a mail op (mail itself is already
 // front-doored via mail.Provider). Confining the codec here keeps the
 // session-bead metadata vocabulary (alias / alias_history / session_name) out
-// of cmd/gc and internal/api, so the mail callers speak session addresses
+// of cmd/pc and internal/api, so the mail callers speak session addresses
 // instead of cracking beads.Bead.Metadata directly.
 
 // MailboxAddress returns the primary mailbox address a session bead publishes

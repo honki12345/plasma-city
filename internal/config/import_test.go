@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // tomlDecode wraps toml.Decode for test use.
@@ -370,9 +370,9 @@ name = "core"
 schema = 2
 `)
 	writeTestFile(t, filepath.Join(importDir, "agents", "control-dispatcher"), "agent.toml", `
-start_command = "gc convoy control --serve --follow {{.Agent}}"
+start_command = "pc convoy control --serve --follow {{.Agent}}"
 prompt_mode = "none"
-process_names = ["gc"]
+process_names = ["pc"]
 max_active_sessions = 1
 `)
 
@@ -937,7 +937,7 @@ func TestImport_RootPackRemoteImportFromLockfileCache(t *testing.T) {
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
@@ -945,7 +945,7 @@ func TestImport_RootPackRemoteImportFromLockfileCache(t *testing.T) {
 	source := "https://github.com/example/gastown.git"
 	commit := stubCleanRepoCacheGit(t)
 	cacheKey := fmt.Sprintf("%x", sha256.Sum256([]byte(source+commit)))
-	cacheDir := filepath.Join(home, ".gc", "cache", "repos", cacheKey)
+	cacheDir := filepath.Join(home, ".pc", "cache", "repos", cacheKey)
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 
 	writeTestFile(t, cityDir, "city.toml", `
@@ -998,13 +998,13 @@ func TestImport_RootPackRemoteImportDirtySharedCacheFails(t *testing.T) {
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 
 	source := "https://github.com/example/gastown.git"
-	cacheRoot := filepath.Join(home, ".gc", "cache", "repos")
+	cacheRoot := filepath.Join(home, ".pc", "cache", "repos")
 	seedDir := filepath.Join(dir, "seed")
 	mustMkdirAll(t, seedDir, 0o755)
 	writeTestFile(t, seedDir, "pack.toml", `
@@ -1068,7 +1068,7 @@ fetched = "2026-04-10T00:00:00Z"
 	if err == nil {
 		t.Fatal("expected dirty shared cache error")
 	}
-	if !strings.Contains(err.Error(), "local worktree changes") || !strings.Contains(err.Error(), `run "gc import install"`) {
+	if !strings.Contains(err.Error(), "local worktree changes") || !strings.Contains(err.Error(), `run "pc import install"`) {
 		t.Fatalf("error = %v, want dirty-cache install hint", err)
 	}
 }
@@ -1077,7 +1077,7 @@ func TestImport_RootPackRemoteImportMissingSharedCacheFails(t *testing.T) {
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
@@ -1108,7 +1108,7 @@ fetched = "2026-04-10T00:00:00Z"
 	if err == nil {
 		t.Fatal("expected missing shared cache error")
 	}
-	if !strings.Contains(err.Error(), "locked but not cached") || !strings.Contains(err.Error(), `run "gc import install"`) {
+	if !strings.Contains(err.Error(), "locked but not cached") || !strings.Contains(err.Error(), `run "pc import install"`) {
 		t.Fatalf("error = %v, want locked-but-not-cached install hint", err)
 	}
 }
@@ -1117,14 +1117,14 @@ func TestImport_RootPackRemoteImportMissingCacheHeadFails(t *testing.T) {
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 
 	source := "https://github.com/example/gastown.git"
 	commit := "abc123def456"
-	cacheDir := filepath.Join(home, ".gc", "cache", "repos", RepoCacheKey(source, commit))
+	cacheDir := filepath.Join(home, ".pc", "cache", "repos", RepoCacheKey(source, commit))
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 	writeTestFile(t, cacheDir, "pack.toml", `
 [pack]
@@ -1188,7 +1188,7 @@ func TestImport_RootPackRemoteImportMissingLockfileSuggestsInstall(t *testing.T)
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
@@ -1211,7 +1211,7 @@ version = "^1.2"
 	if err == nil {
 		t.Fatal("expected missing lockfile error")
 	}
-	if !strings.Contains(err.Error(), "missing packs.lock") || !strings.Contains(err.Error(), `run "gc import install"`) {
+	if !strings.Contains(err.Error(), "missing packs.lock") || !strings.Contains(err.Error(), `run "pc import install"`) {
 		t.Fatalf("error = %v, want missing packs.lock install hint", err)
 	}
 }
@@ -1220,14 +1220,14 @@ func TestImport_RootPackRemoteSubpathImportFromLockfileCache(t *testing.T) {
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 
 	commit := stubCleanRepoCacheGit(t)
 	cacheKey := fmt.Sprintf("%x", sha256.Sum256([]byte("file:///tmp/repo.git"+commit)))
-	cacheDir := filepath.Join(home, ".gc", "cache", "repos", cacheKey)
+	cacheDir := filepath.Join(home, ".pc", "cache", "repos", cacheKey)
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 	mustMkdirAll(t, filepath.Join(cacheDir, "packs", "base"), 0o755)
 
@@ -1281,14 +1281,14 @@ func TestImport_RootPackGitHubTreeImportFromLockfileCache(t *testing.T) {
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 
 	commit := stubCleanRepoCacheGit(t)
 	cacheKey := fmt.Sprintf("%x", sha256.Sum256([]byte("https://github.com/example/repo.git"+commit)))
-	cacheDir := filepath.Join(home, ".gc", "cache", "repos", cacheKey)
+	cacheDir := filepath.Join(home, ".pc", "cache", "repos", cacheKey)
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 	mustMkdirAll(t, filepath.Join(cacheDir, "packs", "base"), 0o755)
 
@@ -1341,14 +1341,14 @@ func TestResolvedPackNamesResolvesGitHubTreeImportsFromLockfileCache(t *testing.
 	dir := t.TempDir()
 	home := filepath.Join(dir, "home")
 	t.Setenv("HOME", home)
-	t.Setenv("GC_HOME", filepath.Join(home, ".gc"))
+	t.Setenv("PC_HOME", filepath.Join(home, ".pc"))
 
 	cityDir := filepath.Join(dir, "city")
 	mustMkdirAll(t, cityDir, 0o755)
 
 	source := "https://github.com/example/repo/tree/main/gastown"
 	commit := stubCleanRepoCacheGit(t)
-	cacheDir := filepath.Join(home, ".gc", "cache", "repos", RepoCacheKey(source, commit))
+	cacheDir := filepath.Join(home, ".pc", "cache", "repos", RepoCacheKey(source, commit))
 	mustMkdirAll(t, filepath.Join(cacheDir, ".git"), 0o755)
 	writeTestFile(t, cityDir, "packs.lock", fmt.Sprintf(`
 schema = 1

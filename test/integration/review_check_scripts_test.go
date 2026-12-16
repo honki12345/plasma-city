@@ -14,7 +14,7 @@ import (
 
 	gascitypacks "github.com/gastownhall/gascity-packs"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
 )
 
 type reviewCheckCase struct {
@@ -69,7 +69,7 @@ func (c reviewCheckCase) checkStepRef(attempt int) string {
 
 // gastownPackChecksDir materializes the embedded gastown pack's
 // assets/scripts/checks directory into a temp dir and returns it. The
-// checked-in example no longer carries a pack copy; the gc binary embeds the
+// checked-in example no longer carries a pack copy; the pc binary embeds the
 // pack from the gascity-packs module, so these tests run against the exact
 // embedded bytes.
 func gastownPackChecksDir(t *testing.T) string {
@@ -107,7 +107,7 @@ func gastownPackChecksDir(t *testing.T) string {
 // rest` on main: when the parent city's managed Dolt raced between
 // subtests (crash, auto-stop, or a state-file write that left port 0
 // or an unreachable port), the test helper silently dropped
-// GC_DOLT_PORT and bd's own discovery fell through to port 0. See the
+// PC_DOLT_PORT and bd's own discovery fell through to port 0. See the
 // failure analysis on PR that introduced this test isolation.
 func TestReviewCheckScriptsDetectVerdictAcrossRalphStep(t *testing.T) {
 	for _, tc := range reviewCheckCases() {
@@ -119,20 +119,20 @@ func TestReviewCheckScriptsDetectVerdictAcrossRalphStep(t *testing.T) {
 			checkID := createJSONBead(t, cityDir, "check")
 
 			updateBeadMetadata(t, cityDir, verdictID,
-				"gc.root_bead_id="+rootID,
-				"gc.attempt=1",
-				"gc.ralph_step_id="+tc.ralphStepID,
-				"gc.step_ref="+tc.attemptStepRef(1),
+				"pc.root_bead_id="+rootID,
+				"pc.attempt=1",
+				"pc.ralph_step_id="+tc.ralphStepID,
+				"pc.step_ref="+tc.attemptStepRef(1),
 				tc.verdictKey+"=done",
 			)
 			updateBeadMetadata(t, cityDir, checkID,
-				"gc.root_bead_id="+rootID,
-				"gc.attempt=1",
-				"gc.ralph_step_id="+tc.ralphStepID,
-				"gc.step_ref="+tc.checkStepRef(1),
+				"pc.root_bead_id="+rootID,
+				"pc.attempt=1",
+				"pc.ralph_step_id="+tc.ralphStepID,
+				"pc.step_ref="+tc.checkStepRef(1),
 			)
 
-			scriptPath := filepath.Join(cityDir, ".gc", "scripts", "checks", tc.script)
+			scriptPath := filepath.Join(cityDir, ".pc", "scripts", "checks", tc.script)
 			out, err := runCommand(cityDir, checkScriptEnv(t, cityDir, checkID), 30*time.Second, "bash", scriptPath)
 			if err != nil {
 				t.Fatalf("%s failed: %v\noutput: %s", tc.script, err, out)
@@ -152,10 +152,10 @@ func TestReviewCheckScriptsPreferNewestVerdictAcrossRalphStep(t *testing.T) {
 			rootID := createJSONBead(t, cityDir, "workflow-root")
 			oldVerdictID := createJSONBead(t, cityDir, "apply-old")
 			updateBeadMetadata(t, cityDir, oldVerdictID,
-				"gc.root_bead_id="+rootID,
-				"gc.attempt=1",
-				"gc.ralph_step_id="+tc.ralphStepID,
-				"gc.step_ref="+tc.attemptStepRef(1),
+				"pc.root_bead_id="+rootID,
+				"pc.attempt=1",
+				"pc.ralph_step_id="+tc.ralphStepID,
+				"pc.step_ref="+tc.attemptStepRef(1),
 				tc.verdictKey+"=iterate",
 			)
 
@@ -163,22 +163,22 @@ func TestReviewCheckScriptsPreferNewestVerdictAcrossRalphStep(t *testing.T) {
 
 			newVerdictID := createJSONBead(t, cityDir, "apply-new")
 			updateBeadMetadata(t, cityDir, newVerdictID,
-				"gc.root_bead_id="+rootID,
-				"gc.attempt=1",
-				"gc.ralph_step_id="+tc.ralphStepID,
-				"gc.step_ref="+tc.attemptStepRef(1),
+				"pc.root_bead_id="+rootID,
+				"pc.attempt=1",
+				"pc.ralph_step_id="+tc.ralphStepID,
+				"pc.step_ref="+tc.attemptStepRef(1),
 				tc.verdictKey+"=done",
 			)
 
 			checkID := createJSONBead(t, cityDir, "check")
 			updateBeadMetadata(t, cityDir, checkID,
-				"gc.root_bead_id="+rootID,
-				"gc.attempt=1",
-				"gc.ralph_step_id="+tc.ralphStepID,
-				"gc.step_ref="+tc.checkStepRef(1),
+				"pc.root_bead_id="+rootID,
+				"pc.attempt=1",
+				"pc.ralph_step_id="+tc.ralphStepID,
+				"pc.step_ref="+tc.checkStepRef(1),
 			)
 
-			scriptPath := filepath.Join(cityDir, ".gc", "scripts", "checks", tc.script)
+			scriptPath := filepath.Join(cityDir, ".pc", "scripts", "checks", tc.script)
 			out, err := runCommand(cityDir, checkScriptEnv(t, cityDir, checkID), 30*time.Second, "bash", scriptPath)
 			if err != nil {
 				t.Fatalf("%s failed: %v\noutput: %s", tc.script, err, out)
@@ -200,13 +200,13 @@ func TestReviewCheckScriptsPreferNewestVerdictWhenListOrderIsStale(t *testing.T)
 			envMap := parseEnvList(env)
 			env = replaceEnv(env, "PATH", prependPath(fakeDir, envMap["PATH"]))
 			env = filterEnvMany(env,
-				"GC_BEAD_ID",
-				"GC_CITY",
-				"GC_CITY_PATH",
-				"GC_CITY_ROOT",
-				"GC_CITY_RUNTIME_DIR",
+				"PC_BEAD_ID",
+				"PC_CITY",
+				"PC_CITY_PATH",
+				"PC_CITY_ROOT",
+				"PC_CITY_RUNTIME_DIR",
 			)
-			env = append(env, "GC_BEAD_ID=check-1")
+			env = append(env, "PC_BEAD_ID=check-1")
 
 			scriptPath := filepath.Join(gastownPackChecksDir(t), tc.script)
 			out, err := runCommand(repoRoot(t), env, 30*time.Second, "bash", scriptPath)
@@ -223,7 +223,7 @@ func TestReviewCheckScriptsPreferNewestVerdictWhenListOrderIsStale(t *testing.T)
 func setupReviewCheckScriptCity(t *testing.T) string {
 	t.Helper()
 	env := newIsolatedCommandEnv(t, false)
-	env = replaceEnv(env, "GC_BEADS", "file")
+	env = replaceEnv(env, "PC_BEADS", "file")
 
 	cityDir := filepath.Join(t.TempDir(), "review-check-script-test")
 	configPath := filepath.Join(t.TempDir(), "review-check-script.toml")
@@ -232,7 +232,7 @@ func setupReviewCheckScriptCity(t *testing.T) string {
 		t.Fatalf("writing config: %v", err)
 	}
 
-	checksDir := filepath.Join(cityDir, ".gc", "scripts", "checks")
+	checksDir := filepath.Join(cityDir, ".pc", "scripts", "checks")
 	if err := os.MkdirAll(checksDir, 0o755); err != nil {
 		t.Fatalf("mkdir checks: %v", err)
 	}
@@ -254,7 +254,7 @@ func setupReviewCheckScriptCity(t *testing.T) string {
 	}
 	out, err := runGCWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 	if err != nil {
-		t.Fatalf("gc init failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc init failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 	t.Cleanup(func() {
@@ -309,19 +309,19 @@ func checkScriptEnv(t *testing.T, cityDir, beadID string) []string {
 
 	env := commandEnvForDir(cityDir, false)
 	env = filterEnvMany(env,
-		"GC_BEAD_ID",
-		"GC_BEADS",
-		"GC_CITY",
-		"GC_CITY_PATH",
-		"GC_CITY_ROOT",
-		"GC_CITY_RUNTIME_DIR",
+		"PC_BEAD_ID",
+		"PC_BEADS",
+		"PC_CITY",
+		"PC_CITY_PATH",
+		"PC_CITY_ROOT",
+		"PC_CITY_RUNTIME_DIR",
 	)
 	env = append(env,
-		"GC_BEAD_ID="+beadID,
-		"GC_BEADS=file",
-		"GC_CITY="+cityDir,
-		"GC_CITY_PATH="+cityDir,
-		"GC_CITY_RUNTIME_DIR="+filepath.Join(cityDir, ".gc", "runtime"),
+		"PC_BEAD_ID="+beadID,
+		"PC_BEADS=file",
+		"PC_CITY="+cityDir,
+		"PC_CITY_PATH="+cityDir,
+		"PC_CITY_RUNTIME_DIR="+filepath.Join(cityDir, ".pc", "runtime"),
 	)
 	return env
 }
@@ -337,7 +337,7 @@ shift || true
 
 case "$cmd" in
   show)
-    printf '%%s\n' '{"metadata":{"gc.attempt":"1","gc.root_bead_id":"root-1"}}'
+    printf '%%s\n' '{"metadata":{"pc.attempt":"1","pc.root_bead_id":"root-1"}}'
     ;;
   list)
     cat <<'EOF'
@@ -346,8 +346,8 @@ case "$cmd" in
     "id": "old-verdict",
     "created_at": "2026-01-01T00:00:00Z",
     "metadata": {
-      "gc.step_ref": %q,
-      "gc.root_bead_id": "root-1",
+      "pc.step_ref": %q,
+      "pc.root_bead_id": "root-1",
       %q: "iterate"
     }
   },
@@ -355,8 +355,8 @@ case "$cmd" in
     "id": "new-verdict",
     "created_at": "2026-01-01T00:00:01Z",
     "metadata": {
-      "gc.step_ref": %q,
-      "gc.root_bead_id": "root-1",
+      "pc.step_ref": %q,
+      "pc.root_bead_id": "root-1",
       %q: "done"
     }
   }
@@ -395,13 +395,13 @@ func TestReviewCheckScriptsStripBeadsRoleWarningFromStdout(t *testing.T) {
 			envMap := parseEnvList(env)
 			env = replaceEnv(env, "PATH", prependPath(fakeDir, envMap["PATH"]))
 			env = filterEnvMany(env,
-				"GC_BEAD_ID",
-				"GC_CITY",
-				"GC_CITY_PATH",
-				"GC_CITY_ROOT",
-				"GC_CITY_RUNTIME_DIR",
+				"PC_BEAD_ID",
+				"PC_CITY",
+				"PC_CITY_PATH",
+				"PC_CITY_ROOT",
+				"PC_CITY_RUNTIME_DIR",
 			)
-			env = append(env, "GC_BEAD_ID=check-1")
+			env = append(env, "PC_BEAD_ID=check-1")
 
 			scriptPath := filepath.Join(gastownPackChecksDir(t), tc.script)
 			out, err := runCommand(repoRoot(t), env, 30*time.Second, "bash", scriptPath)
@@ -425,13 +425,13 @@ func TestReviewCheckScriptsRetryTransientBeadShowFailure(t *testing.T) {
 			envMap := parseEnvList(env)
 			env = replaceEnv(env, "PATH", prependPath(fakeDir, envMap["PATH"]))
 			env = filterEnvMany(env,
-				"GC_BEAD_ID",
-				"GC_CITY",
-				"GC_CITY_PATH",
-				"GC_CITY_ROOT",
-				"GC_CITY_RUNTIME_DIR",
+				"PC_BEAD_ID",
+				"PC_CITY",
+				"PC_CITY_PATH",
+				"PC_CITY_ROOT",
+				"PC_CITY_RUNTIME_DIR",
 			)
-			env = append(env, "GC_BEAD_ID=check-1")
+			env = append(env, "PC_BEAD_ID=check-1")
 
 			scriptPath := filepath.Join(gastownPackChecksDir(t), tc.script)
 			out, err := runCommand(repoRoot(t), env, 30*time.Second, "bash", scriptPath)
@@ -455,13 +455,13 @@ func TestReviewCheckScriptsSurfaceVerdictOutage(t *testing.T) {
 			envMap := parseEnvList(env)
 			env = replaceEnv(env, "PATH", prependPath(fakeDir, envMap["PATH"]))
 			env = filterEnvMany(env,
-				"GC_BEAD_ID",
-				"GC_CITY",
-				"GC_CITY_PATH",
-				"GC_CITY_ROOT",
-				"GC_CITY_RUNTIME_DIR",
+				"PC_BEAD_ID",
+				"PC_CITY",
+				"PC_CITY_PATH",
+				"PC_CITY_ROOT",
+				"PC_CITY_RUNTIME_DIR",
 			)
-			env = append(env, "GC_BEAD_ID=check-1")
+			env = append(env, "PC_BEAD_ID=check-1")
 
 			scriptPath := filepath.Join(gastownPackChecksDir(t), tc.script)
 			out, err := runCommand(repoRoot(t), env, 30*time.Second, "bash", scriptPath)
@@ -497,7 +497,7 @@ shift || true
 case "$cmd" in
   show)
     emit_warning
-    printf '%%s\n' '{"metadata":{"gc.attempt":"1","gc.root_bead_id":"root-1"}}'
+    printf '%%s\n' '{"metadata":{"pc.attempt":"1","pc.root_bead_id":"root-1"}}'
     ;;
   list)
     emit_warning
@@ -507,8 +507,8 @@ case "$cmd" in
     "id": "old-verdict",
     "created_at": "2026-01-01T00:00:00Z",
     "metadata": {
-      "gc.step_ref": %q,
-      "gc.root_bead_id": "root-1",
+      "pc.step_ref": %q,
+      "pc.root_bead_id": "root-1",
       %q: "iterate"
     }
   },
@@ -516,8 +516,8 @@ case "$cmd" in
     "id": "new-verdict",
     "created_at": "2026-01-01T00:00:01Z",
     "metadata": {
-      "gc.step_ref": %q,
-      "gc.root_bead_id": "root-1",
+      "pc.step_ref": %q,
+      "pc.root_bead_id": "root-1",
       %q: "done"
     }
   }
@@ -557,10 +557,10 @@ case "$cmd" in
     count=$((count + 1))
     printf '%%s' "$count" >"$state_file"
     if [ "$count" -eq 1 ]; then
-      printf '%%s\n' '{"metadata":{"gc.attempt":"1"}}'
+      printf '%%s\n' '{"metadata":{"pc.attempt":"1"}}'
       exit 0
     fi
-    printf '%%s\n' '{"metadata":{"gc.attempt":"1","gc.root_bead_id":"root-1"}}'
+    printf '%%s\n' '{"metadata":{"pc.attempt":"1","pc.root_bead_id":"root-1"}}'
     ;;
   list)
     cat <<'EOF'
@@ -569,8 +569,8 @@ case "$cmd" in
     "id": "old-verdict",
     "created_at": "2026-01-01T00:00:00Z",
     "metadata": {
-      "gc.step_ref": %q,
-      "gc.root_bead_id": "root-1",
+      "pc.step_ref": %q,
+      "pc.root_bead_id": "root-1",
       %q: "iterate"
     }
   },
@@ -578,8 +578,8 @@ case "$cmd" in
     "id": "new-verdict",
     "created_at": "2026-01-01T00:00:01Z",
     "metadata": {
-      "gc.step_ref": %q,
-      "gc.root_bead_id": "root-1",
+      "pc.step_ref": %q,
+      "pc.root_bead_id": "root-1",
       %q: "done"
     }
   }
@@ -609,7 +609,7 @@ shift || true
 
 case "$cmd" in
   show)
-    printf '%s\n' '{"metadata":{"gc.attempt":"1","gc.root_bead_id":"root-1"}}'
+    printf '%s\n' '{"metadata":{"pc.attempt":"1","pc.root_bead_id":"root-1"}}'
     ;;
   list)
     echo "bd unavailable" >&2

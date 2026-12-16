@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "webhooksink",
     srcs = ["sink.go"],
-    importpath = "github.com/gastownhall/gascity/internal/webhooksink",
+    importpath = "github.com/honki12345/plasma-city/internal/webhooksink",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/orderdispatch",

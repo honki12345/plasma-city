@@ -16,13 +16,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 // The run-view summary is reconstructed from the per-city append-only event log
-// (.gc/events.jsonl) instead of the supervisor's slow molecule/feed scans. A
+// (.pc/events.jsonl) instead of the supervisor's slow molecule/feed scans. A
 // per-city tailer folds the log into a warm bead-derived RunSummary off the
 // request path — cold-replay over the full history (rotated .gz archives
 // included), then a read-only byte-offset tail of newly appended events — so a
@@ -536,7 +536,7 @@ func (t *cityRunTailer) build(proj *runproj.Projector, prevMarks map[string]runp
 	// Apply the run-bead filter at the projection boundary, mirroring the
 	// frontend's runBeadFilter (summary.ts). The pure runproj builders
 	// assume already-filtered input, so folding the raw event log straight in —
-	// it also carries message, session, and gc:-labeled control beads that can
+	// it also carries message, session, and pc:-labeled control beads that can
 	// share a run root — would let unrelated beads distort lane status, counts,
 	// recent changes, and detail nodes. Filtering once here feeds the same clean
 	// slice to both the summary and the detail projection. FilterRunBeads returns
@@ -1322,5 +1322,5 @@ func (p *Plane) cityRunTailer(name string) (*cityRunTailer, bool) {
 // cityEventsPath is the single source of truth for a city's append-only event
 // log path.
 func cityEventsPath(cityRoot string) string {
-	return filepath.Join(cityRoot, ".gc", "events.jsonl")
+	return filepath.Join(cityRoot, ".pc", "events.jsonl")
 }

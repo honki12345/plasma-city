@@ -8,15 +8,15 @@ import (
 
 // A city handed to bd by the journaled ownership handoff has neither of the two
 // signals doctor used to classify on: the transfer writes no
-// .gc/scope-ownership.json record (bd's journal is the record), and the
+// .pc/scope-ownership.json record (bd's journal is the record), and the
 // replacement store is bd-owned *direct*, so metadata.json still says
 // dolt_mode: server. Before this arm existed the whole city read as
 // legacy-GC-managed to every doctor check — most visibly as a rig dolt-backup
-// warning prescribing a `dolt backup` against a server gc no longer runs.
+// warning prescribing a `dolt backup` against a server pc no longer runs.
 //
 // The read here is deliberately shallow, exactly like scopeJournalStateIs next
-// to it: cmd/gc owns the journal's schema and its full validation, because
-// cmd/gc is where the answer gates a lifecycle action (whether to start a
+// to it: cmd/pc owns the journal's schema and its full validation, because
+// cmd/pc is where the answer gates a lifecycle action (whether to start a
 // second sql-server). Doctor's answer only chooses which lens to report
 // through, so an unreadable, malformed, or not-yet-committed journal is simply
 // "not provider-owned" — the ordinary lens, which is what doctor did before.
@@ -34,18 +34,18 @@ func writeHandoffJournal(t *testing.T, scopeRoot, body string) {
 
 func TestScopeIsProviderOwnedReadsACommittedOwnershipHandoff(t *testing.T) {
 	city := t.TempDir()
-	writeHandoffJournal(t, city, `{"phase":"committed","owner":"bd","request":{"owner":"legacy-gc"}}`)
+	writeHandoffJournal(t, city, `{"phase":"committed","owner":"bd","request":{"owner":"legacy-pc"}}`)
 
 	if !scopeIsProviderOwned(city, city) {
-		t.Fatal("a city with a committed ownership handoff is bd's, but doctor still classifies it as gc-managed")
+		t.Fatal("a city with a committed ownership handoff is bd's, but doctor still classifies it as pc-managed")
 	}
 }
 
 func TestScopeIsProviderOwnedIgnoresAnUnsettledOwnershipHandoff(t *testing.T) {
 	for name, body := range map[string]string{
-		"pending":        `{"phase":"old_owner_stopped","owner":"legacy-gc"}`,
-		"rolled back":    `{"phase":"rolled_back","owner":"legacy-gc"}`,
-		"wrong owner":    `{"phase":"committed","owner":"legacy-gc"}`,
+		"pending":        `{"phase":"old_owner_stopped","owner":"legacy-pc"}`,
+		"rolled back":    `{"phase":"rolled_back","owner":"legacy-pc"}`,
+		"wrong owner":    `{"phase":"committed","owner":"legacy-pc"}`,
 		"malformed":      `{"phase":`,
 		"empty":          ``,
 		"unknown phase":  `{"phase":"something_else","owner":"bd"}`,
@@ -73,7 +73,7 @@ func TestScopeIsProviderOwnedCoversARigUnderAHandedOffCity(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(rig, ".beads"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeHandoffJournal(t, city, `{"phase":"committed","owner":"bd","request":{"owner":"legacy-gc"}}`)
+	writeHandoffJournal(t, city, `{"phase":"committed","owner":"bd","request":{"owner":"legacy-pc"}}`)
 
 	if !scopeIsProviderOwned(city, rig) {
 		t.Fatal("a rig under a handed-off city is bd's too; the handoff is city-root only")

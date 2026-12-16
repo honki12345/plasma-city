@@ -23,7 +23,7 @@ import type {
   StatusBody,
   StatusStoreHealth,
   StatusWorkCounts,
-} from 'gas-city-dashboard-shared/gc-supervisor';
+} from 'gas-city-dashboard-shared/pc-supervisor';
 import { useCachedData } from '../hooks/useCachedData';
 import { useVisibleRefresh } from '../hooks/useVisibleRefresh';
 import { formatHumanSize } from '../lib/format';
@@ -378,11 +378,11 @@ function ToolVersionsTable({ state }: { state: LocalToolVersionsState | null }) 
       <p className="text-body text-fg-muted italic">Tool versions unavailable: {state.error}.</p>
     );
   }
-  // gc first (it frames the section), then the tools the operator most often
-  // checks. A plain passthrough of each installed version — gc owns version-floor
+  // pc first (it frames the section), then the tools the operator most often
+  // checks. A plain passthrough of each installed version — pc owns version-floor
   // policy, so the panel reports what is installed without judging it.
   const rows: { label: string; tool: LocalToolVersion }[] = [
-    { label: 'gc', tool: state.data.gc },
+    { label: 'pc', tool: state.data.gc },
     { label: 'bd', tool: state.data.beads },
     { label: 'dolt', tool: state.data.dolt },
   ];
@@ -754,9 +754,9 @@ function supervisorStatusStaleCopy(
   return `Showing the last sample; refresh failed: ${supervisorStatusUnavailableCopy(reason)}.`;
 }
 
-// gascity-dashboard-4bol: read the dashboard backend's cached /status snapshot
+// plasmacity-dashboard-4bol: read the dashboard backend's cached /status snapshot
 // (sampled on the background ceiling) instead of racing the slow supervisor on a
-// short interactive budget — live /status runs 10–38s (gastownhall/gascity-dashboard#88).
+// short interactive budget — live /status runs 10–38s (honki12345/plasma-city-dashboard#88).
 // A degraded report still carries the last good status, so the store-thresholds /
 // dolt-usage / beads-usage widgets show real (cached) data with a "stale" marker
 // rather than "supervisor status unavailable".

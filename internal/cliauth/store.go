@@ -1,7 +1,7 @@
-// Package cliauth implements the client side of the Gas City Service Protocol
+// Package cliauth implements the client side of the Plasma City Service Protocol
 // v0 (docs/reference/specs/service-protocol-v0.md): the generic hosted-service
 // auth flows (browser-callback and device-code login, identity) and the local
-// credential store used by `gc login` and `gc whoami`.
+// credential store used by `pc login` and `pc whoami`.
 //
 // The protocol is deliberately vendor-neutral: the client holds an opaque
 // bearer token it never parses, opens URLs the server returns, and prints
@@ -18,13 +18,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 // StorePathEnv overrides the credential file location; when unset the store
-// lives under the canonical Gas City home so isolated runs and tests stay
+// lives under the canonical Plasma City home so isolated runs and tests stay
 // sandboxed.
-const StorePathEnv = "GC_CREDENTIALS_PATH"
+const StorePathEnv = "PC_CREDENTIALS_PATH"
 
 // credentialFile is the on-disk shape of the credential store, keyed by service
 // base URL so multiple services coexist (the docker model: many registries,
@@ -50,7 +50,7 @@ func NewStore(path string) *Store {
 }
 
 // DefaultStorePath resolves the credential file path: the StorePathEnv override
-// wins, otherwise credentials.json under the Gas City home.
+// wins, otherwise credentials.json under the Plasma City home.
 func DefaultStorePath() string {
 	if override := strings.TrimSpace(os.Getenv(StorePathEnv)); override != "" {
 		return override

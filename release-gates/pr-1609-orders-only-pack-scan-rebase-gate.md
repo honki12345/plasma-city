@@ -4,15 +4,15 @@ Bead: ga-9304b
 Source bead: ga-cp6j
 Branch: builder/ga-cp6j-1
 Commit under review: 196cb8629
-Existing PR: https://github.com/gastownhall/gascity/pull/1609
+Existing PR: https://github.com/honki12345/plasma-city/pull/1609
 
 ## Gate Checklist
 
 | # | Criterion | Result | Evidence |
 |---|-----------|--------|----------|
 | 1 | Review PASS present | PASS | `bd show ga-9304b` notes contain `VERDICT: pass`; findings: none. |
-| 2 | Acceptance criteria met | PASS | Orders-only pack discovery is present for city and rig scope; diff includes `cmd/gc/cmd_order.go` and `cmd/gc/pack_import_formula_order_test.go`; `TestPackV2OrdersOnlyPackVisibleToCity` and `TestPackV2OrdersOnlyPackVisibleToRig` both pass. |
-| 3 | Tests pass | PASS | `go test ./cmd/gc -run TestPackV2OrdersOnly -v -count=1` PASS; `go test ./cmd/gc ./internal/orders/... -count=1` PASS; `go vet ./...` PASS; `make test-fast-parallel` PASS. |
+| 2 | Acceptance criteria met | PASS | Orders-only pack discovery is present for city and rig scope; diff includes `cmd/pc/cmd_order.go` and `cmd/pc/pack_import_formula_order_test.go`; `TestPackV2OrdersOnlyPackVisibleToCity` and `TestPackV2OrdersOnlyPackVisibleToRig` both pass. |
+| 3 | Tests pass | PASS | `go test ./cmd/pc -run TestPackV2OrdersOnly -v -count=1` PASS; `go test ./cmd/pc ./internal/orders/... -count=1` PASS; `go vet ./...` PASS; `make test-fast-parallel` PASS. |
 | 4 | No high-severity review findings open | PASS | Review notes list `Findings: none`; unresolved HIGH findings count is 0. |
 | 5 | Final branch is clean | PASS | `git status --short` was clean before writing this gate artifact; the gate artifact is committed as the final branch change. |
 | 6 | Branch diverges cleanly from main | PASS | `git merge-tree $(git merge-base HEAD origin/main) HEAD origin/main` completed with no conflicts; GitHub reports PR #1609 `mergeable=MERGEABLE`, `mergeStateStatus=CLEAN`. |
@@ -26,8 +26,8 @@ Existing PR: https://github.com/gastownhall/gascity/pull/1609
 
 ## Test Evidence
 
-- `go test ./cmd/gc -run TestPackV2OrdersOnly -v -count=1`: PASS.
-- `go test ./cmd/gc ./internal/orders/... -count=1`: PASS.
+- `go test ./cmd/pc -run TestPackV2OrdersOnly -v -count=1`: PASS.
+- `go test ./cmd/pc ./internal/orders/... -count=1`: PASS.
 - `go vet ./...`: PASS.
 - `make test-fast-parallel`: PASS.
 - `git diff --check origin/main...HEAD`: PASS.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/doltversion"
+	"github.com/honki12345/plasma-city/internal/doltversion"
 )
 
 // binaryVersionProbeTimeout bounds each `<binary> version` subprocess so a

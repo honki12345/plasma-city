@@ -95,7 +95,7 @@ type RunLastError struct {
 }
 
 // Run is the canonical typed projection of one execution. It is the ONE run shape
-// the API exposes, sourced from the city event log (.gc/events.jsonl) via the run
+// the API exposes, sourced from the city event log (.pc/events.jsonl) via the run
 // projection.
 type Run struct {
 	RunID     string        `json:"run_id" doc:"Stable run identifier (the run root bead id)."`

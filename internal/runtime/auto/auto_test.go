@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 var _ runtime.Provider = (*Provider)(nil)
@@ -639,7 +639,7 @@ func (p *idleSnapshotProvider) SnapshotIdle(name string) (bool, error) {
 }
 
 // The composite must satisfy IdleSnapshotProvider itself. The idle-timeout
-// reconciler type-asserts the provider it holds, and cmd/gc wraps the WHOLE
+// reconciler type-asserts the provider it holds, and cmd/pc wraps the WHOLE
 // city provider in auto.Provider as soon as any agent selects the ACP
 // transport — so without this the content-based idle clock silently never runs
 // in such a city (ga-07mi8).

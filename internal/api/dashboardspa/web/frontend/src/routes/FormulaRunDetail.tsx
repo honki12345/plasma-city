@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { GC_EVENT_PREFIX, SCOPE_REF_RE } from 'gas-city-dashboard-shared';
+import { PC_EVENT_PREFIX, SCOPE_REF_RE } from 'gas-city-dashboard-shared';
 import type {
   FormulaRunDetail as FormulaRunDetailData,
   FormulaRunProgress,
@@ -26,7 +26,7 @@ import { useEntityLinks } from '../hooks/useEntityLinks';
 import { getCached } from '../api/cache';
 import { getActiveCity } from '../api/cityBase';
 
-const RUN_DETAIL_EVENT_PREFIXES = [GC_EVENT_PREFIX.bead, GC_EVENT_PREFIX.session] as const;
+const RUN_DETAIL_EVENT_PREFIXES = [PC_EVENT_PREFIX.bead, PC_EVENT_PREFIX.session] as const;
 const NO_EVENT_PREFIXES: readonly string[] = [];
 
 export function FormulaRunDetailPage() {
@@ -49,12 +49,12 @@ export function FormulaRunDetailPage() {
   );
   const readyRun = runDetail.kind === 'ready' ? runDetail : null;
   const detail = readyRun?.detail ?? null;
-  // gascity-dashboard-9w3k: v1 / wisp runs are clickable in the run list but
+  // plasmacity-dashboard-9w3k: v1 / wisp runs are clickable in the run list but
   // have no graph.v2 step-detail view. The hook reports this as a distinct
   // 'unsupported' state (not a generic load failure) so we can render an honest
   // list-only message instead of the opaque "Formula run unavailable." dead-end.
   const unsupported = runDetail.kind === 'unsupported';
-  // gascity-dashboard (Major 2): a raw 404 from the workflow endpoint (no
+  // plasmacity-dashboard (Major 2): a raw 404 from the workflow endpoint (no
   // snapshot at all) is ambiguous — distinct from the reliable v1 'unsupported'
   // signal and from a generic transport failure. We surface it as its own honest
   // "detail snapshot not found" state instead of mislabeling it as v1.
@@ -114,7 +114,7 @@ export function FormulaRunDetailPage() {
     routeSelectionKey,
   );
 
-  // Related entities (gascity-dashboard-j4x). Focus on the run's root
+  // Related entities (plasmacity-dashboard-j4x). Focus on the run's root
   // bead so the index surfaces the molecule members, sessions, and the
   // PR/issue this run is adopting.
   const links = useEntityLinks(detail?.rootBeadId ?? null);
@@ -122,7 +122,7 @@ export function FormulaRunDetailPage() {
   const now = useNow();
   const cityName = getActiveCity();
 
-  // Optimistic skeleton (gascity-dashboard-wqsk, gascity-dashboard-i60u): when
+  // Optimistic skeleton (plasmacity-dashboard-wqsk, plasmacity-dashboard-i60u): when
   // the operator arrives from /runs the shared run-summary subscription has
   // already warmed this cache key with this run's lane (title + phase stages),
   // so paint that instantly instead of a blank spinner while the full detail
@@ -140,7 +140,7 @@ export function FormulaRunDetailPage() {
     const runsData =
       warmRunSummary && warmRunSummary.status !== 'error' ? warmRunSummary.data : null;
     if (runsData === null || runsData === undefined) return null;
-    // gascity-dashboard-4xcv: blocked lanes live in their own bucket now, and
+    // plasmacity-dashboard-4xcv: blocked lanes live in their own bucket now, and
     // a blocked run is the most likely one the operator clicks into.
     return [...runsData.lanes, ...runsData.blockedLanes].find((lane) => lane.id === runId) ?? null;
   }, [warmRunSummary, runId]);
@@ -287,12 +287,12 @@ function Meta({ label, value }: { label: string; value: string }) {
 }
 
 const TITLE_FALLBACK_TOOLTIP =
-  'name inferred from bead title — supervisor did not set gc.formula on this graph.v2 root';
+  'name inferred from bead title — supervisor did not set pc.formula on this graph.v2 root';
 
 /**
  * Render the formula metadata cell with provenance.
  *
- * gascity-dashboard-e7hj: when the backend resolved the formula name via
+ * plasmacity-dashboard-e7hj: when the backend resolved the formula name via
  * the gated title fallback (source === 'title_fallback') we surface that
  * in a warn tone with an explanatory aside, matching the Health.tsx
  * "not reported by supervisor" precedent (PR #36). Per DESIGN.md's

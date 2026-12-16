@@ -47,7 +47,7 @@ describe('prefixedAttentionSeverity', () => {
   it('returns watch (not null) when a watch item is mixed with unavailable', () => {
     const model = modelWith([
       item('health:tool:dolt', 'watch', 'health'),
-      item('health:tool:gc', 'unavailable', 'health'),
+      item('health:tool:pc', 'unavailable', 'health'),
     ]);
     expect(prefixedAttentionSeverity(model, 'health', prefixes)).toBe('watch');
   });
@@ -55,7 +55,7 @@ describe('prefixedAttentionSeverity', () => {
   it('returns attention when an attention item is mixed with unavailable', () => {
     const model = modelWith([
       item('health:tool:dolt', 'attention', 'health'),
-      item('health:tool:gc', 'unavailable', 'health'),
+      item('health:tool:pc', 'unavailable', 'health'),
     ]);
     expect(prefixedAttentionSeverity(model, 'health', prefixes)).toBe('attention');
   });

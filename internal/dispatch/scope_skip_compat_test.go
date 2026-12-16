@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // Beads 1.3 guards update --status closed, while CloseAll is the explicit
@@ -40,7 +40,7 @@ func TestSkipScopeMembersClosesBlockedMember(t *testing.T) {
 		t.Fatalf("skip blocked member = %d, %v", closed, err)
 	}
 	got := mustGetBead(t, store, member.ID)
-	if got.Status != "closed" || got.Metadata["gc.outcome"] != "skipped" {
+	if got.Status != "closed" || got.Metadata["pc.outcome"] != "skipped" {
 		t.Fatalf("skipped member = %+v", got)
 	}
 	if len(got.Metadata["close_reason"]) < 20 {

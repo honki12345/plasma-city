@@ -6,8 +6,8 @@
 // unavailable.
 //
 // Process tracking uses two layers:
-//   - In-memory: for the same gc process (Start followed by Stop/IsRunning)
-//   - Unix sockets: for cross-process persistence (gc start → gc stop).
+//   - In-memory: for the same pc process (Start followed by Stop/IsRunning)
+//   - Unix sockets: for cross-process persistence (pc start → pc stop).
 //     Each session gets a per-session unix socket (<name>.sock) that serves
 //     as both proof of liveness and control channel (stop/interrupt/ping).
 //
@@ -33,8 +33,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/runtime/proctable"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime/proctable"
 )
 
 // Provider manages agent sessions as child processes.
@@ -52,7 +52,7 @@ type providerOps struct {
 
 const (
 	socketPathLimit       = 100
-	fallbackSocketDirName = "gascity-subprocess"
+	fallbackSocketDirName = "plasmacity-subprocess"
 	shortSocketTempRoot   = "/tmp"
 	nativeSocketPathLimit = len(syscall.RawSockaddrUnix{}.Path) - 1
 )
@@ -86,7 +86,7 @@ func NewProvider() *Provider {
 // before writing — but it keeps two legitimate users off one path so that
 // verification means "someone squatted" rather than "you logged in second".
 func defaultProviderDir() string {
-	return filepath.Join(os.TempDir(), fmt.Sprintf("gc-subprocess-%d", os.Geteuid()))
+	return filepath.Join(os.TempDir(), fmt.Sprintf("pc-subprocess-%d", os.Geteuid()))
 }
 
 // NewProviderWithDir returns a subprocess [Provider] that stores socket files
@@ -157,7 +157,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 	}
 	// Managed subprocess sessions are background workers. If stdout/stderr are
 	// left nil, they inherit the caller's descriptors, which can keep parent
-	// CombinedOutput pipes open long after the spawning gc command has returned.
+	// CombinedOutput pipes open long after the spawning pc command has returned.
 	// Use /dev/null instead of io.Discard so exec doesn't create copy goroutines
 	// that can block on grandchildren inheriting the pipe.
 	nullFile, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
@@ -266,7 +266,7 @@ func (p *Provider) Stop(name string) error {
 		return terminateSessionConn(sc)
 	}
 
-	// Fall back to socket (cross-process case: gc stop after gc start).
+	// Fall back to socket (cross-process case: pc stop after pc start).
 	return p.stopBySocketAt(name, euid)
 }
 
@@ -335,7 +335,7 @@ func (p *Provider) FindRuntimesBySessionID(id string) ([]runtime.LiveRuntime, er
 		if sc == nil || sc.cmd == nil || !sc.alive() {
 			continue
 		}
-		if sessionID := envValue(sc.cmd.Env, "GC_SESSION_ID"); sessionID != "" {
+		if sessionID := envValue(sc.cmd.Env, "PC_SESSION_ID"); sessionID != "" {
 			trackedBySessionID[sessionID] = name
 		}
 	}

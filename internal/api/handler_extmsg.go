@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/extmsg"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/extmsg"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // extmsgEmitEvent builds an event emitter closure for extmsg handlers.
@@ -265,7 +265,7 @@ func titleCaseProvider(name string) string {
 // subteam mention). When non-empty and not routed to the receiving session,
 // formatExtmsgNotifyReminder emits a "do not reply" discriminator line so
 // peer sessions can self-silence on off-target messages. See
-// gastownhall/gascity#2484.
+// honki12345/plasma-city#2484.
 type extmsgNotifyReminder struct {
 	Provider                string
 	ConversationID          string
@@ -285,11 +285,11 @@ type extmsgNotifyReminder struct {
 // interpolated into the reminder block. Without this guard, an external
 // sender can inject the sequence and break out of the legitimate reminder,
 // injecting attacker-controlled instructions into the receiving agent's
-// prompt. See gastownhall/gascity#2195.
+// prompt. See honki12345/plasma-city#2195.
 //
 // When ExplicitTarget is non-empty and does not target the receiving session,
 // a discriminator line is appended so peer sessions can self-silence on
-// messages addressed to a different agent. See gastownhall/gascity#2484.
+// messages addressed to a different agent. See honki12345/plasma-city#2484.
 func formatExtmsgNotifyReminder(r extmsgNotifyReminder) string {
 	providerCLI := strings.ToLower(r.Provider)
 	providerDisplay := titleCaseProvider(providerCLI)
@@ -312,7 +312,7 @@ func formatExtmsgNotifyReminder(r extmsgNotifyReminder) string {
 	}
 	fmt.Fprintf(&b,
 		"To reply in %s, write your response to a file and run:\n"+
-			"  gc %s reply-current --conversation-id %s --body-file <path>\n"+
+			"  pc %s reply-current --conversation-id %s --body-file <path>\n"+
 			"Prefix your reply with your agent handle in bold (e.g., **%s:** your message).\n"+
 			"</system-reminder>",
 		providerDisplay,

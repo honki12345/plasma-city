@@ -49,10 +49,10 @@ func storeWithReopen(dead beadslib.Storage, fresh beadslib.Storage, reopens *int
 
 func TestNativeDoltStoreGetReconnectsAndInstallsFreshStorage(t *testing.T) {
 	fresh := healthySearchStorage(&beadslib.Issue{
-		ID: "gc-existing", Title: "recovered", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2,
+		ID: "pc-existing", Title: "recovered", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2,
 	})
 	fresh.createIssue = func(_ context.Context, issue *beadslib.Issue, _ string) error {
-		issue.ID = "gc-created"
+		issue.ID = "pc-created"
 		return nil
 	}
 	errDeadCreate := errors.New("create reached dead storage")
@@ -65,26 +65,26 @@ func TestNativeDoltStoreGetReconnectsAndInstallsFreshStorage(t *testing.T) {
 		return fresh, nil
 	}
 
-	got, err := store.Get("gc-existing")
+	got, err := store.Get("pc-existing")
 	if err != nil {
 		t.Fatalf("Get after transient conn error: %v", err)
 	}
-	if got.ID != "gc-existing" {
-		t.Fatalf("Get.ID = %q, want gc-existing", got.ID)
+	if got.ID != "pc-existing" {
+		t.Fatalf("Get.ID = %q, want pc-existing", got.ID)
 	}
 
 	created, err := store.Create(Bead{Title: "created after reconnect", Type: "task"})
 	if err != nil {
 		t.Fatalf("Create after reconnect: %v", err)
 	}
-	if created.ID != "gc-created" {
-		t.Fatalf("Create.ID = %q, want gc-created", created.ID)
+	if created.ID != "pc-created" {
+		t.Fatalf("Create.ID = %q, want pc-created", created.ID)
 	}
 }
 
 func TestNativeDoltStoreListReconnectsAfterTransientConnError(t *testing.T) {
 	healthy := healthySearchStorage(&beadslib.Issue{
-		ID: "gc-2", Title: "recovered list", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2,
+		ID: "pc-2", Title: "recovered list", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2,
 	})
 	var reopens int32
 	store := storeWithReopen(deadSearchStorage(errors.New("[mysql] i/o timeout")), healthy, &reopens)
@@ -93,8 +93,8 @@ func TestNativeDoltStoreListReconnectsAfterTransientConnError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List after transient conn error: %v", err)
 	}
-	if len(got) != 1 || got[0].ID != "gc-2" {
-		t.Fatalf("List = %#v, want [gc-2]", got)
+	if len(got) != 1 || got[0].ID != "pc-2" {
+		t.Fatalf("List = %#v, want [pc-2]", got)
 	}
 	if n := atomic.LoadInt32(&reopens); n == 0 {
 		t.Fatalf("expected the reopen hook to fire; got %d", n)
@@ -182,7 +182,7 @@ func TestNativeDoltStoreReadDoesNotRetryNonTransientError(t *testing.T) {
 	var reopens int32
 	store := storeWithReopen(deadSearchStorage(errors.New("syntax error near 'FROM'")), healthySearchStorage(), &reopens)
 
-	if _, err := store.Get("gc-1"); err == nil || !errContains(err, "syntax error") {
+	if _, err := store.Get("pc-1"); err == nil || !errContains(err, "syntax error") {
 		t.Fatalf("Get error = %v, want the non-transient syntax error", err)
 	}
 	if n := atomic.LoadInt32(&reopens); n != 0 {
@@ -194,7 +194,7 @@ func TestNativeDoltStoreReadWithoutReopenHookDoesNotReconnect(t *testing.T) {
 	// No reopen hook injected -> reconnect disabled, transient error returns as-is.
 	store := newNativeDoltStoreForTest(deadSearchStorage(errors.New("invalid connection")))
 
-	if _, err := store.Get("gc-1"); err == nil || !errContains(err, "invalid connection") {
+	if _, err := store.Get("pc-1"); err == nil || !errContains(err, "invalid connection") {
 		t.Fatalf("Get error = %v, want the transient error returned as-is (fail fast)", err)
 	}
 }
@@ -204,7 +204,7 @@ func TestNativeDoltStoreReconnectReopenErrorIsTerminalWhenNonTransient(t *testin
 	store.reopen = func(context.Context) (beadslib.Storage, error) {
 		return nil, errors.New("permission denied resolving managed dolt port")
 	}
-	_, err := store.Get("gc-1")
+	_, err := store.Get("pc-1")
 	if err == nil || !errContains(err, "reconnect after transient read error") {
 		t.Fatalf("Get error = %v, want a wrapped reconnect failure", err)
 	}
@@ -230,7 +230,7 @@ func TestIsNativeDoltTransientReadError(t *testing.T) {
 		}
 	}
 	permanent := []string{
-		"issue gc-1 not found",
+		"issue pc-1 not found",
 		"syntax error",
 		"no rows in result set",
 	}
@@ -291,7 +291,7 @@ func TestNativeDoltStoreCloseStoreWinsInFlightReconnect(t *testing.T) {
 	}
 
 	getDone := make(chan error, 1)
-	go func() { _, err := store.Get("gc-1"); getDone <- err }()
+	go func() { _, err := store.Get("pc-1"); getDone <- err }()
 
 	select {
 	case <-reopenStarted:
@@ -357,7 +357,7 @@ func TestNativeDoltStoreCloseStoreWinsInFlightReconnect(t *testing.T) {
 	if got := freshReadCalls.Load(); got != 0 {
 		t.Fatalf("fresh storage read calls = %d, want 0", got)
 	}
-	if _, err := store.Get("gc-1"); !errors.Is(err, ErrStoreClosed) {
+	if _, err := store.Get("pc-1"); !errors.Is(err, ErrStoreClosed) {
 		t.Fatalf("Get after CloseStore = %v, want ErrStoreClosed", err)
 	}
 }
@@ -385,7 +385,7 @@ func TestNativeDoltStoreReadRetrySharesOneWallClockBudget(t *testing.T) {
 	}
 
 	started := time.Now()
-	_, err := store.Get("gc-1")
+	_, err := store.Get("pc-1")
 	elapsed := time.Since(started)
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("Get error = %v, want context deadline exceeded", err)
@@ -424,7 +424,7 @@ func TestNativeDoltStoreReadRetryBudgetBoundsReconnectGateWait(t *testing.T) {
 	defer store.releaseReconnectGate(gate)
 
 	started := time.Now()
-	_, err = store.Get("gc-1")
+	_, err = store.Get("pc-1")
 	elapsed := time.Since(started)
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("Get waiting for reconnect gate = %v, want context deadline exceeded", err)
@@ -439,7 +439,7 @@ func TestNativeDoltStoreReadRetryBudgetBoundsReconnectGateWait(t *testing.T) {
 
 func TestNativeDoltStoreNilReadReturnsStoreClosed(t *testing.T) {
 	var store *NativeDoltStore
-	if _, err := store.Get("gc-1"); !errors.Is(err, ErrStoreClosed) {
+	if _, err := store.Get("pc-1"); !errors.Is(err, ErrStoreClosed) {
 		t.Fatalf("nil store Get = %v, want ErrStoreClosed", err)
 	}
 }
@@ -449,7 +449,7 @@ func TestNativeDoltStoreNilReadReturnsStoreClosed(t *testing.T) {
 // and retry against the installed handle.
 func TestNativeDoltStoreConcurrentReadersReopenOnce(t *testing.T) {
 	healthy := healthySearchStorage(&beadslib.Issue{
-		ID: "gc-1", Title: "recovered", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2,
+		ID: "pc-1", Title: "recovered", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2,
 	})
 	var reopens int32
 	store := newNativeDoltStoreForTest(deadSearchStorage(errors.New("invalid connection")))
@@ -465,7 +465,7 @@ func TestNativeDoltStoreConcurrentReadersReopenOnce(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			_, errs[i] = store.Get("gc-1")
+			_, errs[i] = store.Get("pc-1")
 		}(i)
 	}
 	wg.Wait()

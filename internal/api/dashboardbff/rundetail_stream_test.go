@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/runproj"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/runproj"
 )
 
 // sseFrame is one parsed SSE frame: its id (empty when the frame carried none),
@@ -117,7 +117,7 @@ func TestRunDetailStreamFirstFrame(t *testing.T) {
 
 	dir := t.TempDir()
 	writeEventLog(
-		t, filepath.Join(dir, ".gc", "events.jsonl"),
+		t, filepath.Join(dir, ".pc", "events.jsonl"),
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
 	)
@@ -203,7 +203,7 @@ func TestRunDetailStreamFirstFrame(t *testing.T) {
 // first frame must carry the NEWER lastSeq/bytes, not the precheck's.
 func TestRunDetailStreamFirstFrameReflectsBuildRacingConnect(t *testing.T) {
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runDetailRootEvent()) // seq 1 only at connect-precheck time
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
 	p.Start(t.Context())
@@ -264,7 +264,7 @@ func TestRunDetailStreamPushesOnRunMemberEvent(t *testing.T) {
 	runTailPollInterval = 15 * time.Millisecond
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runDetailRootEvent())
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
 	p.Start(t.Context())
@@ -312,7 +312,7 @@ func TestRunDetailStreamByteDedupeUnrelatedRun(t *testing.T) {
 	runTailPollInterval = 15 * time.Millisecond
 
 	dir := t.TempDir()
-	logPath := filepath.Join(dir, ".gc", "events.jsonl")
+	logPath := filepath.Join(dir, ".pc", "events.jsonl")
 	writeEventLog(t, logPath, runDetailRootEvent())
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
 	p.Start(t.Context())
@@ -353,7 +353,7 @@ func TestRunDetailStreamByteDedupeUnrelatedRun(t *testing.T) {
 func TestRunDetailStreamReconnectFreshSnapshot(t *testing.T) {
 	dir := t.TempDir()
 	writeEventLog(
-		t, filepath.Join(dir, ".gc", "events.jsonl"),
+		t, filepath.Join(dir, ".pc", "events.jsonl"),
 		runDetailRootEvent(),
 		runDetailStepEvent(2, "run1.1", "run1", "preflight", "in_progress"),
 	)
@@ -392,7 +392,7 @@ func TestRunDetailStreamReconnectFreshSnapshot(t *testing.T) {
 // returns to empty after a client disconnects — the goroutine-leak guard.
 func TestRunDetailStreamDeregistersOnDisconnect(t *testing.T) {
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"), runDetailRootEvent())
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"), runDetailRootEvent())
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
 	p.Start(t.Context())
 	defer p.Stop()
@@ -447,16 +447,16 @@ func TestRunDetailStreamUnknownCity404(t *testing.T) {
 // with the not_run_view reason BEFORE the stream body, mirroring the GET.
 func TestRunDetailStreamUnsupportedRun422(t *testing.T) {
 	dir := t.TempDir()
-	// A molecule run marker but NO gc.formula_contract=graph.v2 → not a run view.
+	// A molecule run marker but NO pc.formula_contract=graph.v2 → not a run view.
 	writeEventLog(
-		t, filepath.Join(dir, ".gc", "events.jsonl"),
+		t, filepath.Join(dir, ".pc", "events.jsonl"),
 		beadCreatedEvent(1, beads.Bead{
 			ID:        "v1run",
 			Title:     "legacy v1 run",
 			Status:    "open",
 			Type:      "molecule",
 			CreatedAt: time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC),
-			Metadata:  map[string]string{"gc.kind": "run"},
+			Metadata:  map[string]string{"pc.kind": "run"},
 		}),
 	)
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
@@ -511,7 +511,7 @@ func (u *unwrapOnlyWriter) Write(b []byte) (int, error) {
 // w.(http.Flusher) assertion produces against such a wrapper.
 func TestRunDetailStreamFlusherUnwrapsWrappedWriter(t *testing.T) {
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"), runDetailRootEvent())
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"), runDetailRootEvent())
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
 	p.Start(t.Context())
 	defer p.Stop()
@@ -561,7 +561,7 @@ func TestRunDetailStreamHeartbeat(t *testing.T) {
 	runDetailStreamHeartbeat = 25 * time.Millisecond
 
 	dir := t.TempDir()
-	writeEventLog(t, filepath.Join(dir, ".gc", "events.jsonl"), runDetailRootEvent())
+	writeEventLog(t, filepath.Join(dir, ".pc", "events.jsonl"), runDetailRootEvent())
 	p := New(Deps{Resolver: fakeResolver{paths: map[string]string{"alpha": dir}}})
 	p.Start(t.Context())
 	defer p.Stop()

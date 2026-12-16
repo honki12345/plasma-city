@@ -2,8 +2,8 @@
 // operate a REMOTE city over the control plane. It runs a user-configured
 // credential command to mint a transport bearer, caches the token until its
 // expiry, and re-mints on demand (a per-attempt 401 re-invoke). The request is
-// handed to the command as JSON in the GC_EXEC_INFO environment variable — never
-// on argv — and any inherited GC_*_INFO is stripped so a nested exec cannot see
+// handed to the command as JSON in the PC_EXEC_INFO environment variable — never
+// on argv — and any inherited PC_*_INFO is stripped so a nested exec cannot see
 // a stale request. The contract is versioned so a helper can evolve.
 package clientauth
 
@@ -19,12 +19,12 @@ import (
 )
 
 // Version identifies the exec contract. It is echoed to the credential command
-// in the GC_EXEC_INFO payload so a helper can branch on the schema it expects.
-const Version = "gascity.dev/client-auth/v1"
+// in the PC_EXEC_INFO payload so a helper can branch on the schema it expects.
+const Version = "plasmacity.dev/client-auth/v1"
 
 // ExecInfoEnv is the environment variable carrying the JSON request to the
 // credential command.
-const ExecInfoEnv = "GC_EXEC_INFO"
+const ExecInfoEnv = "PC_EXEC_INFO"
 
 // expirySkew re-mints a token slightly before it actually expires, so a token
 // handed to an in-flight request cannot expire mid-flight.
@@ -44,7 +44,7 @@ const (
 	interactiveCredentialHelperTimeout = 10 * time.Minute
 )
 
-// ExecInfo is the JSON handed to the credential command via GC_EXEC_INFO.
+// ExecInfo is the JSON handed to the credential command via PC_EXEC_INFO.
 type ExecInfo struct {
 	Version string   `json:"version"`
 	Spec    ExecSpec `json:"spec"`
@@ -205,8 +205,8 @@ func (s *CredentialSource) mintLocked(ctx context.Context) (string, error) {
 }
 
 // runCredentialCommand runs command via "sh -c" with the request JSON in
-// GC_EXEC_INFO (env only — never argv, so the request is not visible in `ps`).
-// Inherited GC_*_INFO variables are stripped so a nested exec cannot read a
+// PC_EXEC_INFO (env only — never argv, so the request is not visible in `ps`).
+// Inherited PC_*_INFO variables are stripped so a nested exec cannot read a
 // stale request. cmd.Output captures stderr into the returned error on failure.
 func runCredentialCommand(ctx context.Context, command string, info ExecInfo) (ExecResult, error) {
 	payload, err := json.Marshal(info)
@@ -226,7 +226,7 @@ func runCredentialCommand(ctx context.Context, command string, info ExecInfo) (E
 	return res, nil
 }
 
-// strippedEnv returns the current environment minus any GC_*_INFO variable, so a
+// strippedEnv returns the current environment minus any PC_*_INFO variable, so a
 // credential command (and anything it spawns) never inherits a stale exec/grant
 // request that would let it impersonate a different call.
 func strippedEnv() []string {
@@ -234,7 +234,7 @@ func strippedEnv() []string {
 	out := make([]string, 0, len(src))
 	for _, kv := range src {
 		key, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(key, "GC_") && strings.HasSuffix(key, "_INFO") {
+		if strings.HasPrefix(key, "PC_") && strings.HasSuffix(key, "_INFO") {
 			continue
 		}
 		out = append(out, kv)

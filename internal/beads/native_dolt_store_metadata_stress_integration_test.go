@@ -67,7 +67,7 @@ func runMetadataMergeStress(t *testing.T, store *NativeDoltStore, ephemeral bool
 	created, err := store.Create(Bead{
 		Title:     "contended bead",
 		Ephemeral: ephemeral,
-		Metadata:  map[string]string{"gc.seed": "kept"},
+		Metadata:  map[string]string{"pc.seed": "kept"},
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -100,7 +100,7 @@ func runMetadataMergeStress(t *testing.T, store *NativeDoltStore, ephemeral bool
 			defer wg.Done()
 			<-start
 			for i := range metadataStressRounds {
-				key := fmt.Sprintf("gc.stress.%s.%03d", w.name, i)
+				key := fmt.Sprintf("pc.stress.%s.%03d", w.name, i)
 				if err := w.write(key); err != nil {
 					w.errs = append(w.errs, fmt.Errorf("%s: %w", key, err))
 					continue
@@ -116,8 +116,8 @@ func runMetadataMergeStress(t *testing.T, store *NativeDoltStore, ephemeral bool
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	if got.Metadata["gc.seed"] != "kept" {
-		t.Errorf("gc.seed = %q, want %q: a stale merge dropped the key the bead was created with", got.Metadata["gc.seed"], "kept")
+	if got.Metadata["pc.seed"] != "kept" {
+		t.Errorf("pc.seed = %q, want %q: a stale merge dropped the key the bead was created with", got.Metadata["pc.seed"], "kept")
 	}
 	for _, w := range writers {
 		lost := 0
@@ -163,7 +163,7 @@ func TestNativeDoltStoreSetMetadataBatchKeepsAConcurrentUpdateOnAWisp(t *testing
 	created, err := store.Create(Bead{
 		Title:     "fenced wisp step",
 		Ephemeral: true,
-		Metadata:  map[string]string{"gc.instantiating": "true", "gc.deferred_routed_to": "rig/pool"},
+		Metadata:  map[string]string{"pc.instantiating": "true", "pc.deferred_routed_to": "rig/pool"},
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -180,14 +180,14 @@ func TestNativeDoltStoreSetMetadataBatchKeepsAConcurrentUpdateOnAWisp(t *testing
 			return
 		}
 		if err := store.Update(id, UpdateOpts{Metadata: map[string]string{
-			"gc.instantiating":      "",
-			"gc.deferred_routed_to": "",
-			"gc.routed_to":          "rig/pool",
+			"pc.instantiating":      "",
+			"pc.deferred_routed_to": "",
+			"pc.routed_to":          "rig/pool",
 		}}); err != nil {
 			t.Errorf("competing Update: %v", err)
 		}
 	}
-	if err := store.SetMetadataBatch(id, map[string]string{"gc.heartbeat": "now"}); err != nil {
+	if err := store.SetMetadataBatch(id, map[string]string{"pc.heartbeat": "now"}); err != nil {
 		t.Fatalf("SetMetadataBatch: %v", err)
 	}
 	if reads != 2 {
@@ -198,10 +198,10 @@ func TestNativeDoltStoreSetMetadataBatchKeepsAConcurrentUpdateOnAWisp(t *testing
 		t.Fatalf("Get: %v", err)
 	}
 	for key, want := range map[string]string{
-		"gc.heartbeat":          "now",
-		"gc.instantiating":      "",
-		"gc.deferred_routed_to": "",
-		"gc.routed_to":          "rig/pool",
+		"pc.heartbeat":          "now",
+		"pc.instantiating":      "",
+		"pc.deferred_routed_to": "",
+		"pc.routed_to":          "rig/pool",
 	} {
 		if got.Metadata[key] != want {
 			t.Errorf("%s = %q, want %q (the competing write was lost or the merge was)", key, got.Metadata[key], want)
@@ -228,7 +228,7 @@ func openServerNativeDoltStoreForMergeProof(t *testing.T) *NativeDoltStore {
 	if err != nil {
 		t.Fatalf("open the server-backed native storage: %v", err)
 	}
-	if err := storage.SetConfig(t.Context(), "issue_prefix", "gc"); err != nil {
+	if err := storage.SetConfig(t.Context(), "issue_prefix", "pc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
 	if err := storage.Close(); err != nil {

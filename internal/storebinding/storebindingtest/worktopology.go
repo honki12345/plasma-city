@@ -16,7 +16,7 @@ package storebindingtest
 import (
 	"errors"
 
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // WorkTopologySuite configures one Work topology conformance run.

@@ -1419,7 +1419,7 @@ func TestProjectSlug(t *testing.T) {
 		want string
 	}{
 		{"/home/user/project", "-home-user-project"},
-		{"/data/projects/gascity", "-data-projects-gascity"},
+		{"/data/projects/plasmacity", "-data-projects-plasmacity"},
 		{"/home/user/.hidden/dir", "-home-user--hidden-dir"},
 	}
 	for _, tt := range tests {
@@ -2170,7 +2170,7 @@ func TestFindCodexSessionFileMatchesEquivalentResolvedWorkDir(t *testing.T) {
 		t.Skip("macOS /private/tmp path aliases only apply on darwin")
 	}
 	sessDir := t.TempDir()
-	workDir := filepath.Join(os.TempDir(), "gascity-codex-live")
+	workDir := filepath.Join(os.TempDir(), "plasmacity-codex-live")
 	aliasedWorkDir := "/private" + workDir
 	dayDir := filepath.Join(sessDir, "2026", "06", "21")
 	if err := os.MkdirAll(dayDir, 0o755); err != nil {
@@ -2317,8 +2317,8 @@ func TestFindGeminiSessionFileMatchesEquivalentResolvedWorkDir(t *testing.T) {
 
 	base := t.TempDir()
 	root := filepath.Join(base, "tmp")
-	storedWorkDir := "/tmp/gc-live-structured.test/city"
-	providerWorkDir := "/private/tmp/gc-live-structured.test/city"
+	storedWorkDir := "/tmp/pc-live-structured.test/city"
+	providerWorkDir := "/private/tmp/pc-live-structured.test/city"
 	projectDir := filepath.Join(root, "city")
 	if err := os.MkdirAll(filepath.Join(projectDir, "chats"), 0o755); err != nil {
 		t.Fatal(err)

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/events"
-	"github.com/gastownhall/gascity/internal/processgroup/processgrouptest"
+	"github.com/honki12345/plasma-city/internal/events"
+	"github.com/honki12345/plasma-city/internal/processgroup/processgrouptest"
 )
 
 func neverRan(_ string) (time.Time, error) { return time.Time{}, nil }
@@ -121,7 +121,7 @@ func TestCheckTriggerCronCatchesUpMissedBoundary(t *testing.T) {
 // exact scheduled minute could never fire at all — not even once — since
 // there was no lastRun to catch up from and no restart recovers it either.
 func TestCheckTriggerCronNeverRunCatchesUpRecentMissedBoundary(t *testing.T) {
-	a := Order{Name: "janitor-worktree-gc", Trigger: "cron", Schedule: "20 4 * * *"}
+	a := Order{Name: "janitor-worktree-pc", Trigger: "cron", Schedule: "20 4 * * *"}
 	// Scheduled minute (04:20) elapsed less than an hour ago; the
 	// controller's coarse eval cadence never landed on it exactly.
 	now := time.Date(2026, 7, 5, 5, 0, 0, 0, time.UTC)
@@ -180,14 +180,14 @@ func TestCheckTriggerConditionUsesOptions(t *testing.T) {
 	a := Order{
 		Name:    "check",
 		Trigger: "condition",
-		Check:   `test "$GC_CITY_PATH" = "$EXPECT_CITY" && test "$(pwd -P)" = "$(cd "$EXPECT_CITY" && pwd -P)"`,
+		Check:   `test "$PC_CITY_PATH" = "$EXPECT_CITY" && test "$(pwd -P)" = "$(cd "$EXPECT_CITY" && pwd -P)"`,
 	}
 	now := time.Date(2026, 2, 27, 12, 0, 0, 0, time.UTC)
 	result := CheckTriggerWithOptions(a, now, neverRan, nil, nil, TriggerOptions{
 		ConditionDir: dir,
 		ConditionEnv: []string{
 			"EXPECT_CITY=" + dir,
-			"GC_CITY_PATH=" + dir,
+			"PC_CITY_PATH=" + dir,
 		},
 	})
 	if !result.Due {

@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "graphv2",
     srcs = ["invocation.go"],
-    importpath = "github.com/gastownhall/gascity/internal/graphv2",
+    importpath = "github.com/honki12345/plasma-city/internal/graphv2",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/beadmeta",

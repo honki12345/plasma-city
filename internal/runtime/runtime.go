@@ -440,17 +440,17 @@ type RelaunchProvider interface {
 // LiveRuntime identifies a single agent runtime process discovered via
 // process-table scan, independent of provider-visible artifacts.
 type LiveRuntime struct {
-	// SessionID is the GC_SESSION_ID value from the process environment.
+	// SessionID is the PC_SESSION_ID value from the process environment.
 	SessionID string
-	// City is the GC_CITY_PATH value from the process environment (falling
-	// back to GC_CITY). Empty when neither is readable. The process-table scan
+	// City is the PC_CITY_PATH value from the process environment (falling
+	// back to PC_CITY). Empty when neither is readable. The process-table scan
 	// is supervisor-wide (it walks all of /proc), but session beads and tmux
 	// runtime tracking are per-city. A consumer that owns only one city's
 	// store MUST filter scan results to City == its own city before reaping,
 	// or it will mistake another city's live session for an orphan and kill
 	// it.
 	City string
-	// Epoch is the GC_RUNTIME_EPOCH from the process environment, if readable.
+	// Epoch is the PC_RUNTIME_EPOCH from the process environment, if readable.
 	// Zero if the variable is absent or unparseable.
 	Epoch int
 	// PID is the OS process ID for local providers, or a provider-specific
@@ -460,11 +460,11 @@ type LiveRuntime struct {
 	//
 	// A value <= 1 means the process has been REPARENTED to init. That is the
 	// difference between a runtime a provider still owns and a detached process
-	// that merely inherited GC_SESSION_ID from the agent's environment: a live
+	// that merely inherited PC_SESSION_ID from the agent's environment: a live
 	// pane's root process still has the provider's server as its parent, while a
 	// backgrounded daemon (the managed-Dolt scope watchdog, a detached
 	// supervisor) leads its own process group and reparents to init. Both carry
-	// the same GC_SESSION_ID and City, so a consumer that terminates on those two
+	// the same PC_SESSION_ID and City, so a consumer that terminates on those two
 	// fields alone will signal the daemon's whole process group. Callers that
 	// KILL must discriminate on this.
 	PPID int
@@ -510,7 +510,7 @@ type LiveRuntime struct {
 }
 
 // ProcessTableScanner is an optional extension for runtimes that can discover
-// live agent root processes by GC_SESSION_ID independently of provider-visible
+// live agent root processes by PC_SESSION_ID independently of provider-visible
 // artifacts.
 //
 // Providers that cannot inspect process tables do not implement this
@@ -518,8 +518,8 @@ type LiveRuntime struct {
 // provider lacks the capability.
 type ProcessTableScanner interface {
 	// FindRuntimesBySessionID returns live agent root processes carrying
-	// GC_SESSION_ID equal to id. If id is empty, it returns all live agent root
-	// processes with any GC_SESSION_ID set.
+	// PC_SESSION_ID equal to id. If id is empty, it returns all live agent root
+	// processes with any PC_SESSION_ID set.
 	//
 	// Best-effort implementations may return both partial results and a non-nil
 	// error; callers should proceed with any returned results.
@@ -588,8 +588,8 @@ func HashPathContent(path string) string {
 //
 // This lets a caller keep a probed directory entry content-fingerprinted while
 // excluding files whose changes must NOT cascade a config-drift restart — e.g.
-// operational/host-tooling scripts under .gc/scripts (issue #3840), mirroring
-// the path-only treatment .gc/settings.json already receives.
+// operational/host-tooling scripts under .pc/scripts (issue #3840), mirroring
+// the path-only treatment .pc/settings.json already receives.
 func HashPathContentExcluding(path string, skip func(rel string) bool) string {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -757,11 +757,11 @@ type Config struct {
 	PreStart []string
 
 	// SessionSetup is a list of shell commands run after session creation,
-	// between verify-alive and nudge. Commands run in gc's process via sh -c.
+	// between verify-alive and nudge. Commands run in pc's process via sh -c.
 	SessionSetup []string
 
 	// SessionSetupScript is a script path run after session_setup commands.
-	// Receives context via env vars (GC_SESSION plus existing GC_* vars).
+	// Receives context via env vars (PC_SESSION plus existing PC_* vars).
 	SessionSetupScript string
 
 	// SessionLive is a list of idempotent shell commands run at startup
@@ -836,7 +836,7 @@ func OverlayProviderNames(cfg Config) []string {
 // EffectiveOverlayProviderNames, which downgrades a concrete name with no
 // per-provider/<concrete>/ directory to the family so a custom provider (e.g.
 // base="builtin:pi" "pi-vllm", which has no per-provider/pi-vllm/ overlay)
-// still stages the family overlay where its hooks live (gc-6bw8o), while a
+// still stages the family overlay where its hooks live (pc-6bw8o), while a
 // provider that ships its own overlay (e.g. Kiro) keeps it.
 func OverlayProviderNamesFromParts(providerName, providerOverlayName string, installAgentHooks []string) []string {
 	primary := strings.TrimSpace(providerOverlayName)
@@ -864,21 +864,21 @@ func appendOverlayProviderName(providers []string, name string) []string {
 	return append(providers, name)
 }
 
-// SyncWorkDirEnv returns cfg with GC_DIR synchronized to WorkDir.
+// SyncWorkDirEnv returns cfg with PC_DIR synchronized to WorkDir.
 // It copies the Env map before mutation so callers can safely derive
 // per-session configs from shared template state.
 func SyncWorkDirEnv(cfg Config) Config {
 	if cfg.WorkDir == "" {
 		return cfg
 	}
-	if cfg.Env != nil && cfg.Env["GC_DIR"] == cfg.WorkDir {
+	if cfg.Env != nil && cfg.Env["PC_DIR"] == cfg.WorkDir {
 		return cfg
 	}
 	env := make(map[string]string)
 	for k, v := range cfg.Env {
 		env[k] = v
 	}
-	env["GC_DIR"] = cfg.WorkDir
+	env["PC_DIR"] = cfg.WorkDir
 	cfg.Env = env
 	return cfg
 }

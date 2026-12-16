@@ -27,7 +27,7 @@ go_library(
         "supervisor_payloads.go",
         "watch_backfill.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/events",
+    importpath = "github.com/honki12345/plasma-city/internal/events",
     visibility = ["//:__subpackages__"],
     deps = select({
         "@rules_go//go/platform:android": [

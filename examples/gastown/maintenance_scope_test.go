@@ -12,12 +12,12 @@ import (
 	"time"
 )
 
-// scopeFixture is a city whose bead scopes are served by the fake `gc bd`
+// scopeFixture is a city whose bead scopes are served by the fake `pc bd`
 // route (writeMaintenanceGCStub) over a `dolt` stub that plays the store.
 // The stub answers every query with an empty result unless the test passes
 // extra case arms, except the reaper's count of bd prune's candidates, which
 // is as many as the bd double prunes (BD_PRUNE_COUNT). It refuses to answer
-// when called outside the gc route (GC_FAKE_SCOPE unset): the maintenance
+// when called outside the pc route (PC_FAKE_SCOPE unset): the maintenance
 // orders must never dial Dolt.
 type scopeFixture struct {
 	cityDir     string
@@ -40,7 +40,7 @@ func newScopeFixture(t *testing.T, storeCases string) scopeFixture {
 	f := scopeFixture{
 		cityDir:     cityDir,
 		binDir:      t.TempDir(),
-		gcLog:       filepath.Join(t.TempDir(), "gc.log"),
+		gcLog:       filepath.Join(t.TempDir(), "pc.log"),
 		bdLog:       filepath.Join(t.TempDir(), "bd.log"),
 		doltLog:     filepath.Join(t.TempDir(), "dolt.log"),
 		outcomeFile: filepath.Join(t.TempDir(), "outcome.json"),
@@ -49,11 +49,11 @@ func newScopeFixture(t *testing.T, storeCases string) scopeFixture {
 		t.Fatalf("mkdir .beads: %v", err)
 	}
 	writeExecutable(t, filepath.Join(f.binDir, "dolt"), `#!/bin/sh
-if [ -z "${GC_FAKE_SCOPE:-}" ]; then
+if [ -z "${PC_FAKE_SCOPE:-}" ]; then
   printf 'DIRECT DOLT CALL: %s\n' "$*" >> "$DOLT_ARGS_LOG"
   exit 97
 fi
-printf '%s|%s\n' "$GC_FAKE_SCOPE" "$*" >> "$DOLT_ARGS_LOG"
+printf '%s|%s\n' "$PC_FAKE_SCOPE" "$*" >> "$DOLT_ARGS_LOG"
 case "$*" in
 `+storeCases+`
   *"session_prune_candidates"*)
@@ -74,17 +74,17 @@ case "$*" in
 esac
 exit 0
 `)
-	writeMaintenanceGCStub(t, filepath.Join(f.binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	writeMaintenanceGCStub(t, filepath.Join(f.binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 exit 0
 `)
 	f.env = map[string]string{
-		"GC_CITY":               f.cityDir,
-		"GC_CITY_PATH":          f.cityDir,
-		"GC_CALL_LOG":           f.gcLog,
+		"PC_CITY":               f.cityDir,
+		"PC_CITY_PATH":          f.cityDir,
+		"PC_CALL_LOG":           f.gcLog,
 		"BD_CALL_LOG":           f.bdLog,
 		"DOLT_ARGS_LOG":         f.doltLog,
-		"GC_ORDER_OUTCOME_FILE": f.outcomeFile,
+		"PC_ORDER_OUTCOME_FILE": f.outcomeFile,
 		// A fresh bd backup of the city scope, so the session-prune gate is
 		// open unless a test says otherwise.
 		"BD_BACKUP_STATUS_JSON": freshBackupStatusJSON(time.Hour, false),
@@ -113,7 +113,7 @@ func (f scopeFixture) runReaper(t *testing.T) string {
 		t.Fatalf("reaper.sh failed: %v\n%s", err, out)
 	}
 	if direct := f.read(t, f.doltLog); strings.Contains(direct, "DIRECT DOLT CALL") {
-		t.Fatalf("reaper dialed Dolt directly instead of going through gc bd:\n%s", direct)
+		t.Fatalf("reaper dialed Dolt directly instead of going through pc bd:\n%s", direct)
 	}
 	return string(out)
 }
@@ -166,9 +166,9 @@ func normalizedBdCalls(log, cityDir string) string {
 }
 
 // TestMaintenanceOrdersIgnoreDoltTopology is the no-topology-branching proof:
-// whatever the city's beads metadata says (bd-owned proxied, gc-managed
+// whatever the city's beads metadata says (bd-owned proxied, pc-managed
 // server, nothing) and whatever Dolt runtime state or port the environment
-// carries, the reaper and jsonl-export send the same bd calls through gc and
+// carries, the reaper and jsonl-export send the same bd calls through pc and
 // never dial Dolt themselves.
 func TestMaintenanceOrdersIgnoreDoltTopology(t *testing.T) {
 	topologies := []struct {
@@ -178,9 +178,9 @@ func TestMaintenanceOrdersIgnoreDoltTopology(t *testing.T) {
 		{"bd-owned proxied", func(t *testing.T, f scopeFixture) {
 			writeScopeMetadata(t, f.cityDir, `{"backend":"dolt","dolt_mode":"proxied-server","dolt_database":"hq"}`)
 		}},
-		{"gc-managed server with runtime state and projected port", func(t *testing.T, f scopeFixture) {
+		{"pc-managed server with runtime state and projected port", func(t *testing.T, f scopeFixture) {
 			writeScopeMetadata(t, f.cityDir, `{"backend":"dolt","dolt_mode":"server","dolt_database":"hq"}`)
-			stateDir := filepath.Join(f.cityDir, ".gc", "runtime", "packs", "dolt")
+			stateDir := filepath.Join(f.cityDir, ".pc", "runtime", "packs", "dolt")
 			if err := os.MkdirAll(stateDir, 0o755); err != nil {
 				t.Fatal(err)
 			}
@@ -188,8 +188,8 @@ func TestMaintenanceOrdersIgnoreDoltTopology(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(stateDir, "dolt-state.json"), []byte(state), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			f.env["GC_DOLT_PORT"] = "4406"
-			f.env["GC_DOLT_HOST"] = "127.0.0.1"
+			f.env["PC_DOLT_PORT"] = "4406"
+			f.env["PC_DOLT_HOST"] = "127.0.0.1"
 		}},
 		{"no metadata", func(_ *testing.T, f scopeFixture) {
 			f.env["FAKE_SCOPE_DBS"] = "city=hq " + f.env["FAKE_SCOPE_DBS"]
@@ -205,8 +205,8 @@ func TestMaintenanceOrdersIgnoreDoltTopology(t *testing.T) {
 		}},
 		{"jsonl-export", coreScriptPath("jsonl-export.sh"), func(t *testing.T, f scopeFixture) map[string]string {
 			return map[string]string{
-				"GC_JSONL_ARCHIVE_REPO":      filepath.Join(f.cityDir, "archive"),
-				"GC_JSONL_MAX_PUSH_FAILURES": "99",
+				"PC_JSONL_ARCHIVE_REPO":      filepath.Join(f.cityDir, "archive"),
+				"PC_JSONL_MAX_PUSH_FAILURES": "99",
 				"GIT_CONFIG_GLOBAL":          filepath.Join(t.TempDir(), "gitconfig"),
 				"GIT_CONFIG_NOSYSTEM":        "1",
 				"GIT_AUTHOR_NAME":            "t",
@@ -259,8 +259,8 @@ func writeScopeMetadata(t *testing.T, scopeDir, metadata string) {
 
 func TestReaperVisitsEveryRigScopeAndClosesExpiredNudgesThere(t *testing.T) {
 	f := newScopeFixture(t, `
-  *"lbl.label = 'gc:nudge'"*"< UTC_TIMESTAMP()"*)
-    if [ "$GC_FAKE_SCOPE" = "rig:api" ]; then
+  *"lbl.label = 'pc:nudge'"*"< UTC_TIMESTAMP()"*)
+    if [ "$PC_FAKE_SCOPE" = "rig:api" ]; then
       printf 'id\napi-nudge\n'
     else
       printf 'id\n'
@@ -278,7 +278,7 @@ func TestReaperVisitsEveryRigScopeAndClosesExpiredNudgesThere(t *testing.T) {
 		"expired:1",
 	} {
 		if !strings.Contains(gcLog, want) {
-			t.Fatalf("gc log missing %q:\n%s", want, gcLog)
+			t.Fatalf("pc log missing %q:\n%s", want, gcLog)
 		}
 	}
 	if _, declared := f.outcome(t); declared {
@@ -293,7 +293,7 @@ func TestReaperReportsUnreachableRigAndStillReapsTheCity(t *testing.T) {
 	f.runReaper(t)
 
 	gcLog := f.read(t, f.gcLog)
-	if !strings.Contains(gcLog, "scopes:1") || !strings.Contains(gcLog, "rig:api: bead store unreachable through gc bd") {
+	if !strings.Contains(gcLog, "scopes:1") || !strings.Contains(gcLog, "rig:api: bead store unreachable through pc bd") {
 		t.Fatalf("reaper did not reap the city and report the unreachable rig:\n%s", gcLog)
 	}
 	out, ok := f.outcome(t)
@@ -319,7 +319,7 @@ func TestReaperPurgesClosedWispsThroughBdPurgeOverTheWispsPlane(t *testing.T) {
 	f.env["FAKE_RIG_LIST_JSON"] = `{"rigs":[{"name":"api","hq":false}]}`
 	f.env["FAKE_SCOPE_DBS"] = "rig:api=apidb"
 	f.env["BD_PURGE_COUNT"] = "3"
-	f.env["GC_REAPER_PURGE_AGE"] = "36h"
+	f.env["PC_REAPER_PURGE_AGE"] = "36h"
 	f.runReaper(t)
 
 	bdLog := f.read(t, f.bdLog)
@@ -335,7 +335,7 @@ func TestReaperPurgesClosedWispsThroughBdPurgeOverTheWispsPlane(t *testing.T) {
 
 func TestReaperDryRunPurgePreviewsOnly(t *testing.T) {
 	f := newScopeFixture(t, "")
-	f.env["GC_REAPER_DRY_RUN"] = "1"
+	f.env["PC_REAPER_DRY_RUN"] = "1"
 	f.env["BD_PURGE_COUNT"] = "4"
 	f.runReaper(t)
 
@@ -461,8 +461,8 @@ func TestReaperSessionPruneBackupGateReadsBdBackupStatus(t *testing.T) {
 // incident so the next anomaly notifies again.
 func TestReaperRaisesUnchangedAnomaliesAsOneIncident(t *testing.T) {
 	f := sessionPruneFixture(t, "")
-	f.env["GC_ESCALATE_INCIDENT_DIR"] = filepath.Join(f.cityDir, ".gc", "incidents")
-	f.env["GC_ESCALATE_REMINDER_SECONDS"] = "86400"
+	f.env["PC_ESCALATE_INCIDENT_DIR"] = filepath.Join(f.cityDir, ".pc", "incidents")
+	f.env["PC_ESCALATE_REMINDER_SECONDS"] = "86400"
 	const notified = "ESCALATION: Reaper anomalies detected"
 	noBackup := `{"backup":{},"dolt":{"configured":false}}`
 	steps := []struct {
@@ -506,7 +506,7 @@ const (
 )
 
 // writeEscalateOverride installs an escalate.sh override as the fixture's
-// GC_ESCALATE_SCRIPT and returns its path and log. The override takes the
+// PC_ESCALATE_SCRIPT and returns its path and log. The override takes the
 // 1.5.0 contract's flags (--subject, --message, --severity), runs refusal for
 // any other argument, then runs deliver. Its log holds a "CALL <flags>" line
 // per call and a "SENT <subject>" line per delivered alert.
@@ -530,7 +530,7 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 `+deliver+"\n")
-	f.env["GC_ESCALATE_SCRIPT"] = script
+	f.env["PC_ESCALATE_SCRIPT"] = script
 	f.env["ESCALATE_OVERRIDE_LOG"] = log
 	return script, log
 }
@@ -623,10 +623,10 @@ func TestReaperNeverResendsThroughItsOwnEscalateScript(t *testing.T) {
 	f.env["BD_BACKUP_STATUS_JSON"] = freshBackupStatusJSON(48*time.Hour, false)
 	// No override and no installed packs: the reaper falls back to the
 	// escalate.sh next to it.
-	f.env["GC_ESCALATE_SCRIPT"] = ""
-	f.env["GC_SYSTEM_PACKS_DIR"] = filepath.Join(f.cityDir, ".gc", "system", "packs")
-	writeMaintenanceGCStub(t, filepath.Join(f.binDir, "gc"), `#!/bin/sh
-printf '%s\n' "$*" >> "$GC_CALL_LOG"
+	f.env["PC_ESCALATE_SCRIPT"] = ""
+	f.env["PC_SYSTEM_PACKS_DIR"] = filepath.Join(f.cityDir, ".pc", "system", "packs")
+	writeMaintenanceGCStub(t, filepath.Join(f.binDir, "pc"), `#!/bin/sh
+printf '%s\n' "$*" >> "$PC_CALL_LOG"
 case "${1:-}" in mail) exit 2 ;; esac
 exit 0
 `)
@@ -656,7 +656,7 @@ func TestReaperSessionPrunePatternGateRefusesUnsafePattern(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := sessionPruneFixture(t, "")
 			f.env["BD_BACKUP_STATUS_JSON"] = tc.backup
-			f.env["GC_REAPER_SESSION_BEAD_PATTERN"] = "gm-*' OR '1'='1"
+			f.env["PC_REAPER_SESSION_BEAD_PATTERN"] = "gm-*' OR '1'='1"
 			f.runReaper(t)
 
 			if strings.Contains(f.read(t, f.bdLog), "args=prune") {
@@ -781,7 +781,7 @@ func TestReaperSessionPruneTypeScopeGuard(t *testing.T) {
 				t.Fatalf("prune ran = %v, want %v:\n%s", pruned, tc.wantPrune, f.read(t, f.bdLog))
 			}
 			if tc.wantText != "" && !strings.Contains(f.read(t, f.gcLog), tc.wantText) {
-				t.Fatalf("gc log missing %q:\n%s", tc.wantText, f.read(t, f.gcLog))
+				t.Fatalf("pc log missing %q:\n%s", tc.wantText, f.read(t, f.gcLog))
 			}
 		})
 	}
@@ -800,7 +800,7 @@ func TestReaperTypeSafeSessionPruneDeletesThroughBd(t *testing.T) {
       printf 'id\n'
     fi
     ;;`)
-	f.env["GC_REAPER_SESSION_BEAD_PATTERN"] = ""
+	f.env["PC_REAPER_SESSION_BEAD_PATTERN"] = ""
 	f.runReaper(t)
 
 	bdLog := f.read(t, f.bdLog)
@@ -817,7 +817,7 @@ func TestReaperTypeSafeSessionPruneDeletesThroughBd(t *testing.T) {
 
 func TestReaperWritesNoOutcomeWithoutControllerFile(t *testing.T) {
 	f := newScopeFixture(t, "")
-	delete(f.env, "GC_ORDER_OUTCOME_FILE")
+	delete(f.env, "PC_ORDER_OUTCOME_FILE")
 	f.env["FAKE_UNREACHABLE_SCOPES"] = "city"
 	f.runReaper(t)
 	if _, err := os.Stat(f.outcomeFile); !os.IsNotExist(err) {
@@ -827,9 +827,9 @@ func TestReaperWritesNoOutcomeWithoutControllerFile(t *testing.T) {
 
 func jsonlScopeEnv(t *testing.T, f scopeFixture, archive string) {
 	t.Helper()
-	f.env["GC_JSONL_ARCHIVE_REPO"] = archive
-	f.env["GC_JSONL_MAX_PUSH_FAILURES"] = "99"
-	f.env["GC_JSONL_SCRUB"] = "false"
+	f.env["PC_JSONL_ARCHIVE_REPO"] = archive
+	f.env["PC_JSONL_MAX_PUSH_FAILURES"] = "99"
+	f.env["PC_JSONL_SCRUB"] = "false"
 	f.env["GIT_CONFIG_GLOBAL"] = filepath.Join(t.TempDir(), "gitconfig")
 	f.env["GIT_CONFIG_NOSYSTEM"] = "1"
 	f.env["GIT_AUTHOR_NAME"] = "t"
@@ -872,7 +872,7 @@ func TestJsonlExportArchivesEveryScopeInBdExportFormat(t *testing.T) {
 		}
 	}
 	if !strings.Contains(f.read(t, f.gcLog), "bd --city "+f.cityDir+" --rig api export --all -o ") {
-		t.Fatalf("jsonl-export did not export the rig through gc bd:\n%s", f.read(t, f.gcLog))
+		t.Fatalf("jsonl-export did not export the rig through pc bd:\n%s", f.read(t, f.gcLog))
 	}
 }
 
@@ -946,7 +946,7 @@ func runGitIn(t *testing.T, dir string, args ...string) {
 }
 
 // TestMaintenanceOrdersSkipNonBdStoresQuietly covers a city whose beads
-// provider is not bd (file- or exec-backed): gc bd refuses the scope, and the
+// provider is not bd (file- or exec-backed): pc bd refuses the scope, and the
 // orders declare it skipped without escalating every cooldown.
 func TestMaintenanceOrdersSkipNonBdStoresQuietly(t *testing.T) {
 	for _, script := range []string{"reaper.sh", "jsonl-export.sh"} {
@@ -990,7 +990,7 @@ func TestReaperStopsPurgingAtItsBudgetAndDeclaresTheBacklog(t *testing.T) {
 	f.env["BD_PURGE_COUNT"] = "500"
 	f.env["BD_PURGE_STATE"] = filepath.Join(t.TempDir(), "purge-calls")
 	f.env["BD_PURGE_MORE_BATCHES"] = "99"
-	f.env["GC_REAPER_PURGE_BUDGET_SECS"] = "0"
+	f.env["PC_REAPER_PURGE_BUDGET_SECS"] = "0"
 	f.runReaper(t)
 
 	if got := strings.Count(f.read(t, f.bdLog), "args=purge --wisps-plane"); got != 1 {
@@ -1015,7 +1015,7 @@ func writeChildAwareBdStub(t *testing.T, binDir string) (closedLog string) {
 	t.Helper()
 	closedLog = filepath.Join(t.TempDir(), "closed.log")
 	writeExecutable(t, filepath.Join(binDir, "bd"), `#!/bin/sh
-printf 'scope=%s args=%s\n' "${GC_FAKE_SCOPE:-}" "$*" >> "${BD_CALL_LOG:-/dev/null}"
+printf 'scope=%s args=%s\n' "${PC_FAKE_SCOPE:-}" "$*" >> "${BD_CALL_LOG:-/dev/null}"
 case "$1" in
   purge) printf '{"purged_count":0,"has_more":false}\n'; exit 0 ;;
   prune) printf '{"pruned_count":0}\n'; exit 0 ;;
@@ -1191,7 +1191,7 @@ func TestReaperNeverClosesAnOwnerOverARejectedChildClose(t *testing.T) {
 // and report its count, not escalate.
 func TestReaperDryRunPreviewsTheSessionPrune(t *testing.T) {
 	f := sessionPruneFixture(t, "")
-	f.env["GC_REAPER_DRY_RUN"] = "1"
+	f.env["PC_REAPER_DRY_RUN"] = "1"
 	writeExecutable(t, filepath.Join(f.binDir, "bd"), `#!/bin/sh
 printf 'args=%s\n' "$*" >> "${BD_CALL_LOG:-/dev/null}"
 case "$1" in
@@ -1226,7 +1226,7 @@ func TestReaperRunBudgetDeclaresPartialAndCarriesWorkForward(t *testing.T) {
 	f := newScopeFixture(t, "")
 	f.env["FAKE_RIG_LIST_JSON"] = `{"rigs":[{"name":"api","hq":false}]}`
 	f.env["FAKE_SCOPE_DBS"] = "rig:api=apidb"
-	f.env["GC_REAPER_RUN_BUDGET_SECS"] = "0"
+	f.env["PC_REAPER_RUN_BUDGET_SECS"] = "0"
 	f.runReaper(t)
 
 	if strings.Contains(f.read(t, f.gcLog), "--rig api purge") {

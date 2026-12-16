@@ -1,30 +1,30 @@
 // At-least-once inbound bookkeeping for a getUpdates-style long poll, factored
 // out of telegram-bridge.mjs so the redelivery invariant is unit testable
-// without a live gc or Bot API (see test/inbound.test.mjs).
+// without a live pc or Bot API (see test/inbound.test.mjs).
 //
 // The model: Telegram acknowledges updates server-side as soon as the next
 // getUpdates sends a higher offset, so an update must be durably handled BEFORE
-// the offset advances past it, or a gc outage silently drops it. forward(update)
+// the offset advances past it, or a pc outage silently drops it. forward(update)
 // returns whether the poll offset may advance past that update:
 //   - true  => handled (a real forward, an intentional skip, or a permanent
 //              drop) — advance the offset.
 //   - false => transient failure — leave the offset un-advanced so Telegram
 //              redelivers the same update on the next poll.
 //
-// This module has no openclaw, gc-server, or network dependency: deliver, sleep,
+// This module has no openclaw, pc-server, or network dependency: deliver, sleep,
 // and isShuttingDown are injected so the offset/retry logic can be exercised in
 // isolation.
 
-// isPermanentInboundRejection: gc returned a definitive non-429 4xx. The
-// /extmsg/inbound contract reserves 4xx for input gc can never accept — a
+// isPermanentInboundRejection: pc returned a definitive non-429 4xx. The
+// /extmsg/inbound contract reserves 4xx for input pc can never accept — a
 // schema-invalid body (Huma 422) or a malformed/unroutable conversation (400,
 // from ErrInvalidConversation/ErrInvalidInput) — while transient server-side
 // faults (binding / group-route / transcript store errors) surface as 5xx. A
 // 4xx message is rejected identically every time, so retrying — or worse,
 // holding the poll offset for redelivery — just wedges the entire inbound
 // stream behind one poison update. Everything else (5xx, 429 rate-limit, and
-// transport errors / timeouts, which carry no status) is a transient gc-side
-// problem worth retrying. gc's split lives in
+// transport errors / timeouts, which carry no status) is a transient pc-side
+// problem worth retrying. pc's split lives in
 // internal/api/huma_handlers_extmsg.go (4xx for ErrInvalidConversation/
 // ErrInvalidInput, 5xx for storage faults).
 export const isPermanentInboundRejection = (err) =>
@@ -39,8 +39,8 @@ export const isPermanentInboundRejection = (err) =>
 // maxAttempts bounds the transient retries. A source WITH a redelivery cursor
 // (Telegram's poll offset) uses the default 5 and, on exhaustion, returns false
 // so the source resends. A source with NO redelivery cursor (iMessage's watch
-// stream) passes maxAttempts: Infinity so a transient gc outage is retried until
-// gc recovers, rather than dropping an already-consumed notification; there,
+// stream) passes maxAttempts: Infinity so a transient pc outage is retried until
+// pc recovers, rather than dropping an already-consumed notification; there,
 // false is returned only when shutdown interrupts an in-flight retry, which the
 // caller must treat as genuine loss.
 export async function forwardWithRetry({
@@ -70,7 +70,7 @@ export async function forwardWithRetry({
         return false
       }
       // Linear backoff, capped so an unbounded (iMessage) retry does not grow to
-      // multi-minute sleeps and miss gc coming back.
+      // multi-minute sleeps and miss pc coming back.
       await sleep(Math.min(attempt * 2000, maxBackoffMs))
     }
   }

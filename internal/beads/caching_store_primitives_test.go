@@ -23,31 +23,31 @@ func newPrimitiveTestStore() *CachingStore {
 
 func TestEvictLockedRemovesAllSixMaps(t *testing.T) {
 	c := newPrimitiveTestStore()
-	id := "gc-1"
+	id := "pc-1"
 	c.beads[id] = Bead{ID: id}
-	c.deps[id] = []Dep{{IssueID: id, DependsOnID: "gc-2", Type: "blocks"}}
+	c.deps[id] = []Dep{{IssueID: id, DependsOnID: "pc-2", Type: "blocks"}}
 	c.dirty[id] = struct{}{}
 	c.beadSeq[id] = 7
 	c.localBeadAt[id] = time.Now()
 	c.deletedSeq[id] = 3
 	// Unrelated row must survive.
-	c.beads["gc-9"] = Bead{ID: "gc-9"}
-	c.beadSeq["gc-9"] = 4
+	c.beads["pc-9"] = Bead{ID: "pc-9"}
+	c.beadSeq["pc-9"] = 4
 
 	c.evictLocked(id)
 
 	assertAbsent(t, c, id)
-	if _, ok := c.beads["gc-9"]; !ok {
+	if _, ok := c.beads["pc-9"]; !ok {
 		t.Fatal("evictLocked removed an unrelated row")
 	}
-	if c.beadSeq["gc-9"] != 4 {
+	if c.beadSeq["pc-9"] != 4 {
 		t.Fatal("evictLocked disturbed an unrelated beadSeq")
 	}
 }
 
 func TestTombstoneLockedEvictsThenFences(t *testing.T) {
 	c := newPrimitiveTestStore()
-	id := "gc-1"
+	id := "pc-1"
 	c.beads[id] = Bead{ID: id}
 	c.deps[id] = []Dep{{IssueID: id}}
 	c.dirty[id] = struct{}{}
@@ -79,10 +79,10 @@ func TestTombstoneLockedEvictsThenFences(t *testing.T) {
 
 func TestAbsorbFreshLockedDepsModes(t *testing.T) {
 	now := time.Now()
-	blocking := Bead{ID: "gc-1", Needs: []string{"gc-2"}}
-	bare := Bead{ID: "gc-1"}
-	cachedDeps := []Dep{{IssueID: "gc-1", DependsOnID: "gc-9", Type: "blocks"}}
-	explicit := []Dep{{IssueID: "gc-1", DependsOnID: "gc-3", Type: "blocks"}}
+	blocking := Bead{ID: "pc-1", Needs: []string{"pc-2"}}
+	bare := Bead{ID: "pc-1"}
+	cachedDeps := []Dep{{IssueID: "pc-1", DependsOnID: "pc-9", Type: "blocks"}}
+	explicit := []Dep{{IssueID: "pc-1", DependsOnID: "pc-3", Type: "blocks"}}
 
 	cases := []struct {
 		name     string
@@ -95,7 +95,7 @@ func TestAbsorbFreshLockedDepsModes(t *testing.T) {
 			bead: bare,
 			opts: absorbOpts{depsMode: depsExplicit, deps: explicit, seqMode: seqKeep, clearDirty: true},
 			wantDeps: func(t *testing.T, deps []Dep, present bool) {
-				if !present || len(deps) != 1 || deps[0].DependsOnID != "gc-3" {
+				if !present || len(deps) != 1 || deps[0].DependsOnID != "pc-3" {
 					t.Fatalf("depsExplicit: got %v present=%v", deps, present)
 				}
 			},
@@ -105,7 +105,7 @@ func TestAbsorbFreshLockedDepsModes(t *testing.T) {
 			bead: blocking,
 			opts: absorbOpts{depsMode: depsFromFields, seqMode: seqKeep, clearDirty: true},
 			wantDeps: func(t *testing.T, deps []Dep, present bool) {
-				if !present || len(deps) != 1 || deps[0].DependsOnID != "gc-2" {
+				if !present || len(deps) != 1 || deps[0].DependsOnID != "pc-2" {
 					t.Fatalf("depsFromFields carrying: got %v present=%v", deps, present)
 				}
 			},
@@ -125,7 +125,7 @@ func TestAbsorbFreshLockedDepsModes(t *testing.T) {
 			bead: bare,
 			opts: absorbOpts{depsMode: depsFromFieldsIfCarried, seqMode: seqKeep, clearDirty: true},
 			wantDeps: func(t *testing.T, deps []Dep, present bool) {
-				if !present || len(deps) != 1 || deps[0].DependsOnID != "gc-9" {
+				if !present || len(deps) != 1 || deps[0].DependsOnID != "pc-9" {
 					t.Fatalf("depsFromFieldsIfCarried bare should keep cached: got %v present=%v", deps, present)
 				}
 			},
@@ -135,7 +135,7 @@ func TestAbsorbFreshLockedDepsModes(t *testing.T) {
 			bead: blocking,
 			opts: absorbOpts{depsMode: depsKeepCached, seqMode: seqKeep, clearDirty: true},
 			wantDeps: func(t *testing.T, deps []Dep, present bool) {
-				if !present || len(deps) != 1 || deps[0].DependsOnID != "gc-9" {
+				if !present || len(deps) != 1 || deps[0].DependsOnID != "pc-9" {
 					t.Fatalf("depsKeepCached: got %v present=%v", deps, present)
 				}
 			},
@@ -155,21 +155,21 @@ func TestAbsorbFreshLockedDepsModes(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := newPrimitiveTestStore()
-			c.deps["gc-1"] = cachedDeps
-			c.dirty["gc-1"] = struct{}{}
-			c.deletedSeq["gc-1"] = 5
-			c.absorbFreshLocked("gc-1", tc.bead, now, tc.opts)
+			c.deps["pc-1"] = cachedDeps
+			c.dirty["pc-1"] = struct{}{}
+			c.deletedSeq["pc-1"] = 5
+			c.absorbFreshLocked("pc-1", tc.bead, now, tc.opts)
 
-			if _, ok := c.beads["gc-1"]; !ok {
+			if _, ok := c.beads["pc-1"]; !ok {
 				t.Fatal("absorb did not install the row")
 			}
-			if _, ok := c.deletedSeq["gc-1"]; ok {
+			if _, ok := c.deletedSeq["pc-1"]; ok {
 				t.Fatal("absorb must always clear the tombstone")
 			}
-			if _, ok := c.dirty["gc-1"]; ok {
+			if _, ok := c.dirty["pc-1"]; ok {
 				t.Fatal("clearDirty:true must clear the dirty mark")
 			}
-			deps, present := c.deps["gc-1"]
+			deps, present := c.deps["pc-1"]
 			tc.wantDeps(t, deps, present)
 		})
 	}
@@ -180,52 +180,52 @@ func TestAbsorbFreshLockedSeqModes(t *testing.T) {
 
 	t.Run("seqKeep touches neither fence", func(t *testing.T) {
 		c := newPrimitiveTestStore()
-		c.beadSeq["gc-1"] = 9
-		c.localBeadAt["gc-1"] = now
-		c.absorbFreshLocked("gc-1", Bead{ID: "gc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqKeep, clearDirty: true})
-		if c.beadSeq["gc-1"] != 9 {
+		c.beadSeq["pc-1"] = 9
+		c.localBeadAt["pc-1"] = now
+		c.absorbFreshLocked("pc-1", Bead{ID: "pc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqKeep, clearDirty: true})
+		if c.beadSeq["pc-1"] != 9 {
 			t.Fatal("seqKeep cleared beadSeq")
 		}
-		if _, ok := c.localBeadAt["gc-1"]; !ok {
+		if _, ok := c.localBeadAt["pc-1"]; !ok {
 			t.Fatal("seqKeep cleared localBeadAt")
 		}
 	})
 
 	t.Run("seqClearGuarded keeps recent local", func(t *testing.T) {
 		c := newPrimitiveTestStore()
-		c.beadSeq["gc-1"] = 9
-		c.localBeadAt["gc-1"] = now // recent -> keep
-		c.absorbFreshLocked("gc-1", Bead{ID: "gc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearGuarded, clearDirty: true})
-		if c.beadSeq["gc-1"] != 9 {
+		c.beadSeq["pc-1"] = 9
+		c.localBeadAt["pc-1"] = now // recent -> keep
+		c.absorbFreshLocked("pc-1", Bead{ID: "pc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearGuarded, clearDirty: true})
+		if c.beadSeq["pc-1"] != 9 {
 			t.Fatal("seqClearGuarded cleared a recent-local fence")
 		}
-		if _, ok := c.localBeadAt["gc-1"]; !ok {
+		if _, ok := c.localBeadAt["pc-1"]; !ok {
 			t.Fatal("seqClearGuarded cleared a recent-local localBeadAt")
 		}
 	})
 
 	t.Run("seqClearGuarded clears stale local", func(t *testing.T) {
 		c := newPrimitiveTestStore()
-		c.beadSeq["gc-1"] = 9
-		c.localBeadAt["gc-1"] = now.Add(-10 * time.Second) // stale -> clear
-		c.absorbFreshLocked("gc-1", Bead{ID: "gc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearGuarded, clearDirty: true})
-		if _, ok := c.beadSeq["gc-1"]; ok {
+		c.beadSeq["pc-1"] = 9
+		c.localBeadAt["pc-1"] = now.Add(-10 * time.Second) // stale -> clear
+		c.absorbFreshLocked("pc-1", Bead{ID: "pc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearGuarded, clearDirty: true})
+		if _, ok := c.beadSeq["pc-1"]; ok {
 			t.Fatal("seqClearGuarded left a stale beadSeq")
 		}
-		if _, ok := c.localBeadAt["gc-1"]; ok {
+		if _, ok := c.localBeadAt["pc-1"]; ok {
 			t.Fatal("seqClearGuarded left a stale localBeadAt")
 		}
 	})
 
 	t.Run("seqClearBeadSeqOnly clears beadSeq keeps localBeadAt", func(t *testing.T) {
 		c := newPrimitiveTestStore()
-		c.beadSeq["gc-1"] = 9
-		c.localBeadAt["gc-1"] = now
-		c.absorbFreshLocked("gc-1", Bead{ID: "gc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearBeadSeqOnly, clearDirty: true})
-		if _, ok := c.beadSeq["gc-1"]; ok {
+		c.beadSeq["pc-1"] = 9
+		c.localBeadAt["pc-1"] = now
+		c.absorbFreshLocked("pc-1", Bead{ID: "pc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearBeadSeqOnly, clearDirty: true})
+		if _, ok := c.beadSeq["pc-1"]; ok {
 			t.Fatal("seqClearBeadSeqOnly left beadSeq")
 		}
-		if _, ok := c.localBeadAt["gc-1"]; !ok {
+		if _, ok := c.localBeadAt["pc-1"]; !ok {
 			t.Fatal("seqClearBeadSeqOnly cleared localBeadAt")
 		}
 	})
@@ -234,12 +234,12 @@ func TestAbsorbFreshLockedSeqModes(t *testing.T) {
 func TestAbsorbFreshLockedClearDirtyFalseKeepsMark(t *testing.T) {
 	now := time.Now()
 	c := newPrimitiveTestStore()
-	c.dirty["gc-1"] = struct{}{}
-	c.absorbFreshLocked("gc-1", Bead{ID: "gc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqKeep, clearDirty: false})
-	if _, ok := c.dirty["gc-1"]; !ok {
+	c.dirty["pc-1"] = struct{}{}
+	c.absorbFreshLocked("pc-1", Bead{ID: "pc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqKeep, clearDirty: false})
+	if _, ok := c.dirty["pc-1"]; !ok {
 		t.Fatal("clearDirty:false must leave the dirty mark in place")
 	}
-	if _, ok := c.deletedSeq["gc-1"]; ok {
+	if _, ok := c.deletedSeq["pc-1"]; ok {
 		t.Fatal("absorb must clear the tombstone even when clearDirty is false")
 	}
 }
@@ -267,8 +267,8 @@ func TestApplyEventSitesPreserveBeadSeqFence(t *testing.T) {
 		if err := cache.Prime(context.Background()); err != nil {
 			t.Fatalf("Prime: %v", err)
 		}
-		cache.ApplyEvent("bead.created", json.RawMessage(`{"id":"gc-created","status":"open","issue_type":"task"}`))
-		assertBeadSeqPresent(t, cache, "gc-created")
+		cache.ApplyEvent("bead.created", json.RawMessage(`{"id":"pc-created","status":"open","issue_type":"task"}`))
+		assertBeadSeqPresent(t, cache, "pc-created")
 	})
 
 	t.Run("bead.updated", func(t *testing.T) {
@@ -374,16 +374,16 @@ func TestAbsorbSeqModeDivergenceAtEventPreState(t *testing.T) {
 	now := time.Now()
 
 	seqKeepStore := newPrimitiveTestStore()
-	seqKeepStore.beadSeq["gc-1"] = 9 // noteMutationLocked-style: beadSeq only
-	seqKeepStore.absorbFreshLocked("gc-1", Bead{ID: "gc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqKeep, clearDirty: true})
-	if seqKeepStore.beadSeq["gc-1"] != 9 {
+	seqKeepStore.beadSeq["pc-1"] = 9 // noteMutationLocked-style: beadSeq only
+	seqKeepStore.absorbFreshLocked("pc-1", Bead{ID: "pc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqKeep, clearDirty: true})
+	if seqKeepStore.beadSeq["pc-1"] != 9 {
 		t.Fatal("seqKeep must preserve the event-installed beadSeq fence")
 	}
 
 	seqClearStore := newPrimitiveTestStore()
-	seqClearStore.beadSeq["gc-1"] = 9 // same event pre-state: no localBeadAt
-	seqClearStore.absorbFreshLocked("gc-1", Bead{ID: "gc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearGuarded, clearDirty: true})
-	if _, ok := seqClearStore.beadSeq["gc-1"]; ok {
+	seqClearStore.beadSeq["pc-1"] = 9 // same event pre-state: no localBeadAt
+	seqClearStore.absorbFreshLocked("pc-1", Bead{ID: "pc-1"}, now, absorbOpts{depsMode: depsKeepCached, seqMode: seqClearGuarded, clearDirty: true})
+	if _, ok := seqClearStore.beadSeq["pc-1"]; ok {
 		t.Fatal("expected seqClearGuarded to DELETE the fence at the event pre-state (this is why event sites MUST use seqKeep)")
 	}
 }
@@ -410,7 +410,7 @@ func TestApplyEventAbsorbsBeforeDepsOverlay_OC3(t *testing.T) {
 	// EV1 absorbs the row (IsBlocked=true) then runs the deps overlay, which
 	// clears the projection now that authoritative deps are known.
 	payload, err := json.Marshal(map[string]any{
-		"id":         "gc-blocked",
+		"id":         "pc-blocked",
 		"status":     "open",
 		"issue_type": "task",
 		"is_blocked": true,
@@ -421,7 +421,7 @@ func TestApplyEventAbsorbsBeforeDepsOverlay_OC3(t *testing.T) {
 	}
 	cache.ApplyEvent("bead.created", payload)
 
-	got, err := cache.Get("gc-blocked")
+	got, err := cache.Get("pc-blocked")
 	if err != nil {
 		t.Fatalf("Get after created event: %v", err)
 	}
@@ -430,7 +430,7 @@ func TestApplyEventAbsorbsBeforeDepsOverlay_OC3(t *testing.T) {
 	}
 
 	cache.mu.RLock()
-	_, hasDeps := cache.deps["gc-blocked"]
+	_, hasDeps := cache.deps["pc-blocked"]
 	cache.mu.RUnlock()
 	if !hasDeps {
 		t.Fatal("expected the deps overlay to install authoritative deps for the absorbed row")

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	worker "github.com/gastownhall/gascity/internal/worker"
+	worker "github.com/honki12345/plasma-city/internal/worker"
 )
 
 func TestPhase1CatalogProfilesStayAligned(t *testing.T) {
@@ -44,7 +44,7 @@ func TestPhase1CatalogProfilesStayAligned(t *testing.T) {
 	for _, profile := range profiles {
 		if profile.ID == ProfileCursorTmuxCLI {
 			cursorFound = true
-			if profile.Provider != "cursor/tmux-cli" || profile.WorkDir != "/tmp/gascity/phase1/cursor" {
+			if profile.Provider != "cursor/tmux-cli" || profile.WorkDir != "/tmp/plasmacity/phase1/cursor" {
 				t.Fatalf("cursor profile = %+v, want canonical provider and workdir", profile)
 			}
 		}

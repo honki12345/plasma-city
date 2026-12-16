@@ -6,7 +6,7 @@ import os
 import sys
 
 
-SCHEMA_VERSION = "gc.worker.conformance.v1"
+SCHEMA_VERSION = "pc.worker.conformance.v1"
 
 
 def main() -> int:

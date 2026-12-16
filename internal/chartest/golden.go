@@ -11,7 +11,7 @@ import (
 
 // updateGolden rewrites golden files instead of comparing. Distinct flag name
 // so it never collides with other packages' -update flags in a shared test
-// binary (cmd/gc imports this package).
+// binary (cmd/pc imports this package).
 var updateGolden = flag.Bool("chartest-update", false, "rewrite chartest golden files")
 
 // Capture is the full observable surface of one command invocation on one lane,

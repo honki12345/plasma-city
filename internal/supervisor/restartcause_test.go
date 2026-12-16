@@ -60,7 +60,7 @@ func TestConsumePreviousExitSurfacesUnremovableTokenDetail(t *testing.T) {
 }
 
 func TestWriteShutdownMarkerCreatesHomeDir(t *testing.T) {
-	home := filepath.Join(t.TempDir(), "nested", ".gc")
+	home := filepath.Join(t.TempDir(), "nested", ".pc")
 	if err := WriteShutdownMarker(home); err != nil {
 		t.Fatalf("WriteShutdownMarker: %v", err)
 	}

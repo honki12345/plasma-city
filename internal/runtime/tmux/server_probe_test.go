@@ -39,18 +39,18 @@ func TestNewSessionErrNoServerRefusesObservedLiveNamedSocket(t *testing.T) {
 		call func(*Tmux) error
 	}{
 		{name: "NewSession", call: func(tm *Tmux) error {
-			return tm.NewSession("gc-live-socket", "")
+			return tm.NewSession("pc-live-socket", "")
 		}},
 		{name: "NewSessionWithCommand", call: func(tm *Tmux) error {
-			return tm.NewSessionWithCommand("gc-live-socket", "", "true")
+			return tm.NewSessionWithCommand("pc-live-socket", "", "true")
 		}},
 		{name: "NewSessionWithCommandAndEnv", call: func(tm *Tmux) error {
-			return tm.NewSessionWithCommandAndEnv("gc-live-socket", "", "true", map[string]string{"X": "1"})
+			return tm.NewSessionWithCommandAndEnv("pc-live-socket", "", "true", map[string]string{"X": "1"})
 		}},
 	}
 	for _, variant := range variants {
 		t.Run(variant.name, func(t *testing.T) {
-			socketName := "gc-live-socket"
+			socketName := "pc-live-socket"
 			tmuxTmpDir := "/tmux-private"
 			t.Setenv("TMUX_TMPDIR", tmuxTmpDir)
 			socketPath := filepath.Join(tmuxTmpDir, fmt.Sprintf("tmux-%d", os.Getuid()), socketName)
@@ -109,7 +109,7 @@ func TestNewSessionErrNoServerObservedSafeAllowsCreation(t *testing.T) {
 			fe := probeAssertSet([]string{"", "", ""}, []error{ErrNoServer, nil, nil})
 			observerCalls := 0
 			tm := &Tmux{
-				cfg:  Config{SocketName: "gc-test"},
+				cfg:  Config{SocketName: "pc-test"},
 				exec: fe,
 				serverSocketObserver: func(context.Context, string) error {
 					observerCalls++
@@ -117,7 +117,7 @@ func TestNewSessionErrNoServerObservedSafeAllowsCreation(t *testing.T) {
 				},
 			}
 
-			if err := tm.NewSession("gc-fresh", ""); err != nil {
+			if err := tm.NewSession("pc-fresh", ""); err != nil {
 				t.Fatalf("NewSession: %v", err)
 			}
 			if observerCalls != 1 {
@@ -134,14 +134,14 @@ func TestNewSessionErrNoServerUnknownObservationFailsClosed(t *testing.T) {
 	t.Run("unknown observer", func(t *testing.T) {
 		fe := &fakeExecutor{err: ErrNoServer}
 		tm := &Tmux{
-			cfg:  Config{SocketName: "gc-test"},
+			cfg:  Config{SocketName: "pc-test"},
 			exec: fe,
 			serverSocketObserver: func(context.Context, string) error {
 				return errors.New("socket observation failed")
 			},
 		}
 
-		err := tm.NewSession("gc-unknown-observation", "")
+		err := tm.NewSession("pc-unknown-observation", "")
 		if !errors.Is(err, ErrServerDegraded) {
 			t.Fatalf("err = %v, want ErrServerDegraded", err)
 		}
@@ -287,7 +287,7 @@ func TestProbeServerAliveHealthyProtocolDoesNotObserveSocket(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			observerCalls := 0
 			tm := &Tmux{
-				cfg:  Config{SocketName: "gc-test"},
+				cfg:  Config{SocketName: "pc-test"},
 				exec: &fakeExecutor{err: tc.err},
 				serverSocketObserver: func(context.Context, string) error {
 					observerCalls++
@@ -308,7 +308,7 @@ func TestProbeServerAliveHealthyProtocolDoesNotObserveSocket(t *testing.T) {
 func TestProbeServerAliveUnknownProtocolDoesNotObserveSocket(t *testing.T) {
 	observerCalls := 0
 	tm := &Tmux{
-		cfg:  Config{SocketName: "gc-test"},
+		cfg:  Config{SocketName: "pc-test"},
 		exec: &fakeExecutor{err: errors.New("tmux protocol failure")},
 		serverSocketObserver: func(context.Context, string) error {
 			observerCalls++
@@ -327,13 +327,13 @@ func TestProbeServerAliveUnknownProtocolDoesNotObserveSocket(t *testing.T) {
 
 // TestProbeServerAliveAcceptsEmptyLiveServer pins the drained-server case:
 // tmux answers "no current target" when the server is alive but holds zero
-// sessions (gc's normal state, because ConfigureServer sets exit-empty off).
+// sessions (pc's normal state, because ConfigureServer sets exit-empty off).
 // The server answered, so new-session attaches rather than unlink+rebind —
 // the preflight must proceed without observing the socket at all.
 func TestProbeServerAliveAcceptsEmptyLiveServer(t *testing.T) {
 	observerCalls := 0
 	tm := &Tmux{
-		cfg:  Config{SocketName: "gc-test"},
+		cfg:  Config{SocketName: "pc-test"},
 		exec: &fakeExecutor{err: ErrNoCurrentTarget},
 		serverSocketObserver: func(context.Context, string) error {
 			observerCalls++
@@ -352,7 +352,7 @@ func TestProbeServerAliveAcceptsEmptyLiveServer(t *testing.T) {
 func TestNamedSocketPathUsesTMUXTMPDIRAndIgnoresTMPDIR(t *testing.T) {
 	t.Setenv("TMUX_TMPDIR", "/tmux-private")
 	t.Setenv("TMPDIR", "/must-not-be-used")
-	if got, want := namedSocketPath("gc-test"), filepath.Join("/tmux-private", fmt.Sprintf("tmux-%d", os.Getuid()), "gc-test"); got != want {
+	if got, want := namedSocketPath("pc-test"), filepath.Join("/tmux-private", fmt.Sprintf("tmux-%d", os.Getuid()), "pc-test"); got != want {
 		t.Fatalf("namedSocketPath() = %q, want %q", got, want)
 	}
 }
@@ -360,7 +360,7 @@ func TestNamedSocketPathUsesTMUXTMPDIRAndIgnoresTMPDIR(t *testing.T) {
 func TestNamedSocketPathFallsBackToTmpWhenTMUXTMPDIREmpty(t *testing.T) {
 	t.Setenv("TMUX_TMPDIR", "")
 	t.Setenv("TMPDIR", "/must-not-be-used")
-	if got, want := namedSocketPath("gc-test"), filepath.Join("/tmp", fmt.Sprintf("tmux-%d", os.Getuid()), "gc-test"); got != want {
+	if got, want := namedSocketPath("pc-test"), filepath.Join("/tmp", fmt.Sprintf("tmux-%d", os.Getuid()), "pc-test"); got != want {
 		t.Fatalf("namedSocketPath() = %q, want %q", got, want)
 	}
 }
@@ -370,7 +370,7 @@ func TestNewSessionSkipsProbeWhenSocketEmpty(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = fe
 
-	if err := tm.NewSession("gc-no-socket", ""); err != nil {
+	if err := tm.NewSession("pc-no-socket", ""); err != nil {
 		t.Fatalf("NewSession: %v", err)
 	}
 	if len(fe.calls) == 0 {
@@ -386,16 +386,16 @@ func TestNewSessionProbesBeforeCreatingWhenSocketSet(t *testing.T) {
 		[]string{"", "", ""},
 		[]error{ErrSessionNotFound, nil, nil},
 	)
-	tm := &Tmux{cfg: Config{SocketName: "gc-test"}, exec: fe}
+	tm := &Tmux{cfg: Config{SocketName: "pc-test"}, exec: fe}
 
-	if err := tm.NewSession("gc-probe-ok", ""); err != nil {
+	if err := tm.NewSession("pc-probe-ok", ""); err != nil {
 		t.Fatalf("NewSession: %v", err)
 	}
 	if len(fe.calls) < 2 {
 		t.Fatalf("expected probe + new-session, got %d calls: %v", len(fe.calls), fe.calls)
 	}
 	probe := fe.calls[0]
-	want := []string{"-u", "-L", "gc-test", "has-session", "-t", "=" + probeSessionName}
+	want := []string{"-u", "-L", "pc-test", "has-session", "-t", "=" + probeSessionName}
 	if len(probe) != len(want) {
 		t.Fatalf("probe args = %v, want %v", probe, want)
 	}
@@ -416,14 +416,14 @@ func TestNewSessionProceedsWhenProbeReportsNoServer(t *testing.T) {
 		[]error{ErrNoServer, nil, nil},
 	)
 	tm := &Tmux{
-		cfg:  Config{SocketName: "gc-test"},
+		cfg:  Config{SocketName: "pc-test"},
 		exec: fe,
 		serverSocketObserver: func(context.Context, string) error {
 			return nil
 		},
 	}
 
-	if err := tm.NewSession("gc-fresh", ""); err != nil {
+	if err := tm.NewSession("pc-fresh", ""); err != nil {
 		t.Fatalf("NewSession: %v", err)
 	}
 	if len(fe.calls) < 2 {
@@ -440,17 +440,17 @@ func TestNewSessionBailsWhenProbeReportsDegradedServer(t *testing.T) {
 		[]string{""},
 		[]error{degraded},
 	)
-	tm := &Tmux{cfg: Config{SocketName: "gc-test"}, exec: fe}
+	tm := &Tmux{cfg: Config{SocketName: "pc-test"}, exec: fe}
 
-	err := tm.NewSession("gc-bail", "")
+	err := tm.NewSession("pc-bail", "")
 	if err == nil {
 		t.Fatal("NewSession returned nil, want ErrServerDegraded")
 	}
 	if !errors.Is(err, ErrServerDegraded) {
 		t.Fatalf("err = %v, want ErrServerDegraded", err)
 	}
-	if !strings.Contains(err.Error(), "gc-test") {
-		t.Errorf("err = %q, want error mentioning socket name gc-test", err.Error())
+	if !strings.Contains(err.Error(), "pc-test") {
+		t.Errorf("err = %q, want error mentioning socket name pc-test", err.Error())
 	}
 	if len(fe.calls) != 1 {
 		t.Fatalf("expected only probe call, got %d: %v", len(fe.calls), fe.calls)
@@ -462,9 +462,9 @@ func TestNewSessionWithCommandBailsWhenProbeDegraded(t *testing.T) {
 		[]string{""},
 		[]error{errors.New("tmux: lost server")},
 	)
-	tm := &Tmux{cfg: Config{SocketName: "gc-test"}, exec: fe}
+	tm := &Tmux{cfg: Config{SocketName: "pc-test"}, exec: fe}
 
-	err := tm.NewSessionWithCommand("gc-cmd-bail", "", "claude")
+	err := tm.NewSessionWithCommand("pc-cmd-bail", "", "claude")
 	if !errors.Is(err, ErrServerDegraded) {
 		t.Fatalf("err = %v, want ErrServerDegraded", err)
 	}
@@ -478,9 +478,9 @@ func TestNewSessionWithCommandAndEnvBailsWhenProbeDegraded(t *testing.T) {
 		[]string{""},
 		[]error{errors.New("tmux: unknown failure")},
 	)
-	tm := &Tmux{cfg: Config{SocketName: "gc-test"}, exec: fe}
+	tm := &Tmux{cfg: Config{SocketName: "pc-test"}, exec: fe}
 
-	err := tm.NewSessionWithCommandAndEnv("gc-env-bail", "", "claude", map[string]string{"X": "1"})
+	err := tm.NewSessionWithCommandAndEnv("pc-env-bail", "", "claude", map[string]string{"X": "1"})
 	if !errors.Is(err, ErrServerDegraded) {
 		t.Fatalf("err = %v, want ErrServerDegraded", err)
 	}
@@ -500,7 +500,7 @@ func TestProbeServerAliveAcceptsHealthyServer(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			fe := &fakeExecutor{err: tc.err}
-			tm := &Tmux{cfg: Config{SocketName: "gc-test"}, exec: fe}
+			tm := &Tmux{cfg: Config{SocketName: "pc-test"}, exec: fe}
 			if err := tm.probeServerAlive(); err != nil {
 				t.Fatalf("probeServerAlive(%s) = %v, want nil", tc.name, err)
 			}
@@ -537,7 +537,7 @@ func TestProbeServerAliveBailsFastOnHang(t *testing.T) {
 	t.Cleanup(func() { newSessionProbeTimeout = prev })
 
 	se := &slowExecutor{}
-	tm := &Tmux{cfg: Config{SocketName: "gc-test"}, exec: se}
+	tm := &Tmux{cfg: Config{SocketName: "pc-test"}, exec: se}
 
 	start := time.Now()
 	err := tm.probeServerAlive()

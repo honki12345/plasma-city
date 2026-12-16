@@ -9,10 +9,10 @@ import (
 // hook file that carries a version marker to its provider name. The paths are
 // unique across providers, so a relative path alone identifies the file.
 var managedOverlayHookPaths = map[string]string{
-	path.Join(".pi", "extensions", "gc-hooks.js"):   "pi",
-	path.Join(".opencode", "plugins", "gascity.js"): "opencode",
-	path.Join(".mimocode", "plugin", "gascity.js"):  "mimocode",
-	path.Join(".omp", "hooks", "gc-hook.ts"):        "omp",
+	path.Join(".pi", "extensions", "pc-hooks.js"):   "pi",
+	path.Join(".opencode", "plugins", "plasmacity.js"): "opencode",
+	path.Join(".mimocode", "plugin", "plasmacity.js"):  "mimocode",
+	path.Join(".omp", "hooks", "pc-hook.ts"):        "omp",
 }
 
 // PreserveManagedFile reports whether an existing file at relPath is a managed

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // TestCanonicalizePackIncludesClassifiesNamesAndPaths pins how an --include
@@ -176,8 +176,8 @@ func writePackDir(t *testing.T, dir string) {
 	}
 }
 
-// TestResolveIncludeSourcesRejectsUnresolvableName is the gascity#4620
-// regression guard: a --include token that names nothing gc can resolve —
+// TestResolveIncludeSourcesRejectsUnresolvableName is the plasmacity#4620
+// regression guard: a --include token that names nothing pc can resolve —
 // not a bundled pack, not a registry pack, not a [packs] key, no pack.toml
 // on disk — must fail at rig-add time instead of degrading to the literal
 // "./<name>" source.
@@ -224,9 +224,9 @@ func TestResolveIncludeSourcesReportsEveryUnresolvableToken(t *testing.T) {
 }
 
 // TestResolveIncludeSourcesAcceptsResolvableForms pins the other half of the
-// contract: every token gc CAN resolve keeps working, and each resolves
+// contract: every token pc CAN resolve keeps working, and each resolves
 // through the same classifier so the outcome is consistent across names.
-// The observed defect surface in gascity#4620 was the split where "gastown"
+// The observed defect surface in plasmacity#4620 was the split where "gastown"
 // canonicalized to a URL while sibling names silently degraded — these cases
 // are the ones that must not start failing.
 func TestResolveIncludeSourcesAcceptsResolvableForms(t *testing.T) {
@@ -285,7 +285,7 @@ func TestResolveIncludeSourcesAcceptsResolvableForms(t *testing.T) {
 }
 
 // TestResolveIncludeSourcesPrefersLocalAndConfiguredOverBuiltin preserves the
-// gascity#3137 precedence rules through the added validation: a token that
+// plasmacity#3137 precedence rules through the added validation: a token that
 // names a registered [packs] key or a real local pack dir keeps that
 // meaning and is never shadowed by a same-named bundled pack.
 func TestResolveIncludeSourcesPrefersLocalAndConfiguredOverBuiltin(t *testing.T) {

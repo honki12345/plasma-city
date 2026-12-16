@@ -1,5 +1,5 @@
 // Package agentutil provides agent resolution and pool expansion for
-// Gas City. It lives in agentutil (not agent) to avoid an import cycle
+// Plasma City. It lives in agentutil (not agent) to avoid an import cycle
 // with internal/config.
 package agentutil
 
@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/config"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/config"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
 )
 
 // ResolveOpts controls the behavior of ResolveAgent.
@@ -188,17 +188,17 @@ func resolvePoolInstanceQualified(cfg *config.City, input string) (config.Agent,
 	return config.Agent{}, false
 }
 
-// RoutedToIdentity returns the canonical gc.routed_to value for agent: its
+// RoutedToIdentity returns the canonical pc.routed_to value for agent: its
 // PoolName when set, otherwise its own QualifiedName(). PoolName is set only
 // on pool-instance copies synthesized from a base template (see
-// cmd/gc/pool.go), and always holds that base template's own
+// cmd/pc/pool.go), and always holds that base template's own
 // QualifiedName() — so this collapses a pool instance back to the identity
 // its base template routes under.
 //
-// Every writer that stamps gc.routed_to and every reader that resolves it
+// Every writer that stamps pc.routed_to and every reader that resolves it
 // must derive the value through this function. Calling QualifiedName()
 // directly bypasses the PoolName collapse: a pool-instance agent's routing
-// then diverges from what gc sling stamped for its base template, and the
+// then diverges from what pc sling stamped for its base template, and the
 // bead becomes invisible to pool demand/claim (this has been independently
 // gotten wrong at multiple call sites — see ga-79uuwq).
 func RoutedToIdentity(agent *config.Agent) string {
@@ -216,7 +216,7 @@ func RoutedToIdentity(agent *config.Agent) string {
 // ("myrig/polecat"). Slinging to a slot-suffixed target expresses a
 // load-balancing hint, not a hard pin: every slot in a pool shares the base
 // template, and pool work_query / nudgers key on that base via exact match.
-// Recording the slot-suffixed value in gc.routed_to therefore leaves the bead
+// Recording the slot-suffixed value in pc.routed_to therefore leaves the bead
 // structurally invisible to the pool. Normalizing at the routing write site
 // keeps slot-suffixed slings reachable by any slot.
 //

@@ -12,7 +12,7 @@ title: "Session Reconciler Tracing"
 
 ## Summary
 
-Gas City needs denser, more forensic controller tracing for failures in
+Plasma City needs denser, more forensic controller tracing for failures in
 the session reconciler path. Today, operators can usually tell that
 something went wrong, but not why a specific reconcile tick chose one
 branch, skipped another, or produced surprising provider behavior.
@@ -36,7 +36,7 @@ Phase ordering is explicit:
    top of those trace records.
 
 This document covers Phase 1. It deliberately does not try to redesign
-all logging in Gas City.
+all logging in Plasma City.
 
 ## Motivation
 
@@ -441,8 +441,8 @@ Mode and source are explicit:
 
 - `tick_trigger`
 - `trigger_detail`
-- `gc_version`
-- `gc_commit`
+- `pc_version`
+- `pc_commit`
 - `build_date`
 - `vcs_dirty`
 - `code_fingerprint`
@@ -538,22 +538,22 @@ Operations and cycle completion also carry `duration_ms`.
 The operator interface is top-level and controller-oriented:
 
 ```bash
-gc trace start --template repo/polecat --for 15m
-gc trace stop --template repo/polecat
-gc trace stop --template repo/polecat --all
-gc trace status
-gc trace show --template repo/polecat --since 15m
-gc trace cycle --tick 1234
-gc trace reasons --template repo/polecat --since 15m
-gc trace tail --template repo/polecat
+pc trace start --template repo/polecat --for 15m
+pc trace stop --template repo/polecat
+pc trace stop --template repo/polecat --all
+pc trace status
+pc trace show --template repo/polecat --since 15m
+pc trace cycle --tick 1234
+pc trace reasons --template repo/polecat --since 15m
+pc trace tail --template repo/polecat
 ```
 
 Manual tracing is keyed by exact normalized template selector, not by
 session alias or glob. Re-running `start` for the same template is an
 idempotent extend/update, not an error.
 
-`gc trace stop --template repo/polecat` clears manual arms only.
-`gc trace stop --template repo/polecat --all` clears both manual and
+`pc trace stop --template repo/polecat` clears manual arms only.
+`pc trace stop --template repo/polecat --all` clears both manual and
 auto-triggered arms for that template.
 
 ### Auto arming
@@ -606,7 +606,7 @@ selector remains armed until expiry and emits explicit
 
 ### Persisted arm state
 
-Arm state lives under `.gc/runtime/session-reconciler-trace/` and
+Arm state lives under `.pc/runtime/session-reconciler-trace/` and
 survives controller restarts.
 
 Suggested files:
@@ -629,7 +629,7 @@ Each arm stores:
 - offline `requested_at` metadata when CLI acts while the controller is
   not running
 
-`gc trace status` should show both the active source arms and the
+`pc trace status` should show both the active source arms and the
 currently expanded derived scopes they imply for the next cycle.
 
 ### Controller remains the only trace writer
@@ -640,7 +640,7 @@ directly. The controller then observes that state and emits the
 canonical `trace_control` records when it next starts or ticks.
 
 This keeps the trace stream single-writer while still allowing
-offline-capable `gc trace start/stop/status`.
+offline-capable `pc trace start/stop/status`.
 
 ### Trace control records
 
@@ -675,7 +675,7 @@ fields:
 
 ### Daily segmented JSONL is the source of truth
 
-Trace data is written locally under `.gc/runtime/session-reconciler-trace/`
+Trace data is written locally under `.pc/runtime/session-reconciler-trace/`
 as append-only JSONL segments, partitioned by day. Each day may contain
 multiple append-only segments to reduce corruption blast radius and make
 pruning deterministic.
@@ -1012,7 +1012,7 @@ Phase 1 also adds:
 
 ## Phase 2: Incident Bundles
 
-Once Phase 1 trace records exist, Gas City can build richer bug reports
+Once Phase 1 trace records exist, Plasma City can build richer bug reports
 as a derived product rather than inventing a second source of truth.
 
 That later work can:

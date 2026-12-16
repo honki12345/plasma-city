@@ -3,7 +3,7 @@ load("@rules_go//go:def.bzl", "go_library")
 go_library(
     name = "clock",
     srcs = ["clock.go"],
-    importpath = "github.com/gastownhall/gascity/internal/clock",
+    importpath = "github.com/honki12345/plasma-city/internal/clock",
     visibility = ["//visibility:public"],
 )
 

@@ -2,7 +2,7 @@
 # check-split-topology-rows.sh [repo-root]
 #
 # Drift-prevention lint for the split-store conformance suite
-# (cmd/gc/split_topology_conformance_test.go, TestSplitTopologyConformance).
+# (cmd/pc/split_topology_conformance_test.go, TestSplitTopologyConformance).
 #
 # The suite's whole value is that every invariant runs on BOTH topologies:
 #
@@ -35,7 +35,7 @@
 # is therefore a failure.
 #
 # DISCOVERY: the suite is found by content, not by name. Any *_test.go under
-# cmd/gc that declares a t.Run("I<n>...") invariant is a suite file, so a second
+# cmd/pc that declares a t.Run("I<n>...") invariant is a suite file, so a second
 # conformance file is policed the day it is added rather than the day someone
 # remembers to list it here. The fixture file that DEFINES the helpers is
 # excluded from Rule B — it is where newSplitEnv legitimately lives.
@@ -46,7 +46,7 @@
 set -euo pipefail
 
 repo_root=${1:-$(cd "$(dirname "$0")/.." && pwd)}
-scan_dir="$repo_root/cmd/gc"
+scan_dir="$repo_root/cmd/pc"
 
 # The fan-out helpers a suite file may route an invariant through. Adding a new
 # one is a deliberate edit here: a helper that ran a single topology would
@@ -61,7 +61,7 @@ helper_list=$(printf '%s, ' "${topology_helpers[@]%(}")
 helper_list=${helper_list%, }
 
 if [[ ! -d "$scan_dir" ]]; then
-    echo "check-split-topology-rows: no cmd/gc directory under $repo_root" >&2
+    echo "check-split-topology-rows: no cmd/pc directory under $repo_root" >&2
     exit 1
 fi
 
@@ -152,7 +152,7 @@ done < <(grep -RlE "$invariant_re" "$scan_dir" --include='*_test.go' | sort)
 
 # Rule C: the guard must be policing something.
 if (( suite_files == 0 )); then
-    echo "ROW-GUARD: no cmd/gc test file declares a t.Run(\"I<n>...\") invariant; the two-topology guard found no suite to police." >&2
+    echo "ROW-GUARD: no cmd/pc test file declares a t.Run(\"I<n>...\") invariant; the two-topology guard found no suite to police." >&2
     exit 1
 fi
 if (( invariants == 0 )); then

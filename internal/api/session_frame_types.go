@@ -6,12 +6,12 @@ import (
 	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // Session transcript wire types.
 //
-// Gas City forwards provider-native transcript frames with full
+// Plasma City forwards provider-native transcript frames with full
 // fidelity; the producing provider is identified per-envelope via
 // the Provider field (see SessionStreamRawMessageEvent,
 // SessionStreamMessageEvent, sessionTranscriptGetResponse), and the
@@ -19,7 +19,7 @@ import (
 // provider-specific logic on their side, keyed by the Provider
 // identifier. We do not publish typed per-provider frame schemas
 // because the frame shapes are authored outside our source tree —
-// providers can change their frame shapes and Gas City's spec would
+// providers can change their frame shapes and Plasma City's spec would
 // silently lie until regenerated. Honest opacity is the right
 // design.
 
@@ -143,7 +143,7 @@ func (SessionRawMessageFrame) Schema(r huma.Registry) *huma.Schema {
 	if _, ok := r.Map()[name]; !ok {
 		r.Map()[name] = &huma.Schema{
 			Title:       "Session raw transcript frame",
-			Description: "Provider-native transcript frame. Gas City forwards the exact JSON the provider wrote to its session log, so the shape is provider-specific and can be any JSON value. The producing provider is identified by the Provider field on the enclosing envelope; consumers dispatch per-provider frame parsing keyed by that identifier.",
+			Description: "Provider-native transcript frame. Plasma City forwards the exact JSON the provider wrote to its session log, so the shape is provider-specific and can be any JSON value. The producing provider is identified by the Provider field on the enclosing envelope; consumers dispatch per-provider frame parsing keyed by that identifier.",
 		}
 	}
 	return &huma.Schema{Ref: schemaRefPrefix + name}

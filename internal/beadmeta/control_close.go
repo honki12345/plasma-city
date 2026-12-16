@@ -11,12 +11,12 @@ import "strings"
 // Behavior owners (internal/dispatch/runtime.go):
 //
 //   - KindScopeCheck — processScopeCheck resolves the scope body named by the
-//     control's gc.scope_ref and closes it (closeScopeAsPassed / abortScope).
+//     control's pc.scope_ref and closes it (closeScopeAsPassed / abortScope).
 //   - KindWorkflowFinalize — processWorkflowFinalize closes the workflow root
-//     named by the control's gc.root_bead_id.
+//     named by the control's pc.root_bead_id.
 //
 // Other control kinds are NOT limited to closing themselves: a retry-eval closes
-// the logical bead named by its gc.logical_bead_id, and a ralph iteration
+// the logical bead named by its pc.logical_bead_id, and a ralph iteration
 // control closes its own logical bead, in both cases while the logical bead
 // holds a blocks edge onto the control. Those pairs are safe only because
 // internal/dispatch/retry.go closes the control before the logical bead in every

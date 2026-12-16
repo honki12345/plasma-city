@@ -20,8 +20,8 @@ Files:
   - relative command resolution
   - canonical normalization
   - effective shared/agent-local catalog resolution
-- `cmd/gc/cmd_mcp.go`
-- `cmd/gc/cmd_mcp_test.go`
+- `cmd/pc/cmd_mcp.go`
+- `cmd/pc/cmd_mcp_test.go`
 - new unit tests for schema rules, duplicate detection, precedence, and
   normalization
 
@@ -30,7 +30,7 @@ Scope:
 - discover shared + agent-local MCP definitions
 - resolve precedence across city, rig, explicit imports, implicit imports, and
   bootstrap
-- surface projected-only `gc mcp list` semantics at the model level
+- surface projected-only `pc mcp list` semantics at the model level
 - no provider writes yet
 
 Review boundary:
@@ -77,9 +77,9 @@ skills.
 
 Files:
 
-- hidden command such as `cmd/gc/cmd_internal_project_mcp.go`
-- `cmd/gc/build_desired_state.go`
-- `cmd/gc/skill_integration.go` or a sibling MCP integration file
+- hidden command such as `cmd/pc/cmd_internal_project_mcp.go`
+- `cmd/pc/build_desired_state.go`
+- `cmd/pc/skill_integration.go` or a sibling MCP integration file
 - session/runtime gating sites
 - supervisor/start integration points
 - tests for:
@@ -122,7 +122,7 @@ Scope:
 
 - restart on projected MCP drift
 - report-only doctor checks with actionable context
-- target-specific `gc mcp list` output
+- target-specific `pc mcp list` output
 - high-signal migration/adoption warnings
 
 Review boundary:

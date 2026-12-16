@@ -7,7 +7,7 @@ go_library(
         "trust_unix.go",
         "trust_unsupported.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/gchome",
+    importpath = "github.com/honki12345/plasma-city/internal/gchome",
     visibility = ["//:__subpackages__"],
 )
 

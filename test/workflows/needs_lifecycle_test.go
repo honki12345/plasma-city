@@ -733,7 +733,7 @@ func labeledContext(label string) map[string]any {
 	}
 	return map[string]any{
 		"eventName": "issues",
-		"repo":      map[string]any{"owner": "gastownhall", "repo": "gascity"},
+		"repo":      map[string]any{"owner": "gastownhall", "repo": "plasmacity"},
 		"issue":     map[string]any{"number": 3142},
 		"payload": map[string]any{
 			"action": "labeled",
@@ -746,14 +746,14 @@ func labeledContext(label string) map[string]any {
 func scheduledContext() map[string]any {
 	return map[string]any{
 		"eventName": "schedule",
-		"repo":      map[string]any{"owner": "gastownhall", "repo": "gascity"},
+		"repo":      map[string]any{"owner": "gastownhall", "repo": "plasmacity"},
 	}
 }
 
 func authorIssueCommentContext() map[string]any {
 	return map[string]any{
 		"eventName": "issue_comment",
-		"repo":      map[string]any{"owner": "gastownhall", "repo": "gascity"},
+		"repo":      map[string]any{"owner": "gastownhall", "repo": "plasmacity"},
 		"payload": map[string]any{
 			"issue": map[string]any{
 				"number": 3142,
@@ -770,7 +770,7 @@ func authorIssueCommentContext() map[string]any {
 func authorPullRequestSynchronizeContext() map[string]any {
 	return map[string]any{
 		"eventName": "pull_request_target",
-		"repo":      map[string]any{"owner": "gastownhall", "repo": "gascity"},
+		"repo":      map[string]any{"owner": "gastownhall", "repo": "plasmacity"},
 		"payload": map[string]any{
 			"sender": map[string]any{"login": "reporter"},
 			"pull_request": map[string]any{

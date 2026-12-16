@@ -213,7 +213,7 @@ func TestClassifyReportsOtherDeviceWithoutCondemningIt(t *testing.T) {
 	}
 }
 
-// TestClassifyProbesNearestExistingAncestor covers `gc rig add <new-dir>`: the
+// TestClassifyProbesNearestExistingAncestor covers `pc rig add <new-dir>`: the
 // directory does not exist yet, so the verdict must come from the device it
 // would be created on.
 func TestClassifyProbesNearestExistingAncestor(t *testing.T) {
@@ -301,7 +301,7 @@ func TestClassifyOnRealFilesystem(t *testing.T) {
 		if sameDevice(t, cityRoot, "/dev/shm") {
 			t.Skip("city temp dir is itself on /dev/shm's device; same-device rule applies")
 		}
-		got := Classify(cityRoot, "/dev/shm/gc-durability-probe")
+		got := Classify(cityRoot, "/dev/shm/pc-durability-probe")
 		if got.Class != Ephemeral {
 			t.Fatalf("Classify(%q, /dev/shm/...).Class = %q, want %q", cityRoot, got.Class, Ephemeral)
 		}

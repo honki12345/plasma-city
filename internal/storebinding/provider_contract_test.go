@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/coordclass"
+	"github.com/honki12345/plasma-city/internal/coordclass"
 )
 
 func TestInspectBindingIsMutationFreeAndLeavesIncompleteIdentityIncomplete(t *testing.T) {
@@ -467,7 +467,7 @@ func TestInspectFencedRejectsDescriptorWithUninspectedComponent(t *testing.T) {
 	descriptor.Capabilities.Sessions = ClassCapability{Available: true}
 	descriptor.Components = append(descriptor.Components, ComponentDescriptor{
 		ID:               ComponentID("sessions"),
-		Locator:          ComponentLocator("file:/city/.gc/store/sessions.db"),
+		Locator:          ComponentLocator("file:/city/.pc/store/sessions.db"),
 		PhysicalIdentity: PhysicalIdentity("sessions-identity"),
 		Classes:          classSet(t, coordclass.ClassSessions),
 		Format:           FormatID("builtin-format"),
@@ -845,7 +845,7 @@ func testFenceTarget(t *testing.T) FenceTarget {
 	t.Helper()
 	target, err := NewFenceTarget(ProviderID("builtin-test"), classSet(t, coordclass.ClassGraph), []FenceComponentTarget{{
 		ID:               ComponentID("graph"),
-		Locator:          ComponentLocator("file:/city/.gc/store/graph/beads.sqlite"),
+		Locator:          ComponentLocator("file:/city/.pc/store/graph/beads.sqlite"),
 		PhysicalIdentity: PhysicalIdentity("graph-identity"),
 		Classes:          classSet(t, coordclass.ClassGraph),
 	}})
@@ -895,7 +895,7 @@ func descriptorForTarget(t *testing.T, target FenceTarget, identity PhysicalIden
 		Capabilities:            ClassCapabilities{Graph: ClassCapability{Available: true}},
 		Components: []ComponentDescriptor{{
 			ID:               ComponentID("graph"),
-			Locator:          ComponentLocator("file:/city/.gc/store/graph/beads.sqlite"),
+			Locator:          ComponentLocator("file:/city/.pc/store/graph/beads.sqlite"),
 			PhysicalIdentity: identity,
 			Classes:          classSet(t, coordclass.ClassGraph),
 			Format:           FormatID("builtin-format"),

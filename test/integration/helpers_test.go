@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/builtinpacks"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
-	"github.com/gastownhall/gascity/test/tmuxtest"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/builtinpacks"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
+	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // agentConfig describes a single agent for setupCity.
@@ -27,14 +27,14 @@ type agentConfig struct {
 	StartCommand string // shell command (e.g., "sleep 3600", "bash /path/to/script.sh")
 }
 
-// usingSubprocess reports whether GC_SESSION=subprocess is set.
+// usingSubprocess reports whether PC_SESSION=subprocess is set.
 func usingSubprocess() bool {
-	return os.Getenv("GC_SESSION") == "subprocess"
+	return os.Getenv("PC_SESSION") == "subprocess"
 }
 
 // uniqueCityName generates a random city name for test isolation.
 //
-// Names like "gctest-{hex}" all derive to Dolt DB prefix "gc" via
+// Names like "gctest-{hex}" all derive to Dolt DB prefix "pc" via
 // DeriveBeadsPrefix, causing dirty-table schema migration failures when
 // tests share a Dolt server and a prior run crashes. Instead, generate
 // a 6-letter random name: DeriveBeadsPrefix returns the first 2 chars,
@@ -52,11 +52,11 @@ func uniqueCityName() string {
 }
 
 // setupCity creates a city directory, initializes it, writes a city.toml
-// with the given agents, and runs gc start. Returns the city directory path.
+// with the given agents, and runs pc start. Returns the city directory path.
 // This is the general-purpose front-door setup for all integration tests.
 //
 // When using tmux, pass a non-nil guard for session cleanup. When using
-// subprocess, guard may be nil (cleanup is via gc stop in t.Cleanup).
+// subprocess, guard may be nil (cleanup is via pc stop in t.Cleanup).
 func setupCity(t *testing.T, guard *tmuxtest.Guard, agents []agentConfig) string {
 	t.Helper()
 	env := newIsolatedCommandEnv(t, false)
@@ -76,17 +76,17 @@ func setupCity(t *testing.T, guard *tmuxtest.Guard, agents []agentConfig) string
 		t.Fatalf("moving config template: %v", err)
 	}
 
-	// gc init --file seeds the city directly from the intended config instead
+	// pc init --file seeds the city directly from the intended config instead
 	// of creating the minimal scaffold and mutating it afterward.
 	out, err := runGCWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 	if err != nil {
-		t.Fatalf("gc init --file failed: %v\noutput: %s", err, out)
+		t.Fatalf("pc init --file failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
 
 	waitForExpectedTmuxSessions(t, cityDir, agentNames(agents))
 
-	// Register cleanup: gc stop on test end.
+	// Register cleanup: pc stop on test end.
 	t.Cleanup(func() {
 		unregisterCityCommandEnv(cityDir)
 		runGCWithEnv(env, "", "stop", cityDir)                //nolint:errcheck // best-effort cleanup
@@ -107,7 +107,7 @@ func setupCityNoGuard(t *testing.T, agents []agentConfig) string {
 }
 
 // setupRunningCity creates a city directory, initializes it, writes a
-// city.toml with start_command = "sleep 3600", and runs gc start.
+// city.toml with start_command = "sleep 3600", and runs pc start.
 // Returns the city directory path.
 func setupRunningCity(t *testing.T, guard *tmuxtest.Guard) string {
 	t.Helper()
@@ -128,7 +128,7 @@ func initCityWithManagedDoltRecovery(t *testing.T, env []string, configPath, cit
 		out, err = runGCDoltWithEnv(env, "", "init", "--skip-provider-readiness", "--file", configPath, cityDir)
 		if err == nil {
 			if readyOut, readyErr := waitForManagedDoltCityReady(env, cityDir, 20*time.Second); readyErr != nil {
-				t.Fatalf("gc init succeeded but managed Dolt city never became ready: %v\nlast bd output: %s", readyErr, readyOut)
+				t.Fatalf("pc init succeeded but managed Dolt city never became ready: %v\nlast bd output: %s", readyErr, readyOut)
 			}
 			return
 		}
@@ -136,12 +136,12 @@ func initCityWithManagedDoltRecovery(t *testing.T, env []string, configPath, cit
 		transient := isTransientManagedDoltInitFailure(out)
 		alreadyInitialized := isAlreadyInitializedGCInitFailure(out)
 		if !transient && !(sawTransient && alreadyInitialized) {
-			t.Fatalf("gc init failed: %v\noutput: %s", err, out)
+			t.Fatalf("pc init failed: %v\noutput: %s", err, out)
 		}
 		sawTransient = sawTransient || transient
 
 		if attempt < 2 {
-			t.Logf("retrying gc init after transient managed Dolt startup failure (attempt %d/2)", attempt+1)
+			t.Logf("retrying pc init after transient managed Dolt startup failure (attempt %d/2)", attempt+1)
 			time.Sleep(time.Duration(attempt) * time.Second)
 			continue
 		}
@@ -149,13 +149,13 @@ func initCityWithManagedDoltRecovery(t *testing.T, env []string, configPath, cit
 
 	startOut, startErr := runGCDoltWithEnv(env, "", "start", cityDir)
 	if startErr != nil && !isGCStartAlreadyRunning(startOut) && !isTransientManagedDoltInitFailure(startOut) {
-		t.Fatalf("gc init failed after transient managed Dolt startup failure: %v\ninit output: %s\ngc start recovery failed: %v\nstart output: %s", err, out, startErr, startOut)
+		t.Fatalf("pc init failed after transient managed Dolt startup failure: %v\ninit output: %s\ngc start recovery failed: %v\nstart output: %s", err, out, startErr, startOut)
 	}
 	if readyOut, readyErr := waitForManagedDoltCityReady(env, cityDir, 20*time.Second); readyErr == nil {
 		t.Log("recovered partially initialized city after transient managed Dolt startup failure")
 		return
 	} else {
-		t.Fatalf("gc init failed after transient managed Dolt startup failure: %v\ninit output: %s\ngc start recovery failed: %v\nstart output: %s\ncity never became ready: %v\nlast bd output: %s", err, out, startErr, startOut, readyErr, readyOut)
+		t.Fatalf("pc init failed after transient managed Dolt startup failure: %v\ninit output: %s\ngc start recovery failed: %v\nstart output: %s\ncity never became ready: %v\nlast bd output: %s", err, out, startErr, startOut, readyErr, readyOut)
 	}
 }
 
@@ -180,16 +180,16 @@ func waitForManagedDoltCityReady(env []string, cityDir string, timeout time.Dura
 	for time.Now().Before(deadline) {
 		if port, ok := currentManagedDoltPortForTest(cityDir); ok {
 			probeEnv := filterEnvMany(env,
-				"GC_CITY",
-				"GC_CITY_PATH",
-				"GC_CITY_ROOT",
-				"GC_CITY_RUNTIME_DIR",
-				"GC_DOLT_PORT",
+				"PC_CITY",
+				"PC_CITY_PATH",
+				"PC_CITY_ROOT",
+				"PC_CITY_RUNTIME_DIR",
+				"PC_DOLT_PORT",
 			)
 			probeEnv = append(probeEnv,
-				"GC_CITY="+cityDir,
-				"GC_CITY_PATH="+cityDir,
-				"GC_CITY_RUNTIME_DIR="+filepath.Join(cityDir, ".gc", "runtime"),
+				"PC_CITY="+cityDir,
+				"PC_CITY_PATH="+cityDir,
+				"PC_CITY_RUNTIME_DIR="+filepath.Join(cityDir, ".pc", "runtime"),
 			)
 			probeEnv = appendManagedDoltEndpointEnv(probeEnv, port)
 			lastOut, lastErr = runCommand(cityDir, probeEnv, integrationBDCommandTimeout, bdBinary, "list", "--all", "--json", "--limit=0")
@@ -199,19 +199,19 @@ func waitForManagedDoltCityReady(env []string, cityDir string, timeout time.Dura
 		} else if isProviderOwnedProxiedDoltCity(cityDir) {
 			// Callers such as bdDolt pass env already carrying appendManagedDoltEndpointEnv hints; those must not reach the portless probe.
 			probeEnv := filterEnvMany(env,
-				"GC_CITY",
-				"GC_CITY_PATH",
-				"GC_CITY_ROOT",
-				"GC_CITY_RUNTIME_DIR",
-				"GC_DOLT_HOST",
-				"GC_DOLT_PORT",
+				"PC_CITY",
+				"PC_CITY_PATH",
+				"PC_CITY_ROOT",
+				"PC_CITY_RUNTIME_DIR",
+				"PC_DOLT_HOST",
+				"PC_DOLT_PORT",
 				"BEADS_DOLT_SERVER_HOST",
 				"BEADS_DOLT_SERVER_PORT",
 			)
 			probeEnv = append(probeEnv,
-				"GC_CITY="+cityDir,
-				"GC_CITY_PATH="+cityDir,
-				"GC_CITY_RUNTIME_DIR="+filepath.Join(cityDir, ".gc", "runtime"),
+				"PC_CITY="+cityDir,
+				"PC_CITY_PATH="+cityDir,
+				"PC_CITY_RUNTIME_DIR="+filepath.Join(cityDir, ".pc", "runtime"),
 			)
 			lastOut, lastErr = runCommand(cityDir, probeEnv, integrationBDCommandTimeout, bdBinary, "list", "--all", "--json", "--limit=0")
 			if lastErr == nil {
@@ -279,7 +279,7 @@ func TestWaitForManagedDoltCityReady_ProxiedModeProbesWithoutPortHint(t *testing
 
 	fakeBD := filepath.Join(t.TempDir(), "bd")
 	script := "#!/bin/sh\n" +
-		"if [ -n \"$GC_DOLT_HOST\" ] || [ -n \"$GC_DOLT_PORT\" ] || [ -n \"$BEADS_DOLT_SERVER_HOST\" ] || [ -n \"$BEADS_DOLT_SERVER_PORT\" ]; then\n" +
+		"if [ -n \"$PC_DOLT_HOST\" ] || [ -n \"$PC_DOLT_PORT\" ] || [ -n \"$BEADS_DOLT_SERVER_HOST\" ] || [ -n \"$BEADS_DOLT_SERVER_PORT\" ]; then\n" +
 		"  echo 'unexpected endpoint hint injected' >&2\n" +
 		"  exit 1\n" +
 		"fi\n" +
@@ -324,7 +324,7 @@ func TestWaitForManagedDoltCityReady_ProxiedModeStripsInheritedEndpointHints(t *
 
 	fakeBD := filepath.Join(t.TempDir(), "bd")
 	script := "#!/bin/sh\n" +
-		"if [ -n \"$GC_DOLT_HOST\" ] || [ -n \"$GC_DOLT_PORT\" ] || [ -n \"$BEADS_DOLT_SERVER_HOST\" ] || [ -n \"$BEADS_DOLT_SERVER_PORT\" ]; then\n" +
+		"if [ -n \"$PC_DOLT_HOST\" ] || [ -n \"$PC_DOLT_PORT\" ] || [ -n \"$BEADS_DOLT_SERVER_HOST\" ] || [ -n \"$BEADS_DOLT_SERVER_PORT\" ]; then\n" +
 		"  echo 'unexpected endpoint hint injected' >&2\n" +
 		"  exit 1\n" +
 		"fi\n" +
@@ -338,8 +338,8 @@ func TestWaitForManagedDoltCityReady_ProxiedModeStripsInheritedEndpointHints(t *
 	t.Cleanup(func() { bdBinary = prevBDBinary })
 
 	env := []string{
-		"GC_DOLT_HOST=127.0.0.1",
-		"GC_DOLT_PORT=1",
+		"PC_DOLT_HOST=127.0.0.1",
+		"PC_DOLT_PORT=1",
 		"BEADS_DOLT_SERVER_HOST=127.0.0.1",
 		"BEADS_DOLT_SERVER_PORT=1",
 	}
@@ -537,7 +537,7 @@ func filterEnvMany(env []string, prefixes ...string) []string {
 	return out
 }
 
-// extractBeadID parses a bead ID from bd or gc output.
+// extractBeadID parses a bead ID from bd or pc output.
 func extractBeadID(t *testing.T, output string) string {
 	t.Helper()
 

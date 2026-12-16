@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // allProjectedMetadataKeys is every metadata key InfoFromPersistedBead reads.
@@ -75,7 +75,7 @@ func oracleBaseBeads() []beads.Bead {
 		"provider_terminal_error": "", "session_health": "healthy", "session_health_reason": "",
 		"session_drainable": "true", beadmeta.TriggerBeadIDMetadataKey: "tb",
 		beadmeta.TriggerBeadStoreRefMetadataKey: "ref", beadmeta.BrainParentSIDMetadataKey: "bp",
-		beadmeta.PackMetadataKey: "pk", beadmeta.PackWorkspaceMetadataKey: "ws", beadmeta.WorkDirMetadataKey: "/gc/w",
+		beadmeta.PackMetadataKey: "pk", beadmeta.PackWorkspaceMetadataKey: "ws", beadmeta.WorkDirMetadataKey: "/pc/w",
 		beadmeta.WorkerDirMetadataKey: "/worker/w",
 		"pending_create_claim":        "true", "pending_create_started_at": "2026-01-01T00:00:00Z",
 		"quarantined_until": "2026-01-05T00:00:00Z", aliasHistoryMetadataKey: "old-a,old-b",
@@ -136,11 +136,11 @@ func oracleBaseBeads() []beads.Bead {
 	delete(acp, "transport")
 
 	return []beads.Bead{
-		{ID: "sess-open", Type: "gc:session", Status: "open", Title: "T", Labels: []string{"gc:session"}, CreatedAt: created, Metadata: clone(populated)},
-		{ID: "sess-closed", Type: "gc:session", Status: "closed", Title: "T", Labels: []string{"gc:session"}, CreatedAt: created, Metadata: clone(populated)},
-		{ID: "sess-noname", Type: "gc:session", Status: "open", Title: "T", Labels: []string{"gc:session"}, CreatedAt: created, Metadata: noName},
-		{ID: "sess-acp", Type: "gc:session", Status: "open", Title: "T", Labels: []string{"gc:session"}, CreatedAt: created, Metadata: acp},
-		{ID: "sess-sparse", Type: "gc:session", Status: "open", Title: "", Labels: []string{"gc:session"}, CreatedAt: created, Metadata: map[string]string{}},
+		{ID: "sess-open", Type: "pc:session", Status: "open", Title: "T", Labels: []string{"pc:session"}, CreatedAt: created, Metadata: clone(populated)},
+		{ID: "sess-closed", Type: "pc:session", Status: "closed", Title: "T", Labels: []string{"pc:session"}, CreatedAt: created, Metadata: clone(populated)},
+		{ID: "sess-noname", Type: "pc:session", Status: "open", Title: "T", Labels: []string{"pc:session"}, CreatedAt: created, Metadata: noName},
+		{ID: "sess-acp", Type: "pc:session", Status: "open", Title: "T", Labels: []string{"pc:session"}, CreatedAt: created, Metadata: acp},
+		{ID: "sess-sparse", Type: "pc:session", Status: "open", Title: "", Labels: []string{"pc:session"}, CreatedAt: created, Metadata: map[string]string{}},
 	}
 }
 
@@ -182,7 +182,7 @@ func oraclePatches() []MetadataPatch {
 		{"manual_session": "1"},
 		{"session_drainable": "true"},
 		{"wake_requested_at": "2026-01-01T00:00:00Z"}, // unprojected key: must not change Info
-		{"env.GC_FOO": "bar"},                         // unprojected key
+		{"env.PC_FOO": "bar"},                         // unprojected key
 		{"state": "idle", "session_name": "", "provider": "codex", "wake_attempts": "9", "held_until": ""}, // multi-key mix
 	}
 	return append(patches, edge...)
@@ -231,9 +231,9 @@ func TestPendingCreateClaimMetadataIsVerbatim(t *testing.T) {
 		{"", "", false},
 	}
 	for _, tc := range cases {
-		b := beads.Bead{ID: "s", Type: "gc:session", Status: "open", Labels: []string{"gc:session"}, Metadata: map[string]string{"pending_create_claim": tc.raw}}
+		b := beads.Bead{ID: "s", Type: "pc:session", Status: "open", Labels: []string{"pc:session"}, Metadata: map[string]string{"pending_create_claim": tc.raw}}
 		fromBead := infoFromPersistedBead(b)
-		fromPatch := infoFromPersistedBead(beads.Bead{ID: "s", Type: "gc:session", Status: "open", Labels: []string{"gc:session"}, Metadata: map[string]string{}}).
+		fromPatch := infoFromPersistedBead(beads.Bead{ID: "s", Type: "pc:session", Status: "open", Labels: []string{"pc:session"}, Metadata: map[string]string{}}).
 			ApplyPatch(MetadataPatch{"pending_create_claim": tc.raw})
 		for name, got := range map[string]Info{"InfoFromPersistedBead": fromBead, "ApplyPatch": fromPatch} {
 			if got.PendingCreateClaimMetadata != tc.wantMeta {
@@ -247,7 +247,7 @@ func TestPendingCreateClaimMetadataIsVerbatim(t *testing.T) {
 }
 
 // TestDependencyOnlyMetadataIsVerbatim pins the raw dependency_only mirror: the
-// pin-awake wake-reason display path (cmd/gc) compares dependency_only untrimmed
+// pin-awake wake-reason display path (cmd/pc) compares dependency_only untrimmed
 // (== "true"), so DependencyOnlyMetadata must carry the value verbatim while the
 // DependencyOnly bool stays the trimmed=="true" verdict. Both projection paths
 // (InfoFromPersistedBead and ApplyPatch) must agree. Mirrors
@@ -264,9 +264,9 @@ func TestDependencyOnlyMetadataIsVerbatim(t *testing.T) {
 		{"", "", false},
 	}
 	for _, tc := range cases {
-		b := beads.Bead{ID: "s", Type: "gc:session", Status: "open", Labels: []string{"gc:session"}, Metadata: map[string]string{"dependency_only": tc.raw}}
+		b := beads.Bead{ID: "s", Type: "pc:session", Status: "open", Labels: []string{"pc:session"}, Metadata: map[string]string{"dependency_only": tc.raw}}
 		fromBead := infoFromPersistedBead(b)
-		fromPatch := infoFromPersistedBead(beads.Bead{ID: "s", Type: "gc:session", Status: "open", Labels: []string{"gc:session"}, Metadata: map[string]string{}}).
+		fromPatch := infoFromPersistedBead(beads.Bead{ID: "s", Type: "pc:session", Status: "open", Labels: []string{"pc:session"}, Metadata: map[string]string{}}).
 			ApplyPatch(MetadataPatch{"dependency_only": tc.raw})
 		for name, got := range map[string]Info{"InfoFromPersistedBead": fromBead, "ApplyPatch": fromPatch} {
 			if got.DependencyOnlyMetadata != tc.wantMeta {

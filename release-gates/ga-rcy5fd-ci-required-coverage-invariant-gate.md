@@ -38,14 +38,14 @@ Environment: rootless Podman 5.8.4 via `DOCKER_HOST=unix:///run/user/1000/podman
 - Fresh package verification: `go test ./scripts/... -count=1 -v` PASS (199 top-level PASS, 0 FAIL, 0 SKIP); `go vet ./scripts/...` PASS.
 - Build/static verification: `go build ./...` PASS; changed-file formatting PASS; `git diff --check origin/main...HEAD` PASS.
 - Policy lane: `make test-ci-policy` PASS (5 runner-policy Python tests, 15 CI-suite-coverage Python tests, `scripts/cipolicy`, `scripts/prwatchdog`, and the documented static-scope Go checks).
-- Full `go vet ./...` raw FAIL was the same pre-existing `cmd/gc` compile condition tracked by `ga-q2jkyr`; the exact condition independently reproduced on then-current `origin/main@411413b1055d660a1d8cb7beac98d5f5f4cd7216`. Main subsequently advanced to `21eca31d1c18e57e3bf83a968d64fd80db589ba5` with that repair, so the synchronized PR run is the current-merge-ref verification.
+- Full `go vet ./...` raw FAIL was the same pre-existing `cmd/pc` compile condition tracked by `ga-q2jkyr`; the exact condition independently reproduced on then-current `origin/main@411413b1055d660a1d8cb7beac98d5f5f4cd7216`. Main subsequently advanced to `21eca31d1c18e57e3bf83a968d64fd80db589ba5` with that repair, so the synchronized PR run is the current-merge-ref verification.
 - `waiver_ref: none` — the failures below are attributed under the non-diff-owned failure protocol, not waived.
 
 ### Failure attribution
 
 All trackers predate this run, all failing tests are outside the three changed paths, and the proofs below are landed rather than inconclusive:
 
-- `cmd/gc` compile failure in six `cmd-gc-process` shards, `productmetrics-testhook`, six `integration-packages-cmd-gc` shards, and `go vet ./...` -> `ga-q2jkyr`. Proof: then-current `origin/main@411413b1055d660a1d8cb7beac98d5f5f4cd7216` independently reproduced the same `releaseOrphanedPoolAssignments` argument-count mismatch. No path overlap.
+- `cmd/pc` compile failure in six `cmd-gc-process` shards, `productmetrics-testhook`, six `integration-packages-cmd-pc` shards, and `go vet ./...` -> `ga-q2jkyr`. Proof: then-current `origin/main@411413b1055d660a1d8cb7beac98d5f5f4cd7216` independently reproduced the same `releaseOrphanedPoolAssignments` argument-count mismatch. No path overlap.
 - `TestReaperWorkflowRootCleanupRealDoltSemantics` -> `ga-cp7r41`. Proof: external `dolt init` was killed during fixture setup before the scenario ran. The CI-policy-only diff cannot affect that process. No path overlap.
 - `TestAdoptPRFormulaCompileAndRun`, `TestPersonalWorkFormulaCompileAndRun`, `TestGCLiveContract_BeadsAndEvents`, and `TestGraphWorkflowFailureRunsCleanup` -> `ga-esyijp`. Proof: external `bd init` refused pending shared-server schema migrations before any formula/live-contract behavior. The diff has no schema/bootstrap path. No path overlap.
 - `TestE2E_SuspendResume_City` -> `ga-dc9utn`. Proof: exact proven `citysus.report` timeout; the root cause is in the reconciler suspend/wake path, which this diff does not touch. No path overlap.
@@ -54,6 +54,6 @@ Tracker sightings were appended and read back for this run. Because each attribu
 
 ### CI-config lane evidence
 
-`ci_lane_run: https://github.com/gastownhall/gascity/actions/runs/34635169817 — PASS`
+`ci_lane_run: https://github.com/honki12345/plasma-city/actions/runs/34635169817 — PASS`
 
-This diff modifies `.github/workflows/ci.yml` and the `ci-required` dependency list. Draft PR #6286's synchronized run against current main completed successfully at head `74340bd923780359a1ea70092dc8e50e9118c5ff`. The real graph recorded both push-only coverage jobs as expected `skipped`, then completed [`CI / preflight`](https://github.com/gastownhall/gascity/actions/runs/34635169817/job/103382798382), [`CI / integration`](https://github.com/gastownhall/gascity/actions/runs/34635169817/job/103383151968), and the modified final [`CI / required`](https://github.com/gastownhall/gascity/actions/runs/34635169817/job/103383259962) roll-up with `success`.
+This diff modifies `.github/workflows/ci.yml` and the `ci-required` dependency list. Draft PR #6286's synchronized run against current main completed successfully at head `74340bd923780359a1ea70092dc8e50e9118c5ff`. The real graph recorded both push-only coverage jobs as expected `skipped`, then completed [`CI / preflight`](https://github.com/honki12345/plasma-city/actions/runs/34635169817/job/103382798382), [`CI / integration`](https://github.com/honki12345/plasma-city/actions/runs/34635169817/job/103383151968), and the modified final [`CI / required`](https://github.com/honki12345/plasma-city/actions/runs/34635169817/job/103383259962) roll-up with `success`.

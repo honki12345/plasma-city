@@ -47,7 +47,7 @@ runner jobs: 38 PASS / 2 raw FAIL / 0 SKIP
 top-level test events: 49,912 PASS / 3 raw FAIL / 210 SKIP
 all test events: 88,345 PASS / 3 raw FAIL / 305 SKIP
 logs: /var/tmp/ga-03qxrh-full-suite-20260911.log
-job logs: /var/tmp/gc-local-tests.F40CvC
+job logs: /var/tmp/pc-local-tests.F40CvC
 ```
 
 The rootless Podman socket was live before the run. The Testcontainers module's
@@ -99,7 +99,7 @@ failure_attribution: TestE2E_SuspendResume_City -> ga-dc9utn
 
 For all three: clause 1 is clear because the failing test files are untouched;
 clause 2 is satisfied by open trackers created before this run; clause 3 has a
-mechanism proof; and clause 4 is clear because neither `cmd/gc/cmd_bd_test.go`
+mechanism proof; and clause 4 is clear because neither `cmd/pc/cmd_bd_test.go`
 nor `test/integration/**` overlaps the candidate's files.
 
 ## Re-verification at the reviewed commit

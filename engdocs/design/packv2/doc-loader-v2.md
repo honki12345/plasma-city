@@ -1,7 +1,7 @@
 # V2 Loader & Pack Composition — Design
 
 > **Status:** Design description of the v.next loader as proposed in
-> [doc-pack-v2.md](doc-pack-v2.md) ([gastownhall/gascity#360](https://github.com/gastownhall/gascity/issues/360)).
+> [doc-pack-v2.md](doc-pack-v2.md) ([honki12345/plasma-city#360](https://github.com/honki12345/plasma-city/issues/360)).
 > Companion to the current release-branch loader behavior and to the v.next
 > design captured here.
 > Read them side-by-side to see the diff.
@@ -13,7 +13,7 @@ V1:
 
 1. **A city is a pack.** The root of composition is a `pack.toml` (the
    *definition*) plus a companion `city.toml` (the *deployment plan*) plus
-   `.gc/` (per-machine *site binding*). Delete `city.toml` and what
+   `.pc/` (per-machine *site binding*). Delete `city.toml` and what
    remains is a valid, importable pack. The loader's root case becomes
    "load a pack, then layer the deployment file on top."
 
@@ -37,10 +37,10 @@ V1:
 
 5. **Definition / deployment / site binding are physically separated.**
    `pack.toml` carries definition. `city.toml` carries deployment
-   (rigs, substrates, capacity). `.gc/` carries site binding (paths,
+   (rigs, substrates, capacity). `.pc/` carries site binding (paths,
    prefixes, suspended flags, machine-local credentials). The loader
    reads from all three but never confuses them; commands like
-   `gc rig add` write to `.gc/`, not to checked-in TOML.
+   `pc rig add` write to `.pc/`, not to checked-in TOML.
 
 For the first skills/MCP slice, the loader only discovers the current
 city pack's `skills/` and `mcp/` catalogs. Imported-pack catalogs are a
@@ -65,8 +65,8 @@ func LoadCity(
 ```
 
 `cityDir` is the directory containing both `pack.toml` and (optionally)
-`city.toml` and `.gc/`. `extraIncludes` continues to mean CLI-supplied
-fragment paths, kept for parity with `-f` and for `gc init` flows that
+`city.toml` and `.pc/`. `extraIncludes` continues to mean CLI-supplied
+fragment paths, kept for parity with `-f` and for `pc init` flows that
 need to inject system fragments.
 
 `Provenance` extends V1's audit trail to track *qualified names* and
@@ -79,7 +79,7 @@ type Provenance struct {
     Agents        map[string]string  // qualified name → file
     Imports       map[string]ImportProvenance  // binding name → import details
     Rigs          map[string]string
-    SiteBindings  map[string]string  // .gc/-sourced fields
+    SiteBindings  map[string]string  // .pc/-sourced fields
     Workspace     map[string]string
     Warnings      []string
 }
@@ -121,7 +121,7 @@ type City struct {
     // Per-rig composed views.
     Rigs               []Rig
 
-    // Resolved import graph (for inspection / gc commands).
+    // Resolved import graph (for inspection / pc commands).
     ImportGraph        ImportGraph
 
     // Derived identity.
@@ -208,7 +208,7 @@ Notably absent from `city.toml`: identity (`workspace.name`), site
 binding (`rig.path`, `rig.prefix`, `rig.suspended`), or any `[pack]`
 content.
 
-### `SiteBinding` (`.gc/`)
+### `SiteBinding` (`.pc/`)
 
 ```go
 type SiteBinding struct {
@@ -227,9 +227,9 @@ type RigBinding struct {
 }
 ```
 
-`SiteBinding` is read from `.gc/` files but **never written by the
-loader**. Mutations come from commands (`gc init`, `gc rig add`,
-`gc rig suspend`, etc.). The loader treats `.gc/` as read-only.
+`SiteBinding` is read from `.pc/` files but **never written by the
+loader**. Mutations come from commands (`pc init`, `pc rig add`,
+`pc rig suspend`, etc.). The loader treats `.pc/` as read-only.
 
 ### `Agent`
 
@@ -259,11 +259,11 @@ type Rig struct {
     MaxActiveSessions int
     DefaultSlingTarget string
 
-    // From .gc/ site binding
+    // From .pc/ site binding
     Path       string
     Prefix     string
     Suspended  bool
-    Bound      bool   // true if .gc/ has a binding for this rig
+    Bound      bool   // true if .pc/ has a binding for this rig
 
     // Derived
     Agents          []Agent
@@ -273,13 +273,13 @@ type Rig struct {
 ```
 
 A rig is now a *two-phase object*: declared in `city.toml` (structural),
-bound in `.gc/` (machine-local). A declared-but-unbound rig is a valid
-state; the loader produces it but `gc start` warns and offers to bind.
+bound in `.pc/` (machine-local). A declared-but-unbound rig is a valid
+state; the loader produces it but `pc start` warns and offers to bind.
 
 ### `ImportGraph`
 
 A new top-level structure that V1 doesn't have. It records the resolved
-import DAG so commands like `gc deps`, `gc why <agent>`, and `gc upgrade`
+import DAG so commands like `pc deps`, `pc why <agent>`, and `pc upgrade`
 can answer "where did this come from?" without re-running composition:
 
 ```go
@@ -300,7 +300,7 @@ type ImportNode struct {
 // Note: re-exported names are FLATTENED. If gastown re-exports
 // maintenance's "dog" agent, the city sees it as "gastown.dog",
 // not "gastown.maintenance.dog". The ImportGraph preserves the
-// full tree for tooling (gc why), but addressable names use the
+// full tree for tooling (pc why), but addressable names use the
 // re-exporting pack's binding.
 ```
 
@@ -434,38 +434,38 @@ source = "./assets/local/helper"
 Local paths *cannot* take a version. Remote sources *must* take a
 version (or pin to a commit). The loader rejects ambiguity.
 
-The actual fetch / cache mechanism is owned by `gc import`
+The actual fetch / cache mechanism is owned by `pc import`
 ([doc-packman.md](doc-packman.md)), not the loader. The loader assumes
 imports have already been resolved into local directories under the
-hidden cache (`~/.gc/cache/repos/<cache-key>/`) and reads the lock file
+hidden cache (`~/.pc/cache/repos/<cache-key>/`) and reads the lock file
 (`packs.lock`) to know which commit to use. Ordinary remote imports use a
-normalized clone URL plus commit cache key. Bundled Gas City pack imports
+normalized clone URL plus commit cache key. Bundled Plasma City pack imports
 locked at their CANONICAL pin (`config.IsBundledSourceAtCanonicalPin`) use a
 separate synthetic-cache namespace (folding the binary's embedded-content
 hash) so embedded current-binary content never collides with an ordinary git
 checkout from the same repository. A bundled source pinned at any other
 commit is an ordinary remote import: plain cache key, real git clone via
-`gc import install`, git-checkout validation — editing a pin always does
+`pc import install`, git-checkout validation — editing a pin always does
 what it says.
 
 Bundled synthetic caches are repo-shaped because relative imports between
 bundled pack subpaths should resolve like a real checkout. Their marker
 records the canonical pin commit and a hash of the bundled pack content
-embedded in the running `gc` binary. The commit is the lock identity; the
+embedded in the running `pc` binary. The commit is the lock identity; the
 content hash is the cache integrity proof. If the binary's bundled content
 changes, the new binary derives a different cache key and re-seeds its own
 slot from embedded content.
 
 This is a significant separation-of-concerns change. In V1, the loader
 itself clones git repos. In V2, that responsibility moves to
-`gc import` and the loader becomes purely a reader.
+`pc import` and the loader becomes purely a reader.
 
 ## Lock file consumption
 
 The loader reads, but does not write, the lock file produced by
-`gc import install`. `packs.lock` is part of config/import management,
+`pc import install`. `packs.lock` is part of config/import management,
 not a loader concern — the loader assumes composed config is correct
-([#583](https://github.com/gastownhall/gascity/issues/583)). Each `[imports.X]` block in `pack.toml` (or
+([#583](https://github.com/honki12345/plasma-city/issues/583)). Each `[imports.X]` block in `pack.toml` (or
 `[rigs.imports.X]` in `city.toml`) is paired with a `[packs.X]` block
 in the lock file:
 
@@ -488,7 +488,7 @@ parent  = "(root)"
 For each declared import, the loader looks up the matching `[packs.X]`
 record, finds the cached directory under the corresponding cache key,
 and proceeds. If no match exists, or the cache entry is missing, that's
-a load-time error telling the user to run `gc import install`.
+a load-time error telling the user to run `pc import install`.
 
 The `parent` field records who introduced this pack into the graph
 (`(root)` for direct imports, or another binding name for transitive
@@ -502,7 +502,7 @@ to V1's 14 steps.
 ### 1. Locate the city
 
 Resolve `cityDir`, find `pack.toml` (required), `city.toml` (required
-for a city, absent for a non-city pack load), and `.gc/` (optional).
+for a city, absent for a non-city pack load), and `.pc/` (optional).
 
 ### 2. Parse the root pack
 
@@ -516,7 +516,7 @@ independently — the loader does not silently merge them.
 
 ### 4. Read site binding
 
-Walk `.gc/` and populate `SiteBinding`. Read-only.
+Walk `.pc/` and populate `SiteBinding`. Read-only.
 
 ### 5. Initialize provenance and import graph
 
@@ -561,7 +561,7 @@ The import graph consists only of:
 - transitive imports declared by imported packs
 
 If a city depends on a pack, that dependency must be declared somewhere
-in authored config and materialized ahead of time by `gc import
+in authored config and materialized ahead of time by `pc import
 install`.
 
 ### 10. Resolve transitive imports
@@ -724,7 +724,7 @@ Return `(City, Provenance, nil)`. The `City` carries `ImportGraph`,
 | City and pack both define `mayor` | City wins via prepend ordering | City wins explicitly; optional warning |
 | `fallback = true` on agents | Used for soft-overrideable defaults | **Removed.** Qualified names + explicit precedence make it unnecessary |
 | Provider collisions | Per-field deep merge with warnings | Same |
-| Workspace field collisions | Per-field merge with warnings | N/A — workspace identity moves to `.gc/` |
+| Workspace field collisions | Per-field merge with warnings | N/A — workspace identity moves to `.pc/` |
 | Pack name collisions in `[packs.X]` | Last-writer-wins with warning | Lock file is canonical; multiple imports of the same pack at different versions are an error |
 | Patches missing target | Error | Error (qualified-name aware) |
 | Path escapes pack directory | Allowed | Hard error |
@@ -770,8 +770,8 @@ Same call sites as V1 (`cmd_start.go`, `cmd_config.go`, `cmd_agent.go`,
 ## Atomic writes and git safety
 
 The loader no longer clones git. The atomic-write and git-env-blacklist
-mechanisms move out of `internal/config/` and into `gc import` (which
-owns the cache under `~/.gc/cache/repos/`). The loader becomes a pure
+mechanisms move out of `internal/config/` and into `pc import` (which
+owns the cache under `~/.pc/cache/repos/`). The loader becomes a pure
 reader and gains no new I/O surface.
 
 Lock-file *reading* is the only new I/O the loader does, and it's
@@ -780,8 +780,8 @@ read-only.
 ## Migration story
 
 Cities running on V1 must be converted before V2 can load them. Hard
-cutover: `gc doctor` detects V1 patterns and `gc doctor --fix` handles
-the safe mechanical conversion. `gc import migrate` is deprecated shim
+cutover: `pc doctor` detects V1 patterns and `pc doctor --fix` handles
+the safe mechanical conversion. `pc import migrate` is deprecated shim
 territory and no longer performs in-place rewrites.
 
 The migration is sequenced in two steps matching the implementation order:
@@ -793,10 +793,10 @@ The migration is sequenced in two steps matching the implementation order:
    - Git-backed source: synthesize `[imports.<repo-name>]` with `source`
      and `version`. Semver tags become version constraints. Untagged git
      sources are pinned with an exact SHA (`version = "sha:<commit>"`).
-2. **`workspace.name` → `.gc/`.** Run `gc init` against the existing
-   directory; populate `.gc/` with the workspace name and prefix.
-3. **`rig.path`, `rig.prefix`, `rig.suspended` → `.gc/`.** For each
-   rig, write a binding file under `.gc/rigs/<name>.toml`.
+2. **`workspace.name` → `.pc/`.** Run `pc init` against the existing
+   directory; populate `.pc/` with the workspace name and prefix.
+3. **`rig.path`, `rig.prefix`, `rig.suspended` → `.pc/`.** For each
+   rig, write a binding file under `.pc/rigs/<name>.toml`.
 4. **`workspace.default_rig_includes` → `[defaults.rig.imports.<binding>]`.** Same
    mapping as `includes` → `[imports]`.
 5. **`fallback = true` agents.** Drop the field; warn the user about
@@ -819,10 +819,10 @@ warnings the user must review or leave for manual follow-up.
 
 ## Summary: full pipeline in one list
 
-1. Locate city (`pack.toml` + `city.toml` + `.gc/`).
+1. Locate city (`pack.toml` + `city.toml` + `.pc/`).
 2. Parse root `pack.toml` → `Pack`.
 3. Parse `city.toml` → `Deployment`.
-4. Read `.gc/` → `SiteBinding` (read-only).
+4. Read `.pc/` → `SiteBinding` (read-only).
 5. Initialize `Provenance` and `ImportGraph`.
 6. Apply CLI fragments to `Pack` (per-section merge).
 7. Validate root pack self-containment (no path escapes).

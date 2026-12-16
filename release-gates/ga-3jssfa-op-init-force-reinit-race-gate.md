@@ -31,7 +31,7 @@
 - Container setup: rootless Podman socket configured, Ryuk disabled, and the repository-pinned Dolt image tag was present in the local cache.
 - `test_counts`: 36 job PASS, 4 job FAIL, 0 job SKIP across the complete 40-job union.
 - Aggregate log: `/var/tmp/ga-3jssfa-test-local-full-parallel.log`
-- Job logs: `/var/tmp/gc-local-tests.WIaCkR/`
+- Job logs: `/var/tmp/pc-local-tests.WIaCkR/`
 - `policy_lane`: PASS, as recorded in criterion 3b.
 - `waiver_ref`: none.
 
@@ -39,7 +39,7 @@ The four failed job occurrences were:
 
 - `TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint` in `unit-core` and `integration-packages-core-3-of-4`: attributed to `ga-3t5hvu` by cross-PR evidence.
 - `TestPinnedIntegrationBeadsModuleVersion` in `integration-rest-full-6-of-8`: attributed to `ga-rnwg5u` by mechanism; the stale expectation is `v1.3.0-rc.2` while the current pin resolves to `v1.3.0`.
-- `TestGraphWorkflowFailureRunsCleanup` in `integration-rest-full-7-of-8`: **blocking candidate-owned failure**. Its `gc init` invocation selected forced reinitialization, then bd refused 13 pending shared-server migrations (`v53 -> v66`). This is the exact race the diff is intended to close.
+- `TestGraphWorkflowFailureRunsCleanup` in `integration-rest-full-7-of-8`: **blocking candidate-owned failure**. Its `pc init` invocation selected forced reinitialization, then bd refused 13 pending shared-server migrations (`v53 -> v66`). This is the exact race the diff is intended to close.
 
 ## Diff-owned test resolution
 

@@ -1,9 +1,9 @@
 ---
 title: "Understanding Packs"
-description: Learn what packs are, how imports work, and how Gas City turns reusable pack files into city behavior.
+description: Learn what packs are, how imports work, and how Plasma City turns reusable pack files into city behavior.
 ---
 
-Every reusable capability in Gas City comes from a pack. A pack tells Gas City
+Every reusable capability in Plasma City comes from a pack. A pack tells Plasma City
 what can be loaded: agents, formulas, and orders, along with skills, commands,
 MCP configuration, defaults, the per-agent named-session config that keeps an
 agent persistent, and the files those definitions need while running. Pack is
@@ -12,7 +12,7 @@ the [primitive](/getting-started/how-gas-city-works) that CONFIGURES; the City i
 
 This guide covers the pack model — what a pack is, where its definitions live,
 and how imports become city behavior — then the registry workflow for finding,
-importing, and validating a pack with `gc`. The
+importing, and validating a pack with `pc`. The
 [pack specification](/reference/specs/pack-spec) is the source of truth for the
 exact format.
 
@@ -97,23 +97,23 @@ registry name:
 
 | Value | Example | Used in |
 |---|---|---|
-| Registry handle | `main:gascity` | `gc pack registry` commands (search, show). `main` is this machine's registry name — another machine could call it `work`. |
-| Durable source | `https://github.com/gastownhall/gascity-packs/tree/main/gascity` | Checked-in import TOML. Independent of any machine's registry name or cache. |
+| Registry handle | `main:plasmacity` | `pc pack registry` commands (search, show). `main` is this machine's registry name — another machine could call it `work`. |
+| Durable source | `https://github.com/gastownhall/gascity-packs/tree/main/plasmacity` | Checked-in import TOML. Independent of any machine's registry name or cache. |
 
 For a GitHub-hosted pack, use a browser-dereferenceable tree URL:
 
 ```toml
 [imports.gc]
-# clone gastownhall/gascity-packs, use the gascity/ dir on the main branch as the pack root
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+# clone gastownhall/gascity-packs, use the plasmacity/ dir on the main branch as the pack root
+source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 ```
 
 The same URL also opens the pack directory in a browser.
 
-The Gas City pack expects the binding `gc`: its skills surface as `gc.<skill>`
-(for example `gc.mayor`) and its commands as `gc gc <command>`. Cities created
-by gc v1.4.x bound it as `[imports.gascity]`; `gc doctor --fix` renames that
-key to `gc` (see the `gascity-pack-binding` check in
+The Plasma City pack expects the binding `pc`: its skills surface as `pc.<skill>`
+(for example `pc.mayor`) and its commands as `pc pc <command>`. Cities created
+by pc v1.4.x bound it as `[imports.plasmacity]`; `pc doctor --fix` renames that
+key to `pc` (see the `plasmacity-pack-binding` check in
 [Troubleshooting](/getting-started/troubleshooting)).
 
 ## City Imports And Rig Imports
@@ -123,7 +123,7 @@ the city pack's `pack.toml`:
 
 ```toml
 [imports.gc]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 version = "^0.1"
 ```
 
@@ -131,7 +131,7 @@ If that pack defines a city-scoped agent named `planner`, the loader stamps it
 with the import binding, and the runtime agent is named:
 
 ```text
-gc.planner
+pc.planner
 ```
 
 A rig-level import appears under the `[[rigs]]` table that needs it:
@@ -142,7 +142,7 @@ name = "checkout-service"
 path = "../checkout-service"
 
 [rigs.imports.gc]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 version = "^0.1"
 ```
 
@@ -150,7 +150,7 @@ If that same pack defines a rig-scoped agent named `planner`, the runtime agent
 is stamped with the rig name as well as the binding:
 
 ```text
-checkout-service/gc.planner
+checkout-service/pc.planner
 ```
 
 The rig `name` becomes the identity prefix. The rig `path` is the filesystem
@@ -183,7 +183,7 @@ pack.
 ## Names
 
 Because the import binding qualifies every imported agent name (as
-`gc.planner` above), you address imported agents by that qualified name —
+`pc.planner` above), you address imported agents by that qualified name —
 not bare `planner` — in patches, targets, and commands, and the imported pack's
 own name never overrides the binding.
 
@@ -271,19 +271,19 @@ Search when you know the capability you want but not the pack name, then show a
 record to get paste-ready import commands:
 
 ```text
-$ gc pack registry search gascity
+$ pc pack registry search plasmacity
 Registry  Name     Latest  Description
-main      gascity  0.1.4   Gas City planning and implementation workflow pack.
+main      plasmacity  0.1.4   Plasma City planning and implementation workflow pack.
 
-$ gc pack registry show main:gascity
-Pack:        main:gascity
-Description: Gas City planning and implementation workflow pack.
-Source:      https://github.com/gastownhall/gascity-packs/tree/main/gascity
+$ pc pack registry show main:plasmacity
+Pack:        main:plasmacity
+Description: Plasma City planning and implementation workflow pack.
+Source:      https://github.com/gastownhall/gascity-packs/tree/main/plasmacity
 Source kind: git
 Latest:      0.1.4
 Import commands:
-  This version or later: gc import add https://github.com/gastownhall/gascity-packs/tree/main/gascity --name gascity --version '>=0.1.4'
-  Exactly this version:  gc import add https://github.com/gastownhall/gascity-packs/tree/main/gascity --name gascity --version 0.1.4
+  This version or later: pc import add https://github.com/gastownhall/gascity-packs/tree/main/plasmacity --name plasmacity --version '>=0.1.4'
+  Exactly this version:  pc import add https://github.com/gastownhall/gascity-packs/tree/main/plasmacity --name plasmacity --version 0.1.4
 Releases:
   0.1.1 main 788b6e8ec224
   0.1.2 main 5fc675b85d4a
@@ -301,23 +301,23 @@ After changing remote imports, install resolves the declared imports, writes or
 repairs `packs.lock`, and materializes the packs in the local cache:
 
 ```text
-$ gc import install
+$ pc import install
 ```
 
-`gc import check` is a read-only pass: it reports missing, stale, or uncached
-import state and points back to `gc import install` for repair. Registry
+`pc import check` is a read-only pass: it reports missing, stale, or uncached
+import state and points back to `pc import install` for repair. Registry
 commands are discovery only; they never sync the authored import graph.
 
 ```text
-$ gc import check
+$ pc import check
 ```
 
 Once install or check succeeds, validate the composed city and inspect what the
 pack provides:
 
 ```text
-$ gc config show --validate
-$ gc config show | rg 'planner'
+$ pc config show --validate
+$ pc config show | rg 'planner'
 ```
 
 ### Private Packs And Credentials
@@ -326,50 +326,50 @@ A pack whose source (or a transitive import) is a **private** repository needs a
 git credential. Credentials are never written into `pack.toml`, `packs.lock`, or
 `city.toml`; they live in a separate, never-committed `credentials.toml`,
 **secret-by-pointer** — the file records where to find the token, never the
-token itself. Register one with `gc import credential`:
+token itself. Register one with `pc import credential`:
 
 ```text
-$ gc import credential add github.com/gascity --helper 'gh auth token'
-$ gc import credential add github.com/gascity --token-file /var/run/secrets/git/token
-$ gc import credential add github.com/gascity --token-env GC_GIT_TOKEN
-$ gc import credential add github.com/gascity --ssh-key-file ~/.ssh/packbot_ed25519
+$ pc import credential add github.com/plasmacity --helper 'gh auth token'
+$ pc import credential add github.com/plasmacity --token-file /var/run/secrets/git/token
+$ pc import credential add github.com/plasmacity --token-env PC_GIT_TOKEN
+$ pc import credential add github.com/plasmacity --ssh-key-file ~/.ssh/packbot_ed25519
 ```
 
 The `match` argument is a bare host or `host/path-prefix` (longest-prefix wins,
 so same-host different-org credentials coexist). Exactly one pointer flag is
-required. By default the rule is written to `<city>/.gc/credentials.toml`
-(0600); `--global` writes `$GC_HOME/credentials.toml` instead. gc refuses to
+required. By default the rule is written to `<city>/.pc/credentials.toml`
+(0600); `--global` writes `$PC_HOME/credentials.toml` instead. pc refuses to
 load a `credentials.toml` that is world-accessible or group-writable: the modes
 it accepts are 0600/0400, plus the root-owned own-group 0440 that a Kubernetes
 Secret volume mounted with `fsGroup` produces. List and remove registered rules
 with:
 
 ```text
-$ gc import credential list
-$ gc import credential remove github.com/gascity
+$ pc import credential list
+$ pc import credential remove github.com/plasmacity
 ```
 
 Credential resolution layers, highest precedence first:
-`$GC_GIT_CREDENTIALS_FILE` (replaces the file layers when set) →
-`<city>/.gc/credentials.toml` → `$GC_HOME/credentials.toml` →
-`$GC_GIT_CREDENTIAL_COMMAND`. A `credentials.toml` looks like:
+`$PC_GIT_CREDENTIALS_FILE` (replaces the file layers when set) →
+`<city>/.pc/credentials.toml` → `$PC_HOME/credentials.toml` →
+`$PC_GIT_CREDENTIAL_COMMAND`. A `credentials.toml` looks like:
 
 ```toml
 [[credential]]
-match    = "github.com/gascity"       # host or host/path-prefix
+match    = "github.com/plasmacity"       # host or host/path-prefix
 username = "x-access-token"           # optional; this is the default
 # exactly one pointer — never a literal token:
 helper       = "gh auth token"        # command whose stdout is the token
 # token_file = "/var/run/secrets/git/token"
-# token_env  = "GC_GIT_TOKEN"         # env var NAME, never a value
+# token_env  = "PC_GIT_TOKEN"         # env var NAME, never a value
 # ssh_key_file = "~/.ssh/packbot_ed25519"
 ```
 
-When a rule matches an import's host, `gc import add/install/upgrade` (and
-`gc rig add`, `gc doctor --fix`) authenticate the clone automatically; when no
+When a rule matches an import's host, `pc import add/install/upgrade` (and
+`pc rig add`, `pc doctor --fix`) authenticate the clone automatically; when no
 rule matches, public imports behave exactly as before. If a private import
-fails to authenticate, gc prints a `hint:` line pointing at
-`gc import credential add`. Never embed `user:token@` in a source URL — gc
+fails to authenticate, pc prints a `hint:` line pointing at
+`pc import credential add`. Never embed `user:token@` in a source URL — pc
 rejects it because the credential would leak into `city.toml`, `packs.lock`, the
 shared cache's `.git/config`, and error output.
 
@@ -382,7 +382,7 @@ during load. An import can express the selected revision three ways:
 ```toml
 # no constraint — installer and lockfile choose the revision
 [imports.gc]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/gascity"
+source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
 
 # semver constraint — any compatible release is acceptable
 version = "^0.1"
@@ -404,31 +404,31 @@ state.
 
 | Task | Command or file |
 |---|---|
-| See configured catalogs | `gc pack registry list` |
-| Refresh cached catalog records | `gc pack registry refresh` |
-| Search for a reusable pack | `gc pack registry search` |
-| Inspect a registry record | `gc pack registry show` |
-| Submit a pack publish request | `gc pack registry publish <path>` |
+| See configured catalogs | `pc pack registry list` |
+| Refresh cached catalog records | `pc pack registry refresh` |
+| Search for a reusable pack | `pc pack registry search` |
+| Inspect a registry record | `pc pack registry show` |
+| Submit a pack publish request | `pc pack registry publish <path>` |
 | Share a chosen dependency with the team | `[imports.<binding>]` in checked-in TOML |
-| Install or repair authored imports | `gc import install` |
-| Check installed import state without mutating | `gc import check` |
-| Validate the composed city | `gc config show --validate` |
+| Install or repair authored imports | `pc import install` |
+| Check installed import state without mutating | `pc import check` |
+| Validate the composed city | `pc config show --validate` |
 
 This separation keeps local discovery flexible without making shared config
 depend on the names or cache layout of one machine.
 
 ### Registry Freshness
 
-Registry catalogs are cached locally. `gc pack registry search` and
-`gc pack registry show` read that cache unless you pass `--refresh`, and they
+Registry catalogs are cached locally. `pc pack registry search` and
+`pc pack registry show` read that cache unless you pass `--refresh`, and they
 warn when a configured registry cache is older than the freshness window.
 
 By default, a registry cache is considered fresh for 24 hours. Set
-`GC_REGISTRY_FRESHNESS` to a positive Go duration string when you need a
+`PC_REGISTRY_FRESHNESS` to a positive Go duration string when you need a
 different window:
 
 ```bash
-GC_REGISTRY_FRESHNESS=1h gc pack registry search gascity
+PC_REGISTRY_FRESHNESS=1h pc pack registry search plasmacity
 ```
 
 Invalid, zero, or negative values produce a warning and leave the command
@@ -436,8 +436,8 @@ without a custom freshness window. Use `--refresh` when you want a command to
 fetch the latest catalog before reading it:
 
 ```bash
-gc pack registry search gascity --refresh
-gc pack registry show main:gascity --refresh
+pc pack registry search plasmacity --refresh
+pc pack registry show main:plasmacity --refresh
 ```
 
 Freshness affects discovery, not authored imports. A stale registry cache can

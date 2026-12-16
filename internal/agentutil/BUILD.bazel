@@ -6,7 +6,7 @@ go_library(
         "pool.go",
         "resolve.go",
     ],
-    importpath = "github.com/gastownhall/gascity/internal/agentutil",
+    importpath = "github.com/honki12345/plasma-city/internal/agentutil",
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/agent",

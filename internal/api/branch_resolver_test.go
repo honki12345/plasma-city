@@ -11,7 +11,7 @@ import (
 // environment leaks GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE from a parent repo or
 // a pre-commit hook. Without gitpkg.SanitizedEnv() on the symbolic-ref
 // subprocess, the leaked GIT_DIR redirects git away from dir and DefaultBranch
-// returns "". Regression guard for gastownhall/gascity#3343 (review attempt-8
+// returns "". Regression guard for honki12345/plasma-city#3343 (review attempt-8
 // blocker on the unsanitized API branch resolver).
 func TestApiBranchResolverIgnoresPoisonedGitEnv(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {

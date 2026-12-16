@@ -54,7 +54,7 @@ test_cmd: LOCAL_TEST_JOBS=4 make test-local-full-parallel
 test_cmd_scope: documented 40-job local full union
 test_counts: 34 PASS jobs / 6 FAIL jobs / 0 observed job-level SKIP (40 total)
 full_log: /var/tmp/ga-00me2r-full-suite.out
-shard_logs: /var/tmp/gc-local-tests.sDP1cz
+shard_logs: /var/tmp/pc-local-tests.sDP1cz
 ```
 
 `failure_attribution`:
@@ -113,7 +113,7 @@ policy_lane: make test-ci-policy — PASS
 vet_lane: make vet — PASS (go vet ./...)
 format_lane: LINT_CHANGED_SCOPE=tracked LINT_CHANGED_REF=bc1c3ccaf774675acb9cc8955093ab8221946daf make fmt-check-changed — PASS
 diff_check: git diff --check bc1c3ccaf774675acb9cc8955093ab8221946daf...HEAD — PASS
-hooks_path: /home/jaword/projects/gascity/.githooks
+hooks_path: /home/jaword/projects/plasmacity/.githooks
 ```
 
 Fresh-cache affected lint command:
@@ -139,6 +139,6 @@ and neither finding is in a first-party or diff-owned file.
 All applicable release criteria pass, with raw suite and lint failures retained
 and attributed to predating, structurally disjoint conditions. Commit this
 record as the sole deploy-only change, push the isolated deploy branch, open a
-pull request against `gastownhall/gascity`, and reference issue #5739. Publish
+pull request against `honki12345/plasma-city`, and reference issue #5739. Publish
 deploy clearance on the exact PR head, then route merge authority to the mayor.
 The deployer does not merge.

@@ -1,19 +1,19 @@
 # Event cleanup CronJob — prune old event ConfigMaps.
 #
-# Events are stored as ConfigMaps (gc-evt-NNNNNNNNNN) with label
+# Events are stored as ConfigMaps (pc-evt-NNNNNNNNNN) with label
 # gc/component=event. At 100 agents, thousands accumulate over days,
 # slowing list operations and bloating etcd.
 #
 # This job deletes event ConfigMaps older than 24 hours every 6 hours.
-# Uses the gc-controller ServiceAccount which already has configmap RBAC.
+# Uses the pc-controller ServiceAccount which already has configmap RBAC.
 
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: gc-event-cleanup
-  namespace: gc
+  name: pc-event-cleanup
+  namespace: pc
   labels:
-    app: gc-event-cleanup
+    app: pc-event-cleanup
     app.kubernetes.io/part-of: gas-city
 spec:
   schedule: "0 */6 * * *"
@@ -26,7 +26,7 @@ spec:
       activeDeadlineSeconds: 300
       template:
         spec:
-          serviceAccountName: gc-controller
+          serviceAccountName: pc-controller
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
@@ -53,12 +53,12 @@ spec:
               cutoff=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
                 || date -u -v-24H +%Y-%m-%dT%H:%M:%SZ)
               echo "Pruning event ConfigMaps created before $cutoff..."
-              kubectl -n gc get configmaps -l gc/component=event \
+              kubectl -n pc get configmaps -l gc/component=event \
                 -o json | jq -r --arg cutoff "$cutoff" \
                 '.items[] | select(.metadata.creationTimestamp < $cutoff) | .metadata.name' \
               | while read -r name; do
                   echo "  deleting $name"
-                  kubectl -n gc delete configmap "$name"
+                  kubectl -n pc delete configmap "$name"
                 done
               echo "Done."
             resources:

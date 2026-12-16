@@ -32,7 +32,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api"
+	"github.com/honki12345/plasma-city/internal/api"
 )
 
 func main() {
@@ -53,7 +53,7 @@ func run() error {
 	}
 
 	// Step 2: write the spec verbatim to a temp file for oapi-codegen.
-	tmp, err := os.CreateTemp("", "gc-openapi-3.0-*.json")
+	tmp, err := os.CreateTemp("", "pc-openapi-3.0-*.json")
 	if err != nil {
 		return fmt.Errorf("tempfile: %w", err)
 	}

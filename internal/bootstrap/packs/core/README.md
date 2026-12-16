@@ -1,6 +1,6 @@
 # Core pack housekeeping orders
 
-Deterministic housekeeping for a Gas City, shipped as part of the bundled
+Deterministic housekeeping for a Plasma City, shipped as part of the bundled
 core pack. Every order here is **mechanical** — timer comparisons,
 dependency lookups, event decoding — so the controller runs them directly
 via `exec` instead of spending agent context. No LLM judgment, no wisps,
@@ -29,7 +29,7 @@ The **event-driven nudge orders** are documented in detail below.
 
 ## `nudge-on-route`
 
-**Why.** `gc sling` does not nudge warm-idle workers (issue #1129, closed by
+**Why.** `pc sling` does not nudge warm-idle workers (issue #1129, closed by
 design: cities that reuse warm workers were told to *"introduce orders that
 trigger on new beads being created and manually nudge the workers in the warm
 set"*). Without that nudge, a bead whose `metadata.gc.routed_to` is newly set
@@ -43,9 +43,9 @@ carries a non-empty `metadata.gc.routed_to`, nudges that target with
 `routed_to` may be a concrete session **or** a pool base. Sling collapses a
 multi-session slot to the pool base (`NormalizePoolRouteTarget`), so a
 pool-routed bead's `routed_to` is the members' `template`, not a name
-`gc session nudge` can resolve. The script handles both: it enumerates the
-pool's active members via `gc session list --template <routed_to>` and nudges
-each, falling back to a direct `gc session nudge <routed_to>` when the target
+`pc session nudge` can resolve. The script handles both: it enumerates the
+pool's active members via `pc session list --template <routed_to>` and nudges
+each, falling back to a direct `pc session nudge <routed_to>` when the target
 has no members (a single-session agent or an explicit slot). Without this,
 nudges to a pool base silently no-op — defeating the warm-idle pool wake this
 order exists to provide.
@@ -55,8 +55,8 @@ reconciler re-emits `bead.updated` for an actively-routed bead, so the dedup
 state's last-seen timestamp is refreshed on every sighting and the pair is
 never pruned-then-renudged while the routing is live.
 
-**Dedup state.** `$GC_PACK_STATE_DIR/nudge-on-route-state.json` — a JSON object
-mapping `"<bead>|<routed_to>"` to an ISO timestamp. `GC_PACK_STATE_DIR`
+**Dedup state.** `$PC_PACK_STATE_DIR/nudge-on-route-state.json` — a JSON object
+mapping `"<bead>|<routed_to>"` to an ISO timestamp. `PC_PACK_STATE_DIR`
 resolves per city + pack, so multi-city installs never cross-pollinate. Entries
 older than the retention window are pruned on each run.
 
@@ -64,13 +64,13 @@ older than the retention window are pruned on each run.
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
-| `GC_NUDGE_ON_ROUTE_LOOKBACK` | `2m` | Event lookback window |
-| `GC_NUDGE_ON_ROUTE_RETENTION` | `1h` | Dedup-entry retention (Ns/Nm/Nh) |
-| `GC_NUDGE_ON_ROUTE_MESSAGE` | `check for assigned work` | Nudge text |
+| `PC_NUDGE_ON_ROUTE_LOOKBACK` | `2m` | Event lookback window |
+| `PC_NUDGE_ON_ROUTE_RETENTION` | `1h` | Dedup-entry retention (Ns/Nm/Nh) |
+| `PC_NUDGE_ON_ROUTE_MESSAGE` | `check for assigned work` | Nudge text |
 
 ## `cascade-nudge-on-blocker-close`
 
-**Why.** When a blocker bead closes (linked via `gc bd dep <dependent> --blocks
+**Why.** When a blocker bead closes (linked via `pc bd dep <dependent> --blocks
 <blocker>`), the assignee of each dependent has no event-driven signal that
 work can resume — they poll, get nudged by hand, or miss the unblock. This
 order removes that class of "the blocker closed but my agent didn't notice"
@@ -83,17 +83,17 @@ metadata edit — so the order fires once, exactly on the transition that
 unblocks dependents. For each closed bead it resolves dependents via:
 
 ```
-gc bd dep list <blocker> --direction=up --type=blocks --json
+pc bd dep list <blocker> --direction=up --type=blocks --json
 ```
 
 and nudges the `assignee` of every dependent whose status is `open` or
 `deferred`:
 
 ```
-gc session nudge <assignee> "blocker <blocker> closed — your dependent <dep> may be unblocked"
+pc session nudge <assignee> "blocker <blocker> closed — your dependent <dep> may be unblocked"
 ```
 
-**Cross-rig.** A `prefix -> rig` lookup built from `gc rig list` scopes the
+**Cross-rig.** A `prefix -> rig` lookup built from `pc rig list` scopes the
 dependency lookup and the nudge to the rig that owns each bead, so cross-rig
 blocker chains within a city resolve correctly. Cross-city cascade is out of
 scope.
@@ -101,7 +101,7 @@ scope.
 **Idempotence.** A `(blocker, dependent)` pair is nudged at most once.
 
 **Dedup state.**
-`$GC_PACK_STATE_DIR/cascade-nudge-on-blocker-close-state.json` — a JSON object
+`$PC_PACK_STATE_DIR/cascade-nudge-on-blocker-close-state.json` — a JSON object
 mapping `"<blocker>|<dependent>"` to an ISO timestamp, city- and pack-scoped.
 Entries older than the retention window are pruned on each run.
 
@@ -109,12 +109,12 @@ Entries older than the retention window are pruned on each run.
 
 | Variable | Default | Meaning |
 | -------- | ------- | ------- |
-| `GC_CASCADE_NUDGE_LOOKBACK` | `5m` | Event lookback window |
-| `GC_CASCADE_NUDGE_RETENTION` | `1h` | Dedup-entry retention (Ns/Nm/Nh) |
+| `PC_CASCADE_NUDGE_LOOKBACK` | `5m` | Event lookback window |
+| `PC_CASCADE_NUDGE_RETENTION` | `1h` | Dedup-entry retention (Ns/Nm/Nh) |
 
 ## Dependencies
 
-Both nudge scripts use only `gc`, `bd`, and `jq` — already required by the
-other core-pack scripts. `gc bd` routes the request, then delegates to the
+Both nudge scripts use only `pc`, `bd`, and `jq` — already required by the
+other core-pack scripts. `pc bd` routes the request, then delegates to the
 underlying `bd` binary. `jq` is a hard dependency and the scripts fail loud
 at startup if it is missing.

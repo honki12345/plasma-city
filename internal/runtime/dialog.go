@@ -925,7 +925,7 @@ func containsPostTrustStartupDialog(content string) bool {
 // CLAUDE.md file imports?" modal. It appears at startup when the project's
 // CLAUDE.md @-imports a file outside the current working directory (this fork's
 // CLAUDE.md imports ../AGENTS.md). A headless managed agent cannot answer it, so
-// gc accepts the pre-selected option 1, "Yes, allow external imports", with
+// pc accepts the pre-selected option 1, "Yes, allow external imports", with
 // Enter. The modal appears after workspace trust and before MCP server
 // discovery, so this runs after acceptWorkspaceTrustDialog. See Claude Code
 // v2.1.207.
@@ -1021,7 +1021,7 @@ func containsPostExternalImportsStartupDialog(content string) bool {
 // That file still lives inside the repository root, so it is first-party; an
 // import that escapes the repository root (a sibling repo, a parent directory, a
 // home or system path) is not, and neither is an in-root path that descends
-// through a repository metadata or runtime directory such as .git or .gc (see
+// through a repository metadata or runtime directory such as .git or .pc (see
 // importPathFirstParty). An empty trustRoot, or a modal with no parseable import
 // path, trusts nothing so a human decides.
 func externalImportsTrusted(content, trustRoot string) bool {
@@ -1088,7 +1088,7 @@ func pathWithinTrustRoot(importPath, trustRoot string) bool {
 // file the worker may auto-import. The path must resolve inside trustRoot (see
 // pathWithinTrustRoot) AND must not descend through a repository metadata or
 // runtime directory. Any component that is a hidden ("dot") directory relative
-// to the root — VCS metadata such as .git, Gas City runtime state such as .gc,
+// to the root — VCS metadata such as .git, Plasma City runtime state such as .pc,
 // or per-tool caches such as .claude — is refused, because a PR-controlled
 // CLAUDE.md could otherwise auto-import repository-internal state (for example
 // .git/config, which can hold remote credentials) instead of a genuine
@@ -1124,10 +1124,10 @@ func isPathPrefix(ancestor, descendant string) bool {
 
 // acceptMCPTrustDialog dismisses Claude Code's project-MCP trust modal
 // ("New MCP server found in this project"). A headless managed agent cannot
-// answer it, so gc selects option 2, "Use this and all future MCP servers in
+// answer it, so pc selects option 2, "Use this and all future MCP servers in
 // this project" (Down, Enter). Option 2 persists trust to ~/.claude.json so
 // the modal does not recur. The modal appears after workspace trust, so this
-// runs after acceptWorkspaceTrustDialog. See gascity#3466.
+// runs after acceptWorkspaceTrustDialog. See plasmacity#3466.
 func acceptMCPTrustDialog(
 	ctx context.Context,
 	budget *startupDialogBudget,

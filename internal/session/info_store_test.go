@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // sessionBeadFixture builds a persisted session bead with the given id, status,
@@ -87,14 +87,14 @@ func TestStoreGetNotFound(t *testing.T) {
 // guard. Get and GetPersistedResponse share validatedBead, so both are covered.
 func TestStoreGetNilInnerStore(t *testing.T) {
 	is := NewStore(beads.SessionStore{Store: nil})
-	_, err := is.Get("gc-1")
+	_, err := is.Get("pc-1")
 	if err == nil {
 		t.Fatal("Get on nil inner store: want error, got nil")
 	}
 	if !errors.Is(err, beads.ErrNotFound) {
 		t.Fatalf("Get on nil inner store: want errors.Is(beads.ErrNotFound), got %v", err)
 	}
-	if _, _, perr := is.GetPersistedResponse("gc-1"); !errors.Is(perr, beads.ErrNotFound) {
+	if _, _, perr := is.GetPersistedResponse("pc-1"); !errors.Is(perr, beads.ErrNotFound) {
 		t.Fatalf("GetPersistedResponse on nil inner store: want errors.Is(beads.ErrNotFound), got %v", perr)
 	}
 }

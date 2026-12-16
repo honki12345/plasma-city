@@ -14,11 +14,11 @@ func runLogs(t *testing.T, cityPath, host, port string) (string, error) {
 	t.Helper()
 	root := repoRoot(t)
 	cmd := exec.Command("sh", filepath.Join(root, logsScript))
-	cmd.Env = append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_HOST", "GC_DOLT_PORT", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_HOST="+host,
-		"GC_DOLT_PORT="+port,
+	cmd.Env = append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_HOST", "PC_DOLT_PORT", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_HOST="+host,
+		"PC_DOLT_PORT="+port,
 		"PATH="+os.Getenv("PATH"),
 	)
 	out, err := cmd.CombinedOutput()

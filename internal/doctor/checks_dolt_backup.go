@@ -9,17 +9,17 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/fsys"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/fsys"
 )
 
 // DoltBackupCheck verifies that a rig's Dolt database has a backup remote
-// configured. `gc rig add` provisions the rig but does not register a
+// configured. `pc rig add` provisions the rig but does not register a
 // backup. mol-dog-backup registers <city>/.dolt-backup/<db> as the scope's
 // `bd backup` destination on its next run (#3176), so this warning self-heals
 // within one backup interval;
-// it catches the not-yet-covered window up-front in `gc doctor` and stays
+// it catches the not-yet-covered window up-front in `pc doctor` and stays
 // loud when the backup dog itself is failing.
 //
 // Two signals satisfy the check; either is sufficient:
@@ -67,9 +67,9 @@ func (c *DoltBackupCheck) Run(_ *CheckContext) *CheckResult {
 	rigPath := c.normalizedRigPath()
 
 	// A bd-owned scope has neither of the two signals below and cannot grow
-	// them: its Dolt repository lives under bd's root, gc never writes
+	// them: its Dolt repository lives under bd's root, pc never writes
 	// <city>/.dolt-backup for it, and the fix hint would hand the operator a
-	// `dolt backup` invocation against a server gc does not own. Report
+	// `dolt backup` invocation against a server pc does not own. Report
 	// not-required rather than warning every healthy bd-owned rig forever.
 	//
 	// Both transports, because the transport is not what the check is about:
@@ -82,7 +82,7 @@ func (c *DoltBackupCheck) Run(_ *CheckContext) *CheckResult {
 	// bd, so its message says so and defers to ProxiedBackupCoverageCheck, which asks
 	// each proxied scope's bd (`bd backup status`) whether a recent backup
 	// exists. A direct bd-owned scope can be backed up through bd, so its
-	// message claims only that gc does not register it. See
+	// message claims only that pc does not register it. See
 	// bdOwnedBackupCoverageNote.
 	if scopeIsProviderOwned(c.cityPath, rigPath) {
 		r.Status = StatusOK
@@ -90,14 +90,14 @@ func (c *DoltBackupCheck) Run(_ *CheckContext) *CheckResult {
 		return r
 	}
 
-	// An external (non-managed) Dolt endpoint owns its own backups; gc does not
+	// An external (non-managed) Dolt endpoint owns its own backups; pc does not
 	// manage them, so the local .dolt-backup directory and managed-Dolt
 	// repo_state.json signals never apply, and the localhost fix hint below is
 	// actively wrong for it. Treat a resolved external endpoint as satisfied
 	// rather than warning. Note that External classifies the endpoint's
 	// ownership, not its location — an explicit endpoint can resolve to a local
 	// host — so the message must not imply a remote machine. See
-	// gastownhall/gascity#3868. A resolution error falls through to the
+	// honki12345/plasma-city#3868. A resolution error falls through to the
 	// local-signal checks so a genuinely missing local backup still surfaces.
 	if target, err := contract.ResolveDoltConnectionTarget(fsys.OSFS{}, c.cityPath, rigPath); err == nil && target.External {
 		r.Status = StatusOK
@@ -243,13 +243,13 @@ func dirHasEntries(path string) (bool, error) {
 
 // doltBackupFixHint returns the multi-line DOLT_BACKUP add+sync
 // invocation as a copy-pasteable shell command. The command targets the
-// running managed Dolt server (port comes from $GC_DOLT_PORT, which
-// `gc dolt status` surfaces); it does not assume the operator has
+// running managed Dolt server (port comes from $PC_DOLT_PORT, which
+// `pc dolt status` surfaces); it does not assume the operator has
 // stopped the server.
 func doltBackupFixHint(dbName, backupDir string) string {
 	return fmt.Sprintf(
-		"register the backup remote (requires GC_DOLT_PORT from `gc dolt status`):\n"+
-			"  DOLT_CLI_PASSWORD='' dolt --host 127.0.0.1 --port ${GC_DOLT_PORT:?set this via gc dolt status} --user root --no-tls sql -q \\\n"+
+		"register the backup remote (requires PC_DOLT_PORT from `pc dolt status`):\n"+
+			"  DOLT_CLI_PASSWORD='' dolt --host 127.0.0.1 --port ${PC_DOLT_PORT:?set this via pc dolt status} --user root --no-tls sql -q \\\n"+
 			"    \"USE \\`%s\\`; \\\n"+
 			"     CALL DOLT_BACKUP('add', '%s-backup', 'file://%s'); \\\n"+
 			"     CALL DOLT_BACKUP('sync', '%s-backup');\"",

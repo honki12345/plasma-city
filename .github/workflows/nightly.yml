@@ -20,25 +20,25 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
 
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}
           install-claude-cli: "false"
 
       - name: Fetch the v1.5.0-rc1 tag for the split-storage upgrade scenario
-        # TestSplitStorageMigratedFormulaCompletes builds gc from this tag; the
+        # TestSplitStorageMigratedFormulaCompletes builds pc from this tag; the
         # checkout above is shallow and tagless.
         run: git fetch --no-tags --depth=1 origin +refs/tags/v1.5.0-rc1:refs/tags/v1.5.0-rc1
 
       - name: Tier B lifecycle tests
         env:
           ACCEPTANCE_B_TIMEOUT: 20m
-          GC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC: "1"
+          PC_REQUIRE_ACCEPTANCE_SPLIT_RC1_GC: "1"
           EXTRA_TEST_ENV: >-
-            GC_IDLE_BEAD_STABILITY_WARMUP=10s
-            GC_IDLE_BEAD_STABILITY_SAMPLES=36
-            GC_IDLE_BEAD_STABILITY_INTERVAL=5s
+            PC_IDLE_BEAD_STABILITY_WARMUP=10s
+            PC_IDLE_BEAD_STABILITY_SAMPLES=36
+            PC_IDLE_BEAD_STABILITY_INTERVAL=5s
         run: make test-acceptance-b
 
   tier-c:
@@ -50,16 +50,16 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
       ANTHROPIC_AUTH_TOKEN: ${{ secrets.OLLAMA_API_KEY }}
       OLLAMA_API_KEY: ${{ secrets.OLLAMA_API_KEY }}
-      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ vars.GC_WORKER_INFERENCE_CLAUDE_OLLAMA_HAIKU_MODEL }}
-      ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ vars.GC_WORKER_INFERENCE_CLAUDE_OLLAMA_SONNET_MODEL }}
-      ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ vars.GC_WORKER_INFERENCE_CLAUDE_OLLAMA_OPUS_MODEL }}
-      CLAUDE_CODE_SUBAGENT_MODEL: ${{ vars.GC_WORKER_INFERENCE_CLAUDE_OLLAMA_SUBAGENT_MODEL }}
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ vars.PC_WORKER_INFERENCE_CLAUDE_OLLAMA_HAIKU_MODEL }}
+      ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ vars.PC_WORKER_INFERENCE_CLAUDE_OLLAMA_SONNET_MODEL }}
+      ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ vars.PC_WORKER_INFERENCE_CLAUDE_OLLAMA_OPUS_MODEL }}
+      CLAUDE_CODE_SUBAGENT_MODEL: ${{ vars.PC_WORKER_INFERENCE_CLAUDE_OLLAMA_SUBAGENT_MODEL }}
       CLAUDE_CODE_EFFORT_LEVEL: auto
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
 
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}
@@ -92,11 +92,11 @@ jobs:
     env:
       DOLT_VERSION: "2.6.0"
       BD_VERSION: "v1.3.2"
-      GC_BEADS: sqlite
-      GC_ACCEPTANCE_BEADS_PROVIDER: sqlite
+      PC_BEADS: sqlite
+      PC_ACCEPTANCE_BEADS_PROVIDER: sqlite
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-      - uses: ./.github/actions/setup-gascity-ubuntu
+      - uses: ./.github/actions/setup-plasmacity-ubuntu
         with:
           dolt-version: ${{ env.DOLT_VERSION }}
           bd-version: ${{ env.BD_VERSION }}

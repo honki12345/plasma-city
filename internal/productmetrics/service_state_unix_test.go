@@ -18,21 +18,21 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/gchome"
+	"github.com/honki12345/plasma-city/internal/gchome"
 )
 
 const testNotice = "TEST-ONLY product metrics notice\n"
 
 func TestEnvironmentDisableTruthSets(t *testing.T) {
 	for _, value := range []string{"1", "true", "yes", "on", "TRUE", " Yes ", "\ton\n"} {
-		t.Run("gc-true-"+fmt.Sprintf("%q", value), func(t *testing.T) {
+		t.Run("pc-true-"+fmt.Sprintf("%q", value), func(t *testing.T) {
 			if !gcDisableTruthy(value) {
 				t.Fatalf("gcDisableTruthy(%q) = false, want true", value)
 			}
 		})
 	}
 	for _, value := range []string{"", "0", "false", "no", "off", "enabled", "2", "truth"} {
-		t.Run("gc-false-"+fmt.Sprintf("%q", value), func(t *testing.T) {
+		t.Run("pc-false-"+fmt.Sprintf("%q", value), func(t *testing.T) {
 			if gcDisableTruthy(value) {
 				t.Fatalf("gcDisableTruthy(%q) = true, want false", value)
 			}
@@ -197,7 +197,7 @@ func TestOpenProductionAndPreparationAreLazyAndNonCreating(t *testing.T) {
 		t.Fatalf("Chmod private parent: %v", err)
 	}
 	homePath := filepath.Join(parent, "not-created")
-	t.Setenv("GC_HOME", homePath)
+	t.Setenv("PC_HOME", homePath)
 	service, err := OpenProduction(ProductionOptions{Home: gchome.ResolveReadOnly(), Release: CurrentReleaseIdentity()})
 	if err != nil {
 		t.Fatalf("OpenProduction() error = %v", err)
@@ -212,7 +212,7 @@ func TestOpenProductionAndPreparationAreLazyAndNonCreating(t *testing.T) {
 	}
 	status := service.Status(context.Background())
 	// The compiled build passes the build-kind, endpoint, rollout, notice, and
-	// home-stability gates. A read-only, never-created trusted GC_HOME remains
+	// home-stability gates. A read-only, never-created trusted PC_HOME remains
 	// pending notice without creating anything on disk.
 	if status.State != StatePendingNotice || status.Reason != ReasonPreferenceUnset {
 		t.Fatalf("development Status = (%q, %q), want pending-notice preference-unset", status.State, status.Reason)

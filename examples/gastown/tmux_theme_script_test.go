@@ -18,7 +18,7 @@ import (
 //	anything else  -> default    (color: slate,  icon: ●)
 //
 // The cases below cover one example per tier plus regression coverage
-// for the original bug: a crew agent (gascity--navani) used to fall to
+// for the original bug: a crew agent (plasmacity--navani) used to fall to
 // the default tier because the role-detection regex looked for a literal
 // "crew" substring that the SDK session-name primitive never produces.
 func TestTmuxThemeScriptDrivesByScopeTier(t *testing.T) {
@@ -37,22 +37,22 @@ func TestTmuxThemeScriptDrivesByScopeTier(t *testing.T) {
 	}{
 		{
 			name:     "rig tier: rig-scoped agent",
-			session:  "gascity--witness",
-			agent:    "gascity/witness",
+			session:  "plasmacity--witness",
+			agent:    "plasmacity/witness",
 			wantBG:   "#1e3a5f",
 			wantIcon: "⛏",
 		},
 		{
 			name:     "rig tier: crew (regression for original bug)",
-			session:  "gascity--navani",
-			agent:    "gascity/navani",
+			session:  "plasmacity--navani",
+			agent:    "plasmacity/navani",
 			wantBG:   "#1e3a5f",
 			wantIcon: "⛏",
 		},
 		{
 			name:     "rig tier: rig-scoped pool member (--polecat-1)",
-			session:  "gascity--polecat-1",
-			agent:    "gascity/polecat-1",
+			session:  "plasmacity--polecat-1",
+			agent:    "plasmacity/polecat-1",
 			wantBG:   "#1e3a5f",
 			wantIcon: "⛏",
 		},
@@ -96,7 +96,7 @@ func TestTmuxThemeScriptDrivesByScopeTier(t *testing.T) {
 			// captures the tier-driven decisions.
 			writeExecutable(t, filepath.Join(binDir, "tmux"), `#!/bin/sh
 # Drop a leading "-L <socket>" pair if present (the script sets it via
-# GC_TMUX_SOCKET when configured; we leave that env unset here, but be
+# PC_TMUX_SOCKET when configured; we leave that env unset here, but be
 # defensive in case the harness changes).
 if [ "$1" = "-L" ]; then
     shift 2
@@ -108,7 +108,7 @@ exit 0
 			env := map[string]string{
 				"PATH":           binDir + string(os.PathListSeparator) + os.Getenv("PATH"),
 				"TMUX_OPT_LOG":   optLog,
-				"GC_TMUX_SOCKET": "", // disable -L flag so stub sees clean argv
+				"PC_TMUX_SOCKET": "", // disable -L flag so stub sees clean argv
 			}
 
 			cmd := exec.Command(themeScript, tt.session, tt.agent, "/tmp/cfg")

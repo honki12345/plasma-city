@@ -114,7 +114,7 @@ func TestMarshalReportProducesMachineReadableJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MarshalReport: %v", err)
 	}
-	if !strings.Contains(string(data), "\"schema_version\": \"gc.worker.conformance.v1\"") {
+	if !strings.Contains(string(data), "\"schema_version\": \"pc.worker.conformance.v1\"") {
 		t.Fatalf("report JSON missing schema version: %s", data)
 	}
 

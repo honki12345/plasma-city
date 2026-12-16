@@ -6,9 +6,9 @@ title: "Dispatch (Sling)"
 
 ## Summary
 
-Dispatch is Gas City's work routing mechanism -- a Layer 2-4 derived
+Dispatch is Plasma City's work routing mechanism -- a Layer 2-4 derived
 mechanism that composes primitives (Session, Bead Store, Event Bus,
-Config) to route work to agents. The `gc sling` command resolves a target
+Config) to route work to agents. The `pc sling` command resolves a target
 agent or pool, optionally instantiates a formula as a wisp, executes the
 agent's sling query to route each bead, optionally wraps single beads in
 a tracking convoy, records telemetry, and nudges the target. Convoys are
@@ -19,7 +19,7 @@ expanded to their open children before routing.
 - **Sling**: The act of routing a bead to an agent or pool by executing
   the target's sling query. The sling query is a shell command template
   with `{}` as a placeholder for the bead ID. Implemented in
-  `cmd/gc/cmd_sling.go`.
+  `cmd/pc/cmd_sling.go`.
 
 - **Sling Query**: A shell command template on each agent config
   (`sling_query`) that routes a bead to that agent. Defaults to
@@ -45,12 +45,12 @@ expanded to their open children before routing.
 - **Target Resolution**: The 2-step resolution of agent names -- first
   literal match against qualified names, then contextual match using the
   current rig directory. Implemented in
-  `cmd/gc/cmd_agent.go:resolveAgentIdentity`.
+  `cmd/pc/cmd_agent.go:resolveAgentIdentity`.
 
-- **System Formula**: A formula embedded in the `gc` binary that is
-  materialized to `.gc/system-formulas/` at startup. System formulas
+- **System Formula**: A formula embedded in the `pc` binary that is
+  materialized to `.pc/system-formulas/` at startup. System formulas
   are always overwritten to stay in sync with the binary version. Stale
-  files are cleaned up. Implemented in `cmd/gc/system_formulas.go`.
+  files are cleaned up. Implemented in `cmd/pc/system_formulas.go`.
 
 - **Review Quorum Formula**: `mol-review-quorum` is a core pack
   compiler-v2 formula that dispatches exactly two read-only reviewer
@@ -62,11 +62,11 @@ expanded to their open children before routing.
 ## Architecture
 
 Dispatch is not a separate Go package. It is a composition of primitives
-orchestrated by `cmd/gc/cmd_sling.go`. The dispatch pipeline has three
+orchestrated by `cmd/pc/cmd_sling.go`. The dispatch pipeline has three
 layers:
 
 ```
-CLI layer (cmd/gc/cmd_sling.go)
+CLI layer (cmd/pc/cmd_sling.go)
   |
   +-- cmdSling()          resolve city, config, agent, store
   |     |
@@ -87,7 +87,7 @@ CLI layer (cmd/gc/cmd_sling.go)
 
 ### Data Flow
 
-**Single bead dispatch** (`gc sling <agent> <bead-id>`):
+**Single bead dispatch** (`pc sling <agent> <bead-id>`):
 
 1. `cmdSling` resolves the city path, loads config, and resolves the
    target agent via `resolveAgentIdentity`.
@@ -109,7 +109,7 @@ CLI layer (cmd/gc/cmd_sling.go)
     convoy.
 11. If `--nudge`, sends a nudge to the target agent.
 
-**Container expansion** (`gc sling <agent> <convoy-id>`):
+**Container expansion** (`pc sling <agent> <convoy-id>`):
 
 1. `doSlingBatch` looks up the bead and checks `IsContainerType`.
 2. Lists all children via `querier.Children`.
@@ -122,18 +122,18 @@ CLI layer (cmd/gc/cmd_sling.go)
 
 ### Key Types
 
-- **`SlingOpts`** (`cmd/gc/cmd_sling.go`) -- All flags for the sling
+- **`SlingOpts`** (`cmd/pc/cmd_sling.go`) -- All flags for the sling
   command: `IsFormula`, `DoNudge`, `Force`, `Title`, `Vars`, `Merge`,
   `NoConvoy`, `Owned`.
 
-- **`SlingRunner`** (`cmd/gc/cmd_sling.go`) -- Function type
+- **`SlingRunner`** (`cmd/pc/cmd_sling.go`) -- Function type
   `func(command string) (string, error)` that executes the sling shell
   command. Injectable for testing.
 
-- **`BeadQuerier`** (`cmd/gc/cmd_sling.go`) -- Interface for retrieving
+- **`BeadQuerier`** (`cmd/pc/cmd_sling.go`) -- Interface for retrieving
   a single bead by ID. Used for pre-flight checks.
 
-- **`BeadChildQuerier`** (`cmd/gc/cmd_sling.go`) -- Extends `BeadQuerier`
+- **`BeadChildQuerier`** (`cmd/pc/cmd_sling.go`) -- Extends `BeadQuerier`
   with `Children(parentID)` for container expansion.
 
 - **`config.Agent`** (`internal/config/config.go`) -- Carries the
@@ -148,7 +148,7 @@ Dispatch has two read sides that must stay symmetric:
   needs another session, the controller invokes
   `Agent.EffectivePoolDemandQuery` (a thin pass-through that
   `EffectiveScaleCheck` also returns) and parses the count.
-- **Worker (claim side)**: when an ephemeral session boots, `gc hook`
+- **Worker (claim side)**: when an ephemeral session boots, `pc hook`
   invokes `Agent.EffectiveWorkQuery`, whose Tier 3 fires for unassigned
   routed work after the assignee tiers fall through.
 
@@ -156,12 +156,12 @@ Both forms answer the same question — "is there ready, unassigned,
 non-epic work routed to this pool-demand target?" — and must therefore
 observe the bead store through the same filters. They share target
 resolution and predicates: `bdReadyPoolDemandShell(limitFlag)` reads the
-canonical `gc.routed_to=<target>` route with `--include-ephemeral`, and
-the temporary migration predicate reads `gc.run_target=<target>` only on
-`gc.kind=workflow` roots that predate root `gc.routed_to` stamping. The
+canonical `pc.routed_to=<target>` route with `--include-ephemeral`, and
+the temporary migration predicate reads `pc.run_target=<target>` only on
+`pc.kind=workflow` roots that predate root `pc.routed_to` stamping. The
 work-query form appends `--limit=20` to the canonical probe and serves the
 head of the reader's canonical (priority, created_at, id) default order,
-then filters the migration probe to roots with empty `gc.routed_to`. The
+then filters the migration probe to roots with empty `pc.routed_to`. The
 routed-queue policy is priority-first, FIFO within a priority band: the
 created_at term keeps same-priority work in arrival order, and the
 canonical order is what both readers already default to (`bd ready`'s
@@ -180,7 +180,7 @@ Targets resolve to `Agent.PoolName` when set and
 land on the same routed queue.
 
 Supported handoff forms are intentionally distinct. Generic pool demand is
-ready work with `assignee=""` and `gc.routed_to=<target>`; assigning the
+ready work with `assignee=""` and `pc.routed_to=<target>`; assigning the
 pool template itself is not pool demand. Direct named-session delivery is
 ready work with `assignee=<named-session-identity>` and no generic route
 metadata, so the reconciler does not also treat the handoff as generic pool
@@ -200,17 +200,17 @@ them, so spawned sessions exited immediately and the reconciler
 re-spawned, producing spawn storms.
 
 PR #1516 retired the old molecule-counting tier from the count form. A
-later gc-udx change added `--exclude-type=epic` to the worker claim
+later pc-udx change added `--exclude-type=epic` to the worker claim
 path, leaving the default count form one filter behind. This refactor
 does two things: routes both paths through shared predicate helpers and
 adds `--exclude-type=epic` to the default count form. During the
-`gc.run_target` retirement window, `gc doctor --fix` backfills legacy
+`pc.run_target` retirement window, `pc doctor --fix` backfills legacy
 workflow roots and both shell predicates keep unbackfilled roots visible;
 the controller's in-process demand readers share that same
 workflow-root-only fallback. The fallback intentionally does not prefer
-`gc.run_target` on child beads: current stampers write `gc.routed_to` for
+`pc.run_target` on child beads: current stampers write `pc.routed_to` for
 routable children, and the migration audit found no open non-root bead with a
-divergent `gc.routed_to` / `gc.run_target` pair. Custom `scale_check`
+divergent `pc.routed_to` / `pc.run_target` pair. Custom `scale_check`
 overrides are unchanged. Future predicate changes should be single-helper
 changes; tests `TestPoolDemandPredicateSharedWithWorkQuery` (structural) and
 `TestPoolDemandAndWorkQueryAgreeOnRoutedSemantics` (behavioral) guard against
@@ -263,12 +263,12 @@ regressions.
     pool-demand-detection path (`Agent.EffectivePoolDemandQuery`, count
     form) and the worker's claim path (`Agent.EffectiveWorkQuery`, Tier
     3 first-row form) MUST derive their `bd ready --include-ephemeral
-    --metadata-field gc.routed_to=<target> --unassigned --exclude-type=epic
+    --metadata-field pc.routed_to=<target> --unassigned --exclude-type=epic
     --json` canonical predicate from the same target-resolution helper and
     `bdReadyPoolDemandShell` helper in `internal/config/config.go`. The
     worker and reconciler must also share the temporary migration predicate
-    for `gc.run_target=<target>` on `gc.kind=workflow` roots with empty
-    `gc.routed_to`; only the worker's first-row form bounds the canonical probe
+    for `pc.run_target=<target>` on `pc.kind=workflow` roots with empty
+    `pc.routed_to`; only the worker's first-row form bounds the canonical probe
     (`--limit=20`) and serves the reader's canonical priority-first order.
     Any pool-demand predicate change to one (added filter, modified target
     resolution, new state) MUST be reflected in the other. Diverging the two
@@ -281,14 +281,14 @@ regressions.
     `TestPoolDemandAndWorkQueryAgreeOnRoutedSemantics` in
     `internal/config/config_test.go`. Historical context: PR #1516
     removed the old molecule-counting tier from the count form; a later
-    gc-udx change added `--exclude-type=epic` to the worker path; this
+    pc-udx change added `--exclude-type=epic` to the worker path; this
     refactor adds that filter to the default count form and makes the
     equivalence structural rather than coincidental.
 
 ## Store-scoped control-dispatcher ownership
 
 Every formulas v2 graph gets an auto-injected
-`gc.kind=workflow-finalize` sink and may contain other `gc.kind` control steps.
+`pc.kind=workflow-finalize` sink and may contain other `pc.kind` control steps.
 The graph and its control beads live in the store selected for the launch:
 city graphs use the city store; rig graphs use the owning rig store.
 `graphroute.ControlDispatcherBinding` therefore selects the dispatcher from the
@@ -314,7 +314,7 @@ scope, graph decoration fails instead of creating unreachable work.
 Each dispatcher serve loop opens only its own store and claims its qualified
 route plus the binding-stripped alias from pre-1.3 builds. A rig dispatcher never
 accepts a city route, and a city dispatcher never stands in for a rig route.
-This keeps `gc.routed_to`, physical storage, demand, and the eventual executor
+This keeps `pc.routed_to`, physical storage, demand, and the eventual executor
 in agreement.
 
 ## Interactions
@@ -327,30 +327,30 @@ in agreement.
 | `internal/agent` | `SessionNameFor` to compute session names |
 | `internal/worker` | `Handle.Nudge` at the worker boundary for direct nudge delivery |
 | `internal/telemetry` | `RecordSling` for metrics and log events on every dispatch |
-| `cmd/gc/cmd_agent.go` | `resolveAgentIdentity` for 2-step target resolution (literal then contextual) |
+| `cmd/pc/cmd_agent.go` | `resolveAgentIdentity` for 2-step target resolution (literal then contextual) |
 
 | Depended on by | How |
 |---|---|
-| `cmd/gc/cmd_convoy.go` | Convoys are the batch tracking containers that dispatch creates and expands |
+| `cmd/pc/cmd_convoy.go` | Convoys are the batch tracking containers that dispatch creates and expands |
 | `internal/orders` | Order dispatch creates wisps and routes them through the same formula instantiation path (`Store.MolCook`) |
-| `cmd/gc/cmd_handoff.go` | Work handoff between agents uses similar agent resolution and bead routing patterns |
+| `cmd/pc/cmd_handoff.go` | Work handoff between agents uses similar agent resolution and bead routing patterns |
 | Controller | The controller's reconciliation loop drives pool sizing via `evaluatePool` which determines how many pool instances exist to receive slung work |
 
 ## Code Map
 
 | Path | Description |
 |---|---|
-| `cmd/gc/cmd_sling.go` | CLI command, `SlingOpts`, `doSling`, `doSlingBatch`, `buildSlingCommand`, `instantiateWisp`, `checkBeadState`, `doSlingNudge` |
-| `cmd/gc/cmd_sling_test.go` | Unit tests: command building, single-bead dispatch, formula dispatch, container expansion, nudge behavior, merge strategy, auto-convoy, pre-flight warnings |
-| `cmd/gc/cmd_convoy.go` | Convoy CRUD: create, list, status, add, close, check (auto-close), stranded, autoclose (hidden hook) |
-| `cmd/gc/system_formulas.go` | `MaterializeSystemFormulas`, `ListEmbeddedSystemFormulas`, stale file cleanup |
-| `cmd/gc/system_formulas_test.go` | Tests for materialization: empty FS, write, overwrite, stale cleanup, idempotency, orders |
-| `cmd/gc/pool.go` | `evaluatePool` (scale check), `poolAgents` (instance expansion), `expandSessionSetup` (template context) |
+| `cmd/pc/cmd_sling.go` | CLI command, `SlingOpts`, `doSling`, `doSlingBatch`, `buildSlingCommand`, `instantiateWisp`, `checkBeadState`, `doSlingNudge` |
+| `cmd/pc/cmd_sling_test.go` | Unit tests: command building, single-bead dispatch, formula dispatch, container expansion, nudge behavior, merge strategy, auto-convoy, pre-flight warnings |
+| `cmd/pc/cmd_convoy.go` | Convoy CRUD: create, list, status, add, close, check (auto-close), stranded, autoclose (hidden hook) |
+| `cmd/pc/system_formulas.go` | `MaterializeSystemFormulas`, `ListEmbeddedSystemFormulas`, stale file cleanup |
+| `cmd/pc/system_formulas_test.go` | Tests for materialization: empty FS, write, overwrite, stale cleanup, idempotency, orders |
+| `cmd/pc/pool.go` | `evaluatePool` (scale check), `poolAgents` (instance expansion), `expandSessionSetup` (template context) |
 | `internal/config/config.go` | `Agent.SlingQuery`, `Agent.EffectiveSlingQuery()`, `Agent.EffectiveWorkQuery()`, `Agent.EffectivePoolDemandQuery()`, `Agent.EffectiveScaleCheck()`, `bdReadyPoolDemandShell()`, `Agent.IsPool()` |
 | `internal/beads/beads.go` | `IsContainerType`, `Store.MolCook`, `Store.Children`, `Store.SetMetadata` |
 | `internal/beads/bdstore.go` | `BdStore.MolCook` and `BdStore.MolCookOn` -- formula-backed wisp instantiation via `bd mol wisp` / `bd mol bond` |
 | `internal/telemetry/recorder.go` | `RecordSling` -- metrics counter + structured log event for each dispatch |
-| `cmd/gc/cmd_agent.go` | `resolveAgentIdentity` -- 2-step agent name resolution |
+| `cmd/pc/cmd_agent.go` | `resolveAgentIdentity` -- 2-step agent name resolution |
 
 ## Configuration
 
@@ -379,15 +379,15 @@ Pool agents with default queries:
 [[agent]]
 name = "coder"
 pool = { min = 1, max = 3, check = "echo 2" }
-# Default sling_query: bd update {} --set-metadata gc.routed_to=coder
-# Default work_query: bd ready --include-ephemeral --metadata-field gc.routed_to=coder
+# Default sling_query: bd update {} --set-metadata pc.routed_to=coder
+# Default work_query: bd ready --include-ephemeral --metadata-field pc.routed_to=coder
 #   --unassigned --exclude-type=epic --json --limit=20 (canonical
-#   priority-first order), then a temporary gc.run_target workflow-root
+#   priority-first order), then a temporary pc.run_target workflow-root
 #   migration fallback
 ```
 
-System formulas are embedded in the `gc` binary and materialized to
-`.gc/system-formulas/` at startup. They form the lowest-priority formula
+System formulas are embedded in the `pc` binary and materialized to
+`.pc/system-formulas/` at startup. They form the lowest-priority formula
 layer (Layer 0) in the formula resolution stack. Pack and city-level
 formulas override system formulas by name.
 
@@ -410,9 +410,9 @@ reviewer-created mutations.
 ## Testing
 
 Dispatch testing follows the philosophy in
-[TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md), relying heavily on injected fakes:
+[TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md), relying heavily on injected fakes:
 
-**Unit tests** (`cmd/gc/cmd_sling_test.go`): All dispatch logic is tested
+**Unit tests** (`cmd/pc/cmd_sling_test.go`): All dispatch logic is tested
 through `doSling` and `doSlingBatch` with injected `fakeRunner` (records
 shell commands), `session.NewFake()` (fake session provider), and
 `beads.NewMemStore()` (in-memory bead store). Tests cover:
@@ -429,7 +429,7 @@ shell commands), `session.NewFake()` (fake session provider), and
 - Nudge delivery to fixed agents and first running pool member
 - Error paths: runner failure, MolCook failure, store failure
 
-**System formula tests** (`cmd/gc/system_formulas_test.go`): Cover
+**System formula tests** (`cmd/pc/system_formulas_test.go`): Cover
 materialization from embedded FS including empty FS (no-op), file
 writing, overwrite semantics, stale file cleanup, idempotency, and
 order subdirectory support.
@@ -477,10 +477,10 @@ both `sling_query` and `work_query` together or neither.
   model that keeps pool agents alive to receive dispatched work
 - [Config architecture](config.md) -- how agent configuration
   (sling_query, pool, suspended) drives dispatch behavior
-- [CLAUDE.md](https://github.com/gastownhall/gascity/blob/main/CLAUDE.md) -- design principles including "the
+- [CLAUDE.md](https://github.com/honki12345/plasma-city/blob/main/CLAUDE.md) -- design principles including "the
   controller drives all SDK infrastructure operations" (layering
   invariant 6)
 - [Formula spec (v2)](../../docs/reference/specs/formula-spec-v2.md) -- formula structure,
   layer resolution, and wisp instantiation inputs
-- [TESTING.md](https://github.com/gastownhall/gascity/blob/main/TESTING.md) -- testing philosophy and tier
+- [TESTING.md](https://github.com/honki12345/plasma-city/blob/main/TESTING.md) -- testing philosophy and tier
   boundaries for the fake-injection approach used in dispatch tests

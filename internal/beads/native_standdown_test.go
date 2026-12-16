@@ -19,11 +19,11 @@ import (
 	beadslib "github.com/steveyegge/beads"
 	beadsschema "github.com/steveyegge/beads/schema"
 
-	"github.com/gastownhall/gascity/internal/beads/contract"
-	"github.com/gastownhall/gascity/internal/rollout/gate"
+	"github.com/honki12345/plasma-city/internal/beads/contract"
+	"github.com/honki12345/plasma-city/internal/rollout/gate"
 )
 
-// WI-5 (gc v1.5.2 bridge): a scope that opened natively stands down to the bd
+// WI-5 (pc v1.5.2 bridge): a scope that opened natively stands down to the bd
 // CLI when, at runtime, bd changes release series or the store's schema moves
 // ahead of the linked library. These tests pin the store half: the fence, the
 // in-flight op contract, the terminal schema-skew error and the no
@@ -50,7 +50,7 @@ func TestStandDownNativeScopeLetsInFlightOpFinishThenFencesEveryLaterOp(t *testi
 				close(entered)
 				<-release
 			}
-			issue.ID = "gc-inflight"
+			issue.ID = "pc-inflight"
 			return nil
 		},
 	}
@@ -85,7 +85,7 @@ func TestStandDownNativeScopeLetsInFlightOpFinishThenFencesEveryLaterOp(t *testi
 	if !errors.Is(err, ErrNativeStoodDown) {
 		t.Fatalf("Create after stand-down = %v, want ErrNativeStoodDown", err)
 	}
-	if _, err := store.Get("gc-inflight"); !errors.Is(err, ErrNativeStoodDown) {
+	if _, err := store.Get("pc-inflight"); !errors.Is(err, ErrNativeStoodDown) {
 		t.Fatalf("Get after stand-down = %v, want ErrNativeStoodDown", err)
 	}
 	if n := creates.Load(); n != 1 {
@@ -157,7 +157,7 @@ func TestNativeReconnectSchemaSkewIsTerminalAndStandsTheScopeDown(t *testing.T) 
 	}
 
 	start := time.Now()
-	_, err := store.Get("gc-1")
+	_, err := store.Get("pc-1")
 	if !errors.Is(err, ErrNativeSchemaSkew) {
 		t.Fatalf("Get = %v, want ErrNativeSchemaSkew", err)
 	}
@@ -180,7 +180,7 @@ func TestNativeReconnectSchemaSkewIsTerminalAndStandsTheScopeDown(t *testing.T) 
 	if creates.Load() != 0 {
 		t.Fatal("a write reached the native handle after schema skew was detected")
 	}
-	if _, err := store.Get("gc-1"); !errors.Is(err, ErrNativeStoodDown) || reopens.Load() != 1 {
+	if _, err := store.Get("pc-1"); !errors.Is(err, ErrNativeStoodDown) || reopens.Load() != 1 {
 		t.Fatalf("second Get = %v with %d reopens; want ErrNativeStoodDown and no new reopen", err, reopens.Load())
 	}
 }
@@ -232,7 +232,7 @@ func TestStandDownNativeScopeFencesAStoreWithoutFallbackWithItsOwnersRefusal(t *
 	born := newNativeDoltStoreForTest(&nativeDoltStorageSpy{}, bindingRefusalForTest(&bornSeen))
 	born.bindScope(scope)
 	t.Cleanup(func() { _ = born.CloseStore() })
-	if _, err := born.Get("gc-1"); !errors.Is(err, errTestBindingRefusal) || !errors.Is(err, ErrNativeStoodDown) {
+	if _, err := born.Get("pc-1"); !errors.Is(err, errTestBindingRefusal) || !errors.Is(err, ErrNativeStoodDown) {
 		t.Fatalf("Get on a store without fallback born into the latch = %v, want the owner's refusal", err)
 	}
 }
@@ -250,7 +250,7 @@ func TestNativeReconnectSchemaSkewOnAStoreWithoutFallbackRefusesWithItsOwnersErr
 	store.reopen = func(context.Context) (beadslib.Storage, error) {
 		return nil, &beadsschema.SchemaSkewError{DBVersion: 74, BinaryVersion: 66}
 	}
-	_, err := store.Get("gc-1")
+	_, err := store.Get("pc-1")
 	if !errors.Is(err, errTestBindingRefusal) || !errors.Is(err, ErrNativeSchemaSkew) || !IsSchemaSkewError(err) {
 		t.Fatalf("Get = %v, want the owner's refusal over the library's SchemaSkewError", err)
 	}
@@ -517,7 +517,7 @@ func TestOpenStoreAtForCityStoodDownScopeNeedsBothChecksToPassOutright(t *testin
 	}
 }
 
-// A deferred schema_compat PASS (an external endpoint whose cursors gc could
+// A deferred schema_compat PASS (an external endpoint whose cursors pc could
 // not read) proves nothing about the store. A scope latched for an
 // ignored-lane skew, which the library's main-lane drift guard does not
 // catch, stays on the bd CLI when the reopen's cursor read fails.
@@ -526,7 +526,7 @@ func TestOpenStoreAtForCityStoodDownScopeStaysOnBdCLIOnADeferredSchemaPass(t *te
 	t.Setenv(BDIgnoreSchemaSkewEnv, "")
 	scope := filepath.Join(t.TempDir(), "city")
 	StandDownNativeScope(scope, string(contract.PreflightCheckSchemaCompat),
-		"database ignored-lane schema is v31, ahead of the linked beads library's v26 (schema skew); gc uses the bd CLI")
+		"database ignored-lane schema is v31, ahead of the linked beads library's v26 (schema skew); pc uses the bd CLI")
 	checker := factoryStandDownChecker(scope, "bd version 1.3.4 (x)", false)
 	checker.DeferIdentityToNativeOpen = func(string) bool { return true }
 	precheck, err := checker.Check(scope)

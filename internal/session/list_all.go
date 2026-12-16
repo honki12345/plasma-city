@@ -6,12 +6,12 @@ import (
 	"io"
 	"sort"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // ListAllSessionBeads returns every session bead from the store using a
 // type+label union so canonical session beads that have lost their
-// gc:session label (after a crash, partial write, or schema migration)
+// pc:session label (after a crash, partial write, or schema migration)
 // still surface alongside legacy records that retain the label but have
 // an empty type.
 //

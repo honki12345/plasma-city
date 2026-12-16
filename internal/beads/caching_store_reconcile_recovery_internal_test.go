@@ -228,7 +228,7 @@ func TestReconcileEmitsFreshClosePayloadWhenGetReturnsClosed(t *testing.T) {
 		Status: &status,
 		Metadata: map[string]string{
 			"ci.verdict": "done",
-			"gc.outcome": "pass",
+			"pc.outcome": "pass",
 		},
 	}); err != nil {
 		t.Fatalf("Close backing bead with metadata: %v", err)
@@ -239,7 +239,7 @@ func TestReconcileEmitsFreshClosePayloadWhenGetReturnsClosed(t *testing.T) {
 	if closedPayload.ID != closing.ID {
 		t.Fatalf("closed payload ID = %q, want %q", closedPayload.ID, closing.ID)
 	}
-	if closedPayload.Metadata["ci.verdict"] != "done" || closedPayload.Metadata["gc.outcome"] != "pass" {
+	if closedPayload.Metadata["ci.verdict"] != "done" || closedPayload.Metadata["pc.outcome"] != "pass" {
 		t.Fatalf("closed payload metadata = %#v, want fresh backing close metadata", closedPayload.Metadata)
 	}
 	assertNotCached(t, cache, closing.ID)

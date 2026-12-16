@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // resolveRunFormulaIdentityLane resolves a run group's formula name for the
@@ -15,10 +15,10 @@ import (
 // TS's `name: string | null`.
 //
 // Metadata path (runFormulaMetadataName, mode='lane'): first non-empty
-// pr_review.workflow_formula across issues, else first non-empty gc.formula,
-// else the root's gc.formula_name emitted by the graph.v2 compiler.
+// pr_review.workflow_formula across issues, else first non-empty pc.formula,
+// else the root's pc.formula_name emitted by the graph.v2 compiler.
 // Title fallback (runFormulaTitleFallback, mode='lane'): only for a root that
-// carries gc.formula_contract='graph.v2' AND gc.run_target, is non-terminal,
+// carries pc.formula_contract='graph.v2' AND pc.run_target, is non-terminal,
 // and whose trimmed title starts with "mol-".
 func resolveRunFormulaIdentityLane(root *runIssue, issues []runIssue) (string, bool) {
 	if name := metadataNonEmptyAcrossIssues(issues, "pr_review.workflow_formula"); name != "" {

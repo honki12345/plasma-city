@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/git"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/git"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // runGit runs a git command in dir and fails the test on error. Strips
@@ -35,8 +35,8 @@ func managedSpec(repo, root, path, branch, base string) Spec {
 		Path:       path,
 		Branch:     branch,
 		Base:       base,
-		BeadID:     "gc-test",
-		StoreRef:   "gascity",
+		BeadID:     "pc-test",
+		StoreRef:   "plasmacity",
 		Creator:    "test",
 		Owner:      "test-owner",
 		Generation: "1",
@@ -435,8 +435,8 @@ func TestRollbackPreservesDirtyAttemptState(t *testing.T) {
 func TestEnsureManagedWorktreePersistsAndVerifiesProvenance(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 
 	rep, err := Ensure(spec)
 	if err != nil {
@@ -506,8 +506,8 @@ func TestEnsureManagedWorktreePersistsAndVerifiesProvenance(t *testing.T) {
 func TestVerifyManagedWorktreeRejectsConflictingProvenanceAndPreservesWIP(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -522,7 +522,7 @@ func TestVerifyManagedWorktreeRejectsConflictingProvenanceAndPreservesWIP(t *tes
 		mutate func(*Spec)
 		want   string
 	}{
-		{"bead", func(s *Spec) { s.BeadID = "gc-other" }, "bead"},
+		{"bead", func(s *Spec) { s.BeadID = "pc-other" }, "bead"},
 		{"store", func(s *Spec) { s.StoreRef = "other" }, "store"},
 		{"owner", func(s *Spec) { s.Owner = "other" }, "owner"},
 		{"generation", func(s *Spec) { s.Generation = "2" }, "generation"},
@@ -570,8 +570,8 @@ func TestEnsureManagedWorktreeRefusesNonCanonicalOrNestedPath(t *testing.T) {
 func TestRollbackAttemptRemovesOnlyAttemptCreatedState(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -609,8 +609,8 @@ func TestRollbackAttemptRemovesOnlyAttemptCreatedState(t *testing.T) {
 func TestRollbackAttemptRefusesWrongAttemptAndDirtyState(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -655,8 +655,8 @@ func TestRollbackResultReportsCompleteAndIncompleteRollback(t *testing.T) {
 func TestManagedDryRunDoesNotPublishProvenance(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	spec.DryRun = true
 	before := snapshotDir(t, root)
 	commonDir := runGit(t, repo, "rev-parse", "--absolute-git-dir")
@@ -685,8 +685,8 @@ func TestManagedDryRunDoesNotPublishProvenance(t *testing.T) {
 func TestCleanupRemovesOnlyVerifiedMergedPushedWorktreeAndIsIdempotent(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -720,8 +720,8 @@ func TestCleanupRemovesOnlyVerifiedMergedPushedWorktreeAndIsIdempotent(t *testin
 func TestCleanupRefusesDirtyWorktreeWithoutRemovingWIP(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -748,8 +748,8 @@ func TestCleanupRefusesDirtyWorktreeWithoutRemovingWIP(t *testing.T) {
 func TestCleanupRefusesUnpushedCommits(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)
@@ -778,8 +778,8 @@ func TestCleanupRefusesUnpushedCommits(t *testing.T) {
 func TestCleanupRefusesPushedButUnmergedCommits(t *testing.T) {
 	repo, base := initTestRepo(t)
 	root := t.TempDir()
-	wt := filepath.Join(root, "gc-test")
-	spec := managedSpec(repo, root, wt, "work/gc-test", base)
+	wt := filepath.Join(root, "pc-test")
+	spec := managedSpec(repo, root, wt, "work/pc-test", base)
 	rep, err := Ensure(spec)
 	if err != nil {
 		t.Fatalf("Ensure: %v", err)

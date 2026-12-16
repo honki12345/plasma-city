@@ -8,10 +8,10 @@
 | Issue | — |
 | Supersedes | — |
 
-Design for a provider-neutral external messaging layer in Gas City.
+Design for a provider-neutral external messaging layer in Plasma City.
 This introduces explicit external conversation bindings, delivery-route
-state, and provider-neutral group-session policy so Gas City can support
-OpenClaw-style channel adapters without giving up Gas City's stronger
+state, and provider-neutral group-session policy so Plasma City can support
+OpenClaw-style channel adapters without giving up Plasma City's stronger
 "any session can talk to any other session" model.
 
 The transcript-backed shared-thread read model introduced later in
@@ -20,7 +20,7 @@ supersedes the ambient-read and passive-fanout portions of this design.
 
 ## Problem
 
-Today Gas City's messaging model is:
+Today Plasma City's messaging model is:
 
 - `mail.Provider` for durable mailbox-style exchange
 - `runtime.Provider.Nudge()` for live session wakeups
@@ -53,21 +53,21 @@ OpenClaw already separates these concerns more cleanly:
 - outbound route resolution
 - provider-specific transport adapters
 
-Gas City should adopt that shape without flattening everything into a
+Plasma City should adopt that shape without flattening everything into a
 channel-local session model. Session-to-session messaging stays core.
 External messaging becomes a fabric layered on top of it.
 
 ## Goals
 
 1. Make external conversation identity first-class in core.
-2. Allow any external conversation to bind to any Gas City session.
-3. Preserve Gas City's existing arbitrary session-to-session messaging.
+2. Allow any external conversation to bind to any Plasma City session.
+3. Preserve Plasma City's existing arbitrary session-to-session messaging.
 4. Support provider-neutral launcher/group-session behavior:
    targeted agents, last-addressed cursor, passive observers, explicit
    public publication, and bounded peer fanout.
 5. Keep transport adapters thin so Discord, Slack, Telegram, email, and
    future adapters share the same internals.
-6. Preserve current `gc mail`, `gc session`, and session lifecycle
+6. Preserve current `pc mail`, `pc session`, and session lifecycle
    behavior during migration.
 
 ## Non-Goals
@@ -152,7 +152,7 @@ Adapters must verify provider authenticity first.
 
 ### Layer 1: Session Graph (existing)
 
-Gas City's session graph remains the source of truth for agent work:
+Plasma City's session graph remains the source of truth for agent work:
 
 - `session.Manager`
 - existing session APIs
@@ -552,10 +552,10 @@ New bead types:
 
 New labels:
 
-- `gc:extmsg-binding`
-- `gc:extmsg-delivery`
-- `gc:extmsg-group`
-- `gc:extmsg-group-participant`
+- `pc:extmsg-binding`
+- `pc:extmsg-delivery`
+- `pc:extmsg-group`
+- `pc:extmsg-group-participant`
 
 ### Exact lookup labels
 
@@ -886,7 +886,7 @@ This design is intentionally staged.
 
 ### Phase 1
 
-Implement in Gas City:
+Implement in Plasma City:
 
 - `internal/extmsg` core types
 - bead-backed binding store
@@ -965,10 +965,10 @@ Adopt the fabric in core first, then migrate transport bridges onto it.
 The key architectural decision is:
 
 - OpenClaw's binding and routing model becomes the foundation
-- Gas City's session graph remains the source of truth
+- Plasma City's session graph remains the source of truth
 - Discord launcher behavior becomes a provider-neutral group-session
   policy layer
 - the controller remains the only writer and authorization boundary
 
-That gives Gas City the thing OpenClaw does not have by default:
+That gives Plasma City the thing OpenClaw does not have by default:
 arbitrary session-to-session messaging across any connected surface.

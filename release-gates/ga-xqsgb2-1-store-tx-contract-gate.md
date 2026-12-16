@@ -15,7 +15,7 @@
 
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
-| 1 | Review PASS present | PASS | Deploy bead `ga-vpry3m` includes `Review Verdict: PASS` from `gascity/reviewer` for commit `d6628305c`. |
+| 1 | Review PASS present | PASS | Deploy bead `ga-vpry3m` includes `Review Verdict: PASS` from `plasmacity/reviewer` for commit `d6628305c`. |
 | 2 | Acceptance criteria met | PASS | `beads.Store` exposes `Tx(commitMsg string, fn func(tx Tx) error) error`; `beads.Tx` includes only `Update`, `SetMetadataBatch`, and `Close`; BdStore, MemStore, FileStore, CachingStore, exec.Store, and unavailableStore satisfy the new Store method; conformance tests verify callback invocation, error propagation, nil callback rejection, and all three Tx write methods; no role names or new primitives appear in the diff. |
 | 3 | Tests pass | PASS | Deployer ran focused bead-store tests, `make test-fast-parallel`, `go vet ./...`, and `make dashboard-check`; all passed. |
 | 4 | No high-severity review findings open | PASS | Review notes list INFO-only findings and state no blockers/security concerns. No HIGH findings are present. |
@@ -32,7 +32,7 @@
   - `internal/beads/filestore.go`
   - `internal/beads/caching_store_writes.go`
   - `internal/beads/exec/exec.go`
-  - `cmd/gc/error_store.go`
+  - `cmd/pc/error_store.go`
 - Store conformance coverage in `internal/beads/beadstest/conformance.go` verifies:
   - callback is invoked
   - `Update`, `SetMetadataBatch`, and `Close` all work through `beads.Tx`
@@ -49,5 +49,5 @@
 - `make dashboard-check` - PASS
 - `git diff --check origin/main...HEAD` - PASS
 - `git diff --unified=0 origin/main...HEAD | rg -n 'mayor|deacon|polecat|role ==|agent ==|hardcoded' || true` - no matches
-- `gh pr list --repo gastownhall/gascity --head builder/ga-xqsgb2-1 --state all` - no existing PR found before deployer push
-- `gh pr list --repo gastownhall/gascity --head quad341:builder/ga-xqsgb2-1 --state all` - no existing PR found before deployer push
+- `gh pr list --repo honki12345/plasma-city --head builder/ga-xqsgb2-1 --state all` - no existing PR found before deployer push
+- `gh pr list --repo honki12345/plasma-city --head quad341:builder/ga-xqsgb2-1 --state all` - no existing PR found before deployer push

@@ -1,6 +1,6 @@
 # Support
 
-Gas City is maintained by a small team. To keep the issue tracker actionable,
+Plasma City is maintained by a small team. To keep the issue tracker actionable,
 please route reports to the right place and include enough detail for someone
 else to reproduce or evaluate them.
 
@@ -19,7 +19,7 @@ else to reproduce or evaluate them.
 
 ## What to Include
 
-- The Gas City version or commit SHA you tested.
+- The Plasma City version or commit SHA you tested.
 - Your environment: OS, shell, runtime provider, and any container or Kubernetes details.
 - Exact steps to reproduce the issue.
 - Expected behavior versus actual behavior.

@@ -3,12 +3,12 @@
 // Dashboard acceptance tests.
 //
 // The dashboard is no longer a standalone static server. The compiled SPA is
-// embedded in the gc binary and served same-origin by the supervisor, so
-// `gc dashboard` is now an informational command that resolves and prints the
+// embedded in the pc binary and served same-origin by the supervisor, so
+// `pc dashboard` is now an informational command that resolves and prints the
 // supervisor URL (or tells the user how to start the supervisor). These tests
 // assert that shim contract:
 //
-//   - `gc dashboard` exits 0 and prints where the dashboard is served.
+//   - `pc dashboard` exits 0 and prints where the dashboard is served.
 //   - When the supervisor is running, the printed notice carries the
 //     supervisor's URL.
 //
@@ -24,7 +24,7 @@ import (
 	"testing"
 	"time"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 func TestDashboard_PrintsSupervisorNotice(t *testing.T) {
@@ -34,21 +34,21 @@ func TestDashboard_PrintsSupervisorNotice(t *testing.T) {
 	// --no-open keeps this out-of-process command from launching a real
 	// browser in CI; the served notice still names the supervisor as the
 	// dashboard host and carries its resolved URL. (The default browser-open
-	// path is covered in-process by cmd/gc/cmd_dashboard_test.go, which can
+	// path is covered in-process by cmd/pc/cmd_dashboard_test.go, which can
 	// stub the launch hook.)
 	out, err := c.GC("dashboard", "--no-open", "--city", c.Dir)
 	if err != nil {
-		t.Fatalf("gc dashboard failed: %v\n%s", err, out)
+		t.Fatalf("pc dashboard failed: %v\n%s", err, out)
 	}
 
 	// The notice always names the supervisor as the dashboard host and,
 	// because the city is running under the supervisor, carries an http
 	// URL pointing at it.
 	if !strings.Contains(out, "supervisor") {
-		t.Fatalf("gc dashboard output did not mention the supervisor:\n%s", out)
+		t.Fatalf("pc dashboard output did not mention the supervisor:\n%s", out)
 	}
 	if !strings.Contains(out, "http://") {
-		t.Fatalf("gc dashboard output did not include a resolved supervisor URL:\n%s", out)
+		t.Fatalf("pc dashboard output did not include a resolved supervisor URL:\n%s", out)
 	}
 }
 
@@ -71,7 +71,7 @@ func startCityUnderSupervisor(t *testing.T, c *helpers.City) string {
 
 	stopOut, stopErr := c.GC("stop", c.Dir)
 	if stopErr != nil {
-		t.Fatalf("gc stop before supervisor handoff failed: %v\n%s", stopErr, stopOut)
+		t.Fatalf("pc stop before supervisor handoff failed: %v\n%s", stopErr, stopOut)
 	}
 
 	if !c.WaitForCondition(func() bool {
@@ -87,7 +87,7 @@ func startCityUnderSupervisor(t *testing.T, c *helpers.City) string {
 
 	startOut, startErr := c.GC("start", c.Dir)
 	if startErr != nil {
-		t.Fatalf("gc start under supervisor failed: %v\n%s", startErr, startOut)
+		t.Fatalf("pc start under supervisor failed: %v\n%s", startErr, startOut)
 	}
 	return startOut
 }

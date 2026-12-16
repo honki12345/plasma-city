@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/splittest"
-	"github.com/gastownhall/gascity/internal/config"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/splittest"
+	"github.com/honki12345/plasma-city/internal/config"
 )
 
 // Landmine #13: on a split city the graph-class DAG (gcg- molecule roots, steps,
@@ -304,7 +304,7 @@ func TestBeadListLegacyCityUnchanged(t *testing.T) {
 		t.Fatalf("seed rig work: %v", err)
 	}
 	// The city store is reachable through BeadStores() the way production wires
-	// it (cmd/gc/api_state.go keys it by CityName()), so the legacy response
+	// it (cmd/pc/api_state.go keys it by CityName()), so the legacy response
 	// already contains it exactly once.
 	fs.stores[fs.CityName()] = fs.cityBeadStore
 

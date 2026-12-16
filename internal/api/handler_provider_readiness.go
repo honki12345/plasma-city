@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/searchpath"
-	zcodeadapter "github.com/gastownhall/gascity/internal/worker/adapters/zcode"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/searchpath"
+	zcodeadapter "github.com/honki12345/plasma-city/internal/worker/adapters/zcode"
 	"gopkg.in/yaml.v3"
 )
 

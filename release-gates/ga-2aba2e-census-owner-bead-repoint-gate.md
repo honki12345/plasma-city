@@ -68,7 +68,7 @@ targets.
 
 | Raw failing test | Tracker | Attribution proof |
 |---|---|---|
-| `TestPersonalWorkFormulaCompileAndRun` | `ga-esyijp` | Clause 3(a)/(b): fixture `gc init` stopped in external `bd init`, which refused pending shared-server schema migrations before formula execution. The candidate's changed census values are read by the `gc doctor` census-owner-liveness check, not by store initialization. The tracker contains the identical shared-server migration refusal on unrelated candidates before this run. |
+| `TestPersonalWorkFormulaCompileAndRun` | `ga-esyijp` | Clause 3(a)/(b): fixture `pc init` stopped in external `bd init`, which refused pending shared-server schema migrations before formula execution. The candidate's changed census values are read by the `pc doctor` census-owner-liveness check, not by store initialization. The tracker contains the identical shared-server migration refusal on unrelated candidates before this run. |
 | `TestAdoptPRFormulaRetriesTransientReviewerStep` | `ga-esyijp` | Same predating beads/schema-bootstrap condition and mechanism; the formula scenario never started. |
 | `TestGraphWorkflowSuccessPath` | `ga-esyijp` | Same predating beads/schema-bootstrap condition and mechanism; graph execution never started. |
 | `TestE2E_SuspendResume_City` | `ga-dc9utn` | Clause 3(a)/(d): exact 94.56-second missing `citysus.report` signature. The tracker independently reproduces and proves the named-session retirement defect in `build_desired_state.go` / `session_reconciler.go`; this four-file census change cannot execute that path. |

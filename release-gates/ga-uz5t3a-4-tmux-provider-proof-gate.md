@@ -59,7 +59,7 @@ test_cmd_scope: full-suite
 
 The command ran through the gate's isolation wrapper after confirming the
 rootless Podman socket and pinned container image. Job logs are preserved at
-`/var/tmp/gc-local-tests.Tt6uJO`.
+`/var/tmp/pc-local-tests.Tt6uJO`.
 
 - `test_counts: 36 PASS jobs, 4 attributed raw FAIL jobs, 0 skipped/omitted jobs`
 - `diff_tests_executed: TestTmuxConformance PASS, 0 FAIL, 0 SKIP`
@@ -121,6 +121,6 @@ production packages from test/integration; added_test_load=no`.
 
 **Gate PASS.** Commit this checklist on the isolated
 `deploy/ga-uz5t3a.4-gate` branch, push it without force, open a pull request
-against `gastownhall/gascity:main`, publish deploy clearance on the exact PR
+against `honki12345/plasma-city:main`, publish deploy clearance on the exact PR
 head, and route the merge request to the merge authority. The deployer does
 not merge.

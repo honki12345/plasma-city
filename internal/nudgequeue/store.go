@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file is the nudge-class front-door skeleton per
@@ -17,7 +17,7 @@ import (
 // THE BEAD IS A SHADOW. The canonical nudge queue is the flock'd state.json
 // (state.go, WithState over []Item). The nudge bead exists only for
 // observability / event emission. So this wrapper is a thin veneer over the
-// existing leaf helpers (cmd/gc/nudge_beads.go: ensure/markTerminal/find), NOT
+// existing leaf helpers (cmd/pc/nudge_beads.go: ensure/markTerminal/find), NOT
 // a new storage authority. The wrapper's write methods MUST remain callable
 // inside the withNudgeQueueState transaction so the bead shadow and the
 // state.json authority stay coherent under one flock.
@@ -28,10 +28,10 @@ import (
 // (today only Item->Bead exists; reference_json is written but never read back)
 // — is implemented and golden round-trip tested here.
 
-// nudgeBeadLabel mirrors cmd/gc/nudge_beads.go (nudgeBeadType "chore" beads
+// nudgeBeadLabel mirrors cmd/pc/nudge_beads.go (nudgeBeadType "chore" beads
 // carry this label). coordclass also mirrors it privately for routing; all
 // three must stay in sync.
-const nudgeBeadLabel = "gc:nudge"
+const nudgeBeadLabel = "pc:nudge"
 
 // nudgeBeadType is the bead type used for queued-nudge shadow beads.
 const nudgeBeadType = "chore"
@@ -60,7 +60,7 @@ type NudgeShadow struct {
 	// CommitBoundary is the controller-stamped commit boundary at terminalization.
 	CommitBoundary string
 	// CloseReason is the bead-lifecycle close_reason stamped before Close — the
-	// canonical terminal / rollback / gc-swept reason forwarded to
+	// canonical terminal / rollback / pc-swept reason forwarded to
 	// `bd close --reason`. Bead-authoritative and codec-stamped, same class as
 	// State / TerminalReason.
 	CloseReason string
@@ -84,7 +84,7 @@ type NudgeShadow struct {
 // Store is the nudge-class domain wrapper. It holds the strongly-typed
 // beads.NudgesStore by value and confines the Item<->Bead codec.
 //
-// Every method is nil-receiver safe: a nil *Store (the value cmd/gc passes when
+// Every method is nil-receiver safe: a nil *Store (the value cmd/pc passes when
 // the shadow bead store fails to open) and a *Store over a nil embedded store both
 // degrade to a no-op. The flock'd state.json — not this shadow bead — is the queue
 // authority, so a missing shadow store must never panic a caller mid-transaction.
@@ -281,17 +281,17 @@ func (s *Store) RollbackEnqueue(beadID string) error {
 	return errs
 }
 
-// SweepStale stamps the gc-swept terminal vocabulary on a stale nudge shadow bead
-// past the gc retention window and closes it. It is the retention-sweep sibling of
-// Terminalize/RollbackEnqueue: the gc-swept terminal-key vocabulary (state /
+// SweepStale stamps the pc-swept terminal vocabulary on a stale nudge shadow bead
+// past the pc retention window and closes it. It is the retention-sweep sibling of
+// Terminalize/RollbackEnqueue: the pc-swept terminal-key vocabulary (state /
 // terminal_reason / commit_boundary / terminal_at / close_reason) is now confined
-// here alongside Terminalize's canonicalCloseReason vocabulary, so the cmd/gc
+// here alongside Terminalize's canonicalCloseReason vocabulary, so the cmd/pc
 // sweep no longer re-stamps these keys inline. closeReason is caller-supplied —
-// cmd/gc keeps ownership of the human message constant — and must satisfy the
+// cmd/pc keeps ownership of the human message constant — and must satisfy the
 // >=20-char validation.on-close floor.
 //
 // SweepStale emits byte-identical bead writes to the prior inline stamp+close
-// block in cmd/gc/nudge_mail_sweep.go: a single SetMetadataBatch with the same
+// block in cmd/pc/nudge_mail_sweep.go: a single SetMetadataBatch with the same
 // five keys, then Close. A SetMetadataBatch failure returns without closing,
 // matching the sweep's continue-without-close semantics, and both error strings
 // preserve the caller's prior "nudge %s: set metadata/close: %w" text so
@@ -302,9 +302,9 @@ func (s *Store) SweepStale(beadID, closeReason string, now time.Time) error {
 		return nil
 	}
 	update := map[string]string{
-		"state":           "gc-swept",
-		"terminal_reason": "gc-swept-stale",
-		"commit_boundary": "gc-swept",
+		"state":           "pc-swept",
+		"terminal_reason": "pc-swept-stale",
+		"commit_boundary": "pc-swept",
 		"terminal_at":     now.UTC().Format(time.RFC3339),
 		"close_reason":    closeReason,
 	}
@@ -325,7 +325,7 @@ func (s *Store) SweepStale(beadID, closeReason string, now time.Time) error {
 // of a raw b.Status crack and shadow.BeadID for the close target, instead of
 // holding raw beads and calling the deleted DecodeShadow.
 //
-// The query is byte-identical to the prior StaleCandidatesBefore (the gc:nudge
+// The query is byte-identical to the prior StaleCandidatesBefore (the pc:nudge
 // label, CreatedBefore cutoff, oldest-first sort, both storage tiers), so the
 // candidate set the sweep and dry-run see is unchanged. limit caps the number of
 // candidate beads FETCHED (0 or negative == unbounded); the caller keeps its own
@@ -473,7 +473,7 @@ func IsShadowBead(b beads.Bead) bool {
 }
 
 // CanonicalCloseReason is the exported face of the close_reason floor codec, for
-// the cmd/gc adapter test that guards the >=20 char validator floor.
+// the cmd/pc adapter test that guards the >=20 char validator floor.
 func CanonicalCloseReason(stateCode string) string { return canonicalCloseReason(stateCode) }
 
 func isTerminalNudgeState(state string) bool {

@@ -5,8 +5,8 @@
 | Status | Proposed |
 | Date | 2026-05-14 |
 | Author(s) | Codex |
-| Issue | [#2120](https://github.com/gastownhall/gascity/issues/2120) |
-| Related | [PR #2119](https://github.com/gastownhall/gascity/pull/2119) |
+| Issue | [#2120](https://github.com/honki12345/plasma-city/issues/2120) |
+| Related | [PR #2119](https://github.com/honki12345/plasma-city/pull/2119) |
 | Supersedes | Current `transitive` / `export` import surface |
 
 Design note for a simpler pack import/export model that replaces the current
@@ -270,9 +270,9 @@ The deprecation path should be:
 
 1. accept both surfaces, but warn when a pack uses legacy `transitive` or
    `export`
-2. teach `gc pack` or `gc doctor --fix` to rewrite straightforward legacy
+2. teach `pc pack` or `pc doctor --fix` to rewrite straightforward legacy
    imports into explicit `[[exports]]`
-3. keep the old syntax until the PackV2 deprecation wave, `gc pack`, and pack
+3. keep the old syntax until the PackV2 deprecation wave, `pc pack`, and pack
    registry migration have all shipped
 4. update `engdocs/design/packv2/skew-analysis.md` in the same implementation wave so
    `export`, `transitive`, and `shadow` have an explicit migration disposition
@@ -366,7 +366,7 @@ Most importantly, it aligns with the mental model people tend to expect:
 
 The import graph must still preserve provenance for tooling. Even when a pack
 facade-exports another pack with `as = "."` or converges several imports into
-one public namespace, `gc why` and related inspection commands should still be
+one public namespace, `pc why` and related inspection commands should still be
 able to report the origin chain from the surfaced public name back to the
 source pack and definition.
 
@@ -389,15 +389,15 @@ legacy/new syntax conflicts with context-rich messages such as `export from
 Resolved config should retain export provenance as typed projection metadata:
 source import binding, source pack identity, source definition name, resolved
 public name, and whether the projection came from a namespace export or facade
-export. `gc why` and related inspection commands should read that projection
+export. `pc why` and related inspection commands should read that projection
 metadata instead of inferring provenance from the public name after namespaces
 have been collapsed.
 
 `packs.lock` should remain the lock for the resolved transitive import graph:
 repository, version, commit, and cache location. It should not become an export
 projection lock. Export projections are derived from the locked pack graph and
-the current `[[exports]]` declarations, so `gc import install` can keep the same
-responsibility boundary while `gc import check` and config loading validate the
+the current `[[exports]]` declarations, so `pc import install` can keep the same
+responsibility boundary while `pc import check` and config loading validate the
 public surface projection.
 
 ## Open Questions
@@ -411,7 +411,7 @@ public surface projection.
 4. Do we want to expose only an imported pack's public API, or ever allow
    drilling into its private internals?
    - current recommendation: public API only
-5. When the newer `gc pack` / pack registry work lands, how much should CLI
+5. When the newer `pc pack` / pack registry work lands, how much should CLI
    authoring help generate or validate `[[exports]]`?
 
 ## Recommendation
@@ -421,7 +421,7 @@ The recommended next step is:
 1. socialize this note and gather product feedback
 2. confirm the explicit `[[exports]]` direction
 3. queue the implementation work behind the current PackV2 deprecation,
-   `gc pack`, and pack registry waves
+   `pc pack`, and pack registry waves
 
 Short version:
 

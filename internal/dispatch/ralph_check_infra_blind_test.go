@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // blindGateCases are gate scripts that run to completion but could not see the
@@ -22,12 +22,12 @@ var blindGateCases = []struct {
 		script: "#!/bin/bash\nexit 75\n",
 	},
 	{
-		name:   "unresolvable gc home",
-		script: "#!/bin/bash\necho 'no GC_HOME available' >&2\nexit 1\n",
+		name:   "unresolvable pc home",
+		script: "#!/bin/bash\necho 'no PC_HOME available' >&2\nexit 1\n",
 	},
 	{
 		name:   "uncached pack import",
-		script: "#!/bin/bash\necho 'remote import gh:x is locked but not cached at /c; run \"gc import install\"' >&2\nexit 1\n",
+		script: "#!/bin/bash\necho 'remote import gh:x is locked but not cached at /c; run \"pc import install\"' >&2\nexit 1\n",
 	},
 	{
 		name:   "credential refusal",
@@ -54,17 +54,17 @@ var verdictGateCases = []struct {
 		script: "#!/bin/bash\necho 'WARN native_store_unavailable scope=/city' >&2\necho 'review verdict is reject' >&2\nexit 1\n",
 	},
 	{
-		// The remediation every pack-cache error carries, and `gc import
+		// The remediation every pack-cache error carries, and `pc import
 		// install`'s own error prefix.
-		name:   "gc import install is remediation advice",
-		script: "#!/bin/bash\necho 'gc import install: pack \"core\" failed checksum verification' >&2\nexit 1\n",
+		name:   "pc import install is remediation advice",
+		script: "#!/bin/bash\necho 'pc import install: pack \"core\" failed checksum verification' >&2\nexit 1\n",
 	},
 }
 
 // TestProcessRalphCheckBlindReadDoesNotBurnAttempt pins ga-pqlgh: a gate that
 // exits nonzero because it could not reach its infrastructure is an infra
 // outcome, not a verdict, and must re-run via the benign ErrControlPending path
-// without consuming a gc.attempt.
+// without consuming a pc.attempt.
 func TestProcessRalphCheckBlindReadDoesNotBurnAttempt(t *testing.T) {
 	t.Parallel()
 
@@ -87,10 +87,10 @@ func TestProcessRalphCheckBlindReadDoesNotBurnAttempt(t *testing.T) {
 
 			got := mustGetBead(t, store, check1.ID)
 			if a := got.Metadata[beadmeta.AttemptMetadataKey]; a != "1" {
-				t.Errorf("gc.attempt = %q, want 1 (a blind read must not burn a semantic attempt)", a)
+				t.Errorf("pc.attempt = %q, want 1 (a blind read must not burn a semantic attempt)", a)
 			}
 			if r := got.Metadata[beadmeta.CheckInfraRetryMetadataKey]; r != "1" {
-				t.Errorf("gc.check_infra_retry = %q, want 1", r)
+				t.Errorf("pc.check_infra_retry = %q, want 1", r)
 			}
 			if got.Status == "closed" {
 				t.Errorf("check bead should stay open for the re-run, got closed")
@@ -126,7 +126,7 @@ func TestProcessRalphCheckVerdictMarkerStillBurnsAttempt(t *testing.T) {
 				t.Fatalf("result = %+v, want processed retry (this gate produced a verdict and must burn an attempt)", result)
 			}
 			if r := mustGetBead(t, store, check1.ID).Metadata[beadmeta.CheckInfraRetryMetadataKey]; r != "" {
-				t.Errorf("gc.check_infra_retry = %q, want empty — a verdict must not spend the infra budget", r)
+				t.Errorf("pc.check_infra_retry = %q, want empty — a verdict must not spend the infra budget", r)
 			}
 		})
 	}
@@ -181,6 +181,6 @@ func TestProcessRalphCheckOrdinaryFailureStillBurnsAttempt(t *testing.T) {
 		t.Fatalf("result = %+v, want processed retry (an ordinary gate failure is a verdict and burns an attempt)", result)
 	}
 	if r := mustGetBead(t, store, check1.ID).Metadata[beadmeta.CheckInfraRetryMetadataKey]; r != "" {
-		t.Errorf("gc.check_infra_retry = %q, want empty for an ordinary gate failure", r)
+		t.Errorf("pc.check_infra_retry = %q, want empty for an ordinary gate failure", r)
 	}
 }

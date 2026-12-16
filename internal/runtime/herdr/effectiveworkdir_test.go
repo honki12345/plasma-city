@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // TestEffectiveWorkDir verifies the launch-cwd resolution Start performs after
@@ -18,7 +18,7 @@ import (
 // worktrees entirely, leaving agents running in the wrong repo.
 //
 // An EMPTY WorkDir keeps the legitimate fallback chain: a non-empty
-// GC_CITY_ROOT env, then the provider's cityRoot, then "" (city-less; defers
+// PC_CITY_ROOT env, then the provider's cityRoot, then "" (city-less; defers
 // to the server cwd, itself pinned to the city root in startServer).
 func TestEffectiveWorkDir(t *testing.T) {
 	existing := t.TempDir()
@@ -35,7 +35,7 @@ func TestEffectiveWorkDir(t *testing.T) {
 	}{
 		{
 			name:     "existing workdir used as-is",
-			cfg:      runtime.Config{WorkDir: existing, Env: map[string]string{"GC_CITY_ROOT": envRoot}},
+			cfg:      runtime.Config{WorkDir: existing, Env: map[string]string{"PC_CITY_ROOT": envRoot}},
 			cityRoot: provRoot,
 			want:     existing,
 		},
@@ -46,14 +46,14 @@ func TestEffectiveWorkDir(t *testing.T) {
 			wantErr:  true,
 		},
 		{
-			name:     "set-but-absent workdir errors even with GC_CITY_ROOT set (no silent substitute)",
-			cfg:      runtime.Config{WorkDir: missing, Env: map[string]string{"GC_CITY_ROOT": envRoot}},
+			name:     "set-but-absent workdir errors even with PC_CITY_ROOT set (no silent substitute)",
+			cfg:      runtime.Config{WorkDir: missing, Env: map[string]string{"PC_CITY_ROOT": envRoot}},
 			cityRoot: provRoot,
 			wantErr:  true,
 		},
 		{
-			name:     "empty workdir prefers a set GC_CITY_ROOT env",
-			cfg:      runtime.Config{WorkDir: "", Env: map[string]string{"GC_CITY_ROOT": envRoot}},
+			name:     "empty workdir prefers a set PC_CITY_ROOT env",
+			cfg:      runtime.Config{WorkDir: "", Env: map[string]string{"PC_CITY_ROOT": envRoot}},
 			cityRoot: provRoot,
 			want:     envRoot,
 		},

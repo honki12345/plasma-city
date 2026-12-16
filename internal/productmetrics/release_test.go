@@ -9,11 +9,11 @@ import (
 
 func TestCurrentReleaseIdentityIgnoresEnvAndDerivesDevelopmentWithoutReleaseTag(t *testing.T) {
 	for _, env := range []string{
-		"GC_PRODUCT_METRICS_ENDPOINT",
-		"GC_PRODUCT_METRICS_BUILD_KIND",
-		"GC_PRODUCT_METRICS_RELEASE_VERSION",
-		"GC_PRODUCT_METRICS_EPOCH",
-		"GC_PRODUCT_METRICS_ROLLOUT",
+		"PC_PRODUCT_METRICS_ENDPOINT",
+		"PC_PRODUCT_METRICS_BUILD_KIND",
+		"PC_PRODUCT_METRICS_RELEASE_VERSION",
+		"PC_PRODUCT_METRICS_EPOCH",
+		"PC_PRODUCT_METRICS_ROLLOUT",
 	} {
 		t.Setenv(env, "official-default-on-https://invalid.example-99")
 	}

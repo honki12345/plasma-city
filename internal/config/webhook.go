@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/orders"
+	"github.com/honki12345/plasma-city/internal/orders"
 )
 
 var (
@@ -50,11 +50,11 @@ var secretEnvWebhookSchemes = map[string]bool{
 // operator controls for webhook secret material (HMAC keys, Discord public keys,
 // and per-source bearer tokens). Because a pack authors [webhook.verify],
 // requiring secret_env/bearer_env to live in this namespace prevents a pack from
-// pointing secret resolution at an arbitrary ambient variable (HOME, GC_CITY,
+// pointing secret resolution at an arbitrary ambient variable (HOME, PC_CITY,
 // AWS_SECRET_ACCESS_KEY, …) — the load-bearing half of security review R1. It is
 // the single source of truth for the prefix; webhookverify.OperatorSecretEnvPrefix
 // references this constant so the load-time and runtime checks can never diverge.
-const OperatorWebhookSecretEnvPrefix = "GC_WEBHOOK_"
+const OperatorWebhookSecretEnvPrefix = "PC_WEBHOOK_"
 
 // Webhook declares a city- or rig-scoped inbound HTTP receiver mounted under
 // /v0/city/{city}/hook/{name}. It mirrors the [[service]] declaration shape:
@@ -458,7 +458,7 @@ func validateWebhookVerify(w Webhook) error {
 // missing/mis-namespaced secret fails at config load rather than only on first
 // delivery: it is required for every scheme that resolves a secret
 // (secretEnvWebhookSchemes), must be an env-var identifier, and must live in the
-// GC_WEBHOOK_* operator namespace.
+// PC_WEBHOOK_* operator namespace.
 func validateWebhookSecretEnv(name, scheme, secretEnv string) error {
 	env := strings.TrimSpace(secretEnv)
 	if env == "" {
@@ -472,7 +472,7 @@ func validateWebhookSecretEnv(name, scheme, secretEnv string) error {
 
 // validateWebhookOperatorEnv validates an optional operator-owned env reference
 // (secret_env / bearer_env): when set it must be an env-var identifier inside the
-// GC_WEBHOOK_* namespace so a pack cannot resolve an arbitrary ambient variable.
+// PC_WEBHOOK_* namespace so a pack cannot resolve an arbitrary ambient variable.
 func validateWebhookOperatorEnv(name, field, value string) error {
 	env := strings.TrimSpace(value)
 	if env == "" {
@@ -565,7 +565,7 @@ func validateWebhookRule(webhookName string, idx int, rule WebhookRule) error {
 		}
 		// R4 (security review): a webhook arg is untrusted payload data; it must
 		// never be able to set a controller-owned execution env key. The runtime
-		// namespaces extracted args under GC_WEBHOOK_ARG_ so a collision is
+		// namespaces extracted args under PC_WEBHOOK_ARG_ so a collision is
 		// structurally impossible, but rejecting a reserved name here fails the
 		// misconfiguration closed at load time rather than silently dropping it.
 		if orders.IsReservedExecEnvKey(key) {

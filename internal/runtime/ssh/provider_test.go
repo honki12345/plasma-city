@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 // providerWith builds a Provider whose connection uses the given fake runner.
@@ -36,7 +36,7 @@ func isTmux(sub string) func([]string) bool {
 func isStagingScript(argv []string) bool { return len(argv) == 1 && argv[0] == "sh" }
 
 // stagedDir is the remote directory the fake staging script reports creating.
-const stagedDir = "/tmp/gc-session-test"
+const stagedDir = "/tmp/pc-session-test"
 
 // answerStaging makes a fake runner reply to the staging script with a
 // directory (as the real script does, on stdout), deferring everything else to
@@ -75,12 +75,12 @@ func TestProvider_StartLaunchesTmuxSession(t *testing.T) {
 	// Inert env only (see runtime.ArgvSafeEnvKey): values that cannot
 	// authenticate anything still ride -e, so no temp file is needed on a box
 	// whose sessions carry no credentials.
-	cfg := runtime.Config{Command: "agent --serve", WorkDir: "/w", Env: map[string]string{"GC_RIG": "2", "GC_AGENT": "1"}}
+	cfg := runtime.Config{Command: "agent --serve", WorkDir: "/w", Env: map[string]string{"PC_RIG": "2", "PC_AGENT": "1"}}
 	if err := p.Start(context.Background(), "s", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
 	got := firstCall(f, isTmux("new-session"))
-	want := []string{"tmux", "new-session", "-d", "-s", "s", "-c", "/w", "-e", "GC_AGENT=1", "-e", "GC_RIG=2", "agent --serve"}
+	want := []string{"tmux", "new-session", "-d", "-s", "s", "-c", "/w", "-e", "PC_AGENT=1", "-e", "PC_RIG=2", "agent --serve"}
 	if !slices.Equal(got, want) {
 		t.Errorf("new-session argv =\n  %v\nwant\n  %v", got, want)
 	}
@@ -111,7 +111,7 @@ func TestProvider_StartKeepsSecretEnvOutOfArgv(t *testing.T) {
 	cfg := runtime.Config{
 		Command:  "agent",
 		WorkDir:  "/w",
-		Env:      map[string]string{"ANTHROPIC_AUTH_TOKEN": secret, "GC_RIG": "r"},
+		Env:      map[string]string{"ANTHROPIC_AUTH_TOKEN": secret, "PC_RIG": "r"},
 		PreStart: []string{"prep"},
 	}
 	if err := providerWith(f).Start(context.Background(), "s", cfg); err != nil {
@@ -149,7 +149,7 @@ func TestProvider_StartKeepsSecretEnvOutOfArgv(t *testing.T) {
 		t.Error("staging script does not chmod the staged files")
 	}
 
-	// GC_RIG is inert, so it stays inline in the prelude rather than the file.
+	// PC_RIG is inert, so it stays inline in the prelude rather than the file.
 	pre := firstCall(f, func(argv []string) bool {
 		return len(argv) >= 3 && argv[0] == "sh" && argv[1] == "-c" && strings.HasSuffix(argv[2], "prep")
 	})
@@ -159,7 +159,7 @@ func TestProvider_StartKeepsSecretEnvOutOfArgv(t *testing.T) {
 	if !strings.Contains(pre[2], ". '"+stagedDir+"/env.sh'") {
 		t.Errorf("prelude does not source the staged env file:\n%s", pre[2])
 	}
-	if !strings.Contains(pre[2], "export GC_RIG='r'") {
+	if !strings.Contains(pre[2], "export PC_RIG='r'") {
 		t.Errorf("prelude dropped the inert env var:\n%s", pre[2])
 	}
 
@@ -203,7 +203,7 @@ func TestProvider_RelaunchKeepsSecretEnvOutOfArgv(t *testing.T) {
 	cfg := runtime.Config{
 		Command:      "agent --resumed",
 		WorkDir:      "/w",
-		Env:          map[string]string{"ANTHROPIC_AUTH_TOKEN": secret, "GC_RIG": "r"},
+		Env:          map[string]string{"ANTHROPIC_AUTH_TOKEN": secret, "PC_RIG": "r"},
 		SessionSetup: []string{"setup"},
 	}
 	if err := providerWith(f).Relaunch(context.Background(), "s", cfg); err != nil {
@@ -452,7 +452,7 @@ func TestProvider_StartQuotesNameWorkdirEnvCommand(t *testing.T) {
 	cfg := runtime.Config{
 		Command: `agent --flag "a b"`,
 		WorkDir: "/path with space",
-		Env:     map[string]string{"GC_ALIAS": "hello world", "GC_TEMPLATE": `a'b"c`},
+		Env:     map[string]string{"PC_ALIAS": "hello world", "PC_TEMPLATE": `a'b"c`},
 	}
 	if err := providerWith(f).Start(context.Background(), "sess-one", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
@@ -461,8 +461,8 @@ func TestProvider_StartQuotesNameWorkdirEnvCommand(t *testing.T) {
 	want := []string{
 		"tmux", "new-session", "-d", "-s", "sess-one",
 		"-c", "/path with space",
-		"-e", "GC_ALIAS=hello world",
-		"-e", `GC_TEMPLATE=a'b"c`,
+		"-e", "PC_ALIAS=hello world",
+		"-e", `PC_TEMPLATE=a'b"c`,
 		`agent --flag "a b"`,
 	}
 	if !slices.Equal(got, want) {
@@ -594,7 +594,7 @@ func TestProvider_PreStartFailureOmitsCredentials(t *testing.T) {
 		// pre_start is user-authored config, so nothing stops one landing there
 		// — and a reference to one the prelude exported.
 		PreStart: []string{"curl -H \"Authorization: Bearer " + sentinel + "\" -u \"$ANTHROPIC_AUTH_TOKEN\" https://x"},
-		Env:      map[string]string{"ANTHROPIC_AUTH_TOKEN": sentinel, "GC_RIG": "hauler"},
+		Env:      map[string]string{"ANTHROPIC_AUTH_TOKEN": sentinel, "PC_RIG": "hauler"},
 	})
 	if err == nil {
 		t.Fatal("Start must abort when a PreStart command fails")
@@ -646,7 +646,7 @@ func TestProvider_PreStartTransportFailureOmitsCredentials(t *testing.T) {
 	err := providerWith(f).Start(context.Background(), "s", runtime.Config{
 		Command:  "agent",
 		PreStart: []string{"curl -u \"$ANTHROPIC_AUTH_TOKEN\" https://x"},
-		Env:      map[string]string{"ANTHROPIC_AUTH_TOKEN": sentinel, "GC_RIG": "hauler"},
+		Env:      map[string]string{"ANTHROPIC_AUTH_TOKEN": sentinel, "PC_RIG": "hauler"},
 	})
 	if err == nil {
 		t.Fatal("Start must abort when a PreStart command fails at the transport")
@@ -682,7 +682,7 @@ func TestProvider_PreStartCancellationStaysMatchable(t *testing.T) {
 	err := providerWith(f).Start(context.Background(), "s", runtime.Config{
 		Command:  "agent",
 		PreStart: []string{"curl https://x"},
-		Env:      map[string]string{"GC_RIG": "hauler"},
+		Env:      map[string]string{"PC_RIG": "hauler"},
 	})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("a canceled pre_start must stay matchable, got %v", err)
@@ -713,14 +713,14 @@ func TestProvider_StartRunsSessionSetupOnBox(t *testing.T) {
 	if len(setup) != 2 {
 		t.Fatalf("session_setup calls = %v, want 2", setup)
 	}
-	// Each command runs via `sh -c` with the env prelude (GC_SESSION) prepended.
+	// Each command runs via `sh -c` with the env prelude (PC_SESSION) prepended.
 	for i, want := range []string{"echo hi", "touch x"} {
 		arg := setup[i][2]
 		if !strings.HasSuffix(arg, want) {
 			t.Errorf("session_setup[%d] = %q, want command suffix %q", i, arg, want)
 		}
-		if !strings.Contains(arg, "export GC_SESSION='s'") {
-			t.Errorf("session_setup[%d] missing GC_SESSION export: %q", i, arg)
+		if !strings.Contains(arg, "export PC_SESSION='s'") {
+			t.Errorf("session_setup[%d] missing PC_SESSION export: %q", i, arg)
 		}
 	}
 }
@@ -744,14 +744,14 @@ func TestProvider_StartSetupCarriesWorkdirAndEnv(t *testing.T) {
 	}}
 	// Inert env stays inline in the prelude; the staged-file path for secret
 	// values is covered by TestProvider_StartKeepsSecretEnvOutOfArgv.
-	cfg := runtime.Config{Command: "agent", WorkDir: "/w space", Env: map[string]string{"GC_CITY": "bar baz"}, PreStart: []string{"prep"}}
+	cfg := runtime.Config{Command: "agent", WorkDir: "/w space", Env: map[string]string{"PC_CITY": "bar baz"}, PreStart: []string{"prep"}}
 	if err := providerWith(f).Start(context.Background(), "s", cfg); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
 	if pre == nil {
 		t.Fatal("PreStart sh -c was not issued")
 	}
-	for _, want := range []string{`cd '/w space' || exit 1`, `export GC_CITY='bar baz'`, `export GC_SESSION='s'`, "prep"} {
+	for _, want := range []string{`cd '/w space' || exit 1`, `export PC_CITY='bar baz'`, `export PC_SESSION='s'`, "prep"} {
 		if !strings.Contains(pre[2], want) {
 			t.Errorf("PreStart sh -c arg missing %q:\n%s", want, pre[2])
 		}
@@ -820,8 +820,8 @@ func TestProvider_StartShipsSessionSetupScriptViaStdin(t *testing.T) {
 	if !strings.Contains(got, body) {
 		t.Errorf("script stdin = %q, want it to contain the file content", got)
 	}
-	if !strings.Contains(got, "export GC_SESSION='s'") {
-		t.Errorf("script stdin missing the env prelude (GC_SESSION): %q", got)
+	if !strings.Contains(got, "export PC_SESSION='s'") {
+		t.Errorf("script stdin missing the env prelude (PC_SESSION): %q", got)
 	}
 }
 
@@ -895,7 +895,7 @@ func TestProvider_AttachArgsQuotesRemoteCommand(t *testing.T) {
 func TestProvider_SetMetaKeepsSecretValueOutOfArgv(t *testing.T) {
 	const secret = "instance-token-not-a-real-credential"
 	f := &fakeRunner{respond: answerStaging(nil)}
-	if err := providerWith(f).SetMeta("s", "GC_INSTANCE_TOKEN", secret); err != nil {
+	if err := providerWith(f).SetMeta("s", "PC_INSTANCE_TOKEN", secret); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
 	for _, c := range f.calls {
@@ -931,7 +931,7 @@ func TestProvider_SetMetaSkipsWhenStagingFails(t *testing.T) {
 		}
 		return nil, 0, nil
 	}}
-	_ = providerWith(f).SetMeta("s", "GC_INSTANCE_TOKEN", secret)
+	_ = providerWith(f).SetMeta("s", "PC_INSTANCE_TOKEN", secret)
 	for _, c := range f.calls {
 		for _, a := range c {
 			if strings.Contains(a, secret) {
@@ -944,10 +944,10 @@ func TestProvider_SetMetaSkipsWhenStagingFails(t *testing.T) {
 // TestProvider_SetMetaInertValueStaysOnArgv keeps the common path file-free.
 func TestProvider_SetMetaInertValueStaysOnArgv(t *testing.T) {
 	f := &fakeRunner{}
-	if err := providerWith(f).SetMeta("s", "GC_SESSION_ID", "gc-1"); err != nil {
+	if err := providerWith(f).SetMeta("s", "PC_SESSION_ID", "pc-1"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
-	want := []string{"tmux", "set-environment", "-t", "s", "GC_SESSION_ID", "gc-1"}
+	want := []string{"tmux", "set-environment", "-t", "s", "PC_SESSION_ID", "pc-1"}
 	if got := firstCall(f, isTmux("set-environment")); !slices.Equal(got, want) {
 		t.Errorf("set-environment argv = %v, want %v", got, want)
 	}

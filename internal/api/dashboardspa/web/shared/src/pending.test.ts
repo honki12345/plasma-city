@@ -1,6 +1,6 @@
 // Run with: npx tsx --test shared/src/pending.test.ts
 //
-// PendingInteraction boundary parse + AlertItem mapping (gascity-dashboard-8167,
+// PendingInteraction boundary parse + AlertItem mapping (plasmacity-dashboard-8167,
 // PRD R3). The supervisor emits this only on the per-session SSE; the parse is
 // the edge that keeps untyped frames from flowing in as a known shape.
 

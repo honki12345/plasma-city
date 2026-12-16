@@ -3,9 +3,9 @@
 // Example city acceptance tests.
 //
 // These verify that every example city shipped with the project can be
-// initialized via gc init --from, passes config validation, and has
+// initialized via pc init --from, passes config validation, and has
 // the expected pack artifacts. This catches broken examples early —
-// a user's first experience with gc is often "gc init --from gastown".
+// a user's first experience with pc is often "pc init --from gastown".
 package acceptance_test
 
 import (
@@ -14,8 +14,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/config"
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	"github.com/honki12345/plasma-city/internal/config"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // TestExampleInit_AllCities_Succeed is a table-driven test that verifies
@@ -49,15 +49,15 @@ func TestExampleInit_AllCities_Succeed(t *testing.T) {
 			if !c.HasFile("city.toml") {
 				t.Fatal("city.toml not created")
 			}
-			if !c.HasFile(".gc") {
-				t.Fatal(".gc/ scaffold not created")
+			if !c.HasFile(".pc") {
+				t.Fatal(".pc/ scaffold not created")
 			}
 		})
 	}
 }
 
 // TestExampleValidate_AllCities_PassValidation verifies that every example
-// city's config passes gc config show --validate after initialization.
+// city's config passes pc config show --validate after initialization.
 func TestExampleValidate_AllCities_PassValidation(t *testing.T) {
 	examplesDir := helpers.ExamplesDir()
 	entries, err := os.ReadDir(examplesDir)
@@ -159,7 +159,7 @@ func TestExamplePacks_PackArtifacts(t *testing.T) {
 	})
 }
 
-// TestExampleDoctor_AllCities_RunWithoutCrash verifies that gc doctor
+// TestExampleDoctor_AllCities_RunWithoutCrash verifies that pc doctor
 // runs without crashing on every example city (it may report warnings
 // for missing infrastructure, but should never panic).
 func TestExampleDoctor_AllCities_RunWithoutCrash(t *testing.T) {
@@ -184,7 +184,7 @@ func TestExampleDoctor_AllCities_RunWithoutCrash(t *testing.T) {
 			// Doctor may return non-zero for warnings, but should not crash.
 			out, _ := c.GC("doctor")
 			if out == "" {
-				t.Error("gc doctor produced no output")
+				t.Error("pc doctor produced no output")
 			}
 		})
 	}

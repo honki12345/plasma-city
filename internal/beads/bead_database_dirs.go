@@ -15,9 +15,9 @@ import (
 // different databases in two different directories, and nothing copies rows
 // between them.
 //
-// gc canonicalizes a managed scope's metadata to server mode on several
-// lifecycle paths (`gc rig add`, `gc start`, `gc supervisor run` — see
-// cmd/gc/beads_provider_lifecycle.go ensureCanonicalScopeMetadata). On a
+// pc canonicalizes a managed scope's metadata to server mode on several
+// lifecycle paths (`pc rig add`, `pc start`, `pc supervisor run` — see
+// cmd/pc/beads_provider_lifecycle.go ensureCanonicalScopeMetadata). On a
 // workspace an operator had initialized in embedded mode, that flip re-points
 // the ledger at a server database that has never held any of their beads and
 // leaves the previous one on disk, unread. bd does not fail: it connects, runs
@@ -31,12 +31,12 @@ import (
 // beadsSubdirForDoltMode maps a metadata dolt_mode onto the .beads/
 // subdirectory that mode's databases live in.
 //
-// It mirrors the mapping gc doctor's activeBDStoreFromMetadata applies to
+// It mirrors the mapping pc doctor's activeBDStoreFromMetadata applies to
 // decide which of the two directories is the ACTIVE store; doctor keeps its own
 // copy because it also classifies non-Dolt backends, and
 // TestBDSplitStoreCheck_WarnsWhenOnlyTheUnreadStoreExists is where the two are
 // exercised against the same on-disk shape. An unrecognized or absent mode maps
-// to nothing: a scope whose mode gc cannot classify is one this says nothing
+// to nothing: a scope whose mode pc cannot classify is one this says nothing
 // about.
 func beadsSubdirForDoltMode(mode string) string {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
@@ -56,7 +56,7 @@ func beadsSubdirForDoltMode(mode string) string {
 // The answer is a fact about two path components and one directory entry, so it
 // costs one stat and needs no store open, no server and no network.
 //
-// Presence is a `.dolt` subdirectory, the same test gc doctor's doltReposUnder
+// Presence is a `.dolt` subdirectory, the same test pc doctor's doltReposUnder
 // applies. A mode outside {server, embedded, local}, an empty scope root, an
 // empty database name, or a name that is a path rather than a bare identifier
 // all report absent.

@@ -13,7 +13,7 @@ capture). This file tracks what's missing and when to add each piece.
 ## Source reference
 
 Gastown file: `/data/projects/gastown/internal/session/lifecycle.go`
-Gas City file: `/data/projects/gascity/internal/session/tmux/adapter.go`
+Plasma City file: `/data/projects/plasmacity/internal/session/tmux/adapter.go`
 
 ---
 
@@ -85,12 +85,12 @@ These four steps are interdependent. They arrive together.
   respawned processes. The only difference: `set-environment` vars are
   NOT visible to the initial process (already forked), while `-e` vars
   ARE visible to the initial process.
-- **Conclusion:** Gas City's current approach (passing env via `-e`
+- **Conclusion:** Plasma City's current approach (passing env via `-e`
   flags in `NewSessionWithCommandAndEnv`) is sufficient. No post-create
   `set-environment` step needed. If we ever need to set env vars AFTER
   session creation (e.g., runtime-discovered values), `SetEnvironment`
   is available via the Provider's `SetMeta`/`GetMeta` for metadata, but
-  it's not needed for identity vars like GC_AGENT.
+  it's not needed for identity vars like PC_AGENT.
 
 ### SetAutoRespawnHook (gastown step 11)
 
@@ -124,7 +124,7 @@ These four steps are interdependent. They arrive together.
 | Step 1: ResolveRoleAgentConfig | Done in CLI via `config.ResolveProvider()` |
 | Steps 3-5: Build command + env | Done in `agent.managed.Start()` + `cmd_start.go` |
 | Step 13: SleepForReadyDelay | Handled inside `WaitForRuntimeReady` fallback |
-| Step 4: ConfigDirEnv prepend | Gas City uses `-e` flags; `-e` survives respawn |
+| Step 4: ConfigDirEnv prepend | Plasma City uses `-e` flags; `-e` survives respawn |
 | Step 8: SetEnvironment post-create | `-e` flags survive respawn (verified tmux 3.5a) |
 
 ---
@@ -138,7 +138,7 @@ When implementing the 05b health monitoring cluster:
 
 2. **`-e` flags survive respawn.** Verified empirically on tmux 3.5a.
    No need for post-create `set-environment` for identity vars.
-   GC_AGENT and other `-e` vars will be available to respawned panes.
+   PC_AGENT and other `-e` vars will be available to respawned panes.
 
 3. **KillSessionWithProcesses** (gastown uses this instead of plain
    KillSession for cleanup) — kills descendant processes before

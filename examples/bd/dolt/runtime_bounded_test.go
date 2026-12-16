@@ -2,7 +2,7 @@
 // honors its own documented contract (SIGTERM, brief grace period,
 // then SIGKILL) on every fallback path — including the python3
 // fallback used when neither timeout nor gtimeout is on PATH, which
-// previously escalated straight to SIGKILL. See gascity#4823: the
+// previously escalated straight to SIGKILL. See plasmacity#4823: the
 // mismatch let a bounded `dolt backup sync` be killed without any
 // chance to run its own signal handler, leaking unreferenced backup
 // archives (dolt has no prune verb).
@@ -51,11 +51,11 @@ func runRunBoundedUnderPython3Fallback(t *testing.T, childScript string, extraEn
 	root := repoRoot(t)
 	cityPath := t.TempDir()
 	cmd := exec.Command("sh", "-c",
-		`. "$GC_PACK_DIR/assets/scripts/runtime.sh"; run_bounded 1 python3 `+shellQuote(childScript))
-	cmd.Env = append(filteredEnv("GC_CITY_PATH", "GC_PACK_DIR", "GC_DOLT_PORT", "PATH"),
-		"GC_CITY_PATH="+cityPath,
-		"GC_PACK_DIR="+root,
-		"GC_DOLT_PORT=4406",
+		`. "$PC_PACK_DIR/assets/scripts/runtime.sh"; run_bounded 1 python3 `+shellQuote(childScript))
+	cmd.Env = append(filteredEnv("PC_CITY_PATH", "PC_PACK_DIR", "PC_DOLT_PORT", "PATH"),
+		"PC_CITY_PATH="+cityPath,
+		"PC_PACK_DIR="+root,
+		"PC_DOLT_PORT=4406",
 		"PATH="+bin,
 	)
 	cmd.Env = append(cmd.Env, extraEnv...)
@@ -73,7 +73,7 @@ func runRunBoundedUnderPython3Fallback(t *testing.T, childScript string, extraEn
 }
 
 // TestRunBoundedPython3FallbackSendsSigtermBeforeKill is the
-// regression guard for gascity#4823: on timeout, the python3 fallback
+// regression guard for plasmacity#4823: on timeout, the python3 fallback
 // must give the child a chance to catch SIGTERM and exit gracefully,
 // not jump straight to SIGKILL. The child here installs a SIGTERM
 // handler and writes a marker file from it; under the pre-fix
@@ -84,7 +84,7 @@ func runRunBoundedUnderPython3Fallback(t *testing.T, childScript string, extraEn
 // own hang-detector timer (TESTING.md: a timeout the test feeds INTO the
 // code under test is never migrated to a hang budget), so the blanket
 // >=10s "Test deadline rule" for timers racing an exec start does not
-// apply to it — enlarging it would hide the very race gascity#4823 exists
+// apply to it — enlarging it would hide the very race plasmacity#4823 exists
 // to catch. run_bounded starts its timer at Popen, so python3 interpreter
 // startup is counted against the bound, and a starved host can starve the
 // child before signal.signal ever runs. The READY marker, written

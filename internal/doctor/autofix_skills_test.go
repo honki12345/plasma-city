@@ -398,7 +398,7 @@ func TestDeprecatedAttachmentFieldsCheckNoCityPath(t *testing.T) {
 // Phase 2 review: the scanner must not strip lines whose content
 // happens to look like a deprecated assignment when they live inside
 // a TOML multi-line string. Without triple-quote tracking,
-// `gc doctor --fix` would corrupt an illustrative example embedded
+// `pc doctor --fix` would corrupt an illustrative example embedded
 // in a description or prompt field.
 // TestRewriteWithLiteralMultilineInArray is the regression for the
 // pass-2 Codex finding: a deprecated array can validly contain a

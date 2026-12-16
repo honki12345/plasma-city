@@ -1,0 +1,69 @@
+# pc config — inspect and validate city configuration.
+
+env PC_BEADS=file
+env PC_DOLT=skip
+env PC_SESSION=fake
+
+# Config outside a city fails.
+! exec pc config show
+stderr 'not in a city directory'
+
+# Initialize a healthy city.
+exec pc init $WORK/my-city
+cd $WORK/my-city
+
+# Config show dumps the resolved config as TOML.
+exec pc config show
+stdout 'name = "my-city"'
+stdout '\[workspace\]'
+
+# Config show --validate on a healthy city passes.
+exec pc config show --validate
+stdout 'Config valid.'
+
+# Add an agent and verify it appears in output.
+mkdir -p $WORK/my-city/agents/reviewer
+cp $WORK/agent-reviewer $WORK/my-city/agents/reviewer/agent.toml
+exec pc config show
+stdout 'name = "reviewer"'
+stdout '\[\[agent\]\]'
+
+# Validate passes with valid agent config.
+exec pc config show --validate
+stdout 'Config valid.'
+
+# Broken config fails to parse.
+cp $WORK/bad-toml $WORK/broken-city/city.toml
+cd $WORK/broken-city
+! exec pc config show
+stderr 'pc config show'
+
+# Broken config also fails --validate.
+! exec pc config show --validate
+stderr 'pc config show'
+
+# Invalid legacy inline agents fail --validate.
+cp $WORK/legacy-inline-agent $WORK/my-city/city.toml
+cd $WORK/my-city
+! exec pc config show --validate
+stderr 'unsupported PackV1 \[\[agent\]\]'
+
+# Show mode prints non-fatal migration warnings to stderr but still outputs config.
+cp $WORK/city-warning-name $WORK/my-city/city.toml
+exec pc config show
+stderr 'workspace identity fields are deprecated'
+stdout '\[workspace\]'
+
+-- broken-city/.pc/.keep --
+-- bad-toml --
+{{invalid toml
+-- agent-reviewer --
+start_command = "echo reviewer"
+-- legacy-inline-agent --
+[workspace]
+
+[[agent]]
+name = "mayor"
+-- city-warning-name --
+[workspace]
+name = "my-city"

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // --- Fake ConvergenceStore ---
@@ -1229,13 +1229,13 @@ func TestEventIDFormulas(t *testing.T) {
 		got  string
 		want string
 	}{
-		{"created", EventIDCreated("gc-conv-42"), "converge:gc-conv-42:created"},
-		{"iteration", EventIDIteration("gc-conv-42", 3), "converge:gc-conv-42:iter:3:iteration"},
-		{"waiting_manual", EventIDWaitingManual("gc-conv-42", 3), "converge:gc-conv-42:iter:3:waiting_manual"},
-		{"terminated", EventIDTerminated("gc-conv-42"), "converge:gc-conv-42:terminated"},
-		{"manual_approve", EventIDManualApprove("gc-conv-42"), "converge:gc-conv-42:manual_approve"},
-		{"manual_iterate", EventIDManualIterate("gc-conv-42", 4), "converge:gc-conv-42:iter:4:manual_iterate"},
-		{"manual_stop", EventIDManualStop("gc-conv-42"), "converge:gc-conv-42:manual_stop"},
+		{"created", EventIDCreated("pc-conv-42"), "converge:pc-conv-42:created"},
+		{"iteration", EventIDIteration("pc-conv-42", 3), "converge:pc-conv-42:iter:3:iteration"},
+		{"waiting_manual", EventIDWaitingManual("pc-conv-42", 3), "converge:pc-conv-42:iter:3:waiting_manual"},
+		{"terminated", EventIDTerminated("pc-conv-42"), "converge:pc-conv-42:terminated"},
+		{"manual_approve", EventIDManualApprove("pc-conv-42"), "converge:pc-conv-42:manual_approve"},
+		{"manual_iterate", EventIDManualIterate("pc-conv-42", 4), "converge:pc-conv-42:iter:4:manual_iterate"},
+		{"manual_stop", EventIDManualStop("pc-conv-42"), "converge:pc-conv-42:manual_stop"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

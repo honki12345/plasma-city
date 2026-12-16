@@ -1,21 +1,21 @@
-# Sensitive areas requiring Gas City project-admin ownership.
-/.github/CODEOWNERS @gastownhall/gascity-admin
-/.github/workflows/ @gastownhall/gascity-admin
-/.github/actions/ @gastownhall/gascity-admin
-/.github/actionlint.yaml @gastownhall/gascity-admin
-/.github/bugflow.toml @gastownhall/gascity-admin
-/.githooks/ @gastownhall/gascity-admin
-/SECURITY.md @gastownhall/gascity-admin
-/RELEASING.md @gastownhall/gascity-admin
-/Makefile @gastownhall/gascity-admin
-/go.mod @gastownhall/gascity-admin
-/go.sum @gastownhall/gascity-admin
-/Dockerfile* @gastownhall/gascity-admin
-/scripts/ @gastownhall/gascity-admin
-/contrib/k8s/ @gastownhall/gascity-admin
-/internal/buildimage/ @gastownhall/gascity-admin
-/internal/api/dashboardspa/web/package.json @gastownhall/gascity-admin
-/internal/api/dashboardspa/web/package-lock.json @gastownhall/gascity-admin
+# Sensitive areas requiring Plasma City project-admin ownership.
+/.github/CODEOWNERS @honki12345/plasma-city-admin
+/.github/workflows/ @honki12345/plasma-city-admin
+/.github/actions/ @honki12345/plasma-city-admin
+/.github/actionlint.yaml @honki12345/plasma-city-admin
+/.github/bugflow.toml @honki12345/plasma-city-admin
+/.githooks/ @honki12345/plasma-city-admin
+/SECURITY.md @honki12345/plasma-city-admin
+/RELEASING.md @honki12345/plasma-city-admin
+/Makefile @honki12345/plasma-city-admin
+/go.mod @honki12345/plasma-city-admin
+/go.sum @honki12345/plasma-city-admin
+/Dockerfile* @honki12345/plasma-city-admin
+/scripts/ @honki12345/plasma-city-admin
+/contrib/k8s/ @honki12345/plasma-city-admin
+/internal/buildimage/ @honki12345/plasma-city-admin
+/internal/api/dashboardspa/web/package.json @honki12345/plasma-city-admin
+/internal/api/dashboardspa/web/package-lock.json @honki12345/plasma-city-admin
 # The rollout-gate registry is the only human gate on flag Expires extensions
 # and Category classification (an agent-authored repo); admin review is required.
-/internal/rollout/registry.go @gastownhall/gascity-admin
+/internal/rollout/registry.go @honki12345/plasma-city-admin

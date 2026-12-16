@@ -7,30 +7,30 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/convergence"
-	"github.com/gastownhall/gascity/internal/materialize"
-	"github.com/gastownhall/gascity/internal/processenv"
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/session"
-	workdirutil "github.com/gastownhall/gascity/internal/workdir"
-	"github.com/gastownhall/gascity/internal/worker"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/convergence"
+	"github.com/honki12345/plasma-city/internal/materialize"
+	"github.com/honki12345/plasma-city/internal/processenv"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/session"
+	workdirutil "github.com/honki12345/plasma-city/internal/workdir"
+	"github.com/honki12345/plasma-city/internal/worker"
 )
 
 // cityAnchoredSessionEnv returns the provider process baseline merged with the
 // configured workspace env, resolved provider/agent env, the three
-// city-anchored env vars (GC_CITY, GC_CITY_PATH, GC_CITY_RUNTIME_DIR), and the
-// canonical path to the running gc binary. Later layers win, matching the
-// create-time precedence in cmd/gc/template_resolve.go: workspace env is the
+// city-anchored env vars (PC_CITY, PC_CITY_PATH, PC_CITY_RUNTIME_DIR), and the
+// canonical path to the running pc binary. Later layers win, matching the
+// create-time precedence in cmd/pc/template_resolve.go: workspace env is the
 // lowest config layer, provider/agent env can override it, and runtime-owned
-// city anchors plus GC_BIN are authoritative. TOML-sourced workspace and
+// city anchors plus PC_BIN are authoritative. TOML-sourced workspace and
 // provider values support the same $VAR expansion as the CLI launch path.
 //
 // As the final step — mirroring the CLI env finalization in template_resolve.go
-// — the gc binary's directory is prepended to PATH so a bare `gc` in the
+// — the pc binary's directory is prepended to PATH so a bare `pc` in the
 // session resolves to this binary rather than a colliding one, and
-// GC_CONTROLLER_TOKEN is scrubbed so the controller-only token never reaches a
+// PC_CONTROLLER_TOKEN is scrubbed so the controller-only token never reaches a
 // managed session even when a workspace/provider env entry expands to it.
 // Scrubbed means PINNED EMPTY, not absent: a managed session inherits the
 // controller's environment, so an omitted key is an inherited key
@@ -39,10 +39,10 @@ import (
 // Without these anchors, sessions spawned or restarted via the API code
 // paths cannot locate their city. Rig-scoped env remains a separate
 // create-time contract owned by template_resolve.go. Regression for upstream
-// gastownhall/gascity#101 (re-opened).
+// honki12345/plasma-city#101 (re-opened).
 //
 // NOTE: This intentionally seeds only the three identity anchors and
-// *not* GC_CONTROL_DISPATCHER_TRACE_DEFAULT. The dispatcher trace path
+// *not* PC_CONTROL_DISPATCHER_TRACE_DEFAULT. The dispatcher trace path
 // must be qualified per-dispatcher (template_resolve.go does this for
 // the CLI create path); seeding the city-uniform default here would
 // regress per-dispatcher trace files for control-dispatcher sessions
@@ -50,16 +50,16 @@ import (
 // responsibility of the caller that knows the qualified agent name.
 //
 // If the merged baseline+workspace+provider env already targets a remote
-// city (GC_CITY_URL or GC_CITY_CONTEXT set), the local city anchors are
+// city (PC_CITY_URL or PC_CITY_CONTEXT set), the local city anchors are
 // PINNED EMPTY — withheld, not absent. Seeding them alongside a remote
-// target makes the nested gc binary in that session fail closed with
-// "conflicting targets" (cmd/gc/remote_target.go's local-vs-remote guard),
+// target makes the nested pc binary in that session fail closed with
+// "conflicting targets" (cmd/pc/remote_target.go's local-vs-remote guard),
 // but merely omitting them does not clear them: this env is an overlay on
 // an environment the session already inherits (the tmux server's global env,
 // or os.Environ() on the subprocess path), so an omitted key is an inherited
 // key. An empty value is what the adapters honor as withholding — the tmux
 // adapter turns it into an `env -u KEY` prefix, and the subprocess adapter
-// drops the inherited entry. GC_CITY_ROOT is pinned too even though
+// drops the inherited entry. PC_CITY_ROOT is pinned too even though
 // citylayout.CityIdentityEnvMap never seeds it, because the guard trips on it
 // and nothing else clears an inherited value.
 func cityAnchoredSessionEnv(cityPath string, workspaceEnv, providerEnv map[string]string) map[string]string {
@@ -77,14 +77,14 @@ func cityAnchoredSessionEnv(cityPath string, workspaceEnv, providerEnv map[strin
 		out[k] = processenv.ExpandSessionEnvValue(v)
 	}
 
-	remoteTargeted := strings.TrimSpace(out["GC_CITY_URL"]) != "" || strings.TrimSpace(out["GC_CITY_CONTEXT"]) != ""
+	remoteTargeted := strings.TrimSpace(out["PC_CITY_URL"]) != "" || strings.TrimSpace(out["PC_CITY_CONTEXT"]) != ""
 	anchors := citylayout.CityIdentityEnvMap(cityPath)
 	if remoteTargeted {
 		anchors = map[string]string{
-			"GC_CITY":             "",
-			"GC_CITY_PATH":        "",
-			"GC_CITY_ROOT":        "",
-			"GC_CITY_RUNTIME_DIR": "",
+			"PC_CITY":             "",
+			"PC_CITY_PATH":        "",
+			"PC_CITY_ROOT":        "",
+			"PC_CITY_RUNTIME_DIR": "",
 		}
 	}
 	if len(baseline) == 0 && len(workspaceEnv) == 0 && len(providerEnv) == 0 && len(anchors) == 0 && gcBin == "" {
@@ -94,7 +94,7 @@ func cityAnchoredSessionEnv(cityPath string, workspaceEnv, providerEnv map[strin
 		out[k] = v
 	}
 	if gcBin != "" {
-		out["GC_BIN"] = gcBin
+		out["PC_BIN"] = gcBin
 		processenv.PrependGCBinDirToPATH(out, gcBin)
 	}
 	return convergence.ScrubTokenEnv(out)
@@ -129,7 +129,7 @@ func sessionCreateHints(resolved *config.ResolvedProvider, sessionEnv map[string
 		EmitsPermissionWarning: resolved.EmitsPermissionWarning,
 		AcceptStartupDialogs:   resolved.AcceptStartupDialogs,
 		// API session-create path (dashboard / real-world-app), NOT the
-		// `gc session new` CLI seam — the CLI resolves MouseOn in cmd/gc
+		// `pc session new` CLI seam — the CLI resolves MouseOn in cmd/pc
 		// (workerSessionCreateHints + templateParamsToConfig, ga-c4w). MouseOn
 		// lets the runtime skip disableMouseAndActivity so the tmux wheel drives
 		// copy-mode scrollback. Agent-kind sessions can also flow through here,

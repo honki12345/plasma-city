@@ -1,5 +1,5 @@
 // Package credentialprovider executes noninteractive credential-provider
-// commands over the Gas City v1 JSON protocol.
+// commands over the Plasma City v1 JSON protocol.
 package credentialprovider
 
 import (
@@ -20,7 +20,7 @@ import (
 
 const (
 	// ProtocolVersion identifies the credential-provider JSON contract.
-	ProtocolVersion = "gascity.dev/credential-provider/v1"
+	ProtocolVersion = "plasmacity.dev/credential-provider/v1"
 
 	helperTimeout = 10 * time.Second
 	maxScopeCount = 64

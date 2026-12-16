@@ -14,7 +14,7 @@
 # Coverage: acquire/hold/deny/release, the bounded wait and its return code,
 # FD inheritance (a detached descendant must not pin a slot), dead-holder
 # diagnostics, the missing-flock degrade path, malformed tunables, the
-# GC_PUSH_GATE_NO_CAP escape hatch, both city-root resolution modes, the
+# PC_PUSH_GATE_NO_CAP escape hatch, both city-root resolution modes, the
 # slots-dir fallback, and static assertions that scripts/test-local-parallel
 # wires all of it up — including closing the gate FD before the fan-out.
 
@@ -118,7 +118,7 @@ push_gate_release_slot "$FD1"
 # never inherit it (asserted statically below). This asserts the library half
 # of that contract: releasing unlocks the open-file-description itself, so
 # even a descendant that did inherit a copy — a daemonized tmux server, a
-# dolt sql-server, an escaped `gc` — stops holding the slot the moment the
+# dolt sql-server, an escaped `pc` — stops holding the slot the moment the
 # gate releases it.
 INHERIT_SLOTS="$WORK/inherit-slots"
 FD_INH=""
@@ -151,7 +151,7 @@ fi
 # reported "all N slot(s) busy" while describe_slots printed nothing for the
 # skipped slot, because that slot's lock file had never been created. That
 # self-contradicting output is the fingerprint. In production it became a false
-# FIX-IS-BAD push denial on gastownhall/gascity#5783 (47 passed / 4 failed
+# FIX-IS-BAD push denial on honki12345/plasma-city#5783 (47 passed / 4 failed
 # against slots that were in fact free, after a 600s stall).
 # Occupancy of a DESCRIPTOR must never be read as occupancy of a SLOT.
 FDBASE_SLOTS="$WORK/fdbase-slots"
@@ -269,8 +269,8 @@ for bad_tunable in PUSH_GATE_MAX_WAIT_SECONDS PUSH_GATE_POLL_SECONDS; do
     assert_contains "tunables.${bad_tunable}_still_acquires" "$TUNE_OUT" "rc=0"
 done
 
-# ---------------- escape hatch: GC_PUSH_GATE_NO_CAP bypasses the cap entirely ----------------
-NOCAP_OUT="$(LIB="$LIB" DIR="$SLOTS" GC_PUSH_GATE_NO_CAP=1 PUSH_GATE_MAX_CONCURRENT=1 PUSH_GATE_MAX_WAIT_SECONDS=0 \
+# ---------------- escape hatch: PC_PUSH_GATE_NO_CAP bypasses the cap entirely ----------------
+NOCAP_OUT="$(LIB="$LIB" DIR="$SLOTS" PC_PUSH_GATE_NO_CAP=1 PUSH_GATE_MAX_CONCURRENT=1 PUSH_GATE_MAX_WAIT_SECONDS=0 \
     bash -c '. "$LIB"; if push_gate_acquire_slot "$DIR" z; then echo ACQUIRED; else echo DENIED; fi')"
 assert_eq "no_cap.bypasses_full_slots" "$NOCAP_OUT" "ACQUIRED"
 
@@ -278,17 +278,17 @@ assert_eq "no_cap.bypasses_full_slots" "$NOCAP_OUT" "ACQUIRED"
 CITY_ENV="$WORK/city-env"
 mkdir -p "$CITY_ENV"
 : >"$CITY_ENV/city.toml"
-RESOLVED_ENV="$(GC_CITY_PATH="$CITY_ENV" GC_CITY="" GC_CITY_ROOT="" push_gate_city_root)"
+RESOLVED_ENV="$(PC_CITY_PATH="$CITY_ENV" PC_CITY="" PC_CITY_ROOT="" push_gate_city_root)"
 assert_eq "city_root.env_short_circuit" "$RESOLVED_ENV" "$CITY_ENV"
 
-# An env var pointing at a directory with neither city.toml nor .gc/ must NOT
+# An env var pointing at a directory with neither city.toml nor .pc/ must NOT
 # be trusted verbatim — it should fall through to walk-up instead of
 # returning garbage. Bounded entirely inside $WORK (HOME=$WORK as the
 # ceiling) so this can't accidentally pick up a real city.toml somewhere in
 # the ambient filesystem's actual ancestry.
 BOGUS="$WORK/not-a-city"
 mkdir -p "$BOGUS/nested"
-if RESOLVED_BOGUS="$(cd "$BOGUS/nested" && GC_CITY_PATH="$BOGUS" GC_CITY="" GC_CITY_ROOT="" HOME="$WORK" push_gate_city_root)"; then
+if RESOLVED_BOGUS="$(cd "$BOGUS/nested" && PC_CITY_PATH="$BOGUS" PC_CITY="" PC_CITY_ROOT="" HOME="$WORK" push_gate_city_root)"; then
     assert_true "city_root.rejects_unvalidated_env" test "$RESOLVED_BOGUS" != "$BOGUS"
 else
     record_pass "city_root.rejects_unvalidated_env"
@@ -298,17 +298,17 @@ fi
 CITY_WALK="$WORK/city-walk"
 mkdir -p "$CITY_WALK/rigs/proj/sub"
 : >"$CITY_WALK/city.toml"
-RESOLVED_WALK="$(cd "$CITY_WALK/rigs/proj/sub" && GC_CITY_PATH="" GC_CITY="" GC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_city_root)"
+RESOLVED_WALK="$(cd "$CITY_WALK/rigs/proj/sub" && PC_CITY_PATH="" PC_CITY="" PC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_city_root)"
 assert_eq "city_root.walk_up_finds_ancestor" "$RESOLVED_WALK" "$CITY_WALK"
 
 # ---------------- slots dir: derives from city root, falls back to repo-relative ----------------
-SLOTS_FROM_CITY="$(GC_CITY_PATH="$CITY_ENV" GC_CITY="" GC_CITY_ROOT="" push_gate_slots_dir)"
-assert_eq "slots_dir.under_city_root" "$SLOTS_FROM_CITY" "$CITY_ENV/.gc/gate-slots"
+SLOTS_FROM_CITY="$(PC_CITY_PATH="$CITY_ENV" PC_CITY="" PC_CITY_ROOT="" push_gate_slots_dir)"
+assert_eq "slots_dir.under_city_root" "$SLOTS_FROM_CITY" "$CITY_ENV/.pc/gate-slots"
 
 NOCITY="$WORK/no-city-repo"
 mkdir -p "$NOCITY"
 (cd "$NOCITY" && git init -q .) 2>/dev/null || true
-SLOTS_FALLBACK="$(cd "$NOCITY" && GC_CITY_PATH="" GC_CITY="" GC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_slots_dir)"
+SLOTS_FALLBACK="$(cd "$NOCITY" && PC_CITY_PATH="" PC_CITY="" PC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_slots_dir)"
 assert_eq "slots_dir.falls_back_to_repo_relative" "$SLOTS_FALLBACK" "$NOCITY/.git/gate-slots"
 
 LINKED_REPO="$WORK/linked-repo"
@@ -324,8 +324,8 @@ git -C "$LINKED_REPO" commit -qm "seed linked worktree fixture"
 git -C "$LINKED_REPO" worktree add -q --detach "$LINKED_A"
 git -C "$LINKED_REPO" worktree add -q --detach "$LINKED_B"
 
-SLOTS_LINKED_A="$(cd "$LINKED_A" && GC_CITY_PATH="" GC_CITY="" GC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_slots_dir)"
-SLOTS_LINKED_B="$(cd "$LINKED_B" && GC_CITY_PATH="" GC_CITY="" GC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_slots_dir)"
+SLOTS_LINKED_A="$(cd "$LINKED_A" && PC_CITY_PATH="" PC_CITY="" PC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_slots_dir)"
+SLOTS_LINKED_B="$(cd "$LINKED_B" && PC_CITY_PATH="" PC_CITY="" PC_CITY_ROOT="" HOME="$WORK/unrelated-home" push_gate_slots_dir)"
 LINKED_COMMON="$(cd "$LINKED_REPO/.git" && pwd -P)"
 SLOTS_LINKED_A_N="$(cd "$(dirname "$SLOTS_LINKED_A")" && pwd -P)/gate-slots"
 assert_eq "slots_dir.linked_worktree_uses_common_git_dir" "$SLOTS_LINKED_A_N" "$LINKED_COMMON/gate-slots"
@@ -342,7 +342,7 @@ fi
 # ---------------- static wiring assertions against test-local-parallel ----------------
 assert_true "wiring.sources_lib"   grep -q 'push-gate-lock-lib.sh' "$LOCAL_PARALLEL"
 assert_true "wiring.calls_acquire" grep -q 'push_gate_acquire_slot' "$LOCAL_PARALLEL"
-assert_true "wiring.has_override"  grep -q 'GC_PUSH_GATE_NO_CAP'   "$LOCAL_PARALLEL"
+assert_true "wiring.has_override"  grep -q 'PC_PUSH_GATE_NO_CAP'   "$LOCAL_PARALLEL"
 
 acq_line="$(grep -n 'push_gate_acquire_slot ' "$LOCAL_PARALLEL" | head -1 | cut -d: -f1)"
 if [[ -n "$acq_line" ]]; then

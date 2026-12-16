@@ -27,7 +27,7 @@ Deciders are pure: no store, runtime, config-loader, event, subprocess, or
 ambient clock access. When a decision needs an expensive or live fact, the
 decider returns a gather action naming the fact and the caller supplies it —
 fact-gathering order and fail-open/fail-closed mappings stay caller policy.
-`ComputeAwakeSet` (`cmd/gc/compute_awake_set.go`), the patch constructors in
+`ComputeAwakeSet` (`cmd/pc/compute_awake_set.go`), the patch constructors in
 `lifecycle_transition.go`, and `ProjectLifecycle` are the in-repo precedents.
 
 ## Rules for every step
@@ -56,7 +56,7 @@ Exit: docs committed; every cited evidence file resolves on this branch.
 ### Step 1 — Pattern proof: lifecycle-timer decider (this PR)
 
 Extract the idle-timeout and max-session-age decision ladders from
-`cmd/gc/session_reconciler.go` into a pure decider in
+`cmd/pc/session_reconciler.go` into a pure decider in
 `internal/session/lifecycle_timers.go`. Lowest-risk decision surface in the
 reconciler: small fact set, two well-bounded blocks, 13+ existing
 characterization tests covering every branch (holds, quarantine, pending
@@ -73,7 +73,7 @@ tests; new `SESSION-RECON-008`/`009` ledger rows cite both.
 
 ### Step 2 — Stability, churn, and rate-limit predicates (this PR)
 
-Same treatment for the near-pure predicates in `cmd/gc/session_reconcile.go`
+Same treatment for the near-pure predicates in `cmd/pc/session_reconcile.go`
 (`checkStability`, `recordWakeFailure`, `recordChurn` family): split fused
 predicate+write helpers into pure decisions plus caller-applied patches.
 

@@ -20,7 +20,7 @@ const (
 	maxEventFileBytes      = 4 * 1024
 	maxUploadRequestBytes  = 64 * 1024
 	maxUploadResponseBytes = 4 * 1024
-	uploadUserAgent        = "gascity-product-metrics/1"
+	uploadUserAgent        = "plasmacity-product-metrics/1"
 
 	uploadConnectTimeout        = 2 * time.Second
 	uploadTLSHandshakeTimeout   = 3 * time.Second

@@ -1,4 +1,4 @@
-# Taplo configuration for Gas City TOML files.
+# Taplo configuration for Plasma City TOML files.
 # Provides schema-based autocomplete in editors with Even Better TOML.
 
 [[rule]]

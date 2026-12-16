@@ -42,45 +42,45 @@ func TestProcStatState(t *testing.T) {
 	}{
 		{
 			name: "ordinary sleeping process",
-			stat: "123 (gc) S 1 2 3",
+			stat: "123 (pc) S 1 2 3",
 			want: "S",
 			ok:   true,
 		},
 		{
 			name: "spaced zombie comm",
-			stat: "123 (gc worker) Z 1 2 3",
+			stat: "123 (pc worker) Z 1 2 3",
 			want: "Z",
 			ok:   true,
 		},
 		{
 			name: "embedded parentheses in running comm",
-			stat: "123 (gc (worker) name) R 1 2 3",
+			stat: "123 (pc (worker) name) R 1 2 3",
 			want: "R",
 			ok:   true,
 		},
 		{
 			name: "missing closing parenthesis",
-			stat: "123 (gc worker Z 1 2 3",
+			stat: "123 (pc worker Z 1 2 3",
 		},
 		{
 			name: "missing state",
-			stat: "123 (gc worker)",
+			stat: "123 (pc worker)",
 		},
 		{
 			name: "invalid pid prefix",
-			stat: "not-a-pid (gc worker) Z 1 2 3",
+			stat: "not-a-pid (pc worker) Z 1 2 3",
 		},
 		{
 			name: "invalid multi-character state",
-			stat: "123 (gc worker) ZZ 1 2 3",
+			stat: "123 (pc worker) ZZ 1 2 3",
 		},
 		{
 			name: "missing separator before comm",
-			stat: "123(gc worker) Z 1 2 3",
+			stat: "123(pc worker) Z 1 2 3",
 		},
 		{
 			name: "missing separator after comm",
-			stat: "123 (gc worker)Z 1 2 3",
+			stat: "123 (pc worker)Z 1 2 3",
 		},
 	}
 
@@ -101,7 +101,7 @@ func TestPSReportsZombieReturnsWhenPSHangs(t *testing.T) {
 		t.Fatalf("WriteFile(ps): %v", err)
 	}
 	t.Setenv("PATH", strings.Join([]string{binDir, os.Getenv("PATH")}, string(os.PathListSeparator)))
-	t.Setenv("GC_PIDUTIL_PS_TIMEOUT", "1s")
+	t.Setenv("PC_PIDUTIL_PS_TIMEOUT", "1s")
 
 	start := time.Now()
 	if got := psReportsZombie(os.Getpid()); got {
@@ -214,7 +214,7 @@ func TestNormalizeArgv(t *testing.T) {
 }
 
 func TestArgvContainsSequence(t *testing.T) {
-	argv := []string{"gc", "nudge", "poll", "--city", "/tmp/city"}
+	argv := []string{"pc", "nudge", "poll", "--city", "/tmp/city"}
 	cases := []struct {
 		name string
 		seq  []string
@@ -222,8 +222,8 @@ func TestArgvContainsSequence(t *testing.T) {
 	}{
 		{name: "empty sequence", seq: nil, want: true},
 		{name: "contiguous sequence", seq: []string{"nudge", "poll"}, want: true},
-		{name: "non-contiguous sequence", seq: []string{"gc", "poll"}, want: false},
-		{name: "argv shorter than sequence", seq: []string{"gc", "nudge", "poll", "--city", "/tmp/city", "extra"}, want: false},
+		{name: "non-contiguous sequence", seq: []string{"pc", "poll"}, want: false},
+		{name: "argv shorter than sequence", seq: []string{"pc", "nudge", "poll", "--city", "/tmp/city", "extra"}, want: false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -276,7 +276,7 @@ func TestChildPIDsReturnsErrorWhenPSHangs(t *testing.T) {
 		t.Fatalf("WriteFile(ps): %v", err)
 	}
 	t.Setenv("PATH", strings.Join([]string{binDir, os.Getenv("PATH")}, string(os.PathListSeparator)))
-	t.Setenv("GC_PIDUTIL_PS_TIMEOUT", "1s")
+	t.Setenv("PC_PIDUTIL_PS_TIMEOUT", "1s")
 
 	// Target a pid with no /proc entry so the fast path reports "cannot
 	// answer" and the ps fallback — the path under test — actually runs.
@@ -322,7 +322,7 @@ func TestChildPIDsExcludesItsOwnEnumerationHelper(t *testing.T) {
 }
 
 func TestArgvHasFlagValue(t *testing.T) {
-	argv := []string{"gc", "nudge", "poll", "--city", "/tmp/city-a", "--session=s-worker"}
+	argv := []string{"pc", "nudge", "poll", "--city", "/tmp/city-a", "--session=s-worker"}
 	cases := []struct {
 		name  string
 		flag  string
@@ -388,12 +388,12 @@ func TestPSTimeoutHonorsOverrideAndFloor(t *testing.T) {
 	if got := psTimeout(); got != defaultPSTimeout {
 		t.Fatalf("psTimeout() = %s, want the default %s", got, defaultPSTimeout)
 	}
-	t.Setenv("GC_PIDUTIL_PS_TIMEOUT", "45s")
+	t.Setenv("PC_PIDUTIL_PS_TIMEOUT", "45s")
 	if got := psTimeout(); got != 45*time.Second {
 		t.Fatalf("psTimeout() = %s, want the 45s override", got)
 	}
 	for _, bad := range []string{"not-a-duration", "10ms", "0s", "-5s"} {
-		t.Setenv("GC_PIDUTIL_PS_TIMEOUT", bad)
+		t.Setenv("PC_PIDUTIL_PS_TIMEOUT", bad)
 		if got := psTimeout(); got != defaultPSTimeout {
 			t.Fatalf("psTimeout() with %q = %s, want the default floor-protected %s", bad, got, defaultPSTimeout)
 		}

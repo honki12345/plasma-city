@@ -9,7 +9,7 @@ Head before gate commit: 2c87ec2ee6a5adbc4896530966957d6ee4271772
 
 - Architecture decision: ga-4q6sgc.1, Unit B - SQLite CGO migration.
 - Review bead: ga-jrcs88, closed with `REVIEWER VERDICT: PASS`.
-- Prior deploy bead ga-mtgtv7.2 failed because the acceptance gate was too strict for the retained `go.sum` checksum residue and the `cmd/gc/main.go` compatibility comment.
+- Prior deploy bead ga-mtgtv7.2 failed because the acceptance gate was too strict for the retained `go.sum` checksum residue and the `cmd/pc/main.go` compatibility comment.
 - `docs/PROJECT_MANIFEST.md` is not present on this branch; this gate uses the active deployer criteria plus the bead acceptance criteria.
 
 ## Gate Criteria
@@ -17,7 +17,7 @@ Head before gate commit: 2c87ec2ee6a5adbc4896530966957d6ee4271772
 | # | Criterion | Verdict | Evidence |
 |---|-----------|---------|----------|
 | 1 | Review PASS present | PASS | `bd show ga-jrcs88` contains `REVIEWER VERDICT: PASS`; reviewed source head was `396be53ce`, with follow-up commits included by the architecture split. |
-| 2 | Acceptance criteria met | PASS | Fresh branch cut from current `origin/main`; cherry-picked only `396be53ce`, `cb4d5140a`, and `717935724` in that order; diff is limited to `cmd/gc/main.go`, `go.mod`, `internal/beads/doltlite_read_store.go`, and `internal/beads/doltlite_read_store_test.go`. |
+| 2 | Acceptance criteria met | PASS | Fresh branch cut from current `origin/main`; cherry-picked only `396be53ce`, `cb4d5140a`, and `717935724` in that order; diff is limited to `cmd/pc/main.go`, `go.mod`, `internal/beads/doltlite_read_store.go`, and `internal/beads/doltlite_read_store_test.go`. |
 | 3 | Tests pass | PASS | `CGO_ENABLED=0 go build ./...`, `go test ./internal/beads/ -count=1`, `make test-fast-parallel`, and `go vet ./...` all passed. |
 | 4 | No high-severity review findings open | PASS | Review notes contain non-blocking observations only; no HIGH findings are open. |
 | 5 | Final branch is clean | PASS | Before writing this gate file, `git status --short --branch` showed only `## release/ga-mtgtv7-2-1-sqlite-cgo-cleanup-clean...origin/main [ahead 3]`. Re-check after committing this file is required before push. |
@@ -37,7 +37,7 @@ Cherry-picks:
 Diff scope:
 
 ```text
-cmd/gc/main.go
+cmd/pc/main.go
 go.mod
 internal/beads/doltlite_read_store.go
 internal/beads/doltlite_read_store_test.go
@@ -51,10 +51,10 @@ internal/events/
 internal/config/
 docs/schema/
 internal/api/
-cmd/gc/dashboard/web/src/generated/
+cmd/pc/dashboard/web/src/generated/
 ```
 
-`cmd/gc/main.go` diff is limited to the `sqlite` / `sqlite-cgo` compatibility comment above `providerIsCoordStore`.
+`cmd/pc/main.go` diff is limited to the `sqlite` / `sqlite-cgo` compatibility comment above `providerIsCoordStore`.
 
 ## mattn/go-sqlite3 Evidence
 
@@ -92,7 +92,7 @@ Results:
 
 ```text
 CGO_ENABLED=0 go build ./...: PASS
-go test ./internal/beads/ -count=1: ok github.com/gastownhall/gascity/internal/beads 4.430s
+go test ./internal/beads/ -count=1: ok github.com/honki12345/plasma-city/internal/beads 4.430s
 make test-fast-parallel: All fast jobs passed
 go vet ./...: PASS
 ```

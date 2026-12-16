@@ -27,11 +27,11 @@ func TestNudgeSessionClearsPendingInputBeforePaste(t *testing.T) {
 	_ = tm.KillSession(sessionName)
 	// cat -v echoes each newline-terminated line back to the pane (control
 	// characters rendered visibly), so the echoed line reveals exactly what
-	// was submitted. GC_PROVIDER=opencode skips the Escape-before-Enter step
+	// was submitted. PC_PROVIDER=opencode skips the Escape-before-Enter step
 	// and is not submit-verify-eligible (fast, single-attempt fallback path),
 	// keeping this test's assertions focused on the clear-before-paste step.
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, os.TempDir(), "cat -v", map[string]string{
-		"GC_PROVIDER": "opencode",
+		"PC_PROVIDER": "opencode",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
@@ -85,9 +85,9 @@ func TestNudgeSessionSkipsClearWhenAttached(t *testing.T) {
 
 	_ = tm.KillSession(sessionName)
 	// See TestNudgeSessionClearsPendingInputBeforePaste for why cat -v and
-	// GC_PROVIDER=opencode are used.
+	// PC_PROVIDER=opencode are used.
 	if err := tm.NewSessionWithCommandAndEnv(sessionName, os.TempDir(), "cat -v", map[string]string{
-		"GC_PROVIDER": "opencode",
+		"PC_PROVIDER": "opencode",
 	}); err != nil {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}

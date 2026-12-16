@@ -16,10 +16,10 @@ func repoRoot() string {
 	return filepath.Join(filepath.Dir(filename), "..", "..")
 }
 
-// TestRoutedToIdentityDerivationIsCentralized enforces that every gc.routed_to
+// TestRoutedToIdentityDerivationIsCentralized enforces that every pc.routed_to
 // derivation (PoolName-first, falling back to QualifiedName()) flows through
 // RoutedToIdentity. Reimplementing the check inline lets a pool instance's
-// routing diverge from what gc sling stamped for its base template, making
+// routing diverge from what pc sling stamped for its base template, making
 // the bead invisible to pool demand/claim — this has independently regressed
 // at multiple call sites (see ga-79uuwq, ga-s635qm).
 //
@@ -46,11 +46,11 @@ func TestRoutedToIdentityDerivationIsCentralized(t *testing.T) {
 		}
 		if info.IsDir() {
 			base := filepath.Base(path)
-			if base == ".git" || base == "vendor" || base == ".claude" || base == ".gc" || strings.HasPrefix(base, ".beads-src") {
+			if base == ".git" || base == "vendor" || base == ".claude" || base == ".pc" || strings.HasPrefix(base, ".beads-src") {
 				return filepath.SkipDir
 			}
 			// Skip git worktrees embedded in the repo (have a .git file, not
-			// dir) — but never apply this to root itself. gc builder/reviewer/
+			// dir) — but never apply this to root itself. pc builder/reviewer/
 			// deployer sessions run from inside a worktree, so root legitimately
 			// has a .git file rather than a .git directory; skipping on that
 			// condition here would SkipDir the walk's very first entry and

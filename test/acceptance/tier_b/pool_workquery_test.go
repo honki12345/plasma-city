@@ -18,7 +18,7 @@ import (
 	"strings"
 	"testing"
 
-	helpers "github.com/gastownhall/gascity/test/acceptance/helpers"
+	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
 // TestPoolWorkQueryFromWorktree verifies that bd ready --label=pool:X
@@ -31,7 +31,7 @@ func TestPoolWorkQueryFromWorktree(t *testing.T) {
 	// Set up a city with a rig.
 	cityDir := t.TempDir()
 	rigDir := filepath.Join(cityDir, "myrig")
-	worktreeDir := filepath.Join(cityDir, ".gc", "worktrees", "myrig", "polecats", "polecat-1")
+	worktreeDir := filepath.Join(cityDir, ".pc", "worktrees", "myrig", "polecats", "polecat-1")
 
 	for _, d := range []string{
 		rigDir,

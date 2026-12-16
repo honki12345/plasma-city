@@ -12,7 +12,7 @@ import (
 // productivity). The rapid-crash lane intentionally ignores
 // pending_create_claim and sleep_reason; the churn lane respects both —
 // asymmetries inherited from the original predicates. Caller-side
-// characterization lives in cmd/gc/session_reconcile_test.go
+// characterization lives in cmd/pc/session_reconcile_test.go
 // (TestCheckStability_*, TestCheckChurn_*; SESSION-RECON-010).
 
 func exitFacts() ExitFacts {

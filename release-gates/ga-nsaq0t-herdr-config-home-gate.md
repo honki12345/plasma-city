@@ -45,7 +45,7 @@ focused_log: /var/tmp/ga-nsaq0t-herdr-focused.log
 
 test_cmd: DOCKER_HOST=unix:///run/user/1000/podman/podman.sock TESTCONTAINERS_RYUK_DISABLED=true LOCAL_TEST_JOBS=4 GO_TEST_TIMEOUT=30m make test-local-full-parallel
 test_counts: 34 PASS jobs, 6 FAIL jobs, 0 job-level SKIP (40 total)
-full_logs: /var/tmp/gc-local-tests.WpoCur
+full_logs: /var/tmp/pc-local-tests.WpoCur
 
 policy_lane: make test-ci-policy — PASS
 static_lane: go vet ./... — PASS
@@ -87,7 +87,7 @@ failure_attribution: TestCleanInstallTutorialPath -> ga-hrdd3h + structural no-m
 
 ## Pre-flight
 
-Team-authored PR [#5435](https://github.com/gastownhall/gascity/pull/5435)
+Team-authored PR [#5435](https://github.com/honki12345/plasma-city/pull/5435)
 is OPEN at the exact reviewed source, mergeable, and has no comments or reviews.
 It has not merged, and no external contributor has engaged it. The deploy source
 remains the recorded SHA; the provenance branch is not a deploy push target.

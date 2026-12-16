@@ -1,0 +1,21 @@
+{
+  "name": "plasmacity",
+  "description": "Plasma City orchestration agent",
+  "prompt": "file://../../AGENTS.md",
+  "tools": ["*"],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc prime --hook"
+      }
+    ],
+    "userPromptSubmit": [
+      {
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc hook run --timeout 15s --timeout-exit-code 0 -- nudge drain --inject"
+      },
+      {
+        "command": "export PATH=\"$HOME/go/bin:$HOME/.local/bin:$PATH\" && pc hook run --timeout 15s --timeout-exit-code 0 -- mail check --inject"
+      }
+    ]
+  }
+}

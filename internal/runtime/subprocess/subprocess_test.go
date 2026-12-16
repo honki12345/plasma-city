@@ -14,15 +14,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime"
-	"github.com/gastownhall/gascity/internal/testutil"
+	"github.com/honki12345/plasma-city/internal/runtime"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // shortTempDir returns a temp directory short enough for Unix socket paths
 // (macOS limit is 104 bytes). t.TempDir() paths often exceed this.
 func shortTempDir(t *testing.T) string {
 	t.Helper()
-	return testutil.ShortTempDir(t, "gc-t-")
+	return testutil.ShortTempDir(t, "pc-t-")
 }
 
 func newTestProvider(t *testing.T) *Provider {
@@ -106,9 +106,9 @@ func TestStartPersistsRuntimeMetadataForGetMeta(t *testing.T) {
 	err := p.Start(context.Background(), "meta-start", runtime.Config{
 		Command: "sleep 3600",
 		Env: map[string]string{
-			"GC_SESSION_ID":     "bead-123",
-			"GC_INSTANCE_TOKEN": "token-456",
-			"GC_TEMPLATE":       "worker",
+			"PC_SESSION_ID":     "bead-123",
+			"PC_INSTANCE_TOKEN": "token-456",
+			"PC_TEMPLATE":       "worker",
 		},
 	})
 	if err != nil {
@@ -117,9 +117,9 @@ func TestStartPersistsRuntimeMetadataForGetMeta(t *testing.T) {
 	defer p.Stop("meta-start") //nolint:errcheck
 
 	for key, want := range map[string]string{
-		"GC_SESSION_ID":     "bead-123",
-		"GC_INSTANCE_TOKEN": "token-456",
-		"GC_TEMPLATE":       "worker",
+		"PC_SESSION_ID":     "bead-123",
+		"PC_INSTANCE_TOKEN": "token-456",
+		"PC_TEMPLATE":       "worker",
 	} {
 		got, err := p.GetMeta("meta-start", key)
 		if err != nil {
@@ -134,7 +134,7 @@ func TestStartPersistsRuntimeMetadataForGetMeta(t *testing.T) {
 func TestStartLongSocketPathUsesShortSocketName(t *testing.T) {
 	// Use /tmp for a short base path — TMPDIR on macOS (/var/folders/...)
 	// is too long to find a depth where legacy > limit but short < limit.
-	root, err := os.MkdirTemp("/tmp", "gc-sock-")
+	root, err := os.MkdirTemp("/tmp", "pc-sock-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
@@ -178,14 +178,14 @@ func TestStartLongSocketPathUsesShortSocketName(t *testing.T) {
 }
 
 func TestStartVeryLongSocketDirFallsBackToTempDir(t *testing.T) {
-	root, err := os.MkdirTemp("/tmp", "gc-sock-fallback-")
+	root, err := os.MkdirTemp("/tmp", "pc-sock-fallback-")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(root) })
 	t.Setenv("TMPDIR", root)
 
-	longDir := filepath.Join(root, strings.Repeat("p", 120), "runtime", "gc", "subprocess", "hash")
+	longDir := filepath.Join(root, strings.Repeat("p", 120), "runtime", "pc", "subprocess", "hash")
 	if err := os.MkdirAll(longDir, 0o755); err != nil {
 		t.Fatalf("mkdir longDir: %v", err)
 	}
@@ -664,8 +664,8 @@ func TestEnvPassedToProcess(t *testing.T) {
 
 	p := newTestProvider(t)
 	err := p.Start(context.Background(), "env-test", runtime.Config{
-		Command: "echo $GC_TEST_VAR > " + marker,
-		Env:     map[string]string{"GC_TEST_VAR": "hello-from-subprocess"},
+		Command: "echo $PC_TEST_VAR > " + marker,
+		Env:     map[string]string{"PC_TEST_VAR": "hello-from-subprocess"},
 	})
 	if err != nil {
 		t.Fatalf("Start: %v", err)
@@ -793,11 +793,11 @@ func TestStartStagesSingleFileCopyIntoWorkDirRoot(t *testing.T) {
 func TestStartStagesKiroPackOverlayBeforeLaunch(t *testing.T) {
 	workDir := t.TempDir()
 	packOverlay := t.TempDir()
-	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "gascity.json")
+	agentConfig := filepath.Join(packOverlay, "per-provider", "kiro", ".kiro", "agents", "plasmacity.json")
 	if err := os.MkdirAll(filepath.Dir(agentConfig), 0o755); err != nil {
 		t.Fatalf("MkdirAll(%q): %v", filepath.Dir(agentConfig), err)
 	}
-	if err := os.WriteFile(agentConfig, []byte(`{"name":"gascity"}`), 0o644); err != nil {
+	if err := os.WriteFile(agentConfig, []byte(`{"name":"plasmacity"}`), 0o644); err != nil {
 		t.Fatalf("WriteFile(%q): %v", agentConfig, err)
 	}
 	fallbackInstructions := filepath.Join(packOverlay, "per-provider", "kiro", "AGENTS.md")
@@ -821,7 +821,7 @@ func TestStartStagesKiroPackOverlayBeforeLaunch(t *testing.T) {
 	}
 	defer p.Stop("kiro-overlay") //nolint:errcheck
 
-	if _, err := os.Stat(filepath.Join(workDir, ".kiro", "agents", "gascity.json")); err != nil {
+	if _, err := os.Stat(filepath.Join(workDir, ".kiro", "agents", "plasmacity.json")); err != nil {
 		t.Fatalf("expected Kiro agent config to be staged: %v", err)
 	}
 	data, err := os.ReadFile(projectInstructions)
@@ -1104,7 +1104,7 @@ func TestSocketGoneAfterProcessDeath(t *testing.T) {
 }
 
 func TestCrossProcessStopBySocket(t *testing.T) {
-	// Simulate the gc start → gc stop cross-process pattern:
+	// Simulate the pc start → pc stop cross-process pattern:
 	// Provider 1 starts a process, Provider 2 (same dir) stops it.
 	dir := filepath.Join(shortTempDir(t), "socks")
 
@@ -1118,7 +1118,7 @@ func TestCrossProcessStopBySocket(t *testing.T) {
 		t.Fatal("socket should be alive")
 	}
 
-	// New provider (simulates gc stop in a separate process).
+	// New provider (simulates pc stop in a separate process).
 	p2 := NewProviderWithDir(dir)
 	if !p2.IsRunning("cross") {
 		t.Fatal("p2.IsRunning should be true via socket")
@@ -1224,25 +1224,25 @@ func TestListRunningViaSocket(t *testing.T) {
 	dir := filepath.Join(shortTempDir(t), "socks")
 
 	p := NewProviderWithDir(dir)
-	if err := p.Start(context.Background(), "gc-test-a", runtime.Config{Command: "sleep 3600"}); err != nil {
+	if err := p.Start(context.Background(), "pc-test-a", runtime.Config{Command: "sleep 3600"}); err != nil {
 		t.Fatalf("Start a: %v", err)
 	}
-	defer p.Stop("gc-test-a") //nolint:errcheck
-	if err := p.Start(context.Background(), "gc-test-b", runtime.Config{Command: "sleep 3600"}); err != nil {
+	defer p.Stop("pc-test-a") //nolint:errcheck
+	if err := p.Start(context.Background(), "pc-test-b", runtime.Config{Command: "sleep 3600"}); err != nil {
 		t.Fatalf("Start b: %v", err)
 	}
-	defer p.Stop("gc-test-b") //nolint:errcheck
+	defer p.Stop("pc-test-b") //nolint:errcheck
 	if err := p.Start(context.Background(), "other-x", runtime.Config{Command: "sleep 3600"}); err != nil {
 		t.Fatalf("Start x: %v", err)
 	}
 	defer p.Stop("other-x") //nolint:errcheck
 
-	names, err := p.ListRunning("gc-test-")
+	names, err := p.ListRunning("pc-test-")
 	if err != nil {
 		t.Fatalf("ListRunning: %v", err)
 	}
 	if len(names) != 2 {
-		t.Errorf("ListRunning(gc-test-) = %v, want 2 results", names)
+		t.Errorf("ListRunning(pc-test-) = %v, want 2 results", names)
 	}
 
 	all, err := p.ListRunning("")

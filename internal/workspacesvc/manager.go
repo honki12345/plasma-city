@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/citylayout"
-	"github.com/gastownhall/gascity/internal/config"
-	"github.com/gastownhall/gascity/internal/supervisor"
+	"github.com/honki12345/plasma-city/internal/citylayout"
+	"github.com/honki12345/plasma-city/internal/config"
+	"github.com/honki12345/plasma-city/internal/supervisor"
 )
 
 // ErrServiceNotFound is returned when a workspace service lookup by name
@@ -50,7 +50,7 @@ type entry struct {
 	// construction failed; ignored when inst is non-nil. Without this
 	// retry path, a transient construction failure (e.g. dependency
 	// endpoint not yet reachable at boot) leaves the service permanently
-	// dead until manual Restart. See gastownhall/gascity#1774.
+	// dead until manual Restart. See honki12345/plasma-city#1774.
 	nextConstructionRetry time.Time
 }
 
@@ -135,7 +135,7 @@ func (m *Manager) Reload() error {
 				continue
 			}
 			// Recreate proxy processes when publication context changes so the
-			// child process sees updated GC_SERVICE_PUBLIC_URL metadata.
+			// child process sees updated PC_SERVICE_PUBLIC_URL metadata.
 			restarted, err := newProxyProcessInstance(m.rt, svc, base)
 			if err != nil {
 				log.Printf("workspacesvc: refresh proxy process %s on reload: %v", svc.Name, err)
@@ -175,7 +175,7 @@ func (m *Manager) Reload() error {
 				base.LocalState = "config_error"
 				base.Reason = err.Error()
 				// Schedule a Tick retry rather than leaving the entry
-				// permanently nil-inst (gastownhall/gascity#1774).
+				// permanently nil-inst (honki12345/plasma-city#1774).
 				next[svc.Name] = &entry{spec: svc, status: base, nextConstructionRetry: now.Add(proxyProcessRestartBackoff)}
 				continue
 			}
@@ -230,7 +230,7 @@ func (m *Manager) Tick(ctx context.Context, now time.Time) {
 			// get retried here; without this, a transient boot-order
 			// failure (e.g. city not yet running when the proxy tries
 			// to register) leaves the service dead until manual
-			// Restart. See gastownhall/gascity#1774.
+			// Restart. See honki12345/plasma-city#1774.
 			if e.spec.KindOrDefault() != "proxy_process" {
 				continue
 			}

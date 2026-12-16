@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/beads/beadstest"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads/beadstest"
 )
 
 func TestBrProviderConformance(t *testing.T) {
@@ -29,7 +29,7 @@ func TestBrProviderConformance(t *testing.T) {
 	})
 }
 
-// findGcBeadsBr resolves the path to contrib/beads-scripts/gc-beads-br
+// findGcBeadsBr resolves the path to contrib/beads-scripts/pc-beads-br
 // by walking up from the working directory to find the project root (go.mod).
 func findGcBeadsBr(t *testing.T) string {
 	t.Helper()
@@ -39,9 +39,9 @@ func findGcBeadsBr(t *testing.T) string {
 	}
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			scriptPath := filepath.Join(dir, "contrib", "beads-scripts", "gc-beads-br")
+			scriptPath := filepath.Join(dir, "contrib", "beads-scripts", "pc-beads-br")
 			if _, err := os.Stat(scriptPath); err != nil {
-				t.Fatalf("gc-beads-br not found at %s: %v", scriptPath, err)
+				t.Fatalf("pc-beads-br not found at %s: %v", scriptPath, err)
 			}
 			return scriptPath
 		}

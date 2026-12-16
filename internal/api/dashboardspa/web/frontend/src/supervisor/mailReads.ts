@@ -1,10 +1,10 @@
-import type { MailListBody, Message } from 'gas-city-dashboard-shared/gc-supervisor';
+import type { MailListBody, Message } from 'gas-city-dashboard-shared/pc-supervisor';
 import { activeCityOrThrow } from '../api/cityBase';
 import { SupervisorApiError, supervisorApi } from './client';
 
 /**
  * Operator identity needed to resolve which mailbox a viewing alias maps to
- * (gascity-dashboard-bhvn). The operator's mail is addressed to/from the WIRE
+ * (plasmacity-dashboard-bhvn). The operator's mail is addressed to/from the WIRE
  * alias, not the display name, so the inbox/sent filter swaps the display alias
  * for the wire alias. `OperatorConfig` from OperatorConfigContext is structurally
  * compatible, so callers pass it directly without a downward UI-layer import.

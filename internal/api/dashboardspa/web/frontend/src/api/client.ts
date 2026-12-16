@@ -18,7 +18,7 @@ import { cityPath } from './cityBase';
 // backend via the workspace 'gas-city-dashboard-shared' import so wire-shape
 // drift produces compile errors instead of runtime undefined.
 //
-// gascity-dashboard-ucc: the request plane is split. City-scoped reads/writes
+// plasmacity-dashboard-ucc: the request plane is split. City-scoped reads/writes
 // address `/api/city/:cityName/*` via `cityPath()` (the active city is set by
 // the router from the URL segment). Non-city dashboard-service endpoints —
 // health, csrf, client-error telemetry, git, builds — address `/api/*`
@@ -39,7 +39,7 @@ async function performRequest<T>(
     // plane) accept any non-empty X-GC-Request on mutations: a cross-site form
     // cannot set a custom header without a CORS preflight, so its presence
     // proves the request came from our own JS. This mirrors the supervisor
-    // client's GC_MUTATION_HEADERS, so the SPA uses ONE CSRF model across the
+    // client's PC_MUTATION_HEADERS, so the SPA uses ONE CSRF model across the
     // typed /v0 surface and the /api plane (no cookie double-submit).
     headers['X-GC-Request'] = 'dashboard';
   }
@@ -304,7 +304,7 @@ const decodeLocalToolVersions = objectDecoder<LocalToolVersions>(
   (record, url) => {
     requireLocalToolVersionField(record, url, 'local tool versions', 'dolt');
     requireLocalToolVersionField(record, url, 'local tool versions', 'beads');
-    requireLocalToolVersionField(record, url, 'local tool versions', 'gc');
+    requireLocalToolVersionField(record, url, 'local tool versions', 'pc');
   },
 );
 const decodeDoltTrend = objectDecoder<DoltNomsTrend>('dolt trend', (record, url) => {

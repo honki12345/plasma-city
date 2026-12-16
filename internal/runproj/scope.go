@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/gastownhall/gascity/internal/beadmeta"
+	"github.com/honki12345/plasma-city/internal/beadmeta"
 )
 
 // scopeRefRe validates a scope ref. Port of TS SCOPE_REF_RE
@@ -27,12 +27,12 @@ func parseRunScopeKind(value string) (string, bool) {
 }
 
 // fromRootMetadataScope resolves the lane scope from root metadata, with the
-// gc.root_store_ref fallback. Port of TS fromRootMetadataScope. The bool mirrors
+// pc.root_store_ref fallback. Port of TS fromRootMetadataScope. The bool mirrors
 // TS's `null`.
 func fromRootMetadataScope(metadata map[string]string) (runScopeWithStoreRef, bool) {
 	rootStoreRef := stringValueOrEmpty(metadata[beadmeta.RootStoreRefMetadataKey])
 
-	// Primary: explicit gc.scope_kind / gc.scope_ref pair.
+	// Primary: explicit pc.scope_kind / pc.scope_ref pair.
 	scopeKind, kindOK := parseRunScopeKind(metadata[beadmeta.ScopeKindMetadataKey])
 	scopeRef := stringValueOrEmpty(metadata[beadmeta.ScopeRefMetadataKey])
 	if kindOK && scopeRef != "" && scopeRefRe.MatchString(scopeRef) {
@@ -43,7 +43,7 @@ func fromRootMetadataScope(metadata map[string]string) (runScopeWithStoreRef, bo
 		return runScopeWithStoreRef{scopeKind: scopeKind, scopeRef: scopeRef, rootStoreRef: rsr}, true
 	}
 
-	// Fallback (gascity-dashboard-km0w): recover scope from gc.root_store_ref.
+	// Fallback (plasmacity-dashboard-km0w): recover scope from pc.root_store_ref.
 	parsedKind, parsedRef, ok := ScopeFromRootStoreRef(rootStoreRef)
 	if !ok {
 		return runScopeWithStoreRef{}, false
@@ -51,7 +51,7 @@ func fromRootMetadataScope(metadata map[string]string) (runScopeWithStoreRef, bo
 	return runScopeWithStoreRef{scopeKind: parsedKind, scopeRef: parsedRef, rootStoreRef: rootStoreRef}, true
 }
 
-// ScopeFromRootStoreRef recovers a scope from a gc.root_store_ref value: a
+// ScopeFromRootStoreRef recovers a scope from a pc.root_store_ref value: a
 // "city:<ref>" or "rig:<ref>" ref names the scope its root belongs to. Any
 // other ref — a class binding ("class:<name>"), an empty value, a malformed
 // pair — reports ok=false, meaning the ref names no scope and the caller keeps

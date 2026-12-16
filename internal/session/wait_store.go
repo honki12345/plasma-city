@@ -6,14 +6,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/beads"
+	"github.com/honki12345/plasma-city/internal/beads"
 )
 
 // This file extends the session-class domain wrapper (Store) with the durable
 // wait sub-surface. Reads project a wait bead onto WaitInfo (via
 // WaitInfoFromBead, the codec confined to waits.go); writes speak typed intents
 // so bead serialization — the metadata batches, the terminal Close, the retry
-// clone+Create — is confined here instead of leaking into cmd/gc business logic.
+// clone+Create — is confined here instead of leaking into cmd/pc business logic.
 //
 // Every method follows the front-door error convention established by
 // ApplyPatch: store errors are returned BARE so callers own their diagnostic
@@ -27,7 +27,7 @@ const (
 )
 
 // ErrNotAWait reports that a bead exists but is not a durable session wait. It
-// wraps the offending id so callers (e.g. gc wait inspect / the blocked-nudge
+// wraps the offending id so callers (e.g. pc wait inspect / the blocked-nudge
 // gate) can render their own "X is not a wait" text.
 var ErrNotAWait = errors.New("not a wait")
 
@@ -101,7 +101,7 @@ func (s *Store) WaitsForSession(sessionID string) ([]WaitInfo, error) {
 }
 
 // ListWaits returns durable waits. When sessionID is set it delegates to
-// WaitsForSession (label-scoped); otherwise it scans the global gc:wait label
+// WaitsForSession (label-scoped); otherwise it scans the global pc:wait label
 // (closed excluded, IsWaitBead-filtered, created DESC, capped). A non-empty
 // state filters the projected waits in memory. The result is DESC — callers that
 // need a stable tie order apply their own sort. A capped lookup returns the
@@ -130,7 +130,7 @@ func (s *Store) ListWaits(state, sessionID string) ([]WaitInfo, error) {
 	return filtered, err
 }
 
-// listWaitsByLabel is the global gc:wait scan behind ListWaits: closed beads are
+// listWaitsByLabel is the global pc:wait scan behind ListWaits: closed beads are
 // excluded, non-wait beads filtered, results are DESC and capped at
 // SessionWaitLookupLimit with a LookupLimitError on overflow. A degraded store
 // read folds its beads.PartialResultError through alongside the surviving rows
@@ -299,7 +299,7 @@ type WaitSpec struct {
 	DepMode string
 	// Note is the reminder text delivered when the wait is satisfied (Description).
 	Note string
-	// CreatedBySession stamps the originating $GC_SESSION_ID.
+	// CreatedBySession stamps the originating $PC_SESSION_ID.
 	CreatedBySession string
 	// Now is the registration time (callers pass time.Now().UTC()).
 	Now time.Time

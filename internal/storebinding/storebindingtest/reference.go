@@ -15,8 +15,8 @@ package storebindingtest
 // BrokenGraphStore proves that by declaring them anyway.
 
 import (
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/storebinding"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/storebinding"
 )
 
 // ReferenceCapability is what the Beads-over-memory reference honestly
@@ -68,7 +68,7 @@ func ReferenceNudgeFrontDoors(tb TB) storebinding.NudgeFrontDoors {
 func ReferenceWorkTopology(tb TB) storebinding.WorkTopology {
 	tb.Helper()
 	topology, err := storebinding.NewWorkTopology(
-		workspace(storebinding.HQScope(), "gc", "hq"),
+		workspace(storebinding.HQScope(), "pc", "hq"),
 		[]storebinding.Workspace{workspace(storebinding.RigScope("alpha"), "ga", "alpha")},
 	)
 	if err != nil {

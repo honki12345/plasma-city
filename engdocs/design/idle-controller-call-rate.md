@@ -12,14 +12,14 @@ title: "Idle Controller Call-Rate Reduction"
 
 # Idle Controller Call-Rate Reduction
 
-> **Status: Proposed.** Layer-3 (Gas City scheduling) companion to the already
+> **Status: Proposed.** Layer-3 (Plasma City scheduling) companion to the already
 > merged/in-flight store-layer work. Tracks #3543 (the idle-saturation data
-> point) and the "Gas City Layer" the reporter of #2463 called *"the most
+> point) and the "Plasma City Layer" the reporter of #2463 called *"the most
 > immediately beneficial option."*
 
 ## Summary
 
-An idle Gas City issues a high, roughly fixed rate of `bd`/Dolt reads — ~7 `bd`
+An idle Plasma City issues a high, roughly fixed rate of `bd`/Dolt reads — ~7 `bd`
 subprocesses/sec → ~463 Dolt `Com_select`/sec on a single idle city (#2463),
 and enough to push a small **multi-tenant** host to load 8→14 even with a tiny,
 retention-bounded store (#3543). The rate comes from the controller running a
@@ -46,14 +46,14 @@ The proposal is four pillars, ordered by confidence:
 3. **Quiescent-scope skipping + cursor sanity** — *largely shipped by #3097 +
    `order_dispatch.go` suspended-skip; only a small residual remains* (see
    pillar). Kept for the record and the cursor-sanity gap.
-4. **Snapshot-served hot hooks** *(secondary)* — serve `gc hook` / `gc mail
-   check` / `gc rig list --json` from a cached controller snapshot instead of a
+4. **Snapshot-served hot hooks** *(secondary)* — serve `pc hook` / `pc mail
+   check` / `pc rig list --json` from a cached controller snapshot instead of a
    fresh per-call fan-out.
 
 A cross-cutting **bd-call-rate budget + doctor guard** makes the win measurable
 and prevents regression — directly implementing @coffeegoddd's "GC/GT should
 rate limit usage of bd commands." The *measurement* half already exists
-(`GC_BD_TRACE_JSON`, #2485); the new part is a budget + a `bd-call-rate` doctor
+(`PC_BD_TRACE_JSON`, #2485); the new part is a budget + a `bd-call-rate` doctor
 check.
 
 ## Decision Log / Status
@@ -73,20 +73,20 @@ check.
     beads-cache reconcile loop for suspended rigs (~167-253% → ~19% on a
     5-active/8-suspended city), memoizes pack-hash + remote-cache across ticks,
     and honors `event_hooks=false`. Together with the order-dispatcher's existing
-    suspended-skip (`cmd/gc/order_dispatch.go:423,476`), **Pillar 3 is essentially
+    suspended-skip (`cmd/pc/order_dispatch.go:423,476`), **Pillar 3 is essentially
     already shipped** — see that pillar for the small residual.
-  - **#3270 + #2928 (merged), #3505 (merged in `gastownhall/gascity` main — this
-    PR's base)** — native store runs with gc-owned hooks; per-write event hooks
+  - **#3270 + #2928 (merged), #3505 (merged in `honki12345/plasma-city` main — this
+    PR's base)** — native store runs with pc-owned hooks; per-write event hooks
     are toggleable; #3505 drops the now-redundant forwarder hooks. #3270 alone
     already makes the native store eligible, so the Phase-0 *build* (the fork's
     `origin/main`, which predated #3505) is a **valid native-store baseline**;
     #3505 is a further cleanup, not a prerequisite.
   - **#2485 (merged)** — `internal/beads/bdtrace.go`: a scope-classified,
-    tick-reason-attributed `bd`-call JSONL tracer gated on `GC_BD_TRACE_JSON`.
+    tick-reason-attributed `bd`-call JSONL tracer gated on `PC_BD_TRACE_JSON`.
     **Phase 0's instrumentation already exists**; Phase 0 only adds an aggregator
     + repro procedure on the post-#3097 baseline (see `engdocs/plans/`).
 - **Phase-0 measurement (2026-06-16, native-store build of `origin/main`):** an
-  A/B on `gc order check` showed **43 `bd` subprocesses in CLI-fallback → 1 with
+  A/B on `pc order check` showed **43 `bd` subprocesses in CLI-fallback → 1 with
   the native store** (a single order-eval pass). Two conclusions reshape the
   scope:
   1. The #2463/#3543 **`bd`-subprocess flood is overwhelmingly a CLI-fallback
@@ -95,7 +95,7 @@ check.
      reproducing its exact `gate=bd_context_agreement` warning.
   2. **Metric pivot:** on the native store, reads are in-process and `bd`/sec is
      no longer the right meter. The residual this design targets is **in-process
-     Dolt query volume** — measure via `Com_select`/sec, not `GC_BD_TRACE_JSON`.
+     Dolt query volume** — measure via `Com_select`/sec, not `PC_BD_TRACE_JSON`.
      Pillars 1/2 are re-justified on that axis; the Com_select baseline is the
      outstanding gate (see `engdocs/plans/idle-controller-call-rate-phase0.md`).
 
@@ -124,15 +124,15 @@ Reads (`list`+`query`+`show`) are **81%** of calls. Corroborating data points:
   relieve it — the idle controller sweep continued. Only stopping the city did.
 - **@mmlac (#2463):** ~442–462 `Com_select`/sec, Dolt 250–450% CPU; **rate-bound
   not size-bound** (pruned 543k orphaned rows, CPU unchanged).
-- **@Cdfghglz (#2463):** 37-rig city; `gc rig list --json` pegs a core on per-rig
+- **@Cdfghglz (#2463):** 37-rig city; `pc rig list --json` pegs a core on per-rig
   runtime probes; a 60 s-TTL flock cache "noticeably reduced sustained load."
 - **@julianknutsen (#2463):** the tmux status line shells out **every 5 s per
-  session** to `gc hook` + `gc mail check`.
+  session** to `pc hook` + `pc mail check`.
 
 ### Where the rate comes from (code)
 
-- **Fixed tick.** Supervisor patrol ticker (`cmd/gc/cmd_supervisor.go:1344-1370`)
-  → per-city `CityRuntime.tick()` (`cmd/gc/city_runtime.go:~914-1271`) →
+- **Fixed tick.** Supervisor patrol ticker (`cmd/pc/cmd_supervisor.go:1344-1370`)
+  → per-city `CityRuntime.tick()` (`cmd/pc/city_runtime.go:~914-1271`) →
   `dispatchOrders()` (`:~1273-1289`). The city patrol default is ~30 s
   (`internal/config/config.go`, `PatrolIntervalDuration`). Every tick runs the
   **full sweep** whether or not anything changed.
@@ -143,7 +143,7 @@ Reads (`list`+`query`+`show`) are **81%** of calls. Corroborating data points:
   (`internal/orders/triggers.go:~238-258`).
 - **Per-session reads/writes.** The session reconciler iterates every session
   each pass, reading/writing session metadata (e.g. the restart-handoff and
-  idle-timeout paths around `cmd/gc/session_reconciler.go` — flagged by
+  idle-timeout paths around `cmd/pc/session_reconciler.go` — flagged by
   @sjarmak on #2463 as the *top* idle-read candidates; line numbers drift across
   `main`).
 - **Subprocess multiplier.** When the native store is unavailable each read
@@ -206,9 +206,9 @@ multiplier for our specific numbers**, and it is already fixed upstream
   reconcile skip + pack-hash/remote-cache memoization + `event_hooks` gate.
   **Supersedes most of Pillar 3** and reduces per-tick *cost*; this design's
   Pillars 1/2 reduce per-tick *count*, which #3097 does not address.
-- **#2485 (merged):** `GC_BD_TRACE_JSON` scope-classified call tracer. Phase 0's
+- **#2485 (merged):** `PC_BD_TRACE_JSON` scope-classified call tracer. Phase 0's
   meter; the cross-cutting `bd-call-rate` doctor check builds on it.
-- **#3270 (merged) + #2928:** native store runs with gc-owned hooks +
+- **#3270 (merged) + #2928:** native store runs with pc-owned hooks +
   `event_hooks` toggle — establishes the native-store baseline this design
   optimises on top of.
 
@@ -223,7 +223,7 @@ off; any real signal wakes it immediately.
 - **No-demand predicate (all true ⇒ idle):** event cursor unchanged since last
   pass (one tail read, see Pillar 2); no order due (cooldown/cron not elapsed,
   no matching event); no session-state delta requiring action; no pending
-  poke / mail / `gc reload`.
+  poke / mail / `pc reload`.
 - **Backoff:** exponential from the configured base (~30 s) to a capped ceiling
   (e.g. 5 min), reset to base on any wake signal. A **heartbeat floor** (one
   cheap liveness pass at the ceiling) guarantees forward progress even if a
@@ -261,10 +261,10 @@ proposing any further work here:
 
 - **Skip suspended rigs.** Already implemented: #3097 skips the beads-cache
   reconcile loop for suspended rigs, and the order dispatcher skips suspended
-  cities and suspended-rig-targeted orders (`cmd/gc/order_dispatch.go:423,476`).
+  cities and suspended-rig-targeted orders (`cmd/pc/order_dispatch.go:423,476`).
   This is the bulk of the #3543 win (our 15-of-16 idle rig DBs are now skipped).
 - **Residual to confirm:** per-rig *runtime probes* on the
-  `gc rig list --json` path (@Cdfghglz measured a core pegged); these may not be
+  `pc rig list --json` path (@Cdfghglz measured a core pegged); these may not be
   covered by the dispatch/reconcile skip. Phase 0 will show whether they still
   fire for suspended rigs.
 - **Cursor sanity (likely still open).** The phantom event-cursor backlog where
@@ -274,8 +274,8 @@ proposing any further work here:
 
 ### Pillar 4 — Snapshot-served hot hooks *(secondary)*
 
-Serve the per-session-per-5 s status-line calls (`gc hook`, `gc mail check`) and
-`gc rig list --json` from a controller-maintained snapshot with a short TTL,
+Serve the per-session-per-5 s status-line calls (`pc hook`, `pc mail check`) and
+`pc rig list --json` from a controller-maintained snapshot with a short TTL,
 rather than a fresh `bd`/runtime fan-out each call (validated informally by
 @Cdfghglz's 60 s-TTL flock cache). Bounded staleness is acceptable for a status
 line.
@@ -296,10 +296,10 @@ TDD / red-green; each phase independently shippable behind a flag, default-off
 until validated, then defaults flipped.
 
 - **Phase 0 — Baseline (gating). *In progress.***
-  Instrumentation already exists (`GC_BD_TRACE_JSON`, #2485). This phase adds an
+  Instrumentation already exists (`PC_BD_TRACE_JSON`, #2485). This phase adds an
   **aggregator + repro procedure** (`engdocs/plans/idle-controller-call-rate-phase0.md`,
   `scripts/bd-call-rate/`) and measures the idle rate on a **native-store build of
-  `origin/main`** (post-#3097/#3270 — `/tmp/gc-baseline` builds clean), single-rig
+  `origin/main`** (post-#3097/#3270 — `/tmp/pc-baseline` builds clean), single-rig
   and multi-rig. *Output:* the residual rate per subcommand **and per trace scope**
   (order-dispatch vs tick-body vs bead-event-watcher vs hook-cascade), which sets
   thresholds, confirms the Pillar-3 residual, and decides the Pillar-2 go/no-go.
@@ -363,8 +363,8 @@ until validated, then defaults flipped.
   #3511 (indexed order-run lookups), #2485 (`bd` trace instrumentation).
 - Design: `idle-session-sleep` (Accepted), `beads-dolt-contract-redesign`
   (Accepted), `architecture/health-patrol.md`.
-- Code anchors: `cmd/gc/cmd_supervisor.go:~1344-1370`,
-  `cmd/gc/city_runtime.go:~914-1271,~1273-1289`, `cmd/gc/order_dispatch.go:~460-640`,
-  `internal/orders/triggers.go:~238-258`, `cmd/gc/session_reconciler.go` (idle/
+- Code anchors: `cmd/pc/cmd_supervisor.go:~1344-1370`,
+  `cmd/pc/city_runtime.go:~914-1271,~1273-1289`, `cmd/pc/order_dispatch.go:~460-640`,
+  `internal/orders/triggers.go:~238-258`, `cmd/pc/session_reconciler.go` (idle/
   restart paths), `internal/beads/bdstore.go:~64` (`ExecCommandRunnerWithEnv`),
   `internal/beads/caching_store_reconcile.go`, `internal/beads/factory.go:42-150`.

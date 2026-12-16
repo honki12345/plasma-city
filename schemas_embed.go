@@ -1,5 +1,5 @@
-// Package gascity provides repository-level embedded assets shared by CLI packages.
-package gascity
+// Package plasmacity provides repository-level embedded assets shared by CLI packages.
+package plasmacity
 
 import "embed"
 

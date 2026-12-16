@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/runtime/herdr/herdrtest"
+	"github.com/honki12345/plasma-city/internal/runtime/herdr/herdrtest"
 )
 
 // requireLiveHerdr gates this package's live journeys. The decision itself,
 // and the reasoning behind making the tier opt-in, live in
 // internal/runtime/herdr/herdrtest: the controller's own live journeys under
-// cmd/gc need the same gate, and one predicate cannot drift from itself.
+// cmd/pc need the same gate, and one predicate cannot drift from itself.
 func requireLiveHerdr(t *testing.T) {
 	t.Helper()
 	herdrtest.RequireLive(t)
@@ -44,7 +44,7 @@ func herdrRegistryIsDetectionBased(version string) bool {
 }
 
 // skipOnDetectionBasedRegistry waives the known herdr 0.8.0 incompatibility
-// tracked as gastownhall/gascity#5808: 0.8.0 registers an agent only when it
+// tracked as honki12345/plasma-city#5808: 0.8.0 registers an agent only when it
 // detects a supported interactive agent in the pane, so the plain shell panes
 // these journeys place are never registered and the registry assertions fail.
 // The waiver is version-scoped, so it lifts on its own against 0.7.x and once

@@ -5,16 +5,16 @@ import (
 	"errors"
 	"time"
 
-	"github.com/gastownhall/gascity/internal/api/apierr"
+	"github.com/honki12345/plasma-city/internal/api/apierr"
 
-	"github.com/gastownhall/gascity/internal/beads"
-	"github.com/gastownhall/gascity/internal/session"
+	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/session"
 )
 
 // Handlers for the durable-wait wire (GET /v0/city/{cityName}/waits and
 // /wait/{id}). Both read through session.Store over SessionsBeadStore(), so a
 // [beads.classes.sessions] relocation serves relocated wait beads that the
-// generic ListBeads(label=gc:wait) leg (which reads CityBeadStore/BeadStores())
+// generic ListBeads(label=pc:wait) leg (which reads CityBeadStore/BeadStores())
 // would miss. Bead serialization is confined to session.Store + waitViewFromInfo.
 
 // humaHandleWaitList serves GET /v0/city/{cityName}/waits?state=&session=. The
