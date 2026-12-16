@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -18,7 +17,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/builtinpacks"
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/fsys"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // agentConfig describes a single agent for setupCity.
@@ -27,10 +25,23 @@ type agentConfig struct {
 	StartCommand string // shell command (e.g., "sleep 3600", "bash /path/to/script.sh")
 }
 
-// usingSubprocess reports whether PC_SESSION=subprocess is set.
+// usingSubprocess reports whether the suite runs on the subprocess provider.
+// tmux was removed and the Rex runtime needs a running Rex server, so the
+// integration suite always runs headless on subprocess (TestMain pins
+// PC_SESSION=subprocess).
 func usingSubprocess() bool {
-	return os.Getenv("PC_SESSION") == "subprocess"
+	return true
 }
+
+// cityGuard names an isolated test city. It replaced tmuxtest.Guard (removed
+// with tmux); only the unique city name survives.
+type cityGuard struct{ name string }
+
+// newCityGuard returns a guard with a unique city name.
+func newCityGuard(_ testing.TB) *cityGuard { return &cityGuard{name: uniqueCityName()} }
+
+// CityName returns the guard's unique city name.
+func (g *cityGuard) CityName() string { return g.name }
 
 // uniqueCityName generates a random city name for test isolation.
 //
@@ -55,9 +66,8 @@ func uniqueCityName() string {
 // with the given agents, and runs pc start. Returns the city directory path.
 // This is the general-purpose front-door setup for all integration tests.
 //
-// When using tmux, pass a non-nil guard for session cleanup. When using
-// subprocess, guard may be nil (cleanup is via pc stop in t.Cleanup).
-func setupCity(t *testing.T, guard *tmuxtest.Guard, agents []agentConfig) string {
+// guard may be nil; cleanup is via pc stop in t.Cleanup.
+func setupCity(t *testing.T, guard *cityGuard, agents []agentConfig) string {
 	t.Helper()
 	env := newIsolatedCommandEnv(t, false)
 
@@ -84,7 +94,7 @@ func setupCity(t *testing.T, guard *tmuxtest.Guard, agents []agentConfig) string
 	}
 	registerCityCommandEnv(cityDir, env)
 
-	waitForExpectedTmuxSessions(t, cityDir, agentNames(agents))
+	waitForExpectedSessions(t, cityDir, agentNames(agents))
 
 	// Register cleanup: pc stop on test end.
 	t.Cleanup(func() {
@@ -99,7 +109,7 @@ func setupCity(t *testing.T, guard *tmuxtest.Guard, agents []agentConfig) string
 	return cityDir
 }
 
-// setupCityNoGuard creates a city without requiring a tmuxtest.Guard.
+// setupCityNoGuard creates a city without a guard.
 // Used by tests that work with any session provider.
 func setupCityNoGuard(t *testing.T, agents []agentConfig) string {
 	t.Helper()
@@ -109,7 +119,7 @@ func setupCityNoGuard(t *testing.T, agents []agentConfig) string {
 // setupRunningCity creates a city directory, initializes it, writes a
 // city.toml with start_command = "sleep 3600", and runs pc start.
 // Returns the city directory path.
-func setupRunningCity(t *testing.T, guard *tmuxtest.Guard) string {
+func setupRunningCity(t *testing.T, guard *cityGuard) string {
 	t.Helper()
 	return setupCity(t, guard, []agentConfig{
 		{Name: "mayor", StartCommand: "sleep 3600"},
@@ -426,40 +436,11 @@ func agentNames(agents []agentConfig) []string {
 	return names
 }
 
-func waitForExpectedTmuxSessions(t *testing.T, cityDir string, expectedAgents []string) {
+// waitForExpectedSessions gives the subprocess provider a moment to launch the
+// configured agents. (The tmux socket poll it replaced went with tmux.)
+func waitForExpectedSessions(t *testing.T, _ string, _ []string) {
 	t.Helper()
-
-	if usingSubprocess() {
-		time.Sleep(500 * time.Millisecond)
-		return
-	}
-
-	socketName := filepath.Base(cityDir)
-	deadline := time.Now().Add(20 * time.Second)
-	for time.Now().Before(deadline) {
-		cmd := exec.Command("tmux", "-L", socketName, "list-sessions", "-F", "#{session_name}")
-		listOut, listErr := cmd.CombinedOutput()
-		if listErr == nil {
-			sessions := string(listOut)
-			allPresent := true
-			for _, agent := range expectedAgents {
-				expected := strings.ReplaceAll(agent, "/", "--")
-				if !strings.Contains(sessions, expected) {
-					allPresent = false
-					break
-				}
-			}
-			if allPresent {
-				return
-			}
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-
-	cmd := exec.Command("tmux", "-L", socketName, "list-sessions", "-F", "#{session_name}")
-	listOut, _ := cmd.CombinedOutput()
-	sessionOut, _ := gc(cityDir, "session", "list", "--state", "all")
-	t.Fatalf("expected tmux sessions never appeared on socket %q\nsessions:\n%s\ntmux:\n%s", socketName, sessionOut, listOut)
+	time.Sleep(500 * time.Millisecond)
 }
 
 // writeAgentsToml writes a city.toml with the given agents.

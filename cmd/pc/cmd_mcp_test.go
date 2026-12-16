@@ -50,7 +50,7 @@ func TestMcpListAgentProjectedSummary(t *testing.T) {
 provider = "file"
 
 [session]
-provider = "tmux"
+provider = "rex"
 
 [providers.gemini]
 command = "echo"
@@ -101,7 +101,7 @@ func TestMcpListAgentJSON(t *testing.T) {
 provider = "file"
 
 [session]
-provider = "tmux"
+provider = "rex"
 
 [providers.gemini]
 command = "echo"
@@ -203,7 +203,7 @@ name = "test-city"
 provider = "file"
 
 [session]
-provider = "tmux"
+provider = "rex"
 
 [providers.claude]
 command = "echo"

@@ -7,8 +7,8 @@ machinery that persists beads (tasks, messages, convoy members, and the
 ephemeral beads a formula run materializes). See
 [How Plasma City Works](/getting-started/how-gas-city-works) for where the Bead
 sits among the six. Plasma City's exec beads provider delegates each `beads.Store`
-operation to a user-supplied script, the same pattern the
-[exec session provider](/reference/exec-session-provider) uses for sessions. It
+operation to a user-supplied script (the same pattern the exec mail and
+events providers use; the exec *session* provider was removed in 2026-12). It
 makes the bead store a pluggable boundary: change one config line and Plasma City
 persists beads through your script instead of the default `bd` (Dolt-backed)
 store.

@@ -54,9 +54,11 @@ func writePromptBudgetCity(t *testing.T, toml, promptContent string) {
 const promptBudgetBareTOML = `[workspace]
 name = "test-city"
 
+[session]
+provider = "rex"
+
 [[agent]]
 name = "worker"
-session = "tmux"
 prompt_template = "prompts/worker.md"
 `
 
@@ -81,7 +83,7 @@ func TestPrimePromptBudgetBelowThresholdArgvDelivery(t *testing.T) {
 		"argv_limit=128000",
 		"configured_mode=arg",
 		"effective_mode=argv",
-		"runtime=tmux",
+		"runtime=rex",
 		"oversized_fallback=false",
 		"hard_fail=false",
 	}
@@ -113,7 +115,7 @@ func TestPrimePromptBudgetExactThresholdFallback(t *testing.T) {
 		"argv_limit=128000",
 		"configured_mode=arg",
 		"effective_mode=nudge-fallback",
-		"runtime=tmux",
+		"runtime=rex",
 		"oversized_fallback=true",
 		"hard_fail=false",
 	}
@@ -209,10 +211,12 @@ func TestPrimePromptBudgetConfiguredNoneSuccess(t *testing.T) {
 	const toml = `[workspace]
 name = "test-city"
 
+[session]
+provider = "rex"
+
 [[agent]]
 name = "worker"
 provider = "stub"
-session = "tmux"
 prompt_template = "prompts/worker.md"
 
 [providers.stub]
@@ -230,7 +234,7 @@ prompt_mode = "none"
 		"raw_bytes=" + strconv.Itoa(len(prompt)),
 		"configured_mode=none",
 		"effective_mode=nudge",
-		"runtime=tmux",
+		"runtime=rex",
 		"oversized_fallback=false",
 		"hard_fail=false",
 	}
@@ -358,7 +362,7 @@ func TestPrimePromptBudgetTypedJSONFields(t *testing.T) {
 		ArgvLimit:         maxPromptSuffixQuotedBytes,
 		ConfiguredMode:    "arg",
 		EffectiveMode:     "argv",
-		Runtime:           "tmux",
+		Runtime:           "rex",
 		OversizedFallback: false,
 		HardFail:          false,
 	}

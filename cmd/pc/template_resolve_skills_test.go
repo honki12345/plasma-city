@@ -87,14 +87,14 @@ func TestResolveTemplateSkillsIntegration(t *testing.T) {
 	}{
 		{
 			name:               "tmux + workdir == scope root",
-			sessionProvider:    "tmux",
+			sessionProvider:    "rex",
 			agent:              &config.Agent{Name: "mayor", Scope: "city", Provider: "claude"},
 			wantSkillsKey:      true,
 			wantMaterializeCmd: false,
 		},
 		{
 			name:            "tmux + workdir != scope root",
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 			agent: &config.Agent{
 				Name:     "polecat",
 				Scope:    "city",
@@ -106,7 +106,7 @@ func TestResolveTemplateSkillsIntegration(t *testing.T) {
 		},
 		{
 			name:            "acp session ineligible",
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 			agent: &config.Agent{
 				Name:     "witness",
 				Scope:    "city",
@@ -190,7 +190,7 @@ func TestResolveTemplateSharedCatalogSnapshotFlowsThroughFile(t *testing.T) {
 		stderr:                io.Discard,
 		skillCatalog:          &sharedCat,
 		skillCatalogFromCache: true,
-		sessionProvider:       "tmux",
+		sessionProvider:       "rex",
 	}
 	agent := &config.Agent{
 		Name:     "polecat",
@@ -266,7 +266,7 @@ func TestResolveTemplateSharedCatalogSnapshotKeepsConfigHashStableAcrossCacheTra
 			stderr:                io.Discard,
 			skillCatalog:          &sharedCat,
 			skillCatalogFromCache: fromCache,
-			sessionProvider:       "tmux",
+			sessionProvider:       "rex",
 		}
 	}
 	agent := &config.Agent{
@@ -318,7 +318,7 @@ func TestResolveTemplateSharedCatalogSnapshotEnvIsAbsent(t *testing.T) {
 		beadNames:       make(map[string]string),
 		stderr:          io.Discard,
 		skillCatalog:    &sharedCat,
-		sessionProvider: "tmux",
+		sessionProvider: "rex",
 	}
 	agent := &config.Agent{
 		Name:     "polecat",
@@ -375,7 +375,7 @@ func TestResolveTemplateRemovesStaleSharedCatalogSnapshotFileWhenCatalogUnavaila
 			beadNames:       make(map[string]string),
 			stderr:          io.Discard,
 			skillCatalog:    cat,
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 		}
 	}
 	agent := &config.Agent{
@@ -454,7 +454,7 @@ func TestResolveTemplateAppendsAssignedSkillsPrompt(t *testing.T) {
 			beadNames:       make(map[string]string),
 			stderr:          io.Discard,
 			skillCatalog:    &sharedCat,
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 		}
 	}
 
@@ -628,7 +628,7 @@ func TestResolveTemplatePoolInstanceMaterializeUsesTemplateName(t *testing.T) {
 		beadNames:       make(map[string]string),
 		stderr:          io.Discard,
 		skillCatalog:    &sharedCat,
-		sessionProvider: "tmux",
+		sessionProvider: "rex",
 	}
 
 	tp, err := resolveTemplate(params, instance, instance.QualifiedName(), nil)
@@ -738,7 +738,7 @@ func TestResolveTemplateNamedSessionMaterializeUsesTemplateName(t *testing.T) {
 		beadNames:       make(map[string]string),
 		stderr:          io.Discard,
 		skillCatalog:    &sharedCat,
-		sessionProvider: "tmux",
+		sessionProvider: "rex",
 	}
 
 	tp, err := resolveTemplate(params, template, "rig/utz", nil)

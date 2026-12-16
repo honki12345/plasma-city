@@ -179,7 +179,9 @@ func resolveTemplate(p *agentBuildParams, cfgAgent *config.Agent, qualifiedName 
 		if !resolved.SupportsACP {
 			return TemplateParams{}, fmt.Errorf("agent %q: session = \"acp\" but provider %q does not support ACP (set supports_acp = true on the provider)", qualifiedName, resolved.Name)
 		}
-	case "", config.SessionTransportTmux:
+	case "", config.SessionTransportTerminal:
+	case config.LegacySessionTransportTmux:
+		return TemplateParams{}, fmt.Errorf("agent %q: %s", qualifiedName, config.ErrTmuxTransportRemoved)
 	default:
 		return TemplateParams{}, fmt.Errorf("agent %q: unknown session transport %q", qualifiedName, sessionTransport)
 	}
@@ -203,7 +205,7 @@ func resolveTemplate(p *agentBuildParams, cfgAgent *config.Agent, qualifiedName 
 	switch sessionTransport {
 	case config.SessionTransportACP:
 		command = resolved.ACPCommandString()
-	case "", config.SessionTransportTmux:
+	case "", config.SessionTransportTerminal:
 		command = resolved.CommandString()
 	default:
 		return TemplateParams{}, fmt.Errorf("agent %q: unknown session transport %q", qualifiedName, sessionTransport)

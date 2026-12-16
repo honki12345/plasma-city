@@ -3346,27 +3346,6 @@ func TestEmitSessionStrandedDiagnostic_CarriesTypedPayload(t *testing.T) {
 	}
 }
 
-func TestEmitSessionStrandedDiagnostic_DetachedProbeAliveSuppressesEvent(t *testing.T) {
-	store := beads.NewMemStore()
-	session, work := createDetachedStrandedWork(t, store, "tmux:gctest-stranded:soak-loop")
-	installFakeTmux(t, "exit 0")
-	rec := emitStrandedDiagnosticForTest(t, store, &session)
-
-	if stranded := rec.strandedEvents(); len(stranded) != 0 {
-		t.Fatalf("session.stranded events = %d, want 0 while detached probe is alive; events: %+v", len(stranded), rec.events)
-	}
-	got, err := store.Get(work.ID)
-	if err != nil {
-		t.Fatalf("Get work bead: %v", err)
-	}
-	if got.Metadata[detachedProbeMetadataKey] != "tmux:gctest-stranded:soak-loop" {
-		t.Fatalf("pc.detached = %q, want preserved", got.Metadata[detachedProbeMetadataKey])
-	}
-	if session.Metadata[strandedEventEmittedKey] != "" {
-		t.Fatalf("session in-memory throttle marker = %q, want unset when event suppressed", session.Metadata[strandedEventEmittedKey])
-	}
-}
-
 func TestEmitSessionStrandedDiagnostic_DetachedProbeDeadClearsAndEmits(t *testing.T) {
 	store := beads.NewMemStore()
 	session, work := createDetachedStrandedWork(t, store, "tmux:gctest-stranded:soak-loop")
@@ -3386,28 +3365,6 @@ func TestEmitSessionStrandedDiagnostic_DetachedProbeDeadClearsAndEmits(t *testin
 	}
 	if got.Metadata[detachedProbeMetadataKey] != "" {
 		t.Fatalf("pc.detached = %q, want cleared before diagnostic emit", got.Metadata[detachedProbeMetadataKey])
-	}
-}
-
-func TestEmitSessionStrandedDiagnostic_DetachedProbeErrorEmitsNormally(t *testing.T) {
-	store := beads.NewMemStore()
-	session, work := createDetachedStrandedWork(t, store, "tmux:gctest-stranded:soak-loop")
-	installFakeTmux(t, "exit 2")
-	rec := emitStrandedDiagnosticForTest(t, store, &session)
-
-	stranded := rec.strandedEvents()
-	if len(stranded) != 1 {
-		t.Fatalf("session.stranded events = %d, want 1 when detached probe errors; events: %+v", len(stranded), rec.events)
-	}
-	if !strings.Contains(stranded[0].Message, work.ID) {
-		t.Fatalf("session.stranded message = %q, want work bead %q", stranded[0].Message, work.ID)
-	}
-	got, err := store.Get(work.ID)
-	if err != nil {
-		t.Fatalf("Get work bead: %v", err)
-	}
-	if got.Metadata[detachedProbeMetadataKey] != "tmux:gctest-stranded:soak-loop" {
-		t.Fatalf("pc.detached = %q, want preserved after probe error", got.Metadata[detachedProbeMetadataKey])
 	}
 }
 

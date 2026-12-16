@@ -13,7 +13,6 @@ import (
 	"time"
 
 	gcevents "github.com/honki12345/plasma-city/internal/events"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // gasTownAgent describes an agent for Gas Town integration tests.
@@ -37,7 +36,7 @@ type poolConfig struct {
 
 // setupGasTownCity creates a city from gastown-style config and registers
 // cleanup. Returns the city directory path.
-func setupGasTownCity(t *testing.T, guard *tmuxtest.Guard, agents []gasTownAgent) string {
+func setupGasTownCity(t *testing.T, guard *cityGuard, agents []gasTownAgent) string {
 	t.Helper()
 	env := newIsolatedCommandEnv(t, false)
 
@@ -66,7 +65,7 @@ func setupGasTownCity(t *testing.T, guard *tmuxtest.Guard, agents []gasTownAgent
 		t.Fatalf("pc init --from failed: %v\noutput: %s", err, out)
 	}
 	registerCityCommandEnv(cityDir, env)
-	waitForExpectedTmuxSessions(t, cityDir, gasTownExpectedSessions(agents))
+	waitForExpectedSessions(t, cityDir, gasTownExpectedSessions(agents))
 
 	t.Cleanup(func() {
 		unregisterCityCommandEnv(cityDir)

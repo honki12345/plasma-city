@@ -143,7 +143,7 @@ func TestPromptDeliveryOversized(t *testing.T) {
 		if len(quoted) >= maxPromptSuffixQuotedBytes {
 			t.Fatalf("fixture invalid: quoted len %d already at/above quoted threshold %d", len(quoted), maxPromptSuffixQuotedBytes)
 		}
-		got, err := promptDelivery(prompt, false, arg, "wake", "tmux", nil)
+		got, err := promptDelivery(prompt, false, arg, "wake", "rex", nil)
 		if err != nil {
 			t.Fatalf("promptDelivery() unexpected error: %v", err)
 		}
@@ -158,7 +158,7 @@ func TestPromptDeliveryOversized(t *testing.T) {
 		if len(prompt) < maxPromptSuffixRawBytes {
 			t.Fatalf("fixture invalid: raw len %d below raw threshold %d", len(prompt), maxPromptSuffixRawBytes)
 		}
-		got, err := promptDelivery(prompt, false, arg, "wake", "tmux", nil)
+		got, err := promptDelivery(prompt, false, arg, "wake", "rex", nil)
 		if err != nil {
 			t.Fatalf("promptDelivery() unexpected error: %v", err)
 		}
@@ -187,7 +187,7 @@ func TestPromptDeliveryOversized(t *testing.T) {
 		if len(quoted) < maxPromptSuffixQuotedBytes {
 			t.Fatalf("fixture invalid: quoted len %d below quoted threshold %d", len(quoted), maxPromptSuffixQuotedBytes)
 		}
-		got, err := promptDelivery(prompt, false, arg, "wake", "tmux", nil)
+		got, err := promptDelivery(prompt, false, arg, "wake", "rex", nil)
 		if err != nil {
 			t.Fatalf("promptDelivery() unexpected error: %v", err)
 		}
@@ -207,7 +207,7 @@ func TestPromptDeliveryOversized(t *testing.T) {
 		if len(prompt) < maxPromptSuffixRawBytes {
 			t.Fatalf("fixture invalid: expected >= %d raw bytes from UTF-8 repeats, got %d", maxPromptSuffixRawBytes, len(prompt))
 		}
-		got, err := promptDelivery(prompt, false, arg, "wake", "tmux", nil)
+		got, err := promptDelivery(prompt, false, arg, "wake", "rex", nil)
 		if err != nil {
 			t.Fatalf("promptDelivery() unexpected error: %v", err)
 		}
@@ -222,7 +222,7 @@ func TestPromptDeliveryOversized(t *testing.T) {
 	t.Run("flag mode is also guarded", func(t *testing.T) {
 		flag := &config.ResolvedProvider{PromptMode: "flag", PromptFlag: "--prompt"}
 		prompt := repeatToBytes("a", maxPromptSuffixRawBytes)
-		got, err := promptDelivery(prompt, false, flag, "wake", "tmux", nil)
+		got, err := promptDelivery(prompt, false, flag, "wake", "rex", nil)
 		if err != nil {
 			t.Fatalf("promptDelivery() unexpected error: %v", err)
 		}
@@ -280,7 +280,7 @@ func TestPromptDeliveryOversized(t *testing.T) {
 
 	t.Run("nudge-fallback runtime (tmux) routes through nudge with no argv bytes", func(t *testing.T) {
 		prompt := repeatToBytes("a", maxPromptSuffixRawBytes)
-		got, err := promptDelivery(prompt, false, arg, "wake", "tmux", nil)
+		got, err := promptDelivery(prompt, false, arg, "wake", "rex", nil)
 		if err != nil {
 			t.Fatalf("promptDelivery() unexpected error for tmux: %v", err)
 		}
@@ -404,18 +404,19 @@ func TestPromptDeliverySupportFor(t *testing.T) {
 		runtimes map[string]config.DiscoveredRuntime
 		want     promptDeliverySupport
 	}{
-		{runtime: "tmux", want: promptDeliverySupportNudgeFallback},
+		{runtime: "rex", want: promptDeliverySupportNudgeFallback},
 		{runtime: "t3bridge", want: promptDeliverySupportArgvSafe},
 		{runtime: "exec:/usr/lib/pc/pc-session-t3", want: promptDeliverySupportArgvSafe},
 		{runtime: "subprocess", want: promptDeliverySupportUnsupported},
 		{runtime: "", want: promptDeliverySupportNudgeFallback},
-		{runtime: " tmux", want: promptDeliverySupportNudgeFallback},
+		{runtime: " rex", want: promptDeliverySupportNudgeFallback},
+		{runtime: "tmux", want: promptDeliverySupportUnsupported},
 		{runtime: "herdr", want: promptDeliverySupportNudgeFallback},
 		{runtime: "rex", want: promptDeliverySupportNudgeFallback},
-		{runtime: "k8s", want: promptDeliverySupportNudgeFallback},
+		{runtime: "k8s", want: promptDeliverySupportUnsupported},
 		{runtime: "exec:./run.sh", want: promptDeliverySupportUnsupported},
 		{runtime: "ssh:host", want: promptDeliverySupportUnsupported},
-		{runtime: "hybrid", want: promptDeliverySupportNudgeFallback},
+		{runtime: "hybrid", want: promptDeliverySupportUnsupported},
 		{runtime: "auto", want: promptDeliverySupportUnsupported},
 		{runtime: "totally-unknown-custom-runtime", want: promptDeliverySupportUnsupported},
 		{

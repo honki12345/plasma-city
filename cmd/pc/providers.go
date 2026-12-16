@@ -24,9 +24,6 @@ import (
 	mailexec "github.com/honki12345/plasma-city/internal/mail/exec"
 	"github.com/honki12345/plasma-city/internal/runtime"
 	sessionauto "github.com/honki12345/plasma-city/internal/runtime/auto"
-	sessionhybrid "github.com/honki12345/plasma-city/internal/runtime/hybrid"
-	sessionk8s "github.com/honki12345/plasma-city/internal/runtime/k8s"
-	sessiontmux "github.com/honki12345/plasma-city/internal/runtime/tmux"
 	"github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/supervisor"
 	"github.com/honki12345/plasma-city/internal/usage"
@@ -78,32 +75,6 @@ var (
 	buildSessionProviderByName = newSessionProviderForCityByName
 )
 
-// tmuxConfigFromSession converts a config.SessionConfig into a
-// sessiontmux.Config with resolved durations and defaults. If the
-// config has no explicit socket name, cityName is used. cityPath, when set,
-// supplies the runtime root for per-session start-crash diagnostics.
-func tmuxConfigFromSession(sc config.SessionConfig, cityName, cityPath string) sessiontmux.Config {
-	socketName := sc.Socket
-	if socketName == "" {
-		socketName = cityName
-	}
-	var runtimeDir string
-	if cityPath != "" {
-		runtimeDir = citylayout.RuntimePath(cityPath)
-	}
-	return sessiontmux.Config{
-		SetupTimeout:       sc.SetupTimeoutDuration(),
-		SetupMaxTimeout:    sc.SetupMaxTimeoutDuration(),
-		NudgeReadyTimeout:  sc.NudgeReadyTimeoutDuration(),
-		NudgeRetryInterval: sc.NudgeRetryIntervalDuration(),
-		NudgeLockTimeout:   sc.NudgeLockTimeoutDuration(),
-		DebounceMs:         sc.DebounceMsOrDefault(),
-		DisplayMs:          sc.DisplayMsOrDefault(),
-		SocketName:         socketName,
-		RuntimeDir:         runtimeDir,
-	}
-}
-
 func providerStateDir(providerName, cityPath string) string {
 	if cityPath == "" {
 		return ""
@@ -119,33 +90,34 @@ func providerStateDir(providerName, cityPath string) string {
 // name surfaces here as a construction error.
 // See cmd/pc/runtime_registry.go for the builtin registrations and
 // internal/runtime/REQUIREMENTS.md for the selection contract:
-// cityName auto-defaults the tmux socket when none is configured,
-// cityPath isolates socket-based providers per city, and errors return
+// cityName labels the city's Rex session, cityPath isolates provider
+// state per city, and errors return
 // instead of os.Exit, making this safe for the hot-reload path.
 //
 //   - "fake" → in-memory fake (all ops succeed)
 //   - "fail" → broken fake (all ops return errors)
 //   - "subprocess" → headless child processes
 //   - "acp" → ACP (Agent Client Protocol) JSON-RPC over stdio
-//   - "exec:<script>" → user-supplied script (absolute path or PATH lookup)
-//   - "k8s" → native Kubernetes provider (client-go)
-//   - "<pack runtime>" → exec proxy bound to the pack's declared command
-//   - default → real tmux provider
+//   - "rex" → Rex terminal multiplexer (also the default)
+//   - "herdr" → herdr multiplexer (opt-in)
+//   - "tmux", "k8s", "hybrid", "exec:<script>", "ssh:<host>", pack runtimes →
+//     removed; construction fails with a pointer to rex
+//   - default → Rex provider
 func newSessionProviderForCityByName(cfg *config.City, name string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
 	// Selection flows through the de-conflated WorkerSpec atom and the Resolver.
 	// The Runtime axis is the selection name; Transport is populated from it
 	// (transport is bundled with the runtime today — "acp" is a whole provider,
 	// not a transport over a box — so the name determines it). Per-session
-	// Transport composition (tmux↔acp routing) lives in resolveSessionTransportProvider.
+	// Transport composition (terminal↔acp routing) lives in resolveSessionTransportProvider.
 	// Model/Upstream/Harness are carried by the session config, not this seam.
 	return resolveWorkerSpec(cfg, runtime.WorkerSpec{Runtime: name, Transport: transportForRuntimeName(name)}, sc, cityName, cityPath)
 }
 
 // transportForRuntimeName reports the Transport axis value bundled with a Runtime
-// selection name. Transport (HOW pc drives the agent: tmux vs acp) is coupled to
-// the runtime today — acp is its own provider — so the name fixes it: "acp" → acp,
-// "t3bridge" → its bespoke turn transport, everything else (tmux/exec/ssh/k8s/…)
-// → the tmux carrier. This makes WorkerSpec.Transport explicit at the Resolver
+// selection name. Transport (HOW pc drives the agent: terminal vs acp) is coupled
+// to the runtime today — acp is its own provider — so the name fixes it: "acp" →
+// acp, "t3bridge" → its bespoke turn transport, everything else (rex/herdr/…) →
+// the terminal transport. This makes WorkerSpec.Transport explicit at the Resolver
 // seam (where per-spec Transport honoring would land when runtime↔transport are
 // genuinely decoupled).
 func transportForRuntimeName(name string) string {
@@ -155,7 +127,7 @@ func transportForRuntimeName(name string) string {
 	case name == "t3bridge" || (strings.HasPrefix(name, "exec:") && isLegacyT3BridgeExecScript(strings.TrimPrefix(name, "exec:"))):
 		return "t3"
 	default:
-		return config.SessionTransportTmux
+		return "terminal"
 	}
 }
 
@@ -165,6 +137,12 @@ func transportForRuntimeName(name string) string {
 // single place the Transport/Upstream axes will be honored as the de-conflation
 // completes.
 func resolveWorkerSpec(cfg *config.City, spec runtime.WorkerSpec, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
+	name := strings.TrimSpace(spec.Runtime)
+	if strings.HasPrefix(name, "exec:") && isLegacyT3BridgeExecScript(strings.TrimPrefix(name, "exec:")) {
+		spec.Runtime = "t3bridge"
+	} else if isRemovedRuntimeName(name) {
+		return nil, errRuntimeRemoved(name)
+	}
 	reg, err := runtimeRegistryForCity(cfg)
 	if err != nil {
 		return nil, err
@@ -254,7 +232,7 @@ func withSessionProviderConstructionContext(sp runtime.Provider, err error) (run
 }
 
 // resolveSessionTransportProvider is the single Resolver seam that composes the
-// session Transport axis (tmux vs acp). It builds the base provider for the
+// session Transport axis (terminal vs acp). It builds the base provider for the
 // city's session-provider name (the Runtime axis, via buildSessionProviderByName
 // → resolveWorkerSpec) and — when the base is not acp but some agents select the
 // acp transport — composes an auto.Provider that routes those sessions to an acp
@@ -562,7 +540,7 @@ func configuredACPRouteNames(snapshot *sessionBeadSnapshot, cityName string, cfg
 // displayProviderName returns a human-readable provider name for logging.
 func displayProviderName(name string) string {
 	if name == "" {
-		return "tmux (default)"
+		return "rex (default)"
 	}
 	return name
 }
@@ -1281,25 +1259,4 @@ func openCityEventsProviderWithConfig(providerConfig func() config.EventsConfig,
 		return nil, 1
 	}
 	return p, 0
-}
-
-// newHybridProvider constructs a composite provider that routes sessions to
-// tmux (local) or k8s (remote) based on session name. The PC_HYBRID_REMOTE_MATCH
-// env var controls which sessions go to k8s. If unset, all sessions route to
-// local tmux.
-func newHybridProvider(sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
-	// Cut-over: hybrid routes to the seam-backed tmux/k8s providers, so
-	// hybrid-routed sessions flow through the seams like every other path.
-	local := sessiontmux.NewSeamBackedWithConfig(tmuxConfigFromSession(sc, cityName, cityPath))
-	remote, err := sessionk8s.NewSeamBacked()
-	if err != nil {
-		return nil, fmt.Errorf("hybrid: k8s backend: %w", err)
-	}
-	pattern := sc.RemoteMatch
-	if v := os.Getenv("PC_HYBRID_REMOTE_MATCH"); v != "" {
-		pattern = v
-	}
-	return sessionhybrid.New(local, remote, func(name string) bool {
-		return pattern != "" && strings.Contains(name, pattern)
-	}), nil
 }

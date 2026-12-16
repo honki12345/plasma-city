@@ -33,8 +33,8 @@ type WorkerSpec struct {
 	Harness   string // the agent CLI / harness ("claude-code", "codex", ...)
 	Model     string // the single model request label ("opus-4.8")
 	Upstream  string // who serves+resolves the model ("anthropic", "bedrock", "proxy:acme")
-	Runtime   string // WHERE it runs ("local", "k8s", "ssh:user@host", "exec:<pack>", ...)
-	Transport string // HOW pc drives it ("tmux", "acp")
+	Runtime   string // WHERE it runs ("rex", "herdr", "subprocess", ...)
+	Transport string // HOW pc drives it ("terminal", "acp", "t3")
 
 	WorkDir string
 	Prompt  string

@@ -48,7 +48,7 @@ args = ["notes-mcp"]
 
 	t.Run("scope root uses stage1 hash only", func(t *testing.T) {
 		agent := &config.Agent{Name: "mayor", Scope: "city", Provider: "gemini"}
-		tp, err := resolveTemplate(buildParams("tmux"), agent, agent.QualifiedName(), nil)
+		tp, err := resolveTemplate(buildParams("rex"), agent, agent.QualifiedName(), nil)
 		if err != nil {
 			t.Fatalf("resolveTemplate: %v", err)
 		}
@@ -69,7 +69,7 @@ args = ["notes-mcp"]
 			Provider: "gemini",
 			WorkDir:  ".pc/worktrees/worker-1",
 		}
-		tp, err := resolveTemplate(buildParams("tmux"), agent, agent.QualifiedName(), nil)
+		tp, err := resolveTemplate(buildParams("rex"), agent, agent.QualifiedName(), nil)
 		if err != nil {
 			t.Fatalf("resolveTemplate: %v", err)
 		}
@@ -92,7 +92,7 @@ args = ["notes-mcp"]
 
 	t.Run("non acp runtime excludes mcp servers", func(t *testing.T) {
 		agent := &config.Agent{Name: "mayor", Scope: "city", Provider: "gemini"}
-		tp, err := resolveTemplate(buildParams("tmux"), agent, agent.QualifiedName(), nil)
+		tp, err := resolveTemplate(buildParams("rex"), agent, agent.QualifiedName(), nil)
 		if err != nil {
 			t.Fatalf("resolveTemplate: %v", err)
 		}
@@ -123,7 +123,7 @@ args = ["notes-mcp"]
 
 	t.Run("unsupported provider hard errors when MCP exists", func(t *testing.T) {
 		agent := &config.Agent{Name: "worker", Scope: "city", Provider: "copilot"}
-		_, err := resolveTemplate(buildParams("tmux"), agent, agent.QualifiedName(), nil)
+		_, err := resolveTemplate(buildParams("rex"), agent, agent.QualifiedName(), nil)
 		if err == nil {
 			t.Fatal("expected unsupported provider error, got nil")
 		}
@@ -134,7 +134,7 @@ args = ["notes-mcp"]
 
 	t.Run("cursor provider accepts mcp", func(t *testing.T) {
 		agent := &config.Agent{Name: "worker", Scope: "city", Provider: "cursor"}
-		tp, err := resolveTemplate(buildParams("tmux"), agent, agent.QualifiedName(), nil)
+		tp, err := resolveTemplate(buildParams("rex"), agent, agent.QualifiedName(), nil)
 		if err != nil {
 			t.Fatalf("resolveTemplate: %v", err)
 		}
@@ -166,7 +166,7 @@ args = ["notes-mcp"]
 			beaconTime:      time.Unix(0, 0),
 			beadNames:       make(map[string]string),
 			stderr:          io.Discard,
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 		}
 
 		tp, err := resolveTemplate(params, control, control.QualifiedName(), nil)
@@ -188,7 +188,7 @@ args = ["notes-mcp"]
 			PromptMode: "none",
 		}
 		agent := &config.Agent{Name: "worker", Scope: "city", Provider: "wrapped-opencode"}
-		tp, err := resolveTemplate(buildParams("tmux"), agent, agent.QualifiedName(), nil)
+		tp, err := resolveTemplate(buildParams("rex"), agent, agent.QualifiedName(), nil)
 		if err != nil {
 			t.Fatalf("resolveTemplate: %v", err)
 		}
@@ -204,7 +204,7 @@ args = ["notes-mcp"]
 		// resolveTemplate now refuses to proceed when the synthetic
 		// fallback would yield non-empty MCP — tests exercising MCP
 		// must construct a real config.City.
-		params := buildParams("tmux")
+		params := buildParams("rex")
 		params.city = nil
 		params.packDirs = []string{cityPath}
 		agent := &config.Agent{Name: "mayor", Scope: "city", Provider: "gemini"}

@@ -560,15 +560,10 @@ func validateResolvedSessionTransport(resolved *config.ResolvedProvider, transpo
 	switch transport {
 	case "":
 		return nil
-	case config.SessionTransportTmux:
-		if sessionProviderSupportsTmux(sp) {
-			return nil
-		}
-		providerName := transport
-		if resolved != nil && resolved.Name != "" {
-			providerName = resolved.Name
-		}
-		return fmt.Errorf("provider %q requires tmux transport but the session provider cannot route tmux sessions", providerName)
+	case config.SessionTransportTerminal:
+		return nil
+	case config.LegacySessionTransportTmux:
+		return fmt.Errorf("%s", config.ErrTmuxTransportRemoved)
 	case config.SessionTransportACP:
 	default:
 		return fmt.Errorf("unknown session transport %q", transport)
@@ -603,13 +598,6 @@ func sessionProviderSupportsACP(sp runtime.Provider) bool {
 		return true
 	}
 	return false
-}
-
-func sessionProviderSupportsTmux(sp runtime.Provider) bool {
-	if provider, ok := sp.(runtime.TransportCapabilityProvider); ok {
-		return provider.SupportsTransport(config.SessionTransportTmux)
-	}
-	return true
 }
 
 func resolvedSessionCommand(cityPath string, resolved *config.ResolvedProvider, optionOverrides map[string]string, transport string) (string, error) {

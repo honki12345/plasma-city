@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-  echo "usage: $0 <packages|packages-core-N-of-M|packages-cmd-gc-integration|packages-cmd-gc-N-of-M|packages-runtime-tmux-N-of-M|review-formulas|review-formulas-basic[-N-of-M]|review-formulas-retries[-N-of-M]|review-formulas-recovery|bdstore|rest|rest-smoke[-N-of-M]|rest-full[-N-of-M]|all>" >&2
+  echo "usage: $0 <packages|packages-core-N-of-M|packages-cmd-gc-integration|packages-cmd-gc-N-of-M|review-formulas|review-formulas-basic[-N-of-M]|review-formulas-retries[-N-of-M]|review-formulas-recovery|bdstore|rest|rest-smoke[-N-of-M]|rest-full[-N-of-M]|all>" >&2
   exit 1
 fi
 
@@ -124,7 +124,6 @@ cmd_gc_integration_tests=(
   TestControllerDiscoversAddedCronOrderWithoutRestart
   TestManagedBdRigProviderStoreRecoversAfterHardKillPortRebind
   TestManagedBeadsNativeCLICompatibility
-  TestPhase2WorkerCoreRealTransportProof
   TestRigAddIncludeResolvesScopedRegistryPackName
   TestStorageGateServesACityFromItsBeadsWorkspace
 )
@@ -256,8 +255,7 @@ run_packages_core_shard() {
   done < <(
     go list ./... |
       grep -v '^github.com/honki12345/plasma-city/test/integration$' |
-      grep -v '^github.com/honki12345/plasma-city/cmd/pc$' |
-      grep -v '^github.com/honki12345/plasma-city/internal/runtime/tmux$'
+      grep -v '^github.com/honki12345/plasma-city/cmd/pc$'
   )
   if [[ ${#packages[@]} -eq 0 ]]; then
     echo "no core packages found" >&2
@@ -288,24 +286,6 @@ run_packages_cmd_gc_shard() {
   # slow process-backed cmd/pc scenarios run through make test-cmd-gc-process
   # locally and the dedicated CI cmd/pc process job on Linux.
   PC_FAST_UNIT="${PC_FAST_UNIT:-1}" GO_TEST_TAGS=integration GO_TEST_TIMEOUT="$timeout" "$repo_root/scripts/test-go-test-shard" ./cmd/pc "$shard_index" "$shard_total"
-}
-
-run_packages_runtime_tmux_shard() {
-  local shard_index="$1"
-  local shard_total="$2"
-  local goos_val
-  local goarch_val
-  validate_modulo_shard "$shard_index" "$shard_total"
-  goos_val="$(run_go env GOOS)"
-  goarch_val="$(run_go env GOARCH)"
-  if [[ "$goos_val" == "linux" && "$goarch_val" == "amd64" ]]; then
-    GO_TEST_MANIFEST="$repo_root/scripts/runtime-tmux-tests.manifest" GO_TEST_TAGS=integration GO_TEST_TIMEOUT="$timeout" "$repo_root/scripts/test-go-test-shard" ./internal/runtime/tmux "$shard_index" "$shard_total"
-  else
-    (
-      unset GO_TEST_MANIFEST
-      GO_TEST_TAGS=integration GO_TEST_TIMEOUT="$timeout" "$repo_root/scripts/test-go-test-shard" ./internal/runtime/tmux "$shard_index" "$shard_total"
-    )
-  fi
 }
 
 run_rest_smoke_shard() {
@@ -370,10 +350,6 @@ if [[ "$shard" =~ ^packages-core-([0-9]+)-of-([0-9]+)$ ]]; then
 fi
 if [[ "$shard" =~ ^packages-cmd-gc-([0-9]+)-of-([0-9]+)$ ]]; then
   run_packages_cmd_gc_shard "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
-  exit 0
-fi
-if [[ "$shard" =~ ^packages-runtime-tmux-([0-9]+)-of-([0-9]+)$ ]]; then
-  run_packages_runtime_tmux_shard "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
   exit 0
 fi
 if [[ "$shard" =~ ^review-formulas-basic-([0-9]+)-of-([0-9]+)$ ]]; then

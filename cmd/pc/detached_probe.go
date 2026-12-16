@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -14,7 +12,8 @@ import (
 
 const (
 	// detachedProbeMetadataKey is a work-bead metadata contract documented in
-	// engdocs/architecture/health-patrol.md. Values use tmux:<socket>:<session>.
+	// engdocs/architecture/health-patrol.md. Legacy values use
+	// tmux:<socket>:<session>; tmux was removed, so they always probe dead.
 	detachedProbeMetadataKey    = beadmeta.DetachedMetadataKey
 	detachedProbeDefaultTimeout = time.Second
 	detachedProbeErrorThreshold = 3
@@ -73,29 +72,16 @@ func probeDetachedWork(ctx context.Context, spec string) detachedProbeResult {
 	return probeDetachedWorkWithTimeout(ctx, spec, detachedProbeDefaultTimeout)
 }
 
-func probeDetachedWorkWithTimeout(ctx context.Context, spec string, timeout time.Duration) detachedProbeResult {
+func probeDetachedWorkWithTimeout(_ context.Context, spec string, _ time.Duration) detachedProbeResult {
 	parsed, err := parseDetachedProbeSpec(spec)
 	if err != nil {
 		return detachedProbeResult{Status: detachedProbeError, Err: err}
 	}
-	if timeout <= 0 {
-		timeout = detachedProbeDefaultTimeout
-	}
-	probeCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	cmd := exec.CommandContext(probeCtx, "tmux", "-L", parsed.Socket, "has-session", "-t", parsed.Session)
-	if err := cmd.Run(); err != nil {
-		if errors.Is(probeCtx.Err(), context.DeadlineExceeded) {
-			return detachedProbeResult{Status: detachedProbeTimeout, Spec: parsed, Err: probeCtx.Err()}
-		}
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
-			return detachedProbeResult{Status: detachedProbeDead, Spec: parsed}
-		}
-		return detachedProbeResult{Status: detachedProbeError, Spec: parsed, Err: err}
-	}
-	return detachedProbeResult{Status: detachedProbeAlive, Spec: parsed}
+	// The only spec kind ever defined was tmux:<socket>:<session>. tmux was
+	// removed from Plasma City (Rex is the only terminal runtime), so no
+	// tmux-backed detached work can still be alive: report it dead so normal
+	// orphan/stranded handling proceeds and the stale guard is cleared.
+	return detachedProbeResult{Status: detachedProbeDead, Spec: parsed}
 }
 
 func incrementDetachedProbeErrorCount(id string) int {

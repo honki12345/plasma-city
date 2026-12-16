@@ -59,9 +59,11 @@ func ValidateSemantics(cfg *City, source string) []string {
 
 	// Check agent session field.
 	for _, a := range cfg.Agents {
-		if !IsValidSessionTransport(a.Session) {
+		if strings.TrimSpace(a.Session) == LegacySessionTransportTmux {
+			warnings = append(warnings, fmt.Sprintf("%s: agent %q: %s", source, a.QualifiedName(), ErrTmuxTransportRemoved))
+		} else if !IsValidSessionTransport(a.Session) {
 			warnings = append(warnings, fmt.Sprintf(
-				"%s: agent %q: session %q is not a valid session transport (use \"acp\", \"tmux\", or omit)",
+				"%s: agent %q: session %q is not a valid session transport (use \"acp\", \"terminal\", or omit)",
 				source, a.QualifiedName(), a.Session))
 		}
 	}

@@ -147,14 +147,10 @@ func TestBuildProviderLaunchCommandUsesACPCommand(t *testing.T) {
 		}
 	})
 
-	t.Run("tmux transport uses CommandString", func(t *testing.T) {
-		got, err := BuildProviderLaunchCommand("", rp, nil, "tmux")
-		if err != nil {
-			t.Fatalf("BuildProviderLaunchCommand: %v", err)
-		}
-		want := "custom-opencode"
-		if got.Command != want {
-			t.Fatalf("Command = %q, want %q", got.Command, want)
+	t.Run("removed tmux transport errors", func(t *testing.T) {
+		_, err := BuildProviderLaunchCommand("", rp, nil, "tmux")
+		if err == nil || !strings.Contains(err.Error(), "tmux was removed") {
+			t.Fatalf("BuildProviderLaunchCommand() error = %v, want removed-tmux error", err)
 		}
 	})
 

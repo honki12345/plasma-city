@@ -7,15 +7,13 @@ import "testing"
 // Resolver-seam population stays honest.
 func TestTransportForRuntimeName(t *testing.T) {
 	cases := map[string]string{
-		"acp":          "acp",
-		"tmux":         "tmux",
-		"k8s":          "tmux",
-		"subprocess":   "tmux",
-		"ssh:host":     "tmux",
-		"exec:/x/pack": "tmux",
-		"hybrid":       "tmux",
-		"t3bridge":     "t3",
-		"":             "tmux",
+		"acp":                     "acp",
+		"rex":                     "terminal",
+		"herdr":                   "terminal",
+		"subprocess":              "terminal",
+		"t3bridge":                "t3",
+		"exec:/opt/pc-session-t3": "t3",
+		"":                        "terminal",
 	}
 	for name, want := range cases {
 		if got := transportForRuntimeName(name); got != want {

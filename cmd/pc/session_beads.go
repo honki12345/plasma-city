@@ -3092,7 +3092,8 @@ func reapPreBootSessionBeads(
 		}
 		// Local boot time only speaks for a local runtime. A remote or ACP
 		// transport is proved dead by nothing we know here.
-		if t := strings.TrimSpace(info.Transport); t != "" && t != config.SessionTransportTmux {
+		// "terminal" (and the legacy pre-Rex "tmux") are local terminal sessions.
+		if t := strings.TrimSpace(info.Transport); t != "" && t != config.SessionTransportTerminal && t != config.LegacySessionTransportTmux {
 			continue
 		}
 		if strings.TrimSpace(info.SessionNameMetadata) == "" {

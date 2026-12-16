@@ -4890,7 +4890,7 @@ func TestRefreshConfiguredNamedStartCandidateAddsCurrentSkillFingerprint(t *test
 
 	cfg := &config.City{
 		Workspace:     config.Workspace{Name: "test-city", Provider: "claude"},
-		Session:       config.SessionConfig{Provider: "tmux"},
+		Session:       config.SessionConfig{Provider: "rex"},
 		PackSkillsDir: filepath.Join(cityPath, "skills"),
 		Providers: map[string]config.ProviderSpec{
 			"claude": {Command: "true", PromptMode: "none", SupportsACP: boolPtr(true)},

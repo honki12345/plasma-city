@@ -1451,7 +1451,7 @@ pc dashboard serve [flags]
 
 Run diagnostic health checks on the city workspace.
 
-Checks city structure, config validity, binary dependencies (tmux, git,
+Checks city structure, config validity, binary dependencies (git,
 bd, dolt), controller status, agent sessions, zombie/orphan sessions,
 bead stores, Dolt server health, event log integrity, formula compiler
 requirements (deprecated contract = "graph.v2" opt-ins, missing
@@ -3925,7 +3925,8 @@ city's packs, the check runs against that pack's declared command.
 Arguments containing a path separator, or matching an existing file,
 are always treated as the executable itself.
 
-The protocol contract is docs/reference/exec-session-provider.md.
+Plasma City no longer runs RPP executables as session providers (the exec
+proxy was removed with tmux); this check remains for runtime pack authors.
 
 ```
 pc runtime check <name|executable> [flags]

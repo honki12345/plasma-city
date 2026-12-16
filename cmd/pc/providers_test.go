@@ -17,24 +17,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/session"
 )
 
-func TestTmuxConfigFromSessionDefaultsSocketToCityName(t *testing.T) {
-	sc := config.SessionConfig{}
-
-	cfg := tmuxConfigFromSession(sc, "city", "/tmp/city-a")
-	if cfg.SocketName != "city" {
-		t.Fatalf("SocketName = %q, want %q", cfg.SocketName, "city")
-	}
-}
-
-func TestTmuxConfigFromSessionPreservesExplicitSocket(t *testing.T) {
-	sc := config.SessionConfig{Socket: "custom-socket"}
-
-	cfg := tmuxConfigFromSession(sc, "city", "/tmp/city-a")
-	if cfg.SocketName != "custom-socket" {
-		t.Fatalf("SocketName = %q, want %q", cfg.SocketName, "custom-socket")
-	}
-}
-
 func TestSessionProviderContextForCityUsesTargetCityAndEnvOverride(t *testing.T) {
 	t.Setenv("PC_SESSION", "subprocess")
 
@@ -44,7 +26,7 @@ func TestSessionProviderContextForCityUsesTargetCityAndEnvOverride(t *testing.T)
 			SessionTemplate: "{{.Agent}}",
 		},
 		Session: config.SessionConfig{
-			Provider: "tmux",
+			Provider: "rex",
 			Socket:   "from-config",
 		},
 		Agents: []config.Agent{
@@ -1149,7 +1131,7 @@ func TestLoadProviderSessionSnapshotLoadsStoreWithoutACPAgents(t *testing.T) {
 	}
 
 	snapshot := loadProviderSessionSnapshot(sessionProviderContext{
-		providerName: "tmux",
+		providerName: "rex",
 		cityPath:     "/tmp/city",
 		agents: []config.Agent{
 			{Name: "mayor"},
@@ -1249,7 +1231,7 @@ func TestLoadProviderSessionSnapshotLoadsOpenACPAgents(t *testing.T) {
 	}
 
 	snapshot := loadProviderSessionSnapshot(sessionProviderContext{
-		providerName: "tmux",
+		providerName: "rex",
 		cityPath:     "/tmp/city",
 		agents: []config.Agent{
 			{Name: "reviewer", Session: "acp"},
@@ -1388,22 +1370,9 @@ acp_args = ["acp"]
 	}
 }
 
-func TestNewSessionProviderFromContext_PackRuntimeSelected(t *testing.T) {
-	script := writeRPPScript(t, "exit 2\n")
-	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
-		"packrt": {Name: "packrt", Command: script, PackName: "p", PackDir: filepath.Dir(script)},
-	}}
-	ctx := sessionProviderContextForCity(cfg, t.TempDir(), "packrt")
-	sp, err := newSessionProviderFromContext(ctx, nil)
-	if err != nil {
-		t.Fatalf("newSessionProviderFromContext: %v", err)
-	}
-	assertProviderPkg(t, sp, "exec")
-}
-
 func TestNewSessionProviderFromContext_PackRuntimeCollisionSurfaces(t *testing.T) {
 	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
-		"tmux": {Name: "tmux", Command: "/bin/true", PackName: "badpack"},
+		"rex": {Name: "rex", Command: "/bin/true", PackName: "badpack"},
 	}}
 	ctx := sessionProviderContextForCity(cfg, t.TempDir(), "")
 	if _, err := newSessionProviderFromContext(ctx, nil); err == nil {

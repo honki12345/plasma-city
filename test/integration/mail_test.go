@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // TestMail_BashAgent validates the full mail round-trip using a bash script
@@ -26,16 +25,7 @@ func TestMail_BashAgent(t *testing.T) {
 		{Name: "mayor", StartCommand: "bash " + agentScript("loop-mail.sh")},
 	}
 
-	var cityDir string
-	if usingSubprocess() {
-		cityDir = setupCityNoGuard(t, agents)
-	} else {
-		guard := tmuxtest.NewGuard(t)
-		cityDir = setupCity(t, guard, agents)
-		if !guard.HasSession(guard.SessionName("mayor")) {
-			t.Fatal("expected mayor tmux session after pc start")
-		}
-	}
+	cityDir := setupCityNoGuard(t, agents)
 
 	// Human sends a message to the mayor.
 	out, err := gc(cityDir, "mail", "send", "mayor", "hey, are you there?")

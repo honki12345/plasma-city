@@ -11,10 +11,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/honki12345/plasma-city/internal/config"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 	"github.com/spf13/cobra"
 )
 
@@ -315,18 +313,17 @@ func runPackCommandProcessWithEnv(t *testing.T, cityPath, scenario string, extra
 	return packCommandProcessResult{exitCode: exitCode, stdout: stdout.String(), stderr: stripLeakGuardNoise(stderr.String())}
 }
 
-// stripLeakGuardNoise removes BOTH test leak guards' own diagnostic lines from
-// captured subprocess stderr:
+// stripLeakGuardNoise removes test leak guards' own diagnostic lines from
+// captured subprocess stderr. The tmux guard was removed with tmux; its header
+// prefix is still stripped so a stale sibling worktree's guard cannot leak
+// into assertions.
 //
-//   - the tmux guard (cmd/pc/tmux_leak_guard_test.go: sweepStaleTmuxTestServers,
-//     writeTmuxLeakReport, and tmuxLeakGuardedTestingM.runWith's teardown report)
 //   - the dolt guard (cmd/pc/path_helpers_test.go: sweepStaleCmdGCTestDoltProcesses,
 //     reapDoltProcessesUnderRoot, sweepOrphanDoltStoreDirs, writeDoltLeakReport,
 //     and doltLeakGuardedTestingM's teardown scan)
 //
-// TestMain wraps m in both (newDoltLeakGuardedTestingM inside,
-// newTmuxLeakGuardedTestingM outside) and re-runs in every re-exec'd
-// subprocess, so either guard's startup sweep or teardown leak check can emit
+// TestMain wraps m in newDoltLeakGuardedTestingM and re-runs in every re-exec'd
+// subprocess, so the guard's startup sweep or teardown leak check can emit
 // lines nondeterministically depending on unrelated concurrent sibling suites'
 // teardown timing — real CLI stderr assertions must not depend on that timing.
 //
@@ -467,34 +464,6 @@ func TestStripLeakGuardNoise(t *testing.T) {
 			}
 		})
 	}
-}
-
-const testTmuxSocketParentRootEnv = "PC_TEST_TMUX_SOCKET_PARENT_ROOT"
-
-func createAgedFreeTmuxSocketParent(t *testing.T) (string, string) {
-	t.Helper()
-	const fakePID = 2147483647 // Above the Linux and Darwin process-ID ranges.
-	root, err := os.MkdirTemp("/tmp", "gctroot-*")
-	if err != nil {
-		t.Fatalf("create isolated tmux socket-parent root: %v", err)
-	}
-	t.Cleanup(func() { _ = os.RemoveAll(root) })
-	dir, err := os.MkdirTemp(root, fmt.Sprintf("%s%d-*", tmuxtest.SocketParentDirPrefix, fakePID))
-	if err != nil {
-		t.Fatalf("create orphaned tmux socket parent: %v", err)
-	}
-	sentinel, err := tmuxtest.HoldAliveSentinel(dir)
-	if err != nil {
-		t.Fatalf("hold orphaned tmux socket sentinel: %v", err)
-	}
-	if err := sentinel.Close(); err != nil {
-		t.Fatalf("release orphaned tmux socket sentinel: %v", err)
-	}
-	old := time.Now().Add(-2 * time.Hour)
-	if err := os.Chtimes(dir, old, old); err != nil {
-		t.Fatalf("backdate orphaned tmux socket parent: %v", err)
-	}
-	return root, dir
 }
 
 func setupPackExitCity(t *testing.T) string {
@@ -2773,13 +2742,7 @@ func TestPackCommandExitReturnsThroughRun(t *testing.T) {
 
 	for _, scenario := range []string{"eager", "lazy"} {
 		t.Run(scenario, func(t *testing.T) {
-			root, orphan := createAgedFreeTmuxSocketParent(t)
-			result := runPackCommandProcessWithEnv(t, cityPath, scenario, []string{
-				testTmuxSocketParentRootEnv + "=" + root,
-			}, "backstage", "hello")
-			if _, err := os.Stat(orphan); !errors.Is(err, os.ErrNotExist) {
-				t.Fatalf("child TestMain did not remove eligible tmux socket parent %q: %v", orphan, err)
-			}
+			result := runPackCommandProcessWithEnv(t, cityPath, scenario, nil, "backstage", "hello")
 			if result.exitCode != 42 {
 				t.Fatalf("helper exit code = %d, want 42; stdout=%q stderr=%q", result.exitCode, result.stdout, result.stderr)
 			}

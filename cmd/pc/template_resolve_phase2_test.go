@@ -217,8 +217,10 @@ func resolvePhase2Template(t *testing.T, tc phase2ProviderCase) TemplateParams {
 		SessionLive:        []string{"echo live-" + tc.family},
 		Env:                map[string]string{"WORKER_CORE_MARKER": tc.family},
 	}
+	// The "/tmux-cli" profile IDs are historical names for the terminal
+	// (CLI) transport; tmux is gone and Rex is the terminal runtime.
 	if strings.HasSuffix(string(tc.profileID), "/tmux-cli") {
-		agentCfg.Session = "tmux"
+		agentCfg.Session = config.SessionTransportTerminal
 	}
 
 	tp, err := resolveTemplate(params, agentCfg, agentCfg.QualifiedName(), map[string]string{"phase": "phase2"})

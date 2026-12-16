@@ -25,12 +25,12 @@ the model without changing the box, and so on.
 | **Model** | which model label? | agent `option_defaults.model` | `option_defaults = { model = "sonnet" }` |
 | **Upstream** | who serves the model? | agent `upstream` + `[upstreams.<name>]` | `upstream = "bedrock"` |
 | **Transport** | how does pc drive it? | agent `session` | `session = "acp"` |
-| **Runtime** | where does it run? | city `[session] provider` / `PC_SESSION` | `provider = "k8s"` |
+| **Runtime** | where does it run? | city `[session] provider` / `PC_SESSION` | `provider = "rex"` (default) |
 
 > **A note on the word "provider."** It is overloaded by history. In an
 > `[[agent]]` / `agent.toml` block, `provider` selects the **harness** (the agent
 > CLI — `claude`, `codex`, …). In the city `[session]` block, `provider` selects
-> the **runtime backend** (where sessions run — `tmux`, `k8s`, …). They are
+> the **runtime backend** (where sessions run — `rex`, `herdr`, …). They are
 > different axes; this guide always says "harness" or "runtime" to disambiguate.
 
 The first three axes (harness, model, upstream) are per-agent. Transport is
@@ -259,15 +259,16 @@ gateways supply the name themselves.
 
 ## Axis 4 — Transport (`session`)
 
-The transport is *how* pc drives the harness. The default is **tmux** (pc sends
-keystrokes and captures the pane). Set `session = "acp"` to drive the harness
-over the [Agent Client Protocol](/reference/exec-session-provider) (JSON-RPC over
+The transport is *how* pc drives the harness. The default is the **terminal**
+transport (pc sends keystrokes to the agent's Rex block and reads its screen).
+Set `session = "acp"` to drive the harness over the
+[Agent Client Protocol](https://agentclientprotocol.com) (JSON-RPC over
 stdio) instead — the harness's resolved provider must declare `supports_acp = true`.
 
 ```toml
 # agents/reviewer/agent.toml
 provider = "claude"
-session  = "acp"        # drive over ACP instead of tmux
+session  = "acp"        # drive over ACP instead of the terminal
 ```
 
 ## Axis 5 — Runtime (where it runs)
@@ -278,27 +279,33 @@ The runtime is *where* the session's box lives. It is selected city-wide via the
 ```toml
 # city.toml
 [session]
-provider = "k8s"        # run every session in a Kubernetes pod
+provider = "rex"        # optional: rex is the default
 ```
 
-Built-in runtime backends: `tmux` (local, default), `subprocess` (local,
-headless), `k8s` (pods), `ssh:user@host` (a remote box over SSH), and
-`exec:<script>` (a pluggable [exec session pack](/reference/exec-session-provider)
-— this is how sandbox / micro-VM runtime packs plug in). `PC_SESSION=ssh:user@host`
-or `PC_SESSION=exec:<runtime-pack>` selects one without editing `city.toml`.
+Built-in runtime backends: `rex` (default — the [Rex](/reference/rex-provider)
+terminal multiplexer, which you keep running yourself), `herdr` (opt-in, see
+[herdr Session Provider](/reference/herdr-provider)), and `subprocess` (local,
+headless). `PC_SESSION=<name>` selects one without editing `city.toml`.
+
+`tmux`, `k8s`, `hybrid`, `ssh:user@host`, `exec:<script>`, and pack-declared
+`[runtimes.<name>]` runtimes were removed in 2026-12 and now fail with a "not
+supported, use rex" error. To run agents on a remote Linux machine, run Rex
+Server there and set `PC_REX_SERVER=ssh://user@host` — see
+[Remote execution](/reference/rex-provider#remote-execution) (unverified: setup
+commands and process checks still run locally).
 
 > An agent that never needs interactive attach can set `attach = false` to let pc
 > pick a lighter runtime (subprocess) where the city allows it.
 
 ## Putting it together
 
-A fully-specified agent that runs Claude on Bedrock, in a Kubernetes pod, driven
-over tmux:
+A fully-specified agent that runs Claude on Bedrock, in Rex, driven over the
+terminal transport:
 
 ```toml
 # city.toml
 [session]
-provider = "k8s"
+provider = "rex"   # optional; the default
 
 [upstreams.bedrock]
 base_url = "https://bedrock.example.com/anthropic"
@@ -314,7 +321,7 @@ dir             = "my-project"
 provider        = "claude"                       # harness
 option_defaults = { model = "opus", permission_mode = "plan" }  # model
 upstream        = "bedrock"                       # who serves it
-# session omitted → tmux transport; [session] above → k8s runtime
+# session omitted → terminal transport; [session] above → rex runtime
 ```
 
 Inspect the result without launching anything:
@@ -332,8 +339,8 @@ $ pc doctor                          # validates your city / agent config
 ## Where to go next
 
 - **Spec / reference:** the authoritative field list and types —
-  [Config Reference](/reference/config). Wire contract for exec runtimes —
-  [Exec Session Provider](/reference/exec-session-provider).
+  [Config Reference](/reference/config). The default runtime —
+  [Rex Session Provider](/reference/rex-provider).
 - **Packs:** ship harness presets — a provider and its `upstream_env`
   serving-env binding — as reusable, shareable bundles —
   [Understanding Packs](/guides/understanding-packs),

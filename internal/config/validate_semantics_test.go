@@ -107,7 +107,7 @@ func TestValidateSemanticsStartCommandSkipsProviderCheck(t *testing.T) {
 	}
 }
 
-func TestValidateSemanticsAgentSessionTransportAllowsTmux(t *testing.T) {
+func TestValidateSemanticsAgentSessionTransportRejectsRemovedTmux(t *testing.T) {
 	cfg := &City{
 		Providers: explicitBuiltins("claude"),
 		Agents: []Agent{
@@ -115,8 +115,8 @@ func TestValidateSemanticsAgentSessionTransportAllowsTmux(t *testing.T) {
 		},
 	}
 	warnings := ValidateSemantics(cfg, "city.toml")
-	if len(warnings) != 0 {
-		t.Fatalf("expected no warnings for tmux session transport, got: %v", warnings)
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "tmux was removed") || !strings.Contains(warnings[0], "Rex") {
+		t.Fatalf("expected one removed-tmux warning naming Rex, got: %v", warnings)
 	}
 }
 
@@ -131,7 +131,7 @@ func TestValidateSemanticsAgentSessionTransportRejectsUnknown(t *testing.T) {
 	if len(warnings) != 1 {
 		t.Fatalf("expected 1 warning, got %d: %v", len(warnings), warnings)
 	}
-	if !strings.Contains(warnings[0], "stdio") || !strings.Contains(warnings[0], "tmux") {
+	if !strings.Contains(warnings[0], "stdio") || !strings.Contains(warnings[0], "acp") {
 		t.Fatalf("warning should mention bad value and allowed transports: %s", warnings[0])
 	}
 }

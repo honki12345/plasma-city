@@ -2535,7 +2535,7 @@ func TestHandleSessionCreateRejectsACPAgentWithoutACPRouting(t *testing.T) {
 	}
 }
 
-func TestHandleSessionCreateRejectsExplicitTmuxAgentWhenCitySessionProviderIsACP(t *testing.T) {
+func TestHandleSessionCreateRejectsRemovedTmuxAgentTransport(t *testing.T) {
 	fs := newSessionFakeState(t)
 	fs.cfg.Session.Provider = "acp"
 	fs.cfg.Agents[0].Provider = "opencode"
@@ -2559,8 +2559,8 @@ func TestHandleSessionCreateRejectsExplicitTmuxAgentWhenCitySessionProviderIsACP
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusServiceUnavailable, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "requires tmux transport") {
-		t.Fatalf("body = %q, want tmux transport error", rec.Body.String())
+	if !strings.Contains(rec.Body.String(), "tmux was removed") {
+		t.Fatalf("body = %q, want removed-tmux error", rec.Body.String())
 	}
 	items, err := fs.cityBeadStore.ListByLabel(session.LabelSession, 0)
 	if err != nil {

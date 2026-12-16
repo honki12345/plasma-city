@@ -16,7 +16,6 @@ import (
 	zcodeadapter "github.com/honki12345/plasma-city/internal/worker/adapters/zcode"
 	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 	"github.com/honki12345/plasma-city/test/dolttest"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 var (
@@ -68,9 +67,6 @@ func TestMain(m *testing.M) {
 	}
 	if err := os.Setenv("PC_HOME", gcHome); err != nil {
 		panic("worker-inference: setting PC_HOME: " + err.Error())
-	}
-	if err := tmuxtest.ConfigureProcessEnv(filepath.Join(runtimeDir, "tmux")); err != nil {
-		panic("worker-inference: configuring tmux test env: " + err.Error())
 	}
 	if err := helpers.WriteSupervisorConfig(gcHome); err != nil {
 		panic("worker-inference: " + err.Error())
@@ -126,8 +122,11 @@ func prepareProviderSetup(gcHome string, env *helpers.Env) providerSetup {
 		setup.SetupError = fmt.Sprintf("unsupported worker-inference profile %q", setup.Profile)
 		return setup
 	}
-	if _, err := exec.LookPath("tmux"); err != nil {
-		setup.SetupError = "tmux not found in PATH"
+	// tmux was removed from Plasma City. This live lane still inspects
+	// tmux panes directly (tmuxSessionLive, captureTmuxPane) and has not been
+	// ported to Rex, so it reports a setup error instead of running.
+	if os.Getenv("PC_WORKER_INFERENCE_ALLOW_UNPORTED") != "1" {
+		setup.SetupError = "worker-inference live lane not yet ported from tmux to Rex (tmux was removed)"
 		return setup
 	}
 	if helpers.FindBD() == "" {

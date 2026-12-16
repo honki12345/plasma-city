@@ -29,7 +29,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/runtime"
 	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/supervisor"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 	"github.com/rogpeppe/go-internal/testscript"
 )
 
@@ -192,11 +191,6 @@ func configureFSPressureForTests() {
 // an active root (ga-djbcqt).
 var testTempRootAliveSentinel *os.File
 
-// tmuxSocketAliveSentinel pins the alive-sentinel flock on this process's
-// tmux socket parent dir (tmuxtest.SocketParentDirPrefix) for the binary's
-// lifetime, for the same reason as testTempRootAliveSentinel above.
-var tmuxSocketAliveSentinel *os.File
-
 type cleanupTestingM struct {
 	m     testscript.TestingM
 	paths []string
@@ -254,30 +248,6 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
-	tmuxSocketParentRoot := os.Getenv(testTmuxSocketParentRootEnv)
-	if tmuxSocketParentRoot == "" {
-		tmuxSocketParentRoot = "/tmp"
-	}
-	tmuxSocketRoot, tmuxSocketCleanupRoot, tmuxSentinel, err := cmdGCTmuxSocketRoot(testTempRoot, tmuxSocketParentRoot)
-	if err != nil {
-		panic(err)
-	}
-	tmuxSocketAliveSentinel = tmuxSentinel
-	// testscript.Main below exits via os.Exit, which skips defers, so the
-	// normal path removes the tmux socket parent through cleanupTestingM. A
-	// setup panic before testscript.Main is reached still unwinds through
-	// defers, so cover that window here or it leaks /tmp/gct-<pid>-* until a
-	// later aged sweep. cmdGCTmuxSocketRoot returns an empty cleanup root when
-	// it fell back to a dir under TMPDIR (swept separately), so only the real
-	// /tmp parent is removed here.
-	defer func() {
-		if tmuxSocketCleanupRoot != "" {
-			_ = os.RemoveAll(tmuxSocketCleanupRoot)
-		}
-	}()
-	if err := tmuxtest.ConfigureProcessEnv(tmuxSocketRoot); err != nil {
-		panic(err)
-	}
 	sweepLegacyCmdGCFixtureDirs(hostTmpRoot)
 	initSharedSlingTestFixtures(testTempRoot)
 
@@ -317,14 +287,6 @@ func TestMain(m *testing.M) {
 	configureFSPressureForTests()
 	configureSupervisorHooksForTests()
 	var testRunner testscript.TestingM = newDoltLeakGuardedTestingM(m, testTempRoot, testTempRoot, gcHome, runtimeDir, providerStubDir, sharedTestFixtureRoot)
-	// The tmux leak guard wraps outside the dolt guard and inside
-	// cleanupTestingM: it must observe and kill leaked tmux servers while the
-	// per-run socket root still exists (dip-73cr05 — city-name sockets like
-	// -L test-city have exit-empty off and outlive their sessions forever).
-	testRunner = newTmuxLeakGuardedTestingM(testRunner, tmuxSocketRoot)
-	if tmuxSocketCleanupRoot != "" {
-		testRunner = cleanupTestingM{m: testRunner, paths: []string{tmuxSocketCleanupRoot}}
-	}
 	testscript.Main(testRunner, map[string]func(){
 		"pc": func() {
 			configureTestscriptEnvDefaults()

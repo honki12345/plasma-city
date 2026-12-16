@@ -1,5 +1,7 @@
 # Runtime & Provider Packs
 
+> 참고: tmux는 2026-12 제거됨. Rex가 유일한 터미널 실행 환경.
+
 | Field | Value |
 |---|---|
 | Status | Proposed — revised after delivery-independence decision (2026-06-12) |
@@ -54,7 +56,7 @@ say to isolate behind small ownership boundaries.
 ## Survey findings (June 2026)
 
 - **The out-of-process seam already exists.** The `exec:` provider
-  ([`internal/runtime/exec`](../../internal/runtime/exec/exec.go), 595
+  (`internal/runtime/exec`, deleted 2026-12; 595
   LOC) delegates every operation to a user-supplied executable:
   `script <op> <args...>` with session config as JSON on stdin, exit
   code 0 = success, 1 = error (stderr carries the message), **2 =

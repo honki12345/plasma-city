@@ -101,7 +101,7 @@ provider = "gemini"
 provider = "file"
 
 [session]
-provider = "tmux"
+provider = "rex"
 
 [providers.gemini]
 command = "echo"

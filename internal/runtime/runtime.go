@@ -62,6 +62,13 @@ var ErrSessionDiedDuringStartup = errors.New("session died during startup")
 // dispatch with errors.Is.
 var ErrSessionNotFound = errors.New("session not found")
 
+// ErrNudgeSubmitDeliveredUnobserved reports that a provider delivered a nudge
+// and its submit key (the composer drained) but never observed the busy state.
+// Delivery is proven, so callers must NOT retry: a retry re-injects a message
+// the session already received (ga-civwyz). Providers that can make this
+// distinction wrap it; callers test with errors.Is.
+var ErrNudgeSubmitDeliveredUnobserved = errors.New("nudge: submit delivered and composer drained but busy state was never observed")
+
 // ErrExecUnsupported reports that a provider implements [ExecProvider] but the
 // underlying runtime does not implement the RPP `exec` wire op (it answered
 // exit 2). Carriers treat this as "fall back to the legacy driving op".

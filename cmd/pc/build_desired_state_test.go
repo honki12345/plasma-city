@@ -2913,7 +2913,7 @@ func TestBuildDesiredState_UsesAgentHookOverride(t *testing.T) {
 	}
 }
 
-func TestBuildDesiredStateRejectsExplicitTmuxAgentWhenSessionProviderCannotRouteTmux(t *testing.T) {
+func TestBuildDesiredStateRejectsRemovedTmuxAgentTransport(t *testing.T) {
 	cityPath := t.TempDir()
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test-city", Provider: "opencode"},
@@ -2931,7 +2931,7 @@ func TestBuildDesiredStateRejectsExplicitTmuxAgentWhenSessionProviderCannotRoute
 		Agents: []config.Agent{{
 			Name:              "worker",
 			Provider:          "opencode",
-			Session:           config.SessionTransportTmux,
+			Session:           config.LegacySessionTransportTmux,
 			MaxActiveSessions: intPtr(1),
 			ScaleCheck:        "printf 1",
 		}},
@@ -2951,8 +2951,8 @@ func TestBuildDesiredStateRejectsExplicitTmuxAgentWhenSessionProviderCannotRoute
 	if len(beads) != 0 {
 		t.Fatalf("session bead count = %d, want 0: %#v", len(beads), beads)
 	}
-	if got := stderr.String(); !strings.Contains(got, "cannot route tmux sessions") {
-		t.Fatalf("stderr = %q, want tmux routing rejection", got)
+	if got := stderr.String(); !strings.Contains(got, "tmux was removed") {
+		t.Fatalf("stderr = %q, want removed-tmux rejection", got)
 	}
 }
 
@@ -6099,7 +6099,7 @@ func TestCreatePoolSessionBeadWithGuardedAliasRejectsUnsupportedTransport(t *tes
 		Agents: []config.Agent{{
 			Name:              "worker",
 			Provider:          "opencode",
-			Session:           config.SessionTransportTmux,
+			Session:           config.LegacySessionTransportTmux,
 			MaxActiveSessions: intPtr(1),
 		}},
 	}
@@ -6108,8 +6108,8 @@ func TestCreatePoolSessionBeadWithGuardedAliasRejectsUnsupportedTransport(t *tes
 	bp := newAgentBuildParams("test-city", t.TempDir(), cfg, sp, time.Now().UTC(), store, io.Discard)
 
 	_, err := createPoolSessionBeadWithGuardedAlias(bp, &cfg.Agents[0], "worker", "worker", 0, nil)
-	if err == nil || !strings.Contains(err.Error(), "cannot route tmux sessions") {
-		t.Fatalf("createPoolSessionBeadWithGuardedAlias error = %v, want tmux routing rejection", err)
+	if err == nil || !strings.Contains(err.Error(), "tmux was removed") {
+		t.Fatalf("createPoolSessionBeadWithGuardedAlias error = %v, want removed-tmux rejection", err)
 	}
 	beads, listErr := store.ListByLabel(sessionBeadLabel, 0)
 	if listErr != nil {

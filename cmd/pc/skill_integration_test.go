@@ -21,7 +21,7 @@ func TestIsStage2EligibleSession(t *testing.T) {
 		wantEligible bool
 	}{
 		{"default empty → tmux (eligible)", "", "", true},
-		{"tmux eligible", "tmux", "", true},
+		{"rex eligible", "rex", "", true},
 		// herdr executes PreStart via the herdr provider's runPreStart
 		// before the agent is created (internal/runtime/herdr/provider.go).
 		{"herdr eligible (executes PreStart)", "herdr", "", true},
@@ -37,7 +37,7 @@ func TestIsStage2EligibleSession(t *testing.T) {
 		{"hybrid ineligible", "hybrid", "", false},
 		{"exec prefix ineligible", "exec:./run.sh", "", false},
 		{"fake ineligible", "fake", "", false},
-		{"tmux + acp agent → ineligible", "tmux", "acp", false},
+		{"rex + acp agent → ineligible", "rex", "acp", false},
 	}
 	for _, c := range cases {
 		c := c

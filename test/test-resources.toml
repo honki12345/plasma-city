@@ -10,8 +10,8 @@ version = 2
 [[audit_baseline]]
 scope = "all"
 resource = "subprocess"
-baseline_calls = 706
-baseline_files = 203
+baseline_calls = 672
+baseline_files = 185
 reported_calls = 495
 reported_files = 135
 owner_bead = "ga-cp3hwi"
@@ -23,10 +23,10 @@ expires = "2026-12-31"
 [[audit_baseline]]
 scope = "all"
 resource = "fixed_sleep"
-baseline_calls = 482
-baseline_files = 177
-reported_calls = 447
-reported_files = 157
+baseline_calls = 394
+baseline_files = 156
+reported_calls = 394
+reported_files = 156
 owner_bead = "ga-cp3hwi"
 invariant = "tracked test source totals remain visible as audit evidence"
 resource_owner = "ga-cp3hwi owns this point-in-time source census"
@@ -51,8 +51,8 @@ expires = "2026-12-31"
 [[debt]]
 scope = "untagged"
 resource = "subprocess"
-baseline_calls = 469
-baseline_files = 133
+baseline_calls = 458
+baseline_files = 124
 reported_calls = 380
 reported_files = 98
 owner_bead = "ga-cp3hwi"
@@ -64,10 +64,10 @@ expires = "2026-12-31"
 [[debt]]
 scope = "untagged"
 resource = "fixed_sleep"
-baseline_calls = 317
-baseline_files = 121
+baseline_calls = 300
+baseline_files = 113
 reported_calls = 295
-reported_files = 114
+reported_files = 113
 owner_bead = "ga-cp3hwi"
 invariant = "untagged fixed-sleep call/file totals cannot grow; reductions must lower this baseline"
 resource_owner = "each owning test replaces elapsed wall time with its lifecycle signal"
@@ -194,10 +194,10 @@ expires = "2026-12-31"
 [[debt]]
 scope = "untagged"
 resource = "tmux"
-baseline_calls = 9
-baseline_files = 4
-reported_calls = 7
-reported_files = 3
+baseline_calls = 0
+baseline_files = 0
+reported_calls = 0
+reported_files = 0
 owner_bead = "ga-cp3hwi"
 invariant = "untagged tmux dependency call/file totals cannot grow; reductions must lower this baseline"
 resource_owner = "each owning test confines tmux processes and sockets to its isolated namespace and cleanup"
@@ -234,11 +234,11 @@ expires = "2026-12-31"
 package_dir = "cmd/pc"
 package_name = "main"
 owner = "TestMain"
-resources = ["environment", "tmux"]
+resources = ["environment"]
 owner_bead = "ga-cp3hwi"
-invariant = "cmd/pc TestMain is the checked package-level Medium owner for process environment and tmux namespace setup"
-resource_owner = "only declared environment and tmux calls lexically inside TestMain leave Small debt"
-migration_target = "P0.4b/P0.4c-tmux"
+invariant = "cmd/pc TestMain is the checked package-level Medium owner for process environment setup"
+resource_owner = "only declared environment calls lexically inside TestMain leave Small debt"
+migration_target = "P0.4b"
 expires = "2026-12-31"
 
 [[medium]]
@@ -305,28 +305,6 @@ owner_bead = "ga-cp3hwi"
 invariant = "herdr live-server liveness regression is a checked Medium stream-listener owner"
 resource_owner = "the Unix stream listener is confined to TestServerAliveDetectsLiveServer and closed by test cleanup"
 migration_target = "P0.4c-listener"
-expires = "2026-12-31"
-
-[[medium]]
-package_dir = "internal/runtime/tmux"
-package_name = "tmux"
-owner = "TestMain"
-resources = ["environment", "tmux"]
-owner_bead = "ga-cp3hwi"
-invariant = "runtime tmux TestMain is the checked Medium owner for isolated tmux process and socket cleanup"
-resource_owner = "only declared environment and tmux calls lexically inside TestMain leave Small debt"
-migration_target = "P0.4c-tmux"
-expires = "2026-12-31"
-
-[[medium]]
-package_dir = "scripts"
-package_name = "scripts_test"
-owner = "TestDockerSessionProtocol"
-resources = ["subprocess"]
-owner_bead = "ga-cp3hwi"
-invariant = "Docker session adapter protocol proof is a checked Medium owner"
-resource_owner = "the one adapter subprocess is confined to TestDockerSessionProtocol and Docker itself is a strict PATH-injected fake"
-migration_target = "W6"
 expires = "2026-12-31"
 
 [[medium]]
@@ -421,8 +399,8 @@ medium_reason = "package TestMain mutates process state"
 [[small_debt]]
 scope = "untagged"
 resource = "subprocess"
-baseline_calls = 450
-baseline_files = 126
+baseline_calls = 440
+baseline_files = 118
 reported_calls = 394
 reported_files = 105
 owner_bead = "ga-cp3hwi"
@@ -434,8 +412,8 @@ expires = "2026-12-31"
 [[small_debt]]
 scope = "untagged"
 resource = "fixed_sleep"
-baseline_calls = 317
-baseline_files = 121
+baseline_calls = 300
+baseline_files = 113
 reported_calls = 287
 reported_files = 113
 owner_bead = "ga-cp3hwi"
@@ -564,10 +542,10 @@ expires = "2026-12-31"
 [[small_debt]]
 scope = "untagged"
 resource = "tmux"
-baseline_calls = 3
-baseline_files = 2
-reported_calls = 1
-reported_files = 1
+baseline_calls = 0
+baseline_files = 0
+reported_calls = 0
+reported_files = 0
 owner_bead = "ga-cp3hwi"
 invariant = "untagged Small tmux dependency call/file totals cannot grow; reductions must lower this baseline"
 resource_owner = "non-Medium lexical owners replace tmux with a fake executor or declare exact isolated ownership"

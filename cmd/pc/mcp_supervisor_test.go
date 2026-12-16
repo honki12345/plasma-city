@@ -36,7 +36,7 @@ args = ["notes-mcp"]
 
 	cfg := &config.City{
 		PackMCPDir: filepath.Join(cityPath, "mcp"),
-		Session:    config.SessionConfig{Provider: "tmux"},
+		Session:    config.SessionConfig{Provider: "rex"},
 		Providers:  builtinProviderAliasesForTest("gemini"),
 		Agents: []config.Agent{
 			{Name: "mayor", Scope: "city", Provider: "gemini"},
@@ -85,7 +85,7 @@ func TestRunStage1MCPProjectionRemovesStaleManagedTarget(t *testing.T) {
 	}
 
 	cfg := &config.City{
-		Session: config.SessionConfig{Provider: "tmux"},
+		Session: config.SessionConfig{Provider: "rex"},
 		Agents: []config.Agent{
 			{Name: "mayor", Scope: "city", Provider: "claude"},
 		},
@@ -108,7 +108,7 @@ command = "uvx"
 `)
 
 	cfg := &config.City{
-		Session:   config.SessionConfig{Provider: "tmux"},
+		Session:   config.SessionConfig{Provider: "rex"},
 		Providers: builtinProviderAliasesForTest("claude"),
 		Agents: []config.Agent{
 			{Name: "mayor", Scope: "city", Provider: "claude", MCPDir: filepath.Dir(agentLocal)},
@@ -146,7 +146,7 @@ func TestRunStage1MCPProjectionPropagatesManagedDirReadErrors(t *testing.T) {
 		_ = os.Chmod(markersDir, 0o755)
 	})
 
-	cfg := &config.City{Session: config.SessionConfig{Provider: "tmux"}}
+	cfg := &config.City{Session: config.SessionConfig{Provider: "rex"}}
 	err := runStage1MCPProjection(cityPath, cfg, stubLookPath, &bytes.Buffer{})
 	if err == nil {
 		t.Fatal("expected EACCES propagation, got nil")
@@ -177,7 +177,7 @@ func TestRunStage1MCPProjectionCleansOrphanedManagedMarkers(t *testing.T) {
 
 	// Config has no agents — any managed marker under this root is orphaned.
 	cfg := &config.City{
-		Session: config.SessionConfig{Provider: "tmux"},
+		Session: config.SessionConfig{Provider: "rex"},
 	}
 
 	var stderr bytes.Buffer
@@ -220,7 +220,7 @@ args = ["beta-notes"]
 		Providers: map[string]config.ProviderSpec{
 			"gemini": {Command: "echo", PromptMode: "none"},
 		},
-		Session: config.SessionConfig{Provider: "tmux"},
+		Session: config.SessionConfig{Provider: "rex"},
 		Agents: []config.Agent{
 			{Name: "alpha", Scope: "city", Provider: "gemini", WorkDir: ".pc/worktrees/{{.Agent}}", MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(alphaMCP)},
 			{Name: "beta", Scope: "city", Provider: "gemini", WorkDir: ".pc/worktrees/{{.Agent}}", MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(betaMCP)},
@@ -268,7 +268,7 @@ args = ["deputy-notes"]
 			"gemini": {Command: "echo", PromptMode: "none"},
 			"claude": {Command: "echo", PromptMode: "none"},
 		},
-		Session: config.SessionConfig{Provider: "tmux"},
+		Session: config.SessionConfig{Provider: "rex"},
 		Agents: []config.Agent{
 			{Name: "mayor", Scope: "city", Provider: "gemini", WorkDir: shared, MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(geminiMCP)},
 			{Name: "deputy", Scope: "city", Provider: "claude", WorkDir: shared, MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(claudeMCP)},
@@ -311,7 +311,7 @@ args = ["beta-notes"]
 		Providers: map[string]config.ProviderSpec{
 			"gemini": {Command: "echo", PromptMode: "none"},
 		},
-		Session: config.SessionConfig{Provider: "tmux"},
+		Session: config.SessionConfig{Provider: "rex"},
 		Agents: []config.Agent{
 			{Name: "alpha", Scope: "city", Provider: "gemini", WorkDir: shared, MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(alphaMCP)},
 			{Name: "beta", Scope: "city", Provider: "gemini", WorkDir: shared, MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(betaMCP)},
@@ -350,7 +350,7 @@ url = "https://example.com/deputy"
 		Providers: map[string]config.ProviderSpec{
 			"gemini": {Command: "echo", PromptMode: "none"},
 		},
-		Session: config.SessionConfig{Provider: "tmux"},
+		Session: config.SessionConfig{Provider: "rex"},
 		Agents: []config.Agent{
 			{Name: "mayor", Scope: "city", Provider: "gemini", WorkDir: ".pc/worktrees/{{.Agent}}", MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(mayorMCP)},
 			{Name: "deputy", Scope: "city", Provider: "gemini", WorkDir: ".pc/worktrees/{{.Agent}}", MaxActiveSessions: intPtr(2), MCPDir: filepath.Dir(deputyMCP)},
@@ -470,7 +470,7 @@ url = "http://localhost:3100/mcp/kb"
 	cfg := &config.City{
 		Workspace:  config.Workspace{Provider: "claude"},
 		Providers:  map[string]config.ProviderSpec{"claude": {Command: "echo", PromptMode: "none"}},
-		Session:    config.SessionConfig{Provider: "tmux"},
+		Session:    config.SessionConfig{Provider: "rex"},
 		PackMCPDir: filepath.Join(cityPath, "mcp"),
 		Agents: []config.Agent{
 			{Name: "claude", Provider: "claude", Implicit: true},

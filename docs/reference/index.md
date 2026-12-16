@@ -28,9 +28,9 @@ pages.
 | [Gas Town → Plasma City Command Map](/reference/gastown-command-map) | The closest `pc`/`bd` equivalent for each `gt` command |
 | [System Packs](/reference/system-packs) | Built-in packs bundled with `pc` |
 | [Command Execution Trust Boundaries](/reference/trust-boundaries) | Which component runs what, and with whose authority |
-| [Exec Session Provider](/reference/exec-session-provider) | The `exec` session runtime provider contract |
+| [Rex Session Provider](/reference/rex-provider) | The default terminal runtime: install, configuration, remote Rex servers |
 | [Exec Beads Provider](/reference/exec-beads-provider) | The `exec` beads backend contract |
-| [Tmux Agent Slice](/reference/tmux-agent-slice) | `PC_AGENT_SLICE` systemd scoping for tmux panes |
+| [herdr Session Provider](/reference/herdr-provider) | The opt-in herdr terminal runtime |
 
 ## Sibling Sections
 

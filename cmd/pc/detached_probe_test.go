@@ -76,36 +76,20 @@ func TestParseDetachedProbeSpec(t *testing.T) {
 	}
 }
 
-func TestProbeDetachedWork_TmuxExitStatus(t *testing.T) {
-	tests := []struct {
-		name       string
-		exitCode   string
-		wantStatus detachedProbeStatus
-	}{
-		{name: "alive on exit zero", exitCode: "0", wantStatus: detachedProbeAlive},
-		{name: "dead on exit one", exitCode: "1", wantStatus: detachedProbeDead},
-		{name: "error on other exit", exitCode: "2", wantStatus: detachedProbeError},
+// TestProbeDetachedWork_LegacyTmuxSpecIsDeadWithoutRunningTmux pins the tmux
+// removal: a legacy tmux:<socket>:<session> guard always probes dead (no tmux
+// session can still be alive) and never execs a tmux binary.
+func TestProbeDetachedWork_LegacyTmuxSpecIsDeadWithoutRunningTmux(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "ran")
+	installFakeTmux(t, `touch "$FAKE_TMUX_MARKER"; exit 0`)
+	t.Setenv("FAKE_TMUX_MARKER", marker)
+
+	got := probeDetachedWork(context.Background(), "tmux:plasmacity:soak-loop")
+	if got.Status != detachedProbeDead {
+		t.Fatalf("Status = %q, want %q (err=%v)", got.Status, detachedProbeDead, got.Err)
 	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			argsFile := filepath.Join(t.TempDir(), "args")
-			installFakeTmux(t, `printf '%s\n' "$@" > "$FAKE_TMUX_ARGS"; exit `+tt.exitCode)
-			t.Setenv("FAKE_TMUX_ARGS", argsFile)
-
-			got := probeDetachedWork(context.Background(), "tmux:plasmacity:soak-loop")
-			if got.Status != tt.wantStatus {
-				t.Fatalf("Status = %q, want %q (err=%v)", got.Status, tt.wantStatus, got.Err)
-			}
-			args, err := os.ReadFile(argsFile)
-			if err != nil {
-				t.Fatalf("read fake tmux args: %v", err)
-			}
-			wantArgs := "-L\nplasmacity\nhas-session\n-t\nsoak-loop\n"
-			if string(args) != wantArgs {
-				t.Fatalf("tmux args = %q, want %q", string(args), wantArgs)
-			}
-		})
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatal("detached probe executed a tmux binary; tmux was removed")
 	}
 }
 
@@ -116,18 +100,6 @@ func TestProbeDetachedWork_MalformedSpecIsError(t *testing.T) {
 	}
 	if got.Err == nil {
 		t.Fatal("Err = nil, want parse error")
-	}
-}
-
-func TestProbeDetachedWork_Timeout(t *testing.T) {
-	installFakeTmux(t, "sleep 1")
-
-	got := probeDetachedWorkWithTimeout(context.Background(), "tmux:plasmacity:soak-loop", 10*time.Millisecond)
-	if got.Status != detachedProbeTimeout {
-		t.Fatalf("Status = %q, want %q (err=%v)", got.Status, detachedProbeTimeout, got.Err)
-	}
-	if got.Err == nil {
-		t.Fatal("Err = nil, want timeout error")
 	}
 }
 

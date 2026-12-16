@@ -17,15 +17,10 @@ func validateSessionTransport(resolved *config.ResolvedProvider, transport strin
 	switch transport {
 	case "":
 		return transport, nil
-	case config.SessionTransportTmux:
-		if transportSupportsTmux(sp) {
-			return transport, nil
-		}
-		providerName := transport
-		if resolved != nil && resolved.Name != "" {
-			providerName = resolved.Name
-		}
-		return "", fmt.Errorf("provider %q requires tmux transport but the session provider cannot route tmux sessions", providerName)
+	case config.SessionTransportTerminal:
+		return transport, nil
+	case config.LegacySessionTransportTmux:
+		return "", fmt.Errorf("%s", config.ErrTmuxTransportRemoved)
 	case config.SessionTransportACP:
 	default:
 		return "", fmt.Errorf("unknown session transport %q", transport)
@@ -69,9 +64,3 @@ func transportSupportsACP(sp runtime.Provider) bool {
 	return false
 }
 
-func transportSupportsTmux(sp runtime.Provider) bool {
-	if provider, ok := sp.(runtime.TransportCapabilityProvider); ok {
-		return provider.SupportsTransport(config.SessionTransportTmux)
-	}
-	return true
-}
