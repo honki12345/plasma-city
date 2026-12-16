@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/honki12345/plasma-city/internal/beads"
+	"github.com/honki12345/plasma-city/internal/testutil"
 )
 
 // TestBdStoreCreateStampsGateAwait pins the bd-CLI write path for 결함 2:
@@ -125,19 +126,7 @@ func TestBdStoreGateAwaitRealBd(t *testing.T) {
 func newConditionalIntegrationBdStoreUnit(t *testing.T) (*beads.BdStore, string) {
 	t.Helper()
 	dir := t.TempDir()
-	git := exec.Command("git", "init", "--quiet", dir)
-	env := git.Environ()
-	kept := env[:0]
-	for _, kv := range env {
-		if strings.HasPrefix(kv, "GIT_DIR=") || strings.HasPrefix(kv, "GIT_WORK_TREE=") {
-			continue
-		}
-		kept = append(kept, kv)
-	}
-	git.Env = kept
-	if out, err := git.CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
+	testutil.RunGit(t, dir, "init", "--quiet")
 	runner := beads.ExecCommandRunnerWithEnv(map[string]string{
 		"BEADS_DIR":              filepath.Join(dir, ".beads"),
 		"BEADS_DOLT_AUTO_START":  "0",
