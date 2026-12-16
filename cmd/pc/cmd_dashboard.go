@@ -27,7 +27,7 @@ func newDashboardCmd(stdout, stderr io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "dashboard",
 		Short: "Open the web dashboard in your browser",
-		Long: `Open the GC dashboard in your browser.
+		Long: `Open the PC dashboard in your browser.
 
 The dashboard SPA is embedded in the pc binary and served same-origin by the
 supervisor; it is no longer a separate static server. This command resolves the
@@ -55,7 +55,7 @@ func newDashboardServeCmd(stdout, stderr io.Writer) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Print where the web dashboard is served",
-		Long: `Report the URL where the GC dashboard is served.
+		Long: `Report the URL where the PC dashboard is served.
 
 The dashboard SPA is embedded in the pc binary and served same-origin by the
 supervisor; "pc dashboard serve" no longer starts a static server. It resolves
@@ -71,7 +71,7 @@ and prints the supervisor URL (or tells you how to start the supervisor).`,
 }
 
 func bindDashboardFlags(cmd *cobra.Command, apiURL *string, noOpen *bool) {
-	cmd.Flags().StringVar(apiURL, "api", "", "GC API server URL override (auto-discovered by default)")
+	cmd.Flags().StringVar(apiURL, "api", "", "PC API server URL override (auto-discovered by default)")
 	cmd.Flags().BoolVar(noOpen, "no-open", false, "print the dashboard URL instead of opening a browser")
 }
 

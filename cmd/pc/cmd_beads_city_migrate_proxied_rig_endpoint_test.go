@@ -35,8 +35,8 @@ func writeMigrateProxiedScopeFixture(t *testing.T, cityConfig, rigConfig string)
 // hop to the proxied default at all.
 func TestMigrateProxiedAdmitsARigMirroringItsCanonicalCity(t *testing.T) {
 	city, scope := writeMigrateProxiedScopeFixture(t,
-		"issue_prefix: hq\ngc.endpoint_origin: city_canonical\ndolt.host: 127.0.0.1\ndolt.port: 50301\n",
-		"issue_prefix: te\ngc.endpoint_origin: inherited_city\ndolt.host: 127.0.0.1\ndolt.port: 50301\n")
+		"issue_prefix: hq\npc.endpoint_origin: city_canonical\ndolt.host: 127.0.0.1\ndolt.port: 50301\n",
+		"issue_prefix: te\npc.endpoint_origin: inherited_city\ndolt.host: 127.0.0.1\ndolt.port: 50301\n")
 	if _, err := classifyMigrateProxiedScope(city, scope); err != nil && strings.Contains(err.Error(), "pins dolt.host") {
 		t.Fatalf("a rig mirroring its city's canonical endpoint was refused as external: %v", err)
 	}

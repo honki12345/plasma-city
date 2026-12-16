@@ -34,7 +34,7 @@ func conditionGCHome() string {
 }
 
 // conditionPATH resolves the tool directories gate scripts actually need.
-// This keeps the env narrow while ensuring gate scripts use the same bd/gc
+// This keeps the env narrow while ensuring gate scripts use the same bd/pc
 // binaries as the running city instead of whatever older copy happens to live
 // in /usr/local/bin.
 func conditionPATH() string {

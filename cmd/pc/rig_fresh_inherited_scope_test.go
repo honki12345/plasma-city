@@ -21,7 +21,7 @@ func writeFreshInheritedCity(t *testing.T, cityMetadata string) (cityPath, rigPa
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"demo\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "metadata.json"), []byte(cityMetadata), 0o600); err != nil {
@@ -129,7 +129,7 @@ func TestScopeSkipsManagedDoltForInitStillValidatesAScopeWithItsOwnConfig(t *tes
 	if err := os.MkdirAll(filepath.Join(rigPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(rigPath, ".beads", "config.yaml"), []byte("issue_prefix: fresh\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(rigPath, ".beads", "config.yaml"), []byte("issue_prefix: fresh\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

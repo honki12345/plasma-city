@@ -3395,7 +3395,7 @@ func setupFreshManagedBdWaitTestCity(t *testing.T) string {
 	t.Cleanup(func() {
 		_ = shutdownBeadsProvider(cityPath)
 	})
-	if err := initAndHookDir(cityPath, cityPath, "pc"); err != nil {
+	if err := initAndHookDir(cityPath, cityPath, "gc"); err != nil {
 		t.Fatalf("initAndHookDir(city): %v", err)
 	}
 	return cityPath

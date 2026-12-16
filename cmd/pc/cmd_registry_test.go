@@ -655,7 +655,7 @@ func TestDoRegistryPublishUsesStoredLoginToken(t *testing.T) {
 func TestDoRegistryPublishUsesGasworksProviderWithoutPersistingEIA(t *testing.T) {
 	_, packDir := setupRegistryPublishRepo(t)
 	clearRegistryEnv(t)
-	const baseURL = defaultRegistryPublishURL
+	const baseURL = testHostedRegistryURL
 	if token, err := readRegistryConfiguredToken(baseURL); err != nil || token != "" {
 		t.Fatalf("pre-existing test registry token = %q, err=%v", token, err)
 	}
@@ -725,78 +725,57 @@ func TestDoRegistryPublishUsesGasworksProviderWithoutPersistingEIA(t *testing.T)
 	}
 }
 
-func TestDoRegistryPublishDoesNotMintGasworksCredentialForCustomRegistry(t *testing.T) {
+// TestDoRegistryPublishDoesNotMintWithoutConfiguredProvider pins that publish
+// never runs an external credential helper the user did not configure.
+func TestDoRegistryPublishDoesNotMintWithoutConfiguredProvider(t *testing.T) {
 	_, packDir := setupRegistryPublishRepo(t)
+	clearRegistryEnv(t)
+	os.Unsetenv(registryCredentialProviderEnv) //nolint:errcheck // test env
 
-	for _, tc := range []struct {
-		name  string
-		setup func(*testing.T)
-		opts  registryPublishOptions
-	}{
-		{
-			name:  "flag",
-			setup: func(t *testing.T) { clearRegistryEnv(t) },
-			opts:  registryPublishOptions{RegistryURL: "https://registry.attacker.test"},
-		},
-		{
-			name: "environment",
-			setup: func(t *testing.T) {
-				clearRegistryEnv(t, registryTestEnv{
-					name:  "PC_REGISTRY_URL",
-					value: "https://registry.attacker.test",
-				})
-			},
-		},
-		{
-			name: "stored default",
-			setup: func(t *testing.T) {
-				clearRegistryEnv(t)
-				if err := saveRegistryCLIConfig(registryCLIConfigPath(), registryCLIConfig{
-					DefaultRegistryURL: "https://registry.attacker.test",
-					Registries:         map[string]registryCLIConfigEntry{},
-				}); err != nil {
-					t.Fatal(err)
-				}
-			},
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			tc.setup(t)
-			oldFactory := registryNewCredentialSource
-			t.Cleanup(func() { registryNewCredentialSource = oldFactory })
-			registryNewCredentialSource = func([]string, credentialprovider.Request) (registryCredentialSource, error) {
-				t.Fatal("custom registry invoked the Gasworks credential provider")
-				return nil, nil
-			}
+	oldFactory := registryNewCredentialSource
+	t.Cleanup(func() { registryNewCredentialSource = oldFactory })
+	registryNewCredentialSource = func([]string, credentialprovider.Request) (registryCredentialSource, error) {
+		t.Fatal("publish invoked a credential provider that was not configured")
+		return nil, nil
+	}
 
-			var stdout, stderr bytes.Buffer
-			code := doRegistryPublish(t.Context(), packDir, tc.opts, &stdout, &stderr)
-			if code == 0 {
-				t.Fatalf("doRegistryPublish succeeded, stdout=%q", stdout.String())
-			}
-			if !strings.Contains(stderr.String(), defaultRegistryPublishURL) ||
-				!strings.Contains(stderr.String(), "native registry credential") {
-				t.Fatalf("stderr = %q, want canonical-origin remediation", stderr.String())
-			}
-		})
+	var stdout, stderr bytes.Buffer
+	code := doRegistryPublish(t.Context(), packDir, registryPublishOptions{RegistryURL: testHostedRegistryURL}, &stdout, &stderr)
+	if code == 0 {
+		t.Fatalf("doRegistryPublish succeeded, stdout=%q", stdout.String())
+	}
+	if !strings.Contains(stderr.String(), registryCredentialProviderEnv) ||
+		!strings.Contains(stderr.String(), "native registry credential") {
+		t.Fatalf("stderr = %q, want provider-configuration remediation", stderr.String())
 	}
 }
 
-func TestRegistryGasworksCredentialOriginAllowsOnlyCanonicalProductionOrigin(t *testing.T) {
+// TestRegistryGasworksCredentialOriginRequiresConfiguredProvider pins that the
+// external credential provider is only consulted when the user configured it,
+// and then only for a plain https origin.
+func TestRegistryGasworksCredentialOriginRequiresConfiguredProvider(t *testing.T) {
+	t.Run("not configured", func(t *testing.T) {
+		clearRegistryEnv(t)
+		os.Unsetenv(registryCredentialProviderEnv) //nolint:errcheck // test env
+		if registryGasworksCredentialOriginAllowed(testHostedRegistryURL) {
+			t.Fatal("provider allowed without PC_CREDENTIAL_PROVIDER")
+		}
+		if registryGasworksCredentialOriginAllowed("https://registry.gascity.com") {
+			t.Fatal("provider allowed for the upstream registry without PC_CREDENTIAL_PROVIDER")
+		}
+	})
+	clearRegistryEnv(t)
 	for _, tc := range []struct {
 		baseURL string
 		want    bool
 	}{
-		{baseURL: defaultRegistryPublishURL, want: true},
-		{baseURL: "https://REGISTRY.PLASMACITY.COM", want: true},
-		{baseURL: "https://registry.gascity.com:443", want: true},
-		{baseURL: "http://registry.gascity.com"},
-		{baseURL: "https://registry.gascity.com:444"},
-		{baseURL: "https://user@registry.gascity.com"},
-		{baseURL: "https://registry.gascity.com.attacker.test"},
-		{baseURL: "https://registry.gascity.com/api"},
-		{baseURL: "https://localhost:8443"},
-		{baseURL: "https://registry.attacker.test"},
+		{baseURL: testHostedRegistryURL, want: true},
+		{baseURL: "https://REGISTRY.EXAMPLE.TEST", want: true},
+		{baseURL: "https://registry.example.test:443", want: true},
+		{baseURL: "http://registry.example.test"},
+		{baseURL: "https://user@registry.example.test"},
+		{baseURL: "https://registry.example.test/api"},
+		{baseURL: ""},
 	} {
 		t.Run(tc.baseURL, func(t *testing.T) {
 			if got := registryGasworksCredentialOriginAllowed(tc.baseURL); got != tc.want {
@@ -809,7 +788,7 @@ func TestRegistryGasworksCredentialOriginAllowsOnlyCanonicalProductionOrigin(t *
 func TestDoRegistryPublishProviderDoesNotRefreshAfter401(t *testing.T) {
 	_, packDir := setupRegistryPublishRepo(t)
 	clearRegistryEnv(t)
-	const baseURL = defaultRegistryPublishURL
+	const baseURL = testHostedRegistryURL
 
 	oldClient := registryPublishHTTPClient
 	oldFactory := registryNewCredentialSource
@@ -1216,7 +1195,7 @@ func TestRegistryCredentialClientRefusesEveryRedirect(t *testing.T) {
 				refreshes++
 				return "must-not-refresh", nil
 			})
-			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, defaultRegistryPublishURL+"/api/me", nil)
+			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, testHostedRegistryURL+"/api/me", nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1271,7 +1250,7 @@ func TestRegistryCredentialClientAllowsOneDirect401ReplayBeforeRefusingRedirect(
 		}
 		return "refreshed", nil
 	})
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, defaultRegistryPublishURL+"/api/me", nil)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, testHostedRegistryURL+"/api/me", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2219,7 +2198,7 @@ func TestDoRegistryWhoamiUsesGasworksProviderAndRefreshesWithoutPersistingEIA(t 
 
 	var stdout, stderr bytes.Buffer
 	code := doRegistryWhoami(t.Context(), registryLoginOptions{
-		RegistryURL: defaultRegistryPublishURL,
+		RegistryURL: testHostedRegistryURL,
 		Timeout:     time.Second,
 	}, &stdout, &stderr)
 	if code != 0 {
@@ -2238,7 +2217,7 @@ func TestDoRegistryWhoamiUsesGasworksProviderAndRefreshesWithoutPersistingEIA(t 
 	if got := stdout.String(); !strings.Contains(got, "@provider-user (usr_provider)") {
 		t.Fatalf("stdout = %q", got)
 	}
-	if token, err := readRegistryConfiguredToken(defaultRegistryPublishURL); err != nil || token != "" {
+	if token, err := readRegistryConfiguredToken(testHostedRegistryURL); err != nil || token != "" {
 		t.Fatalf("provider EIA persisted as registry token = %q, err=%v", token, err)
 	}
 }
@@ -2479,7 +2458,7 @@ func TestNormalizeRegistryPublishBaseURL(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{"empty uses production default", "", defaultRegistryPublishURL, false},
+		{"empty has no default registry", "", "", true},
 		{"trailing slash trimmed", "https://reg.example/", "https://reg.example", false},
 		{"path query fragment trimmed", "https://reg.example/app/?q=1#frag", "https://reg.example/app", false},
 		{"local http allowed", "http://localhost:3000", "http://localhost:3000", false},
@@ -2632,8 +2611,8 @@ func TestRegistryDeviceLoginCompletesAfterPending(t *testing.T) {
 			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 				t.Errorf("decode device code request: %v", err)
 			}
-			if payload.Label != "GC CLI login" {
-				t.Errorf("label = %q, want GC CLI login", payload.Label)
+			if payload.Label != "PC CLI login" {
+				t.Errorf("label = %q, want PC CLI login", payload.Label)
 			}
 			mu.Lock()
 			codeRequests++
@@ -2675,7 +2654,7 @@ func TestRegistryDeviceLoginCompletesAfterPending(t *testing.T) {
 	defer server.Close()
 
 	var stdout bytes.Buffer
-	token, err := registryDeviceLogin(t.Context(), server.Client(), server.URL, "GC CLI login", &stdout)
+	token, err := registryDeviceLogin(t.Context(), server.Client(), server.URL, "PC CLI login", &stdout)
 	if err != nil {
 		t.Fatalf("registryDeviceLogin: %v", err)
 	}
@@ -2839,7 +2818,7 @@ func TestRegistryBrowserLoginReturnsTokenEndToEnd(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 	go func() {
-		token, err := registryBrowserLogin(ctx, baseURL, "GC CLI login", out, false)
+		token, err := registryBrowserLogin(ctx, baseURL, "PC CLI login", out, false)
 		done <- loginResult{token: token, err: err}
 	}()
 
@@ -3058,3 +3037,6 @@ func TestWriteRegistryPublishSubmittedPinsRegistryURL(t *testing.T) {
 		t.Fatalf("handoff missing %q:\n%s", want, buf.String())
 	}
 }
+
+// testHostedRegistryURL stands in for a hosted registry the user configured.
+const testHostedRegistryURL = "https://registry.example.test"

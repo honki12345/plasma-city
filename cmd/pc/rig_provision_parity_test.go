@@ -46,15 +46,15 @@ func TestRigAddLocalAndAPIProduceIdenticalArtifacts(t *testing.T) {
 	})
 
 	t.Run("root-pack default rig import", func(t *testing.T) {
-		bundledSource, ok := builtinpacks.CanonicalImportSource("gastown")
+		bundledSource, ok := builtinpacks.CanonicalImportSource("dolt")
 		if !ok {
-			t.Fatal("bundled gastown pack not registered")
+			t.Fatal("bundled dolt pack not registered")
 		}
 		// A version-less bundled default-rig import forces the ComposePacks leg
 		// to resolve and commit packs.lock plus the full repo/.beads/formulas/*
 		// set, so the manifest pins the non-trivial artifacts both paths must
 		// agree on rather than mutual absence.
-		cityToml := fmt.Sprintf("[workspace]\nname = \"parity-city\"\n\n[defaults.rig.imports.gastown]\nsource = %q\n", bundledSource)
+		cityToml := fmt.Sprintf("[workspace]\nname = \"parity-city\"\n\n[defaults.rig.imports.dolt]\nsource = %q\n", bundledSource)
 		assertRigAddArtifactsIdentical(t, cityToml, true, "")
 	})
 

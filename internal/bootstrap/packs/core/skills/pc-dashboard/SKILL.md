@@ -10,7 +10,7 @@ convoys, agents, mail, rigs, sessions, and events in real time.
 
 ## Prerequisites
 
-The dashboard is a separate web server. It needs a GC API server to talk to,
+The dashboard is a separate web server. It needs a PC API server to talk to,
 but it no longer has to be launched from inside a city directory.
 
 ### Standalone city mode

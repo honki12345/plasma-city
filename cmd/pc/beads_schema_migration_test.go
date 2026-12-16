@@ -792,7 +792,7 @@ func TestSchemaGuidanceGCBDRigRowRunsTheCitysPinnedBd(t *testing.T) {
 			// form for a rig on pc's managed Dolt server.
 			cityDir, pin, rigDir, cfg := newPinnedGCBDRowCity(t, tt.pin, map[string]string{
 				"metadata.json": `{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_database":"be"}`,
-				"config.yaml":   "issue_prefix: be\ngc.endpoint_origin: inherited_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n",
+				"config.yaml":   "issue_prefix: be\npc.endpoint_origin: inherited_city\npc.endpoint_status: verified\ndolt.auto-start: false\n",
 			})
 			s := pendingGCBDRigState(t, cityDir, cfg, rigDir)
 			if s.BDBinary != pin || s.GCBDBinary != pin {

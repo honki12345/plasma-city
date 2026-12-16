@@ -1248,7 +1248,7 @@ func TestStageHookFilesIncludesKimiHooks(t *testing.T) {
 
 	got := stageHookFiles(nil, cityDir, workDir, []string{"kimi"})
 	want := map[string]string{
-		path.Join("worker", ".kimi", "config.toml"):                       configPath,
+		path.Join("worker", ".kimi", "config.toml"):                          configPath,
 		path.Join("worker", ".kimi", "hooks", "plasmacity-session-start.py"): scriptPath,
 	}
 	for _, entry := range got {

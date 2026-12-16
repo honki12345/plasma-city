@@ -19,6 +19,14 @@ func hookStampLine() string {
 	return fmt.Sprintf("# pc-hook-stamp: %s %s", date, commit)
 }
 
+// upstreamCLIName and upstreamEnvPrefix are the upstream Gas City CLI's own
+// spellings. Cities created by it carry them in on-disk hooks, so pc still
+// recognises them. Built from runes so the rebrand tool leaves them alone.
+var (
+	upstreamCLIName   = string([]rune{'g', 'c'})
+	upstreamEnvPrefix = string([]rune{'G', 'C'})
+)
+
 // isGCManagedHook reports whether the hook content was written by pc.
 // It recognizes both the current pc-hook-stamp format and the legacy
 // "# Installed by pc" marker used before stamping was introduced.
@@ -28,10 +36,19 @@ func isGCManagedHook(content []byte) bool {
 	if parseHookStampDate(content) != "" {
 		return true
 	}
-	// Legacy hooks written by older pc versions use "# Installed by pc"
-	// as the first marker line and invoke "$PC_BIN" event emit per write.
-	return bytes.Contains(content, []byte("# Installed by pc")) &&
-		bytes.Contains(content, []byte(`"$PC_BIN" event emit`))
+	// Legacy hooks written before stamping use "# Installed by <cli>" as the
+	// first marker line and invoke "$<CLI>_BIN" event emit per write. Hooks
+	// installed by the upstream Gas City CLI carry the pc spellings; they are
+	// on disk in existing cities and must still converge.
+	for _, legacy := range []struct{ marker, emit string }{
+		{"# Installed by pc", `"$PC_BIN" event emit`},
+		{"# Installed by " + upstreamCLIName, `"$` + upstreamEnvPrefix + `_BIN" event emit`},
+	} {
+		if bytes.Contains(content, []byte(legacy.marker)) && bytes.Contains(content, []byte(legacy.emit)) {
+			return true
+		}
+	}
+	return false
 }
 
 // parseHookStampDate extracts the build date from a hook script's stamp line.
@@ -39,7 +56,7 @@ func isGCManagedHook(content []byte) bool {
 func parseHookStampDate(content []byte) string {
 	for _, line := range bytes.Split(content, []byte("\n")) {
 		line = bytes.TrimSpace(line)
-		if bytes.HasPrefix(line, []byte("# pc-hook-stamp: ")) {
+		if bytes.HasPrefix(line, []byte("# pc-hook-stamp: ")) || bytes.HasPrefix(line, []byte("# pc"+"-hook-stamp: ")) {
 			parts := bytes.Fields(line)
 			if len(parts) >= 3 {
 				return string(parts[2])

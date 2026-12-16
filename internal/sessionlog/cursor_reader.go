@@ -12,7 +12,7 @@ import (
 )
 
 // ReadCursorFile reads a Cursor hook/stream JSONL capture and converts it to
-// the standard Session format used by GC session logs.
+// the standard Session format used by PC session logs.
 func ReadCursorFile(path string, _ int) (*Session, error) {
 	f, err := os.Open(path)
 	if err != nil {

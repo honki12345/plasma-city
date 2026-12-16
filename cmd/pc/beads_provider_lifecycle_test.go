@@ -310,7 +310,7 @@ func TestProviderLifecycleProcessEnvUsesProxiedModeWithoutDirectLifecycle(t *tes
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "metadata.json"), []byte(`{"database":"dolt","backend":"dolt","dolt_mode":"proxied-server","dolt_database":"pc"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	env := runtimeEnvEntriesToMap(mustProviderLifecycleProcessEnv(t, cityPath, "exec:"+gcBeadsBdScriptPath(cityPath)))
@@ -986,7 +986,7 @@ func TestNormalizeCanonicalBdScopeFilesPreservesAnOpaqueBinding(t *testing.T) {
 	if err := os.WriteFile(metadataPath, []byte(`{"database":"beads","backend":"postgres","storage_endpoint":"postgres://bd@db.example.test:5432","storage_database":"beads_pg"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: hq\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: hq\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -1402,7 +1402,7 @@ prefix = "fr"
 		"dolt_mode":     "server",
 		"dolt_database": "hq",
 	})
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: server\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: server\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	ln := listenOnRandomPort(t)
@@ -1492,7 +1492,7 @@ prefix = "fe"
 		"dolt_mode":     "server",
 		"dolt_database": "hq",
 	})
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: server\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: server\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := contract.EnsureCanonicalMetadata(fsys.OSFS{}, filepath.Join(rigPath, ".beads", "metadata.json"), contract.MetadataState{
@@ -2114,7 +2114,7 @@ func TestSyncConfiguredDoltPortFilesWritesArbitraryRigPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "foobar", Path: rigDir}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "foobar", Path: rigDir}})
 
 	for _, tc := range []struct {
 		dir    string
@@ -2191,7 +2191,7 @@ func TestSyncConfiguredDoltPortFilesWarnsOnRigPortFileRewrite(t *testing.T) {
 	}
 
 	var warn bytes.Buffer
-	if err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "pc", []config.Rig{{Name: "drifty", Path: rigDir}}, &warn); err != nil {
+	if err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "gc", []config.Rig{{Name: "drifty", Path: rigDir}}, &warn); err != nil {
 		t.Fatalf("syncConfiguredDoltPortFiles error = %v", err)
 	}
 
@@ -2335,7 +2335,7 @@ func TestSyncConfiguredDoltPortFilesSilentOnNoChange(t *testing.T) {
 	}
 
 	var warn bytes.Buffer
-	if err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "pc", []config.Rig{{Name: "quiet", Path: rigDir}}, &warn); err != nil {
+	if err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "gc", []config.Rig{{Name: "quiet", Path: rigDir}}, &warn); err != nil {
 		t.Fatalf("syncConfiguredDoltPortFiles error = %v", err)
 	}
 	if strings.Contains(warn.String(), "WARN") {
@@ -2377,7 +2377,7 @@ func TestSyncConfiguredDoltPortFilesReconcilesMalformedManagedConfigs(t *testing
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
 
 	assertManagedScope := func(dir, prefix, origin string) {
 		t.Helper()
@@ -2434,7 +2434,7 @@ func TestSyncConfiguredDoltPortFilesCreatesMissingManagedConfigs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
 
 	for _, tc := range []struct {
 		dir    string
@@ -2484,7 +2484,7 @@ func TestSyncConfiguredDoltPortFilesCanonicalizesExternalAndExplicitScopes(t *te
 	cityDoltConfigs.Store(cityDir, config.DoltConfig{Host: "db.example.com", Port: 3307})
 	t.Cleanup(func() { cityDoltConfigs.Delete(cityDir) })
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "db.example.com", Port: 3307}, "pc", []config.Rig{
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "db.example.com", Port: 3307}, "gc", []config.Rig{
 		{Name: "fe", Path: inheritedRigDir},
 		{Name: "ops", Path: explicitRigDir, DoltHost: "rig-db.example.com", DoltPort: "4406"},
 	})
@@ -2550,7 +2550,7 @@ dolt.auto-start: true
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "fe", Path: rigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "fe", Path: rigDir, Prefix: "fe"}})
 
 	assertScope := func(dir, origin, prefix, status string) {
 		t.Helper()
@@ -2603,7 +2603,7 @@ dolt.auto-start: true
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "ops", Path: rigDir, Prefix: "ops", DoltHost: "deprecated-rig-db.example.com", DoltPort: "6607"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "ops", Path: rigDir, Prefix: "ops", DoltHost: "deprecated-rig-db.example.com", DoltPort: "6607"}})
 
 	cfgData, err := os.ReadFile(filepath.Join(rigDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -2654,7 +2654,7 @@ dolt.auto-start: true
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "deprecated-db.example.com", Port: 3307}, "pc", []config.Rig{{Name: "fe", Path: inheritedRigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "deprecated-db.example.com", Port: 3307}, "gc", []config.Rig{{Name: "fe", Path: inheritedRigDir, Prefix: "fe"}})
 
 	assertScope := func(dir, origin, prefix, status string) {
 		t.Helper()
@@ -2716,7 +2716,7 @@ dolt.auto-start: true
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "ops", Path: rigDir, Prefix: "ops", DoltHost: "deprecated-rig-db.example.com", DoltPort: "6607"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "ops", Path: rigDir, Prefix: "ops", DoltHost: "deprecated-rig-db.example.com", DoltPort: "6607"}})
 
 	cfgData, err := os.ReadFile(filepath.Join(rigDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -2789,7 +2789,7 @@ dolt.auto-start: true
 		}
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "compat-db.example.com", Port: 5507}, "pc", []config.Rig{
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "compat-db.example.com", Port: 5507}, "gc", []config.Rig{
 		{Name: "fe", Path: inheritedRigDir},
 		{Name: "ops", Path: explicitRigDir, DoltHost: "compat-rig-db.example.com", DoltPort: "6608"},
 	})
@@ -2893,7 +2893,7 @@ dolt.auto-start: true
 		t.Fatal(err)
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "compat-db.example.com", Port: 4406}, "pc", []config.Rig{{Name: "fe", Path: rigDir}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "compat-db.example.com", Port: 4406}, "gc", []config.Rig{{Name: "fe", Path: rigDir}})
 
 	assertManagedScope := func(dir, prefix, wantOrigin, wantPort string) {
 		t.Helper()
@@ -3123,7 +3123,7 @@ dolt.auto-start: true
 
 	t.Setenv("PC_DOLT_HOST", "env-db.example.com")
 	t.Setenv("PC_DOLT_PORT", "3307")
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
 
 	assertManagedScope := func(dir, prefix, origin string) {
 		t.Helper()
@@ -3196,7 +3196,7 @@ dolt.auto-start: true
 	cityDoltConfigs.Store(cityDir, config.DoltConfig{Host: "db.example.com", Port: 3307})
 	t.Cleanup(func() { cityDoltConfigs.Delete(cityDir) })
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "db.example.com", Port: 3307}, "pc", []config.Rig{
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "db.example.com", Port: 3307}, "gc", []config.Rig{
 		{Name: "fe", Path: inheritedRigDir},
 		{Name: "ops", Path: explicitRigDir, DoltHost: "rig-db.example.com", DoltPort: "4406"},
 	})
@@ -3257,7 +3257,7 @@ dolt.auto-start: true
 	cityDoltConfigs.Store(cityDir, config.DoltConfig{Host: "db.example.com", Port: 3307})
 	t.Cleanup(func() { cityDoltConfigs.Delete(cityDir) })
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "db.example.com", Port: 3307}, "pc", []config.Rig{{Name: "fe", Path: inheritedRigDir}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{Host: "db.example.com", Port: 3307}, "gc", []config.Rig{{Name: "fe", Path: inheritedRigDir}})
 
 	cfgData, err := os.ReadFile(filepath.Join(inheritedRigDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -3290,7 +3290,7 @@ dolt.auto-start: false
 		t.Fatal(err)
 	}
 
-	if err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir}}, io.Discard); err != nil {
+	if err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir}}, io.Discard); err != nil {
 		t.Fatalf("syncConfiguredDoltPortFiles: %v", err)
 	}
 	if got := mustReadFile(t, scopeMetadataJSONPath(cityDir)); string(got) != string(cityMetadata) {
@@ -3323,7 +3323,7 @@ func TestSyncConfiguredDoltPortFilesReconcilesMirroredPrefixesFromCityConfig(t *
 		}
 	}
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "bd", config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
 
 	assertPrefix := func(dir, want string) {
 		t.Helper()
@@ -3816,7 +3816,7 @@ func TestInitBeadsForDir_execPassesCanonicalDoltDatabase(t *testing.T) {
 
 	t.Setenv("PC_BEADS", "exec:"+script)
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityDir)
-	if err := initBeadsForDir(cityDir, cityDir, "pc", "plasmacity"); err != nil {
+	if err := initBeadsForDir(cityDir, cityDir, "gc", "plasmacity"); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
 
@@ -4546,7 +4546,7 @@ esac
 	t.Setenv("PC_BEADS", "exec:"+script)
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityDir)
 
-	if err := initBeadsForDir(cityDir, cityDir, "pc", "hq"); err != nil {
+	if err := initBeadsForDir(cityDir, cityDir, "gc", "hq"); err != nil {
 		t.Fatalf("initBeadsForDir: %v", err)
 	}
 
@@ -4558,7 +4558,7 @@ esac
 		t.Fatal("ReadConfigState() = !ok, want canonical config")
 	}
 	if configState.IssuePrefix != "gc" {
-		t.Fatalf("IssuePrefix = %q, want pc", configState.IssuePrefix)
+		t.Fatalf("IssuePrefix = %q, want gc", configState.IssuePrefix)
 	}
 	if configState.EndpointOrigin != contract.EndpointOriginManagedCity {
 		t.Fatalf("EndpointOrigin = %q, want %q", configState.EndpointOrigin, contract.EndpointOriginManagedCity)
@@ -4663,7 +4663,7 @@ func TestInitBeadsForDir_execOmitsCanonicalDoltDatabaseWhenUnknown(t *testing.T)
 
 	t.Setenv("PC_BEADS", "exec:"+script)
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityDir)
-	if err := initBeadsForDir(cityDir, cityDir, "pc", ""); err != nil {
+	if err := initBeadsForDir(cityDir, cityDir, "gc", ""); err != nil {
 		t.Fatalf("expected nil, got %v", err)
 	}
 
@@ -4707,7 +4707,7 @@ esac
 
 	t.Setenv("PC_BEADS", "exec:"+script)
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityDir)
-	if err := initBeadsForDir(cityDir, cityDir, "pc", ""); err != nil {
+	if err := initBeadsForDir(cityDir, cityDir, "gc", ""); err != nil {
 		t.Fatalf("initBeadsForDir: %v", err)
 	}
 
@@ -5372,7 +5372,7 @@ dolt.user: city-user
 	t.Setenv("PC_DOLT_HOST", "ambient.invalid")
 	t.Setenv("PC_DOLT_PORT", "9999")
 	t.Setenv("PC_PACK_STATE_DIR", "/wrong/.pc/runtime/packs/dolt")
-	if err := initAndHookDir(cityPath, cityPath, "pc"); err != nil {
+	if err := initAndHookDir(cityPath, cityPath, "gc"); err != nil {
 		t.Fatalf("initAndHookDir(city external): %v", err)
 	}
 	data, err := os.ReadFile(captureFile)
@@ -5579,7 +5579,7 @@ func TestHealthBeadsProviderWaitsForStorePingAfterRecovery(t *testing.T) {
 	// These tests exercise the Plasma City-managed direct-server health/recovery
 	// breaker. Mark the persisted mode explicitly; fresh managed scopes now use
 	// beads' proxied-server lifecycle and correctly skip these operations.
-	cfg := "issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: server\n"
+	cfg := "issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: server\n"
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -5753,7 +5753,7 @@ dolt.port: 3307
 	}
 	t.Setenv("PC_BEADS", "exec:"+writeGcBeadsBdInitEnvCaptureScript(t, filepath.Join(t.TempDir(), "should-not-run")))
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityPath)
-	if err := initAndHookDir(cityPath, cityPath, "pc"); err == nil || !strings.Contains(err.Error(), "invalid canonical city endpoint state") {
+	if err := initAndHookDir(cityPath, cityPath, "gc"); err == nil || !strings.Contains(err.Error(), "invalid canonical city endpoint state") {
 		t.Fatalf("initAndHookDir() error = %v, want invalid canonical city endpoint state", err)
 	}
 }
@@ -5795,7 +5795,7 @@ esac
 
 	t.Setenv("PC_BEADS", "exec:"+script)
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityPath)
-	if err := initAndHookDir(cityPath, cityPath, "pc"); err != nil {
+	if err := initAndHookDir(cityPath, cityPath, "gc"); err != nil {
 		t.Fatalf("initAndHookDir: %v", err)
 	}
 
@@ -5813,7 +5813,7 @@ esac
 		t.Fatal("expected canonical config.yaml to exist")
 	}
 	if cfgState.IssuePrefix != "gc" {
-		t.Fatalf("IssuePrefix = %q, want pc", cfgState.IssuePrefix)
+		t.Fatalf("IssuePrefix = %q, want gc", cfgState.IssuePrefix)
 	}
 	if cfgState.EndpointOrigin != contract.EndpointOriginManagedCity {
 		t.Fatalf("EndpointOrigin = %q, want %q", cfgState.EndpointOrigin, contract.EndpointOriginManagedCity)
@@ -5851,7 +5851,7 @@ func TestInitAndHookDirPreservesAnOpaqueBindingAndSkipsDoltInit(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"demo\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	metadataPath := filepath.Join(cityPath, ".beads", "metadata.json")
@@ -5873,7 +5873,7 @@ exit 99
 	t.Setenv("PC_BEADS", "exec:"+script)
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityPath)
 
-	if err := initAndHookDir(cityPath, cityPath, "pc"); err != nil {
+	if err := initAndHookDir(cityPath, cityPath, "gc"); err != nil {
 		t.Fatalf("initAndHookDir: %v", err)
 	}
 	if data, err := os.ReadFile(callsFile); err == nil {
@@ -5901,7 +5901,7 @@ func TestPublishManagedDoltRuntimeStateIfOwnedSkipsABoundCity(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"demo\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	writeOpaqueBindingScopeFixture(t, cityPath)
@@ -5928,7 +5928,7 @@ func TestClearManagedDoltRuntimeStateIfOwnedSkipsABoundCity(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	writeOpaqueBindingScopeFixture(t, cityPath)
@@ -5968,13 +5968,13 @@ func writeInheritedCityPostgresRigFixture(t *testing.T, rigMetadata string) (str
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"demo\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "metadata.json"), []byte(`{"database":"beads","backend":"postgres","storage_endpoint":"postgres://bd@db.example.test:5432","storage_database":"beads_pg"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(rigPath, ".beads", "config.yaml"), []byte("issue_prefix: pg\ngc.endpoint_origin: inherited_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(rigPath, ".beads", "config.yaml"), []byte("issue_prefix: pg\npc.endpoint_origin: inherited_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	metadataPath := filepath.Join(rigPath, ".beads", "metadata.json")
@@ -5998,13 +5998,13 @@ func TestInitAndHookDirSkipsDoltInitForInheritedCityPostgresRig(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"demo\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "metadata.json"), []byte(`{"database":"beads","backend":"postgres","storage_endpoint":"postgres://bd@db.example.test:5432","storage_database":"beads_pg"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(rigPath, ".beads", "config.yaml"), []byte("issue_prefix: pg\ngc.endpoint_origin: inherited_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(rigPath, ".beads", "config.yaml"), []byte("issue_prefix: pg\npc.endpoint_origin: inherited_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	callsFile := filepath.Join(t.TempDir(), "provider-calls.log")
@@ -6506,7 +6506,7 @@ esac
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: city_canonical\ngc.endpoint_status: verified\ndolt.mode: server\ndolt.host: rig-db.example.com\ndolt.port: 3307\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: city_canonical\npc.endpoint_status: verified\ndolt.mode: server\ndolt.host: rig-db.example.com\ndolt.port: 3307\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -12440,7 +12440,7 @@ func writeBreakerAwarePreflightFakes(t *testing.T, cityPath, healthStderr string
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads", "dolt"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := "issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\n"
+	cfg := "issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\n"
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}

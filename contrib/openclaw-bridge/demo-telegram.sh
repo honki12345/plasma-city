@@ -15,7 +15,7 @@
 # (TELEGRAM_API_ROOT defaults to https://api.telegram.org).
 #
 # Usage: ./demo-telegram.sh
-# Env:   PC_BIN (prebuilt pc binary; default: builds into .cache/gc)
+# Env:   PC_BIN (prebuilt pc binary; default: builds into .cache/pc)
 #        DEMO_DIR (default /tmp/pc-openclaw-telegram-demo)
 #        SUPERVISOR_PORT (default 9872), BRIDGE_PORT (default 8931),
 #        FAKE_TG_PORT (default 8932)

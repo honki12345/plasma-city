@@ -235,7 +235,7 @@ func TestResolveBdScopeTarget(t *testing.T) {
 			want: execStoreTarget{
 				ScopeRoot: cityDir,
 				ScopeKind: "city",
-				Prefix:    "ga",
+				Prefix:    "pl",
 			},
 		},
 		{
@@ -251,7 +251,7 @@ func TestResolveBdScopeTarget(t *testing.T) {
 			want: execStoreTarget{
 				ScopeRoot: cityDir,
 				ScopeKind: "city",
-				Prefix:    "ga",
+				Prefix:    "pl",
 			},
 		},
 		{
@@ -265,7 +265,7 @@ func TestResolveBdScopeTarget(t *testing.T) {
 			want: execStoreTarget{
 				ScopeRoot: cityDir,
 				ScopeKind: "city",
-				Prefix:    "ga",
+				Prefix:    "pl",
 			},
 		},
 		{
@@ -276,7 +276,7 @@ func TestResolveBdScopeTarget(t *testing.T) {
 			want: execStoreTarget{
 				ScopeRoot: cityDir,
 				ScopeKind: "city",
-				Prefix:    "ga",
+				Prefix:    "pl",
 			},
 		},
 		{
@@ -321,7 +321,7 @@ func TestResolveBdScopeTarget(t *testing.T) {
 			want: execStoreTarget{
 				ScopeRoot: cityDir,
 				ScopeKind: "city",
-				Prefix:    "ga",
+				Prefix:    "pl",
 			},
 		},
 	}
@@ -894,7 +894,7 @@ name = "demo"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	jsonlPath := filepath.Join(beadsDir, "issues.jsonl")

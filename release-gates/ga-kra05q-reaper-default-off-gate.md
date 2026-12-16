@@ -51,9 +51,9 @@ Already true before this branch:
 - PASS: `make test-fast-parallel`
 - PASS: `go vet ./...`
 - PASS: `go build -o /tmp/plasmacity-gate-ga-kra05q/pc ./cmd/pc`
-- PASS: `file /tmp/plasmacity-gate-ga-kra05q/gc` reported a dynamically linked
+- PASS: `file /tmp/plasmacity-gate-ga-kra05q/pc` reported a dynamically linked
   Linux x86-64 executable.
-- PASS: `ldd /tmp/plasmacity-gate-ga-kra05q/gc` reported ICU/libstdc++/libc
+- PASS: `ldd /tmp/plasmacity-gate-ga-kra05q/pc` reported ICU/libstdc++/libc
   dynamic dependencies.
 
 ## Notes For Mayor

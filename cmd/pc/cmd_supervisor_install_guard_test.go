@@ -235,12 +235,12 @@ func TestSupervisorSystemdExecStartBinaryParsesQuotedAndUnquotedPaths(t *testing
 		},
 		{
 			name: "quoted",
-			unit: "[Service]\nExecStart=\"/Applications/Plasma City/gc\" supervisor run\n",
+			unit: "[Service]\nExecStart=\"/Applications/Plasma City/pc\" supervisor run\n",
 			want: "/Applications/Plasma City/pc",
 		},
 		{
 			name: "quoted escaped",
-			unit: "[Service]\nExecStart=\"/opt/Gas \\\"City\\\"/gc\" supervisor run\n",
+			unit: "[Service]\nExecStart=\"/opt/Gas \\\"City\\\"/pc\" supervisor run\n",
 			want: "/opt/Gas \"City\"/pc",
 		},
 		{
@@ -265,7 +265,7 @@ func TestSupervisorLaunchdPlistGCPathExtractsProgramArgument(t *testing.T) {
     <string>com.plasmacity.supervisor</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Applications/Gas &amp; City/gc</string>
+        <string>/Applications/Gas &amp; City/pc</string>
         <string>supervisor</string>
         <string>run</string>
     </array>

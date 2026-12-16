@@ -844,7 +844,7 @@ The gate fails on:
 - Any reference to the default tmux server in test cleanup.
 - Writes outside `t.TempDir()`, a test-specific `PC_HOME`, or a test-specific
   repo temp root.
-- References to `~/.dolt`, `~/.config/gc`, or host-global Plasma City state in
+- References to `~/.dolt`, `~/.config/pc`, or host-global Plasma City state in
   tests.
 - Shared package globals mutated by tests without reset in `t.Cleanup`.
 

@@ -19,7 +19,7 @@ func writeUnregisteredBackendScope(t *testing.T, backend string) string {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	config := "issue_prefix: demo\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"
+	config := "issue_prefix: demo\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(config), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +198,7 @@ func TestEveryRegisteredBackendHasAnEnvironmentProjection(t *testing.T) {
 			if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 				t.Fatal(err)
 			}
-			config := "issue_prefix: demo\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"
+			config := "issue_prefix: demo\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"
 			if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(config), 0o644); err != nil {
 				t.Fatal(err)
 			}

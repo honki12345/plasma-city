@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/honki12345/plasma-city/internal/gchome"
 	"github.com/google/uuid"
+	"github.com/honki12345/plasma-city/internal/gchome"
 	"golang.org/x/term"
 )
 

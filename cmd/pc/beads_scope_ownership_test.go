@@ -521,7 +521,7 @@ func TestEnsureFreshRigProviderOwnershipInheritsPersistedCityTopology(t *testing
 		{
 			name:        "legacy GC managed direct local",
 			metadata:    `{"backend":"dolt","dolt_mode":"server"}`,
-			beadsConfig: "pc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: server\ndolt.auto-start: false\n",
+			beadsConfig: "pc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: server\ndolt.auto-start: false\n",
 			staleDolt:   "[dolt]\nhost = \"stale.example\"\nport = 3306\n",
 			wantLegacy:  true,
 		},
@@ -535,7 +535,7 @@ func TestEnsureFreshRigProviderOwnershipInheritsPersistedCityTopology(t *testing
 		{
 			name:        "bd-owned direct local escape hatch",
 			metadata:    `{"backend":"dolt","dolt_mode":"server"}`,
-			beadsConfig: "pc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n",
+			beadsConfig: "pc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n",
 			staleDolt:   "[dolt]\nhost = \"stale.example\"\nport = 3306\n",
 			journalCity: &providerScopeIntent{Transport: "direct", Target: "local"},
 			want:        providerScopeIntent{Transport: "direct", Target: "local"},

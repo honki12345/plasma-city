@@ -8,7 +8,7 @@ const FatalMarker = "pc-fatal:"
 const (
 	ansiBoldRed            = "\x1b[1;31m"
 	ansiReset              = "\x1b[0m"
-	docsBaseURL            = "https://docs.gascityhall.com/"
+	docsBaseURL            = "https://github.com/honki12345/plasma-city/blob/plasma-main/docs/"
 	migrationGuideRepoPath = "docs/guides/shareable-packs.md"
 )
 

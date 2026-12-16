@@ -894,7 +894,7 @@ func TestRunKeepsDanglingLegacyRootLinkWithoutOptIn(t *testing.T) {
 	src := t.TempDir()
 	sink := t.TempDir()
 	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs")
-	target := mustDanglingLegacyLink(t, sink, "core.gc-mail", legacyRoot)
+	target := mustDanglingLegacyLink(t, sink, "core.pc-mail", legacyRoot)
 
 	// No LegacyOwnedRoots: the historical behavior — orphaned pre-manifest
 	// links classify as user-owned and survive forever.
@@ -905,7 +905,7 @@ func TestRunKeepsDanglingLegacyRootLinkWithoutOptIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkSymlink(t, filepath.Join(sink, "core.gc-mail"), target)
+	checkSymlink(t, filepath.Join(sink, "core.pc-mail"), target)
 }
 
 func TestRunDeletesDanglingCacheRepoLink(t *testing.T) {
@@ -915,7 +915,7 @@ func TestRunDeletesDanglingCacheRepoLink(t *testing.T) {
 	// Cache checkout pruned out from under a pre-manifest link.
 	cacheRoot := filepath.Join(t.TempDir(), ".pc", "cache", "repos")
 	target := filepath.Join(cacheRoot, "be555e483c79", "internal", "bootstrap", "packs", "core", "skills", "pc-mail")
-	mustSymlink(t, target, filepath.Join(sink, "core.gc-mail"))
+	mustSymlink(t, target, filepath.Join(sink, "core.pc-mail"))
 
 	_, err := Run(Request{
 		SinkDir:          sink,
@@ -925,7 +925,7 @@ func TestRunDeletesDanglingCacheRepoLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(filepath.Join(sink, "core.gc-mail")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(sink, "core.pc-mail")); !os.IsNotExist(err) {
 		t.Errorf("dangling cache-target link survived: lstat err=%v", err)
 	}
 }

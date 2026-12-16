@@ -168,7 +168,7 @@ name = "test-city"
 	if err := os.WriteFile(filepath.Join(targetDir, "skill.md"), []byte("# skill"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(targetDir, filepath.Join(cityDir, ".claude", "skills", "core.gc-agents")); err != nil {
+	if err := os.Symlink(targetDir, filepath.Join(cityDir, ".claude", "skills", "core.pc-agents")); err != nil {
 		t.Fatal(err)
 	}
 

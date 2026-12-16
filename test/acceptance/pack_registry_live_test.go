@@ -20,15 +20,15 @@ import (
 	helpers "github.com/honki12345/plasma-city/test/acceptance/helpers"
 )
 
-func TestPackRegistryMainIsPreRegisteredOnVanillaInstall(t *testing.T) {
+func TestPackRegistryNoneConfiguredOnVanillaInstall(t *testing.T) {
 	env := newIsolatedAcceptanceEnv(t)
 
 	out, err := helpers.RunGC(env, "", "pack", "registry", "list")
 	if err != nil {
 		t.Fatalf("pc pack registry list failed: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, packregistry.DefaultRegistryName) || !strings.Contains(out, packregistry.DefaultRegistrySource) {
-		t.Fatalf("default registry not listed as main:\n%s", out)
+	if strings.Contains(out, "gascity-packs") {
+		t.Fatalf("a vanilla install lists an upstream registry:\n%s", out)
 	}
 }
 
@@ -40,18 +40,8 @@ func TestPackRegistryLiveImportsEveryCatalogPack(t *testing.T) {
 	env := newIsolatedAcceptanceEnv(t)
 	var out string
 
-	if source == packregistry.DefaultRegistryName {
+	{
 		var err error
-		out, err = helpers.RunGC(env, "", "pack", "registry", "refresh", packregistry.DefaultRegistryName)
-		if err != nil {
-			t.Fatalf("pc pack registry refresh main failed: %v\n%s", err, out)
-		}
-	} else {
-		var err error
-		out, err = helpers.RunGC(env, "", "pack", "registry", "remove", packregistry.DefaultRegistryName)
-		if err != nil {
-			t.Fatalf("pc pack registry remove main failed: %v\n%s", err, out)
-		}
 		out, err = helpers.RunGC(env, "", "pack", "registry", "add", packregistry.DefaultRegistryName, source)
 		if err != nil {
 			t.Fatalf("pc pack registry add main failed: %v\n%s", err, out)

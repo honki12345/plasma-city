@@ -540,7 +540,7 @@ func requireArgsMatchGoMod(t *testing.T, name, dockerfile, goMod string, pins ..
 	}
 }
 
-// TestTrivyIgnoreDropsGCModuleWaiversPastThreshold enforces that no usr/local/bin/gc
+// TestTrivyIgnoreDropsGCModuleWaiversPastThreshold enforces that no usr/local/bin/pc
 // x/net, x/crypto, or grpc CVE waiver outlives the go.mod bump that fixes it. Unlike the
 // rebuilt tools (bd, dolt, gh), pc is built straight from this module, so a waiver on a
 // pc path is only honest while go.mod still pins a vulnerable version. Each CVE records

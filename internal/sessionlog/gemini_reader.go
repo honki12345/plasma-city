@@ -13,7 +13,7 @@ import (
 )
 
 // ReadGeminiFile reads a Gemini session JSON/JSONL file and converts it to the
-// standard Session format used by GC session transcripts.
+// standard Session format used by PC session transcripts.
 //
 // Gemini stores sessions at ~/.gemini/tmp/<project>/chats/session-*.json or
 // session-*.jsonl. Older files are single JSON objects with a linear messages[]

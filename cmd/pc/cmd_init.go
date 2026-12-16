@@ -144,12 +144,12 @@ func runWizard(stdin io.Reader, stdout io.Writer) wizardConfig {
 
 	br := bufio.NewReader(stdin)
 
-	fmt.Fprintln(stdout, "Welcome to Plasma City SDK!")                                         //nolint:errcheck // best-effort stdout
-	fmt.Fprintln(stdout, "")                                                                 //nolint:errcheck // best-effort stdout
-	fmt.Fprintln(stdout, "Choose a config template:")                                        //nolint:errcheck // best-effort stdout
+	fmt.Fprintln(stdout, "Welcome to Plasma City SDK!")                             //nolint:errcheck // best-effort stdout
+	fmt.Fprintln(stdout, "")                                                        //nolint:errcheck // best-effort stdout
+	fmt.Fprintln(stdout, "Choose a config template:")                               //nolint:errcheck // best-effort stdout
 	fmt.Fprintln(stdout, "  1. minimal   — default coding agent (default)")         //nolint:errcheck // best-effort stdout
 	fmt.Fprintln(stdout, "  2. custom    — empty workspace, configure it yourself") //nolint:errcheck // best-effort stdout
-	fmt.Fprintf(stdout, "Template [1]: ")                                                    //nolint:errcheck // best-effort stdout
+	fmt.Fprintf(stdout, "Template [1]: ")                                           //nolint:errcheck // best-effort stdout
 
 	configChoice := readLine(br)
 	configName := defaultInitTemplate
@@ -1313,7 +1313,7 @@ func cmdInitFromTOMLFileWithOptionsInternal(fs fsys.FS, tomlSrc, cityPath, nameO
 		}
 	}
 
-	fmt.Fprintf(stdout, "Welcome to Plasma City!\n")                                           //nolint:errcheck // best-effort stdout
+	fmt.Fprintf(stdout, "Welcome to Plasma City!\n")                                        //nolint:errcheck // best-effort stdout
 	fmt.Fprintf(stdout, "Initialized city %q from %s.\n", cityName, filepath.Base(tomlSrc)) //nolint:errcheck // best-effort stdout
 	return finalizeInit(cityPath, stdout, stderr, initFinalizeOptions{
 		skipProviderReadiness: skipProviderReadiness,
@@ -1376,7 +1376,7 @@ func doInit(fs fsys.FS, cityPath string, wiz wizardConfig, nameOverride string, 
 			}
 		}
 		cityName := resolveCityName(nameOverride, "", cityPath)
-		fmt.Fprintln(stdout, "Welcome to Plasma City!")                              //nolint:errcheck // best-effort stdout
+		fmt.Fprintln(stdout, "Welcome to Plasma City!")                           //nolint:errcheck // best-effort stdout
 		fmt.Fprintf(stdout, "Bootstrapped city %q runtime scaffold.\n", cityName) //nolint:errcheck // best-effort stdout
 		return 0
 	}
@@ -1524,13 +1524,13 @@ func doInit(fs fsys.FS, cityPath string, wiz wizardConfig, nameOverride string, 
 	case wiz.interactive:
 		fmt.Fprintf(stdout, "Created %s config (Level 1) in %q.\n", wiz.configName, cityName) //nolint:errcheck // best-effort stdout
 	case wiz.configName == "empty":
-		fmt.Fprintln(stdout, "Welcome to Plasma City!")                                   //nolint:errcheck // best-effort stdout
+		fmt.Fprintln(stdout, "Welcome to Plasma City!")                                //nolint:errcheck // best-effort stdout
 		fmt.Fprintf(stdout, "Initialized bare city %q (no bundled pack).\n", cityName) //nolint:errcheck // best-effort stdout
 	case defaultProvider != "":
-		fmt.Fprintln(stdout, "Welcome to Plasma City!")                                                      //nolint:errcheck // best-effort stdout
+		fmt.Fprintln(stdout, "Welcome to Plasma City!")                                                   //nolint:errcheck // best-effort stdout
 		fmt.Fprintf(stdout, "Initialized city %q with default provider %q.\n", cityName, defaultProvider) //nolint:errcheck // best-effort stdout
 	default:
-		fmt.Fprintln(stdout, "Welcome to Plasma City!")                                     //nolint:errcheck // best-effort stdout
+		fmt.Fprintln(stdout, "Welcome to Plasma City!")                                  //nolint:errcheck // best-effort stdout
 		fmt.Fprintf(stdout, "Initialized city %q with default mayor agent.\n", cityName) //nolint:errcheck // best-effort stdout
 	}
 	return 0
@@ -1943,7 +1943,7 @@ func doInitFromDirWithOptionsFSInternal(fs fsys.FS, srcDir, cityPath, nameOverri
 		})
 	}
 
-	fmt.Fprintln(stdout, "Welcome to Plasma City!")                                           //nolint:errcheck // best-effort stdout
+	fmt.Fprintln(stdout, "Welcome to Plasma City!")                                        //nolint:errcheck // best-effort stdout
 	fmt.Fprintf(stdout, "Initialized city %q from %s.\n", cityName, filepath.Base(srcDir)) //nolint:errcheck // best-effort stdout
 	return finalizeInit(cityPath, stdout, stderr, initFinalizeOptions{
 		skipProviderReadiness: skipProviderReadiness,

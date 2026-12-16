@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/honki12345/plasma-city/internal/api"
 	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/citywriteauth"
@@ -27,7 +28,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/git"
 	"github.com/honki12345/plasma-city/internal/runtime"
 	"github.com/honki12345/plasma-city/internal/ssrf"
-	"github.com/google/uuid"
 )
 
 // The capstone wire E2E (G23). It stands up a REAL hardened city — real
@@ -313,11 +313,11 @@ func capstoneRigInConfig(cs *controllerState, name string) bool {
 }
 
 // rigAdd/sling arg thunks keep the long positional call sites readable. Every
-// scenario adds the same rig identity (name "web", prefix "pc" so the file
+// scenario adds the same rig identity (name "web", prefix "gc" so the file
 // store's gc-N bead IDs prefix-route to it, branch "main"); only the request_id
 // and output buffers vary, so they are the only parameters.
 func capstoneRigAdd(h *capstoneHarness, c *api.Client, reqID string, stdout, stderr *bytes.Buffer) int {
-	return cmdRigAddRemote(c, h.target(), nil, capstonePublicGitURL(), reqID, "web", "pc", "main", nil, false, false, false, stdout, stderr)
+	return cmdRigAddRemote(c, h.target(), nil, capstonePublicGitURL(), reqID, "web", "gc", "main", nil, false, false, false, stdout, stderr)
 }
 
 func capstoneSling(h *capstoneHarness, c *api.Client, target, beadID string, stdout, stderr *bytes.Buffer) int {
@@ -338,7 +338,7 @@ func TestCapstoneOneLinerAndIdempotentReplay(t *testing.T) {
 	if !strings.Contains(addOut.String(), "Cloning rig working tree from git") {
 		t.Errorf("missing clone progress line:\n%s", addOut.String())
 	}
-	if !strings.Contains(addOut.String(), "provisioned → web (prefix pc, branch main)") {
+	if !strings.Contains(addOut.String(), "provisioned → web (prefix gc, branch main)") {
 		t.Errorf("missing terminal provisioned line:\n%s", addOut.String())
 	}
 	if !strings.Contains(addErr.String(), "target: capstone-city @ ") {

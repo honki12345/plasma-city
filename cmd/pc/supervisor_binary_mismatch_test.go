@@ -432,7 +432,7 @@ func TestSupervisorServiceBinaryReadsLaunchdPlist(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(plist), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	content := "<plist><dict><key>ProgramArguments</key><array><string>/opt/homebrew/bin/gc</string><string>supervisor</string><string>run</string></array></dict></plist>"
+	content := "<plist><dict><key>ProgramArguments</key><array><string>/opt/homebrew/bin/pc</string><string>supervisor</string><string>run</string></array></dict></plist>"
 	if err := os.WriteFile(plist, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -463,7 +463,7 @@ func TestSupervisorServiceBinaryReadsSystemdUnit(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(unit), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(unit, []byte("[Service]\nExecStart=\"/home/linuxbrew/.linuxbrew/bin/gc\" supervisor run\n"), 0o644); err != nil {
+	if err := os.WriteFile(unit, []byte("[Service]\nExecStart=\"/home/linuxbrew/.linuxbrew/bin/pc\" supervisor run\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

@@ -169,13 +169,13 @@ Run `make help` for the full list. The most useful targets are:
 
 > **`make install` writes to the shared `$(go env GOPATH)/bin`.** It (and
 > `go install ./cmd/pc`) install `pc` there, and `make install` also re-points
-> an existing `~/.local/bin/gc` at the result — so when that path is the binary
-> a running deployment uses (commonly `~/.local/bin/gc` → `~/go/bin/gc`),
+> an existing `~/.local/bin/pc` at the result — so when that path is the binary
+> a running deployment uses (commonly `~/.local/bin/pc` → `~/go/bin/pc`),
 > installing from any checkout silently replaces the live `pc`, and every later
 > `pc` exec runs the just-installed build. To redirect when that isn't
 > intended, run `make install INSTALL_DIR=<dir>` (the `install` target writes
 > `$(go env GOPATH)/bin` and ignores `GOBIN`), or for a plain
-> `go install ./cmd/pc` set `GOBIN=<dir>`. `make build` (→ `./bin/gc`) is
+> `go install ./cmd/pc` set `GOBIN=<dir>`. `make build` (→ `./bin/pc`) is
 > unaffected.
 
 ## macOS Local Development

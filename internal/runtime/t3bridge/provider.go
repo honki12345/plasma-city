@@ -21,12 +21,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/gorilla/websocket"
 	"github.com/honki12345/plasma-city/internal/beadmeta"
 	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/runtime"
-	"github.com/google/uuid"
-	"github.com/gorilla/websocket"
 )
 
 var (
@@ -511,7 +511,7 @@ func NewProvider() *Provider {
 func resolveLegacyStateDir() string {
 	stateDir := os.Getenv("PC_EXEC_STATE_DIR")
 	if stateDir != "" {
-		// PC_EXEC_STATE_DIR is trusted — it's set by the GC controller,
+		// PC_EXEC_STATE_DIR is trusted — it's set by the PC controller,
 		// not by external input. Validate it's an absolute path before use.
 		if !filepath.IsAbs(stateDir) {
 			return ""
@@ -782,7 +782,7 @@ func ParseSessionEnv(raw string) map[string]string {
 	return env
 }
 
-// SessionNameFromMetadata derives the GC session name from thread custom
+// SessionNameFromMetadata derives the PC session name from thread custom
 // metadata, falling back to the session env and then the agent name.
 func SessionNameFromMetadata(meta map[string]string) string {
 	if meta == nil {
@@ -2519,7 +2519,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 			if worktreePath != "" {
 				_ = p.rpcUpdateThreadMeta(threadID, worktreeBranch, worktreePath)
 			}
-			_ = p.dispatchActivity(threadID, "pc.session.reused", "GC session reused", map[string]interface{}{
+			_ = p.dispatchActivity(threadID, "pc.session.reused", "PC session reused", map[string]interface{}{
 				"agent":       envelope.GC.Agent,
 				"template":    envelope.GC.Template,
 				"convoyId":    envelope.Assignment.ConvoyID,
@@ -2586,7 +2586,7 @@ func (p *Provider) Start(_ context.Context, name string, cfg runtime.Config) err
 	p.setRecentStart(name, time.Now())
 	fmt.Fprintf(os.Stderr, "t3bridge: Start(%s) writing pc metadata thread=%s\n", name, threadID) //nolint:errcheck
 	_ = p.dispatchThreadMeta(threadID, initialGCMetadata)
-	_ = p.dispatchActivity(threadID, "pc.session.started", "GC session started", map[string]interface{}{
+	_ = p.dispatchActivity(threadID, "pc.session.started", "PC session started", map[string]interface{}{
 		"agent":       envelope.GC.Agent,
 		"rig":         envelope.GC.RigName,
 		"city":        envelope.GC.CityName,
@@ -2664,7 +2664,7 @@ func (p *Provider) Stop(name string) error {
 	}
 
 	drained, _ := p.GetMeta(name, "drained")
-	p.recordStateChange(binding.ThreadID, "stopped", "GC session stopped", nil)
+	p.recordStateChange(binding.ThreadID, "stopped", "PC session stopped", nil)
 	_ = p.dispatchThreadSessionStop(binding.ThreadID)
 
 	if drained == "1" {
@@ -2789,10 +2789,10 @@ func (p *Provider) SetMeta(name, key, value string) error {
 	}
 	switch {
 	case key == "PC_DRAIN":
-		p.recordStateChange(binding.ThreadID, "draining", "GC session draining", nil)
+		p.recordStateChange(binding.ThreadID, "draining", "PC session draining", nil)
 	case key == "PC_DRAIN_ACK" && value == "1":
 		_ = writeMetaValue(name, "drained", "1")
-		p.recordStateChange(binding.ThreadID, "drained", "GC session drained", nil)
+		p.recordStateChange(binding.ThreadID, "drained", "PC session drained", nil)
 	}
 	return nil
 }

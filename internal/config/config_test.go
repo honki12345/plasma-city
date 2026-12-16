@@ -4905,7 +4905,7 @@ func TestReservedPrefixWarnings_SiteBoundHQPrefix(t *testing.T) {
 // warnings.
 func TestReservedPrefixWarnings_NonReservedNoWarnings(t *testing.T) {
 	rigs := []Rig{
-		{Name: "my-cloud", Path: "/a"},              // derives to "mc"
+		{Name: "my-cloud", Path: "/a"},                 // derives to "mc"
 		{Name: "plasmacity", Path: "/b", Prefix: "ga"}, // explicit "ga"
 	}
 	if warnings := ReservedPrefixWarnings(rigs, "hq"); len(warnings) != 0 {

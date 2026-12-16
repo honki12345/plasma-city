@@ -223,7 +223,7 @@ cities = ["north", " south "]
 func TestDefaultHomeWithEnv(t *testing.T) {
 	t.Setenv("PC_HOME", "/custom/pc")
 	if got := DefaultHome(); got != "/custom/pc" {
-		t.Errorf("expected /custom/gc, got %s", got)
+		t.Errorf("expected /custom/pc, got %s", got)
 	}
 }
 
@@ -270,7 +270,7 @@ func TestDefaultHomeCanonicalizesRelativeOverride(t *testing.T) {
 func TestRuntimeDirWithXDG(t *testing.T) {
 	t.Setenv("XDG_RUNTIME_DIR", "/run/user/1000")
 	if got := RuntimeDir(); got != "/run/user/1000/pc" {
-		t.Errorf("expected /run/user/1000/gc, got %s", got)
+		t.Errorf("expected /run/user/1000/pc, got %s", got)
 	}
 }
 

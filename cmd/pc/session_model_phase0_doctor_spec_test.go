@@ -86,7 +86,7 @@ func TestPhase0DoctorReportsMissingBeadOwner(t *testing.T) {
 		Type:     "task",
 		Status:   "open",
 		Title:    "missing owner",
-		Assignee: "pc-missing-session",
+		Assignee: "gc-missing-session",
 	}); err != nil {
 		t.Fatalf("create work bead: %v", err)
 	}

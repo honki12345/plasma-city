@@ -52,7 +52,7 @@ type registryLoginOptions struct {
 
 func newRegistryLoginCmd(stdout, stderr io.Writer) *cobra.Command {
 	opts := registryLoginOptions{
-		Label:   "GC CLI login",
+		Label:   "PC CLI login",
 		Timeout: 15 * time.Minute,
 	}
 	cmd := &cobra.Command{
@@ -70,7 +70,7 @@ By default this opens a browser for GitHub or Google Workspace sign-in. Use
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then "+defaultRegistryPublishURL)
+	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default)")
 	cmd.Flags().StringVar(&opts.Token, "token", "", "registry API token; defaults to PC_REGISTRY_TOKEN")
 	cmd.Flags().StringVar(&opts.Label, "label", opts.Label, "label for the registry API token")
 	cmd.Flags().BoolVar(&opts.Device, "device", false, "use device-code login instead of browser callback login")
@@ -88,9 +88,9 @@ func newRegistryWhoamiCmd(stdout, stderr io.Writer) *cobra.Command {
 		Short: "Show the authenticated registry account",
 		Long: `Show the Registry account for the active credential.
 
-Explicit, environment, and stored native Registry tokens take precedence. For
-the canonical hosted Registry, pc otherwise uses the existing Gasworks login
-through the configured credential provider without storing its credential.`,
+Explicit, environment, and stored native Registry tokens take precedence.
+Otherwise pc asks the external credential provider named by
+PC_CREDENTIAL_PROVIDER, without storing its credential.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if doRegistryWhoami(cmd.Context(), opts, stdout, stderr) != 0 {
@@ -99,7 +99,7 @@ through the configured credential provider without storing its credential.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then "+defaultRegistryPublishURL)
+	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default)")
 	cmd.Flags().StringVar(&opts.Token, "token", "", "registry API token; defaults to PC_REGISTRY_TOKEN or stored login")
 	return cmd
 }

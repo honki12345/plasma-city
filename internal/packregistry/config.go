@@ -18,10 +18,12 @@ import (
 const ConfigSchema = 1
 
 const (
-	// DefaultRegistryName is the built-in public pack registry name.
+	// DefaultRegistryName is the conventional name for a user's primary pack
+	// registry. Plasma City ships no built-in registry: a fresh home has none
+	// configured, and nothing is fetched until the user runs
+	// `pc pack registry add <name> <source>`. (Upstream Plasma City pre-configured
+	// its own public catalog here; Plasma City must not contact it implicitly.)
 	DefaultRegistryName = "main"
-	// DefaultRegistrySource is the public gascity-packs registry catalog.
-	DefaultRegistrySource = "https://raw.githubusercontent.com/gastownhall/gascity-packs/main/registry.toml"
 )
 
 var registryNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
@@ -39,11 +41,6 @@ type Registry struct {
 	Source string `toml:"source"`
 }
 
-// DefaultRegistry returns the first-party public pack registry.
-func DefaultRegistry() Registry {
-	return Registry{Name: DefaultRegistryName, Source: DefaultRegistrySource}
-}
-
 // ConfigPath returns the registries.toml path for a Plasma City home.
 func ConfigPath(home string) string {
 	return gchome.RegistriesPath(home)
@@ -56,13 +53,7 @@ func LoadConfig(home string) (Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return Config{
-				Schema: ConfigSchema,
-				Registries: []Registry{{
-					Name:   DefaultRegistryName,
-					Source: DefaultRegistrySource,
-				}},
-			}, nil
+			return Config{Schema: ConfigSchema}, nil
 		}
 		return cfg, fmt.Errorf("reading registries.toml: %w", err)
 	}
@@ -79,17 +70,10 @@ func LoadConfig(home string) (Config, error) {
 	return cfg, validateConfig(cfg)
 }
 
-// EnsureDefaultRegistryConfig writes the first-party registry config for a fresh Plasma City home.
-func EnsureDefaultRegistryConfig(home string) error {
-	return WithConfigLock(home, func() error {
-		path := ConfigPath(home)
-		if _, err := os.Stat(path); err == nil {
-			return nil
-		} else if !os.IsNotExist(err) {
-			return fmt.Errorf("checking registries.toml: %w", err)
-		}
-		return SaveConfig(home, Config{Registries: []Registry{DefaultRegistry()}})
-	})
+// EnsureDefaultRegistryConfig is a no-op kept for callers: Plasma City has
+// no built-in registry to seed, so a fresh home stays with zero registries.
+func EnsureDefaultRegistryConfig(_ string) error {
+	return nil
 }
 
 // SaveConfig validates and writes registry configuration.

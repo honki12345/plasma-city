@@ -187,7 +187,7 @@ func TestEnsureGCOwnedProxiedScopeSharedServerOff(t *testing.T) {
 
 	t.Run("legacy managed scope bound on by an earlier init is flipped off", func(t *testing.T) {
 		cityPath, _ := proxiedEnvTestCity(t)
-		writeScopeConfigYAML(t, cityPath, "issue_prefix: hq\ngc.endpoint_origin: managed_city\ndolt.shared-server: true\n")
+		writeScopeConfigYAML(t, cityPath, "issue_prefix: hq\npc.endpoint_origin: managed_city\ndolt.shared-server: true\n")
 		if err := ensureGCOwnedProxiedScopeSharedServerOff(cityPath, cityPath); err != nil {
 			t.Fatal(err)
 		}

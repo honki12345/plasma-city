@@ -31,7 +31,7 @@ the reviewed commit; the normal deploy path applies.
 
 ## Build and smoke evidence
 
-- `make build`: **PASS**; built `bin/gc` from the reviewed commit.
+- `make build`: **PASS**; built `bin/pc` from the reviewed commit.
 - `./bin/pc version`: **PASS** (`dev`).
 - `./bin/pc --help`: **PASS**.
 - `make check-schema`: **PASS**; regenerated reference files remained clean.

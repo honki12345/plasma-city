@@ -43,7 +43,7 @@ pc [flags]
 | [pc doctor](#pc-doctor) | Check workspace health |
 | [pc dolt-cleanup](#pc-dolt-cleanup) | Find and remove orphaned Dolt databases (Go-side core) |
 | [pc event](#pc-event) | Event operations |
-| [pc events](#pc-events) | Show events from the GC API |
+| [pc events](#pc-events) | Show events from the PC API |
 | [pc extmsg](#pc-extmsg) | Manage external-conversation bindings |
 | [pc formula](#pc-formula) | Manage and inspect formulas |
 | [pc github](#pc-github) | GitHub integration commands |
@@ -1409,7 +1409,7 @@ pc costs
 
 ## pc dashboard
 
-Open the GC dashboard in your browser.
+Open the PC dashboard in your browser.
 
 The dashboard SPA is embedded in the pc binary and served same-origin by the
 supervisor; it is no longer a separate static server. This command resolves the
@@ -1423,7 +1423,7 @@ pc dashboard [flags]
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--no-open` | bool |  | print the dashboard URL instead of opening a browser |
 
 | Subcommand | Description |
@@ -1432,7 +1432,7 @@ pc dashboard [flags]
 
 ## pc dashboard serve
 
-Report the URL where the GC dashboard is served.
+Report the URL where the PC dashboard is served.
 
 The dashboard SPA is embedded in the pc binary and served same-origin by the
 supervisor; "pc dashboard serve" no longer starts a static server. It resolves
@@ -1444,7 +1444,7 @@ pc dashboard serve [flags]
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--no-open` | bool |  | print the dashboard URL instead of opening a browser |
 
 ## pc doctor
@@ -1593,7 +1593,7 @@ pc event emit <type> [flags]
 
 ## pc events
 
-Show events from the GC API with optional filtering.
+Show events from the PC API with optional filtering.
 
 The API is the source of truth for both city-scoped and supervisor-scoped
 events. In a city directory (or with --city), this command reflects the
@@ -1622,7 +1622,7 @@ pc events --follow --after-cursor city-a:12,city-b:9
 |------|------|---------|-------------|
 | `--after` | uint64 |  | Resume from this city event sequence number (city scope only) |
 | `--after-cursor` | string |  | Resume from this supervisor event cursor (supervisor scope only) |
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--follow` | bool |  | Continuously stream events as they arrive |
 | `--payload-match` | stringArray |  | Filter by payload field (key=value or key.subkey=value, repeatable) |
 | `--seq` | bool |  | Print the current head cursor and exit |
@@ -1672,7 +1672,7 @@ pc --city /path/to/city events rotate --api http://127.0.0.1:8080
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--api` | string |  | GC API server URL override (auto-discovered by default) |
+| `--api` | string |  | PC API server URL override (auto-discovered by default) |
 | `--wait` | bool |  | Wait for archive compression to complete before returning |
 
 ## pc extmsg
@@ -3176,7 +3176,7 @@ pc pack registry login [flags]
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--device` | bool |  | use device-code login instead of browser callback login |
-| `--label` | string | `GC CLI login` | label for the registry API token |
+| `--label` | string | `PC CLI login` | label for the registry API token |
 | `--no-browser` | bool |  | print the browser login URL instead of opening it |
 | `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
 | `--timeout` | duration | `15m0s` | maximum time to wait for interactive login |

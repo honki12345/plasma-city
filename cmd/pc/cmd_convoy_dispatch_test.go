@@ -4434,7 +4434,7 @@ func TestControlDispatcherBareRoute(t *testing.T) {
 		{"rig/core.control-dispatcher", "rig/control-dispatcher"},
 		{"control-dispatcher", ""},     // already bare: no distinct alias
 		{"rig/control-dispatcher", ""}, // already bare (rig-scoped)
-		{"plasmacity.polecat", ""},        // not a control dispatcher
+		{"plasmacity.polecat", ""},     // not a control dispatcher
 		{"", ""},
 	}
 	for _, tc := range cases {

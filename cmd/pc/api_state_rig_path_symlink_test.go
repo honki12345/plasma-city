@@ -13,7 +13,7 @@ import (
 
 // TestAssertRigPathWithinCityAcceptsResolvedTargetUnderSymlinkedCity pins that a
 // rig living INSIDE the city validates even when the city is reached through a
-// symlinked ancestor (e.g. ~/pc -> /data/gc, the exact case
+// symlinked ancestor (e.g. ~/pc -> /data/pc, the exact case
 // resolveStoreScopeRoot's own comment says it supports).
 //
 // controllerState.CreateRig sets r.Path = resolveStoreScopeRoot(...), which

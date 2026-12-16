@@ -1494,7 +1494,7 @@ func TestLaunchdPrintReportsRunningAnchorsStateLine(t *testing.T) {
 	}{
 		{
 			name: "top-level running state",
-			out:  "gui/501/com.plasmacity.supervisor = {\n\tstate = running\n\tprogram = /usr/local/bin/gc\n}\n",
+			out:  "gui/501/com.plasmacity.supervisor = {\n\tstate = running\n\tprogram = /usr/local/bin/pc\n}\n",
 			want: true,
 		},
 		{
@@ -6846,12 +6846,12 @@ func TestRenderSupervisorSystemdTemplateQuotesGCPathWithSpaces(t *testing.T) {
 		},
 		{
 			name:   `path_with_embedded_backslash`,
-			gcPath: `/opt/foo\bar/gc`,
+			gcPath: `/opt/foo\bar/pc`,
 			want:   `ExecStart="/opt/foo\\bar/pc" supervisor run`,
 		},
 		{
 			name:   `paranoia_spaces_and_embedded_quotes`,
-			gcPath: `/srv/binaries/edge "case"/gc`,
+			gcPath: `/srv/binaries/edge "case"/pc`,
 			want:   `ExecStart="/srv/binaries/edge \"case\"/pc" supervisor run`,
 		},
 	}

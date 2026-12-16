@@ -22,8 +22,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/google/uuid"
+	"github.com/honki12345/plasma-city/internal/events"
 )
 
 const (

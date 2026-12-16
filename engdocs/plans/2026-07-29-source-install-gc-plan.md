@@ -45,7 +45,7 @@ compatibility symlink in `~/.local/bin` when that directory exists.
 ### Scope Boundaries
 
 In scope: the source build, the supported user-level Go binary installation,
-the `~/.local/bin/gc` link created by the Makefile, and verification.
+the `~/.local/bin/pc` link created by the Makefile, and verification.
 
 Out of scope: Homebrew installation, shell-profile edits, city/service restart,
 dependency upgrades, and code changes.

@@ -1106,7 +1106,7 @@ func TestMatchPayload(t *testing.T) {
 				},
 			},
 		}
-		if !matchPayload(payload, map[string][]string{"bead.metadata.gc.root_bead_id": {"ga-root"}}) {
+		if !matchPayload(payload, map[string][]string{"bead.metadata.pc.root_bead_id": {"ga-root"}}) {
 			t.Fatal("expected dotted path to match literal metadata key pc.root_bead_id")
 		}
 	})

@@ -53,6 +53,8 @@ const (
 	// operations (e.g., agent writes) still invoke them for autoclose, and
 	// the controller cache covers the same bead events for pc's own writes.
 	gcHookStampPrefix = "# pc-hook-stamp: "
+	// upstreamHookStampPrefix is the stamp the upstream Gas City CLI wrote.
+	upstreamHookStampPrefix = "# pc" + "-hook-stamp: "
 )
 
 // BeadsDiagnostic summarizes native-store selection for status surfaces.
@@ -481,7 +483,9 @@ func scopeHasExecutableBdHooks(scopeRoot string) bool {
 // incidental occurrence in a comment or echo body cannot exempt a non-pc hook.
 func isGCStampedHook(content []byte) bool {
 	for _, line := range bytes.Split(content, []byte("\n")) {
-		if bytes.HasPrefix(bytes.TrimSpace(line), []byte(gcHookStampPrefix)) {
+		trimmed := bytes.TrimSpace(line)
+		// Hooks installed by the upstream Gas City CLI carry the pc spelling.
+		if bytes.HasPrefix(trimmed, []byte(gcHookStampPrefix)) || bytes.HasPrefix(trimmed, []byte(upstreamHookStampPrefix)) {
 			return true
 		}
 	}

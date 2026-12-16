@@ -95,7 +95,7 @@ func TestManagedDoltReadOnlyProbeRegistersIgnoreRuleLast(t *testing.T) {
 
 func TestManagedDoltQuoteIdentEscapesBackticks(t *testing.T) {
 	cases := map[string]string{
-		"plasmacity":          "`plasmacity`",
+		"plasmacity":       "`plasmacity`",
 		"003":              "`003`",
 		"with`backtick":    "`with``backtick`",
 		"name with spaces": "`name with spaces`",

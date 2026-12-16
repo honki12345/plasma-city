@@ -251,3 +251,16 @@ func TestLoginLabelOrDefault(t *testing.T) {
 		t.Fatalf("empty label = %q; want non-empty defaultTokenLabel() fallback %q", got, fallback)
 	}
 }
+
+// TestNormalizeServiceBaseURLHasNoDefault pins that pc login never falls back
+// to a compiled-in hosted service (upstream defaulted to its own company's).
+func TestNormalizeServiceBaseURLHasNoDefault(t *testing.T) {
+	if got, err := normalizeServiceBaseURL(""); err == nil {
+		t.Fatalf("normalizeServiceBaseURL(\"\") = %q, want an error naming --at", got)
+	} else if !strings.Contains(err.Error(), "--at") {
+		t.Fatalf("error = %v, want it to name --at", err)
+	}
+	if defaultServiceURL != "" {
+		t.Fatalf("defaultServiceURL = %q, want empty", defaultServiceURL)
+	}
+}

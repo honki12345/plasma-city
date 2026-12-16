@@ -20,7 +20,7 @@ func TestCompletionCommandBash(t *testing.T) {
 	if !strings.Contains(script, "# bash completion V2 for pc") {
 		t.Fatalf("completion output missing bash header:\n%s", script)
 	}
-	if !strings.Contains(script, "__start_gc()") {
+	if !strings.Contains(script, "__start_pc()") {
 		t.Fatalf("completion output missing pc completion entrypoint:\n%s", script)
 	}
 }

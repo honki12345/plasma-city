@@ -271,8 +271,8 @@ func TestDoltBackupCheck_ExternalEndpoint_NoWarn(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeRigMetadata(t, rigPath, "extdb")
-	writeScopeConfig(t, cityPath, "issue_prefix: gc\ngc.endpoint_origin: managed_city\ndolt.auto-start: false\n")
-	writeScopeConfig(t, rigPath, "issue_prefix: fe\ngc.endpoint_origin: explicit\ndolt.host: db.example.com\ndolt.port: \"3307\"\ndolt.auto-start: false\n")
+	writeScopeConfig(t, cityPath, "issue_prefix: gc\npc.endpoint_origin: managed_city\ndolt.auto-start: false\n")
+	writeScopeConfig(t, rigPath, "issue_prefix: fe\npc.endpoint_origin: explicit\ndolt.host: db.example.com\ndolt.port: \"3307\"\ndolt.auto-start: false\n")
 
 	rig := config.Rig{Name: "extrig", Path: rigPath}
 	c := NewDoltBackupCheck(cityPath, rig, doltDataDir)

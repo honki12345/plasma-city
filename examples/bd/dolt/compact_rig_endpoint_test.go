@@ -298,7 +298,7 @@ func TestCompactScriptWarnsPinnedRigDatabaseHereMayBeLive(t *testing.T) {
 		},
 		{
 			name:     "rig-local server on another loopback port (--self)",
-			config:   "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
+			config:   "pc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
 			endpoint: "127.0.0.1:28232",
 			doubt:    "another port on this host and may be stale",
 		},
@@ -419,32 +419,32 @@ func TestCompactScriptClassifiesRigEndpoints(t *testing.T) {
 		},
 		{
 			name:         "external pin, unverified and mixed-case host",
-			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: unverified\ndolt.host: Beads.Dolt-Cloud.Example\ndolt.port: 3306\n",
+			config:       "pc.endpoint_origin: explicit\npc.endpoint_status: unverified\ndolt.host: Beads.Dolt-Cloud.Example\ndolt.port: 3306\n",
 			wantEndpoint: "Beads.Dolt-Cloud.Example:3306",
 		},
 		{
 			name:         "rig-local server on another loopback port (--self)",
-			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
+			config:       "pc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.host: 127.0.0.1\ndolt.port: 28232\n",
 			wantEndpoint: "127.0.0.1:28232",
 		},
 		{
 			name:         "external pin to another host on the managed port",
-			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: " + compactCloudDoltHost + "\ndolt.port: " + portToken + "\n",
+			config:       "pc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.host: " + compactCloudDoltHost + "\ndolt.port: " + portToken + "\n",
 			wantEndpoint: compactCloudDoltHost + ":" + portToken,
 		},
 		{
 			name:    "explicit pin naming a non-loopback managed host itself",
 			runHost: compactCityDoltHost,
-			config:  "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: Dolt.City.Example\ndolt.port: " + portToken + "\n",
+			config:  "pc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.host: Dolt.City.Example\ndolt.port: " + portToken + "\n",
 		},
 		{
 			name:         "socket pin",
-			config:       "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.socket: /run/rig-dolt/mysql.sock\n",
+			config:       "pc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.socket: /run/rig-dolt/mysql.sock\n",
 			wantEndpoint: "unix:/run/rig-dolt/mysql.sock",
 		},
 		{
 			name:   "explicit pin naming the managed server itself",
-			config: "pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: localhost\ndolt.port: " + portToken + "\n",
+			config: "pc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.host: localhost\ndolt.port: " + portToken + "\n",
 		},
 		{
 			name:   "inherited rig",

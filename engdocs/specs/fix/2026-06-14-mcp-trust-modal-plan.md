@@ -392,7 +392,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 1: Build the binary**
 
 Run: `make build`
-Expected: compiles, no errors; binary at `build/gc` (or the configured `BUILD_DIR`).
+Expected: compiles, no errors; binary at `build/pc` (or the configured `BUILD_DIR`).
 
 - [ ] **Step 2: Run the fast CI-equivalent gates**
 
@@ -410,7 +410,7 @@ Expected: PASS — `fmt-check`, `lint`, `vet`, `check-routed-test-rows`, `test` 
 Run: `make install`
 Then verify the installed binary is the fork build:
 Run: `which pc && pc cities 2>/dev/null | head`
-Expected: `pc` resolves to the freshly installed binary (GOPATH/bin, with `~/.local/bin/gc` migrated to a symlink). Ensure `~/go/bin` is on PATH.
+Expected: `pc` resolves to the freshly installed binary (GOPATH/bin, with `~/.local/bin/pc` migrated to a symlink). Ensure `~/go/bin` is on PATH.
 
 - [ ] **Step 2: Confirm the projected settings now carry the key (belt-and-suspenders)**
 

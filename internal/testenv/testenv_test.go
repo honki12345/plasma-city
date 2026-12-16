@@ -137,7 +137,7 @@ func TestInitPassthroughPreservesNamed(t *testing.T) {
 
 // TestInitSkipsScrubInTestscriptSubcommandMode verifies init() does NOT scrub
 // when the binary is invoked under a non-`.test` name, simulating the
-// testscript.Main subcommand re-invocation (e.g. binary copied to $PATH/bin/gc).
+// testscript.Main subcommand re-invocation (e.g. binary copied to $PATH/bin/pc).
 // Done by copying the test binary to a non-`.test` name then re-execing it.
 func TestInitSkipsScrubInTestscriptSubcommandMode(t *testing.T) {
 	if os.Getenv("PC_TESTENV_CHILD") == "1" {

@@ -73,8 +73,8 @@ const (
 	directExternalMetadata  = `{"database":"dolt","backend":"dolt","dolt_mode":"server","dolt_server_host":"db.example","dolt_server_port":4406,"dolt_database":"hosted"}`
 	residentProxySidecar    = `{"idle_timeout":-1}`
 	externalProxySidecar    = `{"idle_timeout":-1,"external":{"host":"db.example","port":4406}}`
-	canonicalExternalConfig = "issue_prefix: prov\ngc.endpoint_origin: city_canonical\ngc.endpoint_status: verified\ndolt.host: db.example\ndolt.port: 4406\ndolt.mode: server\ndolt.auto-start: false\n"
-	legacyManagedConfig     = "issue_prefix: prov\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: server\ndolt.auto-start: false\n"
+	canonicalExternalConfig = "issue_prefix: prov\npc.endpoint_origin: city_canonical\npc.endpoint_status: verified\ndolt.host: db.example\ndolt.port: 4406\ndolt.mode: server\ndolt.auto-start: false\n"
+	legacyManagedConfig     = "issue_prefix: prov\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: server\ndolt.auto-start: false\n"
 )
 
 func TestGcBeadsBdReadyScopeLifecycleReadsItsPersistedTopology(t *testing.T) {

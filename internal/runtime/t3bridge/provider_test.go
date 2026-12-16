@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/honki12345/plasma-city/internal/runtime"
 	"github.com/gorilla/websocket"
+	"github.com/honki12345/plasma-city/internal/runtime"
 )
 
 type t3SessionStatusExpectation struct {

@@ -15,7 +15,7 @@ import (
 )
 
 // ReadAmpFile reads an Amp --execute --stream-json JSONL capture and converts
-// it to the standard Session format used by GC session logs.
+// it to the standard Session format used by PC session logs.
 func ReadAmpFile(path string, _ int) (*Session, error) {
 	f, err := os.Open(path)
 	if err != nil {

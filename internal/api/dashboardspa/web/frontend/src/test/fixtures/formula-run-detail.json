@@ -1,6 +1,6 @@
 {
   "fixtureNotes": [
-    "This fixture intentionally models the current GC graph.v2 producer gap: the supervisor graph-root bead has pc.formula_contract but omits pc.formula/pc.formula_name, even though GC has the formula name in memory during launch. The dashboard must treat formula identity as missing until the GC supervisor persists that metadata on the graph/root."
+    "This fixture intentionally models the current GC graph.v2 producer gap: the supervisor graph-root bead has pc.formula_contract but omits pc.formula/pc.formula_name, even though GC has the formula name in memory during launch. The dashboard must treat formula identity as missing until the PC supervisor persists that metadata on the graph/root."
   ],
   "detail": {
     "runId": "pc-adopt-pr-active",

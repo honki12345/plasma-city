@@ -6,10 +6,10 @@ import (
 	"io"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/honki12345/plasma-city/internal/api"
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/gitcred"
-	"github.com/google/uuid"
 )
 
 // cmdRigAddRemote routes a `pc rig add` to a REMOTE city over the control plane.

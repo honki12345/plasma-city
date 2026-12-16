@@ -59,7 +59,7 @@ for tprog in pc git; do printf '#!/bin/sh\necho "%s version (ref)\n"' "$tprog" >
 printf '#!/bin/sh\nif [ "$1" = ready ]; then [ -n "$PC_BEADS_API" ] || exit 1; command -v curl >/dev/null 2>&1 && exec curl -fsS -o /dev/null "$PC_BEADS_API/v0/beads/ready"; exec wget -q -O /dev/null "$PC_BEADS_API/v0/beads/ready"; fi\necho "bd version (ref)"\n' > "$D/bin/bd"; chmod +x "$D/bin/bd"`
 	if !cfg.installTooling {
 		// "Not provided" must stay false even when the host has the tools
-		// system-wide (a real /usr/bin/bd install, or graphviz's /usr/bin/gc,
+		// system-wide (a real /usr/bin/bd install, or graphviz's /usr/bin/pc,
 		// whose `pc version` exits 0): shadow the probe's tools with failing
 		// stubs so the sandbox PATH's base-util dirs cannot leak them in.
 		install = `mkdir -p "$D/bin"

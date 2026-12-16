@@ -15,11 +15,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// defaultServiceURL is the compiled-in default hosted Plasma City service. Like the
-// pack registry's default, it is configuration data — a flag default, not
-// policy: `pc login --at <url>` targets any server that implements the Plasma City
-// Service Protocol v0 (docs/reference/specs/service-protocol-v0.md).
-const defaultServiceURL = "https://gascity.com"
+// Plasma City has no hosted service, so there is no compiled-in default
+// service URL: `pc login` targets only a server the user names with --at,
+// PC_SERVICE_URL, or a previous login (docs/reference/specs/service-protocol-v0.md).
+// Upstream Plasma City defaulted to its own company's service here; a Plasma City
+// build must never contact it unless the user explicitly points at it.
+const defaultServiceURL = ""
+
+var errNoServiceURL = fmt.Errorf("no service URL: pass --at <url> or set %s (Plasma City has no default hosted service)", serviceURLEnv)
 
 const (
 	serviceURLEnv   = "PC_SERVICE_URL"
@@ -44,8 +47,8 @@ func newLoginCmd(stdout, stderr io.Writer) *cobra.Command {
 		Short: "Log in to a hosted Plasma City service",
 		Long: `Log in to a hosted Plasma City service and store a local API token.
 
-By default this targets ` + defaultServiceURL + `; pass --at <url> to log in to
-any server that implements the Plasma City Service Protocol v0. It opens a browser
+There is no default service: pass --at <url> (or set PC_SERVICE_URL) to log in
+to a server that implements the Plasma City Service Protocol v0. It opens a browser
 to sign in; use --device for headless shells, or --token to store an existing
 token. The token is stored per service under ~/.pc/credentials.json.`,
 		Args: cobra.NoArgs,
@@ -56,7 +59,7 @@ token. The token is stored per service under ~/.pc/credentials.json.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&opts.ServiceURL, "at", "", "service base URL; defaults to "+serviceURLEnv+", the stored default, then "+defaultServiceURL)
+	cmd.Flags().StringVar(&opts.ServiceURL, "at", "", "service base URL; defaults to "+serviceURLEnv+", then the stored default (no built-in default)")
 	cmd.Flags().StringVar(&opts.Token, "token", "", "existing API token to store; defaults to "+serviceTokenEnv)
 	cmd.Flags().StringVar(&opts.Label, "label", "", "label for the minted token; defaults to <user>@<host>")
 	cmd.Flags().BoolVar(&opts.Device, "device", false, "use device-code login instead of browser callback login")
@@ -80,7 +83,7 @@ func newWhoamiCmd(stdout, stderr io.Writer) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&opts.ServiceURL, "at", "", "service base URL; defaults to "+serviceURLEnv+", the stored default, then "+defaultServiceURL)
+	cmd.Flags().StringVar(&opts.ServiceURL, "at", "", "service base URL; defaults to "+serviceURLEnv+", then the stored default (no built-in default)")
 	cmd.Flags().StringVar(&opts.Token, "token", "", "API token to check; defaults to "+serviceTokenEnv+" or the stored login")
 	return cmd
 }
@@ -103,7 +106,7 @@ always removed even if the server-side revoke fails or is not yet supported.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&serviceURL, "at", "", "service base URL; defaults to "+serviceURLEnv+", the stored default, then "+defaultServiceURL)
+	cmd.Flags().StringVar(&serviceURL, "at", "", "service base URL; defaults to "+serviceURLEnv+", then the stored default (no built-in default)")
 	cmd.Flags().BoolVar(&all, "all", false, "log out of every stored service")
 	return cmd
 }
@@ -289,8 +292,9 @@ func printServiceMessage(stdout io.Writer, user cliauth.User) {
 }
 
 // resolveServiceBaseURL resolves the service base URL from the explicit --at
-// flag, the PC_SERVICE_URL environment variable, the stored login default, then
-// the compiled-in default, and normalizes the winner.
+// flag, the PC_SERVICE_URL environment variable, then the stored login default,
+// and normalizes the winner. With none of them set it fails: there is no
+// compiled-in default.
 func resolveServiceBaseURL(explicit string, store *cliauth.Store) (string, error) {
 	raw := registryFirstNonEmpty(explicit, os.Getenv(serviceURLEnv))
 	if raw == "" {
@@ -307,6 +311,9 @@ func normalizeServiceBaseURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		raw = defaultServiceURL
+	}
+	if raw == "" {
+		return "", errNoServiceURL
 	}
 	if !strings.Contains(raw, "://") {
 		raw = "https://" + raw

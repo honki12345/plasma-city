@@ -18,14 +18,14 @@ func TestShouldReuseCachedCatalogOnLoadErrorWithUnknownBootstrapState(t *testing
 		Catalog: materialize.CityCatalog{
 			Entries: []materialize.SkillEntry{{Name: "plan"}},
 		},
-		BootstrapInputs: []bootstrapSkillCacheInput{{Name: "core.gc-agents", Dir: "/cache/a"}},
+		BootstrapInputs: []bootstrapSkillCacheInput{{Name: "core.pc-agents", Dir: "/cache/a"}},
 	}
 	if !shouldReuseCachedCatalogOnLoadError(cached, bootstrapCatalogState{}) {
 		t.Fatal("unknown bootstrap state should still reuse the last-good cache on load error")
 	}
 	if shouldReuseCachedCatalogOnLoadError(cached, bootstrapCatalogState{
 		Known:  true,
-		Inputs: []bootstrapSkillCacheInput{{Name: "core.gc-agents", Dir: "/cache/b"}},
+		Inputs: []bootstrapSkillCacheInput{{Name: "core.pc-agents", Dir: "/cache/b"}},
 	}) {
 		t.Fatal("known bootstrap state change should not reuse a cache built from different inputs")
 	}
@@ -36,11 +36,11 @@ func TestShouldReuseCachedCatalogOnLoadErrorReusesAcrossRepeatedFailures(t *test
 		Catalog: materialize.CityCatalog{
 			Entries: []materialize.SkillEntry{{Name: "plan"}},
 		},
-		BootstrapInputs: []bootstrapSkillCacheInput{{Name: "core.gc-agents", Dir: "/cache/a"}},
+		BootstrapInputs: []bootstrapSkillCacheInput{{Name: "core.pc-agents", Dir: "/cache/a"}},
 	}
 	state := bootstrapCatalogState{
 		Known:  true,
-		Inputs: []bootstrapSkillCacheInput{{Name: "core.gc-agents", Dir: "/cache/a"}},
+		Inputs: []bootstrapSkillCacheInput{{Name: "core.pc-agents", Dir: "/cache/a"}},
 	}
 	if !shouldReuseCachedCatalogOnLoadError(cached, state) {
 		t.Fatal("first repeated shared-root error should reuse the last-good cache")
@@ -56,11 +56,11 @@ func TestShouldReuseCachedCatalogOnSuccessfulEmptyLoadOnlyOncePerBootstrapState(
 		Catalog: materialize.CityCatalog{
 			Entries: []materialize.SkillEntry{{Name: "plan"}},
 		},
-		BootstrapInputs: []bootstrapSkillCacheInput{{Name: "core.gc-agents", Dir: "/cache/a"}},
+		BootstrapInputs: []bootstrapSkillCacheInput{{Name: "core.pc-agents", Dir: "/cache/a"}},
 	}
 	state := bootstrapCatalogState{
 		Known:          true,
-		Inputs:         []bootstrapSkillCacheInput{{Name: "core.gc-agents", Dir: "/cache/a"}},
+		Inputs:         []bootstrapSkillCacheInput{{Name: "core.pc-agents", Dir: "/cache/a"}},
 		AnyUnavailable: true,
 	}
 	if !shouldReuseCachedCatalogOnSuccessfulEmptyLoad(current, cached, state) {

@@ -134,7 +134,7 @@ func TestScopeUsesProxiedDoltModePersistedMetadataWinsOverConfig(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "metadata.json"), []byte(`{"backend":"dolt","dolt_mode":"server"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: proxied-server\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: proxied-server\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if got := scopeUsesProxiedDoltMode(cityPath, cityPath); got {
@@ -222,7 +222,7 @@ func TestScopeUsesProxiedDoltModeRejectsStaleDoltliteMetadata(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "metadata.json"), []byte(`{"backend":"doltlite","dolt_mode":"proxied-server"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: demo\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: demo\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -244,7 +244,7 @@ func TestScopeUsesProxiedDoltModeRejectsStaleDoltliteConfig(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "metadata.json"), []byte(`{"backend":"doltlite"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: demo\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: proxied-server\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: demo\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: proxied-server\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

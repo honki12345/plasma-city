@@ -337,7 +337,7 @@ func TestLifecycleCoordination_InitDirIfReadySkipsProviderForPostgresCityAndRig(
 		return fmt.Errorf("managed Dolt provider start should not run for postgres-backed scopes")
 	}
 
-	deferred, err := initDirIfReady(cityPath, cityPath, "pc")
+	deferred, err := initDirIfReady(cityPath, cityPath, "gc")
 	if err != nil {
 		t.Fatalf("initDirIfReady(city) error = %v, want nil", err)
 	}
@@ -392,7 +392,7 @@ func TestLifecycleCoordination_InitDirIfReady_PropagatesManagedDoltInitFailure(t
 		return fmt.Errorf("exec beads init: signal: terminated")
 	}
 
-	deferred, err := initDirIfReady(dir, dir, "pc")
+	deferred, err := initDirIfReady(dir, dir, "gc")
 	if err == nil {
 		t.Fatal("initDirIfReady() error = nil, want propagated initAndHookDir failure")
 	}
@@ -434,7 +434,7 @@ func TestLifecycleCoordination_InitDirIfReady_PropagatesManagedDoltSchemaError(t
 		return fmt.Errorf("bd list: exit status 1: table not found: issues")
 	}
 
-	deferred, err := initDirIfReady(dir, dir, "pc")
+	deferred, err := initDirIfReady(dir, dir, "gc")
 	if err == nil {
 		t.Fatal("initDirIfReady() error = nil, want propagated schema error")
 	}
@@ -477,7 +477,7 @@ func TestLifecycleCoordination_InitDirIfReady_DoesNotRetryNonManagedProviderFail
 		return fmt.Errorf("exec beads init: signal: terminated")
 	}
 
-	deferred, err := initDirIfReady(dir, dir, "pc")
+	deferred, err := initDirIfReady(dir, dir, "gc")
 	if err == nil {
 		t.Fatal("initDirIfReady() error = nil, want non-managed provider failure")
 	}
@@ -507,7 +507,7 @@ func TestLifecycleCoordination_InitDirIfReady_BdDeferredPreservesExistingDoltDat
 	t.Setenv("PC_BEADS", "bd")
 	t.Setenv("PC_DOLT", "skip")
 
-	deferred, err := initDirIfReady(dir, dir, "pc")
+	deferred, err := initDirIfReady(dir, dir, "gc")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -531,7 +531,7 @@ func TestLifecycleCoordination_InitDirIfReady_BdDeferredPreservesExistingDoltDat
 func TestSeedDeferredManagedBeadsUsesExplicitDoltDatabase(t *testing.T) {
 	dir := t.TempDir()
 
-	seedDeferredManagedBeads(dir, dir, "pc", "plasmacity")
+	seedDeferredManagedBeads(dir, dir, "gc", "plasmacity")
 
 	configData, err := os.ReadFile(filepath.Join(dir, ".beads", "config.yaml"))
 	if err != nil {
@@ -570,7 +570,7 @@ func TestSeedDeferredManagedBeadsNormalizesMalformedExistingConfig(t *testing.T)
 		t.Fatal(err)
 	}
 
-	seedDeferredManagedBeads(dir, dir, "pc", "hq")
+	seedDeferredManagedBeads(dir, dir, "gc", "hq")
 
 	configData, err := os.ReadFile(filepath.Join(dir, ".beads", "config.yaml"))
 	if err != nil {
@@ -605,7 +605,7 @@ func TestSeedDeferredManagedBeadsTreatsSymlinkedCityRootAsManaged(t *testing.T) 
 		t.Skipf("symlink not available: %v", err)
 	}
 
-	seedDeferredManagedBeads(cityLink, cityDir, "pc", "hq")
+	seedDeferredManagedBeads(cityLink, cityDir, "gc", "hq")
 
 	configData, err := os.ReadFile(filepath.Join(cityDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -621,7 +621,7 @@ func TestSeedDeferredManagedBeadsIgnoresEnvOnlyExternalOverride(t *testing.T) {
 	t.Setenv("PC_DOLT_HOST", "env-db.example.com")
 	t.Setenv("PC_DOLT_PORT", "3307")
 
-	seedDeferredManagedBeads(dir, dir, "pc", "hq")
+	seedDeferredManagedBeads(dir, dir, "gc", "hq")
 
 	configData, err := os.ReadFile(filepath.Join(dir, ".beads", "config.yaml"))
 	if err != nil {
@@ -657,7 +657,7 @@ dolt.auto-start: false
 		t.Fatal(err)
 	}
 
-	seedDeferredManagedBeads(cityDir, cityDir, "pc", "hq")
+	seedDeferredManagedBeads(cityDir, cityDir, "gc", "hq")
 
 	configData, err := os.ReadFile(filepath.Join(cityDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -719,7 +719,7 @@ func TestSeedDeferredManagedBeadsUsesRegisteredExternalCityTarget(t *testing.T) 
 	cityDoltConfigs.Store(cityDir, config.DoltConfig{Host: "db.example.com", Port: 3307})
 	t.Cleanup(func() { cityDoltConfigs.Delete(cityDir) })
 
-	seedDeferredManagedBeads(cityDir, cityDir, "pc", "hq")
+	seedDeferredManagedBeads(cityDir, cityDir, "gc", "hq")
 
 	configData, err := os.ReadFile(filepath.Join(cityDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -752,7 +752,7 @@ port = 3307
 		t.Fatal(err)
 	}
 
-	seedDeferredManagedBeads(cityDir, cityDir, "pc", "hq")
+	seedDeferredManagedBeads(cityDir, cityDir, "gc", "hq")
 
 	configData, err := os.ReadFile(filepath.Join(cityDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -897,7 +897,7 @@ func TestSeedDeferredManagedBeadsPreservesExistingDoltDatabaseWhenCanonicalUnkno
 		t.Fatal(err)
 	}
 
-	seedDeferredManagedBeads(dir, dir, "pc", "")
+	seedDeferredManagedBeads(dir, dir, "gc", "")
 
 	metaData, err := os.ReadFile(filepath.Join(dir, ".beads", "metadata.json"))
 	if err != nil {
@@ -920,7 +920,7 @@ func TestSeedDeferredManagedBeadsPreservesExistingDoltDatabaseWhenCanonicalUnkno
 func TestSeedDeferredManagedBeadsCreatesDirWith0700(t *testing.T) {
 	dir := t.TempDir()
 
-	seedDeferredManagedBeads(dir, dir, "pc", "test")
+	seedDeferredManagedBeads(dir, dir, "gc", "test")
 
 	info, err := os.Stat(filepath.Join(dir, ".beads"))
 	if err != nil {
@@ -946,7 +946,7 @@ func TestSeedDeferredManagedBeadsTightensExistingDir(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	seedDeferredManagedBeads(dir, dir, "pc", "test")
+	seedDeferredManagedBeads(dir, dir, "gc", "test")
 
 	info, err := os.Stat(beadsDir)
 	if err != nil {

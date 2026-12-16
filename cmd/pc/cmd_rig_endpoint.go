@@ -14,13 +14,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/honki12345/plasma-city/internal/beads/contract"
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/doltauth"
 	"github.com/honki12345/plasma-city/internal/doltpool"
 	"github.com/honki12345/plasma-city/internal/fsys"
 	"github.com/honki12345/plasma-city/internal/rig"
-	"github.com/go-sql-driver/mysql"
 	"github.com/spf13/cobra"
 )
 

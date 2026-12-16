@@ -49,7 +49,7 @@ func TestSkillDanglingSinkCheckFlagsAndClassifies(t *testing.T) {
 	sink := t.TempDir()
 	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs")
 	userRoot := filepath.Join(t.TempDir(), "user")
-	mkDanglingLink(t, sink, "core.gc-mail", filepath.Join(legacyRoot, "core", "skills", "pc-mail"))
+	mkDanglingLink(t, sink, "core.pc-mail", filepath.Join(legacyRoot, "core", "skills", "pc-mail"))
 	mkDanglingLink(t, sink, "mine", filepath.Join(userRoot, "mine"))
 
 	c := NewSkillDanglingSinkCheck([]string{sink}, []string{legacyRoot}, nil)
@@ -74,11 +74,11 @@ func TestSkillDanglingSinkCheckFixRemovesOnlyGcOwned(t *testing.T) {
 	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs")
 	cacheRoot := filepath.Join(t.TempDir(), ".pc", "cache", "repos")
 	userRoot := filepath.Join(t.TempDir(), "user")
-	gcLegacy := filepath.Join(sink, "core.gc-mail")
-	gcCache := filepath.Join(sink, "core.gc-work")
+	gcLegacy := filepath.Join(sink, "core.pc-mail")
+	gcCache := filepath.Join(sink, "core.pc-work")
 	userLink := filepath.Join(sink, "mine")
-	mkDanglingLink(t, sink, "core.gc-mail", filepath.Join(legacyRoot, "core", "skills", "pc-mail"))
-	mkDanglingLink(t, sink, "core.gc-work", filepath.Join(cacheRoot, "be555", "skills", "pc-work"))
+	mkDanglingLink(t, sink, "core.pc-mail", filepath.Join(legacyRoot, "core", "skills", "pc-mail"))
+	mkDanglingLink(t, sink, "core.pc-work", filepath.Join(cacheRoot, "be555", "skills", "pc-work"))
 	mkDanglingLink(t, sink, "mine", filepath.Join(userRoot, "mine"))
 
 	c := NewSkillDanglingSinkCheck([]string{sink}, []string{legacyRoot, cacheRoot}, nil)
@@ -106,7 +106,7 @@ func TestSkillDanglingSinkCheckLiveSinksLazy(t *testing.T) {
 	staticSink := t.TempDir()
 	liveSink := t.TempDir()
 	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs")
-	mkDanglingLink(t, liveSink, "core.gc-city", filepath.Join(legacyRoot, "core", "skills", "pc-city"))
+	mkDanglingLink(t, liveSink, "core.pc-city", filepath.Join(legacyRoot, "core", "skills", "pc-city"))
 
 	calls := 0
 	c := NewSkillDanglingSinkCheck([]string{staticSink}, []string{legacyRoot}, func() []string {
@@ -129,7 +129,7 @@ func TestSkillDanglingSinkCheckDeduplicatesSinks(t *testing.T) {
 	t.Parallel()
 	sink := t.TempDir()
 	legacyRoot := filepath.Join(t.TempDir(), ".pc", "system", "packs")
-	mkDanglingLink(t, sink, "core.gc-mail", filepath.Join(legacyRoot, "core", "skills", "pc-mail"))
+	mkDanglingLink(t, sink, "core.pc-mail", filepath.Join(legacyRoot, "core", "skills", "pc-mail"))
 
 	// Same sink via static list and live list (scope root == session
 	// workdir for stage-1-only agents) must report once.

@@ -657,7 +657,7 @@ func TestFormulaShowJSONFromRecipe(t *testing.T) {
 				Methodology struct {
 					InteractionModes []string `json:"interaction_modes"`
 				} `json:"methodology"`
-			} `json:"gc"`
+			} `json:"pc"`
 		} `json:"metadata"`
 		Vars []struct {
 			Name       string  `json:"name"`

@@ -38,7 +38,7 @@ This command is read-only. Use a personal Registry token; run "pc pack registry 
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then "+defaultRegistryPublishURL)
+	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default)")
 	cmd.Flags().StringVar(&opts.Token, "token", "", "personal registry API token; defaults to PC_REGISTRY_TOKEN or stored login")
 	cmd.Flags().BoolVar(&opts.JSON, "json", false, "emit one JSON response object")
 	return cmd

@@ -619,7 +619,7 @@ func TestFindCity(t *testing.T) {
 
 	t.Run("city_at_home_is_found", func(t *testing.T) {
 		// Repro for the bug where a city installed directly at $HOME
-		// (e.g. running as user "pc" with city at /home/gc) was reported
+		// (e.g. running as user "pc" with city at /home/pc) was reported
 		// as "not in a city directory" because the discovery ceiling
 		// fired before the starting dir was checked. The ceiling should
 		// only bound upward traversal, not the dir the user is in.

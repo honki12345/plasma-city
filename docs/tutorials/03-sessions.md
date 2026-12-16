@@ -132,7 +132,7 @@ The peek shows the reviewer's prompt — the output of `pc prime` — landing as
 the first input to the `codex` CLI. That's how GC tells Codex how to act. Codex
 then claims a ready bead, executes it, and produces `review.md`.
 
-When the work runs out, the agent goes idle and the GC supervisor shuts its
+When the work runs out, the agent goes idle and the PC supervisor shuts its
 session down. That's the on-demand default: an agent with no always-on
 declaration executes beads, goes idle, and is cleaned up. You could chat with
 one while it's alive, but it won't stick around for you.

@@ -65,10 +65,13 @@ KEEP = [
     (re.compile(r"(?<![A-Za-z0-9_./-])gc-[0-9]+\b"), None),
     (re.compile(r"issue[_-]prefix: gc\b"), None),
     (re.compile(r"__gc_[a-z_]+"), None),
+    (re.compile(r"(?m)^\s*Prefix: gc$|\"prefix\":\s*\"gc\""), None),
     # Go module paths of third-party packages (modernc.org/gc/v3 etc.)
     (re.compile(r"\b[a-z0-9.-]+\.(?:org|com|io|dev|net)/(?:[A-Za-z0-9_.-]+/)*gc(?=/|\b)"), None),
     # Dolt maintenance stage list in docs/comments
     (re.compile(r'"backup" \| "gc"|  - "gc": factory error'), None),
+    # code that deliberately spells the upstream CLI's on-disk markers
+    (re.compile(r'"# Installed by " \+ "gc"|"# gc" \+ "-hook-stamp|"# gc"\+"-hook-stamp'), None),
     # sentences that name the upstream project on purpose
     (re.compile(r"upstream Gas City\b|Gas City gastown|gascity planning pack"), None),
 ]
@@ -85,6 +88,8 @@ RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\bGasCity\b"), "PlasmaCity"),
     (re.compile(r"\bgascity\b"), "plasmacity"),
     (re.compile(r"\bGASCITY\b"), "PLASMACITY"),
+    # the CLI abbreviation in prose: "GC API", "GC dashboard", "GC session"
+    (re.compile(r"(?<![A-Za-z_])GC (?=(?:API|dashboard|session|CLI|controller|supervisor)\b)"), "PC "),
     # environment variables and identifiers
     (re.compile(r"\bGC_"), "PC_"),
     (re.compile(r"\bgc_"), "pc_"),
@@ -94,11 +99,15 @@ RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(BARE_GC_PATTERN), "pc"),
     # same word right after an escape sequence inside a string ("\ngc start")
     (re.compile(r"(\\[ntr])gc(?= )"), r"\1pc"),
+    (re.compile(r"(\\[ntr])gc\.(?=[a-z])"), r"\1pc."),
+    (re.compile(r"(\\[ntr])gc-(?=[a-z])"), r"\1pc-"),
     (re.compile(r"(\\[ntr])gascity\b"), r"\1plasmacity"),
     (re.compile(r"(?<![A-Za-z0-9_$.\-])gc-(?=[a-z0-9])"), "pc-"),
+    # namespaced skill names: core.gc-work -> core.pc-work
+    (re.compile(r"(?<=[a-z]\.)gc-(?=(?:agents|city|dashboard|dispatch|mail|rigs|work)\b)"), "pc-"),
     (re.compile(GC_DOT_PATTERN), "pc."),
     (re.compile(r"\bcmd/gc\b"), "cmd/pc"),
-    (re.compile(r"/gc\b(?=[\"' \n/])"), "/pc"),
+    (re.compile(r"/gc\b(?=[\"' \n/<&`,)\\]|$)", re.M), "/pc"),
     # default dashboard port, so both can run side by side
     (re.compile(r"\b8372\b"), "8373"),
 ]
@@ -134,7 +143,7 @@ def skip(rel: str) -> bool:
 
 # A quoted "gc" on a line that is about a bead/issue prefix, a Dolt
 # maintenance stage, or the Go compiler is data, not the CLI name.
-DATA_LINE = re.compile(r"(?<![Ll]og)(?<!Log)[Pp]refix(?!Prefix)|issue_prefix|[Ss]tage\b|\.Compiler\b|Dolt|dolt")
+DATA_LINE = re.compile(r"(?<![Ll]og)(?<!Log)[Pp]refix(?!Prefix)|issue_prefix|[Ss]tage\b|\.Compiler\b|Dolt|dolt|initBeadsForDir|seedDeferredManagedBeads|initAndHookDir|initDirIfReady|normalizeCanonicalBdScopeFiles|cmdRigAddRemote|prefix \"gc\" so")
 QUOTED_GC = re.compile(r"(?<=[\"'`])gc(?=[\"'`])")
 
 
@@ -169,9 +178,9 @@ DATA_GC = "\x00DATAGC\x00"
 DATA_GASCITY = "\x00DATAGASCITY\x00"
 # In Go *test* files, a quoted "gc-<token>" is almost always a bead id
 # fixture; the store mints ids under its issue prefix, which stays "gc".
-GO_TEST_BEAD_ID = re.compile(r'(?<![A-Za-z0-9_$.\-])gc(?=-[a-z0-9])')
+GO_TEST_BEAD_ID = re.compile(r'(?:(?<![A-Za-z0-9_$.\-\\])|(?<=\\[ntr]))gc(?=-[a-z0-9])')
 # Default bead prefixes in code: tmux prefix set, store-binding fixtures.
-DATA_CALL = re.compile(r'HQScope\(\), "gc"|\{"hq": true, "gc": true\}|stage=gc|init -p .gc.|got != "gc"|return "gc", nil|want gc\b|maintenance (?:failed|succeeded after failing): gc|(?:fail|run)\([^,]+, "gc"|^\t\t"gc",$|/tmp/gascity/phase1/kimi|-L\\ngascity', re.M)
+DATA_CALL = re.compile(r'HQScope\(\), "gc"|\{"hq": true, "gc": true\}|stage=gc|\(prefix gc,|init -p .gc.|got != "gc"|return "gc", nil|want gc\b|maintenance (?:failed|succeeded after failing): gc|(?:fail|run)\([^,]+, "gc"|^\t\t"gc",$|/tmp/gascity/phase1/kimi|-L\\ngascity', re.M)
 
 
 def _protect_data_lines(text: str) -> str:
@@ -254,6 +263,10 @@ def main() -> int:
                 with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
                     f.write(dst)
     moves = rename_paths(check)
+    if not check and changed:
+        # Renames change string/comment lengths; keep Go column alignment.
+        go_files = subprocess.run(["git", "ls-files", "*.go"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        subprocess.run(["gofmt", "-w", *go_files], cwd=ROOT, check=False)
     print(f"files rewritten: {changed}, paths renamed: {moves}")
     return 1 if check and (changed or moves) else 0
 

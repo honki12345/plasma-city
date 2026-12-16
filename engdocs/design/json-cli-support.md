@@ -1,4 +1,4 @@
-# GC CLI JSON Support Design and Plan
+# PC CLI JSON Support Design and Plan
 
 Status: proposed
 

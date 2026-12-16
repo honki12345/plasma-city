@@ -1350,7 +1350,7 @@ const (
 // resolveStableSupervisorBinaryPath picks a stable install path for the
 // supervisor service unit's ExecStart when one points at the same binary as
 // currentExe; otherwise it returns currentExe. This prevents `pc supervisor
-// install` from pinning the unit to a transient path (e.g. /tmp/gc) that
+// install` from pinning the unit to a transient path (e.g. /tmp/pc) that
 // later install paths (`make install`, gcsync) never refresh.
 func resolveStableSupervisorBinaryPath(homeDir, gopath, currentExe string) string {
 	if currentExe == "" {

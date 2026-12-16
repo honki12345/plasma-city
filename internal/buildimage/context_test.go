@@ -201,11 +201,11 @@ func TestAssembleContextSkipsSymlinkedDirs(t *testing.T) {
 	writeFile(t, cityDir, "city.toml", `[workspace]
 name = "test-city"
 `)
-	// Create a symlink to a directory (simulates .claude/skills/core.gc-agents).
+	// Create a symlink to a directory (simulates .claude/skills/core.pc-agents).
 	writeFile(t, targetDir, "skill.md", "# skill")
 	writeFile(t, cityDir, ".claude/skills/local.md", "# local")
 	mkdirAll(t, cityDir, ".claude/skills")
-	if err := os.Symlink(targetDir, filepath.Join(cityDir, ".claude", "skills", "core.gc-agents")); err != nil {
+	if err := os.Symlink(targetDir, filepath.Join(cityDir, ".claude", "skills", "core.pc-agents")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -219,12 +219,12 @@ name = "test-city"
 		t.Fatalf("AssembleContext: %v", err)
 	}
 	if !strings.Contains(stderr.String(), "skipping symlinked directory") ||
-		!strings.Contains(stderr.String(), filepath.Join(".claude", "skills", "core.gc-agents")) {
+		!strings.Contains(stderr.String(), filepath.Join(".claude", "skills", "core.pc-agents")) {
 		t.Fatalf("stderr = %q, want skipped directory symlink diagnostic", stderr.String())
 	}
 
 	// Symlinked directory should be skipped, not cause an error.
-	assertFileNotExists(t, outputDir, "workspace/.claude/skills/core.gc-agents")
+	assertFileNotExists(t, outputDir, "workspace/.claude/skills/core.pc-agents")
 	assertFileExists(t, outputDir, "workspace/.claude/skills/local.md")
 }
 

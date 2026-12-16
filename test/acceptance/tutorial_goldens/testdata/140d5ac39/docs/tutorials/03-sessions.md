@@ -120,7 +120,7 @@ file.
 
 When an agent has no work to do, it will go idle. And when it's been idle in a
 session created for it to handle work that was slung to it, that session will be
-cleanly shutdown by the GC supervisor process. These transient sessions are
+cleanly shutdown by the PC supervisor process. These transient sessions are
 often used by one-and-done agents know as "polecats". While you could talk to
 one interactively, they're configured to execute beads, go idle and have their
 sessions shutdown ASAP.

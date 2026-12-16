@@ -101,7 +101,7 @@ func TestProbeDetachedWork_TmuxExitStatus(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read fake tmux args: %v", err)
 			}
-			wantArgs := "-L\ngascity\nhas-session\n-t\nsoak-loop\n"
+			wantArgs := "-L\nplasmacity\nhas-session\n-t\nsoak-loop\n"
 			if string(args) != wantArgs {
 				t.Fatalf("tmux args = %q, want %q", string(args), wantArgs)
 			}

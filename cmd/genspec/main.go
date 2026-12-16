@@ -94,7 +94,7 @@ func main() {
 func eventsSpec() ([]byte, error) {
 	schema := map[string]any{
 		"$schema": "https://json-schema.org/draft/2020-12/schema",
-		"$id":     "https://docs.gascityhall.com/reference/schema/events.json",
+		"$id":     "https://github.com/honki12345/plasma-city/raw/plasma-main/docs/reference/schema/events.json",
 		"title":   "pc events JSONL line schema",
 		"description": "Validates one JSON object line emitted by `pc events`, `pc events --watch`, or `pc events --follow`. " +
 			"The referenced DTO schemas live in the supervisor OpenAPI document; the API remains the source of truth. " +

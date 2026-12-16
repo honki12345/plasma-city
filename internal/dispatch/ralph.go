@@ -69,7 +69,7 @@ func processRalphCheck(store beads.Store, bead beads.Bead, opts ProcessOptions) 
 	if err != nil {
 		return ControlResult{}, err
 	}
-	// A gate that ran but could not see its infrastructure (ga-pqlgh: bd/gc
+	// A gate that ran but could not see its infrastructure (ga-pqlgh: bd/pc
 	// reads blinded by the gate sandbox) exits nonzero and would otherwise be
 	// indistinguishable from a real verdict. Normalize it to GateError so it
 	// takes the attempt-free re-run path below, bounded by the same

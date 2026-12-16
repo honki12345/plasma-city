@@ -28,7 +28,7 @@ import { supervisorApi } from './supervisor/client';
 //    its city-scoped reads surface a city-level error rather than the
 //    bootstrap silently skipping to a different one.
 
-const GETTING_STARTED_URL = 'https://docs.gascity.com/getting-started/quickstart';
+const GETTING_STARTED_URL = 'https://github.com/honki12345/plasma-city/blob/plasma-main/docs/getting-started/quickstart.md';
 
 const CITY_SEGMENT_RE = /^\/city\/([^/]+)(?:\/|$)/;
 

@@ -577,13 +577,13 @@ func invalidRigEndpointConfigCases() []struct {
 		{
 			name: "explicit without port",
 			setup: func(fs *fsys.Fake) {
-				fs.Files[configFile] = []byte("issue_prefix: r\ngc.endpoint_origin: explicit\ngc.endpoint_status: verified\n")
+				fs.Files[configFile] = []byte("issue_prefix: r\npc.endpoint_origin: explicit\npc.endpoint_status: verified\n")
 			},
 		},
 		{
 			name: "bind-address host",
 			setup: func(fs *fsys.Fake) {
-				fs.Files[configFile] = []byte("issue_prefix: r\ngc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: 0.0.0.0\ndolt.port: \"28231\"\n")
+				fs.Files[configFile] = []byte("issue_prefix: r\npc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.host: 0.0.0.0\ndolt.port: \"28231\"\n")
 			},
 		},
 		{
@@ -794,7 +794,7 @@ func TestRigSharesResolvedDoltServer_ContractResolutionDecides(t *testing.T) {
 	t.Run("invalid rig config fails closed", func(t *testing.T) {
 		fs := fsys.NewFake()
 		putCanonicalCityConfig(fs)
-		fs.Files["/rigs/r/.beads/config.yaml"] = []byte("issue_prefix: r\ngc.endpoint_origin: explicit\n")
+		fs.Files["/rigs/r/.beads/config.yaml"] = []byte("issue_prefix: r\npc.endpoint_origin: explicit\n")
 		opts := cleanupOptions{FS: fs, CityPath: "/city", PortResolution: resolved}
 		if rigSharesResolvedDoltServer(resolverRig{Name: "r", Path: "/rigs/r"}, opts) {
 			t.Error("invalid canonical rig config must fail closed")

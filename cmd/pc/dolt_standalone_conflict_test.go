@@ -41,7 +41,7 @@ func writeManagedBdCityFixture(t *testing.T, cityPath string) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"),
-		[]byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+		[]byte("issue_prefix: gc\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -358,7 +358,7 @@ func TestInitDirIfReadyDetectsStandaloneBdDoltAtProviderConvergence(t *testing.T
 
 	t.Setenv("PC_BEADS", "bd")
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityPath)
-	deferred, err := initDirIfReady(cityPath, cityPath, "pc")
+	deferred, err := initDirIfReady(cityPath, cityPath, "gc")
 	if err == nil {
 		t.Fatal("initDirIfReady returned nil, want standalone-bd conflict error")
 	}

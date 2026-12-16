@@ -188,7 +188,7 @@ The design distinguishes the following identities explicitly:
 
 | Identity layer | Meaning | Current primary owner | Long-term owner |
 |---|---|---|---|
-| GC session identity | Stable Plasma City session row / `session_key` used by UI, controller, and persistence | `internal/session` | `internal/session` |
+| PC session identity | Stable Plasma City session row / `session_key` used by UI, controller, and persistence | `internal/session` | `internal/session` |
 | GC continuation orchestration state | GC-local decision state such as `continuation_epoch` and `continuation_reset_pending` | `internal/session` plus `cmd/pc/session_*` | `internal/session` |
 | Logical conversation identity | Canonical notion of “same conversation” across restarts | implicit today | `internal/worker` |
 | Provider continuation handle | Provider-native resume token, session ID, SDK handle, or equivalent | provider launch/adapter path | `internal/worker` profile adapter |
@@ -197,7 +197,7 @@ The design distinguishes the following identities explicitly:
 
 When these disagree, the contract resolves them intentionally:
 
-- GC session identity anchors user-visible session ownership.
+- PC session identity anchors user-visible session ownership.
 - Logical conversation identity decides continuation conformance.
 - Provider continuation handles and transcript stream identity are
   evidence for the logical conversation, not substitutes for it.

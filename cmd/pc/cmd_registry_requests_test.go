@@ -120,7 +120,7 @@ func TestRegistryRequestsGuidesAuthenticationAndOldRegistry(t *testing.T) {
 		payload string
 		want    string
 	}{
-		{name: "missing token", want: "configure a native registry credential for any other registry"},
+		{name: "missing token", want: "configure a native registry credential"},
 		{name: "unauthorized", token: "personal-token", status: http.StatusUnauthorized, payload: `{"error":{"code":"UNAUTHORIZED","message":"expired"}}`, want: "run `pc pack registry login` to create a personal token"},
 		{name: "old registry", token: "personal-token", status: http.StatusNotFound, payload: `{"error":{"code":"NOT_FOUND","message":"missing"}}`, want: "does not support publish-request status; upgrade the Registry or use its Account page"},
 	} {
@@ -287,7 +287,7 @@ func TestRegistryRequestsUsesGasworksCredentialFallbackAndRefreshes(t *testing.T
 	})}
 
 	var stdout, stderr bytes.Buffer
-	if code := doRegistryRequests(t.Context(), registryRequestsOptions{RegistryURL: defaultRegistryPublishURL}, &stdout, &stderr); code != 0 {
+	if code := doRegistryRequests(t.Context(), registryRequestsOptions{RegistryURL: testHostedRegistryURL}, &stdout, &stderr); code != 0 {
 		t.Fatalf("doRegistryRequests = %d, stderr=%q", code, stderr.String())
 	}
 	if len(forceRefresh) != 2 || forceRefresh[0] || !forceRefresh[1] {

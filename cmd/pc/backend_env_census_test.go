@@ -137,7 +137,7 @@ func testUnregisteredBackendScopeProjectsNoBackendEnv(t *testing.T) {
 	cityPath := t.TempDir()
 	writeCityFile(t, cityPath, "city.toml", "[workspace]\nname = \"demo\"\n")
 	writeScopeMetadata(t, cityPath, map[string]string{"database": "beads", "backend": "postgres"})
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: demo\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte("issue_prefix: demo\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
 		t.Fatalf("write config.yaml: %v", err)
 	}
 

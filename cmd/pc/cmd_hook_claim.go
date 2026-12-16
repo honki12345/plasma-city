@@ -966,7 +966,7 @@ func hookCandidateClaimable(candidate beads.Bead, routeTargets []string, now tim
 }
 
 // hookCandidateBudgetDeferred reports whether a candidate is still within a
-// build-budget deferral window stamped by the sling boundary (host/bin/gc, in
+// build-budget deferral window stamped by the sling boundary (host/bin/pc, in
 // the outer city repo) via pc.budget_deferred_until, an RFC3339 timestamp
 // cleared by deacon-dispatch.sh on successful dispatch. Callers inject now
 // (ops.nowOrWallClock) so behavior stays deterministic under test. Mirrors

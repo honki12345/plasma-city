@@ -705,7 +705,7 @@ func TestDoRigSetEndpointRejectsInvalidCityCanonicalState(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeRigEndpointCityConfig(t, cityDir, rigDir)
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte("issue_prefix: gc\ngc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte("issue_prefix: gc\npc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

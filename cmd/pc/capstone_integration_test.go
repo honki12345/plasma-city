@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/clientcontext"
-	"github.com/google/uuid"
 )
 
 // TestCapstoneIntegrationRealMinter is the operator-config leg of the capstone:

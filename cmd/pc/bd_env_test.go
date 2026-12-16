@@ -5199,7 +5199,7 @@ func TestScopeIsGCManagedRecognizesManagedOrigin(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),
-		[]byte("issue_prefix: zz\ngc.endpoint_origin: managed_city\n"), 0o644); err != nil {
+		[]byte("issue_prefix: zz\npc.endpoint_origin: managed_city\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -5219,7 +5219,7 @@ func TestScopeIsGCManagedDoesNotClaimExplicitOptOut(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),
-		[]byte("issue_prefix: zz\ngc.endpoint_origin: explicit\n"), 0o644); err != nil {
+		[]byte("issue_prefix: zz\npc.endpoint_origin: explicit\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -5242,7 +5242,7 @@ func TestScopeIsGCManagedExplicitOptOutBeatsExportAutoFalse(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),
-		[]byte("issue_prefix: zz\nexport.auto: false\ngc.endpoint_origin: explicit\n"), 0o644); err != nil {
+		[]byte("issue_prefix: zz\nexport.auto: false\npc.endpoint_origin: explicit\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -5267,7 +5267,7 @@ func TestReapStaleBdExportJSONLRemovesFileOnManagedScope(t *testing.T) {
 		t.Fatalf("write jsonl: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),
-		[]byte("issue_prefix: zz\ngc.endpoint_origin: managed_city\n"), 0o644); err != nil {
+		[]byte("issue_prefix: zz\npc.endpoint_origin: managed_city\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -5289,7 +5289,7 @@ func TestControlBdStoreForCityReapsStaleBdExportJSONL(t *testing.T) {
 		t.Fatalf("write jsonl: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),
-		[]byte("issue_prefix: gc\ngc.endpoint_origin: managed_city\n"), 0o644); err != nil {
+		[]byte("issue_prefix: gc\npc.endpoint_origin: managed_city\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -5312,7 +5312,7 @@ func TestControlBdStoreForRigReapsStaleBdExportJSONL(t *testing.T) {
 		t.Fatalf("write jsonl: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),
-		[]byte("issue_prefix: repo\ngc.endpoint_origin: inherited_city\n"), 0o644); err != nil {
+		[]byte("issue_prefix: repo\npc.endpoint_origin: inherited_city\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 	cfg := &config.City{Rigs: []config.Rig{{Name: "repo", Path: rigDir, Prefix: "repo"}}}
@@ -5338,7 +5338,7 @@ func TestReapStaleBdExportJSONLLeavesFileOnExplicitOptOut(t *testing.T) {
 		t.Fatalf("write jsonl: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),
-		[]byte("issue_prefix: zz\ngc.endpoint_origin: explicit\n"), 0o644); err != nil {
+		[]byte("issue_prefix: zz\npc.endpoint_origin: explicit\n"), 0o644); err != nil {
 		t.Fatalf("write config: %v", err)
 	}
 
@@ -5919,7 +5919,7 @@ func TestResolveBdBinaryForScope(t *testing.T) {
 					t.Fatal(err)
 				}
 				rigDir := writeRig(t, cityDir, "inherit", `{"backend":"dolt"}`)
-				if err := os.WriteFile(filepath.Join(rigDir, ".beads", "config.yaml"), []byte("pc.endpoint_origin: inherited_city\ngc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
+				if err := os.WriteFile(filepath.Join(rigDir, ".beads", "config.yaml"), []byte("pc.endpoint_origin: inherited_city\npc.endpoint_status: verified\ndolt.auto-start: false\n"), 0o600); err != nil {
 					t.Fatal(err)
 				}
 				got, err := resolveBdBinaryForScope(cityDir, rigDir)
@@ -5939,7 +5939,7 @@ func TestResolveBdBinaryForScope(t *testing.T) {
 	t.Run("independent dolt endpoint survives a partial city binding", func(t *testing.T) {
 		cityDir, _, ambient := newPinnedCity(t, partial)
 		rigDir := writeRig(t, cityDir, "independent", `{"backend":"dolt"}`)
-		if err := os.WriteFile(filepath.Join(rigDir, ".beads", "config.yaml"), []byte("pc.endpoint_origin: explicit\ngc.endpoint_status: verified\ndolt.host: db.example.test\ndolt.port: 3307\ndolt.auto-start: false\n"), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(rigDir, ".beads", "config.yaml"), []byte("pc.endpoint_origin: explicit\npc.endpoint_status: verified\ndolt.host: db.example.test\ndolt.port: 3307\ndolt.auto-start: false\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		got, err := resolveBdBinaryForScope(cityDir, rigDir)

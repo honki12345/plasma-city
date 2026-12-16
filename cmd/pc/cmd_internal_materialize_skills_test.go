@@ -75,7 +75,7 @@ provider = "file"
 		t.Fatal("materialize.VendorSink(claude) = not found")
 	}
 	wantStdout := fmt.Sprintf(
-		"materialized 8 skill(s) into %s: core.gc-agents, core.gc-city, core.gc-dashboard, core.gc-dispatch, core.gc-mail, core.gc-rigs, core.gc-work, plan\n",
+		"materialized 8 skill(s) into %s: core.pc-agents, core.pc-city, core.pc-dashboard, core.pc-dispatch, core.pc-mail, core.pc-rigs, core.pc-work, plan\n",
 		filepath.Join(absWorkdir, sinkDir),
 	)
 	if stdout.String() != wantStdout {

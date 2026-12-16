@@ -162,8 +162,8 @@ func newEventsCmd(stdout, stderr io.Writer) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "events",
-		Short: "Show events from the GC API",
-		Long: `Show events from the GC API with optional filtering.
+		Short: "Show events from the PC API",
+		Long: `Show events from the PC API with optional filtering.
 
 The API is the source of truth for both city-scoped and supervisor-scoped
 events. In a city directory (or with --city), this command reflects the
@@ -216,7 +216,7 @@ DTO or SSE envelope.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&apiURL, "api", "", "GC API server URL override (auto-discovered by default)")
+	cmd.Flags().StringVar(&apiURL, "api", "", "PC API server URL override (auto-discovered by default)")
 	cmd.Flags().StringVar(&typeFilter, "type", "", "Filter by event type (e.g. bead.created)")
 	cmd.Flags().StringVar(&sinceFlag, "since", "", "Show events since duration ago (e.g. 1h, 30m)")
 	cmd.Flags().BoolVar(&watchFlag, "watch", false, "Block until matching events arrive (exits after first match or buffered replay)")
@@ -253,7 +253,7 @@ Output is one JSON line. Empty active logs are successful no-ops.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&apiURL, "api", "", "GC API server URL override (auto-discovered by default)")
+	cmd.Flags().StringVar(&apiURL, "api", "", "PC API server URL override (auto-discovered by default)")
 	cmd.Flags().BoolVar(&wait, "wait", false, "Wait for archive compression to complete before returning")
 	return cmd
 }

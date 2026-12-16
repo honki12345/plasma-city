@@ -101,23 +101,30 @@ func TestInstallBeadHooksPreservesUserOwnedSameNameHook(t *testing.T) {
 // by older pc versions (using "# Installed by pc" without a pc-hook-stamp)
 // are also removed by installBeadHooks, so pre-stamp deployments converge.
 func TestInstallBeadHooksRemovesLegacyUnstampedHook(t *testing.T) {
-	dir := t.TempDir()
-	hooksDir := filepath.Join(dir, ".beads", "hooks")
-	if err := os.MkdirAll(hooksDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	legacyContent := []byte("#!/bin/sh\n# Installed by gc\n\"$PC_BIN\" event emit --bead \"$BEADS_BEAD_ID\" on_close\n")
-	hookPath := filepath.Join(hooksDir, "on_close")
-	if err := os.WriteFile(hookPath, legacyContent, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	for name, legacyContent := range map[string][]byte{
+		"pc": []byte("#!/bin/sh\n# Installed by pc\n\"$PC_BIN\" event emit --bead \"$BEADS_BEAD_ID\" on_close\n"),
+		// A city created by the upstream Gas City CLI carries its spelling.
+		"upstream": []byte("#!/bin/sh\n# Installed by " + upstreamCLIName + "\n\"$" + upstreamEnvPrefix + "_BIN\" event emit --bead \"$BEADS_BEAD_ID\" on_close\n"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			hooksDir := filepath.Join(dir, ".beads", "hooks")
+			if err := os.MkdirAll(hooksDir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			hookPath := filepath.Join(hooksDir, "on_close")
+			if err := os.WriteFile(hookPath, legacyContent, 0o755); err != nil {
+				t.Fatal(err)
+			}
 
-	if err := installBeadHooks(dir, ""); err != nil {
-		t.Fatalf("installBeadHooks: %v", err)
-	}
+			if err := installBeadHooks(dir, ""); err != nil {
+				t.Fatalf("installBeadHooks: %v", err)
+			}
 
-	if _, err := os.Stat(hookPath); !os.IsNotExist(err) {
-		t.Errorf("legacy unstamped pc hook should be removed (stat err=%v)", err)
+			if _, err := os.Stat(hookPath); !os.IsNotExist(err) {
+				t.Errorf("legacy unstamped hook should be removed (stat err=%v)", err)
+			}
+		})
 	}
 }
 

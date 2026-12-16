@@ -790,7 +790,7 @@ if [ "$op" = init ]; then
   if [ "${PC_BEADS_TRANSPORT:-}" = proxied ]; then mode=proxied-server; else mode=server; fi
   printf '{"backend":"dolt","dolt_mode":"%s","dolt_database":"%s"}\n' "$mode" "${PC_DOLT_DATABASE:-hq}" > "$scope/.beads/metadata.json"
   if [ "${PC_BEADS_TARGET:-}" = external ] && [ "${PC_BEADS_TRANSPORT:-}" = direct ]; then
-    printf 'issue_prefix: gc\ngc.endpoint_origin: city_canonical\ngc.endpoint_status: verified\ndolt.host: %s\ndolt.port: %s\ndolt.auto-start: false\ndolt.mode: server\n' "${BEADS_DOLT_SERVER_HOST:-}" "${BEADS_DOLT_SERVER_PORT:-}" > "$scope/.beads/config.yaml"
+    printf 'issue_prefix: gc\npc.endpoint_origin: city_canonical\npc.endpoint_status: verified\ndolt.host: %s\ndolt.port: %s\ndolt.auto-start: false\ndolt.mode: server\n' "${BEADS_DOLT_SERVER_HOST:-}" "${BEADS_DOLT_SERVER_PORT:-}" > "$scope/.beads/config.yaml"
   else
     printf 'issue_prefix: gc\ndolt.mode: %s\n' "$mode" > "$scope/.beads/config.yaml"
   fi
@@ -962,7 +962,7 @@ func TestPersistedSelectorAuthorityHonorsInitializedBeadsBinding(t *testing.T) {
 		{
 			name:         "direct external identical has no endpoint lease",
 			metadata:     `{"backend":"dolt","dolt_mode":"server","dolt_database":"hq"}`,
-			beadsConfig:  "issue_prefix: gc\ngc.endpoint_origin: city_canonical\ngc.endpoint_status: verified\ndolt.host: db.example.test\ndolt.port: 4406\ndolt.auto-start: false\ndolt.mode: server\n",
+			beadsConfig:  "issue_prefix: gc\npc.endpoint_origin: city_canonical\npc.endpoint_status: verified\ndolt.host: db.example.test\ndolt.port: 4406\ndolt.auto-start: false\ndolt.mode: server\n",
 			opts:         hostedDoltInitOptions{Transport: "direct", Target: "external", Host: "other.example.test", Port: "4407", Database: "bd_other", ProjectID: "other"},
 			wantIntent:   providerScopeIntent{Transport: "direct", Target: "external"},
 			checkNoLease: true,

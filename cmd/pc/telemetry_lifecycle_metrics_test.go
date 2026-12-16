@@ -369,7 +369,7 @@ func TestDoHandoffRemote_RecordsAgentStopMetric(t *testing.T) {
 // pc.agent.stops.total with reason "graceful-exit" and labels the agent with
 // the identity resolved from the session bead, not the runtime session name.
 func TestGracefulStopAll_RecordsGracefulExitStopMetric(t *testing.T) {
-	const sessionName = "custom-worker"  // runtime session name
+	const sessionName = "custom-worker"     // runtime session name
 	const identity = "plasmacity/pc.custom" // qualified agent identity
 	reader := installManualMetricReader(t)
 	sp := newExitedArtifactAfterInterruptProvider()

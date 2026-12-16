@@ -24,7 +24,10 @@ import (
 )
 
 const (
-	defaultRegistryPublishURL     = "https://registry.gascity.com"
+	// defaultRegistryPublishURL is empty: Plasma City has no hosted registry.
+	// Publishing requires --registry-url, PC_REGISTRY_URL, or a stored login
+	// default; upstream Gas City defaulted to its own company's registry.
+	defaultRegistryPublishURL     = ""
 	registryGitHubActionsAudience = "plasmacity-registry"
 	registryCredentialProviderEnv = "PC_CREDENTIAL_PROVIDER"
 	registryCredentialAudience    = "registry"
@@ -79,19 +82,26 @@ func parseRegistryCredentialProviderArgv(raw string, configured bool) ([]string,
 	return append([]string(nil), argv...), nil
 }
 
+// registryGasworksCredentialOriginAllowed reports whether the external
+// credential provider may mint for baseURL. Upstream allowed exactly its own
+// hosted registry; Plasma City has none, so the provider is only used when the
+// user configures it explicitly via PC_CREDENTIAL_PROVIDER.
 func registryGasworksCredentialOriginAllowed(baseURL string) bool {
+	_, configured := os.LookupEnv(registryCredentialProviderEnv)
+	if !configured {
+		return false
+	}
 	u, err := url.Parse(baseURL)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Path != "" ||
 		u.RawPath != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.Opaque != "" {
 		return false
 	}
-	return strings.EqualFold(u.Host, "registry.gascity.com") ||
-		strings.EqualFold(u.Host, "registry.gascity.com:443")
+	return u.Host != ""
 }
 
 func newRegistryGasworksCredentialSource(baseURL string) (registryCredentialSource, error) {
 	if !registryGasworksCredentialOriginAllowed(baseURL) {
-		return nil, fmt.Errorf("gasworks credentials are sent only to %s; configure a native registry credential for any other registry", defaultRegistryPublishURL)
+		return nil, fmt.Errorf("no external registry credential provider configured; set %s or configure a native registry credential", registryCredentialProviderEnv)
 	}
 	argv, err := registryCredentialProviderArgv()
 	if err != nil {
@@ -142,9 +152,9 @@ for. --allow-unscoped-name submits such a legacy unscoped name anyway.
 --dev-auth (localhost only) replaces all other credentials. Otherwise,
 authentication precedence is --token, PC_REGISTRY_TOKEN, a complete session
 cookie and CSRF-token pair from flags or the environment, a stored native
-Registry token, GitHub Actions OIDC, then the existing Gasworks login for the
-canonical hosted Registry. Run "gasworks login" once before using the provider,
-or use "pc pack registry login" to create a separate native Registry token.`,
+Registry token, GitHub Actions OIDC, then an external credential provider named
+by PC_CREDENTIAL_PROVIDER. Use "pc pack registry login" to create a native
+Registry token.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if doRegistryPublish(cmd.Context(), args[0], opts, stdout, stderr) != 0 {
@@ -153,7 +163,7 @@ or use "pc pack registry login" to create a separate native Registry token.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then "+defaultRegistryPublishURL)
+	cmd.Flags().StringVar(&opts.RegistryURL, "registry-url", "", "registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default)")
 	cmd.Flags().StringVar(&opts.Name, "name", "", "registry pack name; must equal [pack].name (the registry rejects a mismatch)")
 	cmd.Flags().BoolVar(&opts.AllowUnscopedName, "allow-unscoped-name", false, "submit an unscoped (bare) pack name; the registry accepts these only for names it already holds a claim for")
 	cmd.Flags().StringVar(&opts.Version, "version", "", "release version; defaults to [pack].version")
@@ -670,6 +680,9 @@ func normalizeRegistryPublishBaseURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		raw = defaultRegistryPublishURL
+	}
+	if raw == "" {
+		return "", fmt.Errorf("no registry URL: pass --registry-url or set PC_REGISTRY_URL (Plasma City has no default hosted registry)")
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme == "" || u.Host == "" {

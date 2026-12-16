@@ -10,7 +10,7 @@
 # the run for inspection.
 #
 # Usage: ./demo.sh
-# Env:   PC_BIN (prebuilt pc binary; default: builds into .cache/gc)
+# Env:   PC_BIN (prebuilt pc binary; default: builds into .cache/pc)
 #        DEMO_DIR (default /tmp/pc-openclaw-bridge-demo)
 #        SUPERVISOR_PORT (default 9870), BRIDGE_PORT (default 8930)
 set -euo pipefail

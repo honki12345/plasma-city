@@ -27,7 +27,7 @@ func writeLegacyManagedCity(t *testing.T) (cityPath, rigPath, logPath string) {
 	}
 	writeScopeBeadsMetadata(t, cityPath, `{"backend":"dolt","database":"dolt","dolt_mode":"server","dolt_database":"hq"}`)
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"),
-		[]byte("issue_prefix: hq\ngc.endpoint_origin: managed_city\ngc.endpoint_status: verified\ndolt.mode: server\ndolt.auto-start: false\n"),
+		[]byte("issue_prefix: hq\npc.endpoint_origin: managed_city\npc.endpoint_status: verified\ndolt.mode: server\ndolt.auto-start: false\n"),
 		0o600); err != nil {
 		t.Fatal(err)
 	}

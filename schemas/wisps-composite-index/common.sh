@@ -235,7 +235,7 @@ resolve_port() {
         port=$(resolve_port_from_runtime_state || true)
     fi
 
-    [ -n "$port" ] || die "cannot resolve Dolt SQL port; set PC_DOLT_PORT or BEADS_DOLT_SERVER_PORT, or run from a GC session with runtime state"
+    [ -n "$port" ] || die "cannot resolve Dolt SQL port; set PC_DOLT_PORT or BEADS_DOLT_SERVER_PORT, or run from a PC session with runtime state"
     case "$port" in
         *[!0-9]*)
             die "invalid Dolt SQL port: $port"

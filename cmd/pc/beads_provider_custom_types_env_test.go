@@ -343,7 +343,7 @@ func TestInitAndHookDirNeverWritesCustomTypesToABoundScope(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := initAndHookDir(city, city, "pc"); err != nil {
+	if err := initAndHookDir(city, city, "gc"); err != nil {
 		t.Fatalf("initAndHookDir(bound scope): %v", err)
 	}
 	calls, _ := os.ReadFile(marker)

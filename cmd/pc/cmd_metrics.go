@@ -278,7 +278,7 @@ func productMetricsStatusForJSON(status productMetricsStatus, policy productMetr
 }
 
 func writeProductMetricsStatusText(stdout io.Writer, status productMetricsStatus, policy productMetricsPolicyMetadata) {
-	fmt.Fprintln(stdout, "Plasma City command usage metrics")                 //nolint:errcheck // best-effort stdout
+	fmt.Fprintln(stdout, "Plasma City command usage metrics")              //nolint:errcheck // best-effort stdout
 	fmt.Fprintf(stdout, "  State: %s (%s)\n", status.State, status.Reason) //nolint:errcheck // bounded enums
 	if status.HomeStable {
 		fmt.Fprintln(stdout, "  Home: stable") //nolint:errcheck // bounded provenance projection
