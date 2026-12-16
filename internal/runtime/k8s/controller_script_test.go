@@ -34,7 +34,7 @@ func TestControllerScriptDeployProjectsOnlyExplicitCanonicalDoltTarget(t *testin
 	if strings.Contains(result.callLog, "legacy-dolt.example.com") || strings.Contains(result.callLog, "3308") {
 		t.Fatalf("controller bootstrap leaked deprecated K8s Dolt target into bootstrap path:\n%s", result.callLog)
 	}
-	assertCallContains(t, result.callLog, "pc bd init -p 'pc' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'gc' --skip-hooks")
 	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'fe' --skip-hooks")
 }
 
@@ -58,7 +58,7 @@ func TestControllerScriptDeployDoesNotProjectDeprecatedK8sDoltTarget(t *testing.
 	if strings.Contains(result.callLog, "legacy-dolt.example.com") || strings.Contains(result.callLog, "3308") {
 		t.Fatalf("controller bootstrap used deprecated K8s Dolt target directly:\n%s", result.callLog)
 	}
-	assertCallContains(t, result.callLog, "pc bd init -p 'pc' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'gc' --skip-hooks")
 	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'fe' --skip-hooks")
 }
 
@@ -151,7 +151,7 @@ func TestControllerScriptDeployBootstrapsAfterStartSignalAndLogProbe(t *testing.
 	}
 	startIdx := lineIndexContaining(result.callLog, "exec pc-controller -- touch /city/.gc-start")
 	logIdx := lineIndexContaining(result.callLog, "logs pc-controller --tail=50")
-	initIdx := lineIndexContaining(result.callLog, "exec pc-controller -- sh -c cd /city && pc bd init -p 'pc' --skip-hooks")
+	initIdx := lineIndexContaining(result.callLog, "exec pc-controller -- sh -c cd /city && pc bd init -p 'gc' --skip-hooks")
 	if startIdx == -1 || logIdx == -1 || initIdx == -1 {
 		t.Fatalf("missing expected startup calls in log:\n%s", result.callLog)
 	}
@@ -170,13 +170,13 @@ func TestControllerScriptDeployBootstrapsWhenLogsNeverMatch(t *testing.T) {
 	if !strings.Contains(result.output, "Controller logs did not confirm startup; attempting bootstrap anyway.") {
 		t.Fatalf("deploy output did not report fallback bootstrap path:\n%s", result.output)
 	}
-	assertCallContains(t, result.callLog, "pc bd init -p 'pc' --skip-hooks")
+	assertCallContains(t, result.callLog, "pc bd init -p 'gc' --skip-hooks")
 	assertCallContains(t, result.callLog, "pc bd --rig 'frontend' init -p 'fe' --skip-hooks")
 }
 
 func TestControllerScriptDeployFailsWhenBootstrapFails(t *testing.T) {
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{
-		FailExecSubstring: "pc bd init -p 'pc' --skip-hooks",
+		FailExecSubstring: "pc bd init -p 'gc' --skip-hooks",
 		FailExecCount:     -1,
 	})
 	if result.err == nil {
