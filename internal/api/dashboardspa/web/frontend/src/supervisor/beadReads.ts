@@ -148,7 +148,18 @@ export async function fetchSupervisorBead(id: string): Promise<SupervisorBead> {
   }
 }
 
+// A human gate (formula `[steps.gate] type="human"`, await_type=human) is the
+// card a person must decide on, so the board keeps it even though gate is a
+// bookkeeping type. Other gates (timers, session waits) stay hidden.
+function isBoardHumanGate(bead: SupervisorBead): boolean {
+  if (bead.issue_type !== 'gate') return false;
+  const awaitType = bead.await_type;
+  if (awaitType !== undefined && awaitType.length > 0) return awaitType === 'human';
+  return bead.title.startsWith('Gate: human');
+}
+
 function defaultBeadFilter(bead: SupervisorBead): boolean {
+  if (isBoardHumanGate(bead)) return true;
   if (!ENGINEERING_BEAD_TYPES.has(bead.issue_type)) return false;
   if (Array.isArray(bead.labels) && bead.labels.some((label) => label.startsWith('pc:'))) {
     return false;

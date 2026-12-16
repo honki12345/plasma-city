@@ -403,6 +403,38 @@ export function formatApiError(err: unknown, fallback = 'request failed'): strin
   return parts.status === undefined ? parts.message : `${parts.status} ${parts.message}`;
 }
 
+// Card evidence (internal/api/dashboardbff/evidence.go): the verifier's
+// report, before/after screenshots and video filed in the card folder
+// (.pc/cards/<id>/) or named by evidence.* card values.
+export interface EvidenceItem {
+  id: string;
+  name: string;
+  kind: 'image' | 'video' | 'report';
+  source: string;
+  bead: string;
+  size: number;
+  url: string;
+  text?: string;
+  truncated?: boolean;
+}
+
+export interface EvidenceList {
+  bead: string;
+  items: EvidenceItem[];
+}
+
+const decodeEvidence = objectDecoder<EvidenceList>('evidence', (record, url) => {
+  requireStringField(record, url, 'evidence', 'bead');
+  requireArrayField(record, url, 'evidence', 'items');
+  for (const raw of record.items as unknown[]) {
+    const item = requireRecord(raw, url, 'evidence.items[]');
+    for (const f of ['id', 'name', 'kind', 'source', 'bead', 'url']) {
+      requireStringField(item, url, 'evidence.items[]', f);
+    }
+    requireNumberField(item, url, 'evidence.items[]', 'size');
+  }
+});
+
 export const api = {
   // ── Non-city (supervisor / host-global) endpoints ──────────────────────
   health(): Promise<{ ok: boolean; ts: string }> {
@@ -427,6 +459,9 @@ export const api = {
   },
   doltTrend(): Promise<DoltNomsTrend> {
     return request('GET', cityPath('/dolt-noms/trend'), decodeDoltTrend);
+  },
+  beadEvidence(beadId: string): Promise<EvidenceList> {
+    return request('GET', cityPath(`/bead/${encodeURIComponent(beadId)}/evidence`), decodeEvidence);
   },
   rigStoreHealth(): Promise<RigStoreHealthReport> {
     return request('GET', cityPath('/rig-store-health'), decodeRigStoreHealth);

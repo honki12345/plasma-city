@@ -59,6 +59,10 @@ type MemStore struct {
 	// keyed by bead ID then key. Deliberately excluded from
 	// restoreFrom/snapshot so FileStore's disk persistence never touches it.
 	localStrings map[string]map[string]string
+
+	// comments holds the in-memory comment threads (comments.go), keyed by
+	// bead ID. Not persisted by FileStore.
+	comments map[string][]BeadComment
 }
 
 var _ ConditionalAssignmentReleaser = (*MemStore)(nil)

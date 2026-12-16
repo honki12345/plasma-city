@@ -76,6 +76,9 @@ type Plane struct {
 	// healthSnapshot is a per-plane seam so sampler failures can be exercised
 	// without mutating package-global state or the host running the test.
 	healthSnapshot func(context.Context) (systemHealth, error)
+	// readEvidenceBead is a test seam for the card-evidence bead read; nil
+	// uses the supervisor loopback read (evidence.go).
+	readEvidenceBead func(context.Context, string, string) (evidenceBead, error)
 
 	wg   sync.WaitGroup
 	stop context.CancelFunc
@@ -187,6 +190,7 @@ func (p *Plane) registerRoutes() {
 	p.registerRunSummary()
 	p.registerRunDetail()
 	p.registerRunDetailStream()
+	p.registerEvidence()
 }
 
 // resolveCityPath validates a city name and resolves its host root path. It

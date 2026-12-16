@@ -22,6 +22,8 @@ import {
   getV0CityByCityNameWorkflowByWorkflowId,
   patchV0CityByCityNameBeadById,
   postV0CityByCityNameBeadByIdClose,
+  getV0CityByCityNameBeadByIdComments,
+  postV0CityByCityNameBeadByIdReview,
   postV0CityByCityNameSling,
   postV0CityByCityNameMailByIdArchive,
   postV0CityByCityNameMailByIdMarkUnread,
@@ -32,6 +34,9 @@ import {
 } from 'gas-city-dashboard-shared/pc-supervisor';
 import type {
   Bead,
+  BeadCommentsResponse,
+  BeadReviewInputBody,
+  BeadReviewResponse,
   BeadCreateInputBody,
   BeadUpdateBody,
   FormulaFeedBody,
@@ -115,6 +120,8 @@ export interface SupervisorApi {
   createBead(cityName: string, body: BeadCreateInputBody): Promise<Bead>;
   updateBead(cityName: string, id: string, body: BeadUpdateBody): Promise<OkResponseBody>;
   closeBead(cityName: string, id: string): Promise<OkResponseBody>;
+  beadComments(cityName: string, id: string): Promise<BeadCommentsResponse>;
+  reviewBead(cityName: string, id: string, body: BeadReviewInputBody): Promise<BeadReviewResponse>;
   sling(cityName: string, body: SlingInputBody): Promise<SlingResponse>;
   listMail(
     cityName: string,
@@ -338,6 +345,26 @@ export function createSupervisorApi(options: CreateSupervisorApiOptions = {}): S
           headers: PC_MUTATION_HEADERS,
         }) as Promise<SupervisorResult<OkResponseBody>>,
         'pc supervisor bead close response was empty',
+      );
+    },
+    beadComments(cityName, id) {
+      return unwrapSupervisorResult<BeadCommentsResponse>(
+        getV0CityByCityNameBeadByIdComments({
+          client,
+          path: { cityName, id },
+        }) as Promise<SupervisorResult<BeadCommentsResponse>>,
+        'pc supervisor bead comments response was empty',
+      );
+    },
+    reviewBead(cityName, id, body) {
+      return unwrapSupervisorResult<BeadReviewResponse>(
+        postV0CityByCityNameBeadByIdReview({
+          client,
+          path: { cityName, id },
+          headers: PC_MUTATION_HEADERS,
+          body,
+        }) as Promise<SupervisorResult<BeadReviewResponse>>,
+        'pc supervisor bead review response was empty',
       );
     },
     sling(cityName, body) {

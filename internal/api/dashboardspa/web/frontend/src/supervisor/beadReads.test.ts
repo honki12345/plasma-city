@@ -26,6 +26,8 @@ const baseApi: SupervisorApi = {
   createBead: vi.fn(),
   updateBead: vi.fn(),
   closeBead: vi.fn(),
+  beadComments: vi.fn(),
+  reviewBead: vi.fn(),
   sling: vi.fn(),
   formulaFeed: vi.fn(),
   listMail: vi.fn(),
@@ -73,6 +75,23 @@ describe('supervisor bead reads', () => {
     expect(result.items.map((item) => item.id)).toEqual(['rc-decision', 'td-task']);
     expect(result.total).toBe(2);
     expect(result.upstream_total).toBe(4);
+  });
+
+  it('keeps human gates on the board but not other gates', async () => {
+    const listBeads = vi.fn(async () => ({
+      items: [
+        bead({ id: 'g-human', issue_type: 'gate', await_type: 'human' }),
+        bead({ id: 'g-legacy', issue_type: 'gate', title: 'Gate: human dev-merge-approval' }),
+        bead({ id: 'g-timer', issue_type: 'gate', await_type: 'timer' }),
+        bead({ id: 'g-wait', issue_type: 'gate', title: 'wait:verifier' }),
+      ],
+      total: 4,
+    }));
+    setSupervisorApiForTests({ ...baseApi, listBeads });
+
+    const result = await listSupervisorBeads();
+
+    expect(result.items.map((item) => item.id)).toEqual(['g-human', 'g-legacy']);
   });
 
   it('uses an explicit city instead of re-reading the active city', async () => {
