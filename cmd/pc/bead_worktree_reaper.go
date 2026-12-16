@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -101,6 +102,7 @@ func reapClosedBeadWorktrees(
 	cityPath string,
 	cfg *config.City,
 	rigStores map[string]beads.Store,
+	cityStore beads.Store,
 	liveSessionDirs []string,
 	dryRun bool,
 	rec events.Recorder,
@@ -114,7 +116,11 @@ func reapClosedBeadWorktrees(
 	if rec == nil {
 		rec = events.Discard
 	}
-	if cfg == nil || len(rigStores) == 0 {
+	if cfg == nil {
+		return report
+	}
+	rigStores = reaperRigStores(cfg, rigStores, cityStore)
+	if len(rigStores) == 0 {
 		return report
 	}
 
@@ -205,8 +211,12 @@ func reapClosedBeadWorktrees(
 				continue
 			}
 
-			// Confirm the bead exists and is closed in this rig's store.
-			bead, err := store.Get(beadID)
+			// Confirm the bead exists and is closed. A per-bead worktree under
+			// .pc/worktrees/<rig>/ may belong to a city bead (work for that
+			// repository tracked in the city store), so a bead the rig store
+			// does not know is looked up in the city store too. Only a
+			// definite not-found falls through; any other error skips.
+			bead, err := getBeadRigThenCity(store, cityStore, beadID)
 			if err != nil || bead.Status != "closed" {
 				// ErrNotFound, transient error, or bead not yet closed — skip.
 				continue
@@ -252,7 +262,7 @@ func reapClosedBeadWorktrees(
 		// surviving candidate in this rig instead of one query per candidate.
 		// A query error fails closed — every remaining candidate in this
 		// rig's tick is protected (NFR-1).
-		referencingBeads, listErr := scanBorrowVetoReferences(store, candidates)
+		referencingBeads, listErr := scanBorrowVetoReferencesAcross(borrowVetoStores(store, cityStore), candidates)
 		if listErr != nil {
 			reason := fmt.Sprintf("borrow-veto scan failed (failing closed): %v", listErr)
 			for _, c := range candidates {
@@ -494,7 +504,11 @@ func scanBorrowVetoReferences(store beads.Store, candidates []reapCandidate) (ma
 	// would discard them anyway) and skips label hydration this scan never
 	// reads. TierBoth is explicit so the reaper's safety contract does not
 	// depend on a wrapping store expanding the default tier for it.
-	all, err := store.List(beads.ListQuery{AllowScan: true, SkipLabels: true, TierMode: beads.TierBoth})
+	// Live: the veto must see a work_dir another process stamped a moment
+	// ago (`pc bd update` from a worker). A cached scan can trail that write
+	// by a reconcile interval, and a stale "no reference" answer here fails
+	// open — it removes a worktree an open bead still points at.
+	all, err := store.List(beads.ListQuery{AllowScan: true, SkipLabels: true, TierMode: beads.TierBoth, Live: true})
 	if err != nil {
 		return nil, err
 	}
@@ -519,6 +533,80 @@ func scanBorrowVetoReferences(store beads.Store, candidates []reapCandidate) (ma
 		}
 	}
 	return refs, nil
+}
+
+// getBeadRigThenCity reads beadID from the rig store and, when the rig store
+// definitely does not have it, from the city store. A transient rig-store error
+// is returned as-is (the caller skips the worktree) rather than masked by a
+// city-store hit for an unrelated row.
+func getBeadRigThenCity(rigStore, cityStore beads.Store, beadID string) (beads.Bead, error) {
+	bead, err := rigStore.Get(beadID)
+	if err == nil {
+		return bead, nil
+	}
+	if !errors.Is(err, beads.ErrNotFound) || cityStore == nil || sameStoreHandle(rigStore, cityStore) {
+		return beads.Bead{}, err
+	}
+	return cityStore.Get(beadID)
+}
+
+// sameStoreHandle reports whether two store handles are the same object, so a
+// beads="city" rig (whose rig store IS the city store) is queried once.
+func sameStoreHandle(a, b beads.Store) bool {
+	return a != nil && b != nil && a == b
+}
+
+// borrowVetoStores returns the stores the borrow-veto scan must consult: the
+// rig store and, when distinct, the city store. A non-terminal city bead that
+// still records a rig worktree as its work_dir must protect it exactly like a
+// rig bead does.
+func borrowVetoStores(rigStore, cityStore beads.Store) []beads.Store {
+	stores := []beads.Store{rigStore}
+	if cityStore != nil && !sameStoreHandle(rigStore, cityStore) {
+		stores = append(stores, cityStore)
+	}
+	return stores
+}
+
+// scanBorrowVetoReferencesAcross runs scanBorrowVetoReferences against every
+// store and merges the referencing bead IDs. Any store's query error fails the
+// whole scan closed.
+func scanBorrowVetoReferencesAcross(stores []beads.Store, candidates []reapCandidate) (map[string][]string, error) {
+	merged := make(map[string][]string)
+	for _, st := range stores {
+		refs, err := scanBorrowVetoReferences(st, candidates)
+		if err != nil {
+			return nil, err
+		}
+		for path, ids := range refs {
+			merged[path] = append(merged[path], ids...)
+		}
+	}
+	return merged, nil
+}
+
+// reaperRigStores returns the rig→store map the reaper walks: the controller's
+// rig stores plus, for every beads="city" rig with a path, the city store. A
+// beads="city" rig has no store of its own, so without this entry its
+// .pc/worktrees/<rig>/ subtree would never be scanned.
+func reaperRigStores(cfg *config.City, rigStores map[string]beads.Store, cityStore beads.Store) map[string]beads.Store {
+	out := make(map[string]beads.Store, len(rigStores)+1)
+	for name, st := range rigStores {
+		out[name] = st
+	}
+	if cfg == nil || cityStore == nil {
+		return out
+	}
+	for i := range cfg.Rigs {
+		rig := cfg.Rigs[i]
+		if !rig.UsesCityBeads() || strings.TrimSpace(rig.Path) == "" {
+			continue
+		}
+		if _, ok := out[rig.Name]; !ok {
+			out[rig.Name] = cityStore
+		}
+	}
+	return out
 }
 
 // recordReapSkipped emits a bead.worktree.reap_skipped event carrying the

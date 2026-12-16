@@ -53,12 +53,17 @@ func cleanupClosedBeadAgentHomeWorktrees(
 	cityPath string,
 	cfg *config.City,
 	rigStores map[string]beads.Store,
+	cityStore beads.Store,
 	stderr io.Writer,
 ) int {
 	if stderr == nil {
 		stderr = io.Discard
 	}
-	if cfg == nil || len(rigStores) == 0 {
+	if cfg == nil {
+		return 0
+	}
+	rigStores = reaperRigStores(cfg, rigStores, cityStore)
+	if len(rigStores) == 0 {
 		return 0
 	}
 
@@ -124,7 +129,9 @@ func cleanupClosedBeadAgentHomeWorktrees(
 			if beadID == "" {
 				continue
 			}
-			bead, err := store.Get(beadID)
+			// The branch may name a city bead (repository work tracked in the
+			// city store): fall back to the city store on a rig-store miss.
+			bead, err := getBeadRigThenCity(store, cityStore, beadID)
 			if err != nil || bead.Status != "closed" {
 				continue
 			}
