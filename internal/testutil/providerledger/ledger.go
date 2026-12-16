@@ -218,15 +218,6 @@ func Catalog() []Entry {
 			),
 		),
 		builtin(
-			"k8s", "exact:k8s", nil,
-			waivedRuntime(
-				repoSymbol("internal/runtime/k8s", "NewSeamBacked"),
-				time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-				"no runnable harness proves NewSeamBacked() against a live Kubernetes API plus pod exec lifecycle; every k8s package test drives newProviderWithOps(fake) instead of the real constructor, and no kind/integration-tagged harness exists in internal/runtime/k8s."+
-					" Renewed by owner decision 2026-11-07; the underlying test gap must be fixed separately.",
-			),
-		),
-		builtin(
 			"herdr", "exact:herdr", nil,
 			waivedRuntime(
 				repoSymbol("internal/runtime/herdr", "New"),
@@ -242,55 +233,6 @@ func Catalog() []Entry {
 				"TestRexConformance",
 				"in-memory fake Rex API boundary; the real rex CLI and server are covered by the opt-in live journey (PC_REX_LIVE_TESTS=1)",
 				repoSymbol("internal/runtime/rex", "conformanceConfig"),
-				SymbolRef{ImportPath: "fmt", Name: "Sprintf"},
-				SymbolRef{ImportPath: "sync/atomic", Name: "AddInt64"},
-			),
-		),
-		builtin(
-			"hybrid", "exact:hybrid", nil,
-			waivedRuntime(
-				repoSymbol("cmd/pc", "newHybridProvider"),
-				time.Date(2026, time.December, 26, 0, 0, 0, 0, time.UTC),
-				"cmd/pc.newHybridProvider is the selected registry construction boundary; its internal tmux, K8s, and hybrid constructors are not claimed here, and the wrapper has no full shared runtime contract."+
-					" Renewed by owner decision 2026-10-05 to unblock pc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately.",
-			),
-		),
-		builtin(
-			"exec", "prefix:exec:", nil,
-			provedRuntime(
-				repoSymbol("internal/runtime/exec", "NewSeamBacked"),
-				"internal/runtime/exec/exec_test.go",
-				"TestExecConformance",
-				SymbolRef{ImportPath: "fmt", Name: "Sprintf"},
-				repoSymbol("internal/runtime/exec", "execConformanceScript"),
-				SymbolRef{ImportPath: "sync/atomic", Name: "AddInt64"},
-			),
-			waivedRuntime(
-				repoSymbol("internal/runtime/t3bridge", "NewSeamBacked"),
-				time.Date(2027, time.January, 5, 0, 0, 0, 0, time.UTC),
-				"the legacy pc-session-t3 prefix branch selects the T3 bridge composition, which has no full shared runtime contract."+
-					" Renewed by owner decision 2026-11-07, and again on 2026-12-09 for the v1.5.2 hotfix line (main closed this gap in #8652 instead of renewing it); the underlying test gap must be fixed separately.",
-			),
-		),
-		builtin(
-			"ssh", "prefix:ssh:", nil,
-			provedRuntimeScoped(
-				repoSymbol("internal/runtime/ssh", "NewSeamBacked"),
-				"internal/runtime/ssh/conformance_integration_test.go",
-				"TestSSHConformance",
-				"hermetic ssh-client boundary; real-client transport behavior (exit-255 collapse, BatchMode/known_hosts, interactive attach) not covered",
-				repoSymbol("internal/runtime/ssh", "sshConformanceEndpoint"),
-				SymbolRef{ImportPath: "fmt", Name: "Sprintf"},
-				SymbolRef{ImportPath: "sync/atomic", Name: "AddInt64"},
-			),
-		),
-		builtin(
-			"tmux", "exact:tmux", nil,
-			provedRuntime(
-				repoSymbol("internal/runtime/tmux", "NewSeamBackedWithConfig"),
-				"internal/runtime/tmux/adapter_test.go",
-				"TestTmuxConformance",
-				repoSymbol("internal/runtime/tmux", "tmuxConformanceConfig"),
 				SymbolRef{ImportPath: "fmt", Name: "Sprintf"},
 				SymbolRef{ImportPath: "sync/atomic", Name: "AddInt64"},
 			),

@@ -713,7 +713,7 @@ func TestResolvedWorkerRuntimeTransportUsesResumeMetadataForLegacyACPWithSameCom
 	}
 }
 
-func TestResolvedWorkerRuntimeTransportUsesConfiguredTmuxForCommandOnlyBead(t *testing.T) {
+func TestResolvedWorkerRuntimeTransportUsesTerminalForCommandOnlyBead(t *testing.T) {
 	resolved := &config.ResolvedProvider{
 		Name:        "kimi",
 		Command:     "aimux",
@@ -726,13 +726,13 @@ func TestResolvedWorkerRuntimeTransportUsesConfiguredTmuxForCommandOnlyBead(t *t
 		Template: "plasmacity/workflows.kimi",
 		Provider: "kimi",
 		Command:  "aimux run kimi -- --yolo --no-thinking --model kimi-k2.6",
-	}, resolved, config.SessionTransportTmux, nil)
-	if got != config.SessionTransportTmux {
-		t.Fatalf("resolvedWorkerRuntimeTransport() = %q, want tmux", got)
+	}, resolved, "", nil)
+	if got != "" {
+		t.Fatalf("resolvedWorkerRuntimeTransport() = %q, want terminal (empty)", got)
 	}
 }
 
-func TestResolvedWorkerRuntimeTransportUsesStoredACPCommandBeforeConfiguredTmux(t *testing.T) {
+func TestResolvedWorkerRuntimeTransportUsesStoredACPCommandBeforeConfiguredTerminal(t *testing.T) {
 	resolved := &config.ResolvedProvider{
 		Name:        "kimi",
 		Command:     "aimux",
@@ -746,7 +746,7 @@ func TestResolvedWorkerRuntimeTransportUsesStoredACPCommandBeforeConfiguredTmux(
 		Template: "plasmacity/workflows.kimi",
 		Provider: "kimi",
 		Command:  "kimi-acp run kimi --resume session-1",
-	}, resolved, config.SessionTransportTmux, nil)
+	}, resolved, "", nil)
 	if got != config.SessionTransportACP {
 		t.Fatalf("resolvedWorkerRuntimeTransport() = %q, want acp", got)
 	}

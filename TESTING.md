@@ -407,6 +407,10 @@ remain Small debt even when a Medium test calls the helper. Likewise, a
 `TestMain` row classifies inherited package setup but exempts only matching
 calls inside `TestMain`, never sibling tests.
 
+> **Note (2026-12):** tmux was removed. The tmux resource catalog described
+> below remains only until the census code and `test/test-resources.toml` drop
+> it; the generated ledger block follows that source.
+
 This bootstrap does **not** infer resources recursively through arbitrary
 helper calls or claim a complete shared-resource inventory. P0.4c currently
 covers the three `net/http/httptest` constructors that open loopback servers
@@ -523,13 +527,13 @@ all-source audit while staying outside untagged and Small debt.
 <!-- BEGIN CHECKED TEST RESOURCE LEDGER -->
 | Ledger kind | Source scope | Resource baseline | Tracking owner | Invariant / resource owner | Migration | Expiry |
 | --- | --- | --- | --- | --- | --- | --- |
-| Audit baseline | all tracked test source | fixed_sleep: 482 calls / 177 files (historical regex census: 447 / 157) | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
+| Audit baseline | all tracked test source | fixed_sleep: 394 calls / 156 files | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
 | Audit baseline | all tracked test source | listener_helper: 59 calls / 24 files | ga-cp3hwi | all-source listener-helper call/file totals cannot drift without an explicit checked policy update; ga-cp3hwi owns this all-source audit; tagged calls stay Large and receive no Medium exemption | P0.4c-listener-helper | 2026-12-31 |
-| Audit baseline | all tracked test source | subprocess: 706 calls / 203 files (historical regex census: 495 / 135) | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
+| Audit baseline | all tracked test source | subprocess: 672 calls / 185 files (historical regex census: 495 / 135) | ga-cp3hwi | tracked test source totals remain visible as audit evidence; ga-cp3hwi owns this point-in-time source census | P0.4a | 2026-12-31 |
 | Medium owner | `cmd/pc` package `main` | TestGcBeadsBdProviderOwnedLifecycleUsesBdBoundary: subprocess | ga-p9iuv.30 | the provider-owned script boundary proof is a checked Medium subprocess owner; the test executes the copied provider script only with a test-owned BD executable and verifies its lifecycle delegation without a host service | GC6011 | 2026-12-31 |
 | Medium owner | `cmd/pc` package `main` | TestGcBeadsBdProviderOwnedRealLifecycleStopsOwnedProcesses: slow_process_gate, subprocess | ga-p9iuv.30 | the provider-owned BD lifecycle proof is a checked Medium process owner; the test runs the pinned real bd direct and proxied lifecycles under deadlines, records only provider-published identities, and stops its own scope before asserting those children are absent | GC6011 | 2026-12-31 |
 | Medium owner | `cmd/pc` package `main` | TestGcBeadsBdReadyScopeLifecycleReadsItsPersistedTopology: subprocess | ga-p9iuv.30 | the ready-scope topology boundary proof is a checked Medium subprocess owner; the test executes the shipped provider script once per init shape with a test-owned BD executable and a scope built from files alone, so no Dolt, no bd and no host service are involved | GC6011 | 2026-12-31 |
-| Medium owner | `cmd/pc` package `main` | TestMain: environment, tmux | ga-cp3hwi | cmd/pc TestMain is the checked package-level Medium owner for process environment and tmux namespace setup; only declared environment and tmux calls lexically inside TestMain leave Small debt | P0.4b/P0.4c-tmux | 2026-12-31 |
+| Medium owner | `cmd/pc` package `main` | TestMain: environment | ga-cp3hwi | cmd/pc TestMain is the checked package-level Medium owner for process environment setup; only declared environment calls lexically inside TestMain leave Small debt | P0.4b | 2026-12-31 |
 | Medium owner | `cmd/pc` package `main` | TestPassthroughEnvWithholdsControllerTokenFromChildProcess: subprocess | ga-cp3hwi | the controller-token withholding proof is a checked Medium subprocess owner; the one /bin/sh subprocess is confined to TestPassthroughEnvWithholdsControllerTokenFromChildProcess, which exists to read a credential back out of a real child process: the session env is an overlay, so only a real child can prove PC_CONTROLLER_TOKEN is absent rather than merely missing from a map | P0.4b | 2026-12-31 |
 | Medium owner | `internal/api` package `api` | TestEveryEmittedErrorCodeIsRegistered: subprocess | ga-cp3hwi | internal/api tracked-source error URN guard is a checked Medium owner; only the git ls-files call lexically inside TestEveryEmittedErrorCodeIsRegistered leaves Small debt | P0.4b | 2026-12-31 |
 | Medium owner | `internal/doctor` package `doctor` | TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint: subprocess | ga-cp3hwi | doctor custom-types configured-store targeting regression proof is a checked Medium owner; the bd subprocess is confined to TestCustomTypesCheck_ServerBackedStoreIgnoresAmbientEndpoint, which runs two disposable loopback Dolt servers and proves ambient endpoint variables cannot redirect detection or repair | P0.4b | 2026-12-31 |
@@ -537,35 +541,33 @@ all-source audit while staying outside untagged and Small debt.
 | Medium owner | `internal/doctor` package `doctor` | TestCustomTypesCheck_TableDriftUsesTestOwnedDoltContext: subprocess | ga-cp3hwi | doctor custom-types test-owned-HOME dolt-isolation regression proof is a checked Medium owner; the bd subprocess is confined to TestCustomTypesCheck_TableDriftUsesTestOwnedDoltContext, which proves bd routes to an embedded, test-owned dolt store rather than a machine-level shared server | P0.4b | 2026-12-31 |
 | Medium owner | `internal/runtime/herdr` package `herdr` | TestServerAliveDetectsLiveServer: net_listen | ga-cp3hwi | herdr live-server liveness regression is a checked Medium stream-listener owner; the Unix stream listener is confined to TestServerAliveDetectsLiveServer and closed by test cleanup | P0.4c-listener | 2026-12-31 |
 | Medium owner | `internal/runtime/herdr` package `herdr` | TestServerAliveRejectsStaleSocket: net_listen | ga-cp3hwi | herdr stale-socket liveness regression is a checked Medium stream-listener owner; the Unix stream listener is confined to TestServerAliveRejectsStaleSocket and closed before liveness detection | P0.4c-listener | 2026-12-31 |
-| Medium owner | `internal/runtime/tmux` package `tmux` | TestMain: environment, tmux | ga-cp3hwi | runtime tmux TestMain is the checked Medium owner for isolated tmux process and socket cleanup; only declared environment and tmux calls lexically inside TestMain leave Small debt | P0.4c-tmux | 2026-12-31 |
 | Medium owner | `internal/workrecord` package `workrecord` | TestCommitReachableOnBranch: subprocess | ga-cp3hwi | the ADR-0009 commit-reachability oracle is a checked Medium subprocess owner; the git processes are confined to TestCommitReachableOnBranch, which exists to ask a real repository whether a commit is an ancestor of a branch: CommitReachableOnBranch is that git invocation, so a fake oracle would only prove itself | P0.4b | 2026-12-31 |
 | Medium owner | `scripts` package `scripts_test` | TestAddTestenvImportSkipsNestedGitWorktrees: subprocess | ga-t00ejy | the nested-git-worktree walk-skip regression proof is a checked Medium subprocess owner; the one go run subprocess is confined to TestAddTestenvImportSkipsNestedGitWorktrees, which exists to exercise add-testenv-import.go end to end: the script is package main, so only a real subprocess run can prove its directory walk skips linked git worktrees | P0.4b | 2026-12-31 |
-| Medium owner | `scripts` package `scripts_test` | TestDockerSessionProtocol: subprocess | ga-cp3hwi | Docker session adapter protocol proof is a checked Medium owner; the one adapter subprocess is confined to TestDockerSessionProtocol and Docker itself is a strict PATH-injected fake | W6 | 2026-12-31 |
 | Medium owner | `scripts` package `scripts_test` | TestProviderOverridesAndSuiteContractsCrossMakeIsolation: subprocess | ga-cp3hwi | Make/provider and suite-contract proof is a checked Medium owner; the six isolated Make invocations are confined to TestProviderOverridesAndSuiteContractsCrossMakeIsolation | P0.1 | 2026-12-31 |
 | Small debt ratchet | `cmd/pc` untagged test source | cwd: 176 calls / 17 files (historical regex census: 284 / 43) | ga-cp3hwi | untagged Small cmd/pc cwd call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners restore or eliminate every cwd mutation | D5/D6 | 2026-12-31 |
 | Small debt ratchet | `cmd/pc` untagged test source | environment: 117 calls / 14 files (historical regex census: 4348 / 200) | ga-cp3hwi | untagged Small cmd/pc environment call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners restore or eliminate every process-environment mutation | D5/D6/E6 | 2026-12-31 |
 | Small debt ratchet | `cmd/pc` untagged test source | slow_process_gate: 58 calls / 24 files (historical regex census: 75 / 25) | ga-cp3hwi | untagged Small cmd/pc slow-process marker totals cannot grow; reductions must lower this baseline; each non-Medium marked caller retains an explicit process-suite migration owner | D5/D6/E6 | 2026-12-31 |
-| Small debt ratchet | all untagged test source | fixed_sleep: 317 calls / 121 files (historical regex census: 287 / 113) | ga-cp3hwi | untagged Small fixed-sleep call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace elapsed wall time with lifecycle signals | W1-W5 | 2026-12-31 |
+| Small debt ratchet | all untagged test source | fixed_sleep: 300 calls / 113 files (historical regex census: 287 / 113) | ga-cp3hwi | untagged Small fixed-sleep call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace elapsed wall time with lifecycle signals | W1-W5 | 2026-12-31 |
 | Small debt ratchet | all untagged test source | http_test_server: 318 calls / 66 files (historical regex census: 300 / 66) | ga-cp3hwi | untagged Small HTTP test server call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners move server-backed tests to exact Medium ownership or replace the listener | P0.4c | 2026-12-31 |
 | Small debt ratchet | all untagged test source | listener_helper: 38 calls / 13 files | ga-cp3hwi | untagged Small listener-helper call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace helper-backed listeners or declare exact isolated ownership | P0.4c-listener-helper | 2026-12-31 |
 | Small debt ratchet | all untagged test source | net_listen: 95 calls / 36 files (historical regex census: 92 / 34) | ga-cp3hwi | untagged Small stream-listener call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners move stream-listener tests to exact Medium ownership or replace the listener | P0.4c-listener | 2026-12-31 |
 | Small debt ratchet | all untagged test source | net_listen_config: 1 calls / 1 files | ga-cp3hwi | untagged Small net.ListenConfig listener call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners move ListenConfig-backed tests to exact Medium ownership or replace the listener | P0.4c-listener | 2026-12-31 |
 | Small debt ratchet | all untagged test source | net_listen_packet: 3 calls / 2 files | ga-cp3hwi | untagged Small packet-listener call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners move packet-listener tests to exact Medium ownership or replace the listener | P0.4c-listener | 2026-12-31 |
-| Small debt ratchet | all untagged test source | subprocess: 450 calls / 126 files (historical regex census: 394 / 105) | ga-cp3hwi | untagged Small subprocess call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners remove or replace each process call site | D1/D2/D5/D6/E6 | 2026-12-31 |
+| Small debt ratchet | all untagged test source | subprocess: 440 calls / 118 files (historical regex census: 394 / 105) | ga-cp3hwi | untagged Small subprocess call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners remove or replace each process call site | D1/D2/D5/D6/E6 | 2026-12-31 |
 | Small debt ratchet | all untagged test source | syscall_listen: 1 calls / 1 files | ga-cp3hwi | untagged Small syscall.Listen call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners move syscall-backed listener tests to exact Medium ownership or replace the listener | P0.4c | 2026-12-31 |
-| Small debt ratchet | all untagged test source | tmux: 3 calls / 2 files (historical regex census: 1 / 1) | ga-cp3hwi | untagged Small tmux dependency call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace tmux with a fake executor or declare exact isolated ownership | P0.4c-tmux | 2026-12-31 |
+| Small debt ratchet | all untagged test source | tmux: 0 calls / 0 files | ga-cp3hwi | untagged Small tmux dependency call/file totals cannot grow; reductions must lower this baseline; non-Medium lexical owners replace tmux with a fake executor or declare exact isolated ownership | P0.4c-tmux | 2026-12-31 |
 | Source debt ratchet | `cmd/pc` untagged test source | cwd: 176 calls / 17 files (historical regex census: 98 / 13) | ga-cp3hwi | untagged cmd/pc cwd call/file totals cannot grow; reductions must lower this baseline; cmd/pc callers restore or eliminate every recognized cwd mutation | D5/D6 | 2026-12-31 |
 | Source debt ratchet | `cmd/pc` untagged test source | environment: 122 calls / 14 files (historical regex census: 3960 / 184) | ga-cp3hwi | untagged cmd/pc environment call/file totals cannot grow; reductions must lower this baseline; cmd/pc callers restore or eliminate every recognized process-environment mutation | D5/D6/E6 | 2026-12-31 |
 | Source debt ratchet | `cmd/pc` untagged test source | slow_process_gate: 59 calls / 24 files (historical regex census: 78 / 27) | ga-cp3hwi | untagged cmd/pc slow-process marker totals cannot grow; reductions must lower this baseline; the helper definition and every marked caller retain an explicit process-suite migration owner | D5/D6/E6 | 2026-12-31 |
-| Source debt ratchet | all untagged test source | fixed_sleep: 317 calls / 121 files (historical regex census: 295 / 114) | ga-cp3hwi | untagged fixed-sleep call/file totals cannot grow; reductions must lower this baseline; each owning test replaces elapsed wall time with its lifecycle signal | W1-W5 | 2026-12-31 |
+| Source debt ratchet | all untagged test source | fixed_sleep: 300 calls / 113 files (historical regex census: 295 / 113) | ga-cp3hwi | untagged fixed-sleep call/file totals cannot grow; reductions must lower this baseline; each owning test replaces elapsed wall time with its lifecycle signal | W1-W5 | 2026-12-31 |
 | Source debt ratchet | all untagged test source | http_test_server: 318 calls / 66 files (historical regex census: 255 / 56) | ga-cp3hwi | untagged HTTP test server call/file totals cannot grow; reductions must lower this baseline; each owning test closes its loopback server and removes duplicate server-backed coverage | P0.4c | 2026-12-31 |
 | Source debt ratchet | all untagged test source | listener_helper: 38 calls / 13 files | ga-cp3hwi | untagged listener-helper call/file totals cannot grow; reductions must lower this baseline; each owning test replaces helper-backed listeners or moves the retained boundary to exact Medium ownership | P0.4c-listener-helper | 2026-12-31 |
 | Source debt ratchet | all untagged test source | net_listen: 97 calls / 37 files (historical regex census: 92 / 34) | ga-cp3hwi | untagged stream-listener call/file totals cannot grow; reductions must lower this baseline; each owning test closes its stream listener and removes duplicate listener-backed coverage | P0.4c-listener | 2026-12-31 |
 | Source debt ratchet | all untagged test source | net_listen_config: 1 calls / 1 files | ga-cp3hwi | untagged net.ListenConfig listener call/file totals cannot grow; reductions must lower this baseline; each owning test closes its configured listener and removes duplicate listener-backed coverage | P0.4c-listener | 2026-12-31 |
 | Source debt ratchet | all untagged test source | net_listen_packet: 3 calls / 2 files | ga-cp3hwi | untagged packet-listener call/file totals cannot grow; reductions must lower this baseline; each owning test closes its packet listener and removes duplicate listener-backed coverage | P0.4c-listener | 2026-12-31 |
-| Source debt ratchet | all untagged test source | subprocess: 469 calls / 133 files (historical regex census: 380 / 98) | ga-cp3hwi | untagged subprocess call/file totals cannot grow; reductions must lower this baseline; each process-owning test removes or replaces its source call site | D1/D2/D5/D6/E6 | 2026-12-31 |
+| Source debt ratchet | all untagged test source | subprocess: 458 calls / 124 files (historical regex census: 380 / 98) | ga-cp3hwi | untagged subprocess call/file totals cannot grow; reductions must lower this baseline; each process-owning test removes or replaces its source call site | D1/D2/D5/D6/E6 | 2026-12-31 |
 | Source debt ratchet | all untagged test source | syscall_listen: 1 calls / 1 files | ga-cp3hwi | untagged syscall.Listen call/file totals cannot grow; reductions must lower this baseline; each owning test closes its listening file descriptor and removes duplicate listener-backed coverage | P0.4c | 2026-12-31 |
-| Source debt ratchet | all untagged test source | tmux: 9 calls / 4 files (historical regex census: 7 / 3) | ga-cp3hwi | untagged tmux dependency call/file totals cannot grow; reductions must lower this baseline; each owning test confines tmux processes and sockets to its isolated namespace and cleanup | P0.4c-tmux | 2026-12-31 |
+| Source debt ratchet | all untagged test source | tmux: 0 calls / 0 files | ga-cp3hwi | untagged tmux dependency call/file totals cannot grow; reductions must lower this baseline; each owning test confines tmux processes and sockets to its isolated namespace and cleanup | P0.4c-tmux | 2026-12-31 |
 
 | Reviewed hermetic body | Effective runnable size | Medium reason | Retained real composition owner |
 | --- | --- | --- | --- |
@@ -1136,7 +1138,6 @@ tests, not production-binary integration tests.
 - Fakes have at most three modes per dependency:
   - `PC_SESSION=fake` — works, but in-memory
   - `PC_SESSION=fail` — all operations return errors
-  - `PC_SESSION=tmux` — use real tmux explicitly
 - `!` prefix means command should fail
 - `stdout` / `stderr` assert on output
 - `-- filename --` blocks create test fixtures
@@ -1162,11 +1163,12 @@ messages, and tutorial CLI flows.
 
 **The env var rule:** if you need more than two env vars to set up a failure
 scenario, it's a unit test, not a testscript. In testscript, omitting the
-session/beads env vars now means "use the fake defaults," not "use real tmux."
+session/beads env vars now means "use the fake defaults," not "use a real
+terminal runtime."
 
 ### 3. Integration tests (`//go:build integration`)
 
-Test that real pieces fit together. These may need real tmux, a real
+Test that real pieces fit together. These may need a real Rex server, a real
 filesystem, real agent sessions, or a real server. Integration shards currently
 run behind a coarse Go/shared-path gate; broader REST coverage runs on `main`.
 Use explicit profile commands for credentialed live providers until their
@@ -1175,8 +1177,8 @@ scheduled matrix is wired.
 ```go
 //go:build integration
 
-func TestRealTmuxSession(t *testing.T) {
-    // actually creates and kills tmux sessions
+func TestRealRexSession(t *testing.T) {
+    // actually creates and closes its own Rex session
 }
 ```
 
@@ -1224,7 +1226,7 @@ The live API contract test has a few load-bearing rules:
   provider/agent/session, beads, mail, formulas, convoys, and order-history
   fixtures where practical, then clean them up through the API.
 - Keep the test hermetic. It must not depend on the developer's machine-wide
-  supervisor, personal `~/.pc`, default tmux server, or a pre-existing city.
+  supervisor, personal `~/.pc`, the user's Rex sessions, or a pre-existing city.
   Use isolated `PC_HOME`, runtime dir, ports, and process cleanup.
 - Lock compatibility surfaces explicitly. If generated clients rely on an
   operation ID, method, path template, status code, or response schema, add an
@@ -1314,8 +1316,8 @@ first-attempt reliability.
 #### Live worker inference tests (`//go:build acceptance_c`)
 
 `test/acceptance/worker_inference` runs live Claude, Codex, Cursor, Gemini,
-Kimi, OpenCode, Mimo Code, Pi, and Antigravity CLI sessions through tmux and
-requires local or CI-provided provider auth. It is not part of PR CI. Run it
+Kimi, OpenCode, Mimo Code, Pi, and Antigravity CLI sessions through the
+terminal runtime and requires local or CI-provided provider auth. It is not part of PR CI. Run it
 deliberately when validating provider behavior:
 
 ```bash
@@ -1323,7 +1325,8 @@ make setup-worker-inference PROFILE=claude/tmux-cli
 make test-worker-inference PROFILE=claude/tmux-cli
 ```
 
-Supported profiles are `claude/tmux-cli`, `codex/tmux-cli`,
+Profile IDs keep their historical `*/tmux-cli` names (tmux itself was removed
+in 2026-12). Supported profiles are `claude/tmux-cli`, `codex/tmux-cli`,
 `cursor/tmux-cli`, `gemini/tmux-cli`, `kimi/tmux-cli`,
 `opencode/tmux-cli`, `mimocode/tmux-cli`, `pi/tmux-cli`, and
 `antigravity/tmux-cli`. Cursor requires a preinstalled `cursor-agent` binary;
@@ -1354,12 +1357,15 @@ go test ./test/docsync
 
 ### Additional integration guidance
 
-**Low-level** (`internal/runtime/tmux/tmux_test.go`): test raw tmux
-operations (NewSession, HasSession, KillSession) directly against the
-tmux library. Session names use the `gt-test-` prefix.
+**Low-level** (`internal/runtime/rex/`): unit tests drive the Rex provider
+against an in-memory fake Rex server (`fakerex_test.go`). The opt-in live
+tier (`PC_REX_LIVE_TESTS=1`, `live_test.go`) drives the real local Rex
+server; it creates one `PC rex-live-…` session of its own, never touches any
+other session, and closes it at the end. CI has no Rex server, so the live
+tier is skipped there.
 
 **End-to-end** (`test/integration/`): build the real `pc` binary and
-run it against real tmux. Validates the tutorial experience: `pc init`,
+run it against a real session runtime. Validates the tutorial experience: `pc init`,
 `pc start`, `pc stop`, bead CRUD.
 
 **BdStore conformance** (`test/integration/bdstore_test.go`): runs the
@@ -1375,27 +1381,10 @@ or an explicit expiring waiver.
 Test cities use a **`gctest-<8hex>` naming prefix** so sessions are
 visually distinct from real plasmacity sessions (`gc-<cityname>-<agent>`).
 
-Three layers prevent orphan sessions:
-
-1. **Pre-sweep** (TestMain): `KillAllTestSessions()` kills all
-   `pc-gctest-*` sessions from prior crashed runs.
-2. **Per-test** (`t.Cleanup`): the `tmuxtest.Guard` kills sessions
-   matching its specific city prefix.
-3. **Post-sweep** (TestMain defer): final sweep after all tests.
-
-#### The `tmuxtest.Guard` pattern
-
-```go
-guard := tmuxtest.NewGuard(t) // generates "gctest-a1b2c3d4", registers cleanup
-cityDir := setupRunningCity(t, guard)
-
-session := guard.SessionName("mayor") // "pc-gctest-a1b2c3d4-mayor"
-if !guard.HasSession(session) { ... }
-```
-
-- `test/tmuxtest/guard.go` — reusable session guard helper
-- `RequireTmux(t)` — skips test if tmux not installed
-- `KillAllTestSessions(t)` — package-level sweep for TestMain
+Each test owns its sessions and cleans them up with `t.Cleanup`. Never
+sweep or kill sessions you did not create — with Rex that would end the
+user's own terminals. (The old `test/tmuxtest` guard and its
+`KillAllTestSessions` sweep were removed with tmux in 2026-12.)
 
 ### 5. Coordination tests (`cmd/pc/lifecycle_coordination_test.go`)
 
@@ -1508,6 +1497,10 @@ Other reusable-support boundaries remain explicit follow-up work:
 `beadstest.RecordingStore`, the events and mail fakes, `fsys.Fake`, and
 `clock.Fake` are not claimed by this table.
 
+> **Note (2026-12):** tmux, `exec`, `ssh`, `k8s`, and `hybrid` runtimes were
+> removed. Rows and prose below that still name them follow the generated ledger
+> and will drop out when the ledger source is regenerated.
+
 The hybrid row deliberately chooses `cmd/pc.newHybridProvider` as its
 construction boundary because that is the wrapper returned directly by the
 runtime registry. This ledger does not recursively claim the wrapper's internal
@@ -1540,19 +1533,13 @@ This table is rendered from `internal/testutil/providerledger` and checked by `g
 |---|---|---|---|---|---|---|---|
 | `runtime.builtin.acp` | production_provider | — | `runtime.Provider` | `internal/runtime/acp.NewSeamBacked` | runtime.builtin/exact:acp | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-21: TestACPDefaultDirConformance (internal/runtime/acp/conformance_test.go) calls NewSeamBacked directly through runtimetest.RunProviderTests with no dir injection, reusing the fakeacp fixture; verified clean on Linux (single run, -count=3 repeated, -race, and two concurrent OS-process runs against the shared default euid-scoped directory). The one remaining proof capability is a clean Darwin-lane run: ga-csh74h (Mac CI fleet-wide broken — setup-plasmacity-macos's go-version default is stale against go.mod's `go 1.26.6` requirement, failing mac-quality and skipping every downstream job including the packages-core shard this test would run in) currently blocks that evidence. Promote to proved once ga-csh74h is fixed and a clean Darwin run of TestACPDefaultDirConformance is recorded. Renewed by owner decision 2026-10-05 to unblock pc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately. |
 | `runtime.builtin.acp` | production_provider | — | `runtime.Provider` | `internal/runtime/acp.NewSeamBackedWithDir` | runtime.builtin/exact:acp | `runtime.Provider` | proved by internal/runtime/acp/conformance_test.go#TestACPConformance |
-| `runtime.builtin.exec` | production_provider | — | `runtime.Provider` | `internal/runtime/exec.NewSeamBacked` | runtime.builtin/prefix:exec: | `runtime.Provider` | proved by internal/runtime/exec/exec_test.go#TestExecConformance |
-| `runtime.builtin.exec` | production_provider | — | `runtime.Provider` | `internal/runtime/t3bridge.NewSeamBacked` | runtime.builtin/prefix:exec: | `runtime.Provider` | waived by ga-80po0c.3 through 2027-01-05: the legacy pc-session-t3 prefix branch selects the T3 bridge composition, which has no full shared runtime contract. Renewed by owner decision 2026-11-07, and again on 2026-12-09 for the v1.5.2 hotfix line (main closed this gap in #8652 instead of renewing it); the underlying test gap must be fixed separately. |
 | `runtime.builtin.fail` | production_provider, reusable_double | `internal/runtime.Fake` | `runtime.Provider` | `internal/runtime.NewFailFake` | runtime.builtin/exact:fail; reusable: internal/runtime/fake.go | `runtime.Provider` | not applicable: intentional faulting double: a successful lifecycle cannot be exercised, so the successful-provider contract is not applicable |
 | `runtime.builtin.fake` | production_provider, reusable_double | `internal/runtime.Fake` | `runtime.Provider` | `internal/runtime.NewFake` | runtime.builtin/exact:fake; reusable: internal/runtime/fake.go | `runtime.Provider` | proved by internal/runtime/fake_conformance_test.go#TestFakeConformance |
 | `runtime.builtin.herdr` | production_provider | — | `runtime.Provider` | `internal/runtime/herdr.New` | runtime.builtin/exact:herdr | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-31: the full conformance run is an opt-in live journey (make test-herdr-live, or PC_FAST_UNIT=0) and skips in the unit lane, in short mode, and when the herdr executable is absent |
-| `runtime.builtin.hybrid` | production_provider | — | `runtime.Provider` | `cmd/pc.newHybridProvider` | runtime.builtin/exact:hybrid | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-26: cmd/pc.newHybridProvider is the selected registry construction boundary; its internal tmux, K8s, and hybrid constructors are not claimed here, and the wrapper has no full shared runtime contract. Renewed by owner decision 2026-10-05 to unblock pc 1.5.1 validation, and again on 2026-11-07; the underlying test gap must be fixed separately. |
-| `runtime.builtin.k8s` | production_provider | — | `runtime.Provider` | `internal/runtime/k8s.NewSeamBacked` | runtime.builtin/exact:k8s | `runtime.Provider` | waived by ga-80po0c.3 through 2026-12-16: no runnable harness proves NewSeamBacked() against a live Kubernetes API plus pod exec lifecycle; every k8s package test drives newProviderWithOps(fake) instead of the real constructor, and no kind/integration-tagged harness exists in internal/runtime/k8s. Renewed by owner decision 2026-11-07; the underlying test gap must be fixed separately. |
 | `runtime.builtin.rex` | production_provider | — | `runtime.Provider` | `internal/runtime/rex.New` | runtime.builtin/exact:rex | `runtime.Provider` | proved by internal/runtime/rex/conformance_test.go#TestRexConformance (in-memory fake Rex API boundary; the real rex CLI and server are covered by the opt-in live journey (PC_REX_LIVE_TESTS=1)) |
-| `runtime.builtin.ssh` | production_provider | — | `runtime.Provider` | `internal/runtime/ssh.NewSeamBacked` | runtime.builtin/prefix:ssh: | `runtime.Provider` | proved by internal/runtime/ssh/conformance_integration_test.go#TestSSHConformance (hermetic ssh-client boundary; real-client transport behavior (exit-255 collapse, BatchMode/known_hosts, interactive attach) not covered) |
 | `runtime.builtin.subprocess` | production_provider | — | `runtime.Provider` | `internal/runtime/subprocess.NewSeamBacked` | runtime.builtin/exact:subprocess | `runtime.Provider` | proved by internal/runtime/subprocess/seam_conformance_test.go#TestSubprocessDefaultDirSeamConformance |
 | `runtime.builtin.subprocess` | production_provider | — | `runtime.Provider` | `internal/runtime/subprocess.NewSeamBackedWithDir` | runtime.builtin/exact:subprocess | `runtime.Provider` | proved by internal/runtime/subprocess/seam_conformance_test.go#TestSubprocessSeamConformance |
 | `runtime.builtin.t3bridge` | production_provider | — | `runtime.Provider` | `internal/runtime/t3bridge.NewSeamBacked` | runtime.builtin/exact:t3bridge | `runtime.Provider` | waived by ga-80po0c.3 through 2027-01-05: the production T3 bridge composition has focused tests but no full shared runtime contract. Renewed by owner decision 2026-11-07, and again on 2026-12-09 for the v1.5.2 hotfix line (main closed this gap in #8652 instead of renewing it); the underlying test gap must be fixed separately. |
-| `runtime.builtin.tmux` | production_provider | — | `runtime.Provider` | `internal/runtime/tmux.NewSeamBackedWithConfig` | runtime.builtin/exact:tmux | `runtime.Provider` | proved by internal/runtime/tmux/adapter_test.go#TestTmuxConformance |
 | `runtime.composition.auto` | production_provider | — | `runtime.Provider` | `internal/runtime/auto.New` | source: cmd/pc/providers.go#resolveSessionTransportProvider — conditional transport composition is outside the runtime registry | `runtime.Provider` | proved by internal/runtime/auto/conformance_test.go#TestAutoConformance (default-route conformance; ACP route covered by focused auto routing tests) |
 <!-- END CHECKED RUNTIME PROVIDER LEDGER -->
 
@@ -1636,13 +1623,13 @@ Two things are never migrated to a hang budget:
 | Question you're testing | Tier |
 |---|---|
 | Does `pc bd create` print the right output? | Testscript |
-| Does `pc start` fail gracefully without tmux? | Testscript (`PC_SESSION=fail`) |
+| Does `pc start` fail gracefully without a session runtime? | Testscript (`PC_SESSION=fail`) |
 | Does `pc rig add` fail for a missing path? | Testscript (real missing path) |
 | Does FileStore reject corrupted JSON? | Unit test |
 | Does FileStore roll back after a save failure? | Unit test |
 | Does concurrent bead creation avoid corruption? | Unit test |
 | Does startup roll back if step 3 of 5 fails? | Unit test |
-| Does a real tmux session start and respond to send-keys? | Integration |
+| Does a real Rex session start and respond to send-keys? | Integration (opt-in live tier) |
 
 ## Dependencies
 
@@ -1767,9 +1754,9 @@ the args array, not the subprocess outcome.
 sequence (which methods are called in what order). Use a narrow coordination
 port or recording collaborator instead.
 
-**Example:** `tmux.executor` — `fakeExecutor` captures the `[]string`
-args passed to each tmux command. Tests verify socket flags, UTF-8
-flags, and argument ordering without a tmux binary.
+**Example:** the Rex provider's `cliCaller` seam — tests substitute an
+in-memory fake (`fakeRex`) that decodes the same JSON params the `rex` CLI
+would receive, so argument shape is verified without a Rex server.
 
 ## Env var fakes for testscript
 

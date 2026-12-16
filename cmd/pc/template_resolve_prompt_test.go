@@ -650,7 +650,7 @@ func TestResolveTemplateFlagModeRetainsPromptForStartupDelivery(t *testing.T) {
 	}
 }
 
-func TestResolveTemplateExplicitTmuxUsesProviderCommandForOpenCode(t *testing.T) {
+func TestResolveTemplateExplicitTerminalUsesProviderCommandForOpenCode(t *testing.T) {
 	cityPath := t.TempDir()
 	fs := fsys.NewFake()
 	fs.Files[cityPath+"/prompts/pool-worker.md"] = []byte("pool prompt body")
@@ -681,8 +681,8 @@ func TestResolveTemplateExplicitTmuxUsesProviderCommandForOpenCode(t *testing.T)
 	agent := &config.Agent{
 		Name:           "gemini",
 		PromptTemplate: "prompts/pool-worker.md",
+		Session:        config.SessionTransportTerminal,
 		Provider:       "gemini",
-		Session:        "tmux",
 	}
 
 	tp, err := resolveTemplate(params, agent, agent.QualifiedName(), nil)
@@ -690,7 +690,7 @@ func TestResolveTemplateExplicitTmuxUsesProviderCommandForOpenCode(t *testing.T)
 		t.Fatalf("resolveTemplate: %v", err)
 	}
 	if tp.IsACP {
-		t.Fatal("IsACP = true, want false for explicit tmux transport")
+		t.Fatal("IsACP = true, want false for explicit terminal transport")
 	}
 	want := "opencode --model google/gemini-3.1-pro-preview"
 	if tp.Command != want {

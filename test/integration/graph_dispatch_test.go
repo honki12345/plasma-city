@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/honki12345/plasma-city/internal/citylayout"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 type graphBead struct {
@@ -186,11 +185,7 @@ func setupGraphWorkflowCity(t *testing.T, mode string) string {
 	env := newIsolatedCommandEnv(t, true)
 
 	var cityName string
-	if usingSubprocess() {
-		cityName = uniqueCityName()
-	} else {
-		cityName = tmuxtest.NewGuard(t).CityName()
-	}
+	cityName = uniqueCityName()
 	cityDir := filepath.Join(t.TempDir(), cityName)
 
 	startCommand := "PC_GRAPH_MODE=" + mode + " bash " + agentScript("graph-dispatch.sh")

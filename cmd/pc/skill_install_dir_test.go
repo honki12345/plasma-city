@@ -62,7 +62,7 @@ func TestSkillInstallDirsPerProviderAcrossScopes(t *testing.T) {
 
 	cfg := &config.City{
 		PackSkillsDir: filepath.Join(cityPath, "skills"),
-		Session:       config.SessionConfig{Provider: "tmux"},
+		Session:       config.SessionConfig{Provider: "rex"},
 		Providers:     providers,
 		Rigs: []config.Rig{
 			{Name: "inside", Path: subdirRig},

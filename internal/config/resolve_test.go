@@ -584,12 +584,12 @@ func TestResolveProviderKiroProviderArgsOverrideOmitsTrustAllTools(t *testing.T)
 	if strings.Contains(rp.CommandString(), "--trust-all-tools") {
 		t.Fatalf("CommandString() = %q, want provider override without --trust-all-tools", rp.CommandString())
 	}
-	cmd, err := BuildProviderLaunchCommand("/city", rp, nil, SessionTransportTmux)
+	cmd, err := BuildProviderLaunchCommand("/city", rp, nil, "")
 	if err != nil {
-		t.Fatalf("BuildProviderLaunchCommand(tmux): %v", err)
+		t.Fatalf("BuildProviderLaunchCommand(terminal): %v", err)
 	}
 	if strings.Contains(cmd.Command, "--trust-all-tools") {
-		t.Fatalf("tmux launch command = %q, want provider override without --trust-all-tools", cmd.Command)
+		t.Fatalf("terminal launch command = %q, want provider override without --trust-all-tools", cmd.Command)
 	}
 }
 
@@ -608,12 +608,12 @@ func TestResolveProviderBuiltinKiroACPCommand(t *testing.T) {
 	if got := ResolveSessionCreateTransport("", rp); got != "" {
 		t.Errorf("ResolveSessionCreateTransport(empty) = %q, want empty default transport", got)
 	}
-	cmd, err := BuildProviderLaunchCommand("/city", rp, nil, SessionTransportTmux)
+	cmd, err := BuildProviderLaunchCommand("/city", rp, nil, "")
 	if err != nil {
-		t.Fatalf("BuildProviderLaunchCommand(tmux): %v", err)
+		t.Fatalf("BuildProviderLaunchCommand(terminal): %v", err)
 	}
 	if cmd.Command != "kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools" {
-		t.Errorf("tmux launch command = %q, want kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools", cmd.Command)
+		t.Errorf("terminal launch command = %q, want kiro-cli chat --no-interactive --agent plasmacity --trust-all-tools", cmd.Command)
 	}
 	acp, err := BuildProviderLaunchCommand("/city", rp, nil, SessionTransportACP)
 	if err != nil {

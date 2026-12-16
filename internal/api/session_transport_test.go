@@ -44,24 +44,12 @@ func TestProviderSessionTransportSupportsACPAloneStaysDefault(t *testing.T) {
 	}
 }
 
-func TestValidateSessionTransportAcceptsTmuxTransport(t *testing.T) {
-	transport, err := validateSessionTransport(&config.ResolvedProvider{
-		Name: "custom",
-	}, config.SessionTransportTmux, runtime.NewFake())
-	if err != nil {
-		t.Fatalf("validateSessionTransport: %v", err)
-	}
-	if transport != config.SessionTransportTmux {
-		t.Fatalf("validateSessionTransport() = %q, want %q", transport, config.SessionTransportTmux)
-	}
-}
-
-func TestValidateSessionTransportRejectsTmuxWhenSessionProviderIsACPOnly(t *testing.T) {
+func TestValidateSessionTransportRejectsRemovedTmuxTransport(t *testing.T) {
 	_, err := validateSessionTransport(&config.ResolvedProvider{
 		Name: "custom",
-	}, config.SessionTransportTmux, &createTransportCapableProvider{Fake: runtime.NewFake()})
-	if err == nil || !strings.Contains(err.Error(), "requires tmux transport") {
-		t.Fatalf("validateSessionTransport() error = %v, want tmux routing error", err)
+	}, config.LegacySessionTransportTmux, runtime.NewFake())
+	if err == nil || !strings.Contains(err.Error(), "tmux was removed") {
+		t.Fatalf("validateSessionTransport() error = %v, want removed-tmux error", err)
 	}
 }
 

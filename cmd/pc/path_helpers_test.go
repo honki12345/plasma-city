@@ -18,7 +18,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/doltorphan"
 	"github.com/honki12345/plasma-city/internal/pathutil"
 	"github.com/honki12345/plasma-city/internal/testutil"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // doltLeakGuardGraceInitialInterval and doltLeakGuardGraceMaxElapsedTime
@@ -62,32 +61,6 @@ func assertSameTestPath(t *testing.T, got, want string) {
 func shortSocketTempDir(t *testing.T, prefix string) string {
 	t.Helper()
 	return testutil.ShortTempDir(t, prefix)
-}
-
-// cmdGCTmuxSocketRoot returns a tmux socket root under socketParentRoot.
-// TestMain normally supplies /tmp rather than testTempRoot, which can be an
-// arbitrarily long macOS $TMPDIR path that blows Unix socket path limits. It
-// also returns the parent dir to remove at teardown and the *os.File holding
-// its alive sentinel. The sentinel must stay referenced by the caller for the
-// process lifetime so a concurrent sibling run's orphan sweep
-// (tmuxtest.SweepOrphanPIDPrefixedDirs, invoked inside NewSocketParentDir)
-// does not reclaim this still-active directory.
-func cmdGCTmuxSocketRoot(testTempRoot, socketParentRoot string) (string, string, *os.File, error) {
-	parent, sentinel, err := tmuxtest.NewSocketParentDir(socketParentRoot, io.Discard)
-	if err != nil {
-		root := filepath.Join(testTempRoot, "tmux")
-		if err := os.MkdirAll(root, 0o700); err != nil {
-			return "", "", nil, fmt.Errorf("creating fallback cmd/pc tmux socket root: %w", err)
-		}
-		return root, "", nil, nil
-	}
-	root := filepath.Join(parent, "tmux")
-	if err := os.MkdirAll(root, 0o700); err != nil {
-		_ = sentinel.Close()
-		_ = os.RemoveAll(parent)
-		return "", "", nil, fmt.Errorf("creating cmd/pc tmux socket root: %w", err)
-	}
-	return root, parent, sentinel, nil
 }
 
 // clearInheritedBeadsEnv prevents tests that explicitly write

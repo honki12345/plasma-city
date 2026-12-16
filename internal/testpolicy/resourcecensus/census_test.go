@@ -2071,13 +2071,15 @@ func TestBootstrapPolicyOwnsSyscallListenDebt(t *testing.T) {
 func TestBootstrapPolicyOwnsTmuxDebtAndExactMediumSetup(t *testing.T) {
 	t.Parallel()
 
+	// tmux was removed from Plasma City: both ratchets are pinned at zero so a
+	// reintroduced tmux dependency fails the census instead of growing debt.
 	debt := findRow(t, bootstrapPolicy.Debt, ScopeUntagged, ResourceTmux)
-	if debt.BaselineCalls != 9 || debt.BaselineFiles != 4 {
-		t.Fatalf("tmux source baseline = %d/%d, want 9/4", debt.BaselineCalls, debt.BaselineFiles)
+	if debt.BaselineCalls != 0 || debt.BaselineFiles != 0 {
+		t.Fatalf("tmux source baseline = %d/%d, want 0/0", debt.BaselineCalls, debt.BaselineFiles)
 	}
 	smallDebt := findRow(t, bootstrapPolicy.SmallDebt, ScopeUntagged, ResourceTmux)
-	if smallDebt.BaselineCalls != 3 || smallDebt.BaselineFiles != 2 {
-		t.Fatalf("tmux Small baseline = %d/%d, want 3/2", smallDebt.BaselineCalls, smallDebt.BaselineFiles)
+	if smallDebt.BaselineCalls != 0 || smallDebt.BaselineFiles != 0 {
+		t.Fatalf("tmux Small baseline = %d/%d, want 0/0", smallDebt.BaselineCalls, smallDebt.BaselineFiles)
 	}
 	for _, row := range []*Baseline{debt, smallDebt} {
 		if row.OwnerBead != "ga-cp3hwi" || row.MigrationTarget != "P0.4c-tmux" {
@@ -2085,9 +2087,10 @@ func TestBootstrapPolicyOwnsTmuxDebtAndExactMediumSetup(t *testing.T) {
 		}
 	}
 
+	// tmux was removed: cmd/pc TestMain owns only process environment setup,
+	// and the runtime tmux package (and its TestMain owner) no longer exists.
 	wantOwners := map[string]map[Resource]bool{
-		"cmd/pc|main|TestMain":                {ResourceEnvironment: true, ResourceTmux: true},
-		"internal/runtime/tmux|tmux|TestMain": {ResourceEnvironment: true, ResourceTmux: true},
+		"cmd/pc|main|TestMain": {ResourceEnvironment: true},
 	}
 	for _, row := range bootstrapPolicy.Medium {
 		key := row.PackageDir + "|" + row.PackageName + "|" + row.Owner
@@ -2096,7 +2099,7 @@ func TestBootstrapPolicyOwnsTmuxDebtAndExactMediumSetup(t *testing.T) {
 			continue
 		}
 		if len(row.Resources) != len(want) {
-			t.Fatalf("medium owner %s resources = %v, want environment and tmux", key, row.Resources)
+			t.Fatalf("medium owner %s resources = %v, want %v", key, row.Resources, want)
 		}
 		for _, resource := range row.Resources {
 			if !want[resource] {
@@ -2106,7 +2109,7 @@ func TestBootstrapPolicyOwnsTmuxDebtAndExactMediumSetup(t *testing.T) {
 		delete(wantOwners, key)
 	}
 	if len(wantOwners) != 0 {
-		t.Fatalf("missing exact tmux Medium owners: %v", wantOwners)
+		t.Fatalf("missing exact Medium owners: %v", wantOwners)
 	}
 }
 

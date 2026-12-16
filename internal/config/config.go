@@ -679,8 +679,8 @@ type AgentOverride struct {
 	// WorkDir overrides the agent's working directory without changing
 	// its qualified identity or rig association.
 	WorkDir *string `toml:"work_dir,omitempty"`
-	// TmuxAlias overrides the tmux session name template
-	// (see Agent.TmuxAlias for semantics).
+	// TmuxAlias overrides the runtime session name template
+	// (see Agent.TmuxAlias for semantics). The key keeps its historical name.
 	TmuxAlias *string `toml:"tmux_alias,omitempty"`
 	// Scope overrides the agent's scope ("city" or "rig").
 	Scope *string `toml:"scope,omitempty"`
@@ -796,7 +796,8 @@ type AgentOverride struct {
 	ResumeCommand *string `toml:"resume_command,omitempty"`
 	// WakeMode overrides the agent's wake mode ("resume" or "fresh").
 	WakeMode *string `toml:"wake_mode,omitempty" jsonschema:"enum=resume,enum=fresh"`
-	// MouseMode overrides whether tmux mouse mode is preserved ("on" or "off").
+	// MouseMode overrides whether terminal mouse mode is preserved ("on" or "off").
+	// Rex ignores it (tmux-only setting, kept so existing configs still load).
 	MouseMode *string `toml:"mouse_mode,omitempty" jsonschema:"enum=on,enum=off"`
 	// InjectFragmentsAppend appends to the agent's inject_fragments list.
 	InjectFragmentsAppend []string `toml:"inject_fragments_append,omitempty"`
@@ -1341,9 +1342,10 @@ type Workspace struct {
 	// Nil means unlimited. Agents and rigs inherit this if they don't set their own.
 	MaxActiveSessions *int `toml:"max_active_sessions,omitempty"`
 	// SessionTemplate is a template string supporting placeholders: {{.City}},
-	// {{.Agent}} (sanitized), {{.Dir}}, {{.Name}}. Controls tmux session naming.
-	// Default (empty): "{{.Agent}}" — just the sanitized agent name. Per-city
-	// tmux socket isolation makes a city prefix unnecessary.
+	// {{.Agent}} (sanitized), {{.Dir}}, {{.Name}}. Controls runtime session naming.
+	// Default (empty): "{{.Agent}}" — just the sanitized agent name. Each city
+	// has its own runtime session (one Rex session per city), so a city prefix
+	// is unnecessary.
 	SessionTemplate string `toml:"session_template,omitempty"`
 	// InstallAgentHooks lists provider names whose hooks should be installed
 	// into agent working directories. Agent-level overrides workspace-level
@@ -1581,9 +1583,11 @@ const ProgressStallTimeoutMinimum = 5 * time.Minute
 // SessionConfig holds session provider settings.
 type SessionConfig struct {
 	// Provider selects the session backend: "fake", "fail", "subprocess",
-	// "acp", "exec:<script>", "k8s", or "" (default: tmux).
+	// "acp", "rex", "herdr", or "" (default: rex). "tmux", "k8s", "hybrid",
+	// "exec:<script>" and "ssh:<host>" were removed and are rejected.
 	Provider string `toml:"provider,omitempty"`
-	// K8s holds Kubernetes-specific settings for the native K8s provider.
+	// K8s held settings for the removed native K8s provider. Ignored; kept
+	// so existing configs still load.
 	K8s K8sConfig `toml:"k8s,omitempty"`
 	// ACP holds settings for the ACP (Agent Client Protocol) session provider.
 	ACP ACPSessionConfig `toml:"acp,omitempty"`
@@ -1638,15 +1642,11 @@ type SessionConfig struct {
 	// the longest legitimate quiet period. Values below 5m are clamped to 5m.
 	// Duration string (e.g. "20m"). Unset/zero disables it.
 	ClaimHolderStallTimeout string `toml:"claim_holder_stall_timeout,omitempty"`
-	// Socket specifies the tmux socket name for per-city isolation.
-	// When set, all tmux commands use "tmux -L <socket>" to connect to
-	// a dedicated server. When empty, defaults to the city name
-	// (workspace.name) — giving every city its own tmux server
-	// automatically. Set explicitly to override.
+	// Socket was the tmux socket name for per-city isolation. tmux was
+	// removed; the key is ignored and kept so existing configs still load.
 	Socket string `toml:"socket,omitempty"`
-	// RemoteMatch is a substring pattern for the hybrid provider to route
-	// sessions to the remote (K8s) backend. Sessions whose names contain
-	// this pattern go to K8s; all others stay local (tmux).
+	// RemoteMatch was the routing pattern for the removed hybrid provider.
+	// Ignored; kept so existing configs still load.
 	// Overridden by the PC_HYBRID_REMOTE_MATCH env var if set.
 	RemoteMatch string `toml:"remote_match,omitempty"`
 }
@@ -3223,13 +3223,13 @@ type Agent struct {
 	// agent's qualified identity. Relative paths resolve against city root
 	// and may use the same template placeholders as session_setup.
 	WorkDir string `toml:"work_dir,omitempty"`
-	// TmuxAlias overrides the tmux session_name for pool and factory-created
+	// TmuxAlias (key keeps its historical name) overrides the runtime session_name for pool and factory-created
 	// manual sessions of this agent. When unset, sessions fall back to the
 	// universal derivation ("s-<beadID>" for ad-hoc sessions,
 	// "<basename>-<beadID>" for pool sessions). When set, it is expanded as a
 	// Go text/template using the same PathContext fields as work_dir /
 	// session_setup (Agent, AgentBase, Rig, RigRoot, CityRoot, CityName,
-	// DefaultBranch), sanitized for tmux, and validated as an explicit session name. For pool
+	// DefaultBranch), sanitized for the runtime, and validated as an explicit session name. For pool
 	// sessions, a live-name collision appends the bead ID as a deterministic
 	// suffix. For manual `pc session new` sessions, tmux_alias becomes the
 	// explicit session_name and takes precedence over --alias, which remains the
@@ -3246,8 +3246,9 @@ type Agent struct {
 	// Suspended prevents the reconciler from spawning this agent. Toggle with pc agent suspend/resume.
 	Suspended bool `toml:"suspended,omitempty"`
 	// PreStart is a list of shell commands run before session creation.
-	// Commands run on the target filesystem: locally for tmux, inside the
-	// pod/container for exec providers. Template variables same as session_setup.
+	// Commands run on the host running pc (rex, herdr). Unverified for a remote
+	// Rex server (PC_REX_SERVER=ssh://...): they still run locally, not on the
+	// remote box. Template variables same as session_setup.
 	// On failure, the last 4 KiB of the command's stdout/stderr is included
 	// in the error and may appear in controller and reconciler logs; avoid
 	// set -x or echoing secrets in setup commands.
@@ -3265,10 +3266,12 @@ type Agent struct {
 	// templates receive no fallback.
 	Nudge string `toml:"nudge,omitempty"`
 	// Session overrides the session transport for this agent.
-	// "" (default) uses the city-level session provider (typically tmux).
+	// "" (default) uses the city-level session provider (Rex unless configured).
 	// "acp" uses the Agent Client Protocol (JSON-RPC over stdio).
+	// "terminal" forces the terminal (CLI) transport in the city's terminal
+	// runtime (Rex by default), even for a provider whose default is ACP.
 	// The agent's resolved provider must have supports_acp = true.
-	Session string `toml:"session,omitempty" jsonschema:"enum=acp"`
+	Session string `toml:"session,omitempty" jsonschema:"enum=acp,enum=terminal"`
 	// Provider names the provider preset to use for this agent.
 	Provider string `toml:"provider,omitempty"`
 	// ContextAdvisory overrides context-pressure guidance for this agent.
@@ -3462,7 +3465,7 @@ type Agent struct {
 	// SessionLive is a list of shell commands that are safe to re-apply
 	// without restarting the agent. Run at startup (after session_setup)
 	// and re-applied on config change without triggering a restart.
-	// Must be idempotent. Typical use: tmux theming, keybindings, status bars.
+	// Must be idempotent. Typical use: terminal theming or status setup.
 	// Same template placeholders as session_setup.
 	// On failure, the last 4 KiB of the command's stdout/stderr is included
 	// in the error and may appear in controller and reconciler logs; avoid
@@ -3527,8 +3530,8 @@ type Agent struct {
 	//             any skill guidance itself
 	InjectAssignedSkills *bool `toml:"inject_assigned_skills,omitempty"`
 	// Attach controls whether the agent's session supports interactive
-	// attachment (e.g., tmux attach). When false, the agent can use a
-	// lighter runtime (subprocess instead of tmux). Defaults to true.
+	// attachment (e.g., pc session attach). When false, the agent can use a
+	// lighter runtime (subprocess instead of rex). Defaults to true.
 	Attach *bool `toml:"attach,omitempty"`
 	// DependsOn lists agent names that must be awake before this agent wakes.
 	// Used for dependency-ordered startup and shutdown. Validated for cycles
@@ -3543,7 +3546,8 @@ type Agent struct {
 	// "resume" (default): reuse provider session key for conversation continuity.
 	// "fresh": start a new provider session on every wake (polecat pattern).
 	WakeMode string `toml:"wake_mode,omitempty" jsonschema:"enum=resume,enum=fresh"`
-	// MouseMode controls whether tmux mouse mode is preserved for this agent.
+	// MouseMode controls whether terminal mouse mode is preserved for this agent.
+	// Rex ignores it (tmux-only setting, kept so existing configs still load).
 	// "on" leaves the session's mouse setting alone for human-attached
 	// sessions; "off" or empty preserves the SDK's default mouse-off startup
 	// behavior for headless sessions.
@@ -3716,7 +3720,7 @@ func (a *Agent) EffectiveWakeMode() string {
 	return "resume"
 }
 
-// MouseModeOn reports whether tmux mouse mode should be preserved for this agent.
+// MouseModeOn reports whether terminal mouse mode should be preserved for this agent.
 func (a *Agent) MouseModeOn() bool {
 	return a.MouseMode == "on"
 }

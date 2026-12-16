@@ -5803,7 +5803,7 @@ func writeSkillMaterializationTestConfig(t *testing.T, tomlPath string, extra ..
 		t.Fatalf("write pack.toml: %v", err)
 	}
 	var buf strings.Builder
-	buf.WriteString("[workspace]\nname = \"test-city\"\n\n[beads]\nprovider = \"file\"\n\n[session]\nprovider = \"tmux\"\n\n")
+	buf.WriteString("[workspace]\nname = \"test-city\"\n\n[beads]\nprovider = \"file\"\n\n[session]\nprovider = \"rex\"\n\n")
 	buf.WriteString("[providers.claude]\nbase = \"builtin:claude\"\n\n")
 	buf.WriteString("[[agent]]\nname = \"mayor\"\nscope = \"city\"\nprovider = \"claude\"\n\n")
 	for _, fragment := range extra {
@@ -5866,7 +5866,7 @@ func TestCityRuntimeReloadMaterializesNewlyAddedSkill(t *testing.T) {
 	writeSkillSource(t, filepath.Join(cityPath, "skills", "plan"))
 	writeSkillMaterializationTestConfig(t, tomlPath, "[orders]\nskip = [\"reaper\"]\n")
 
-	lastProviderName := "tmux"
+	lastProviderName := "rex"
 	cr.reloadConfig(context.Background(), &lastProviderName, cityPath)
 
 	link := filepath.Join(cityPath, ".claude", "skills", "plan")
@@ -5931,7 +5931,7 @@ func TestCityRuntimeReloadRejectsCollidingSkillMaterialization(t *testing.T) {
 	writeSkillMaterializationTestConfig(t, tomlPath,
 		"[[agent]]\nname = \"deputy\"\nscope = \"city\"\nprovider = \"claude\"\n\n")
 
-	lastProviderName := "tmux"
+	lastProviderName := "rex"
 	reply := cr.reloadConfigTraced(context.Background(), &lastProviderName, cityPath, nil, reloadSourceWatch)
 
 	// (a) The reload is still applied — a collision does not abort it.

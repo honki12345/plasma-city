@@ -8,16 +8,45 @@ import (
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/runtime"
 	sessionacp "github.com/honki12345/plasma-city/internal/runtime/acp"
-	sessionexec "github.com/honki12345/plasma-city/internal/runtime/exec"
 	sessionherdr "github.com/honki12345/plasma-city/internal/runtime/herdr"
-	sessionk8s "github.com/honki12345/plasma-city/internal/runtime/k8s"
 	"github.com/honki12345/plasma-city/internal/runtime/registry"
 	sessionrex "github.com/honki12345/plasma-city/internal/runtime/rex"
-	sessionssh "github.com/honki12345/plasma-city/internal/runtime/ssh"
 	sessionsubprocess "github.com/honki12345/plasma-city/internal/runtime/subprocess"
 	sessiont3bridge "github.com/honki12345/plasma-city/internal/runtime/t3bridge"
-	sessiontmux "github.com/honki12345/plasma-city/internal/runtime/tmux"
 )
+
+// removedRuntimeNames are session provider selections Plasma City no longer
+// ships. tmux was removed outright (Rex is the only terminal runtime); exec,
+// ssh, k8s and hybrid all drove an in-box tmux session and went with it.
+// Selecting one is a configuration error that names the replacement, never a
+// silent fall-through to the default. They are rejected in resolveWorkerSpec
+// and by config validation rather than registered, so the registry catalog
+// lists only runtimes that construct a provider.
+var removedRuntimeNames = []string{"tmux", "k8s", "hybrid"}
+
+// removedRuntimePrefixes are the prefix forms of removed runtimes.
+var removedRuntimePrefixes = []string{"exec:", "ssh:"}
+
+// errRuntimeRemoved builds the operator-facing error for a removed runtime.
+func errRuntimeRemoved(name string) error {
+	return fmt.Errorf("session provider %q is not supported: Plasma City runs agents in Rex only; set [session] provider = \"rex\" (or omit it)", name)
+}
+
+// isRemovedRuntimeName reports whether name selects a removed runtime.
+func isRemovedRuntimeName(name string) bool {
+	name = strings.TrimSpace(name)
+	for _, n := range removedRuntimeNames {
+		if name == n {
+			return true
+		}
+	}
+	for _, p := range removedRuntimePrefixes {
+		if strings.HasPrefix(name, p) {
+			return !(p == "exec:" && isLegacyT3BridgeExecScript(strings.TrimPrefix(name, p)))
+		}
+	}
+	return false
+}
 
 // runtimeRegistry resolves session provider selection names. Builtins
 // register below; pack-declared runtimes register per city via
@@ -28,8 +57,8 @@ var runtimeRegistry = buildRuntimeRegistry()
 
 // buildRuntimeRegistry registers the builtin runtime providers. Each
 // registration mirrors one arm of the pre-registry selection switch;
-// constructor helpers (providerStateDir, tmuxConfigFromSession,
-// newHybridProvider) stay in providers.go.
+// constructor helpers (providerStateDir) stay in providers.go. Rex is the
+// default (fallback) runtime.
 func buildRuntimeRegistry() *registry.Registry {
 	r := registry.New()
 	// Registration failures here are programmer errors (duplicate or
@@ -73,14 +102,12 @@ func buildRuntimeRegistry() *registry.Registry {
 	// "cloudflare" is no longer a builtin: it ships as the runtime-cloudflare
 	// pack ([runtimes.cloudflare] → pc-runtime-cloudflare, RPP v0) and
 	// resolves per city via runtimeRegistryForCity. A city without that pack
-	// that selects session = "cloudflare" falls through to the tmux fallback
+	// that selects session = "cloudflare" falls through to the rex fallback
 	// (RUNTIME-SEL-006) — the delivery-independence boundary (RUNTIME-PLAN-004).
-	must(r.Register("k8s", func(_ string, _ config.SessionConfig, _, _ string) (runtime.Provider, error) {
-		return sessionk8s.NewSeamBacked()
-	}))
+	//
 	// herdr (https://herdr.dev): opt-in multiplexer backend. One shared herdr
 	// session-server per city; one workspace per rig/town, one tab per agent.
-	// tmux stays the default; select "herdr" per-agent/city to pilot it. See
+	// Rex is the default; select "herdr" per-agent/city to pilot it. See
 	// internal/runtime/herdr-provider-design.md.
 	must(r.Register("herdr", func(_ string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
 		session := cityName
@@ -89,81 +116,75 @@ func buildRuntimeRegistry() *registry.Registry {
 		}
 		return sessionherdr.New(session, providerStateDir("herdr", cityPath), cityPath, sc.SetupTimeoutDuration(), sc.SetupMaxTimeoutDuration()), nil
 	}))
-	// rex (https://www.superlogical.com/rex): opt-in, city-wide only ([session]
-	// provider = "rex"). One Rex session per city, one tab per agent, on the
-	// user's running Rex server, which the provider never starts or stops.
-	must(r.Register("rex", func(_ string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
+	// rex (https://www.superlogical.com/rex): the default runtime. One Rex
+	// session per city, one tab per agent, on the user's running Rex server,
+	// which the provider never starts or stops. rex registers both as an exact
+	// name and as the fallback: the exact registration makes a pack-declared
+	// runtime named "rex" a collision error instead of a silent shadow of the
+	// default provider.
+	rexFactory := func(_ string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
 		return sessionrex.New(sessionrex.Config{CityName: cityName, StateDir: providerStateDir("rex", cityPath), CityRoot: cityPath, SetupTimeout: sc.SetupTimeoutDuration(), SetupMaxTimeout: sc.SetupMaxTimeoutDuration()}), nil
-	}))
-	must(r.Register("hybrid", func(_ string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
-		return newHybridProvider(sc, cityName, cityPath)
-	}))
-	must(r.RegisterPrefix("exec:", func(name string, _ config.SessionConfig, _, _ string) (runtime.Provider, error) {
-		script := strings.TrimPrefix(name, "exec:")
-		if isLegacyT3BridgeExecScript(script) {
-			return sessiont3bridge.NewSeamBacked(), nil
-		}
-		return sessionexec.NewSeamBacked(script), nil
-	}))
-	// "ssh:<[user@]host[:port]>" selects the SSH backend against a fixed
-	// endpoint (the anonymous form; the named, structured form with explicit
-	// key/known_hosts is a [runtimes.<name>] ssh declaration). Key + known_hosts
-	// resolve via ssh's own config (~/.ssh/config).
-	must(r.RegisterPrefix("ssh:", func(name string, _ config.SessionConfig, _, _ string) (runtime.Provider, error) {
-		ep, err := sessionssh.ParseEndpoint(strings.TrimPrefix(name, "ssh:"))
-		if err != nil {
-			return nil, err
-		}
-		return sessionssh.NewSeamBacked(ep), nil
-	}))
-	// tmux registers both as an exact name and as the fallback: the exact
-	// registration makes a pack-declared runtime named "tmux" a collision
-	// error instead of a silent shadow of the default provider.
-	tmuxFactory := func(_ string, sc config.SessionConfig, cityName, cityPath string) (runtime.Provider, error) {
-		return sessiontmux.NewSeamBackedWithConfig(tmuxConfigFromSession(sc, cityName, cityPath)), nil
 	}
-	must(r.Register("tmux", tmuxFactory))
-	r.SetFallback(tmuxFactory)
+	must(r.Register("rex", rexFactory))
+	// The legacy "exec:<path>/pc-session-t3" spelling still selects the native
+	// t3bridge provider (resolveWorkerSpec rewrites it). Every other removed
+	// runtime (tmux, k8s, hybrid, exec:, ssh:) is rejected by resolveWorkerSpec
+	// before lookup, so it can never land on this fallback.
+	r.SetFallback(rexFactory)
 	return r
 }
 
-// validatePackRuntimeRegistrations fails city config loading when a
-// pack-declared runtime collides with a builtin selection name, so the
-// error surfaces at composition instead of at first session construction
-// (RUNTIME-SEL-007).
+// validatePackRuntimeRegistrations fails city config loading when a pack
+// declares a runtime ([runtimes.<name>] in pack.toml). Pack runtimes were
+// served by the exec proxy, which drove an in-box tmux session and was removed
+// with tmux; the error surfaces at composition instead of at first session
+// construction and names Rex as the replacement.
+//
+// It also rejects removed session providers (tmux, k8s, hybrid, exec:, ssh:)
+// selected at city level ([session] provider) or per agent (session = ...), so
+// a stale config fails on load with a pointer to rex instead of at first start.
 func validatePackRuntimeRegistrations(cfg *config.City) error {
-	_, err := runtimeRegistryForCity(cfg)
-	return err
-}
-
-// runtimeRegistryForCity returns the selection registry for one city: the
-// process-global builtins plus the city's pack-declared runtimes
-// ([runtimes.<name>] in pack.toml, RUNTIME-SEL-011) registered on a clone,
-// so concurrent cities in one process never observe each other's runtimes.
-// Each pack runtime resolves to the exec proxy provider bound to its
-// declared command. A name collision with a builtin is an error — no
-// silent shadowing (RUNTIME-SEL-007) — and registration happens before any
-// resolution so the tmux fallback can never swallow a declared name
-// (RUNTIME-SEL-006).
-func runtimeRegistryForCity(cfg *config.City) (*registry.Registry, error) {
-	if cfg == nil || len(cfg.Runtimes) == 0 {
-		return runtimeRegistry, nil
+	if cfg == nil {
+		return nil
 	}
-	r := runtimeRegistry.Clone()
+	if err := validateNoRemovedRuntimes(cfg); err != nil {
+		return err
+	}
+	if len(cfg.Runtimes) == 0 {
+		return nil
+	}
 	names := make([]string, 0, len(cfg.Runtimes))
 	for name := range cfg.Runtimes {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	for _, name := range names {
-		rt := cfg.Runtimes[name]
-		if err := r.Register(name, func(_ string, _ config.SessionConfig, _, _ string) (runtime.Provider, error) {
-			return sessionexec.NewSeamBacked(rt.Command), nil
-		}); err != nil {
-			return nil, fmt.Errorf("pack %q: %w", rt.PackName, err)
+	rt := cfg.Runtimes[names[0]]
+	return fmt.Errorf("pack %q: runtime %q: pack-declared runtimes are not supported (the exec proxy was removed with tmux); remove [runtimes.%s] and use [session] provider = \"rex\"", rt.PackName, names[0], names[0])
+}
+
+// validateNoRemovedRuntimes reports the first removed session provider the
+// config selects, at city level or on an agent.
+func validateNoRemovedRuntimes(cfg *config.City) error {
+	if isRemovedRuntimeName(cfg.Session.Provider) {
+		return fmt.Errorf("[session] provider: %w", errRuntimeRemoved(strings.TrimSpace(cfg.Session.Provider)))
+	}
+	for _, a := range cfg.Agents {
+		if isRemovedRuntimeName(a.Session) {
+			return fmt.Errorf("agent %q: session: %w", a.QualifiedName(), errRuntimeRemoved(strings.TrimSpace(a.Session)))
 		}
 	}
-	return r, nil
+	return nil
+}
+
+// runtimeRegistryForCity returns the selection registry for one city. Pack
+// runtimes are rejected at composition (validatePackRuntimeRegistrations), so
+// every city shares the process-global builtins; a declared runtime that
+// slipped past validation still fails here instead of reaching the fallback.
+func runtimeRegistryForCity(cfg *config.City) (*registry.Registry, error) {
+	if err := validatePackRuntimeRegistrations(cfg); err != nil {
+		return nil, err
+	}
+	return runtimeRegistry, nil
 }
 
 // packRuntimeDeclarationChanged reports whether the pack-declared runtime

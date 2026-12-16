@@ -1,17 +1,16 @@
 //go:build integration
 
 // Package integration provides end-to-end tests that exercise the real pc
-// binary against real session providers (tmux or subprocess). Tests validate
+// binary against the headless subprocess session provider. Tests validate
 // the tutorial experiences: pc init, pc start, pc stop, bead CRUD, etc.
 //
-// By default tests use tmux. Set PC_SESSION=subprocess to use the subprocess
-// provider instead (no tmux required).
+// tmux was removed from Plasma City and the Rex runtime needs a running Rex
+// server, so TestMain pins PC_SESSION=subprocess for the whole suite.
 //
-// Session safety: no-guard test cities use randomized 6-letter lowercase
-// names (see uniqueCityName) so they spread across distinct Dolt DB
-// prefixes instead of all collapsing to "pc".
-// Three layers of cleanup (pre-sweep, per-test t.Cleanup, post-sweep)
-// prevent orphan tmux sessions on developer boxes.
+// Session safety: test cities use randomized 6-letter lowercase names (see
+// uniqueCityName) so they spread across distinct Dolt DB prefixes instead of
+// all collapsing to "pc". Pre-sweep, per-test t.Cleanup, and post-sweep
+// prevent orphan processes on developer boxes.
 package integration
 
 import (
@@ -40,7 +39,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/fsys"
 	"github.com/honki12345/plasma-city/test/dolttest"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // gcBinary is the path to the built pc binary, set by TestMain.
@@ -87,17 +85,15 @@ const (
 	doltIdentityModeSkip       = "skip"
 )
 
-// tmuxSocketAliveSentinel pins the alive-sentinel flock on this process's
-// tmux socket parent dir for the binary's lifetime; see TestMain.
-var tmuxSocketAliveSentinel *os.File
-
 // TestMain builds the pc binary and runs pre/post sweeps of orphan sessions.
 func TestMain(m *testing.M) {
 	if os.Getenv("PC_INTEGRATION_SUPERVISOR_STOP_HELPER") == "1" {
 		select {}
 	}
 
-	subprocess := os.Getenv("PC_SESSION") == "subprocess"
+	if err := os.Setenv("PC_SESSION", "subprocess"); err != nil {
+		panic("integration: pinning PC_SESSION: " + err.Error())
+	}
 
 	// Build pc binary to a temp directory. The pid in the dir name lets a later
 	// run reap this run's dolt orphans if it dies abnormally (issue #3640).
@@ -107,56 +103,6 @@ func TestMain(m *testing.M) {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	// Create the tmux socket root under /tmp rather than $TMPDIR.
-	// On macOS, $TMPDIR is ~80 chars (/private/var/folders/…/T/); nesting
-	// tmux sockets inside it pushes socket paths past macOS's 104-byte limit.
-	// /tmp is world-writable on macOS, Linux, and CI runners.
-	//
-	// NewSocketParentDir sweeps orphaned siblings left by a prior SIGKILL'd
-	// run before creating this run's own dir. tmuxSocketAliveSentinel must
-	// stay referenced for the process lifetime: the runtime finalizes
-	// unreachable os.Files, which would close the descriptor and release
-	// the lock, letting a concurrent sibling's sweep reclaim this still-
-	// active directory (ga-djbcqt). Normal and skip exits call os.Exit, which
-	// skips defers, so those paths remove the parent explicitly below; the
-	// deferred removal here additionally covers a setup panic (which unwinds
-	// through defers) so it cannot leak the parent until a later aged sweep.
-	tmuxSocketParent, tmuxSentinel, tmuxParentErr := tmuxtest.NewSocketParentDir("/tmp", io.Discard)
-	tmuxSocketAliveSentinel = tmuxSentinel
-	defer func() {
-		// Re-read tmuxSocketParent so the MkdirAll-failure path that clears it
-		// below is honored and this never double-removes on a normal exit.
-		if tmuxSocketParent != "" {
-			_ = os.RemoveAll(tmuxSocketParent)
-		}
-	}()
-	tmuxSocketRoot := filepath.Join(tmpDir, "tmux")
-	if tmuxParentErr == nil {
-		tmuxSocketRoot = filepath.Join(tmuxSocketParent, "tmux")
-		if err := os.MkdirAll(tmuxSocketRoot, 0o700); err != nil {
-			_ = tmuxSocketAliveSentinel.Close()
-			tmuxSocketAliveSentinel = nil
-			os.RemoveAll(tmuxSocketParent)
-			tmuxSocketParent = ""
-			tmuxSocketRoot = filepath.Join(tmpDir, "tmux")
-		}
-	}
-	if err := tmuxtest.ConfigureProcessEnv(tmuxSocketRoot); err != nil {
-		panic("integration: configuring tmux test env: " + err.Error())
-	}
-
-	// Tmux check: skip all tests if tmux not available AND not using subprocess.
-	if !subprocess {
-		if _, err := exec.LookPath("tmux"); err != nil {
-			_ = os.RemoveAll(tmpDir)
-			if tmuxSocketParent != "" {
-				_ = os.RemoveAll(tmuxSocketParent)
-			}
-			os.Exit(0)
-		}
-		// Pre-sweep: kill this run's root plus stale sibling orphans.
-		tmuxtest.KillAllTestSessions(&mainTB{})
-	}
 	// Best-effort pre-sweep of stale "pc supervisor run" / control-dispatcher
 	// processes left by a prior interrupted or timed-out run. This is not
 	// gated to the subprocess provider: both providers boot the same shared
@@ -167,7 +113,7 @@ func TestMain(m *testing.M) {
 	// timeout bypasses in-process cleanup); scoped by owner-pid liveness so
 	// concurrent runs are spared (issue #3640).
 	dolttest.SweepStale(filepath.Dir(tmpDir), "pc-integration-")
-	stopSignalSweeper := installIntegrationSignalSweeper(subprocess)
+	stopSignalSweeper := installIntegrationSignalSweeper()
 	defer stopSignalSweeper()
 
 	testGCHome = filepath.Join(tmpDir, "pc-home")
@@ -257,24 +203,18 @@ func TestMain(m *testing.M) {
 	// cleanup below.
 	stopIntegrationSupervisorWithTimeout(integrationSupervisorStopTimeout)
 
-	// Post-sweep: clean up any sessions that survived individual test cleanup.
-	if !subprocess {
-		tmuxtest.KillAllTestSessions(&mainTB{})
-	}
+	// Post-sweep: clean up any processes that survived individual test cleanup.
 	sweepSubprocessTestProcesses()
 
 	_ = os.RemoveAll(tmpDir)
-	if tmuxSocketParent != "" {
-		_ = os.RemoveAll(tmuxSocketParent)
-	}
 	os.Exit(code)
 }
 
-func installIntegrationSignalSweeper(subprocess bool) func() {
+func installIntegrationSignalSweeper() func() {
 	signals := make(chan os.Signal, 2)
 	done := make(chan struct{})
 	// Catches an external interrupt (Ctrl-C, `kill`, a CI job cancellation)
-	// so the run's supervisor/dolt/tmux state gets swept before the process
+	// so the run's supervisor/dolt state gets swept before the process
 	// exits.
 	// NOTE: `go test -timeout` does not normally reach this handler — the
 	// in-binary deadline fires a panic() from an internal timer goroutine and
@@ -286,7 +226,7 @@ func installIntegrationSignalSweeper(subprocess bool) func() {
 	go func() {
 		select {
 		case sig := <-signals:
-			sweepIntegrationProcesses(subprocess)
+			sweepIntegrationProcesses()
 			signal.Stop(signals)
 			if s, ok := sig.(syscall.Signal); ok {
 				signal.Reset(s)
@@ -301,15 +241,12 @@ func installIntegrationSignalSweeper(subprocess bool) func() {
 	}
 }
 
-func sweepIntegrationProcesses(subprocess bool) {
+func sweepIntegrationProcesses() {
 	stopIntegrationSupervisorWithTimeout(integrationSupervisorStopTimeout)
 	// Reap dolt orphans under this run's home too — the per-test t.Cleanup that
 	// normally does this is bypassed on a signal (issue #3640).
 	if testGCHome != "" {
 		cleanupIntegrationDoltSQLServersUnderRoot(testGCHome)
-	}
-	if !subprocess {
-		tmuxtest.KillAllTestSessions(&mainTB{})
 	}
 	sweepSubprocessTestProcesses()
 }
@@ -2632,10 +2569,3 @@ func parseEnvList(env []string) map[string]string {
 	return out
 }
 
-// mainTB is a minimal testing.TB implementation for use in TestMain where
-// no *testing.T is available. Only Helper() and Logf() are called by
-// KillAllTestSessions.
-type mainTB struct{ testing.TB }
-
-func (mainTB) Helper()                         {}
-func (mainTB) Logf(format string, args ...any) {}

@@ -25,7 +25,7 @@ args = ["notes-mcp"]
 
 	cfg := &config.City{
 		PackMCPDir: filepath.Join(cityPath, "mcp"),
-		Session:    config.SessionConfig{Provider: "tmux"},
+		Session:    config.SessionConfig{Provider: "rex"},
 		Providers:  builtinProviderAliasesForTest("gemini", "copilot"),
 		Agents: []config.Agent{
 			{Name: "mayor", Scope: "city", Provider: "gemini"},
@@ -80,7 +80,7 @@ command = "uvx"
 `)
 	cfg := &config.City{
 		PackMCPDir: filepath.Join(cityPath, "mcp"),
-		Session:    config.SessionConfig{Provider: "tmux"},
+		Session:    config.SessionConfig{Provider: "rex"},
 		Providers:  builtinProviderAliasesForTest("copilot"),
 	}
 	agent := &config.Agent{Name: "helper", Scope: "city", Provider: "copilot"}

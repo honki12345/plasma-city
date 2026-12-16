@@ -21,7 +21,7 @@ import (
 	"github.com/honki12345/plasma-city/internal/fsys"
 	"github.com/honki12345/plasma-city/internal/hooks"
 	"github.com/honki12345/plasma-city/internal/runtime"
-	runtimetmux "github.com/honki12345/plasma-city/internal/runtime/tmux"
+	runtimerex "github.com/honki12345/plasma-city/internal/runtime/rex"
 	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/shellquote"
 	workerpkg "github.com/honki12345/plasma-city/internal/worker"
@@ -125,11 +125,9 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 		return nil, err
 	}
 
-	socketName := filepath.Base(root)
-	tmuxCfg := runtimetmux.DefaultConfig()
-	tmuxCfg.SocketName = socketName
-
-	provider := runtimetmux.NewProviderWithConfig(tmuxCfg)
+	// The live handle runs on Rex (tmux was removed); it needs the user's
+	// running Rex server, like the rest of this live lane needs credentials.
+	provider := runtimerex.New(runtimerex.Config{CityName: filepath.Base(root), StateDir: filepath.Join(root, ".pc", "runtime", "rex"), CityRoot: root})
 	manager := sessionpkg.NewManagerWithOptions(store, provider)
 	sessionEnv := mergeStringMaps(envMapFromAcceptanceEnv(env), resolved.Env)
 	handle, err := workerpkg.NewSessionHandle(workerpkg.SessionHandleConfig{
@@ -145,7 +143,7 @@ func newLiveWorkerHandleHarness(t *testing.T) (*liveWorkerHandleHarness, error) 
 			Command:   liveHandleCommand(resolved),
 			WorkDir:   root,
 			Provider:  liveSetup.Provider,
-			Transport: "tmux",
+			Transport: "",
 			Env:       sessionEnv,
 			Resume: sessionpkg.ProviderResume{
 				ResumeFlag:    resolved.ResumeFlag,

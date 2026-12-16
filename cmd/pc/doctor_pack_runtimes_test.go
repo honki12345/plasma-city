@@ -29,35 +29,6 @@ func TestPackRuntimesDoctorCheck_NoneDeclaredIsOK(t *testing.T) {
 	}
 }
 
-func TestPackRuntimesDoctorCheck_HandshakingRuntimeIsOK(t *testing.T) {
-	script := writeRPPScript(t, `
-case "$1" in
-  protocol) echo '{"version":0,"capabilities":[]}' ;;
-  *) exit 2 ;;
-esac
-`)
-	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
-		"cloud": {Name: "cloud", Command: script, PackName: "p"},
-	}}
-	res := runPackRuntimesCheck(t, cfg)
-	if res.Status != doctor.StatusOK {
-		t.Fatalf("status = %v, want OK: %s %v", res.Status, res.Message, res.Details)
-	}
-}
-
-func TestPackRuntimesDoctorCheck_NoProtocolOpIsV0FloorOK(t *testing.T) {
-	// RUNTIME-RPP-008: a missing protocol op (exit 2) means version 0
-	// with no optional capabilities — every pre-handshake script is valid.
-	script := writeRPPScript(t, "exit 2\n")
-	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
-		"plain": {Name: "plain", Command: script, PackName: "p"},
-	}}
-	res := runPackRuntimesCheck(t, cfg)
-	if res.Status != doctor.StatusOK {
-		t.Fatalf("status = %v, want OK (v0 floor): %s %v", res.Status, res.Message, res.Details)
-	}
-}
-
 func TestPackRuntimesDoctorCheck_MissingExecutableErrors(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "not-installed")
 	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
@@ -88,25 +59,6 @@ func TestPackRuntimesDoctorCheck_BareNameNotOnPathErrors(t *testing.T) {
 	}
 }
 
-func TestPackRuntimesDoctorCheck_BrokenHandshakeErrors(t *testing.T) {
-	script := writeRPPScript(t, `
-case "$1" in
-  protocol) echo 'not json at all' ;;
-  *) exit 2 ;;
-esac
-`)
-	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
-		"garbled": {Name: "garbled", Command: script, PackName: "p"},
-	}}
-	res := runPackRuntimesCheck(t, cfg)
-	if res.Status != doctor.StatusError {
-		t.Fatalf("status = %v, want Error", res.Status)
-	}
-	if !strings.Contains(strings.Join(res.Details, "\n"), "handshake") {
-		t.Errorf("details %v should name the handshake failure", res.Details)
-	}
-}
-
 func TestPackRuntimesDoctorCheck_NonExecutableCommandErrors(t *testing.T) {
 	dir := t.TempDir()
 	plain := filepath.Join(dir, "provider.sh")
@@ -131,37 +83,26 @@ func TestPackRuntimesDoctorCheck_NonExecutableCommandErrors(t *testing.T) {
 	}
 }
 
-func TestPackRuntimesDoctorCheck_BarePathNameHandshakes(t *testing.T) {
-	binDir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(binDir, "pc-runtime-probe"), []byte("#!/bin/sh\nexit 2\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
-		"probe": {Name: "probe", Command: "pc-runtime-probe", PackName: "p"},
-	}}
-	res := runPackRuntimesCheck(t, cfg)
-	if res.Status != doctor.StatusOK {
-		t.Fatalf("status = %v, want OK (bare PATH name resolving to a v0-floor executable): %s %v",
-			res.Status, res.Message, res.Details)
-	}
-}
 
-func TestPackRuntimesDoctorCheck_MixedReportsOnlyBroken(t *testing.T) {
-	good := writeRPPScript(t, "exit 2\n")
+// TestPackRuntimesDoctorCheck_InstalledRuntimeIsUnsupported pins the tmux
+// removal: pack-declared runtimes ran through the exec proxy, which was
+// removed with tmux, so even an installed, handshaking runtime is an error
+// that points at Rex.
+func TestPackRuntimesDoctorCheck_InstalledRuntimeIsUnsupported(t *testing.T) {
+	script := writeRPPScript(t, `
+case "$1" in
+  protocol) echo '{"version":0,"capabilities":[]}' ;;
+  *) exit 2 ;;
+esac
+`)
 	cfg := &config.City{Runtimes: map[string]config.DiscoveredRuntime{
-		"good": {Name: "good", Command: good, PackName: "p"},
-		"bad":  {Name: "bad", Command: filepath.Join(t.TempDir(), "missing"), PackName: "p"},
+		"cloud": {Name: "cloud", Command: script, PackName: "p"},
 	}}
 	res := runPackRuntimesCheck(t, cfg)
 	if res.Status != doctor.StatusError {
-		t.Fatalf("status = %v, want Error", res.Status)
+		t.Fatalf("status = %v, want Error: %s %v", res.Status, res.Message, res.Details)
 	}
-	joined := strings.Join(res.Details, "\n")
-	if !strings.Contains(joined, "bad") {
-		t.Errorf("details %q should mention the broken runtime", joined)
-	}
-	if strings.Contains(joined, "good") {
-		t.Errorf("details %q should not flag the healthy runtime", joined)
+	if !strings.Contains(strings.Join(res.Details, "\n"), "not supported") || !strings.Contains(res.FixHint, "rex") {
+		t.Fatalf("details/hint should say unsupported and name rex: %v / %q", res.Details, res.FixHint)
 	}
 }

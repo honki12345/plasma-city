@@ -21,7 +21,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/beads"
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/runtime"
-	"github.com/honki12345/plasma-city/internal/runtime/tmux"
 	"github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/worker"
 )
@@ -732,7 +731,7 @@ args = ["{{.AgentName}}", "{{.WorkDir}}", "{{.TemplateName}}"]
 	}
 }
 
-func TestCmdSessionNewRejectsExplicitTmuxAgentWhenCitySessionProviderIsACP(t *testing.T) {
+func TestCmdSessionNewRejectsRemovedTmuxAgentTransport(t *testing.T) {
 	t.Setenv("PC_BEADS", "file")
 
 	oldBuild := buildSessionProviderByName
@@ -752,8 +751,8 @@ func TestCmdSessionNewRejectsExplicitTmuxAgentWhenCitySessionProviderIsACP(t *te
 	if code := cmdSessionNew([]string{"demo/ant"}, "", "", "", true, false, 0, &stdout, &stderr); code == 0 {
 		t.Fatalf("cmdSessionNew(explicit tmux on ACP city) = %d, want failure", code)
 	}
-	if !strings.Contains(stderr.String(), "requires tmux transport") {
-		t.Fatalf("stderr = %q, want tmux transport error", stderr.String())
+	if !strings.Contains(stderr.String(), "not supported") || !strings.Contains(stderr.String(), "tmux") {
+		t.Fatalf("stderr = %q, want removed-tmux error", stderr.String())
 	}
 	if got := sessionBeads(t, cityDir); len(got) != 0 {
 		t.Fatalf("session bead count = %d, want 0", len(got))
@@ -2550,40 +2549,11 @@ func TestCmdSessionNew_IgnoresUnmanagedSupervisorSocket(t *testing.T) {
 }
 
 // namedSessionTestWorkspace is the workspace_name this fixture writes to
-// .pc/site.toml. pc derives the tmux socket from the workspace name, so any
-// test using this fixture that reaches the real tmux adapter drives a real
-// server on "tmux -L test-city".
+// .pc/site.toml.
 const namedSessionTestWorkspace = "test-city"
-
-// killNamedSessionTmuxServer tears down the real tmux server this fixture's
-// workspace name binds to.
-//
-// Registering it as a t.Cleanup is what keeps the server from outliving the
-// test. TestMain points TMUX_TMPDIR at a process-wide socket root
-// (tmuxtest.ConfigureProcessEnv, cmd/pc/main_test.go) that is removed only
-// after m.Run() returns, so this cleanup can always reach the server by
-// socket name no matter when it runs. What leaked before was servers
-// surviving until that end-of-package removal unlinked their sockets: at
-// that point no client can find them to kill by name, and they just sit
-// there.
-//
-// The "test-city" server is shared by every caller of this fixture, so the
-// teardown is only safe while none of them call t.Parallel(): a parallel
-// caller's cleanup would kill a server another test is still using.
-//
-// Kill failures are ignored: most tests never start a server, so "no server"
-// is the common case, not an error.
-func killNamedSessionTmuxServer(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-		tm := tmux.NewTmuxWithConfig(tmux.Config{SocketName: namedSessionTestWorkspace})
-		_ = tm.TeardownServer()
-	})
-}
 
 func writeNamedSessionCityTOML(t *testing.T, dir string) {
 	t.Helper()
-	killNamedSessionTmuxServer(t)
 	if err := os.MkdirAll(filepath.Join(dir, ".pc"), 0o755); err != nil {
 		t.Fatalf("MkdirAll(.pc): %v", err)
 	}
@@ -3030,20 +3000,12 @@ func TestValidateResolvedSessionTransportAcceptsRoutedACPProvider(t *testing.T) 
 	}
 }
 
-func TestValidateResolvedSessionTransportAcceptsTmuxTransport(t *testing.T) {
-	if err := validateResolvedSessionTransport(&config.ResolvedProvider{
-		Name: "opencode",
-	}, config.SessionTransportTmux, runtime.NewFake()); err != nil {
-		t.Fatalf("validateResolvedSessionTransport() = %v, want nil", err)
-	}
-}
-
-func TestValidateResolvedSessionTransportRejectsTmuxWhenSessionProviderIsACPOnly(t *testing.T) {
+func TestValidateResolvedSessionTransportRejectsRemovedTmuxTransport(t *testing.T) {
 	err := validateResolvedSessionTransport(&config.ResolvedProvider{
 		Name: "opencode",
-	}, config.SessionTransportTmux, &transportCapableSessionProvider{Fake: runtime.NewFake()})
-	if err == nil || !strings.Contains(err.Error(), "requires tmux transport") {
-		t.Fatalf("validateResolvedSessionTransport() error = %v, want tmux routing error", err)
+	}, config.LegacySessionTransportTmux, runtime.NewFake())
+	if err == nil || !strings.Contains(err.Error(), "tmux was removed") {
+		t.Fatalf("validateResolvedSessionTransport() error = %v, want removed-tmux error", err)
 	}
 }
 

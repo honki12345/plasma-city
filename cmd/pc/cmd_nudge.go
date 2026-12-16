@@ -31,7 +31,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/nudgequeue"
 	"github.com/honki12345/plasma-city/internal/pidutil"
 	"github.com/honki12345/plasma-city/internal/runtime"
-	"github.com/honki12345/plasma-city/internal/runtime/tmux"
 	"github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/telemetry"
 	"github.com/honki12345/plasma-city/internal/worker"
@@ -1205,7 +1204,7 @@ func deliverSessionNudgeWithWorker(target nudgeTarget, store beads.Store, sp run
 		Delivery: delivery,
 		Source:   "session",
 	})
-	if err != nil && errors.Is(err, tmux.ErrNudgeSubmitDeliveredUnobserved) {
+	if err != nil && errors.Is(err, runtime.ErrNudgeSubmitDeliveredUnobserved) {
 		// The submit Enter was delivered and the composer drained; only the
 		// busy-indicator OBSERVATION timed out. Delivery is proven, so this
 		// must report success like any other delivered nudge, not a CLI
@@ -1659,7 +1658,7 @@ func sendMailNotifyWithWorker(target nudgeTarget, store beads.Store, sp runtime.
 			// only the busy-indicator OBSERVATION timing out. Delivery is
 			// proven either way, so this must not fall through to the queue
 			// path below and duplicate the mail notification.
-			unobservedButDelivered := errors.Is(nudgeErr, tmux.ErrNudgeSubmitDeliveredUnobserved)
+			unobservedButDelivered := errors.Is(nudgeErr, runtime.ErrNudgeSubmitDeliveredUnobserved)
 			if delivered || unobservedButDelivered {
 				telemetry.RecordNudge(context.Background(), target.agentKey(), nil)
 				var sessFront *session.Store
@@ -1935,7 +1934,7 @@ func tryDeliverQueuedNudgesByPoller(target nudgeTarget, store, sessStore beads.S
 			}
 			return false, bookkeepErr
 		}
-		if errors.Is(err, tmux.ErrNudgeSubmitDeliveredUnobserved) {
+		if errors.Is(err, runtime.ErrNudgeSubmitDeliveredUnobserved) {
 			// The submit Enter was delivered and the composer drained; only the
 			// busy-indicator OBSERVATION timed out. Delivery is proven, so this
 			// must ack like a success, not run through failedQueuedNudge's

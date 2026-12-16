@@ -21,7 +21,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/fsys"
 	"github.com/honki12345/plasma-city/internal/pathutil"
-	"github.com/honki12345/plasma-city/test/tmuxtest"
 )
 
 // canonicalTempDir returns a per-test temp directory with its path
@@ -405,7 +404,7 @@ func writeFileAtomic(t *testing.T, path string, data []byte) {
 
 // setupE2ECity initializes a city, writes config, starts agents, and
 // registers cleanup. Returns the city directory path.
-func setupE2ECity(t *testing.T, guard *tmuxtest.Guard, city e2eCity) string {
+func setupE2ECity(t *testing.T, guard *cityGuard, city e2eCity) string {
 	t.Helper()
 	env := newIsolatedCommandEnv(t, false)
 

@@ -21,16 +21,8 @@ base = "builtin:claude"
 [imports.hyperscale]
 source = "packs/hyperscale"
 
-[session]
-provider = "k8s"
-
-[session.k8s]
-namespace = "pc"
-cpu_request = "50m"
-mem_request = "128Mi"
-cpu_limit = "200m"
-mem_limit = "256Mi"
-prebaked = true
+# The native K8s session provider was removed with tmux; agents run in Rex
+# (the default session provider).
 
 [daemon]
 patrol_interval = "10s"

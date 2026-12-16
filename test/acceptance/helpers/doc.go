@@ -9,5 +9,5 @@
 //
 // All methods shell out to the real pc binary built in TestMain. The City
 // struct carries the isolated environment (PC_HOME, XDG_RUNTIME_DIR) so tests
-// cannot pollute the host's supervisor registry or tmux sessions.
+// cannot pollute the host's supervisor registry or runtime sessions.
 package acceptancehelpers

@@ -82,31 +82,21 @@ const (
 func promptDeliverySupportFor(runtimeName string, packRuntimes map[string]config.DiscoveredRuntime) promptDeliverySupport {
 	name := strings.TrimSpace(runtimeName)
 	// The legacy exec spelling constructs the same native t3bridge provider
-	// (runtime_registry.go RegisterPrefix("exec:")), so it is argv-safe too.
+	// (resolveWorkerSpec rewrites it to t3bridge), so it is argv-safe too.
 	if strings.HasPrefix(name, "exec:") && isLegacyT3BridgeExecScript(strings.TrimPrefix(name, "exec:")) {
 		return promptDeliverySupportArgvSafe
 	}
 	switch name {
 	// "" is the default session provider: effectiveSessionProvider returns it
 	// when neither the agent nor [session] provider is set, and the registry's
-	// SetFallback(tmuxFactory) constructs tmux for it.
-	case "", "tmux":
+	// SetFallback(rexFactory) constructs rex for it. rex types cfg.Nudge after
+	// launch (rex/provider.go afterLaunch), so an oversized prompt can ride the
+	// nudge instead of argv.
+	case "", "rex":
 		return promptDeliverySupportNudgeFallback
 	// herdr launches via exec argv with no shell-arg slot, and already routes
 	// the prime through its post-idle delivery path (herdr/provider.go:246).
 	case "herdr":
-		return promptDeliverySupportNudgeFallback
-	// rex types cfg.Nudge after launch (rex/provider.go afterLaunch), so an
-	// oversized prompt can ride the nudge instead of argv.
-	case "rex":
-		return promptDeliverySupportNudgeFallback
-	// k8s never reads cfg.PromptSuffix and delivers cfg.Nudge post-start
-	// (k8s/provider.go:310,409).
-	case "k8s":
-		return promptDeliverySupportNudgeFallback
-	// hybrid routes per session name to tmux or k8s and delegates Nudge to
-	// whichever it routed to (hybrid/hybrid.go:97); both legs are nudge-capable.
-	case "hybrid":
 		return promptDeliverySupportNudgeFallback
 	case "t3bridge":
 		return promptDeliverySupportArgvSafe

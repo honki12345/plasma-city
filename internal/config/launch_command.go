@@ -27,10 +27,13 @@ type ProviderLaunchCommand struct {
 //
 // When transport is "acp", the ACP-specific command (ACPCommand/ACPArgs) is
 // used as the base instead of the default Command/Args. Pass "" for the
-// provider default or "tmux" for the tmux-backed CLI transport.
+// provider default, or "terminal" to force the terminal (CLI) transport.
 func BuildProviderLaunchCommand(cityPath string, resolved *ResolvedProvider, optionOverrides map[string]string, transport string) (ProviderLaunchCommand, error) {
 	if resolved == nil {
 		return ProviderLaunchCommand{}, fmt.Errorf("resolved provider is nil")
+	}
+	if strings.TrimSpace(transport) == LegacySessionTransportTmux {
+		return ProviderLaunchCommand{}, fmt.Errorf("%s", ErrTmuxTransportRemoved)
 	}
 	if !IsValidSessionTransport(transport) {
 		return ProviderLaunchCommand{}, fmt.Errorf("unknown session transport %q", strings.TrimSpace(transport))
@@ -93,6 +96,9 @@ func BuildProviderLaunchCommandWithoutOptions(cityPath string, resolved *Resolve
 	if resolved == nil {
 		return ProviderLaunchCommand{}, fmt.Errorf("resolved provider is nil")
 	}
+	if strings.TrimSpace(transport) == LegacySessionTransportTmux {
+		return ProviderLaunchCommand{}, fmt.Errorf("%s", ErrTmuxTransportRemoved)
+	}
 	if !IsValidSessionTransport(transport) {
 		return ProviderLaunchCommand{}, fmt.Errorf("unknown session transport %q", strings.TrimSpace(transport))
 	}
@@ -103,7 +109,7 @@ func providerLaunchBaseCommand(resolved *ResolvedProvider, transport string) str
 	switch strings.TrimSpace(transport) {
 	case SessionTransportACP:
 		return resolved.ACPCommandString()
-	case "", SessionTransportTmux:
+	case "", SessionTransportTerminal:
 		return resolved.CommandString()
 	default:
 		return resolved.CommandString()

@@ -21,7 +21,6 @@ import (
 	"github.com/honki12345/plasma-city/internal/nudgequeue"
 	"github.com/honki12345/plasma-city/internal/pidutil"
 	"github.com/honki12345/plasma-city/internal/runtime"
-	"github.com/honki12345/plasma-city/internal/runtime/tmux"
 	"github.com/honki12345/plasma-city/internal/session"
 	"github.com/honki12345/plasma-city/internal/worker"
 )
@@ -575,7 +574,7 @@ func TestDeliverSessionNudgeWithWorkerAcksDeliveredUnobservedInsteadOfFailing(t 
 	if err := mgr.Suspend(info.ID); err != nil {
 		t.Fatalf("Suspend: %v", err)
 	}
-	fake.NudgeErrors = map[string]error{info.SessionName: tmux.ErrNudgeSubmitDeliveredUnobserved}
+	fake.NudgeErrors = map[string]error{info.SessionName: runtime.ErrNudgeSubmitDeliveredUnobserved}
 
 	target := nudgeTarget{
 		cityPath:    dir,
@@ -2335,7 +2334,7 @@ func TestSendMailNotifyWithWorkerAcksDeliveredUnobservedInsteadOfDuplicating(t *
 		t.Fatalf("Start: %v", err)
 	}
 	fake.WaitForIdleErrors[info.SessionName] = nil
-	fake.NudgeErrors = map[string]error{info.SessionName: tmux.ErrNudgeSubmitDeliveredUnobserved}
+	fake.NudgeErrors = map[string]error{info.SessionName: runtime.ErrNudgeSubmitDeliveredUnobserved}
 
 	target := nudgeTarget{
 		cityPath:    dir,
@@ -2688,7 +2687,7 @@ func TestTryDeliverQueuedNudgesByPollerDeliversAndAcks(t *testing.T) {
 
 // TestTryDeliverQueuedNudgesByPollerAcksDeliveredUnobservedInsteadOfRetrying
 // guards ga-civwyz: when the provider reports
-// tmux.ErrNudgeSubmitDeliveredUnobserved (submit Enter delivered, composer
+// runtime.ErrNudgeSubmitDeliveredUnobserved (submit Enter delivered, composer
 // drained, but the busy indicator was never observed inside the confirm
 // budget), the poller must treat the item as delivered instead of routing it
 // through failedQueuedNudge's attempt-counting/dead-letter path — which
@@ -2713,7 +2712,7 @@ func TestTryDeliverQueuedNudgesByPollerAcksDeliveredUnobservedInsteadOfRetrying(
 	}
 	idleSince := time.Now().Add(-10 * time.Second)
 	fake.Activity = map[string]time.Time{info.SessionName: idleSince}
-	fake.NudgeErrors = map[string]error{info.SessionName: tmux.ErrNudgeSubmitDeliveredUnobserved}
+	fake.NudgeErrors = map[string]error{info.SessionName: runtime.ErrNudgeSubmitDeliveredUnobserved}
 
 	target := nudgeTarget{
 		cityPath:    dir,

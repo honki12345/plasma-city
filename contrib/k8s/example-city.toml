@@ -27,22 +27,9 @@ session_template = "{{.City}}-{{.Agent}}"
 # No worktree isolation in K8s Phase 1 — repo is cloned into the image.
 isolation = "none"
 
-# Native K8s session provider — uses client-go for direct API calls.
-# Eliminates subprocess overhead vs the exec-based pc-session-k8s script.
-# Pod manifests are compatible with pc-session-k8s for mixed-mode migration.
-[session]
-provider = "k8s"
-
-# K8s-specific settings. Env vars (PC_K8S_*) override TOML values.
-[session.k8s]
-namespace = "pc"
-# image = "pc-agent:latest"       # or set PC_K8S_IMAGE env var
-# context = ""                     # uses current kubeconfig context
-# cpu_request = "500m"
-# mem_request = "1Gi"
-# cpu_limit = "2"
-# mem_limit = "4Gi"
-# prebaked = true                  # skip init container + staging (use with pc build-image)
+# The native K8s session provider was removed with tmux; agents run in Rex
+# (the default session provider). The pod manifests in this directory are
+# kept for reference only.
 
 [mail]
 provider = "exec:pc-mail-mcp-agent-mail"

@@ -184,10 +184,10 @@ type ProviderSpec struct {
 	// Examples: "haiku" (claude), "o4-mini" (codex), "gemini-2.5-flash" (gemini)
 	TitleModel string `toml:"title_model,omitempty"`
 	// ACPCommand overrides Command when the session transport is ACP.
-	// When empty, Command is used for both tmux and ACP transports.
+	// When empty, Command is used for both terminal and ACP transports.
 	ACPCommand string `toml:"acp_command,omitempty"`
 	// ACPArgs overrides Args when the session transport is ACP.
-	// When nil, Args is used for both tmux and ACP transports.
+	// When nil, Args is used for both terminal and ACP transports.
 	ACPArgs []string `toml:"acp_args,omitempty"`
 }
 
@@ -265,15 +265,27 @@ type ResolvedProvider struct {
 const (
 	// SessionTransportACP creates sessions through the Agent Client Protocol.
 	SessionTransportACP = "acp"
-	// SessionTransportTmux creates sessions through the tmux-backed CLI path.
-	SessionTransportTmux = "tmux"
+	// SessionTransportTerminal forces the terminal (CLI) transport — the agent
+	// runs in the city's terminal runtime (Rex by default) — even for a
+	// provider whose default is ACP. It replaced session = "tmux".
+	SessionTransportTerminal = "terminal"
+	// LegacySessionTransportTmux is the transport value sessions recorded
+	// when tmux was the terminal runtime. tmux was removed (Rex is the only
+	// terminal runtime); the value is never valid in configuration and is
+	// read only to recognize old session records as terminal-transport
+	// sessions.
+	LegacySessionTransportTmux = "tmux"
 )
 
+// ErrTmuxTransportRemoved explains why session = "tmux" is rejected.
+const ErrTmuxTransportRemoved = `session transport "tmux" is not supported: tmux was removed from Plasma City and agents run in Rex; use session = "terminal" to force the terminal (CLI) transport, "acp", or omit it`
+
 // IsValidSessionTransport reports whether transport is a recognized explicit
-// session transport. The empty string is valid and means provider default.
+// session transport. The empty string is valid and means provider default
+// (the city's terminal runtime, Rex unless configured otherwise).
 func IsValidSessionTransport(transport string) bool {
 	switch strings.TrimSpace(transport) {
-	case "", SessionTransportACP, SessionTransportTmux:
+	case "", SessionTransportACP, SessionTransportTerminal:
 		return true
 	default:
 		return false
@@ -367,8 +379,8 @@ func ResolveSessionCreateTransport(agentSession string, resolved *ResolvedProvid
 	switch agentSession {
 	case SessionTransportACP:
 		return SessionTransportACP
-	case SessionTransportTmux:
-		return SessionTransportTmux
+	case SessionTransportTerminal:
+		return SessionTransportTerminal
 	case "":
 		if resolved == nil {
 			return ""

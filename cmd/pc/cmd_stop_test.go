@@ -20,7 +20,7 @@ import (
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/events"
 	"github.com/honki12345/plasma-city/internal/runtime"
-	sessionhybrid "github.com/honki12345/plasma-city/internal/runtime/hybrid"
+	sessionauto "github.com/honki12345/plasma-city/internal/runtime/auto"
 	sessionpkg "github.com/honki12345/plasma-city/internal/session"
 )
 
@@ -1967,7 +1967,7 @@ func TestDoStopFailsClosedOnPartialRuntimeInventory(t *testing.T) {
 			if tt.running {
 				startStopTestSessions(t, healthy, sessionName)
 			}
-			sp := sessionhybrid.New(healthy, runtime.NewFailFake(), func(string) bool { return false })
+			sp := sessionauto.New(healthy, runtime.NewFailFake())
 
 			var stdout, stderr bytes.Buffer
 			code := doStop([]string{sessionName}, sp, nil, nil, 0, events.Discard, &stdout, &stderr)
@@ -2057,7 +2057,7 @@ func TestDoStopFailsClosedWhenSessionLivenessCheckFails(t *testing.T) {
 // composite provider too, as long as every failing backend is merely absent.
 func TestDoStopTreatsAbsentRuntimeServerAsEmptyInventory(t *testing.T) {
 	absent := func() error {
-		return &runtime.PartialListError{Err: errors.New("tmux server unreachable: no tmux server running"), ServerAbsent: true}
+		return &runtime.PartialListError{Err: errors.New("runtime server unreachable: no server running"), ServerAbsent: true}
 	}
 	absentProvider := func() *inventoryStopProvider {
 		sp := newInventoryStopProvider()
@@ -2077,14 +2077,14 @@ func TestDoStopTreatsAbsentRuntimeServerAsEmptyInventory(t *testing.T) {
 		{
 			name: "absent server beside a healthy backend",
 			provider: func() runtime.Provider {
-				return sessionhybrid.New(absentProvider(), runtime.NewFake(), func(string) bool { return false })
+				return sessionauto.New(absentProvider(), runtime.NewFake())
 			},
 			wantSuccess: true,
 		},
 		{
 			name: "absent server beside a failing backend",
 			provider: func() runtime.Provider {
-				return sessionhybrid.New(absentProvider(), runtime.NewFailFake(), func(string) bool { return false })
+				return sessionauto.New(absentProvider(), runtime.NewFailFake())
 			},
 		},
 	}
@@ -2193,7 +2193,7 @@ func TestCmdStopFailsClosedOnPartialRuntimeInventory(t *testing.T) {
 
 	healthy := runtime.NewFake()
 	startStopTestSessions(t, healthy, "orphan-worker")
-	sp := sessionhybrid.New(healthy, runtime.NewFailFake(), func(string) bool { return false })
+	sp := sessionauto.New(healthy, runtime.NewFailFake())
 	oldFactory := sessionProviderForStopCity
 	t.Cleanup(func() { sessionProviderForStopCity = oldFactory })
 	sessionProviderForStopCity = func(*config.City, string) (runtime.Provider, error) { return sp, nil }

@@ -61,7 +61,7 @@ func finalizeInit(cityPath string, stdout, stderr io.Writer, opts initFinalizeOp
 	}
 
 	// Check hard binary dependencies before handing off to the supervisor.
-	// Without this, missing deps (tmux, git, dolt, bd) cause the supervisor
+	// Without this, missing deps (git, dolt, bd) cause the supervisor
 	// to fail-loop silently — the user never sees the error.
 	if missing := checkHardDependencies(cityPath); len(missing) > 0 {
 		fmt.Fprintf(stderr, "%s: missing required dependencies:\n\n", opts.commandName) //nolint:errcheck // best-effort stderr
@@ -734,10 +734,6 @@ func checkHardDependencies(cityPath string) []missingDep {
 	}
 
 	deps := []dep{
-		{
-			name:        "tmux",
-			installHint: "https://github.com/tmux/tmux/wiki/Installing",
-		},
 		{
 			name:        "jq",
 			installHint: "brew install jq (macOS) or apt install jq (Linux)",

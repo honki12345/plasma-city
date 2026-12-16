@@ -9,14 +9,13 @@ import (
 
 	"github.com/honki12345/plasma-city/internal/config"
 	"github.com/honki12345/plasma-city/internal/doctor"
-	sessionexec "github.com/honki12345/plasma-city/internal/runtime/exec"
 )
 
-// packRuntimesDoctorCheck verifies every pack-declared runtime
-// ([runtimes.<name>] in pack.toml) is installed and answers the RPP
-// protocol handshake. A missing protocol op is the documented version-0
-// floor, not a failure (RUNTIME-RPP-008); a present-but-broken handshake
-// is. Deeper conformance is `pc runtime check <name>`.
+// packRuntimesDoctorCheck reports pack-declared runtimes ([runtimes.<name>]
+// in pack.toml). They were served by the exec proxy, which drove an in-box
+// tmux session and was removed with tmux, so any declaration is an error
+// pointing at Rex. The install probe still runs so the report names a
+// missing executable too.
 type packRuntimesDoctorCheck struct {
 	cfg *config.City
 }
@@ -57,14 +56,12 @@ func (c *packRuntimesDoctorCheck) Run(_ *doctor.CheckContext) *doctor.CheckResul
 			failures = append(failures, detail)
 			continue
 		}
-		if _, err := sessionexec.NewProvider(rt.Command).Protocol(); err != nil {
-			failures = append(failures, fmt.Sprintf("runtime %q (pack %q): protocol handshake failed: %v", rt.Name, rt.PackName, err))
-		}
+		failures = append(failures, fmt.Sprintf("runtime %q (pack %q): pack-declared runtimes are not supported (the exec proxy was removed with tmux)", rt.Name, rt.PackName))
 	}
 	if len(failures) > 0 {
 		return errorCheck("pack-runtimes",
 			fmt.Sprintf("%d of %d pack runtime(s) unusable", len(failures), len(names)),
-			"install the runtime executable (the pack's install step) or fix the [runtimes.<name>] command in pack.toml",
+			"remove the [runtimes.<name>] declaration and use [session] provider = \"rex\"",
 			failures)
 	}
 	return okCheck("pack-runtimes", fmt.Sprintf("%d pack runtime(s) installed and handshaking", len(names)))

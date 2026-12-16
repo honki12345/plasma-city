@@ -188,9 +188,6 @@ add_integration_jobs() {
   for i in 1 2 3 4 5 6; do
     add_job "integration-packages-cmd-gc-${i}-of-6" "./scripts/test-integration-shard packages-cmd-gc-${i}-of-6"
   done
-  for i in 1 2 3; do
-    add_job "integration-packages-runtime-tmux-${i}-of-3" "./scripts/test-integration-shard packages-runtime-tmux-${i}-of-3"
-  done
   for i in 1 2; do
     add_job "integration-review-formulas-basic-${i}-of-2" "./scripts/test-integration-shard review-formulas-basic-${i}-of-2"
   done
@@ -292,7 +289,7 @@ echo "Running ${#jobspecs[@]} ${mode} job(s) with LOCAL_TEST_JOBS=${local_jobs} 
 set +e
 # Sever gate-FD inheritance at the fan-out boundary (ga-owh20p): the slot FD
 # is closed inside this subshell before any job starts, so no job — and no
-# daemon a job leaks (tmux server, dolt sql-server, an escaped `pc`) — ever
+# daemon a job leaks (dolt sql-server, an escaped `pc`) — ever
 # holds a copy of it and pins the slot after this invocation dies. The parent
 # keeps the FD for the whole run, so nothing is lost. The -n guard is
 # load-bearing: PC_PUSH_GATE_NO_CAP=1 and the missing-flock degrade path both

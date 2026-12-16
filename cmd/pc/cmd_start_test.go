@@ -1280,13 +1280,13 @@ func TestResolveTemplateAddsKimiHookConfigArgWhenHooksInstalled(t *testing.T) {
 		wantCommand    string
 	}{
 		{
-			name:        "tmux without provider option",
-			session:     config.SessionTransportTmux,
+			name:        "terminal without provider option",
+			session:     config.SessionTransportTerminal,
 			wantCommand: "kimi --yolo --no-thinking --config-file .kimi/config.toml",
 		},
 		{
-			name:           "tmux with provider option",
-			session:        config.SessionTransportTmux,
+			name:           "terminal with provider option",
+			session:        config.SessionTransportTerminal,
 			optionDefaults: map[string]string{"model": "kimi-k2-thinking-turbo"},
 			wantCommand:    "kimi --yolo --no-thinking --config-file .kimi/config.toml --model kimi-k2-thinking-turbo",
 		},
@@ -1489,7 +1489,7 @@ func TestResolveTemplateFPExtra_StableAcrossBaseAndInstance(t *testing.T) {
 			beadNames:       make(map[string]string),
 			stderr:          io.Discard,
 			skillCatalog:    &sharedCat,
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 		}
 	}
 
@@ -1570,7 +1570,7 @@ func TestAgentBuildParams_FPExtraStableAcrossCatalogTransients(t *testing.T) {
 		Providers: map[string]config.ProviderSpec{
 			"claude": {Command: "echo", PromptMode: "none", SupportsACP: boolPtr(true)},
 		},
-		Session: config.SessionConfig{Provider: "tmux"},
+		Session: config.SessionConfig{Provider: "rex"},
 	}
 
 	agent := &config.Agent{
@@ -1895,7 +1895,7 @@ func replaceWithSelfSymlink(t *testing.T, path string) {
 // and every tick drains the session.
 //
 // Matrix covers the inputs the reconcile-side build_params sees:
-//   - sessionProvider: "tmux" (stage-2 eligible) vs "" (isStage2 returns
+//   - sessionProvider: "rex" (stage-2 eligible) vs "" (isStage2 returns
 //     true for empty too) vs "subprocess" (ineligible, skills don't merge
 //     but pool/wake must still populate FPExtra)
 //   - skill catalog: loaded vs nil (simulates LoadCityCatalog failure)
@@ -1948,7 +1948,7 @@ func TestResolveTemplateFPExtra_NotEmptyForPoolAgent(t *testing.T) {
 	}{
 		{
 			name:            "tmux+skills",
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 			skills:          &sharedCat,
 			agent: &config.Agent{
 				Name: "mayor", Scope: "city", Provider: "claude",
@@ -1957,7 +1957,7 @@ func TestResolveTemplateFPExtra_NotEmptyForPoolAgent(t *testing.T) {
 		},
 		{
 			name:            "tmux+nil-catalog",
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 			skills:          nil,
 			agent: &config.Agent{
 				Name: "mayor", Scope: "city", Provider: "claude",
@@ -1984,7 +1984,7 @@ func TestResolveTemplateFPExtra_NotEmptyForPoolAgent(t *testing.T) {
 		},
 		{
 			name:            "tmux+pool+empty-wake",
-			sessionProvider: "tmux",
+			sessionProvider: "rex",
 			skills:          &sharedCat,
 			agent: &config.Agent{
 				Name: "claude", Dir: "plasmacity", Scope: "rig", Provider: "claude",

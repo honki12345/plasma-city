@@ -79,7 +79,7 @@ func TestPreparedStartOversizedPromptFallsBackOnNudgeCapableRuntime(t *testing.T
 			SessionName:              "worker",
 			Command:                  "claude",
 			Prompt:                   oversizedPrompt,
-			EffectiveSessionProvider: "tmux",
+			EffectiveSessionProvider: "rex",
 		},
 	}
 
@@ -122,7 +122,7 @@ func TestPreparedStartOversizedPromptByteExactWithEmbeddedQuotesAndNewlines(t *t
 			SessionName:              "worker",
 			Command:                  "codex",
 			Prompt:                   oversizedPrompt,
-			EffectiveSessionProvider: "tmux",
+			EffectiveSessionProvider: "rex",
 		},
 	}
 
@@ -328,7 +328,7 @@ func TestPreparedStartOversizedPromptNudgeFallbackLogsStructuredRecordWithoutPro
 			InstanceName:             "worker-1",
 			Command:                  "claude",
 			Prompt:                   oversizedPrompt,
-			EffectiveSessionProvider: "tmux",
+			EffectiveSessionProvider: "rex",
 		},
 	}
 
@@ -362,8 +362,8 @@ func TestPreparedStartOversizedPromptNudgeFallbackLogsStructuredRecordWithoutPro
 	if v := fields["agent"].String(); v != "worker-1" {
 		t.Errorf("agent = %q, want %q", v, "worker-1")
 	}
-	if v := fields["runtime"].String(); v != "tmux" {
-		t.Errorf("runtime = %q, want %q", v, "tmux")
+	if v := fields["runtime"].String(); v != "rex" {
+		t.Errorf("runtime = %q, want %q", v, "rex")
 	}
 	if v := fields["raw_bytes"].Int64(); v != int64(len(oversizedPrompt)) {
 		t.Errorf("raw_bytes = %d, want %d", v, len(oversizedPrompt))

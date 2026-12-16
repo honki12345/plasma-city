@@ -22,20 +22,14 @@ const sharedSkillCatalogSnapshotEnvVar = "PC_SHARED_SKILL_CATALOG_SNAPSHOT"
 // be able to SEE that filesystem path — not that it execute
 // PreStart.
 //
-//	tmux, subprocess → eligible. Scope root on the host; agent reads
+//	rex, subprocess  → eligible. Scope root on the host; agent reads
 //	                   files from that host filesystem.
-//	""               → eligible (workspace default is tmux).
+//	""               → eligible (workspace default is rex).
 //	herdr            → eligible. Agents run on the host with the same
-//	                   filesystem view as tmux, so scope-root files are
+//	                   filesystem view as rex, so scope-root files are
 //	                   exactly what they read.
 //	acp              → ineligible. In-process agent; scope-root files
 //	                   aren't what it reads from.
-//	k8s              → ineligible. Agent runs in a pod that doesn't
-//	                   share the host scope root.
-//	hybrid           → ineligible in v0.15.1 (per-session routing
-//	                   decides at spawn time whether the session
-//	                   goes local-tmux or remote-k8s; can't predict
-//	                   at supervisor tick without the session name).
 //
 // Separate from isStage2EligibleSession (which gates PreStart
 // injection and has a stricter "runtime actually executes PreStart"
@@ -49,7 +43,7 @@ func canStage1Materialize(citySessionProvider string, agent *config.Agent) bool 
 		return false
 	}
 	switch strings.TrimSpace(citySessionProvider) {
-	case "", "tmux", "subprocess", "herdr", "rex":
+	case "", "subprocess", "herdr", "rex":
 		return true
 	default:
 		return false
@@ -61,17 +55,14 @@ func canStage1Materialize(citySessionProvider string, agent *config.Agent) bool 
 // materialization spec (§ "Stage 2 runtime gate") and the runtime
 // reality of which providers actually execute PreStart:
 //
-//	tmux  → eligible. PreStart runs on the host via tmux/adapter.go
-//	        runPreStart before the tmux session is created.
-//	""    → eligible (workspace default maps to tmux).
+//	rex   → eligible. PreStart runs on the host before the agent's
+//	        block is created (internal/runtime/rex/provider.go Start),
+//	        and rex agents share the host filesystem.
+//	""    → eligible (workspace default maps to rex).
 //	herdr → eligible. PreStart runs on the host via the herdr
 //	        provider's runPreStart before the agent is created
-//	        (internal/runtime/herdr/provider.go), mirroring tmux.
-//	        herdr agents run on the host with the same filesystem
-//	        view, so host-materialized skills/MCP are what they read.
+//	        (internal/runtime/herdr/provider.go), mirroring rex.
 //	acp   → ineligible. Session runs in-process; out of scope v0.15.1.
-//	k8s   → ineligible. PreStart runs inside the pod; pc binary and
-//	        host skill paths aren't available there.
 //
 // The spec lists subprocess as eligible, but as of v0.15.1 the
 // subprocess runtime in internal/runtime/subprocess does NOT execute
@@ -82,15 +73,8 @@ func canStage1Materialize(citySessionProvider string, agent *config.Agent) bool 
 // until the subprocess runtime gains PreStart support (tracked as a
 // follow-up for Phase 4 / post-v0.15.1).
 //
-// Hybrid is also ineligible. A default-config hybrid city routes every
-// session to local tmux and would work, but once the user configures
-// RemoteMatch (or PC_HYBRID_REMOTE_MATCH), some sessions route to
-// k8s — and a host-side PreStart would execute on the controller box
-// instead of the pod, materializing into the wrong workdir.
-// Per-session routing-aware eligibility is Phase 4A work.
-//
 // Agent.Session == "acp" overrides the city-level session selector at
-// the per-agent level — even in a tmux city, an ACP agent is
+// the per-agent level — even in a rex city, an ACP agent is
 // ineligible because the session runs in-process.
 func isStage2EligibleSession(citySessionProvider string, agent *config.Agent) bool {
 	if agent == nil {
@@ -100,12 +84,10 @@ func isStage2EligibleSession(citySessionProvider string, agent *config.Agent) bo
 		return false
 	}
 	switch strings.TrimSpace(citySessionProvider) {
-	// rex runs PreStart host-side before the agent's block is created
-	// (rex/provider.go Start), and its agents share the host filesystem.
-	case "", "tmux", "herdr", "rex":
+	case "", "herdr", "rex":
 		return true
 	default:
-		// subprocess, k8s, acp, fake, fail, hybrid, exec:<script>, ...
+		// subprocess, acp, fake, fail, ...
 		// — all conservatively ineligible until individually verified.
 		return false
 	}

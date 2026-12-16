@@ -37,7 +37,7 @@ func newDoctorCmd(stdout, stderr io.Writer) *cobra.Command {
 		Short: "Check workspace health",
 		Long: `Run diagnostic health checks on the city workspace.
 
-Checks city structure, config validity, binary dependencies (tmux, git,
+Checks city structure, config validity, binary dependencies (git,
 bd, dolt), controller status, agent sessions, zombie/orphan sessions,
 bead stores, Dolt server health, event log integrity, formula compiler
 requirements (deprecated contract = "graph.v2" opt-ins, missing
@@ -345,7 +345,6 @@ func buildDoctorChecks(cityPath string, cfg *config.City, cfgErr error, opts bui
 	// Infrastructure checks — universal dependencies.
 	// dolt/bd/flock are checked by pack doctor scripts (check-bd.sh,
 	// check-dolt.sh) which also verify versions and service health.
-	register(doctor.NewBinaryCheck("tmux", "", exec.LookPath))
 	register(doctor.NewBinaryCheck("git", "", exec.LookPath))
 	register(doctor.NewBinaryCheck("jq", "", exec.LookPath))
 	register(doctor.NewBinaryCheck("pgrep", "", exec.LookPath))

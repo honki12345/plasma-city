@@ -195,25 +195,6 @@ source = "packs/rtpack"
 	return cityDir
 }
 
-func TestRuntimeCheckCmd_ResolvesPackRuntimeName(t *testing.T) {
-	cityDir := writeRuntimePackCity(t, "samplert")
-	t.Setenv("PC_CITY", cityDir)
-
-	var stdout, stderr bytes.Buffer
-	cmd := newRuntimeCheckCmd(&stdout, &stderr)
-	cmd.SetArgs([]string{"samplert"})
-	if err := cmd.Execute(); err != nil {
-		t.Fatalf("Execute: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
-	}
-	out := stdout.String()
-	if !strings.Contains(out, `resolved runtime "samplert" from pack "rtpack"`) {
-		t.Errorf("output should announce the pack-name resolution; got:\n%s", out)
-	}
-	if !strings.Contains(out, "PASS protocol handshake") {
-		t.Errorf("resolved runtime should run the full conformance suite; got:\n%s", out)
-	}
-}
-
 func TestRuntimeCheckCmd_ExecutablePathSkipsNameResolution(t *testing.T) {
 	cityDir := writeRuntimePackCity(t, "samplert")
 	t.Setenv("PC_CITY", cityDir)
@@ -242,20 +223,6 @@ func TestRuntimeCheckCmd_WarnsAndPassesThroughWhenCityConfigFailsToLoad(t *testi
 	}
 	if !strings.Contains(stderr.String(), "warning: city config not loaded") {
 		t.Errorf("stderr = %q, want the config-load warning", stderr.String())
-	}
-}
-
-func TestRuntimeCheckCmd_UndeclaredBareNamePassesThrough(t *testing.T) {
-	cityDir := writeRuntimePackCity(t, "samplert")
-	t.Setenv("PC_CITY", cityDir)
-
-	var stderr bytes.Buffer
-	target, note, promptDelivery := resolveRuntimeCheckTarget("undeclared", &stderr)
-	if target != "undeclared" || note != "" || promptDelivery != "" {
-		t.Fatalf("target, note, promptDelivery = %q, %q, %q; want silent passthrough to PATH resolution", target, note, promptDelivery)
-	}
-	if got := stderr.String(); got != "" {
-		t.Errorf("stderr = %q, want empty for a cleanly-loaded city without the name", got)
 	}
 }
 
@@ -311,19 +278,3 @@ source = "packs/rtpack"
 	return cityDir
 }
 
-func TestRuntimeCheckCmd_NudgeFallbackDeclarationIsSmokeTested(t *testing.T) {
-	cityDir := writeRuntimePackCityWithPromptDelivery(t, "samplert")
-	t.Setenv("PC_CITY", cityDir)
-
-	var stdout, stderr bytes.Buffer
-	cmd := newRuntimeCheckCmd(&stdout, &stderr)
-	cmd.SetArgs([]string{"samplert"})
-
-	err := cmd.Execute()
-	if !errors.Is(err, errExit) {
-		t.Fatalf("Execute = %v, want errExit: pack declares prompt_delivery=nudge-fallback but the runtime's nudge op is unimplemented\nstdout:\n%s", err, stdout.String())
-	}
-	if !strings.Contains(stdout.String(), "FAIL required: nudge") {
-		t.Errorf("output should FAIL the nudge check for a declared-but-unimplemented nudge-fallback runtime; got:\n%s", stdout.String())
-	}
-}
