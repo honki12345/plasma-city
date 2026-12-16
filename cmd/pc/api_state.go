@@ -383,6 +383,12 @@ func (cs *controllerState) buildStores(cfg *config.City) map[string]beads.Store 
 		if strings.TrimSpace(rig.Path) == "" {
 			continue
 		}
+		// A beads="city" rig owns no store: its beads live in the city store,
+		// which callers reach through the city handle. Opening a store at the
+		// repository would either fail (no .beads) or create one there.
+		if !rigOwnsBeadStore(rig) {
+			continue
+		}
 		scopeRoot := resolveStoreScopeRoot(cs.cityPath, rig.Path)
 		scopeProvider := rawBeadsProviderForScope(scopeRoot, cs.cityPath)
 		store := beads.Store(nil)
@@ -2571,6 +2577,10 @@ func (cs *controllerState) rigProvisionDeps(editCfg *config.City, r config.Rig, 
 // controller see the rig. Split out of the Deps literal to keep provisionRigWrite's
 // nesting shallow; the behavior is unchanged.
 func (cs *controllerState) rigPostProvisionLocal(rigName string, pc rig.ProvisionContext) {
+	if pc.Rig.UsesCityBeads() {
+		// beads="city": the repository is registered for worktrees only.
+		return
+	}
 	if err := ensureGitignoreEntries(fsys.OSFS{}, pc.RigPath, rigGitignoreEntries); err != nil {
 		log.Printf("api: rig create: writing .gitignore: %v", err)
 	}

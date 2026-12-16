@@ -373,7 +373,7 @@ func seedDeferredManagedBeadsBeforeProviderReadiness(cityPath string, cfg *confi
 			return err
 		}
 	}
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		if strings.TrimSpace(rig.Path) == "" || !rigUsesManagedBdStoreContract(cityPath, rig) {
 			continue
 		}
@@ -906,7 +906,7 @@ func initNeedsLocalDoltIdentity(cityPath string) bool {
 	if !ok {
 		return false
 	}
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		if rigUsesManagedBdStoreContract(cityPath, rig) && initScopeNeedsLocalDoltIdentity(cityPath, rig.Path, cfg) {
 			return true
 		}

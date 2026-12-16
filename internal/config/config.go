@@ -588,6 +588,14 @@ type Rig struct {
 	Path string `toml:"path,omitempty"`
 	// Prefix overrides the auto-derived bead ID prefix for this rig.
 	Prefix string `toml:"prefix,omitempty"`
+	// Beads selects where this rig's beads live. Empty (the default) gives the
+	// rig its own store under <path>/.beads. "city" registers the repository
+	// without a store of its own: nothing is created or edited inside the
+	// repository, and every rig-store lookup resolves to the city store, so
+	// city beads that name this repository (per-bead worktrees under
+	// .pc/worktrees/<rig>/) are still visible to the closed-bead worktree
+	// reaper and the other rig-keyed passes.
+	Beads string `toml:"beads,omitempty" jsonschema:"enum=,enum=city"`
 	// DefaultBranch is the rig repository's mainline branch (e.g. "main",
 	// "master", "develop"). When set, routing formulas use this as the
 	// default merge target instead of probing origin/HEAD at sling time.
@@ -1190,6 +1198,16 @@ const (
 	BeadClassOrders    = beadmeta.ClassNameOrders
 	BeadClassNudges    = beadmeta.ClassNameNudges
 )
+
+// RigBeadsCity is the [[rigs]] beads value that registers a repository
+// without a bead store of its own (see Rig.Beads).
+const RigBeadsCity = "city"
+
+// UsesCityBeads reports whether the rig shares the city bead store instead of
+// owning a store inside its repository.
+func (r *Rig) UsesCityBeads() bool {
+	return strings.EqualFold(strings.TrimSpace(r.Beads), RigBeadsCity)
+}
 
 // EffectiveDefaultBranch returns the rig's recorded default branch, or the
 // empty string if none is set. Callers should fall back to a runtime probe
@@ -4419,6 +4437,10 @@ func ValidateRigs(rigs []Rig, hqPrefix string) error {
 			return fmt.Errorf("rig %q: prefix %q collides with %s", r.Name, prefix, other)
 		}
 		seenPrefixes[prefix] = r.Name
+
+		if b := strings.TrimSpace(r.Beads); b != "" && !r.UsesCityBeads() {
+			return fmt.Errorf("rig %q: beads %q is not supported (use \"city\" or leave it unset)", r.Name, b)
+		}
 
 		if branch := r.EffectiveDefaultBranch(); branch != "" && !defaultBranchCharset.MatchString(branch) {
 			return fmt.Errorf("rig %q: default_branch %q contains characters outside [A-Za-z0-9._/@+=-]; the value is interpolated into prompts, formula variables, and pre_start shell commands, so shell-active characters are refused", r.Name, branch)

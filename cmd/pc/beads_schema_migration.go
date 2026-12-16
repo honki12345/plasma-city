@@ -462,7 +462,7 @@ func schemaMigrationScopes(cityPath string, cfg *config.City) []schemaProbeScope
 		return scopes
 	}
 	resolveRigPaths(cityPath, cfg.Rigs)
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		root := strings.TrimSpace(rig.Path)
 		if root == "" || samePath(root, cityPath) {
 			continue

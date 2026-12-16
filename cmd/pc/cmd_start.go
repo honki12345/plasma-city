@@ -885,7 +885,7 @@ func doStartStandalone(args []string, controllerMode bool, stdout, stderr io.Wri
 			fmt.Fprintf(stderr, "pc start: city formulas: %v\n", err) //nolint:errcheck // best-effort stderr
 		}
 	}
-	for _, r := range cfg.Rigs {
+	for _, r := range storeOwningRigs(cfg.Rigs) {
 		layers, ok := cfg.FormulaLayers.Rigs[r.Name]
 		if !ok || len(layers) == 0 {
 			layers = cfg.FormulaLayers.City

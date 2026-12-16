@@ -2186,7 +2186,7 @@ func (cr *CityRuntime) reloadConfigTraced(
 			appendWarning(fmt.Sprintf("config reload: city formulas: %v", err))
 		}
 	}
-	for _, r := range nextCfg.Rigs {
+	for _, r := range storeOwningRigs(nextCfg.Rigs) {
 		layers, ok := nextCfg.FormulaLayers.Rigs[r.Name]
 		if !ok || len(layers) == 0 {
 			layers = nextCfg.FormulaLayers.City

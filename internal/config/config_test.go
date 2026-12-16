@@ -8341,3 +8341,17 @@ func TestDefaultDoltReadTimeoutMillisPreservesOuterDeadlineHeadroom(t *testing.T
 			DefaultDoltReadTimeoutMillis, DefaultDoltWriteTimeoutMillis)
 	}
 }
+
+func TestValidateRigs_Beads(t *testing.T) {
+	ok := []Rig{{Name: "a", Path: "/a", Beads: "city"}, {Name: "b", Path: "/b"}}
+	if err := ValidateRigs(ok, "hq"); err != nil {
+		t.Fatalf("ValidateRigs(beads=city) = %v", err)
+	}
+	if !ok[0].UsesCityBeads() || ok[1].UsesCityBeads() {
+		t.Fatal("UsesCityBeads misclassifies")
+	}
+	bad := []Rig{{Name: "a", Path: "/a", Beads: "none"}}
+	if err := ValidateRigs(bad, "hq"); err == nil || !strings.Contains(err.Error(), "beads") {
+		t.Fatalf("ValidateRigs(beads=none) = %v, want an error naming beads", err)
+	}
+}

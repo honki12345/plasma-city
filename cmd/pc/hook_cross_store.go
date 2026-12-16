@@ -143,6 +143,11 @@ func appendRigHookStores(stores []hookStore, cityPath string, cfg *config.City, 
 		return stores
 	}
 	for i := range cfg.Rigs {
+		// beads="city" rigs have no store of their own; their work is
+		// already reached through the city entry.
+		if cfg.Rigs[i].UsesCityBeads() {
+			continue
+		}
 		stores = appendOneRigHookStore(stores, cityPath, cfg, a, cfg.Rigs[i].Name, identityOverrides)
 	}
 	return stores

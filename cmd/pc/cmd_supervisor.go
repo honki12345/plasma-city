@@ -3036,7 +3036,7 @@ func prepareCityForSupervisor(cityPath, cityName string, cfg *config.City, stder
 			fmt.Fprintf(stderr, "pc supervisor: city '%s': city formulas: %v\n", cityName, err) //nolint:errcheck
 		}
 	}
-	for _, r := range cfg.Rigs {
+	for _, r := range storeOwningRigs(cfg.Rigs) {
 		layers, ok := cfg.FormulaLayers.Rigs[r.Name]
 		if !ok || len(layers) == 0 {
 			// Rigs without explicit formula layers inherit city formulas

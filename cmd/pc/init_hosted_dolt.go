@@ -349,7 +349,7 @@ func persistFreshProviderOwnership(cityPath string, opts hostedDoltInitOptions) 
 		return nil
 	}
 	resolveRigPaths(cityPath, cfg.Rigs)
-	for _, rig := range cfg.Rigs {
+	for _, rig := range storeOwningRigs(cfg.Rigs) {
 		if strings.TrimSpace(rig.Path) == "" {
 			continue
 		}
