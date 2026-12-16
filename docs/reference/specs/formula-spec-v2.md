@@ -595,10 +595,15 @@ alias does not change the separate reservation of `pc.*` *metadata keys*.
 **Gates and waits_for.** A `[steps.gate]` table synthesizes a sibling gate
 bead (type `gate`, title `Gate: <type> <id>`) and a `blocks` edge from the
 gated step to it: the step stays blocked until the gate bead is closed.
+The gate's `type`, `id`, and `timeout` are written to the gate bead's
+`await_type`, `await_id`, and `timeout` fields — the same fields
+`bd gate create --type=<type>` sets — so a formula gate and an ad-hoc gate
+look the same to every consumer (for example, the core pack's human-gate
+notify and stale re-nudge orders select `await_type == "human"`).
 `waits_for` records a `gate:<value>` label on the cooked step bead and
 compiles a `waits-for` dependency edge on the spawner step, treated as
-readiness-blocking. The gate `type` vocabulary and the `waits_for` mode
-distinction have no runtime consumer (section 4).
+readiness-blocking. The `waits_for` mode distinction has no runtime
+consumer (section 4).
 
 **Preview.** `pc formula show <name>` renders the compiled recipe. For the
 minimal formula of section 0 (five authored steps render as six):
@@ -996,12 +1001,17 @@ them; they are documented to prevent silent surprise.
   no component — neither the v1 cook path nor the v2 control dispatcher —
   reads that label. An `until` loop therefore runs exactly one iteration.
   Use `check` (section 3.1) for orchestrator-driven re-execution.
-- **Gate `type` vocabulary.** `[steps.gate]` synthesizes a real gate bead
-  that blocks its step until the gate bead is closed (manually or by an
-  external watcher), but the `type` values `gh:run`, `gh:pr`, `timer`,
-  `human`, and `mail` are doc-comment vocabulary in
-  `internal/formula/types.go` — the parser never validates them and no
-  bundled watcher acts on them. Zero bundled formulas use `gate`.
+- **Gate `type` vocabulary (partly).** `[steps.gate]` synthesizes a real
+  gate bead that blocks its step until the gate bead is closed (manually or
+  by an external watcher), and copies `type`/`id`/`timeout` onto the bead's
+  `await_type`/`await_id`/`timeout` (section 2). The parser does not
+  validate the `type` value, and the SDK itself closes no gate on its own:
+  closing is left to whoever owns the condition. Of the vocabulary in
+  `internal/formula/types.go` (`gh:run`, `gh:pr`, `timer`, `human`,
+  `mail`), only `human` has bundled consumers — the core pack's notify and
+  stale re-nudge orders — and `timer`/`gh:*` gates are evaluated only when an
+  operator runs `bd gate check` (the core pack's `gate-sweep` order does).
+  `mail` has no consumer.
 - **`waits_for` gate modes.** `waits_for` compiles to a readiness-blocking
   `waits-for` dependency edge plus a recorded gate mode, but no current
   dispatcher logic interprets the `all-children` / `any-children`

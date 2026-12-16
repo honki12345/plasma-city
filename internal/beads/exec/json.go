@@ -28,6 +28,9 @@ type createRequest struct {
 	Ephemeral   bool              `json:"ephemeral,omitempty"`
 	NoHistory   bool              `json:"no_history,omitempty"`
 	DeferUntil  *time.Time        `json:"defer_until,omitempty"`
+	AwaitType   string            `json:"await_type,omitempty"`
+	AwaitID     string            `json:"await_id,omitempty"`
+	Timeout     string            `json:"timeout,omitempty"`
 }
 
 // updateRequest is the JSON wire format sent on stdin for update operations.
@@ -70,6 +73,9 @@ type beadWire struct {
 	Ephemeral   bool                       `json:"ephemeral,omitempty"`
 	NoHistory   bool                       `json:"no_history,omitempty"`
 	DeferUntil  *time.Time                 `json:"defer_until,omitempty"`
+	AwaitType   string                     `json:"await_type,omitempty"`
+	AwaitID     string                     `json:"await_id,omitempty"`
+	Timeout     string                     `json:"timeout,omitempty"`
 }
 
 // marshalCreate converts a Bead to JSON for the exec script's create operation.
@@ -89,6 +95,9 @@ func marshalCreate(b beads.Bead) ([]byte, error) {
 		Ephemeral:   b.Ephemeral,
 		NoHistory:   b.NoHistory,
 		DeferUntil:  b.DeferUntil,
+		AwaitType:   b.AwaitType,
+		AwaitID:     b.AwaitID,
+		Timeout:     b.Timeout,
 	}
 	return json.Marshal(r)
 }

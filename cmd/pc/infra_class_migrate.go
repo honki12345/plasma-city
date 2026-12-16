@@ -2194,6 +2194,15 @@ func beadCopyDifference(want, got beads.Bead) string {
 	// one that invented it hides ready work indefinitely.
 	case !beadCopyEqualInstant(want.DeferUntil, got.DeferUntil):
 		return fmt.Sprintf("defer_until %s != %s", beadCopyFormatInstant(want.DeferUntil), beadCopyFormatInstant(got.DeferUntil))
+	// The gate condition decides who acts on a gate bead (await_type "human"
+	// routes it to the human-gate notify orders and the dashboard); a copy
+	// that dropped it silently turns a human gate into an unwatched one.
+	case want.AwaitType != got.AwaitType:
+		return fmt.Sprintf("await_type %q != %q", want.AwaitType, got.AwaitType)
+	case want.AwaitID != got.AwaitID:
+		return fmt.Sprintf("await_id %q != %q", want.AwaitID, got.AwaitID)
+	case want.Timeout != got.Timeout:
+		return fmt.Sprintf("timeout %q != %q", want.Timeout, got.Timeout)
 	}
 	if diff := stringSetDifference("label", want.Labels, got.Labels); diff != "" {
 		return diff
