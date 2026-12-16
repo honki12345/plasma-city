@@ -834,6 +834,15 @@ func ensureSupervisorRunning(stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pc supervisor start: %s\n", msg) //nolint:errcheck // best-effort stderr
 		return 1
 	}
+	// PC_SUPERVISOR_SERVICE=none: never write a platform service file
+	// (~/Library/LaunchAgents plist or systemd user unit). Reuse a running
+	// supervisor, otherwise fork one.
+	if supervisorServiceInstallDisabled() {
+		if supervisorAliveHook() != 0 {
+			return 0
+		}
+		return doSupervisorStart(stdout, stderr)
+	}
 	// Always regenerate the service file so upgrades pick up template
 	// changes (e.g. PATH captured from the user's shell).
 	if doSupervisorInstall(stdout, stderr) != 0 {
@@ -847,6 +856,19 @@ func ensureSupervisorRunning(stdout, stderr io.Writer) int {
 		return 0
 	}
 	return waitForSupervisorReady(stderr)
+}
+
+// supervisorServiceEnv disables platform service installation when set to
+// "none" (or "off"/"0"/"false"): commands that implicitly start the
+// supervisor fork it instead of writing a launchd plist or systemd unit.
+const supervisorServiceEnv = "PC_SUPERVISOR_SERVICE"
+
+func supervisorServiceInstallDisabled() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(supervisorServiceEnv))) {
+	case "none", "off", "0", "false", "no":
+		return true
+	}
+	return false
 }
 
 func platformSupervisorHomeOverrideError() (string, bool) {
@@ -1203,6 +1225,10 @@ starts on login.`,
 }
 
 func doSupervisorInstall(stdout, stderr io.Writer) int {
+	if supervisorServiceInstallDisabled() {
+		fmt.Fprintf(stderr, "pc supervisor install: %s=%s disables platform service installation\n", supervisorServiceEnv, os.Getenv(supervisorServiceEnv)) //nolint:errcheck // best-effort stderr
+		return 1
+	}
 	delegation, delegated, err := supervisorSystemdDelegation()
 	if err != nil {
 		fmt.Fprintf(stderr, "pc supervisor install: %v\n", err) //nolint:errcheck // best-effort stderr
