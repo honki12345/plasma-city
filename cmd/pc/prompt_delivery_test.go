@@ -411,6 +411,7 @@ func TestPromptDeliverySupportFor(t *testing.T) {
 		{runtime: "", want: promptDeliverySupportNudgeFallback},
 		{runtime: " tmux", want: promptDeliverySupportNudgeFallback},
 		{runtime: "herdr", want: promptDeliverySupportNudgeFallback},
+		{runtime: "rex", want: promptDeliverySupportNudgeFallback},
 		{runtime: "k8s", want: promptDeliverySupportNudgeFallback},
 		{runtime: "exec:./run.sh", want: promptDeliverySupportUnsupported},
 		{runtime: "ssh:host", want: promptDeliverySupportUnsupported},
