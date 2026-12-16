@@ -73,7 +73,7 @@ var ErrRevokeUnsupported = errors.New("service does not support session revocati
 
 // Client speaks the service protocol against a single base URL.
 type Client struct {
-	// BaseURL is the resolved service endpoint (e.g. https://gascity.com).
+	// BaseURL is the resolved service endpoint (e.g. https://service.example.com).
 	BaseURL string
 	// HTTPClient issues protocol requests; defaults to a 30s-timeout client.
 	HTTPClient *http.Client

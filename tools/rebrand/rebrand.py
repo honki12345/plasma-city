@@ -73,7 +73,7 @@ KEEP = [
     # code that deliberately spells the upstream CLI's on-disk markers
     (re.compile(r'"# Installed by " \+ "gc"|"# gc" \+ "-hook-stamp|"# gc"\+"-hook-stamp'), None),
     # sentences that name the upstream project on purpose
-    (re.compile(r"upstream Gas City\b|Gas City gastown|gascity planning pack"), None),
+    (re.compile(r"[Uu]pstream Gas City\b|Gas City gastown|gascity planning pack|`gastown` and `gascity`"), None),
 ]
 
 GC_DOT_PATTERN = r"(?<![A-Za-z0-9_$.\-])gc\.(?![0-9A-Z])"
@@ -143,7 +143,7 @@ def skip(rel: str) -> bool:
 
 # A quoted "gc" on a line that is about a bead/issue prefix, a Dolt
 # maintenance stage, or the Go compiler is data, not the CLI name.
-DATA_LINE = re.compile(r"(?<![Ll]og)(?<!Log)[Pp]refix(?!Prefix)|issue_prefix|[Ss]tage\b|\.Compiler\b|Dolt|dolt|initBeadsForDir|seedDeferredManagedBeads|initAndHookDir|initDirIfReady|normalizeCanonicalBdScopeFiles|cmdRigAddRemote|prefix \"gc\" so")
+DATA_LINE = re.compile(r"(?<![Ll]og)(?<!Log)[Pp]refix(?!Prefix)|issue_prefix|[Ss]tage\b|\.Compiler\b|Dolt|dolt|initBeadsForDir|seedDeferredManagedBeads|initAndHookDir|initDirIfReady|normalizeCanonicalBdScopeFiles|cmdRigAddRemote|assertManagedScope|assertScope\(|prefix \"gc\" so")
 QUOTED_GC = re.compile(r"(?<=[\"'`])gc(?=[\"'`])")
 
 
@@ -180,7 +180,7 @@ DATA_GASCITY = "\x00DATAGASCITY\x00"
 # fixture; the store mints ids under its issue prefix, which stays "gc".
 GO_TEST_BEAD_ID = re.compile(r'(?:(?<![A-Za-z0-9_$.\-\\])|(?<=\\[ntr]))gc(?=-[a-z0-9])')
 # Default bead prefixes in code: tmux prefix set, store-binding fixtures.
-DATA_CALL = re.compile(r'HQScope\(\), "gc"|\{"hq": true, "gc": true\}|stage=gc|\(prefix gc,|init -p .gc.|got != "gc"|return "gc", nil|want gc\b|maintenance (?:failed|succeeded after failing): gc|(?:fail|run)\([^,]+, "gc"|^\t\t"gc",$|/tmp/gascity/phase1/kimi|-L\\ngascity', re.M)
+DATA_CALL = re.compile(r'HQScope\(\), "gc"|\{"hq": true, "gc": true\}|stage=gc|" gc hq"| gc plasmacity"|\+ " gc"$|\(prefix gc,|init -p .gc.|got != "gc"|return "gc", nil|want gc\b|maintenance (?:failed|succeeded after failing): gc|(?:fail|run)\([^,]+, "gc"|^\t\t"gc",$|/tmp/gascity/phase1/kimi|-L\\ngascity', re.M)
 
 
 def _protect_data_lines(text: str) -> str:

@@ -729,8 +729,7 @@ func TestDoRegistryPublishUsesGasworksProviderWithoutPersistingEIA(t *testing.T)
 // never runs an external credential helper the user did not configure.
 func TestDoRegistryPublishDoesNotMintWithoutConfiguredProvider(t *testing.T) {
 	_, packDir := setupRegistryPublishRepo(t)
-	clearRegistryEnv(t)
-	os.Unsetenv(registryCredentialProviderEnv) //nolint:errcheck // test env
+	clearRegistryEnv(t, registryTestEnv{name: registryCredentialProviderEnv, value: ""})
 
 	oldFactory := registryNewCredentialSource
 	t.Cleanup(func() { registryNewCredentialSource = oldFactory })
@@ -755,8 +754,7 @@ func TestDoRegistryPublishDoesNotMintWithoutConfiguredProvider(t *testing.T) {
 // and then only for a plain https origin.
 func TestRegistryGasworksCredentialOriginRequiresConfiguredProvider(t *testing.T) {
 	t.Run("not configured", func(t *testing.T) {
-		clearRegistryEnv(t)
-		os.Unsetenv(registryCredentialProviderEnv) //nolint:errcheck // test env
+		clearRegistryEnv(t, registryTestEnv{name: registryCredentialProviderEnv, value: ""})
 		if registryGasworksCredentialOriginAllowed(testHostedRegistryURL) {
 			t.Fatal("provider allowed without PC_CREDENTIAL_PROVIDER")
 		}

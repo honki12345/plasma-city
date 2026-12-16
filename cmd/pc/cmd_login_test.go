@@ -177,14 +177,14 @@ func TestResolveServiceBaseURLLadder(t *testing.T) {
 			t.Fatalf("got %q, %v", got, err)
 		}
 	})
-	t.Run("compiled default when nothing set", func(t *testing.T) {
+	t.Run("error when nothing set", func(t *testing.T) {
 		t.Setenv(serviceURLEnv, "")
 		got, err := resolveServiceBaseURL("", store)
-		if err != nil || got != defaultServiceURL {
-			t.Fatalf("got %q, %v", got, err)
+		if err == nil {
+			t.Fatalf("got %q, want an error: there is no compiled-in default", got)
 		}
 	})
-	t.Run("stored default beats compiled default", func(t *testing.T) {
+	t.Run("stored default used when nothing else set", func(t *testing.T) {
 		t.Setenv(serviceURLEnv, "")
 		s := cliauth.NewStore(filepath.Join(t.TempDir(), "credentials.json"))
 		if err := s.SetToken("https://stored.example", "tok"); err != nil {
@@ -199,12 +199,11 @@ func TestResolveServiceBaseURLLadder(t *testing.T) {
 
 func TestNormalizeServiceBaseURL(t *testing.T) {
 	cases := map[string]string{
-		"gascity.com":                 "https://gascity.com",
+		"service.example.com":         "https://service.example.com",
 		"https://x.example/":          "https://x.example",
 		"http://127.0.0.1:8080/base/": "http://127.0.0.1:8080/base", // loopback http allowed
 		"http://localhost:9000":       "http://localhost:9000",      // loopback http allowed
 		"https://x.example?a=b#c":     "https://x.example",
-		"":                            defaultServiceURL,
 	}
 	for in, want := range cases {
 		got, err := normalizeServiceBaseURL(in)

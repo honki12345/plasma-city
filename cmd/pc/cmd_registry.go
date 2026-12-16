@@ -87,8 +87,7 @@ func parseRegistryCredentialProviderArgv(raw string, configured bool) ([]string,
 // hosted registry; Plasma City has none, so the provider is only used when the
 // user configures it explicitly via PC_CREDENTIAL_PROVIDER.
 func registryGasworksCredentialOriginAllowed(baseURL string) bool {
-	_, configured := os.LookupEnv(registryCredentialProviderEnv)
-	if !configured {
+	if strings.TrimSpace(os.Getenv(registryCredentialProviderEnv)) == "" {
 		return false
 	}
 	u, err := url.Parse(baseURL)

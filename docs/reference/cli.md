@@ -2418,8 +2418,8 @@ pc lint <pack> [flags]
 
 Log in to a hosted Plasma City service and store a local API token.
 
-By default this targets https://gascity.com; pass --at &lt;url&gt; to log in to
-any server that implements the Plasma City Service Protocol v0. It opens a browser
+There is no default service: pass --at &lt;url&gt; (or set PC_SERVICE_URL) to log in
+to a server that implements the Plasma City Service Protocol v0. It opens a browser
 to sign in; use --device for headless shells, or --token to store an existing
 token. The token is stored per service under ~/.pc/credentials.json.
 
@@ -2429,7 +2429,7 @@ pc login [flags]
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, the stored default, then https://gascity.com |
+| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, then the stored default (no built-in default) |
 | `--device` | bool |  | use device-code login instead of browser callback login |
 | `--label` | string |  | label for the minted token; defaults to &lt;user&gt;@&lt;host&gt; |
 | `--no-browser` | bool |  | print the browser login URL instead of opening it |
@@ -2450,7 +2450,7 @@ pc logout [flags]
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--all` | bool |  | log out of every stored service |
-| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, the stored default, then https://gascity.com |
+| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, then the stored default (no built-in default) |
 
 ## pc mail
 
@@ -3178,7 +3178,7 @@ pc pack registry login [flags]
 | `--device` | bool |  | use device-code login instead of browser callback login |
 | `--label` | string | `PC CLI login` | label for the registry API token |
 | `--no-browser` | bool |  | print the browser login URL instead of opening it |
-| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
 | `--timeout` | duration | `15m0s` | maximum time to wait for interactive login |
 | `--token` | string |  | registry API token; defaults to PC_REGISTRY_TOKEN |
 
@@ -3199,9 +3199,9 @@ for. --allow-unscoped-name submits such a legacy unscoped name anyway.
 --dev-auth (localhost only) replaces all other credentials. Otherwise,
 authentication precedence is --token, PC_REGISTRY_TOKEN, a complete session
 cookie and CSRF-token pair from flags or the environment, a stored native
-Registry token, GitHub Actions OIDC, then the existing Gasworks login for the
-canonical hosted Registry. Run "gasworks login" once before using the provider,
-or use "pc pack registry login" to create a separate native Registry token.
+Registry token, GitHub Actions OIDC, then an external credential provider named
+by PC_CREDENTIAL_PROVIDER. Use "pc pack registry login" to create a native
+Registry token.
 
 ```
 pc pack registry publish <path-to-pack-root> [flags]
@@ -3217,7 +3217,7 @@ pc pack registry publish <path-to-pack-root> [flags]
 | `--dry-run` | bool |  | print the publish request without submitting |
 | `--name` | string |  | registry pack name; must equal [pack].name (the registry rejects a mismatch) |
 | `--ref` | string |  | release ref label; defaults to the upstream branch name |
-| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
 | `--session-cookie` | string |  | registry_session cookie value or Cookie header; defaults to PC_REGISTRY_SESSION |
 | `--token` | string |  | registry API token; defaults to PC_REGISTRY_TOKEN |
 | `--validate` | bool | `true` | ask the registry to validate the request immediately; a rejected validation exits non-zero |
@@ -3260,7 +3260,7 @@ pc pack registry requests [request-id] [flags]
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--json` | bool |  | emit one JSON response object |
-| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
 | `--token` | string |  | personal registry API token; defaults to PC_REGISTRY_TOKEN or stored login |
 
 ## pc pack registry search
@@ -3296,9 +3296,9 @@ pc pack registry show <pack-name> [flags]
 
 Show the Registry account for the active credential.
 
-Explicit, environment, and stored native Registry tokens take precedence. For
-the canonical hosted Registry, pc otherwise uses the existing Gasworks login
-through the configured credential provider without storing its credential.
+Explicit, environment, and stored native Registry tokens take precedence.
+Otherwise pc asks the external credential provider named by
+PC_CREDENTIAL_PROVIDER, without storing its credential.
 
 ```
 pc pack registry whoami [flags]
@@ -3306,7 +3306,7 @@ pc pack registry whoami [flags]
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, the stored login default, then https://registry.gascity.com |
+| `--registry-url` | string |  | registry app base URL; defaults to PC_REGISTRY_URL, then the stored login default (no built-in default) |
 | `--token` | string |  | registry API token; defaults to PC_REGISTRY_TOKEN or stored login |
 
 ## pc pack release
@@ -5323,7 +5323,7 @@ pc whoami [flags]
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, the stored default, then https://gascity.com |
+| `--at` | string |  | service base URL; defaults to PC_SERVICE_URL, then the stored default (no built-in default) |
 | `--token` | string |  | API token to check; defaults to PC_SERVICE_TOKEN or the stored login |
 
 ## pc worktree

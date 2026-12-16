@@ -90,50 +90,14 @@ per-city `.pc/system/packs` tree, adds the missing pinned import(s) to
 `pack.toml`, and refreshes `packs.lock` and the cache. Leftover
 `.pc/system/packs` directories on disk are pruned automatically.
 
-## `plasmacity-pack-binding` Doctor Warning
+## Cities That Import Upstream Gas City Packs
 
-Cities created by pc v1.4.x import the public Plasma City pack under the key
-`plasmacity`:
-
-```toml
-[imports.plasmacity]
-source = "https://github.com/gastownhall/gascity-packs/tree/main/plasmacity"
-```
-
-The import key namespaces the pack's commands and skills, and the pack
-ecosystem is written against `pc`: the pack documents skill `pc.mayor`, and
-role prompts in Plasma City pack releases after 0.1.6 run `pc pc claim`. Under
-`[imports.plasmacity]` that command is `pc plasmacity claim`, so role workers fail
-their first claim once the pack is bumped past 0.1.6. Current `pc init` writes
-`[imports.gc]`.
-
-`pc doctor` reports this as a warning; the city keeps working at the pinned
-0.1.6 pack. Run:
-
-```bash
-pc doctor --fix
-```
-
-The `plasmacity-pack-binding` check renames the key to `[imports.gc]` in
-`pack.toml` (or in a city.toml root `[imports]` override), keeping the source,
-version, and every other field. `packs.lock` is keyed by source, so no
-reinstall is needed. The check identifies the pack by its source (any https,
-http, or SSH spelling of `gastownhall/gascity-packs` with the `plasmacity` pack
-directory), not by the key name, so a fork or a different pack bound as
-`plasmacity` is left alone, and it never
-touches rig imports or `[defaults.rig.imports]`.
-
-The fix changes nothing and explains why when:
-
-- `[imports.gc]` already imports a different pack. Rename one of the imports
-  by hand.
-- `[imports.gc]` already imports the Plasma City pack with a different version or
-  settings. Remove one of the two imports by hand. An exact duplicate (same
-  source and version) is removed automatically.
-- A string value in `pack.toml` or `city.toml` is shaped like a
-  `plasmacity.`-qualified name, for example a patch targeting `plasmacity.<agent>`.
-  The message names the file and key. Update the value to `pc.` and rerun, or
-  rename the import by hand if the value is unrelated. Comments are ignored.
+Plasma City does not ship or install the upstream `gastown` and `gascity`
+planning packs (from `gastownhall/gascity-packs`). A city created by the
+upstream CLI may still import them from that repository. `pc` treats such an
+import like any other remote pack: it is only fetched when you run
+`pc import install` yourself. If you no longer want it, remove the
+`[imports.<name>]` entry from `pack.toml` and run `pc import install`.
 
 ## "command not found" After Install
 

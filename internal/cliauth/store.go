@@ -5,8 +5,8 @@
 //
 // The protocol is deliberately vendor-neutral: the client holds an opaque
 // bearer token it never parses, opens URLs the server returns, and prints
-// strings the server authored. https://gascity.com is only a default endpoint;
-// any conforming server works against an unmodified client.
+// strings the server authored. Plasma City compiles in no default endpoint;
+// any conforming server the user names works against an unmodified client.
 package cliauth
 
 import (

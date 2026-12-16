@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/honki12345/plasma-city/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/honki12345/plasma-city/ci.yml?branch=main&label=Build&style=for-the-badge" alt="Build status"></a>
-  <a href="https://docs.gascityhall.com"><img src="https://img.shields.io/badge/Docs-latest-c9a84c.svg?style=for-the-badge" alt="Documentation"></a>
+  <a href="docs/"><img src="https://img.shields.io/badge/Docs-latest-c9a84c.svg?style=for-the-badge" alt="Documentation"></a>
   <a href="https://github.com/honki12345/plasma-city/releases"><img src="https://img.shields.io/github/v/release/honki12345/plasma-city?include_prereleases&style=for-the-badge" alt="GitHub release"></a>
   <a href="https://discord.gg/xHpUGUzZp2"><img src="https://img.shields.io/discord/1462817445562814505?label=Discord&logo=discord&logoColor=white&color=5865F2&style=for-the-badge" alt="Discord"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License"></a>
@@ -136,7 +136,7 @@ For the longer walkthrough, start with
 
 ## Documentation
 
-📖 **Read the docs online: [docs.gascityhall.com](https://docs.gascityhall.com)**
+📖 **Read the docs: [docs/](docs/)** (Mintlify sources; there is no separate hosted site)
 
 The docs now use a Mintlify structure rooted in [`docs/`](docs/README.md).
 

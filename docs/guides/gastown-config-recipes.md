@@ -3,6 +3,11 @@ title: Configure the Gastown Pack
 description: Task-oriented config overrides for running the Gastown pack on Plasma City — register rigs, scale pools, swap providers, patch agents, and tweak prompts.
 ---
 
+> **Plasma City note:** the `gastown` pack lives in the upstream
+> `gastownhall/gascity-packs` repository. Plasma City does not bundle it and
+> `pc init` no longer offers a gastown template. The recipes below apply if
+> you choose to import that pack yourself.
+
 This page collects the common config edits for the Gastown pack — the changes
 you reach for *while editing files*. The conceptual migration story, including
 how Gas Town roles and mechanisms map onto Plasma City primitives, lives in

@@ -10,7 +10,7 @@ description: Authoritative specification for the generic hosted-service wire pro
 | Contract | `plasmacity.dev/service/v0` |
 | Primary implementation | `internal/cliauth`, `cmd/pc` (`pc login`, `pc whoami`) |
 | Concept model | [How Plasma City Works](/getting-started/how-gas-city-works) — the Agent (WHO) primitive |
-| Default endpoint | `https://gascity.com` (a flag default, not part of the contract) |
+| Default endpoint | none — Plasma City compiles in no service URL |
 
 # Plasma City Service Protocol v0
 
@@ -22,12 +22,12 @@ A small, generic HTTP protocol that lets the `pc` CLI authenticate to a
 **Plasma City service** and act against it — the same way `docker login
 <registry>` authenticates to any conforming container registry and
 `registry-1.docker.io` merely happens to be the default. `pc login`
-speaks this protocol; **`https://gascity.com` is only the default value of
-a flag.** Any server that implements the endpoints below works with an
+speaks this protocol. **Plasma City has no default service:** you always name
+the server, and any server that implements the endpoints below works with an
 unmodified `pc` binary:
 
 ```
-pc login                                  # → the default, https://gascity.com
+pc login                                  # → error: pass --at <url> or set PC_SERVICE_URL
 pc login --at https://pc.mycorp.example   # → a self-hosted conforming server
 ```
 
@@ -48,7 +48,7 @@ the same versioned prefix and are specified separately; see
 ## 1. Base URL and endpoint resolution
 
 Every request targets a **base URL**, which MAY itself carry a path prefix
-(e.g. `https://gascity.com` or `https://example.com/plasmacity`). All protocol
+(e.g. `https://service.example.com` or `https://example.com/plasmacity`). All protocol
 paths are relative to it.
 
 The `pc` client resolves the base URL through this ladder (identical in shape
@@ -56,12 +56,11 @@ to the existing pack-registry resolution):
 
 1. the explicit `--at <url>` flag value;
 2. the `PC_SERVICE_URL` environment variable;
-3. the stored default in the client credential file (the last URL logged into);
-4. the compiled-in default constant `https://gascity.com`.
+3. the stored default in the client credential file (the last URL logged into).
 
-A URL string is **configuration data, not vendor logic** — the compiled-in
-default is exactly the same category as the pack registry's
-`registry.gascity.com` default and carries no policy.
+If none of these is set, `pc login` fails rather than contacting a built-in
+host. (The upstream Gas City CLI compiled in its own company's service here;
+Plasma City deliberately does not.)
 
 A client MUST use `https` for the base URL; plain `http` is permitted only against
 loopback (`localhost` / `127.0.0.1` / `::1`) for local development. The session
@@ -157,8 +156,8 @@ Response `200`:
 {
   "device_code": "<opaque>",
   "user_code": "BDWK-JQPX",
-  "verification_uri": "https://gascity.com/pc/v0/device",
-  "verification_uri_complete": "https://gascity.com/pc/v0/device?code=BDWK-JQPX",
+  "verification_uri": "https://service.example.com/pc/v0/device",
+  "verification_uri_complete": "https://service.example.com/pc/v0/device?code=BDWK-JQPX",
   "expires_in": 900,
   "interval": 5
 }
@@ -204,7 +203,7 @@ Response `200`:
   "user": { "id": "<opaque>", "handle": "julian", "display_name": "Julian K." },
   "session": { "created_at": "…Z", "expires_at": "…Z", "last_used": "…Z", "fingerprint": "gcs_ab" },
   "message": "You have $5 of trial credit.",
-  "links": { "account": "https://gascity.com/account" }
+  "links": { "account": "https://service.example.com/account" }
 }
 ```
 
@@ -247,9 +246,9 @@ permissions:
 
 ```json
 {
-  "default_service_url": "https://gascity.com",
+  "default_service_url": "https://service.example.com",
   "services": {
-    "https://gascity.com": { "token": "<opaque>", "updated_at": "2026-07-10T…Z" }
+    "https://service.example.com": { "token": "<opaque>", "updated_at": "2026-07-10T…Z" }
   }
 }
 ```
@@ -385,4 +384,4 @@ A server is conformant for `pc login` / `pc whoami` if it:
 6. confines all account/commercial policy behind these endpoints, exposing it to
    the client only through opaque `message`/`links`.
 
-`https://gascity.com` is one such server. So is any other.
+Any server that meets these requirements works.

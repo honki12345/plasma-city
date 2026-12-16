@@ -2405,7 +2405,7 @@ func TestSyncConfiguredDoltPortFilesReconcilesMalformedManagedConfigs(t *testing
 		}
 	}
 
-	assertManagedScope(cityDir, "pc", "managed_city")
+	assertManagedScope(cityDir, "gc", "managed_city")
 	assertManagedScope(rigDir, "fe", "inherited_city")
 }
 
@@ -2574,7 +2574,7 @@ dolt.auto-start: true
 		}
 	}
 
-	assertScope(cityDir, "city_canonical", "pc", "unverified")
+	assertScope(cityDir, "city_canonical", "gc", "unverified")
 	assertScope(rigDir, "inherited_city", "fe", "unverified")
 }
 
@@ -2683,7 +2683,7 @@ dolt.auto-start: true
 		}
 	}
 
-	assertScope(cityDir, "city_canonical", "pc", "verified")
+	assertScope(cityDir, "city_canonical", "gc", "verified")
 	assertScope(inheritedRigDir, "inherited_city", "fe", "verified")
 }
 
@@ -2927,7 +2927,7 @@ dolt.auto-start: true
 	}
 
 	wantPort := strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
-	assertManagedScope(cityDir, "pc", "managed_city", wantPort)
+	assertManagedScope(cityDir, "gc", "managed_city", wantPort)
 	assertManagedScope(rigDir, "fe", "inherited_city", wantPort)
 }
 
@@ -3149,7 +3149,7 @@ dolt.auto-start: true
 		}
 	}
 
-	assertManagedScope(cityDir, "pc", "managed_city")
+	assertManagedScope(cityDir, "gc", "managed_city")
 	assertManagedScope(rigDir, "fe", "inherited_city")
 }
 
@@ -3824,7 +3824,7 @@ func TestInitBeadsForDir_execPassesCanonicalDoltDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read log: %v", err)
 	}
-	want := "init " + cityDir + " pc plasmacity"
+	want := "init " + cityDir + " gc plasmacity"
 	if got := strings.TrimSpace(string(data)); got != want {
 		t.Fatalf("script args = %q, want %q", got, want)
 	}
@@ -4671,7 +4671,7 @@ func TestInitBeadsForDir_execOmitsCanonicalDoltDatabaseWhenUnknown(t *testing.T)
 	if err != nil {
 		t.Fatalf("read log: %v", err)
 	}
-	want := "init " + cityDir + " pc"
+	want := "init " + cityDir + " gc"
 	if got := strings.TrimSpace(string(data)); got != want {
 		t.Fatalf("script args = %q, want %q", got, want)
 	}
@@ -4715,7 +4715,7 @@ esac
 	if err != nil {
 		t.Fatalf("read log: %v", err)
 	}
-	want := cityDir + " pc hq"
+	want := cityDir + " gc hq"
 	if got := strings.TrimSpace(string(data)); got != want {
 		t.Fatalf("script args = %q, want %q", got, want)
 	}
