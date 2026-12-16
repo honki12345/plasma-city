@@ -4166,7 +4166,7 @@ func TestBuildStoresBdProviderUsesPassedConfigForRigEnv(t *testing.T) {
 	binDir := t.TempDir()
 	fakeBD := filepath.Join(binDir, "bd")
 	script := "#!/bin/sh\n" +
-		"printf 'PC_RIG=%s\\nGC_RIG_ROOT=%s\\nBEADS_DIR=%s\\n' \"${PC_RIG:-}\" \"${PC_RIG_ROOT:-}\" \"${BEADS_DIR:-}\" > \"$BD_ENV_CAPTURE\"\n" +
+		"printf 'PC_RIG=%s\\nPC_RIG_ROOT=%s\\nBEADS_DIR=%s\\n' \"${PC_RIG:-}\" \"${PC_RIG_ROOT:-}\" \"${BEADS_DIR:-}\" > \"$BD_ENV_CAPTURE\"\n" +
 		"printf '[]\\n'\n"
 	if err := os.WriteFile(fakeBD, []byte(script), 0o755); err != nil {
 		t.Fatalf("write fake bd: %v", err)
@@ -4606,7 +4606,7 @@ func TestApplyBeadEventToStoresTriggersConvoyAutoclose(t *testing.T) {
 	t.Cleanup(func() { beadCloseAutocloseDispatch = prev })
 
 	backing := beads.NewMemStore()
-	// pc-1: convoy, pc-2 and pc-3 are child members tracked by the convoy
+	// gc-1: convoy, gc-2 and gc-3 are child members tracked by the convoy
 	convoy, err := backing.Create(beads.Bead{Title: "batch", Type: "convoy"})
 	if err != nil {
 		t.Fatalf("Create convoy: %v", err)

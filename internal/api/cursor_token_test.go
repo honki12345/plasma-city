@@ -8,7 +8,7 @@ import (
 
 func TestKeysetCursorRoundTrip(t *testing.T) {
 	ts := time.Date(2026, 7, 11, 12, 30, 45, 123456789, time.UTC)
-	in := keysetCursor{Kind: cursorKindCreatedID, CreatedAt: ts, ID: "pc-42"}
+	in := keysetCursor{Kind: cursorKindCreatedID, CreatedAt: ts, ID: "gc-42"}
 	tok := encodeKeysetCursor(in)
 	if !strings.HasPrefix(tok, "v1:") {
 		t.Fatalf("token %q lacks the v1: version prefix", tok)
@@ -17,7 +17,7 @@ func TestKeysetCursorRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.Kind != cursorKindCreatedID || out.ID != "pc-42" || !out.CreatedAt.Equal(ts) {
+	if out.Kind != cursorKindCreatedID || out.ID != "gc-42" || !out.CreatedAt.Equal(ts) {
 		t.Fatalf("round trip = %+v, want %+v", out, in)
 	}
 }
@@ -62,13 +62,13 @@ func TestKeysetCursorRejectsGarbage(t *testing.T) {
 // boundaries from them. The decoder must accept those tokens or a walk wedges
 // in a 400 loop at the tail.
 func TestKeysetCursorZeroCreatedAtRoundTrips(t *testing.T) {
-	tok := encodeKeysetCursor(keysetCursor{Kind: cursorKindCreatedID, ID: "pc-7"})
+	tok := encodeKeysetCursor(keysetCursor{Kind: cursorKindCreatedID, ID: "gc-7"})
 	out, err := decodeKeysetCursor(tok)
 	if err != nil {
 		t.Fatalf("decode of a server-minted zero-CreatedAt token failed: %v", err)
 	}
-	if out.Kind != cursorKindCreatedID || out.ID != "pc-7" || !out.CreatedAt.IsZero() {
-		t.Fatalf("round trip = %+v, want zero-CreatedAt cb boundary for pc-7", out)
+	if out.Kind != cursorKindCreatedID || out.ID != "gc-7" || !out.CreatedAt.IsZero() {
+		t.Fatalf("round trip = %+v, want zero-CreatedAt cb boundary for gc-7", out)
 	}
 }
 

@@ -138,7 +138,7 @@ func TestCachingStoreDeleteThatFailsAnnouncesNothing(t *testing.T) {
 	t.Parallel()
 	cache, notes := newDeleteEventsCache(t, NewMemStore())
 
-	if err := cache.Delete("pc-missing"); !errors.Is(err, ErrNotFound) {
+	if err := cache.Delete("gc-missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Delete(missing) = %v, want ErrNotFound", err)
 	}
 	if len(notes.notes) != 0 {

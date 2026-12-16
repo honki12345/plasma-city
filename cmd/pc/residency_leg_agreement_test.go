@@ -47,7 +47,7 @@ func newLegAgreementEnv(t *testing.T, split bool, rigNames ...string) legAgreeme
 	}
 	for i, name := range rigNames {
 		e.cfg.Rigs = append(e.cfg.Rigs, config.Rig{Name: name, Path: t.TempDir()})
-		// Distinct id sequences per store: two MemStores both minting "pc-1"
+		// Distinct id sequences per store: two MemStores both minting "gc-1"
 		// would look like one co-resident bead to a first-leg-wins fold.
 		e.rigs[name] = beads.NewMemStoreFrom(1000*(i+1), nil, nil)
 	}

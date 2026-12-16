@@ -23,19 +23,19 @@ func TestRunSessionLinkForNormalization(t *testing.T) {
 		if !ok {
 			t.Fatalf("expected a link")
 		}
-		if link.SessionID != "pc-333573" {
-			t.Errorf("sessionID = %q, want %q", link.SessionID, "pc-333573")
+		if link.SessionID != "gc-333573" {
+			t.Errorf("sessionID = %q, want %q", link.SessionID, "gc-333573")
 		}
 	})
 
 	t.Run("leaves a clean pc-prefixed session id unchanged", func(t *testing.T) {
-		bead := runSnapshotBead{metadata: map[string]string{"session_id": "pc-333573"}}
+		bead := runSnapshotBead{metadata: map[string]string{"session_id": "gc-333573"}}
 		link, ok := runSessionLinkFor(bead, "done", emptyCtx)
 		if !ok {
 			t.Fatalf("expected a link")
 		}
-		if link.SessionID != "pc-333573" {
-			t.Errorf("sessionID = %q, want %q", link.SessionID, "pc-333573")
+		if link.SessionID != "gc-333573" {
+			t.Errorf("sessionID = %q, want %q", link.SessionID, "gc-333573")
 		}
 	})
 
@@ -45,8 +45,8 @@ func TestRunSessionLinkForNormalization(t *testing.T) {
 		if !ok {
 			t.Fatalf("expected a link")
 		}
-		if link.SessionID != "pc-333573" {
-			t.Errorf("sessionID = %q, want %q", link.SessionID, "pc-333573")
+		if link.SessionID != "gc-333573" {
+			t.Errorf("sessionID = %q, want %q", link.SessionID, "gc-333573")
 		}
 	})
 

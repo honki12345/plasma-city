@@ -135,7 +135,7 @@ func wireSessionBeadFixtures() []beads.Bead {
 			"__title":            "Active One",
 			"template":           "polecat",
 			"state":              "active",
-			"alias":              "pc-1",
+			"alias":              "gc-1",
 			"agent_name":         "polecat-7",
 			"provider":           "claude",
 			"session_name":       "s-active",

@@ -449,7 +449,7 @@ func TestRunSnapshot_Integration_RealDoltRoundTrip(t *testing.T) {
 		t.Fatalf("mkdir dolt root: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(doltRoot, ".dolt", "config_global.json"),
-		[]byte(`{"user.name":"pc-test","user.email":"pc-test@test.local"}`), 0o644); err != nil {
+		[]byte(`{"user.name":"pc-test","user.email":"gc-test@test.local"}`), 0o644); err != nil {
 		t.Fatalf("seed dolt identity: %v", err)
 	}
 	// t.Setenv so exec.CommandContext inside runSnapshot inherits the

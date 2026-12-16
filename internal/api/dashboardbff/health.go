@@ -112,7 +112,7 @@ type localToolVersion struct {
 type localToolVersions struct {
 	Dolt  localToolVersion `json:"dolt"`
 	Beads localToolVersion `json:"beads"`
-	GC    localToolVersion `json:"gc"`
+	GC    localToolVersion `json:"pc"`
 }
 
 // versionProbeTimeout bounds each local tool version probe.

@@ -63,7 +63,7 @@ func TestConvoyErrors(t *testing.T) {
 	})
 
 	t.Run("Status_Nonexistent", func(t *testing.T) {
-		_, err := c.GC("convoy", "status", "pc-99999")
+		_, err := c.GC("convoy", "status", "gc-99999")
 		if err == nil {
 			t.Fatal("expected error for nonexistent convoy, got success")
 		}
@@ -80,7 +80,7 @@ func TestConvoyErrors(t *testing.T) {
 	})
 
 	t.Run("Close_Nonexistent", func(t *testing.T) {
-		_, err := c.GC("convoy", "close", "pc-99999")
+		_, err := c.GC("convoy", "close", "gc-99999")
 		if err == nil {
 			t.Fatal("expected error for closing nonexistent convoy, got success")
 		}
@@ -379,7 +379,7 @@ func TestConvoyEmptyCity(t *testing.T) {
 
 // parseConvoyID extracts the convoy ID from "Created convoy gc-N ..." output.
 func parseConvoyID(output string) string {
-	// Format: "Created convoy pc-1 ..."
+	// Format: "Created convoy gc-1 ..."
 	prefix := "Created convoy "
 	idx := strings.Index(output, prefix)
 	if idx < 0 {

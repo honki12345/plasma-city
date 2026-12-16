@@ -4389,7 +4389,7 @@ func reassignTestSetup(t *testing.T, assignee string) (SlingOpts, SlingDeps, bea
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
 		Rigs: []config.Rig{
-			{Name: "myrig", Path: "/myrig", Prefix: "pc"},
+			{Name: "myrig", Path: "/myrig", Prefix: "gc"},
 		},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}
@@ -4546,7 +4546,7 @@ func TestReopenForReassign_SourceStoreReadError(t *testing.T) {
 			}, nil
 		},
 	}
-	err := reopenForReassign("pc-123", deps)
+	err := reopenForReassign("gc-123", deps)
 	if err == nil {
 		t.Fatal("reopenForReassign error = nil, want source-store read failure")
 	}
@@ -4572,7 +4572,7 @@ func TestReopenForReassign_SourceStoreListError(t *testing.T) {
 			return nil, fmt.Errorf("stores unavailable")
 		},
 	}
-	err := reopenForReassign("pc-456", deps)
+	err := reopenForReassign("gc-456", deps)
 	if err == nil {
 		t.Fatal("reopenForReassign error = nil, want source-workflow store listing failure")
 	}
@@ -4582,7 +4582,7 @@ func TestReopenForReassign_SourceStoreListError(t *testing.T) {
 	if !strings.Contains(err.Error(), "stores unavailable") {
 		t.Fatalf("error = %q, want underlying lister error preserved", err)
 	}
-	if !strings.Contains(err.Error(), "pc-456") {
+	if !strings.Contains(err.Error(), "gc-456") {
 		t.Fatalf("error = %q, want bead ID context to localize the failed clear", err)
 	}
 }
@@ -4625,7 +4625,7 @@ func TestDoSling_Reassign_ClearsHumanAssignee_RigStore(t *testing.T) {
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
 		Rigs: []config.Rig{
-			{Name: "myrig", Path: "/myrig", Prefix: "pc"},
+			{Name: "myrig", Path: "/myrig", Prefix: "gc"},
 		},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}

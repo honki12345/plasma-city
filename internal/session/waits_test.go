@@ -26,7 +26,7 @@ func TestWaitInfoFromBead_ProjectsAllFields(t *testing.T) {
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            "ready",
-			"dep_ids":          "pc-1,pc-2",
+			"dep_ids":          "gc-1,gc-2",
 			"dep_mode":         "all",
 			"registered_epoch": "3",
 			"delivery_attempt": "2",
@@ -41,7 +41,7 @@ func TestWaitInfoFromBead_ProjectsAllFields(t *testing.T) {
 		SessionName:     "worker",
 		Kind:            "deps",
 		State:           "ready",
-		DepIDs:          []string{"pc-1", "pc-2"},
+		DepIDs:          []string{"gc-1", "gc-2"},
 		DepMode:         "all",
 		RegisteredEpoch: "3",
 		DeliveryAttempt: "2",
@@ -65,7 +65,7 @@ func TestWaitInfoFromBead_DepIDsSplitTrimEmpty(t *testing.T) {
 	}{
 		{"trims and drops empties", " a , b ,,c ", []string{"a", "b", "c"}},
 		{"empty string", "", nil},
-		{"single id", "pc-1", []string{"pc-1"}},
+		{"single id", "gc-1", []string{"gc-1"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

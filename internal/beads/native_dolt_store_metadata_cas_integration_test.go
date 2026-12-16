@@ -104,10 +104,10 @@ func openRealNativeDoltStoreForCAS(t *testing.T, actor string) *NativeDoltStore 
 			t.Errorf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
+	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
 }
 
 // TestNativeDoltStoreConditionalWriterRequireAgainstRealOpenBestAvailable
@@ -310,10 +310,10 @@ func TestNativeDoltStoreMetadataCASContentionAcrossIndependentHandles(t *testing
 				t.Logf("close upstream storage (%s): %v", actor, err)
 			}
 		})
-		if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+		if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 			t.Fatalf("set issue prefix (%s): %v", actor, err)
 		}
-		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
+		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
 	}
 
 	writerA := openHandle("cas-writer-a")
@@ -405,10 +405,10 @@ func TestNativeDoltStoreAtomicConditionalCloseAcrossIndependentHandles(t *testin
 				t.Errorf("close upstream storage (%s): %v", actor, err)
 			}
 		})
-		if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+		if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 			t.Fatalf("set issue prefix (%s): %v", actor, err)
 		}
-		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
+		return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
 	}
 
 	writerA := openHandle("atomic-close-A")

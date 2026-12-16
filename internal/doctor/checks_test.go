@@ -1437,7 +1437,7 @@ func TestBDSplitStoreCheck_ExternalCityTreatsLocalReposAsLegacy(t *testing.T) {
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -1463,7 +1463,7 @@ func TestBDSplitStoreCheck_InvalidExternalCityConfigUsesNeutralGuidance(t *testi
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -1517,7 +1517,7 @@ func TestBDSplitStoreCheck_ManagedCityUsesCanonicalSourceInMessage(t *testing.T)
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1543,7 +1543,7 @@ func TestRigBDSplitStoreCheck_InheritedRigTreatsLocalReposAsLegacy(t *testing.T)
 	rigDir := filepath.Join(cityDir, "demo")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1631,7 +1631,7 @@ func TestRigBDSplitStoreCheck_InvalidExternalCityConfigUsesNeutralGuidance(t *te
 	rigDir := filepath.Join(cityDir, "demo")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -1760,7 +1760,7 @@ func TestDoltServerCheck_ManagedCityUsesRuntimeState(t *testing.T) {
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1900,7 +1900,7 @@ func TestDoltServerCheck_ManagedCityReportsStartHint(t *testing.T) {
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1933,7 +1933,7 @@ func TestDoltServerCheck_ManagedCityRejectsInvalidRuntimeStateEvenWhenPortReacha
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1968,7 +1968,7 @@ func TestDoltServerCheck_ExternalCityUsesCanonicalTarget(t *testing.T) {
 	port := strconv.Itoa(4411)
 
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2001,7 +2001,7 @@ func TestDoltServerCheck_LegacyExternalCityUsesExternalHint(t *testing.T) {
 	port := strconv.Itoa(4412)
 
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix: "pc",
+		IssuePrefix: "gc",
 		DoltHost:    "db.example.com",
 		DoltPort:    port,
 	})
@@ -2028,7 +2028,7 @@ func TestDoltServerCheck_InvalidCityExplicitOriginFailsResolution(t *testing.T) 
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginExplicit,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2060,7 +2060,7 @@ func TestRigDoltServerCheck_ExplicitRigUsesCanonicalTarget(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2093,7 +2093,7 @@ func TestRigHasExplicitEndpointConfigLegacyExplicitRig(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2127,7 +2127,7 @@ func TestRigDoltServerCheck_LegacyExplicitRigUsesDerivedTarget(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2167,7 +2167,7 @@ func TestRigDoltServerCheck_ExplicitRigReachable(t *testing.T) {
 	port := strconv.Itoa(ln.Addr().(*net.TCPAddr).Port)
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2204,7 +2204,7 @@ func TestRigDoltServerCheck_ExplicitRigUnixSocketReachable(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = ln.Close(); _ = os.Remove(socket) })
 	fs := fsys.OSFS{}
-	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeDoctorCanonicalMetadata(t, fs, cityDir, "hq")
 	writeDoctorCanonicalConfig(t, fs, rigDir, contract.ConfigState{IssuePrefix: "de", EndpointOrigin: contract.EndpointOriginExplicit, EndpointStatus: contract.EndpointStatusVerified, DoltSocket: socket})
 	writeDoctorCanonicalMetadata(t, fs, rigDir, "de")
@@ -2220,7 +2220,7 @@ func TestRigDoltServerCheck_InheritedRigIsSkipped(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2252,7 +2252,7 @@ func TestRigDoltServerCheck_InheritedRigDriftIsError(t *testing.T) {
 	fs := fsys.OSFS{}
 
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -2285,7 +2285,7 @@ func TestBeadsStoreCheck_ManagedCityMissingRuntimeStateFailsBeforePing(t *testin
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2316,7 +2316,7 @@ func TestBeadsStoreCheck_ExternalCityUnavailableFailsBeforePing(t *testing.T) {
 	dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2353,7 +2353,7 @@ provider = "exec:/tmp/pc-beads-bd"
 `)
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2392,7 +2392,7 @@ provider = "file"
 	t.Setenv("PC_BEADS", "exec:/tmp/pc-beads-bd")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2429,7 +2429,7 @@ name = "test"
 	t.Setenv("PC_BEADS", "file")
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "127.0.0.1",
@@ -2460,7 +2460,7 @@ func TestRigBeadsCheck_ManagedInheritedMissingRuntimeStateFailsBeforePing(t *tes
 	}
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2895,7 +2895,7 @@ func setupManagedDoltCity(t *testing.T) string {
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -3031,7 +3031,7 @@ func TestDoltNomsSizeCheck_SkipsExternalTargets(t *testing.T) {
 		dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",
@@ -3092,7 +3092,7 @@ path = "demo"
 		rigDir := filepath.Join(dir, "demo")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",
@@ -3370,7 +3370,7 @@ func TestDoltNomsSizeCheck_LegacyManagedDataDirWarnAtThreshold(t *testing.T) {
 	dir := t.TempDir()
 	fs := fsys.OSFS{}
 	writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -3984,7 +3984,7 @@ func TestDoltConfigCheck_SkipsExternalTargets(t *testing.T) {
 		dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",
@@ -4245,7 +4245,7 @@ func TestDoltVersionCheck_SkipsExternalTargets(t *testing.T) {
 		dir := setupCity(t, "[workspace]\nname = \"test\"\n")
 		fs := fsys.OSFS{}
 		writeDoctorCanonicalConfig(t, fs, dir, contract.ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: contract.EndpointOriginCityCanonical,
 			EndpointStatus: contract.EndpointStatusVerified,
 			DoltHost:       "db.example.com",

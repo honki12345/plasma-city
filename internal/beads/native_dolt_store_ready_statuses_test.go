@@ -36,7 +36,7 @@ func TestNativeDoltStoreReadySingleBackingCallWithAllStatuses(t *testing.T) {
 		getReadyWork: func(_ context.Context, filter beadslib.WorkFilter) ([]*beadslib.Issue, error) {
 			calls = append(calls, filter)
 			return []*beadslib.Issue{
-				{ID: "pc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
+				{ID: "gc-open", Title: "open", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2},
 			}, nil
 		},
 	}
@@ -46,7 +46,7 @@ func TestNativeDoltStoreReadySingleBackingCallWithAllStatuses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Ready: %v", err)
 	}
-	if len(got) != 1 || got[0].ID != "pc-open" {
+	if len(got) != 1 || got[0].ID != "gc-open" {
 		t.Fatalf("Ready = %+v, want the one open bead", got)
 	}
 	if len(calls) != 1 {

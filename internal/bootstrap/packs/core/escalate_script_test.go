@@ -147,7 +147,7 @@ func TestEscalateSurvivesAHangingWake(t *testing.T) {
 	if _, err := exec.LookPath("timeout"); err != nil {
 		t.Skipf("timeout(1) not available: %v", err)
 	}
-	binDir, logPath := fakeGCBin(t, `printf 'Sent message pc-1 to %s\n' "$3"
+	binDir, logPath := fakeGCBin(t, `printf 'Sent message gc-1 to %s\n' "$3"
 sleep 30
 exit 0
 `)
@@ -352,11 +352,11 @@ func TestEscalateJudgesAnOverrunSendByGCsReport(t *testing.T) {
 if [ ! -f "$PC_HANG_MARK" ]; then
     : >"$PC_HANG_MARK"
     if [ -n "$PC_REPORT_FIRST" ]; then
-        printf 'Sent message pc-1 to %s\n' "$3"
+        printf 'Sent message gc-1 to %s\n' "$3"
     fi
     sleep 30
 fi
-printf 'Sent message pc-2 to %s\n' "$3"
+printf 'Sent message gc-2 to %s\n' "$3"
 exit 0
 `
 	cases := []struct {
@@ -390,7 +390,7 @@ exit 0
 				if !strings.Contains(out, "sent; pc exceeded 1s after sending it") {
 					t.Errorf("an overrun after the report must say the mail was sent:\n%s", out)
 				}
-				if !strings.Contains(out, "Sent message pc-1 to "+tc.recipient) {
+				if !strings.Contains(out, "Sent message gc-1 to "+tc.recipient) {
 					t.Errorf("pc's own report must still reach the caller's log:\n%s", out)
 				}
 			} else {

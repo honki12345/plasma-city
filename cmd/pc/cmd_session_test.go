@@ -1338,7 +1338,7 @@ func TestSessionReason_FallsThroughToProviderForSleepingAttachment(t *testing.T)
 	}
 	cfg := &config.City{}
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":     "worker",
@@ -1347,7 +1347,7 @@ func TestSessionReason_FallsThroughToProviderForSleepingAttachment(t *testing.T)
 		},
 	}
 	info := session.Info{
-		ID:          "pc-1",
+		ID:          "gc-1",
 		Template:    "worker",
 		State:       session.StateAsleep,
 		SessionName: "sleeping-worker",
@@ -1417,7 +1417,7 @@ func TestSessionReason_SleepReasonOverridesWakeReason(t *testing.T) {
 	}
 	cfg := &config.City{}
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":     "worker",
@@ -1427,7 +1427,7 @@ func TestSessionReason_SleepReasonOverridesWakeReason(t *testing.T) {
 		},
 	}
 	info := session.Info{
-		ID:          "pc-1",
+		ID:          "gc-1",
 		Template:    "worker",
 		State:       session.StateAsleep,
 		SessionName: "sleeping-worker",
@@ -1465,7 +1465,7 @@ func TestSessionReason_ResetPendingLiveRuntimeOverridesOtherReasons(t *testing.T
 		}},
 	}
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":                  "worker",
@@ -1502,7 +1502,7 @@ func TestSessionReason_ResetPendingLiveRuntimeOverridesOtherReasons(t *testing.T
 func TestSessionReason_ResetPendingNotLiveFallsBack(t *testing.T) {
 	provider := runtime.NewFake()
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":          "worker",
@@ -1536,7 +1536,7 @@ func TestSessionReason_ResetPendingNotLiveFallsBack(t *testing.T) {
 
 func TestSessionReason_CircuitOpenMetadataVisible(t *testing.T) {
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":                     "worker",
@@ -1571,7 +1571,7 @@ func TestSessionReason_CircuitOpenMetadataVisible(t *testing.T) {
 
 func TestSessionReason_CircuitOpenNonMatchingMetadataFallsBack(t *testing.T) {
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":                  "worker",
@@ -1624,14 +1624,14 @@ func TestSessionReason_PriorityMatrix(t *testing.T) {
 			base[k] = v
 		}
 		return beads.Bead{
-			ID:       "pc-1",
+			ID:       "gc-1",
 			Status:   "open",
 			Metadata: base,
 		}
 	}
 	newInfo := func(sessionName string) session.Info {
 		return session.Info{
-			ID:          "pc-1",
+			ID:          "gc-1",
 			Template:    agentName,
 			State:       session.StateAsleep,
 			SessionName: sessionName,
@@ -1748,7 +1748,7 @@ func assertStringMapEqual(t *testing.T, got, want map[string]string) {
 
 func TestSessionReason_OmitsExpiredLifecycleHold(t *testing.T) {
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":     "worker",
@@ -1758,7 +1758,7 @@ func TestSessionReason_OmitsExpiredLifecycleHold(t *testing.T) {
 		},
 	}
 	info := session.Info{
-		ID:          "pc-1",
+		ID:          "gc-1",
 		Template:    "worker",
 		State:       session.StateAsleep,
 		SessionName: "sleeping-worker",
@@ -1782,7 +1782,7 @@ func TestSessionReason_SuppressesWakeReasonsForHistoricalArchivedBead(t *testing
 		Agents: []config.Agent{{Name: "worker"}},
 	}
 	bead := beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Status: "open",
 		Metadata: map[string]string{
 			"template":                 "worker",
@@ -1795,7 +1795,7 @@ func TestSessionReason_SuppressesWakeReasonsForHistoricalArchivedBead(t *testing
 		},
 	}
 	info := session.Info{
-		ID:          "pc-1",
+		ID:          "gc-1",
 		Template:    "worker",
 		State:       session.StateArchived,
 		SessionName: "old-worker",
@@ -1836,11 +1836,11 @@ func TestSessionReason_MultiReasonColumnCharacterization(t *testing.T) {
 		for k, v := range extra {
 			md[k] = v
 		}
-		return beads.Bead{ID: "pc-1", Status: "open", Metadata: md}
+		return beads.Bead{ID: "gc-1", Status: "open", Metadata: md}
 	}
 	newInfo := func(state session.State) session.Info {
 		return session.Info{
-			ID:          "pc-1",
+			ID:          "gc-1",
 			Template:    agentName,
 			State:       state,
 			SessionName: sessionName,
@@ -1886,7 +1886,7 @@ func TestSessionReason_MultiReasonColumnCharacterization(t *testing.T) {
 			bead:      newBead("asleep", nil),
 			info:      newInfo(session.StateAsleep),
 			provider:  runtime.NewFake(),
-			readyWait: map[string]bool{"pc-1": true},
+			readyWait: map[string]bool{"gc-1": true},
 			mode:      matchContains,
 			want:      string(WakeWait),
 		},

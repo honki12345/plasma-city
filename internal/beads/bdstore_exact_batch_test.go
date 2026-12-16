@@ -13,21 +13,21 @@ func TestBdStoreGetExactBatchReadsAllIDsInOneShow(t *testing.T) {
 		out []byte
 		err error
 	}{
-		`bd show --json pc-1 pc-wisp-2 pc-3`: {
-			// pc-3 is missing (bd reports it on stderr and exits 0).
-			out: []byte(`[{"id":"pc-1","title":"one","status":"open","issue_type":"task"},{"id":"pc-wisp-2","title":"two","status":"open","issue_type":"task","ephemeral":true}]`),
+		`bd show --json gc-1 gc-wisp-2 gc-3`: {
+			// gc-3 is missing (bd reports it on stderr and exits 0).
+			out: []byte(`[{"id":"gc-1","title":"one","status":"open","issue_type":"task"},{"id":"gc-wisp-2","title":"two","status":"open","issue_type":"task","ephemeral":true}]`),
 		},
 	})
 	s := beads.NewBdStore("/city", runner)
-	found, unresolved, err := s.GetExactBatch([]string{"pc-1", "pc-wisp-2", "pc-3"})
+	found, unresolved, err := s.GetExactBatch([]string{"gc-1", "gc-wisp-2", "gc-3"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(found) != 2 || found["pc-1"].Title != "one" || found["pc-wisp-2"].Title != "two" {
+	if len(found) != 2 || found["gc-1"].Title != "one" || found["gc-wisp-2"].Title != "two" {
 		t.Fatalf("found = %+v", found)
 	}
-	if !reflect.DeepEqual(unresolved, []string{"pc-3"}) {
-		t.Fatalf("unresolved = %v, want [pc-3]", unresolved)
+	if !reflect.DeepEqual(unresolved, []string{"gc-3"}) {
+		t.Fatalf("unresolved = %v, want [gc-3]", unresolved)
 	}
 }
 
@@ -60,12 +60,12 @@ func TestBdStoreGetExactBatchAllMissingIsNotAnError(t *testing.T) {
 		out []byte
 		err error
 	}{
-		`bd show --json pc-a pc-b`: {err: fmt.Errorf("issue pc-a not found")},
+		`bd show --json gc-a gc-b`: {err: fmt.Errorf("issue gc-a not found")},
 	})
 	s := beads.NewBdStore("/city", runner)
-	found, unresolved, err := s.GetExactBatch([]string{"pc-a", "pc-b"})
-	if err != nil || len(found) != 0 || !reflect.DeepEqual(unresolved, []string{"pc-a", "pc-b"}) {
-		t.Fatalf("GetExactBatch = %v, %v, %v; want empty, [pc-a pc-b], nil", found, unresolved, err)
+	found, unresolved, err := s.GetExactBatch([]string{"gc-a", "gc-b"})
+	if err != nil || len(found) != 0 || !reflect.DeepEqual(unresolved, []string{"gc-a", "gc-b"}) {
+		t.Fatalf("GetExactBatch = %v, %v, %v; want empty, [gc-a gc-b], nil", found, unresolved, err)
 	}
 }
 
@@ -74,10 +74,10 @@ func TestBdStoreGetExactBatchReturnsTransportErrors(t *testing.T) {
 		out []byte
 		err error
 	}{
-		`bd show --json pc-a pc-b`: {err: fmt.Errorf("dial tcp 127.0.0.1:1: connection refused")},
+		`bd show --json gc-a gc-b`: {err: fmt.Errorf("dial tcp 127.0.0.1:1: connection refused")},
 	})
 	s := beads.NewBdStore("/city", runner)
-	if _, _, err := s.GetExactBatch([]string{"pc-a", "pc-b"}); err == nil {
+	if _, _, err := s.GetExactBatch([]string{"gc-a", "gc-b"}); err == nil {
 		t.Fatal("GetExactBatch() error = nil, want the transport error")
 	}
 }

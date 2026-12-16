@@ -99,7 +99,7 @@ func buildDirectExternalAliasCity(t *testing.T, dir string) string {
 	t.Helper()
 	port := listenLoopbackPort(t)
 	writeDoctorCanonicalConfig(t, fsys.OSFS{}, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "127.0.0.1",
@@ -132,7 +132,7 @@ func buildLegacyManagedCity(t *testing.T, dir string) string {
 	t.Helper()
 	port := listenLoopbackPort(t)
 	writeDoctorCanonicalConfig(t, fsys.OSFS{}, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})

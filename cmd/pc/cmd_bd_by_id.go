@@ -171,7 +171,7 @@ package main
 //
 // The subject arms are the widening, and the id shape is why they cannot be
 // narrower. A class store mints from its binding workspace's own prefix and
-// `pc storage migrate` preserves ids, so "pc-123" says nothing about which
+// `pc storage migrate` preserves ids, so "gc-123" says nothing about which
 // store holds the row — only a probe does, and skipping it is what sent every
 // unserved mutation of a class resident to the ledger that cannot hold it.
 // Reads are in the same arm for the same reason (#6015): `show <id>` is served

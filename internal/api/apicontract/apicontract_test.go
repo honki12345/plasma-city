@@ -46,11 +46,11 @@ func TestMatchPrefersLiteralSegmentsAndFiltersMethod(t *testing.T) {
 		ok                 bool
 	}{
 		{http.MethodGet, "/v0/city/c/beads/ready", "ready-beads", true},
-		{http.MethodGet, "/v0/city/c/beads/pc-1", "beads-by-id", true},
-		{http.MethodPost, "/v0/city/c/beads/pc-1", "post-beads-by-id", true},
-		{http.MethodGet, "/v0/city/c/bead/pc-1", "get-bead", true},
-		{http.MethodDelete, "/v0/city/c/bead/pc-1", "", false},
-		{http.MethodGet, "/v0/city/c/bead/pc-1/extra", "", false},
+		{http.MethodGet, "/v0/city/c/beads/gc-1", "beads-by-id", true},
+		{http.MethodPost, "/v0/city/c/beads/gc-1", "post-beads-by-id", true},
+		{http.MethodGet, "/v0/city/c/bead/gc-1", "get-bead", true},
+		{http.MethodDelete, "/v0/city/c/bead/gc-1", "", false},
+		{http.MethodGet, "/v0/city/c/bead/gc-1/extra", "", false},
 	}
 	for _, tc := range cases {
 		op, ok := s.Match(tc.method, tc.path)
@@ -74,12 +74,12 @@ func TestInProcessTransportValidatesAndRecords(t *testing.T) {
 	tr := NewInProcessTransport(s, mux)
 	client := &http.Client{Transport: tr}
 
-	resp, err := client.Get("http://in-process/v0/city/c/bead/pc-1")
+	resp, err := client.Get("http://in-process/v0/city/c/bead/gc-1")
 	if err != nil {
 		t.Fatalf("GET: %v", err)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusOK || string(body) != `{"id":"pc-1"}` {
+	if resp.StatusCode != http.StatusOK || string(body) != `{"id":"gc-1"}` {
 		t.Fatalf("got %d %s", resp.StatusCode, body)
 	}
 	if got := tr.Failures(); len(got) != 0 {

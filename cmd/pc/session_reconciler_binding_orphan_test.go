@@ -131,7 +131,7 @@ func (e *bindingOrphanReconcileEnv) tick(t *testing.T) {
 		standaloneRigStores: e.rigStores(),
 		sessionDrains:       newDrainTracker(),
 		rec:                 events.NewFake(),
-		logPrefix:           "pc",
+		logPrefix:           "gc",
 		stdout:              io.Discard,
 		stderr:              io.Discard,
 	}

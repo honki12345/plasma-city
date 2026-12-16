@@ -515,7 +515,7 @@ func TestMemStoreGetReturnsClonedDependencies(t *testing.T) {
 	created, err := s.Create(beads.Bead{
 		Title: "test",
 		Dependencies: []beads.Dep{
-			{IssueID: "pc-1", DependsOnID: "dep-1", Type: "blocks"},
+			{IssueID: "gc-1", DependsOnID: "dep-1", Type: "blocks"},
 		},
 	})
 	if err != nil {

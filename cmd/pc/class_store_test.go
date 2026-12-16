@@ -146,7 +146,7 @@ func TestCookOnClassRoutedPoursByRecipeClass(t *testing.T) {
 		{"poured v1 formula is work class", convergencePouredFormula, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			// Disjoint ID spaces: two fresh MemStores both mint pc-1, so
+			// Disjoint ID spaces: two fresh MemStores both mint gc-1, so
 			// counting the store that should be EMPTY is the only sound oracle.
 			work := beads.NewMemStore()
 			graph := beads.NewMemStoreFrom(1000, nil, nil)

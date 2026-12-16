@@ -2357,7 +2357,7 @@ func TestOrderRunNoPool(t *testing.T) {
 		t.Fatalf("pc.routed_to = %q, want empty", got)
 	}
 	// Verify wisp ID appears in stdout (MemStore generates gc-N IDs).
-	if !strings.Contains(stdout.String(), "pc-1") {
+	if !strings.Contains(stdout.String(), "gc-1") {
 		t.Errorf("stdout missing wisp ID: %s", stdout.String())
 	}
 }

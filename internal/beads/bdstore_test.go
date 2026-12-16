@@ -380,20 +380,20 @@ func TestBdStoreGetFallsBackToEphemeralForWisps(t *testing.T) {
 		out []byte
 		err error
 	}{
-		`bd show --json pc-wisp-abc`: {
-			err: fmt.Errorf("issue pc-wisp-abc not found"),
+		`bd show --json gc-wisp-abc`: {
+			err: fmt.Errorf("issue gc-wisp-abc not found"),
 		},
-		`bd query --json ephemeral=true AND id=pc-wisp-abc --all --limit 1`: {
-			out: []byte(`[{"id":"pc-wisp-abc","title":"context cycle","status":"open","issue_type":"message","assignee":"claude","ephemeral":true}]`),
+		`bd query --json ephemeral=true AND id=gc-wisp-abc --all --limit 1`: {
+			out: []byte(`[{"id":"gc-wisp-abc","title":"context cycle","status":"open","issue_type":"message","assignee":"claude","ephemeral":true}]`),
 		},
 	})
 	s := beads.NewBdStore("/city", runner)
-	b, err := s.Get("pc-wisp-abc")
+	b, err := s.Get("gc-wisp-abc")
 	if err != nil {
 		t.Fatalf("Get wisp: %v", err)
 	}
-	if b.ID != "pc-wisp-abc" {
-		t.Errorf("ID = %q, want %q", b.ID, "pc-wisp-abc")
+	if b.ID != "gc-wisp-abc" {
+		t.Errorf("ID = %q, want %q", b.ID, "gc-wisp-abc")
 	}
 	if !b.Ephemeral {
 		t.Error("Ephemeral = false, want true")
@@ -405,15 +405,15 @@ func TestBdStoreGetEphemeralFallbackReturnsErrNotFoundWhenMissing(t *testing.T) 
 		out []byte
 		err error
 	}{
-		`bd show --json pc-wisp-missing`: {
-			err: fmt.Errorf("issue pc-wisp-missing not found"),
+		`bd show --json gc-wisp-missing`: {
+			err: fmt.Errorf("issue gc-wisp-missing not found"),
 		},
-		`bd query --json ephemeral=true AND id=pc-wisp-missing --all --limit 1`: {
+		`bd query --json ephemeral=true AND id=gc-wisp-missing --all --limit 1`: {
 			out: []byte(`[]`),
 		},
 	})
 	s := beads.NewBdStore("/city", runner)
-	_, err := s.Get("pc-wisp-missing")
+	_, err := s.Get("gc-wisp-missing")
 	if !errors.Is(err, beads.ErrNotFound) {
 		t.Errorf("err = %v, want ErrNotFound", err)
 	}
@@ -428,15 +428,15 @@ func TestBdStoreGetEphemeralFallbackErrorIsNotErrNotFound(t *testing.T) {
 		out []byte
 		err error
 	}{
-		`bd show --json pc-wisp-live`: {
-			err: fmt.Errorf("issue pc-wisp-live not found"),
+		`bd show --json gc-wisp-live`: {
+			err: fmt.Errorf("issue gc-wisp-live not found"),
 		},
-		`bd query --json ephemeral=true AND id=pc-wisp-live --all --limit 1`: {
+		`bd query --json ephemeral=true AND id=gc-wisp-live --all --limit 1`: {
 			err: fmt.Errorf("exit status 1: dolt: connection refused"),
 		},
 	})
 	s := beads.NewBdStore("/city", runner)
-	_, err := s.Get("pc-wisp-live")
+	_, err := s.Get("gc-wisp-live")
 	if err == nil {
 		t.Fatal("Get succeeded, want the wisp query error")
 	}
@@ -454,15 +454,15 @@ func TestBdStoreGetEphemeralFallbackNotFoundErrorIsErrNotFound(t *testing.T) {
 		out []byte
 		err error
 	}{
-		`bd show --json pc-wisp-gone`: {
-			err: fmt.Errorf("issue pc-wisp-gone not found"),
+		`bd show --json gc-wisp-gone`: {
+			err: fmt.Errorf("issue gc-wisp-gone not found"),
 		},
-		`bd query --json ephemeral=true AND id=pc-wisp-gone --all --limit 1`: {
+		`bd query --json ephemeral=true AND id=gc-wisp-gone --all --limit 1`: {
 			err: fmt.Errorf("exit status 1: no issues found"),
 		},
 	})
 	s := beads.NewBdStore("/city", runner)
-	if _, err := s.Get("pc-wisp-gone"); !errors.Is(err, beads.ErrNotFound) {
+	if _, err := s.Get("gc-wisp-gone"); !errors.Is(err, beads.ErrNotFound) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
@@ -483,7 +483,7 @@ func TestBdStoreGetInfraNotFoundIsNotErrNotFound(t *testing.T) {
 				return nil, errors.New(msg)
 			}
 			s := beads.NewBdStore("/city", runner)
-			_, err := s.Get("pc-wisp-abc")
+			_, err := s.Get("gc-wisp-abc")
 			if err == nil {
 				t.Fatal("Get succeeded, want an error")
 			}
@@ -3037,16 +3037,16 @@ func TestBdStoreCreateWithMultipleLabelsUsesSingleFlag(t *testing.T) {
 	var gotArgs []string
 	runner := func(_, _ string, args ...string) ([]byte, error) {
 		gotArgs = args
-		return []byte(`{"id":"bd-x","title":"test","status":"open","issue_type":"convoy","created_at":"2025-01-15T10:30:00Z","labels":["owned","session:pc-x"]}`), nil
+		return []byte(`{"id":"bd-x","title":"test","status":"open","issue_type":"convoy","created_at":"2025-01-15T10:30:00Z","labels":["owned","session:gc-x"]}`), nil
 	}
 	s := beads.NewBdStore("/city", runner)
-	_, err := s.Create(beads.Bead{Title: "test", Type: "convoy", Labels: []string{"owned", "session:pc-x"}})
+	_, err := s.Create(beads.Bead{Title: "test", Type: "convoy", Labels: []string{"owned", "session:gc-x"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	args := strings.Join(gotArgs, " ")
-	if !strings.Contains(args, "--labels owned,session:pc-x") {
-		t.Errorf("args = %q, want to contain '--labels owned,session:pc-x'", args)
+	if !strings.Contains(args, "--labels owned,session:gc-x") {
+		t.Errorf("args = %q, want to contain '--labels owned,session:gc-x'", args)
 	}
 	if strings.Count(args, "--labels") != 1 {
 		t.Errorf("args = %q, want a single --labels flag", args)
@@ -3216,7 +3216,7 @@ func TestBdStoreListInfersParentFromParentChildDependency(t *testing.T) {
 	}
 }
 
-// TestBdStoreListPushesCallerLimitForIssuesTierDefaultSort pins the pc-i4j3y
+// TestBdStoreListPushesCallerLimitForIssuesTierDefaultSort pins the gc-i4j3y
 // fix: an issues-tier query with default ordering and none of the residual
 // Go-side filters must forward the caller's real Limit to bd list instead of
 // forcing an unbounded --limit 0 scan.

@@ -58,7 +58,7 @@ func TestProductMetricsChildEnvPlatformKeyComparison(t *testing.T) {
 	environ := []string{
 		"BEFORE=1",
 		"pc_disable_usage_metrics=lowercase",
-		"Gc_Disable_Usage_Metrics=mixed-case",
+		"Pc_Disable_Usage_Metrics=mixed-case",
 		UsageMetricsDisableEnv + "=canonical",
 		"BD_DISABLE_METRICS=keep-beads-setting",
 		"OTEL_SERVICE_NAME=keep-otel-setting",
@@ -86,7 +86,7 @@ func TestProductMetricsChildEnvPlatformKeyComparison(t *testing.T) {
 			want: []string{
 				"BEFORE=1",
 				"pc_disable_usage_metrics=lowercase",
-				"Gc_Disable_Usage_Metrics=mixed-case",
+				"Pc_Disable_Usage_Metrics=mixed-case",
 				"BD_DISABLE_METRICS=keep-beads-setting",
 				"OTEL_SERVICE_NAME=keep-otel-setting",
 				"AFTER=2",

@@ -25,10 +25,10 @@ automatically. Readiness is computed within the displayed set.
 
 By default prints a table. Use --tree for a Unicode tree view or
 --mermaid for a Mermaid.js flowchart you can paste into Markdown.`,
-		Example: `  pc graph pc-42               # expand convoy children
-  pc graph pc-1 pc-2 pc-3     # arbitrary beads
-  pc graph pc-42 --tree        # dependency tree
-  pc graph pc-42 --mermaid     # Mermaid.js diagram`,
+		Example: `  pc graph gc-42               # expand convoy children
+  pc graph gc-1 gc-2 gc-3     # arbitrary beads
+  pc graph gc-42 --tree        # dependency tree
+  pc graph gc-42 --mermaid     # Mermaid.js diagram`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(_ *cobra.Command, args []string) error {
 			opts := graphOpts{Mermaid: mermaid, Tree: tree, JSON: jsonOutput}

@@ -36,7 +36,7 @@ func TestExecEnvForBd_InjectsAutoBackupOptOut(t *testing.T) {
 
 func TestExecEnvForBd_OverridesInheritedEnable(t *testing.T) {
 	// A BD_BACKUP_ENABLED=true inherited from the parent process must not
-	// leak through: pc policy forces the opt-out on pc-managed bd calls,
+	// leak through: pc policy forces the opt-out on gc-managed bd calls,
 	// matching applyBdAutoBackupOptOut's unconditional projection.
 	base := []string{"PATH=/usr/bin", "BD_BACKUP_ENABLED=true"}
 	got := execEnvFor("bd", base, nil)

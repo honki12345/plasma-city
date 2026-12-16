@@ -117,3 +117,19 @@ func TestCompiledReleaseInputsAreConstantsNotLinkerVariables(t *testing.T) {
 		t.Error("compiledReleaseTag must be a var (the single deliberate linker-injectable input)")
 	}
 }
+
+// TestCompiledIdentityIsInert pins Plasma City's telemetry posture: the binary
+// carries no ingest endpoint (in particular never the upstream Gas City one)
+// and collection is default-off, so no build can upload usage data.
+func TestCompiledIdentityIsInert(t *testing.T) {
+	got := CurrentReleaseIdentity()
+	if got.Endpoint() != "" {
+		t.Fatalf("compiled endpoint = %q, want empty (telemetry disabled)", got.Endpoint())
+	}
+	if got.Rollout() != RolloutDefaultOff {
+		t.Fatalf("compiled rollout = %v, want default-off", got.Rollout())
+	}
+	if _, err := parseProductionUploadEndpoint(got.Endpoint()); err == nil {
+		t.Fatal("inert compiled endpoint parsed as a production upload endpoint")
+	}
+}

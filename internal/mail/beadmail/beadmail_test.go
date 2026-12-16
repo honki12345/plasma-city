@@ -885,7 +885,7 @@ func TestGetNotFound(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)
 
-	_, err := p.Get("pc-999")
+	_, err := p.Get("gc-999")
 	if err == nil {
 		t.Error("Get should fail for nonexistent ID")
 	}
@@ -975,7 +975,7 @@ func TestReadNotFound(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)
 
-	_, err := p.Read("pc-999")
+	_, err := p.Read("gc-999")
 	if err == nil {
 		t.Error("Read should fail for nonexistent ID")
 	}
@@ -1249,7 +1249,7 @@ func TestArchiveNotFound(t *testing.T) {
 	store := beads.NewMemStore()
 	p := New(store)
 
-	err := p.Archive("pc-999")
+	err := p.Archive("gc-999")
 	if !errors.Is(err, mail.ErrAlreadyArchived) {
 		t.Errorf("Archive nonexistent ID: got %v, want ErrAlreadyArchived", err)
 	}

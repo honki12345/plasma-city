@@ -68,15 +68,15 @@ func TestSessionLogAdapterLoadHistoryClaude(t *testing.T) {
 	snapshot, err := adapter.LoadHistory(LoadRequest{
 		Provider:        "claude/tmux-cli",
 		TranscriptPath:  path,
-		GCSessionID:     "pc-1",
+		GCSessionID:     "gc-1",
 		TailCompactions: 0,
 	})
 	if err != nil {
 		t.Fatalf("LoadHistory() error = %v", err)
 	}
 
-	if snapshot.LogicalConversationID != "pc-1" {
-		t.Fatalf("LogicalConversationID = %q, want pc-1", snapshot.LogicalConversationID)
+	if snapshot.LogicalConversationID != "gc-1" {
+		t.Fatalf("LogicalConversationID = %q, want gc-1", snapshot.LogicalConversationID)
 	}
 	if snapshot.Continuity.Status != ContinuityStatusCompacted {
 		t.Fatalf("Continuity.Status = %q, want %q", snapshot.Continuity.Status, ContinuityStatusCompacted)
@@ -1140,7 +1140,7 @@ func TestSessionLogAdapterDiscoverTranscriptAntigravityProvisionalIDUsesLastConv
 	}
 
 	adapter := SessionLogAdapter{SearchPaths: []string{brainRoot}}
-	discovered := adapter.DiscoverTranscript("antigravity/tmux-cli", workDir, "pc-1")
+	discovered := adapter.DiscoverTranscript("antigravity/tmux-cli", workDir, "gc-1")
 	if discovered != path {
 		t.Fatalf("DiscoverTranscript() = %q, want %q", discovered, path)
 	}

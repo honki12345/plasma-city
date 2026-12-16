@@ -22,7 +22,7 @@ import (
 
 func TestDoEventsCityDefaultUsesJSONLItems(t *testing.T) {
 	items := []cliWireEvent{
-		{Actor: "human", Seq: 1, Subject: "pc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
+		{Actor: "human", Seq: 1, Subject: "gc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
 		{Actor: "pc", Seq: 2, Subject: "mayor", Ts: time.Unix(1700000010, 0).UTC(), Type: "session.woke"},
 	}
 	server := newEventsTestServer(t, testEventRoutes{
@@ -58,7 +58,7 @@ func TestDoEventsCityDefaultUsesJSONLItems(t *testing.T) {
 
 func TestDoEventsSupervisorDefaultUsesTaggedJSONLItems(t *testing.T) {
 	items := []cliWireTaggedEvent{
-		{Actor: "human", City: "alpha", Seq: 3, Subject: "pc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
+		{Actor: "human", City: "alpha", Seq: 3, Subject: "gc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
 	}
 	server := newEventsTestServer(t, testEventRoutes{
 		supervisorEvents: func(w http.ResponseWriter, _ *http.Request) {
@@ -87,7 +87,7 @@ func TestEventsJSONFlagIsSilentNoOp(t *testing.T) {
 	t.Chdir(t.TempDir())
 
 	items := []cliWireTaggedEvent{
-		{Actor: "human", City: "alpha", Seq: 3, Subject: "pc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
+		{Actor: "human", City: "alpha", Seq: 3, Subject: "gc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
 	}
 	server := newEventsTestServer(t, testEventRoutes{
 		supervisorEvents: func(w http.ResponseWriter, _ *http.Request) {
@@ -686,8 +686,8 @@ func TestDoEventsWatchStoppedCityAfterSeqRequiresRunningAPI(t *testing.T) {
 
 func TestDoEventsWatchCityBufferedReplayUsesEnvelopeSchema(t *testing.T) {
 	items := []cliWireEvent{
-		{Actor: "human", Seq: 1, Subject: "pc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
-		{Actor: "human", Message: "hello", Seq: 2, Subject: "pc-2", Ts: time.Unix(1700000010, 0).UTC(), Type: "mail.sent"},
+		{Actor: "human", Seq: 1, Subject: "gc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
+		{Actor: "human", Message: "hello", Seq: 2, Subject: "gc-2", Ts: time.Unix(1700000010, 0).UTC(), Type: "mail.sent"},
 	}
 	server := newEventsTestServer(t, testEventRoutes{
 		cityEvents: func(w http.ResponseWriter, _ *http.Request) {
@@ -718,8 +718,8 @@ func TestDoEventsWatchCityBufferedReplayUsesEnvelopeSchema(t *testing.T) {
 
 func TestDoEventsWatchCityBufferedReplayAfterSeqSkipsHeadProbe(t *testing.T) {
 	items := []cliWireEvent{
-		{Actor: "human", Seq: 1, Subject: "pc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
-		{Actor: "human", Message: "hello", Seq: 2, Subject: "pc-2", Ts: time.Unix(1700000010, 0).UTC(), Type: "mail.sent"},
+		{Actor: "human", Seq: 1, Subject: "gc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
+		{Actor: "human", Message: "hello", Seq: 2, Subject: "gc-2", Ts: time.Unix(1700000010, 0).UTC(), Type: "mail.sent"},
 	}
 	server := newEventsTestServer(t, testEventRoutes{
 		cityEvents: func(w http.ResponseWriter, _ *http.Request) {
@@ -871,8 +871,8 @@ func TestDoEventsSupervisorListForwardsCorrelationFields(t *testing.T) {
 
 func TestDoEventsWatchCityBufferedReplayForwardsCorrelationFields(t *testing.T) {
 	items := []cliWireEvent{
-		{Actor: "human", Seq: 1, Subject: "pc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
-		{Actor: "pc", Seq: 2, Subject: "pc-2", Ts: time.Unix(1700000010, 0).UTC(), Type: "mail.sent", RunID: "run-abc", SessionID: "sess-1", StepID: "step-7"},
+		{Actor: "human", Seq: 1, Subject: "gc-1", Ts: time.Unix(1700000000, 0).UTC(), Type: "bead.created"},
+		{Actor: "pc", Seq: 2, Subject: "gc-2", Ts: time.Unix(1700000010, 0).UTC(), Type: "mail.sent", RunID: "run-abc", SessionID: "sess-1", StepID: "step-7"},
 	}
 	server := newEventsTestServer(t, testEventRoutes{
 		cityEvents: func(w http.ResponseWriter, _ *http.Request) {

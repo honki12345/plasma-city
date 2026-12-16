@@ -412,7 +412,7 @@ func TestCollectAllOpenSessionInfos(t *testing.T) {
 		// DISTINCT id sequences. The session census folds first-leg-wins by id
 		// (a migrated city holds the same session bead in the binding and in the
 		// work ledger, and counting it twice reaps a live worker), and two bare
-		// MemStores both mint "pc-1" — a fixture collision, not two sessions.
+		// MemStores both mint "gc-1" — a fixture collision, not two sessions.
 		// Real stores cannot collide: config.ValidateRigs rejects duplicate
 		// prefixes.
 		cityStore := beads.NewMemStore()
@@ -7961,7 +7961,7 @@ func TestBuildDesiredState_OnDemandNamedSession_RigWorkQueryDoesNotMaterialize(t
 		t.Fatal(err)
 	}
 	writeRigEndpointCanonicalConfig(t, cityPath, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -9792,7 +9792,7 @@ func TestBuildDesiredState_PoolCheckUsesCityDoltPortForCityScopedAgent(t *testin
 	t.Setenv("PC_BEADS", "bd")
 	cityPath := t.TempDir()
 	writeRigEndpointCanonicalConfig(t, cityPath, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -9898,7 +9898,7 @@ func TestBuildDesiredState_PoolCheckUsesManagedCityDoltPortWhenRigHasNoOverride(
 	cityPath := t.TempDir()
 	t.Setenv("PC_BEADS_SCOPE_ROOT", cityPath)
 	writeRigEndpointCanonicalConfig(t, cityPath, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})

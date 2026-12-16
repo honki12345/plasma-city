@@ -11,11 +11,11 @@ import (
 // defaultWorkPrefix is the id-prefix segment beads.MemStore mints under by
 // default ("gc-<n>", memstore.go Create) — the kit's stand-in for a rig/HQ work
 // scope's EffectivePrefix. It is deliberately NOT a reserved class prefix
-// (config.IsReservedClassPrefix("pc") is false), so a work store and a
+// (config.IsReservedClassPrefix("gc") is false), so a work store and a
 // coordination-class store are prefix-disjoint the same way a real split city
 // is: every relocated-class bead carries a reserved class prefix, no work bead
 // does.
-const defaultWorkPrefix = "pc"
+const defaultWorkPrefix = "gc"
 
 // NewSplitStores returns a prefix-disjoint strict (work, graph) store pair for
 // split-store tests in beads-level consumers (internal/convoy,

@@ -25,7 +25,7 @@ func richBead(id, status string) beads.Bead {
 			"session_name":   id,
 			"template":       "polecat",
 			"state":          "asleep",
-			"alias":          "pc-1",
+			"alias":          "gc-1",
 			"agent_name":     "polecat-7",
 			"provider":       "claude",
 			"command":        "claude --foo",
@@ -66,7 +66,7 @@ func TestSeedBeadMatchesCodec(t *testing.T) {
 			}
 
 			// Metadata projected through the store front door (a representative spread).
-			if got.Title != "My Session" || got.Template != "polecat" || got.Alias != "pc-1" ||
+			if got.Title != "My Session" || got.Template != "polecat" || got.Alias != "gc-1" ||
 				got.AgentName != "polecat-7" || got.Provider != "claude" || got.Command != "claude --foo" ||
 				got.WorkDir != "/tmp/wd" || got.SessionKey != "uuid-abc" || got.SleepReason != "idle" ||
 				got.WakeAttempts != 3 || got.WakeAttemptsMetadata != "3" || got.HealthState != "degraded" ||

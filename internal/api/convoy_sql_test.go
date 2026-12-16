@@ -22,7 +22,7 @@ func TestResolveDoltConnectionUsesCanonicalExternalEndpoint(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusUnverified,
 		DoltHost:       "db.example.com",
@@ -65,7 +65,7 @@ func TestResolveDoltConnectionUsesInheritedCityEndpoint(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -99,7 +99,7 @@ func TestResolveDoltConnectionInheritedRigUsesCityStorePassword(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -136,7 +136,7 @@ func TestResolveDoltConnectionExplicitRigUsesRigStorePassword(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -173,7 +173,7 @@ func TestResolveDoltConnectionUsesCredentialsFileFallback(t *testing.T) {
 	rig := filepath.Join(t.TempDir(), "frontend")
 
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -207,7 +207,7 @@ func TestResolveDoltConnectionUsesManagedRuntimePort(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -228,7 +228,7 @@ func TestResolveDoltConnectionRejectsInvalidCityExplicitOrigin(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	mustWriteCanonicalConfig(t, fs, city, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginExplicit,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",

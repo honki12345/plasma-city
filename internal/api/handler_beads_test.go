@@ -40,14 +40,14 @@ func newPrefixedAliasStore(prefix string) *prefixedAliasStore {
 
 func (s *prefixedAliasStore) aliasToBase(id string) string {
 	if strings.HasPrefix(id, s.prefix) {
-		return "pc" + strings.TrimPrefix(id, s.prefix)
+		return "gc" + strings.TrimPrefix(id, s.prefix)
 	}
 	return id
 }
 
 func (s *prefixedAliasStore) baseToAlias(id string) string {
-	if strings.HasPrefix(id, "pc") {
-		return s.prefix + strings.TrimPrefix(id, "pc")
+	if strings.HasPrefix(id, "gc") {
+		return s.prefix + strings.TrimPrefix(id, "gc")
 	}
 	return id
 }
@@ -719,7 +719,7 @@ func TestBeadListCrossRig(t *testing.T) {
 	state := newFakeState(t)
 	store2 := beads.NewMemStore()
 	// Two rigs mint under different prefixes (config.Rig.EffectivePrefix); two
-	// MemStores left on the default prefix would both mint "pc-1", i.e. one bead
+	// MemStores left on the default prefix would both mint "gc-1", i.e. one bead
 	// co-resident in two legs rather than two beads.
 	store2.IDPrefix = "r2"
 	state.stores["rig2"] = store2

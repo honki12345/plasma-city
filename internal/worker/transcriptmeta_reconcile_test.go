@@ -40,8 +40,8 @@ func TestFactoryReconcileTranscriptMetaPageWritesExactClaudeAndCodexSidecars(t *
 	)
 	codexPath := writeReconcileCodexRollout(t, root, codexWorkDir, codexKey, time.Now().UTC())
 	store := beads.NewMemStoreFrom(2, []beads.Bead{
-		transcriptMetaSession("pc-01-claude", "claude", claudeWorkDir, claudeKey, time.Now().Add(-time.Minute)),
-		transcriptMetaSession("pc-02-codex", "codex", codexWorkDir, codexKey, time.Now().Add(-time.Minute)),
+		transcriptMetaSession("gc-01-claude", "claude", claudeWorkDir, claudeKey, time.Now().Add(-time.Minute)),
+		transcriptMetaSession("gc-02-codex", "codex", codexWorkDir, codexKey, time.Now().Add(-time.Minute)),
 	}, nil)
 	manager := sessionpkg.NewManagerWithOptions(store, runtime.NewFake())
 	factory, err := NewFactoryFromManager(manager, []string{root})
@@ -60,8 +60,8 @@ func TestFactoryReconcileTranscriptMetaPageWritesExactClaudeAndCodexSidecars(t *
 	if result.Scanned != 2 || result.Resolved != 2 || result.Written != 2 {
 		t.Fatalf("result = %+v, want two scanned/resolved/written exact sessions", result)
 	}
-	assertTranscriptMetaSidecar(t, claudePath, "pc-01-claude")
-	assertTranscriptMetaSidecar(t, codexPath, "pc-02-codex")
+	assertTranscriptMetaSidecar(t, claudePath, "gc-01-claude")
+	assertTranscriptMetaSidecar(t, codexPath, "gc-02-codex")
 }
 
 func TestFactoryReconcileTranscriptMetaPageSkipsDisabledMissingAndAmbiguousRecords(t *testing.T) {
@@ -72,7 +72,7 @@ func TestFactoryReconcileTranscriptMetaPageSkipsDisabledMissingAndAmbiguousRecor
 		key     = "missing-key"
 	)
 	store := beads.NewMemStoreFrom(1, []beads.Bead{
-		transcriptMetaSession("pc-01-missing", "claude", workDir, key, time.Now()),
+		transcriptMetaSession("gc-01-missing", "claude", workDir, key, time.Now()),
 	}, nil)
 	manager := sessionpkg.NewManagerWithOptions(store, runtime.NewFake())
 	factory, err := NewFactoryFromManager(manager, []string{root})
@@ -97,7 +97,7 @@ func TestFactoryReconcileTranscriptMetaPageSkipsDisabledMissingAndAmbiguousRecor
 	)
 	first := writeReconcileCodexRollout(t, root, ambiguousWorkDir, ambiguousKey, time.Now().UTC().Add(-time.Second))
 	second := writeReconcileCodexRollout(t, root, ambiguousWorkDir, ambiguousKey, time.Now().UTC())
-	if _, err := store.Create(transcriptMetaSession("pc-02-ambiguous", "codex", ambiguousWorkDir, ambiguousKey, time.Now().Add(-time.Minute))); err != nil {
+	if _, err := store.Create(transcriptMetaSession("gc-02-ambiguous", "codex", ambiguousWorkDir, ambiguousKey, time.Now().Add(-time.Minute))); err != nil {
 		t.Fatalf("Create ambiguous session: %v", err)
 	}
 

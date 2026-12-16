@@ -297,7 +297,7 @@ func TestDoRigSetEndpointInheritMirrorsExternalCity(t *testing.T) {
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, rigDir, "fe")
 	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "db.example.com",
@@ -358,7 +358,7 @@ func TestDoRigSetEndpointInheritAcceptsLegacyMinimalConfigs(t *testing.T) {
 	writeRigEndpointCityConfig(t, cityDir, rigDir)
 	writeRigEndpointMetadata(t, rigDir, "fe")
 	writeRigEndpointRuntimeState(t, cityDir, 3315)
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc"})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc"})
 	writeRigEndpointCanonicalConfig(t, rigDir, contract.ConfigState{IssuePrefix: "fe"})
 
 	var stdout, stderr bytes.Buffer
@@ -403,7 +403,7 @@ prefix = "fe"
 		t.Fatal(err)
 	}
 	writeRigEndpointMetadata(t, rigDir, "fe")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc"})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc"})
 
 	var stdout, stderr bytes.Buffer
 	code := doRigSetEndpoint(fsys.OSFS{}, cityDir, "frontend", rigEndpointOptions{Inherit: true}, &stdout, &stderr)
@@ -914,7 +914,7 @@ func TestDoRigSetEndpointInheritPostgresCityIgnoresStaleManagedRuntime(t *testin
 	writeRigEndpointCityConfig(t, cityDir, rigDir)
 	writeRigEndpointMetadata(t, rigDir, "fe")
 	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -1666,7 +1666,7 @@ func TestVerifyExternalDoltEndpointRejectsProjectIdentityMismatch(t *testing.T) 
 	}
 
 	state := contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "127.0.0.1",
@@ -1700,7 +1700,7 @@ func TestVerifyExternalDoltEndpointRejectsMissingLocalProjectID(t *testing.T) {
 	}
 
 	state := contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "127.0.0.1",

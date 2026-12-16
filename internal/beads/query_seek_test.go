@@ -16,20 +16,20 @@ func seekQuery(sort SortOrder, at time.Time, id string) ListQuery {
 
 func TestSeekAfterDescKeepsStrictlyOlderRows(t *testing.T) {
 	b := time.Date(2026, 7, 11, 12, 0, 0, 500000000, time.UTC)
-	q := seekQuery(SortCreatedDesc, b, "pc-50")
+	q := seekQuery(SortCreatedDesc, b, "gc-50")
 
 	for _, tc := range []struct {
 		name string
 		bead Bead
 		want bool
 	}{
-		{"older created_at", Bead{ID: "pc-99", Status: "open", CreatedAt: b.Add(-time.Second)}, true},
-		{"newer created_at", Bead{ID: "pc-1", Status: "open", CreatedAt: b.Add(time.Second)}, false},
-		{"boundary row itself", Bead{ID: "pc-50", Status: "open", CreatedAt: b}, false},
-		{"tie, smaller id (after in DESC id order)", Bead{ID: "pc-49", Status: "open", CreatedAt: b}, true},
-		{"tie, larger id (before boundary in DESC)", Bead{ID: "pc-51", Status: "open", CreatedAt: b}, false},
-		{"sub-second newer", Bead{ID: "pc-2", Status: "open", CreatedAt: b.Add(time.Millisecond)}, false},
-		{"sub-second older", Bead{ID: "pc-98", Status: "open", CreatedAt: b.Add(-time.Millisecond)}, true},
+		{"older created_at", Bead{ID: "gc-99", Status: "open", CreatedAt: b.Add(-time.Second)}, true},
+		{"newer created_at", Bead{ID: "gc-1", Status: "open", CreatedAt: b.Add(time.Second)}, false},
+		{"boundary row itself", Bead{ID: "gc-50", Status: "open", CreatedAt: b}, false},
+		{"tie, smaller id (after in DESC id order)", Bead{ID: "gc-49", Status: "open", CreatedAt: b}, true},
+		{"tie, larger id (before boundary in DESC)", Bead{ID: "gc-51", Status: "open", CreatedAt: b}, false},
+		{"sub-second newer", Bead{ID: "gc-2", Status: "open", CreatedAt: b.Add(time.Millisecond)}, false},
+		{"sub-second older", Bead{ID: "gc-98", Status: "open", CreatedAt: b.Add(-time.Millisecond)}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := q.Matches(tc.bead); got != tc.want {
@@ -41,18 +41,18 @@ func TestSeekAfterDescKeepsStrictlyOlderRows(t *testing.T) {
 
 func TestSeekAfterAscKeepsStrictlyNewerRows(t *testing.T) {
 	b := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
-	q := seekQuery(SortCreatedAsc, b, "pc-50")
+	q := seekQuery(SortCreatedAsc, b, "gc-50")
 
 	for _, tc := range []struct {
 		name string
 		bead Bead
 		want bool
 	}{
-		{"newer created_at", Bead{ID: "pc-1", Status: "open", CreatedAt: b.Add(time.Second)}, true},
-		{"older created_at", Bead{ID: "pc-99", Status: "open", CreatedAt: b.Add(-time.Second)}, false},
-		{"boundary row itself", Bead{ID: "pc-50", Status: "open", CreatedAt: b}, false},
-		{"tie, larger id (after in ASC id order)", Bead{ID: "pc-51", Status: "open", CreatedAt: b}, true},
-		{"tie, smaller id", Bead{ID: "pc-49", Status: "open", CreatedAt: b}, false},
+		{"newer created_at", Bead{ID: "gc-1", Status: "open", CreatedAt: b.Add(time.Second)}, true},
+		{"older created_at", Bead{ID: "gc-99", Status: "open", CreatedAt: b.Add(-time.Second)}, false},
+		{"boundary row itself", Bead{ID: "gc-50", Status: "open", CreatedAt: b}, false},
+		{"tie, larger id (after in ASC id order)", Bead{ID: "gc-51", Status: "open", CreatedAt: b}, true},
+		{"tie, smaller id", Bead{ID: "gc-49", Status: "open", CreatedAt: b}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := q.Matches(tc.bead); got != tc.want {
@@ -64,30 +64,30 @@ func TestSeekAfterAscKeepsStrictlyNewerRows(t *testing.T) {
 
 func TestSeekAfterComposesWithOtherFilters(t *testing.T) {
 	b := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
-	q := seekQuery(SortCreatedDesc, b, "pc-50")
+	q := seekQuery(SortCreatedDesc, b, "gc-50")
 	q.Type = "task"
 
 	older := b.Add(-time.Minute)
-	if q.Matches(Bead{ID: "pc-99", Status: "open", Type: "epic", CreatedAt: older}) {
+	if q.Matches(Bead{ID: "gc-99", Status: "open", Type: "epic", CreatedAt: older}) {
 		t.Fatal("type filter must still apply alongside the seek")
 	}
-	if !q.Matches(Bead{ID: "pc-99", Status: "open", Type: "task", CreatedAt: older}) {
+	if !q.Matches(Bead{ID: "gc-99", Status: "open", Type: "task", CreatedAt: older}) {
 		t.Fatal("matching type + after-boundary row must pass")
 	}
 }
 
 func TestSeekAfterRequiresExplicitSort(t *testing.T) {
-	q := seekQuery(SortDefault, time.Now(), "pc-1")
+	q := seekQuery(SortDefault, time.Now(), "gc-1")
 	if err := q.Validate(); err == nil {
 		t.Fatal("SeekAfter with SortDefault must fail Validate — a seek without a total order is meaningless")
 	}
-	if err := seekQuery(SortCreatedDesc, time.Now(), "pc-1").Validate(); err != nil {
+	if err := seekQuery(SortCreatedDesc, time.Now(), "gc-1").Validate(); err != nil {
 		t.Fatalf("SeekAfter with explicit sort should validate: %v", err)
 	}
 }
 
 func TestSeekAfterCountsAsFilter(t *testing.T) {
-	q := ListQuery{SeekAfter: &SeekBoundary{CreatedAt: time.Now(), ID: "pc-1"}, Sort: SortCreatedDesc}
+	q := ListQuery{SeekAfter: &SeekBoundary{CreatedAt: time.Now(), ID: "gc-1"}, Sort: SortCreatedDesc}
 	if !q.HasFilter() {
 		t.Fatal("SeekAfter must count as a filter so seek-only queries are not rejected as scans")
 	}
@@ -165,7 +165,7 @@ func runSeekWalk(t *testing.T, store Store) {
 // (created_at, id) boundary must fetch unbounded and filter Go-side.
 // Applying a native limit first silently drops page rows.
 func TestSeekGatesForceClientSideLimit(t *testing.T) {
-	seek := &SeekBoundary{CreatedAt: time.Now(), ID: "pc-1"}
+	seek := &SeekBoundary{CreatedAt: time.Now(), ID: "gc-1"}
 
 	base := ListQuery{Sort: SortCreatedDesc, Limit: 10, TierMode: TierBoth}
 	if bdListRequiresClientLimit(base, base, false) {

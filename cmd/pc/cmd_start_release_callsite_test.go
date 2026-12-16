@@ -181,7 +181,7 @@ prefix = "rb"
 		t.Fatalf("canary w0 still assigned — the release arm never gated this fixture; retention assertions are vacuous\nstderr:\n%s", stderr.String())
 	}
 
-	// Bead IDs collide across independent stores (both minted "pc-1"), so each
+	// Bead IDs collide across independent stores (both minted "gc-1"), so each
 	// row carries its own store — the same store-scoped-key lesson
 	// readyAssignedFlagsForBeads documents.
 	for _, tc := range []struct {

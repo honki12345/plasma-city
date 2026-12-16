@@ -28,7 +28,7 @@ import (
 // returns it before it ever consults supervisorSessionIDSuffixRe, so this gate —
 // not the suffix regex — decides every handle that matches end to end.
 // "bd-x-gc-335812" and "qa-agent-1" are therefore taken whole rather than
-// reduced to a trailing "pc-335812" or rejected outright. Extraction is the
+// reduced to a trailing "gc-335812" or rejected outright. Extraction is the
 // fallback for handles this gate REJECTS — "polecat-gc-333573", and the
 // qualified-identity assignees whose "__"/"--" separator encoding
 // (agent.SanitizeQualifiedNameForSession) leaves a non-hyphen byte after the
@@ -44,7 +44,7 @@ import (
 var sessionIDRe = regexp.MustCompile(`^[a-z]{2,4}-[a-z0-9-]{1,40}$`)
 
 // supervisorSessionIDSuffixRe extracts a trailing supervisor id from a
-// pool-qualified handle (polecat-gc-333573 → pc-333573). Same id alphabet as
+// pool-qualified handle (polecat-gc-333573 → gc-333573). Same id alphabet as
 // sessionIDRe. It is consulted ONLY after the whole value fails sessionIDRe (see
 // supervisorSessionIDFrom), so it never narrows a handle the gate already
 // accepted.

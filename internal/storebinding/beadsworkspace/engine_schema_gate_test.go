@@ -239,7 +239,7 @@ func TestOpenedEngineRefusesWithTheSchemaRefusalOnceItsScopeStandsDown(t *testin
 	if strings.Contains(err.Error(), "bd CLI") {
 		t.Fatalf("refusal %q names a bd CLI fallback the binding does not have", err.Error())
 	}
-	if _, err := engine.Get("pc-1"); !errors.Is(err, ErrWorkspaceSchemaUnsupported) {
+	if _, err := engine.Get("gc-1"); !errors.Is(err, ErrWorkspaceSchemaUnsupported) {
 		t.Fatalf("Get after the stand-down = %v, want the schema refusal", err)
 	}
 }
@@ -363,7 +363,7 @@ func TestOpenWorkspaceRefusesAStoreAheadOnEitherLaneAndClosesTheEngine(t *testin
 				t.Fatal("a refused open returned an engine")
 			}
 			assertWorkspaceSchemaRefusal(t, err, fmt.Sprintf("its schema cursors read main v%d, ignored v%d", tc.main, tc.ignored))
-			if _, err := opened.Get("pc-1"); !errors.Is(err, beads.ErrStoreClosed) {
+			if _, err := opened.Get("gc-1"); !errors.Is(err, beads.ErrStoreClosed) {
 				t.Fatalf("Get on the refused engine = %v, want it closed", err)
 			}
 		})

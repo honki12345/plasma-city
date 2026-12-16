@@ -520,7 +520,7 @@ func TestCapstoneInflightReplayAndNameConflict(t *testing.T) {
 	gate := make(chan struct{})
 	h.gate.Store(&gate)
 
-	reqA := api.RigCreateRequest{Name: "web", Prefix: "pc", DefaultBranch: "main", GitURL: capstonePublicGitURL(), RequestID: idA}
+	reqA := api.RigCreateRequest{Name: "web", Prefix: "gc", DefaultBranch: "main", GitURL: capstonePublicGitURL(), RequestID: idA}
 
 	type outcome struct {
 		res api.RigCreateResult
@@ -545,7 +545,7 @@ func TestCapstoneInflightReplayAndNameConflict(t *testing.T) {
 	// (ii) A POST with a DIFFERENT request_id for the same rig name is a
 	// structured 409 rig_name_conflict carrying the in-flight request_id — no SSE
 	// wait, so this returns immediately.
-	_, confErr := client.RigCreate(api.RigCreateRequest{Name: "web", Prefix: "pc", DefaultBranch: "main", GitURL: capstonePublicGitURL(), RequestID: idB}, nil)
+	_, confErr := client.RigCreate(api.RigCreateRequest{Name: "web", Prefix: "gc", DefaultBranch: "main", GitURL: capstonePublicGitURL(), RequestID: idB}, nil)
 	var conflict *api.RigCreateConflictError
 	if !errors.As(confErr, &conflict) {
 		t.Fatalf("want RigCreateConflictError, got %T: %v", confErr, confErr)

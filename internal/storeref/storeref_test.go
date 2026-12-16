@@ -48,7 +48,7 @@ func TestPrefixOwner(t *testing.T) {
 	}{
 		{"gcg-1", graph},
 		{"gco-42", orders},
-		{"pc-7", nil}, // no store claims the work prefix here
+		{"gc-7", nil}, // no store claims the work prefix here
 		{"zz-9", nil}, // unknown prefix
 		{"gcg", nil},  // missing the namespace separator
 		{"orphan", nil},

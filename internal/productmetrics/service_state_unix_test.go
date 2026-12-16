@@ -25,14 +25,14 @@ const testNotice = "TEST-ONLY product metrics notice\n"
 
 func TestEnvironmentDisableTruthSets(t *testing.T) {
 	for _, value := range []string{"1", "true", "yes", "on", "TRUE", " Yes ", "\ton\n"} {
-		t.Run("pc-true-"+fmt.Sprintf("%q", value), func(t *testing.T) {
+		t.Run("gc-true-"+fmt.Sprintf("%q", value), func(t *testing.T) {
 			if !gcDisableTruthy(value) {
 				t.Fatalf("gcDisableTruthy(%q) = false, want true", value)
 			}
 		})
 	}
 	for _, value := range []string{"", "0", "false", "no", "off", "enabled", "2", "truth"} {
-		t.Run("pc-false-"+fmt.Sprintf("%q", value), func(t *testing.T) {
+		t.Run("gc-false-"+fmt.Sprintf("%q", value), func(t *testing.T) {
 			if gcDisableTruthy(value) {
 				t.Fatalf("gcDisableTruthy(%q) = true, want false", value)
 			}
@@ -211,11 +211,11 @@ func TestOpenProductionAndPreparationAreLazyAndNonCreating(t *testing.T) {
 		t.Fatalf("read-only preparation created home: %v", err)
 	}
 	status := service.Status(context.Background())
-	// The compiled build passes the build-kind, endpoint, rollout, notice, and
-	// home-stability gates. A read-only, never-created trusted PC_HOME remains
-	// pending notice without creating anything on disk.
-	if status.State != StatePendingNotice || status.Reason != ReasonPreferenceUnset {
-		t.Fatalf("development Status = (%q, %q), want pending-notice preference-unset", status.State, status.Reason)
+	// Plasma City compiles an inert identity (no ingest endpoint, default-off
+	// rollout), so the compiled build fails closed on the endpoint gate before
+	// any first-run notice — and still without creating anything on disk.
+	if status.State != StateFailClosed || status.Reason != ReasonEndpointMissing {
+		t.Fatalf("development Status = (%q, %q), want fail-closed endpoint-missing", status.State, status.Reason)
 	}
 }
 

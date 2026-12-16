@@ -16,12 +16,12 @@ import (
 // is what main refused and what beads.Bead.ParentID promises.
 func TestNativeDoltStoreResolvesAParentInItsOwnNamespaceForAForeignPrefixedChild(t *testing.T) {
 	store := newNativeDoltStoreWithStorageAndPrefix(newNativeDoltMemStorage(), "native-test", "ga")
-	relic, err := store.Create(Bead{ID: "pc-1", Title: "a row carrying another ledger's prefix"})
+	relic, err := store.Create(Bead{ID: "gc-1", Title: "a row carrying another ledger's prefix"})
 	if err != nil {
 		t.Fatalf("Create with a pinned foreign-prefixed id: %v", err)
 	}
-	if relic.ID != "pc-1" {
-		t.Fatalf("Create returned id %q, want the pinned %q", relic.ID, "pc-1")
+	if relic.ID != "gc-1" {
+		t.Fatalf("Create returned id %q, want the pinned %q", relic.ID, "gc-1")
 	}
 
 	dangling := "ga-999999"
@@ -37,11 +37,11 @@ func TestNativeDoltStoreResolvesAParentInItsOwnNamespaceForAForeignPrefixedChild
 		t.Errorf("ParentID after the refused reparent is %q, want it unchanged; the refusal has to come before the write", got.ParentID)
 	}
 
-	if _, err := store.Create(Bead{ID: "pc-2", Title: "same shape, on the create arm", ParentID: dangling}); !errors.Is(err, ErrNotFound) {
-		t.Errorf("Create(child %q, parent %q) = %v, want ErrNotFound; Create and Update have to agree", "pc-2", dangling, err)
+	if _, err := store.Create(Bead{ID: "gc-2", Title: "same shape, on the create arm", ParentID: dangling}); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Create(child %q, parent %q) = %v, want ErrNotFound; Create and Update have to agree", "gc-2", dangling, err)
 	}
-	if _, err := store.Get("pc-2"); !errors.Is(err, ErrNotFound) {
-		t.Errorf("after the refused create Get(%q) = %v, want ErrNotFound", "pc-2", err)
+	if _, err := store.Get("gc-2"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("after the refused create Get(%q) = %v, want ErrNotFound", "gc-2", err)
 	}
 
 	// The control that keeps this from being "resolve every parent": an id in a
@@ -52,8 +52,8 @@ func TestNativeDoltStoreResolvesAParentInItsOwnNamespaceForAForeignPrefixedChild
 	if err := store.Update(relic.ID, UpdateOpts{ParentID: &foreign}); err != nil {
 		t.Errorf("Update(%q, parent %q) = %v, want it carried verbatim", relic.ID, foreign, err)
 	}
-	if _, err := store.Create(Bead{ID: "pc-3", Title: "child of another ledger's molecule", ParentID: foreign}); err != nil {
-		t.Errorf("Create(child %q, parent %q) = %v, want it carried verbatim", "pc-3", foreign, err)
+	if _, err := store.Create(Bead{ID: "gc-3", Title: "child of another ledger's molecule", ParentID: foreign}); err != nil {
+		t.Errorf("Create(child %q, parent %q) = %v, want it carried verbatim", "gc-3", foreign, err)
 	}
 }
 

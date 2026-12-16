@@ -294,7 +294,7 @@ func newControllerProbeFixture(t *testing.T) (string, string, *config.City) {
 	mustMkdirAll(t, filepath.Join(cityPath, ".beads"))
 	mustMkdirAll(t, filepath.Join(rigDir, ".beads"))
 	writeCanonicalScopeConfig(t, cityPath, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})

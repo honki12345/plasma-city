@@ -98,7 +98,7 @@ func TestProviderDrainOpsClearRestartRequestedUsesCityTmuxSocket(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read fake tmux args: %v", err)
 	}
-	want := "-u\n-L\n" + socket + "\nset-environment\n-t\n=worker\n-u\nGC_RESTART_REQUESTED\n"
+	want := "-u\n-L\n" + socket + "\nset-environment\n-t\n=worker\n-u\nPC_RESTART_REQUESTED\n"
 	if string(got) != want {
 		t.Fatalf("tmux args = %q, want %q", got, want)
 	}
@@ -1298,7 +1298,7 @@ func TestDrainAckNoArgsFallsBackToCityPathEnv(t *testing.T) {
 	cmd.SilenceUsage = true
 	t.Setenv("PC_SESSION", "fake")
 	t.Setenv("PC_ALIAS", "mayor")
-	t.Setenv("PC_SESSION_ID", "pc-42")
+	t.Setenv("PC_SESSION_ID", "gc-42")
 	t.Setenv("PC_SESSION_NAME", "s-gc-42")
 	t.Setenv("PC_CITY", "")
 	t.Setenv("PC_CITY_PATH", cityDir)

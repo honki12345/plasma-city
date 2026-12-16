@@ -11,7 +11,7 @@ func TestDerivedResumeSessionKeyCodexStaysEmpty(t *testing.T) {
 }
 
 func TestDerivedResumeSessionKeyClaudeStaysEmpty(t *testing.T) {
-	got := derivedResumeSessionKey("claude/tmux-cli", "pc-123")
+	got := derivedResumeSessionKey("claude/tmux-cli", "gc-123")
 	if got != "" {
 		t.Fatalf("derivedResumeSessionKey(claude) = %q, want empty", got)
 	}

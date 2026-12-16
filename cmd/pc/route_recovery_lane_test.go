@@ -828,7 +828,7 @@ func quarantineReason(t *testing.T, store beads.Store, id string) string {
 func TestRouteRecoveryBackstopAlwaysReportsItselfAndItsAge(t *testing.T) {
 	var stderr bytes.Buffer
 	store := &countingRouteStore{Store: beads.NewMemStore()} // nothing to repair
-	cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "pc", stderr: &stderr}
+	cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "gc", stderr: &stderr}
 
 	report := cr.runRouteRecoveryBackstop(backstopReasonCadence)
 	if report.restored != 0 {

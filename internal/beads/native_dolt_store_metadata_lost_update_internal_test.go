@@ -99,7 +99,7 @@ func mergeNativeMetadataForTest(raw json.RawMessage, kvs map[string]string) json
 // back.
 func TestNativeDoltStoreMetadataWriteKeepsAConcurrentUpdate(t *testing.T) {
 	const (
-		id          = "pc-fenced-step"
+		id          = "gc-fenced-step"
 		readVersion = int64(7)
 	)
 	activation := map[string]string{
@@ -182,7 +182,7 @@ func TestNativeDoltStoreMetadataWriteGivesUpAfterRepeatedVersionMismatches(t *te
 	storage := &nativeDoltStorageSpy{
 		getIssue: func(context.Context, string) (*beadslib.Issue, error) {
 			getCalls++
-			return &beadslib.Issue{ID: "pc-contended", RowVersion: int64(getCalls)}, nil
+			return &beadslib.Issue{ID: "gc-contended", RowVersion: int64(getCalls)}, nil
 		},
 		updateIssueChecked: func(_ context.Context, _ string, _ map[string]interface{}, _ string, opts beadslib.UpdateIssueOptions) error {
 			checkedCalls++
@@ -191,7 +191,7 @@ func TestNativeDoltStoreMetadataWriteGivesUpAfterRepeatedVersionMismatches(t *te
 	}
 	store := newNativeDoltStoreForTest(storage)
 
-	err := store.SetMetadataBatch("pc-contended", map[string]string{"requested": "written"})
+	err := store.SetMetadataBatch("gc-contended", map[string]string{"requested": "written"})
 	if !errors.Is(err, beadslib.ErrVersionMismatch) {
 		t.Fatalf("SetMetadataBatch error = %v, want ErrVersionMismatch after the retry budget", err)
 	}
@@ -203,9 +203,9 @@ func TestNativeDoltStoreMetadataWriteGivesUpAfterRepeatedVersionMismatches(t *te
 	}
 	// The spy's reads return versions 1..nativeWriteAttempts, so the last
 	// refused swap expected nativeWriteAttempts.
-	if exhausted.ID != "pc-contended" || exhausted.Key != "requested" || exhausted.Attempts != nativeWriteAttempts ||
+	if exhausted.ID != "gc-contended" || exhausted.Key != "requested" || exhausted.Attempts != nativeWriteAttempts ||
 		exhausted.LastRevision != int64(nativeWriteAttempts) {
-		t.Fatalf("CASRetriesExhaustedError = %+v, want ID pc-contended, Key requested, Attempts %d, LastRevision %d",
+		t.Fatalf("CASRetriesExhaustedError = %+v, want ID gc-contended, Key requested, Attempts %d, LastRevision %d",
 			*exhausted, nativeWriteAttempts, nativeWriteAttempts)
 	}
 	if getCalls != nativeWriteAttempts || checkedCalls != nativeWriteAttempts {
@@ -237,13 +237,13 @@ func TestNativeDoltStoreMetadataWriteDoesNotMarkOtherFailuresAsExhausted(t *test
 		t.Run(name, func(t *testing.T) {
 			storage := &nativeDoltStorageSpy{
 				getIssue: func(context.Context, string) (*beadslib.Issue, error) {
-					return &beadslib.Issue{ID: "pc-x"}, nil
+					return &beadslib.Issue{ID: "gc-x"}, nil
 				},
 				updateIssueChecked: func(context.Context, string, map[string]interface{}, string, beadslib.UpdateIssueOptions) error {
 					return writeErr
 				},
 			}
-			err := newNativeDoltStoreForTest(storage).SetMetadataBatch("pc-x", map[string]string{"k": "v"})
+			err := newNativeDoltStoreForTest(storage).SetMetadataBatch("gc-x", map[string]string{"k": "v"})
 			if err == nil {
 				t.Fatal("SetMetadataBatch succeeded, want the write error")
 			}

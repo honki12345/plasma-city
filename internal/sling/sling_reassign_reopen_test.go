@@ -20,7 +20,7 @@ func orderClaimedPoolHandoffSetup(t *testing.T) (SlingOpts, SlingDeps, beads.Bea
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
 		Rigs: []config.Rig{
-			{Name: "myrig", Path: "/myrig", Prefix: "pc"},
+			{Name: "myrig", Path: "/myrig", Prefix: "gc"},
 		},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}
@@ -69,7 +69,7 @@ func TestDoSling_Reassign_PreservesNonInProgressStatus(t *testing.T) {
 	runner := newFakeRunner()
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test"},
-		Rigs:      []config.Rig{{Name: "myrig", Path: "/myrig", Prefix: "pc"}},
+		Rigs:      []config.Rig{{Name: "myrig", Path: "/myrig", Prefix: "gc"}},
 	}
 	a := config.Agent{Name: "polecat", Dir: "myrig", MaxActiveSessions: intPtr(2)}
 	deps := testDeps(cfg, runtime.NewFake(), runner.run)

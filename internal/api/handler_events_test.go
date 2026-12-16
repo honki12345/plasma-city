@@ -18,7 +18,7 @@ func TestEventList(t *testing.T) {
 	state := newFakeState(t)
 	ep := state.eventProv.(*events.Fake)
 	ep.Record(events.Event{Type: events.SessionWoke, Actor: "pc", Subject: "worker"})
-	ep.Record(events.Event{Type: events.BeadCreated, Actor: "worker", Subject: "pc-1"})
+	ep.Record(events.Event{Type: events.BeadCreated, Actor: "worker", Subject: "gc-1"})
 	h := newTestCityHandler(t, state)
 
 	req := httptest.NewRequest("GET", cityURL(state, "/events"), nil)

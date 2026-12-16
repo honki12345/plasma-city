@@ -8008,7 +8008,7 @@ func TestWaitForRelevantWorkflowWakeReturnsTrueOnRelevantEvent(t *testing.T) {
 	defer func() { workflowServeWakeDebounce = prevDebounce }()
 
 	eventCh := make(chan workflowWatchResult, 1)
-	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadCreated, Subject: "pc-1"}}
+	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadCreated, Subject: "gc-1"}}
 
 	eventWake, err := waitForRelevantWorkflowWake(eventCh, time.Second)
 	if err != nil {
@@ -8119,7 +8119,7 @@ func TestWaitForRelevantWorkflowWakeBurstSurfacesWatcherErr(t *testing.T) {
 	defer func() { workflowServeWakeDebounce = prevDebounce }()
 
 	eventCh := make(chan workflowWatchResult, 2)
-	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadUpdated, Subject: "pc-1"}}
+	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadUpdated, Subject: "gc-1"}}
 	eventCh <- workflowWatchResult{err: os.ErrDeadlineExceeded}
 
 	// A fatal stream error that arrives during the coalescing window must still
@@ -8146,8 +8146,8 @@ func TestWaitForRelevantWorkflowWakeDisabledDebounceDoesNotCoalesce(t *testing.T
 	// one-event-one-drain: a relevant event still wakes the loop, but the helper
 	// must not consume any trailing buffered events.
 	eventCh := make(chan workflowWatchResult, 2)
-	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadCreated, Subject: "pc-1"}}
-	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadCreated, Subject: "pc-2"}}
+	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadCreated, Subject: "gc-1"}}
+	eventCh <- workflowWatchResult{evt: events.Event{Type: events.BeadCreated, Subject: "gc-2"}}
 
 	start := time.Now()
 	eventWake, err := waitForRelevantWorkflowWake(eventCh, time.Second)

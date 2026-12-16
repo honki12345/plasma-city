@@ -420,12 +420,12 @@ func TestTheRelicProofNeverCreatesTheBindingItIsAskedAbout(t *testing.T) {
 
 	refuseTheseCities(t, theRefusalARefusedCityCarries(), cityPath)
 
-	owner, ok, err := cliByIDBindingOwner(cityPath, "pc-1")
+	owner, ok, err := cliByIDBindingOwner(cityPath, "gc-1")
 	if err != nil {
 		t.Fatalf("a refused city whose binding does not exist resolved to err=%v; nothing can be proved about a binding that was never written, and denying here takes work-bead reads away from every city that has not cut over yet", err)
 	}
 	if ok {
-		t.Errorf("a binding that does not exist reported ownership of pc-1 (%p)", owner.Store)
+		t.Errorf("a binding that does not exist reported ownership of gc-1 (%p)", owner.Store)
 	}
 
 	if _, err := os.Stat(target.Database); !os.IsNotExist(err) {
@@ -445,7 +445,7 @@ func TestTheRelicProofNeverCreatesTheBindingItIsAskedAbout(t *testing.T) {
 	}
 	dropCLIResidencyBindings(filepath.Clean(cityPath))
 
-	if _, ok, err := cliByIDBindingOwner(cityPath, "pc-1"); err != nil || ok {
+	if _, ok, err := cliByIDBindingOwner(cityPath, "gc-1"); err != nil || ok {
 		t.Fatalf("a refused city whose binding root exists but holds no database resolved to ok=%v err=%v, want a clean fall-through", ok, err)
 	}
 	if _, err := os.Stat(target.Database); !os.IsNotExist(err) {

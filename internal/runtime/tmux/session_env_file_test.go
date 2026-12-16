@@ -56,7 +56,7 @@ func TestNewSessionKeepsInertEnvOnArgv(t *testing.T) {
 		t.Fatalf("NewSessionWithCommandAndEnv: %v", err)
 	}
 	joined := strings.Join(fake.calls[0], "\x00")
-	if !strings.Contains(joined, "\x00-e\x00GC_RIG=rig-a\x00") {
+	if !strings.Contains(joined, "\x00-e\x00PC_RIG=rig-a\x00") {
 		t.Errorf("inert env did not stay on the -e path: %v", fake.calls[0])
 	}
 	if strings.Contains(joined, "source-file") {
@@ -286,10 +286,10 @@ func TestSetEnvironmentKeepsInertValueOnArgv(t *testing.T) {
 	tm := NewTmux()
 	tm.exec = fake
 
-	if err := tm.SetEnvironment("pc-test-meta", "PC_SESSION_ID", "pc-123"); err != nil {
+	if err := tm.SetEnvironment("pc-test-meta", "PC_SESSION_ID", "gc-123"); err != nil {
 		t.Fatalf("SetEnvironment: %v", err)
 	}
-	want := []string{"set-environment", "-t", "=pc-test-meta", "PC_SESSION_ID", "pc-123"}
+	want := []string{"set-environment", "-t", "=pc-test-meta", "PC_SESSION_ID", "gc-123"}
 	if got := fake.calls[0]; !slices.Equal(got[len(got)-len(want):], want) {
 		t.Errorf("inert SetEnvironment argv = %v, want suffix %v", got, want)
 	}

@@ -159,7 +159,7 @@ func RunStoreTestsWithOptions(t *testing.T, newStore func() beads.Store, opts Op
 		meta := map[string]string{
 			"session_name": "polecat-1",
 			"state":        "start_pending",
-			"alias":        "pc-1",
+			"alias":        "gc-1",
 			"pool_slot":    "3",
 			"agent_name":   "tower/polecat",
 		}
@@ -1315,11 +1315,11 @@ func RunSequentialIDTests(t *testing.T, newStore func() beads.Store) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if b1.ID != "pc-1" {
-			t.Errorf("first bead ID = %q, want %q", b1.ID, "pc-1")
+		if b1.ID != "gc-1" {
+			t.Errorf("first bead ID = %q, want %q", b1.ID, "gc-1")
 		}
-		if b2.ID != "pc-2" {
-			t.Errorf("second bead ID = %q, want %q", b2.ID, "pc-2")
+		if b2.ID != "gc-2" {
+			t.Errorf("second bead ID = %q, want %q", b2.ID, "gc-2")
 		}
 	})
 }

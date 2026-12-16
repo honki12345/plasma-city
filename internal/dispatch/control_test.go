@@ -2400,7 +2400,7 @@ func TestBuildAttemptRecipeSimpleRetry(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"pc.step_id":  "review",
 			"pc.step_ref": "mol-test.review",
@@ -2460,7 +2460,7 @@ func TestBuildAttemptRecipePreservesStepDescription(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"pc.step_id":  "converge",
 			"pc.step_ref": "mol-test.converge",
@@ -2494,7 +2494,7 @@ func TestBuildAttemptRecipeRalphWithChildren(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"pc.step_id":  "converge",
 			"pc.step_ref": "mol-test.converge",
@@ -2781,7 +2781,7 @@ func TestBuildAttemptRecipeUsesFullyNamespacedStepRef(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "pc-99",
+		ID: "gc-99",
 		Metadata: map[string]string{
 			"pc.step_id":  "lint",
 			"pc.step_ref": "mol-big-workflow.phase-1.lint",

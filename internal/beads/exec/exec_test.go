@@ -1323,7 +1323,7 @@ func TestRunSanitizesAmbientLegacyAndStoreTargetEnv(t *testing.T) {
 	script := writeScript(t, dir, `
 case "$1" in
   create)
-    printf 'BEADS_DIR=%s\nGC_DOLT_HOST=%s\nGC_STORE_ROOT=%s\nGC_STORE_SCOPE=%s\nGC_BEADS_PREFIX=%s\nGC_PROVIDER=%s\nGC_RIG=%s\nGC_RIG_ROOT=%s\n' \
+    printf 'BEADS_DIR=%s\nPC_DOLT_HOST=%s\nPC_STORE_ROOT=%s\nPC_STORE_SCOPE=%s\nPC_BEADS_PREFIX=%s\nPC_PROVIDER=%s\nPC_RIG=%s\nPC_RIG_ROOT=%s\n' \
       "${BEADS_DIR:-}" "${PC_DOLT_HOST:-}" "${PC_STORE_ROOT:-}" "${PC_STORE_SCOPE:-}" "${PC_BEADS_PREFIX:-}" "${PC_PROVIDER:-}" "${PC_RIG:-}" "${PC_RIG_ROOT:-}" > "`+outFile+`"
     cat >/dev/null
     echo '{"id":"EX-1","title":"test","status":"open","type":"task","created_at":"2026-02-27T10:00:00Z"}'
@@ -1480,7 +1480,7 @@ esac
 		Limit: 7,
 		SeekAfter: &beads.SeekBoundary{
 			CreatedAt: time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC),
-			ID:        "pc-9",
+			ID:        "gc-9",
 		},
 	})
 	if err != nil {

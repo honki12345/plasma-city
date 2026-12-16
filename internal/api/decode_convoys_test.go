@@ -9,8 +9,8 @@ import (
 func TestConvoysFromGenList_Valid(t *testing.T) {
 	owner := "mayor"
 	items := []genclient.Bead{
-		{Id: "pc-1", Title: "deploy v1", IssueType: "convoy", Status: "open", Assignee: &owner},
-		{Id: "pc-2", Title: "deploy v2", IssueType: "convoy", Status: "open"},
+		{Id: "gc-1", Title: "deploy v1", IssueType: "convoy", Status: "open", Assignee: &owner},
+		{Id: "gc-2", Title: "deploy v2", IssueType: "convoy", Status: "open"},
 	}
 	body := &genclient.ListBodyBead{Items: &items, Total: int64(len(items))}
 
@@ -19,10 +19,10 @@ func TestConvoysFromGenList_Valid(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("len = %d, want 2", len(got))
 	}
-	if got[0].ID != "pc-1" || got[0].Title != "deploy v1" || got[0].Type != "convoy" || got[0].Assignee != "mayor" {
+	if got[0].ID != "gc-1" || got[0].Title != "deploy v1" || got[0].Type != "convoy" || got[0].Assignee != "mayor" {
 		t.Errorf("got[0] = %+v", got[0])
 	}
-	if got[1].ID != "pc-2" || got[1].Assignee != "" {
+	if got[1].ID != "gc-2" || got[1].Assignee != "" {
 		t.Errorf("got[1] = %+v", got[1])
 	}
 }
@@ -58,7 +58,7 @@ func TestConvoysFromGenList_PartialMissingFields(t *testing.T) {
 	// A convoy bead with optional pointer fields absent must decode
 	// without panic to the zero values on the destination struct.
 	items := []genclient.Bead{
-		{Id: "pc-1", Title: "bare", IssueType: "convoy", Status: "open"},
+		{Id: "gc-1", Title: "bare", IssueType: "convoy", Status: "open"},
 	}
 	body := &genclient.ListBodyBead{Items: &items, Total: 1}
 
@@ -73,23 +73,23 @@ func TestConvoysFromGenList_PartialMissingFields(t *testing.T) {
 }
 
 func TestConvoyStatusFromGen_Valid(t *testing.T) {
-	convoy := genclient.Bead{Id: "pc-1", Title: "deploy", IssueType: "convoy", Status: "open"}
+	convoy := genclient.Bead{Id: "gc-1", Title: "deploy", IssueType: "convoy", Status: "open"}
 	children := []genclient.Bead{
-		{Id: "pc-2", Title: "child a", Status: "closed"},
-		{Id: "pc-3", Title: "child b", Status: "open"},
+		{Id: "gc-2", Title: "child a", Status: "closed"},
+		{Id: "gc-3", Title: "child b", Status: "open"},
 	}
 	prog := genclient.ConvoyProgress{Total: 2, Closed: 1}
 	resp := &genclient.ConvoyGetResponse{Convoy: &convoy, Children: &children, Progress: &prog}
 
 	got := convoyStatusFromGen(resp)
 
-	if got.Convoy.ID != "pc-1" || got.Convoy.Title != "deploy" {
-		t.Errorf("Convoy = %+v, want pc-1/deploy", got.Convoy)
+	if got.Convoy.ID != "gc-1" || got.Convoy.Title != "deploy" {
+		t.Errorf("Convoy = %+v, want gc-1/deploy", got.Convoy)
 	}
 	if len(got.Children) != 2 {
 		t.Fatalf("len(Children) = %d, want 2", len(got.Children))
 	}
-	if got.Children[0].ID != "pc-2" || got.Children[1].ID != "pc-3" {
+	if got.Children[0].ID != "gc-2" || got.Children[1].ID != "gc-3" {
 		t.Errorf("Children = %+v", got.Children)
 	}
 	if got.Progress.Total != 2 || got.Progress.Closed != 1 {
@@ -124,13 +124,13 @@ func TestConvoyStatusFromGen_Empty(t *testing.T) {
 func TestConvoyStatusFromGen_PartialMissingFields(t *testing.T) {
 	// Workflow-branch response has no convoy body; simple-convoy branch has
 	// no workflow fields. Translator must tolerate either.
-	convoy := genclient.Bead{Id: "pc-7", Title: "solo", IssueType: "convoy", Status: "open"}
+	convoy := genclient.Bead{Id: "gc-7", Title: "solo", IssueType: "convoy", Status: "open"}
 	resp := &genclient.ConvoyGetResponse{Convoy: &convoy}
 
 	got := convoyStatusFromGen(resp)
 
-	if got.Convoy.ID != "pc-7" {
-		t.Errorf("Convoy.ID = %q, want pc-7", got.Convoy.ID)
+	if got.Convoy.ID != "gc-7" {
+		t.Errorf("Convoy.ID = %q, want gc-7", got.Convoy.ID)
 	}
 	if got.Children == nil {
 		t.Error("Children must be non-nil empty slice")
@@ -145,14 +145,14 @@ func TestConvoyStatusFromGen_PartialMissingFields(t *testing.T) {
 
 func TestConvoyCheckFromGen_Valid(t *testing.T) {
 	resp := &genclient.ConvoyCheckResponse{
-		ConvoyId: "pc-1",
+		ConvoyId: "gc-1",
 		Total:    4,
 		Closed:   4,
 		Complete: true,
 	}
 	got := convoyCheckFromGen(resp)
-	if got.ConvoyID != "pc-1" || got.Total != 4 || got.Closed != 4 || !got.Complete {
-		t.Errorf("got = %+v, want {pc-1, 4, 4, true}", got)
+	if got.ConvoyID != "gc-1" || got.Total != 4 || got.Closed != 4 || !got.Complete {
+		t.Errorf("got = %+v, want {gc-1, 4, 4, true}", got)
 	}
 }
 
@@ -166,7 +166,7 @@ func TestConvoyCheckFromGen_Empty(t *testing.T) {
 func TestConvoyCheckFromGen_PartialMissingFields(t *testing.T) {
 	// Incomplete convoy: Complete=false, Closed < Total.
 	resp := &genclient.ConvoyCheckResponse{
-		ConvoyId: "pc-2",
+		ConvoyId: "gc-2",
 		Total:    3,
 		Closed:   1,
 		Complete: false,

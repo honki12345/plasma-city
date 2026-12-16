@@ -36,13 +36,13 @@ case "$op" in
     ;;
   list)
     cat > /dev/null  # consume stdin (filter)
-    echo '[{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"human","subject":"pc-1"},{"seq":2,"type":"bead.closed","ts":"2025-06-15T11:00:00Z","actor":"human","subject":"pc-1"}]'
+    echo '[{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"human","subject":"gc-1"},{"seq":2,"type":"bead.closed","ts":"2025-06-15T11:00:00Z","actor":"human","subject":"gc-1"}]'
     ;;
   latest-seq)
     echo '2'
     ;;
   watch)
-    echo '{"seq":3,"type":"bead.created","ts":"2025-06-15T12:00:00Z","actor":"human","subject":"pc-2"}'
+    echo '{"seq":3,"type":"bead.created","ts":"2025-06-15T12:00:00Z","actor":"human","subject":"gc-2"}'
     ;;
   *) exit 2 ;; # unknown operation
 esac
@@ -65,7 +65,7 @@ esac
 	p.Record(events.Event{
 		Type:    events.BeadCreated,
 		Actor:   "human",
-		Subject: "pc-1",
+		Subject: "gc-1",
 		Message: "Build Tower of Hanoi",
 	})
 
@@ -168,7 +168,7 @@ func TestListAppliesSDKFilterAndStripsScriptLimit(t *testing.T) {
 case "$1" in
   ensure-running) exit 2 ;;
   list) cat > "`+outFile+`"
-    echo '[{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"pc-1"},{"seq":2,"type":"bead.created","ts":"2025-06-15T10:31:00Z","actor":"actor-a","subject":"pc-1"},{"seq":3,"type":"bead.created","ts":"2025-06-15T10:32:00Z","actor":"actor-a","subject":"pc-2"}]'
+    echo '[{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"gc-1"},{"seq":2,"type":"bead.created","ts":"2025-06-15T10:31:00Z","actor":"actor-a","subject":"gc-1"},{"seq":3,"type":"bead.created","ts":"2025-06-15T10:32:00Z","actor":"actor-a","subject":"gc-2"}]'
     ;;
   *) exit 2 ;;
 esac
@@ -176,7 +176,7 @@ esac
 	p := NewProvider(script, os.Stderr)
 	until := time.Date(2025, 6, 15, 10, 31, 0, 0, time.UTC)
 
-	evts, err := p.List(events.Filter{Subject: "pc-1", Until: until, Limit: 1})
+	evts, err := p.List(events.Filter{Subject: "gc-1", Until: until, Limit: 1})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -219,22 +219,22 @@ case "$1" in
         exit 1
         ;;
     esac
-    echo '[{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"pc-1"},{"seq":2,"type":"bead.created","ts":"2025-06-15T10:31:00Z","actor":"actor-a","subject":"pc-2"}]'
+    echo '[{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"gc-1"},{"seq":2,"type":"bead.created","ts":"2025-06-15T10:31:00Z","actor":"actor-a","subject":"gc-2"}]'
     ;;
   *) exit 2 ;;
 esac
 `)
 	p := NewProvider(script, os.Stderr)
 
-	evts, err := p.List(events.Filter{Subject: "pc-1", Limit: 1})
+	evts, err := p.List(events.Filter{Subject: "gc-1", Limit: 1})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
 	if len(evts) != 1 {
 		t.Fatalf("List returned %d events, want 1", len(evts))
 	}
-	if evts[0].Subject != "pc-1" {
-		t.Fatalf("List returned subject %q, want pc-1", evts[0].Subject)
+	if evts[0].Subject != "gc-1" {
+		t.Fatalf("List returned subject %q, want gc-1", evts[0].Subject)
 	}
 }
 

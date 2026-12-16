@@ -16,18 +16,18 @@ import (
 
 func TestWispAutocloseClosesOpenMolecule(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "work item"})                                // pc-1
-	_, _ = store.Create(beads.Bead{Title: "wisp", Type: "molecule", ParentID: "pc-1"}) // pc-2
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "work item"})                                // gc-1
+	_, _ = store.Create(beads.Bead{Title: "wisp", Type: "molecule", ParentID: "gc-1"}) // gc-2
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
-	if !strings.Contains(stdout.String(), "Auto-closed molecule pc-2 on pc-1") {
+	if !strings.Contains(stdout.String(), "Auto-closed molecule gc-2 on gc-1") {
 		t.Errorf("stdout = %q, want auto-close message", stdout.String())
 	}
 
-	b, err := store.Get("pc-2")
+	b, err := store.Get("gc-2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,19 +40,19 @@ func TestWispAutocloseClosesMetadataAttachedMolecule(t *testing.T) {
 	store := beads.NewMemStore()
 	_, _ = store.Create(beads.Bead{
 		Title:    "work item",
-		Metadata: map[string]string{"molecule_id": "pc-2"},
-	}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "wisp", Type: "molecule"}) // pc-2
-	_ = store.Close("pc-1")
+		Metadata: map[string]string{"molecule_id": "gc-2"},
+	}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "wisp", Type: "molecule"}) // gc-2
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
-	if !strings.Contains(stdout.String(), "Auto-closed molecule pc-2 on pc-1") {
+	if !strings.Contains(stdout.String(), "Auto-closed molecule gc-2 on gc-1") {
 		t.Fatalf("stdout = %q, want metadata auto-close message", stdout.String())
 	}
 
-	b, err := store.Get("pc-2")
+	b, err := store.Get("gc-2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,30 +71,30 @@ func TestWispAutoclosePreservesParkedMoleculeSubtree(t *testing.T) {
 	store := beads.NewMemStore()
 	_, _ = store.Create(beads.Bead{
 		Title:    "dispatch/loop bead",
-		Metadata: map[string]string{"molecule_id": "pc-2"},
-	}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "molecule root", Type: "molecule"}) // pc-2 (open, parked)
+		Metadata: map[string]string{"molecule_id": "gc-2"},
+	}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "molecule root", Type: "molecule"}) // gc-2 (open, parked)
 	_, _ = store.Create(beads.Bead{
 		Title:    "human-gate",
 		Type:     "task",
-		ParentID: "pc-2",
+		ParentID: "gc-2",
 		Metadata: map[string]string{"pc.step_ref": "mol-adopt-pr.human-gate"},
-	}) // pc-3 (open, parked gate)
+	}) // gc-3 (open, parked gate)
 	_, _ = store.Create(beads.Bead{
 		Title:    "finalize",
 		Type:     "task",
-		ParentID: "pc-2",
+		ParentID: "gc-2",
 		Metadata: map[string]string{"pc.step_ref": "mol-adopt-pr.finalize"},
-	}) // pc-4 (open, blocked by the gate)
-	_ = store.Close("pc-1")
+	}) // gc-4 (open, blocked by the gate)
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
 	if stdout.String() != "" {
 		t.Fatalf("parked molecule must not be auto-closed, got %q", stdout.String())
 	}
-	for _, id := range []string{"pc-2", "pc-3", "pc-4"} {
+	for _, id := range []string{"gc-2", "gc-3", "gc-4"} {
 		b, err := store.Get(id)
 		if err != nil {
 			t.Fatalf("Get(%s): %v", id, err)
@@ -112,20 +112,20 @@ func TestWispAutocloseForceClosesTerminalMoleculeSubtree(t *testing.T) {
 	store := beads.NewMemStore()
 	_, _ = store.Create(beads.Bead{
 		Title:    "dispatch/loop bead",
-		Metadata: map[string]string{"molecule_id": "pc-2"},
-	}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "molecule root", Type: "molecule"})      // pc-2 (open)
-	_, _ = store.Create(beads.Bead{Title: "step", Type: "task", ParentID: "pc-2"}) // pc-3 (terminal)
-	_ = store.Close("pc-3")
-	_ = store.Close("pc-1")
+		Metadata: map[string]string{"molecule_id": "gc-2"},
+	}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "molecule root", Type: "molecule"})      // gc-2 (open)
+	_, _ = store.Create(beads.Bead{Title: "step", Type: "task", ParentID: "gc-2"}) // gc-3 (terminal)
+	_ = store.Close("gc-3")
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
-	if !strings.Contains(stdout.String(), "Auto-closed molecule pc-2 on pc-1") {
+	if !strings.Contains(stdout.String(), "Auto-closed molecule gc-2 on gc-1") {
 		t.Fatalf("stdout = %q, want auto-close message for terminal subtree", stdout.String())
 	}
-	root, err := store.Get("pc-2")
+	root, err := store.Get("gc-2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestWispAutoclosePreservesParkedMoleculeSubtreeOnWalkError(t *testing.T) {
 	// errors, but the reap's own close-path walk would succeed. So if the
 	// fail-safe regressed to `!terminal && descendants > 0`, the parked-check
 	// would misclassify the (false, 0) walk-error result as not-parked and the
-	// now-succeeding close walk would force-close pc-2..gc-4 — destroying the
+	// now-succeeding close walk would force-close gc-2..gc-4 — destroying the
 	// gate-close -> finalize handoff #3474 protects. With the fail-safe intact
 	// the close path is never reached and the subtree survives. This is the
 	// end-to-end coverage TestAttachedMoleculeIsParkedPreservesOnWalkError pins
@@ -213,32 +213,32 @@ func TestWispAutoclosePreservesParkedMoleculeSubtreeOnWalkError(t *testing.T) {
 	base := beads.NewMemStore()
 	_, _ = base.Create(beads.Bead{
 		Title:    "dispatch/loop bead",
-		Metadata: map[string]string{"molecule_id": "pc-2"},
-	}) // pc-1
-	_, _ = base.Create(beads.Bead{Title: "molecule root", Type: "molecule"}) // pc-2 (open, parked)
+		Metadata: map[string]string{"molecule_id": "gc-2"},
+	}) // gc-1
+	_, _ = base.Create(beads.Bead{Title: "molecule root", Type: "molecule"}) // gc-2 (open, parked)
 	_, _ = base.Create(beads.Bead{
 		Title:    "human-gate",
 		Type:     "task",
-		ParentID: "pc-2",
+		ParentID: "gc-2",
 		Metadata: map[string]string{"pc.step_ref": "mol-adopt-pr.human-gate"},
-	}) // pc-3 (open, parked gate)
+	}) // gc-3 (open, parked gate)
 	_, _ = base.Create(beads.Bead{
 		Title:    "finalize",
 		Type:     "task",
-		ParentID: "pc-2",
+		ParentID: "gc-2",
 		Metadata: map[string]string{"pc.step_ref": "mol-adopt-pr.finalize"},
-	}) // pc-4 (open, blocked by the gate)
-	_ = base.Close("pc-1")
+	}) // gc-4 (open, blocked by the gate)
+	_ = base.Close("gc-1")
 
-	store := &walkFailOnceStore{Store: base, failID: "pc-2"}
+	store := &walkFailOnceStore{Store: base, failID: "gc-2"}
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
 	if stdout.String() != "" {
 		t.Fatalf("walk-error fail-safe must not auto-close parked molecule, got %q", stdout.String())
 	}
-	for _, id := range []string{"pc-2", "pc-3", "pc-4"} {
+	for _, id := range []string{"gc-2", "gc-3", "gc-4"} {
 		b, err := store.Get(id)
 		if err != nil {
 			t.Fatalf("Get(%s): %v", id, err)
@@ -253,20 +253,20 @@ func TestWispAutocloseChecksDescendantsWhenAttachedRootAlreadyClosed(t *testing.
 	store := beads.NewMemStore()
 	_, _ = store.Create(beads.Bead{
 		Title:    "work item",
-		Metadata: map[string]string{"molecule_id": "pc-2"},
-	}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "molecule root", Type: "molecule"})      // pc-2
-	_, _ = store.Create(beads.Bead{Title: "step", Type: "task", ParentID: "pc-2"}) // pc-3
-	_ = store.Close("pc-2")
-	_ = store.Close("pc-1")
+		Metadata: map[string]string{"molecule_id": "gc-2"},
+	}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "molecule root", Type: "molecule"})      // gc-2
+	_, _ = store.Create(beads.Bead{Title: "step", Type: "task", ParentID: "gc-2"}) // gc-3
+	_ = store.Close("gc-2")
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
-	if !strings.Contains(stdout.String(), "Auto-closed molecule pc-2 on pc-1") {
+	if !strings.Contains(stdout.String(), "Auto-closed molecule gc-2 on gc-1") {
 		t.Fatalf("stdout = %q, want auto-close message for descendant cleanup", stdout.String())
 	}
-	child, err := store.Get("pc-3")
+	child, err := store.Get("gc-3")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,18 +449,18 @@ func (s staleCachedWispStore) Handles() beads.StoreHandles {
 
 func TestWispAutocloseTraversesChildrenViaLiveHandle(t *testing.T) {
 	mem := beads.NewMemStore()
-	_, _ = mem.Create(beads.Bead{Title: "work item"})                                // pc-1
-	_, _ = mem.Create(beads.Bead{Title: "wisp", Type: "molecule", ParentID: "pc-1"}) // pc-2
-	_ = mem.Close("pc-1")
+	_, _ = mem.Create(beads.Bead{Title: "work item"})                                // gc-1
+	_, _ = mem.Create(beads.Bead{Title: "wisp", Type: "molecule", ParentID: "gc-1"}) // gc-2
+	_ = mem.Close("gc-1")
 	store := tierNarrowListWispStore{MemStore: mem}
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
-	if !strings.Contains(stdout.String(), "Auto-closed molecule pc-2 on pc-1") {
+	if !strings.Contains(stdout.String(), "Auto-closed molecule gc-2 on gc-1") {
 		t.Fatalf("stdout = %q, want auto-close message for live-listed child", stdout.String())
 	}
-	b, err := mem.Get("pc-2")
+	b, err := mem.Get("gc-2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -491,13 +491,13 @@ func (s tierNarrowListWispStore) Handles() beads.StoreHandles {
 
 func TestWispAutocloseSkipsAlreadyClosed(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "work item"})                                // pc-1
-	_, _ = store.Create(beads.Bead{Title: "wisp", Type: "molecule", ParentID: "pc-1"}) // pc-2
-	_ = store.Close("pc-2")
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "work item"})                                // gc-1
+	_, _ = store.Create(beads.Bead{Title: "wisp", Type: "molecule", ParentID: "gc-1"}) // gc-2
+	_ = store.Close("gc-2")
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
 	if stdout.String() != "" {
 		t.Errorf("already-closed wisp should produce no output, got %q", stdout.String())
@@ -506,18 +506,18 @@ func TestWispAutocloseSkipsAlreadyClosed(t *testing.T) {
 
 func TestWispAutocloseSkipsNonMoleculeChildren(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "convoy", Type: "convoy"})               // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task", Type: "task", ParentID: "pc-1"}) // pc-2
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "convoy", Type: "convoy"})               // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task", Type: "task", ParentID: "gc-1"}) // gc-2
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
 	if stdout.String() != "" {
 		t.Errorf("non-molecule children should produce no output, got %q", stdout.String())
 	}
 
-	b, _ := store.Get("pc-2")
+	b, _ := store.Get("gc-2")
 	if b.Status != "open" {
 		t.Errorf("non-molecule child Status = %q, want %q", b.Status, "open")
 	}
@@ -525,11 +525,11 @@ func TestWispAutocloseSkipsNonMoleculeChildren(t *testing.T) {
 
 func TestWispAutocloseNoChildren(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "lone bead"}) // pc-1
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "lone bead"}) // gc-1
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
 	if stdout.String() != "" {
 		t.Errorf("no-children bead should produce no output, got %q", stdout.String())
@@ -538,20 +538,20 @@ func TestWispAutocloseNoChildren(t *testing.T) {
 
 func TestWispAutocloseMultipleMolecules(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "work item"})                                  // pc-1
-	_, _ = store.Create(beads.Bead{Title: "wisp A", Type: "molecule", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "wisp B", Type: "molecule", ParentID: "pc-1"}) // pc-3
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "work item"})                                  // gc-1
+	_, _ = store.Create(beads.Bead{Title: "wisp A", Type: "molecule", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "wisp B", Type: "molecule", ParentID: "gc-1"}) // gc-3
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doWispAutocloseWith(store, "pc-1", &stdout, beads.GraphStore{Store: store})
+	doWispAutocloseWith(store, "gc-1", &stdout, beads.GraphStore{Store: store})
 
 	out := stdout.String()
-	if !strings.Contains(out, "pc-2") || !strings.Contains(out, "pc-3") {
+	if !strings.Contains(out, "gc-2") || !strings.Contains(out, "gc-3") {
 		t.Errorf("should close both wisps, got %q", out)
 	}
 
-	for _, id := range []string{"pc-2", "pc-3"} {
+	for _, id := range []string{"gc-2", "gc-3"} {
 		b, _ := store.Get(id)
 		if b.Status != "closed" {
 			t.Errorf("wisp %s Status = %q, want %q", id, b.Status, "closed")
@@ -572,12 +572,12 @@ func TestWispAutocloseClosesRootOnlyWispViaInputConvoy(t *testing.T) {
 	// must reap the orphaned root via that input-convoy link; otherwise the open
 	// root re-routes to the pool and churns a fresh worker.
 	store := beads.NewMemStore()
-	issue, _ := store.Create(beads.Bead{Title: "work issue", Type: "task"}) // pc-1
+	issue, _ := store.Create(beads.Bead{Title: "work issue", Type: "task"}) // gc-1
 	convoy, _ := store.Create(beads.Bead{
 		Title:    "synthetic input convoy",
 		Type:     "convoy",
 		Metadata: map[string]string{beadmeta.SyntheticMetadataKey: "true"},
-	}) // pc-2
+	}) // gc-2
 	if err := store.DepAdd(convoy.ID, issue.ID, "tracks"); err != nil {
 		t.Fatalf("DepAdd(tracks): %v", err)
 	}
@@ -591,7 +591,7 @@ func TestWispAutocloseClosesRootOnlyWispViaInputConvoy(t *testing.T) {
 			beadmeta.RoutedToMetadataKey:        "/home/ds/plasmacity/polecat",
 			"pc.var.issue":                      issue.ID,
 		},
-	}) // pc-3
+	}) // gc-3
 
 	_ = store.Close(issue.ID)
 
@@ -753,12 +753,12 @@ func TestWispAutocloseClosesRootOnlyWispViaGraphResidentInputConvoy(t *testing.T
 // looks-like-success auto-close line may be written.
 func TestWispAutocloseFailsClosedOnRefusedGraphBinding(t *testing.T) {
 	store := beads.NewMemStore()
-	issue, _ := store.Create(beads.Bead{Title: "work issue", Type: "task"}) // pc-1
+	issue, _ := store.Create(beads.Bead{Title: "work issue", Type: "task"}) // gc-1
 	convoy, _ := store.Create(beads.Bead{
 		Title:    "synthetic input convoy",
 		Type:     "convoy",
 		Metadata: map[string]string{beadmeta.SyntheticMetadataKey: "true"},
-	}) // pc-2
+	}) // gc-2
 	if err := store.DepAdd(convoy.ID, issue.ID, "tracks"); err != nil {
 		t.Fatalf("DepAdd(tracks): %v", err)
 	}
@@ -770,7 +770,7 @@ func TestWispAutocloseFailsClosedOnRefusedGraphBinding(t *testing.T) {
 			beadmeta.FormulaContractMetadataKey: beadmeta.FormulaContractGraphV2,
 			beadmeta.InputConvoyIDMetadataKey:   convoy.ID,
 		},
-	}) // pc-3
+	}) // gc-3
 	_ = store.Close(issue.ID)
 
 	refused := refusedClassStore{err: standingStorageRefusal{

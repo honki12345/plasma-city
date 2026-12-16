@@ -238,7 +238,7 @@ func TestRecentRunsReadsHistory(t *testing.T) {
 // rejects beads that carry no order-run label (ok=false).
 func TestRunFromTrackingBeadDecodesScopedOutcomeOpenCursor(t *testing.T) {
 	b := beads.Bead{
-		ID:     "pc-42",
+		ID:     "gc-42",
 		Status: "open",
 		Labels: []string{
 			"order-tracking",
@@ -254,7 +254,7 @@ func TestRunFromTrackingBeadDecodesScopedOutcomeOpenCursor(t *testing.T) {
 		t.Fatal("RunFromTrackingBead ok = false, want true")
 	}
 	want := OrderRun{
-		ID:        "pc-42",
+		ID:        "gc-42",
 		Scoped:    "digest:rig:demo",
 		Outcome:   RunOutcomeWispFailed,
 		CreatedAt: b.CreatedAt,
@@ -364,19 +364,19 @@ func TestOrderRunStateMatchesLegacyFeedStatus(t *testing.T) {
 func TestListTrackingDecodesTrackingBeadsNewestFirst(t *testing.T) {
 	now := time.Now()
 	older := beads.Bead{
-		ID:        "pc-1",
+		ID:        "gc-1",
 		Status:    "open",
 		CreatedAt: now.Add(-time.Hour),
 		Labels:    []string{"order-tracking", "order-run:rig/a"},
 	}
 	newer := beads.Bead{
-		ID:        "pc-2",
+		ID:        "gc-2",
 		Status:    "open",
 		CreatedAt: now,
 		Labels:    []string{"order-tracking", "order-run:rig/b"},
 	}
 	unlabeled := beads.Bead{
-		ID:        "pc-3",
+		ID:        "gc-3",
 		Status:    "open",
 		CreatedAt: now.Add(-30 * time.Minute),
 	}
@@ -408,13 +408,13 @@ func TestListTrackingDecodesTrackingBeadsNewestFirst(t *testing.T) {
 func TestListTrackingIncludesClosedRuns(t *testing.T) {
 	now := time.Now()
 	open := beads.Bead{
-		ID:        "pc-1",
+		ID:        "gc-1",
 		Status:    "open",
 		CreatedAt: now.Add(-time.Hour),
 		Labels:    []string{"order-tracking", "order-run:rig/a"},
 	}
 	closed := beads.Bead{
-		ID:        "pc-2",
+		ID:        "gc-2",
 		Status:    "closed",
 		CreatedAt: now,
 		Labels:    []string{"order-tracking", "order-run:rig/b"},
@@ -440,13 +440,13 @@ func TestListTrackingIncludesClosedRuns(t *testing.T) {
 func TestLatestOpenRunIgnoresClosedRuns(t *testing.T) {
 	now := time.Now()
 	olderOpen := beads.Bead{
-		ID:        "pc-1",
+		ID:        "gc-1",
 		Status:    "open",
 		CreatedAt: now.Add(-time.Hour),
 		Labels:    []string{"order-tracking", "order-run:rig/agent"},
 	}
 	newerClosed := beads.Bead{
-		ID:        "pc-2",
+		ID:        "gc-2",
 		Status:    "closed",
 		CreatedAt: now,
 		Labels:    []string{"order-tracking", "order-run:rig/agent", "wisp"},
@@ -461,12 +461,12 @@ func TestLatestOpenRunIgnoresClosedRuns(t *testing.T) {
 	if !found {
 		t.Fatal("found = false, want true (older open run)")
 	}
-	if run.ID != "pc-1" {
-		t.Errorf("run.ID = %q, want pc-1 (open run, not the newer closed run)", run.ID)
+	if run.ID != "gc-1" {
+		t.Errorf("run.ID = %q, want gc-1 (open run, not the newer closed run)", run.ID)
 	}
 
 	allClosed := beads.NewMemStoreFrom(1, []beads.Bead{{
-		ID:        "pc-9",
+		ID:        "gc-9",
 		Status:    "closed",
 		CreatedAt: now,
 		Labels:    []string{"order-tracking", "order-run:rig/agent"},

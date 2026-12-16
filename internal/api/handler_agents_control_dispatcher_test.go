@@ -142,12 +142,12 @@ func TestSessionToResponseControlDispatcherHasNoProvider(t *testing.T) {
 		},
 	}
 
-	got := sessionToResponse(session.Info{ID: "pc-1", Template: config.ControlDispatcherAgentName}, cfg)
+	got := sessionToResponse(session.Info{ID: "gc-1", Template: config.ControlDispatcherAgentName}, cfg)
 	if got.Provider != "" || got.DisplayName != "" {
 		t.Errorf("control-dispatcher session provider = %q, display_name = %q; want both empty", got.Provider, got.DisplayName)
 	}
 
-	got = sessionToResponse(session.Info{ID: "pc-2", Template: "coder"}, cfg)
+	got = sessionToResponse(session.Info{ID: "gc-2", Template: "coder"}, cfg)
 	if got.Provider != "claude" || got.DisplayName != "Claude Code" {
 		t.Errorf("coder session provider = %q, display_name = %q; want the workspace default claude / Claude Code", got.Provider, got.DisplayName)
 	}

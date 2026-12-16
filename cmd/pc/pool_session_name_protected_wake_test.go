@@ -151,7 +151,7 @@ func TestReleaseOrphanedPoolAssignments_ProtectionDoesNotCrossStoreIDCollision(t
 		return wb
 	}
 
-	// Two independent stores each mint their own "pc-1": storeA holds the wake
+	// Two independent stores each mint their own "gc-1": storeA holds the wake
 	// candidate under ref "", storeB holds a genuinely orphaned bead of the
 	// same ID under ref "rig:b".
 	storeA := beads.NewMemStore()

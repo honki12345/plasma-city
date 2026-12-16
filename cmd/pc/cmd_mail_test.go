@@ -70,7 +70,7 @@ func (countOnlyMailProvider) Count(recipient string) (int, int, error) {
 	switch recipient {
 	case "sky":
 		return 2, 1, nil
-	case "pc-1":
+	case "gc-1":
 		return 1, 1, nil
 	default:
 		return 0, 0, nil
@@ -104,12 +104,12 @@ func TestMailSendSuccess(t *testing.T) {
 	if stderr.Len() > 0 {
 		t.Errorf("unexpected stderr: %q", stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Sent message pc-1 to mayor") {
+	if !strings.Contains(stdout.String(), "Sent message gc-1 to mayor") {
 		t.Errorf("stdout = %q, want sent confirmation", stdout.String())
 	}
 
 	// Verify the bead was created correctly.
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestMailSendToHuman(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0", code)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -321,7 +321,7 @@ func TestMailSendAgentToAgent(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0", code)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,10 +336,10 @@ func TestMailSendAgentToAgent(t *testing.T) {
 func TestDefaultMailIdentityPrefersSessionIDOverGCAgentFallback(t *testing.T) {
 	t.Setenv("PC_ALIAS", "")
 	t.Setenv("PC_AGENT", "mayor")
-	t.Setenv("PC_SESSION_ID", "pc-123")
+	t.Setenv("PC_SESSION_ID", "gc-123")
 
-	if got := defaultMailIdentity(); got != "pc-123" {
-		t.Fatalf("defaultMailIdentity() = %q, want pc-123", got)
+	if got := defaultMailIdentity(); got != "gc-123" {
+		t.Fatalf("defaultMailIdentity() = %q, want gc-123", got)
 	}
 }
 
@@ -1211,7 +1211,7 @@ mode = "always"
 	if target.display != "gcw/gas-city-architect" {
 		t.Fatalf("display = %q, want gcw/gas-city-architect", target.display)
 	}
-	want := []string{"gcw/gas-city-architect", "pc-1", "gas-city-architect"}
+	want := []string{"gcw/gas-city-architect", "gc-1", "gas-city-architect"}
 	if strings.Join(target.recipients, ",") != strings.Join(want, ",") {
 		t.Fatalf("recipients = %#v, want %#v", target.recipients, want)
 	}
@@ -1587,7 +1587,7 @@ func TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox(t *test
 		t.Fatalf("EnsureCanonicalMetadata(): %v", err)
 	}
 	if err := ensureCanonicalScopeConfigState(fsys.OSFS{}, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginCityCanonical,
 		EndpointStatus: contract.EndpointStatusVerified,
 		DoltHost:       "127.0.0.1",
@@ -1607,7 +1607,7 @@ func TestCmdMailInbox_NormalizesCanonicalManagedProviderEnvAndReadsInbox(t *test
 	if err != nil {
 		t.Fatalf("OpenNativeStorage(): %v", err)
 	}
-	if err := nativeStorage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := nativeStorage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		_ = nativeStorage.Close()
 		t.Fatalf("SetConfig(issue_prefix): %v", err)
 	}
@@ -1677,8 +1677,8 @@ func TestMailInboxEmpty(t *testing.T) {
 func TestDoMailInbox_RendersMessagesFromReader(t *testing.T) {
 	reader := &recordingMailInboxReader{inbox: map[string][]mail.Message{
 		"mayor": {
-			{ID: "pc-1", From: "human", To: "mayor", Body: "hey there"},
-			{ID: "pc-2", From: "worker", To: "mayor", Body: "status?"},
+			{ID: "gc-1", From: "human", To: "mayor", Body: "hey there"},
+			{ID: "gc-2", From: "worker", To: "mayor", Body: "status?"},
 		},
 	}}
 
@@ -1692,7 +1692,7 @@ func TestDoMailInbox_RendersMessagesFromReader(t *testing.T) {
 	}
 
 	out := stdout.String()
-	for _, want := range []string{"ID", "FROM", "BODY", "pc-1", "human", "hey there", "pc-2", "worker", "status?"} {
+	for _, want := range []string{"ID", "FROM", "BODY", "gc-1", "human", "hey there", "gc-2", "worker", "status?"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout missing %q:\n%s", want, out)
 		}
@@ -1805,7 +1805,7 @@ func TestMailReadSuccess(t *testing.T) {
 	mp.Send("human", "mayor", "Hello", "hey, are you still there?") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailRead(mp, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailRead(mp, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailRead = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -1815,7 +1815,7 @@ func TestMailReadSuccess(t *testing.T) {
 
 	out := stdout.String()
 	for _, want := range []string{
-		"ID:       pc-1",
+		"ID:       gc-1",
 		"From:     human",
 		"To:       mayor",
 		"Subject:  Hello",
@@ -1827,7 +1827,7 @@ func TestMailReadSuccess(t *testing.T) {
 	}
 
 	// Verify bead is still open (read only adds "read" label, NOT closed).
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1855,7 +1855,7 @@ func TestMailReadNotFound(t *testing.T) {
 	mp := beadmail.New(store)
 
 	var stderr bytes.Buffer
-	code := doMailRead(mp, events.Discard, []string{"pc-999"}, &bytes.Buffer{}, &stderr)
+	code := doMailRead(mp, events.Discard, []string{"gc-999"}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doMailRead = %d, want 1", code)
 	}
@@ -1868,11 +1868,11 @@ func TestMailReadAlreadyRead(t *testing.T) {
 	store := beads.NewMemStore()
 	mp := beadmail.New(store)
 	mp.Send("human", "mayor", "", "old news") //nolint:errcheck
-	mp.Read("pc-1")                           //nolint:errcheck
+	mp.Read("gc-1")                           //nolint:errcheck
 
 	// Reading an already-read message should still display it without error.
 	var stdout, stderr bytes.Buffer
-	code := doMailRead(mp, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailRead(mp, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailRead = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -1887,7 +1887,7 @@ func TestMailReadJSON(t *testing.T) {
 	mp.Send("human", "mayor", "Hello", "read json") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailReadWithJSON(mp, events.Discard, []string{"pc-1"}, true, &stdout, &stderr)
+	code := doMailReadWithJSON(mp, events.Discard, []string{"gc-1"}, true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailReadWithJSON = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -1898,7 +1898,7 @@ func TestMailReadJSON(t *testing.T) {
 	if err := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &got); err != nil {
 		t.Fatalf("unmarshal stdout: %v; output=%s", err, stdout.String())
 	}
-	if got.SchemaVersion != "1" || got.Message.ID != "pc-1" || got.Message.Body != "read json" || !got.Message.Read {
+	if got.SchemaVersion != "1" || got.Message.ID != "gc-1" || got.Message.Body != "read json" || !got.Message.Read {
 		t.Fatalf("unexpected JSON result: %+v", got)
 	}
 	validateJSONResultSchema(t, []string{"mail", "read"}, stdout.Bytes())
@@ -1911,16 +1911,16 @@ func TestMailReadJSONRecordsEventWhenOutputFails(t *testing.T) {
 	rec := events.NewFake()
 
 	var stderr bytes.Buffer
-	code := doMailReadWithJSON(mp, rec, []string{"pc-1"}, true, failingWriter{}, &stderr)
+	code := doMailReadWithJSON(mp, rec, []string{"gc-1"}, true, failingWriter{}, &stderr)
 	if code != 1 {
 		t.Fatalf("doMailReadWithJSON = %d, want 1", code)
 	}
 	if !strings.Contains(stderr.String(), "write failed") {
 		t.Fatalf("stderr = %q, want write failure", stderr.String())
 	}
-	msg, err := mp.Get("pc-1")
+	msg, err := mp.Get("gc-1")
 	if err != nil {
-		t.Fatalf("Get pc-1: %v", err)
+		t.Fatalf("Get gc-1: %v", err)
 	}
 	if !msg.Read {
 		t.Fatal("message was not marked read")
@@ -1929,8 +1929,8 @@ func TestMailReadJSONRecordsEventWhenOutputFails(t *testing.T) {
 		t.Fatalf("recorded events = %d, want 1: %#v", len(rec.Events), rec.Events)
 	}
 	got := rec.Events[0]
-	if got.Type != events.MailRead || got.Subject != "pc-1" {
-		t.Fatalf("recorded event = %#v, want MailRead for pc-1", got)
+	if got.Type != events.MailRead || got.Subject != "gc-1" {
+		t.Fatalf("recorded event = %#v, want MailRead for gc-1", got)
 	}
 }
 
@@ -1942,7 +1942,7 @@ func TestMailPeekSuccess(t *testing.T) {
 	mp.Send("human", "mayor", "Hello", "peek body") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailPeek(mp, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailPeek(mp, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailPeek = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -1976,7 +1976,7 @@ func TestMailPeekJSON(t *testing.T) {
 	mp.Send("human", "mayor", "Hello", "peek json") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailPeekWithJSON(mp, []string{"pc-1"}, true, &stdout, &stderr)
+	code := doMailPeekWithJSON(mp, []string{"gc-1"}, true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailPeekWithJSON = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -1987,7 +1987,7 @@ func TestMailPeekJSON(t *testing.T) {
 	if err := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &got); err != nil {
 		t.Fatalf("unmarshal stdout: %v; output=%s", err, stdout.String())
 	}
-	if got.SchemaVersion != "1" || got.Message.ID != "pc-1" || got.Message.Body != "peek json" || got.Message.Read {
+	if got.SchemaVersion != "1" || got.Message.ID != "gc-1" || got.Message.Body != "peek json" || got.Message.Read {
 		t.Fatalf("unexpected JSON result: %+v", got)
 	}
 	validateJSONResultSchema(t, []string{"mail", "peek"}, stdout.Bytes())
@@ -2001,11 +2001,11 @@ func TestMailReplySuccess(t *testing.T) {
 	mp.Send("alice", "bob", "Hello", "first") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailReply(mp, events.Discard, "pc-1", "bob", "RE: Hello", "reply body", nil, &stdout, &stderr)
+	code := doMailReply(mp, events.Discard, "gc-1", "bob", "RE: Hello", "reply body", nil, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailReply = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Replied to pc-1") {
+	if !strings.Contains(stdout.String(), "Replied to gc-1") {
 		t.Errorf("stdout = %q, want reply confirmation", stdout.String())
 	}
 	if !strings.Contains(stdout.String(), "to alice") {
@@ -2026,11 +2026,11 @@ func TestMailReplyNotifySuccess(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := doMailReply(mp, events.Discard, "pc-1", "bob", "RE: Hello", "reply body", nf, &stdout, &stderr)
+	code := doMailReply(mp, events.Discard, "gc-1", "bob", "RE: Hello", "reply body", nf, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailReply = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Replied to pc-1") {
+	if !strings.Contains(stdout.String(), "Replied to gc-1") {
 		t.Errorf("stdout = %q, want reply confirmation", stdout.String())
 	}
 	if nudged != "alice" {
@@ -2051,11 +2051,11 @@ func TestMailReplyNotifyNudgeError(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := doMailReply(mp, events.Discard, "pc-1", "bob", "RE: Hello", "reply body", nf, &stdout, &stderr)
+	code := doMailReply(mp, events.Discard, "gc-1", "bob", "RE: Hello", "reply body", nf, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailReply = %d, want 0 (nudge failure is non-fatal); stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Replied to pc-1") {
+	if !strings.Contains(stdout.String(), "Replied to gc-1") {
 		t.Errorf("stdout = %q, want reply confirmation", stdout.String())
 	}
 	if !strings.Contains(stderr.String(), "nudge failed") {
@@ -2099,11 +2099,11 @@ func TestCmdMailReply_FallsBackToGCSessionIDWhenAliasMissing(t *testing.T) {
 	t.Setenv("PC_AGENT", "codeprobe-worker")
 
 	var stdout, stderr bytes.Buffer
-	code := cmdMailReply([]string{"pc-2", "reply body"}, "", "", false, &stdout, &stderr)
+	code := cmdMailReply([]string{"gc-2", "reply body"}, "", "", false, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("cmdMailReply() = %d, want 0; stdout=%s stderr=%s", code, stdout.String(), stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Replied to pc-2") {
+	if !strings.Contains(stdout.String(), "Replied to gc-2") {
 		t.Fatalf("stdout = %q, want reply confirmation", stdout.String())
 	}
 	if !strings.Contains(stdout.String(), "to alice") {
@@ -2184,7 +2184,7 @@ func TestCmdMailReplyExecProviderNotifyQueuesNudge(t *testing.T) {
 	t.Setenv("PC_MAIL", "exec:"+script)
 
 	var stdout, stderr bytes.Buffer
-	code := cmdMailReply([]string{"pc-1", "reply body"}, "", "", true, &stdout, &stderr)
+	code := cmdMailReply([]string{"gc-1", "reply body"}, "", "", true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("cmdMailReply() = %d, want 0; stdout=%s stderr=%s", code, stdout.String(), stderr.String())
 	}
@@ -2201,7 +2201,7 @@ func TestMailReplyNudgeAliasQueuesNudge(t *testing.T) {
 	if cmd.Flags().Lookup("nudge") == nil {
 		t.Fatal("reply command missing --nudge alias")
 	}
-	cmd.SetArgs([]string{"pc-1", "--nudge", "reply body"})
+	cmd.SetArgs([]string{"gc-1", "--nudge", "reply body"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("reply --nudge: %v; stdout=%s stderr=%s", err, stdout.String(), stderr.String())
 	}
@@ -2221,11 +2221,11 @@ func TestCmdMailReplyExecProviderNotifyWithoutCityWarnsAndSendsReply(t *testing.
 	t.Chdir(t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	code := cmdMailReply([]string{"pc-1", "reply body"}, "", "", true, &stdout, &stderr)
+	code := cmdMailReply([]string{"gc-1", "reply body"}, "", "", true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("cmdMailReply() = %d, want 0; stdout=%s stderr=%s", code, stdout.String(), stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Replied to pc-1") {
+	if !strings.Contains(stdout.String(), "Replied to gc-1") {
 		t.Fatalf("stdout = %q, want reply confirmation", stdout.String())
 	}
 	if !strings.Contains(stderr.String(), "--notify requested but no city store available") {
@@ -2255,7 +2255,7 @@ func TestCmdMailReplyExecProviderNotifyResolvesNonHumanSender(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := cmdMailReply([]string{"pc-1", "reply body"}, "", "", true, &stdout, &stderr)
+	code := cmdMailReply([]string{"gc-1", "reply body"}, "", "", true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("cmdMailReply() = %d, want 0; stdout=%s stderr=%s", code, stdout.String(), stderr.String())
 	}
@@ -2418,11 +2418,11 @@ func TestMailMarkReadSuccess(t *testing.T) {
 	mp.Send("human", "mayor", "", "mark me") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailMarkRead(mp, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailMarkRead(mp, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailMarkRead = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Marked pc-1 as read") {
+	if !strings.Contains(stdout.String(), "Marked gc-1 as read") {
 		t.Errorf("stdout = %q, want confirmation", stdout.String())
 	}
 }
@@ -2431,14 +2431,14 @@ func TestMailMarkUnreadSuccess(t *testing.T) {
 	store := beads.NewMemStore()
 	mp := beadmail.New(store)
 	mp.Send("human", "mayor", "", "unmark me") //nolint:errcheck
-	mp.MarkRead("pc-1")                        //nolint:errcheck
+	mp.MarkRead("gc-1")                        //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailMarkUnread(mp, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailMarkUnread(mp, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailMarkUnread = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Marked pc-1 as unread") {
+	if !strings.Contains(stdout.String(), "Marked gc-1 as unread") {
 		t.Errorf("stdout = %q, want confirmation", stdout.String())
 	}
 }
@@ -2451,11 +2451,11 @@ func TestMailDeleteSuccess(t *testing.T) {
 	mp.Send("human", "mayor", "", "delete me") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailDelete(mp, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailDelete(mp, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailDelete = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Deleted message pc-1") {
+	if !strings.Contains(stdout.String(), "Deleted message gc-1") {
 		t.Errorf("stdout = %q, want deletion confirmation", stdout.String())
 	}
 }
@@ -2487,12 +2487,12 @@ func TestMailDeleteMultiSuccess(t *testing.T) {
 
 	var stdout, stderr bytes.Buffer
 	rec := &memRecorder{}
-	code := doMailDelete(mp, rec, []string{"pc-1", "pc-2", "pc-3"}, &stdout, &stderr)
+	code := doMailDelete(mp, rec, []string{"gc-1", "gc-2", "gc-3"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailDelete = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
-	for _, want := range []string{"Deleted message pc-1", "Deleted message pc-2", "Deleted message pc-3"} {
+	for _, want := range []string{"Deleted message gc-1", "Deleted message gc-2", "Deleted message gc-3"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout missing %q:\n%s", want, out)
 		}
@@ -2500,7 +2500,7 @@ func TestMailDeleteMultiSuccess(t *testing.T) {
 	if n := len(rec.events); n != 3 {
 		t.Errorf("recorded events = %d, want 3", n)
 	}
-	for _, id := range []string{"pc-1", "pc-2", "pc-3"} {
+	for _, id := range []string{"gc-1", "gc-2", "gc-3"} {
 		b, err := store.Get(id)
 		if err != nil {
 			t.Fatalf("Get(%s) after delete: %v (want bead retained)", id, err)
@@ -2547,11 +2547,11 @@ func TestMailDeleteWhitespaceJoinedIDs(t *testing.T) {
 
 	var stdout, stderr bytes.Buffer
 	rec := &memRecorder{}
-	code := doMailDelete(mp, rec, []string{"pc-1 pc-2\tgc-3"}, &stdout, &stderr)
+	code := doMailDelete(mp, rec, []string{"gc-1 gc-2\tgc-3"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailDelete = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	for _, want := range []string{"Deleted message pc-1", "Deleted message pc-2", "Deleted message pc-3"} {
+	for _, want := range []string{"Deleted message gc-1", "Deleted message gc-2", "Deleted message gc-3"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("stdout missing %q:\n%s", want, stdout.String())
 		}
@@ -2559,7 +2559,7 @@ func TestMailDeleteWhitespaceJoinedIDs(t *testing.T) {
 	if n := len(rec.events); n != 3 {
 		t.Errorf("recorded events = %d, want 3", n)
 	}
-	for _, id := range []string{"pc-1", "pc-2", "pc-3"} {
+	for _, id := range []string{"gc-1", "gc-2", "gc-3"} {
 		b, err := store.Get(id)
 		if err != nil {
 			t.Fatalf("Get(%s) after delete: %v", id, err)
@@ -2580,7 +2580,7 @@ func TestMailDeleteWhitespaceJoinedIDsJSON(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := doMailDeleteJSON(mp, events.Discard, []string{"pc-1 pc-2"}, true, &stdout, &stderr)
+	code := doMailDeleteJSON(mp, events.Discard, []string{"gc-1 gc-2"}, true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailDeleteJSON = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -2588,7 +2588,7 @@ func TestMailDeleteWhitespaceJoinedIDsJSON(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
 		t.Fatalf("unmarshal result: %v; stdout: %s", err, stdout.String())
 	}
-	if want := []string{"pc-1", "pc-2"}; !slices.Equal(got.IDs, want) {
+	if want := []string{"gc-1", "gc-2"}; !slices.Equal(got.IDs, want) {
 		t.Errorf("result IDs = %v, want %v", got.IDs, want)
 	}
 	if got.Count == nil || *got.Count != 2 {
@@ -2883,7 +2883,7 @@ func TestMailCountTargetIncludesHistoricalAliases(t *testing.T) {
 func TestMailCountTargetUsesCountPerRecipient(t *testing.T) {
 	target := resolvedMailTarget{
 		display:    "sky",
-		recipients: []string{"sky", "pc-1"},
+		recipients: []string{"sky", "gc-1"},
 	}
 
 	var stdout, stderr bytes.Buffer
@@ -2904,21 +2904,21 @@ func TestMailArchiveSuccess(t *testing.T) {
 	mp.Send("human", "mayor", "", "dismiss me") //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailArchive(mp, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailArchive(mp, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailArchive = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	if stderr.Len() > 0 {
 		t.Errorf("unexpected stderr: %q", stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Archived message pc-1") {
+	if !strings.Contains(stdout.String(), "Archived message gc-1") {
 		t.Errorf("stdout = %q, want archived confirmation", stdout.String())
 	}
 
 	// Verify bead is retained (closed, not deleted).
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
-		t.Fatalf("store.Get(pc-1) after archive: %v (want bead retained)", err)
+		t.Fatalf("store.Get(gc-1) after archive: %v (want bead retained)", err)
 	}
 	if b.Status != "closed" {
 		t.Errorf("bead status = %q, want \"closed\"", b.Status)
@@ -2935,16 +2935,16 @@ func TestMailArchiveWhitespaceJoinedIDs(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := doMailArchive(mp, events.Discard, []string{"pc-1 pc-2\ngc-3"}, &stdout, &stderr)
+	code := doMailArchive(mp, events.Discard, []string{"gc-1 gc-2\ngc-3"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailArchive = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	for _, want := range []string{"Archived message pc-1", "Archived message pc-2", "Archived message pc-3"} {
+	for _, want := range []string{"Archived message gc-1", "Archived message gc-2", "Archived message gc-3"} {
 		if !strings.Contains(stdout.String(), want) {
 			t.Errorf("stdout missing %q:\n%s", want, stdout.String())
 		}
 	}
-	for _, id := range []string{"pc-1", "pc-2", "pc-3"} {
+	for _, id := range []string{"gc-1", "gc-2", "gc-3"} {
 		b, err := store.Get(id)
 		if err != nil {
 			t.Fatalf("Get(%s) after archive: %v", id, err)
@@ -2974,14 +2974,14 @@ func TestMailArchiveMissingBeadAlreadyArchived(t *testing.T) {
 	mp := beadmail.New(store)
 
 	var stdout, stderr bytes.Buffer
-	code := doMailArchive(mp, events.Discard, []string{"pc-999"}, &stdout, &stderr)
+	code := doMailArchive(mp, events.Discard, []string{"gc-999"}, &stdout, &stderr)
 	if code != 0 {
 		t.Errorf("doMailArchive = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	if stderr.Len() > 0 {
 		t.Errorf("unexpected stderr: %q", stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Already archived pc-999") {
+	if !strings.Contains(stdout.String(), "Already archived gc-999") {
 		t.Errorf("stdout = %q, want already archived confirmation", stdout.String())
 	}
 }
@@ -2992,7 +2992,7 @@ func TestMailArchiveNonMessage(t *testing.T) {
 	store.Create(beads.Bead{Title: "a task"}) //nolint:errcheck // Type defaults to "" (task)
 
 	var stderr bytes.Buffer
-	code := doMailArchive(mp, events.Discard, []string{"pc-1"}, &bytes.Buffer{}, &stderr)
+	code := doMailArchive(mp, events.Discard, []string{"gc-1"}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doMailArchive = %d, want 1", code)
 	}
@@ -3005,15 +3005,15 @@ func TestMailArchiveAlreadyClosed(t *testing.T) {
 	store := beads.NewMemStore()
 	mp := beadmail.New(store)
 	mp.Send("human", "mayor", "", "old") //nolint:errcheck
-	mp.Archive("pc-1")                   //nolint:errcheck
+	mp.Archive("gc-1")                   //nolint:errcheck
 
 	var stdout, stderr bytes.Buffer
-	code := doMailArchive(mp, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doMailArchive(mp, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailArchive = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	// Already-deleted messages report as already archived.
-	if !strings.Contains(stdout.String(), "Already archived pc-1") {
+	if !strings.Contains(stdout.String(), "Already archived gc-1") {
 		t.Errorf("stdout = %q, want 'Already archived'", stdout.String())
 	}
 }
@@ -3029,12 +3029,12 @@ func TestMailArchiveMultiSuccess(t *testing.T) {
 
 	var stdout, stderr bytes.Buffer
 	rec := &memRecorder{}
-	code := doMailArchive(mp, rec, []string{"pc-1", "pc-2", "pc-3"}, &stdout, &stderr)
+	code := doMailArchive(mp, rec, []string{"gc-1", "gc-2", "gc-3"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailArchive = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
-	for _, want := range []string{"Archived message pc-1", "Archived message pc-2", "Archived message pc-3"} {
+	for _, want := range []string{"Archived message gc-1", "Archived message gc-2", "Archived message gc-3"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout missing %q:\n%s", want, out)
 		}
@@ -3054,7 +3054,7 @@ func TestMailArchiveManyJSONEmitsBatchShape(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := doMailArchiveManyJSON(mp, events.Discard, []string{"pc-1", "pc-2", "pc-3"}, true, &stdout, &stderr)
+	code := doMailArchiveManyJSON(mp, events.Discard, []string{"gc-1", "gc-2", "gc-3"}, true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doMailArchiveManyJSON = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -3085,8 +3085,8 @@ func TestMailArchiveManyJSONEmitsBatchShape(t *testing.T) {
 	if got.SchemaVersion != "1" || !got.OK || got.Command != "mail.archive" || got.Action != "archive" {
 		t.Fatalf("unexpected envelope: %+v", got)
 	}
-	if strings.Join(got.IDs, ",") != "pc-1,pc-2,pc-3" {
-		t.Fatalf("ids = %v, want [pc-1 pc-2 pc-3]", got.IDs)
+	if strings.Join(got.IDs, ",") != "gc-1,gc-2,gc-3" {
+		t.Fatalf("ids = %v, want [gc-1 gc-2 gc-3]", got.IDs)
 	}
 	if got.Count != 3 {
 		t.Fatalf("count = %d, want 3", got.Count)
@@ -3286,14 +3286,14 @@ func TestMailSendNotifySuccess(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("doMailSend = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Sent message pc-1 to mayor") {
+	if !strings.Contains(stdout.String(), "Sent message gc-1 to mayor") {
 		t.Errorf("stdout = %q, want sent confirmation", stdout.String())
 	}
 	if nudged != "mayor" {
 		t.Errorf("nudgeFn called with %q, want %q", nudged, "mayor")
 	}
-	if nudgedMessageID != "pc-1" {
-		t.Errorf("nudgeFn called with messageID %q, want %q (the sent message's ID)", nudgedMessageID, "pc-1")
+	if nudgedMessageID != "gc-1" {
+		t.Errorf("nudgeFn called with messageID %q, want %q (the sent message's ID)", nudgedMessageID, "gc-1")
 	}
 }
 
@@ -3322,7 +3322,7 @@ func TestMailSendReportsSentBeforeNudging(t *testing.T) {
 	if !nudged {
 		t.Fatal("nudgeFn was not called")
 	}
-	if !strings.Contains(stdoutAtNudge, "Sent message pc-1 to mayor") {
+	if !strings.Contains(stdoutAtNudge, "Sent message gc-1 to mayor") {
 		t.Errorf("stdout when the nudge ran = %q, want the sent confirmation already printed", stdoutAtNudge)
 	}
 }
@@ -3342,7 +3342,7 @@ func TestMailSendNotifyNudgeError(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0 (nudge failure is non-fatal); stderr: %s", code, stderr.String())
 	}
 	// Mail should still be sent.
-	if !strings.Contains(stdout.String(), "Sent message pc-1 to mayor") {
+	if !strings.Contains(stdout.String(), "Sent message gc-1 to mayor") {
 		t.Errorf("stdout = %q, want sent confirmation", stdout.String())
 	}
 	// Warning should appear on stderr.
@@ -3382,7 +3382,7 @@ func TestMailSendWithoutNotify(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("doMailSend = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Sent message pc-1 to mayor") {
+	if !strings.Contains(stdout.String(), "Sent message gc-1 to mayor") {
 		t.Errorf("stdout = %q, want sent confirmation", stdout.String())
 	}
 	if stderr.Len() > 0 {
@@ -3404,7 +3404,7 @@ func TestMailSendSubjectFlag(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0", code)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3425,7 +3425,7 @@ func TestMailSendSubjectAndMessage(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0", code)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3455,7 +3455,7 @@ func TestMailSendSubjectOnlyStoresEmptyBody(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0", code)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3474,10 +3474,10 @@ func TestMailSendSubjectOnlyStoresEmptyBody(t *testing.T) {
 // message here, so it must render as the message.
 func TestFormatInjectOutputSubjectOnlyRendersSubjectAsMessage(t *testing.T) {
 	out := formatInjectOutput([]mail.Message{
-		{ID: "pc-1", From: "human", To: "mayor", Subject: "Build is green"},
+		{ID: "gc-1", From: "human", To: "mayor", Subject: "Build is green"},
 	})
 
-	if want := "- pc-1 from human: Build is green"; !strings.Contains(out, want) {
+	if want := "- gc-1 from human: Build is green"; !strings.Contains(out, want) {
 		t.Errorf("inject output missing %q:\n%s", want, out)
 	}
 	if strings.Contains(out, "[Build is green]: \n") {
@@ -3491,10 +3491,10 @@ func TestFormatInjectOutputSubjectOnlyRendersSubjectAsMessage(t *testing.T) {
 // the body, so Title and Description are identical.
 func TestFormatInjectOutputSubjectEqualToBodyRendersOnce(t *testing.T) {
 	out := formatInjectOutput([]mail.Message{
-		{ID: "pc-1", From: "human", To: "mayor", Subject: "Build is green", Body: "Build is green"},
+		{ID: "gc-1", From: "human", To: "mayor", Subject: "Build is green", Body: "Build is green"},
 	})
 
-	if want := "- pc-1 from human: Build is green"; !strings.Contains(out, want) {
+	if want := "- gc-1 from human: Build is green"; !strings.Contains(out, want) {
 		t.Errorf("inject output missing %q:\n%s", want, out)
 	}
 	if strings.Contains(out, "[Build is green]") {
@@ -3521,7 +3521,7 @@ func TestFormatInjectOutputSubjectEqualToBodyRendersOnce(t *testing.T) {
 func TestPrintMessageKeepsBodyIdenticalToSubject(t *testing.T) {
 	var out bytes.Buffer
 	printMessage(mail.Message{
-		ID: "pc-1", From: "human", To: "mayor",
+		ID: "gc-1", From: "human", To: "mayor",
 		Subject: "hey there", Body: "hey there",
 	}, &out)
 
@@ -3548,7 +3548,7 @@ func TestMailSendFromFlag(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0", code)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3570,7 +3570,7 @@ func TestMailSendToFlag(t *testing.T) {
 		t.Fatalf("doMailSend = %d, want 0; stderr: %s", code, stderr.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3608,10 +3608,10 @@ func TestMailSendAll(t *testing.T) {
 
 	out := stdout.String()
 	// Should send to committer and tester (not coder/sender, not human).
-	if !strings.Contains(out, "Sent message pc-1 to committer") {
+	if !strings.Contains(out, "Sent message gc-1 to committer") {
 		t.Errorf("stdout missing committer send:\n%s", out)
 	}
-	if !strings.Contains(out, "Sent message pc-2 to tester") {
+	if !strings.Contains(out, "Sent message gc-2 to tester") {
 		t.Errorf("stdout missing tester send:\n%s", out)
 	}
 	if strings.Contains(out, "to coder") {
@@ -3782,10 +3782,10 @@ func TestMailCheckInjectFormatsMessages(t *testing.T) {
 	if !strings.Contains(out, "2 unread message(s)") {
 		t.Errorf("stdout missing message count:\n%s", out)
 	}
-	if !strings.Contains(out, "pc-1 from mayor: Fix the auth bug") {
+	if !strings.Contains(out, "gc-1 from mayor: Fix the auth bug") {
 		t.Errorf("stdout missing first message:\n%s", out)
 	}
-	if !strings.Contains(out, "pc-2 from polecat: PR #17 ready for review") {
+	if !strings.Contains(out, "gc-2 from polecat: PR #17 ready for review") {
 		t.Errorf("stdout missing second message:\n%s", out)
 	}
 	if !strings.Contains(out, "pc mail read <id>") {
@@ -3808,12 +3808,12 @@ func TestMailCheckInjectLimitsMessageCount(t *testing.T) {
 	}
 
 	out := stdout.String()
-	for _, want := range []string{"4 unread message(s)", "pc-1 from sender-a", "pc-2 from sender-b", "pc-3 from sender-c", "Showing the first 3 message(s)"} {
+	for _, want := range []string{"4 unread message(s)", "gc-1 from sender-a", "gc-2 from sender-b", "gc-3 from sender-c", "Showing the first 3 message(s)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout missing %q:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "pc-4") || strings.Contains(out, "fourth") {
+	if strings.Contains(out, "gc-4") || strings.Contains(out, "fourth") {
 		t.Errorf("stdout should not include the fourth message:\n%s", out)
 	}
 }
@@ -3885,7 +3885,7 @@ func TestMailCheckInjectOmitsSubjectWhenFullBodyMatches(t *testing.T) {
 	if strings.Contains(out, "["+longBody+"]") {
 		t.Errorf("stdout should not repeat a matching subject after body truncation:\n%s", out)
 	}
-	if !strings.Contains(out, "pc-1 from sender-a: ") {
+	if !strings.Contains(out, "gc-1 from sender-a: ") {
 		t.Errorf("stdout missing compact message format:\n%s", out)
 	}
 	if !strings.Contains(out, "... [preview truncated]") {
@@ -3942,7 +3942,7 @@ func TestMailCheckInjectDoesNotCloseBeads(t *testing.T) {
 	}
 
 	// Bead must remain open after injection.
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -20,7 +20,7 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 					MetadataBackend:   "postgres",
 					AuthToken:         "token-value",
 					APIKey:            "key-value",
-					MetadataProjectID: "pc-local-visible",
+					MetadataProjectID: "gc-local-visible",
 					DBProjectID:       "db-visible",
 					AdditionalDiagnostics: []PreflightDetailField{
 						// A diagnostic contributed for a backend pc does not
@@ -31,7 +31,7 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 						{Key: "client_secret", Value: "secret-value"},
 						{Key: "routing_token", Value: "routing-token-value"},
 						{Key: "private_key", Value: "private-key-value"},
-						{Key: "project_id", Value: "pc-local-visible-extra"},
+						{Key: "project_id", Value: "gc-local-visible-extra"},
 					},
 				},
 			),
@@ -64,7 +64,7 @@ func TestPreflightResultRedactsBeforeSerialization(t *testing.T) {
 		if !strings.Contains(output, "postgres://[REDACTED]") {
 			t.Fatalf("output missing redacted DSN:\n%s", output)
 		}
-		for _, projectID := range []string{"pc-local-visible", "db-visible", "pc-local-visible-extra"} {
+		for _, projectID := range []string{"gc-local-visible", "db-visible", "gc-local-visible-extra"} {
 			if !strings.Contains(output, projectID) {
 				t.Fatalf("output redacted project id %q:\n%s", projectID, output)
 			}
@@ -82,7 +82,7 @@ func TestPreflightBlockedDiagnosticStableFields(t *testing.T) {
 				PreflightCheckFail,
 				"project_id mismatch",
 				PreflightDetails{
-					MetadataProjectID: "pc-local-8ca8e43a5e2ef0b0718ca63c0c07d2df",
+					MetadataProjectID: "gc-local-8ca8e43a5e2ef0b0718ca63c0c07d2df",
 					DBProjectID:       "b2269d7c-b3c4-4c30-aef1-ae529c83d16f",
 				},
 			),

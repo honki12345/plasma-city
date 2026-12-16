@@ -774,7 +774,7 @@ func TestNoAutoMigrateGuardHasTeeth(t *testing.T) {
 		{"single-quoted substitution", `info 'run $(bd migrate schema) by hand'`, 0},
 		{"proxied migrate", `bd migrate from-server-to-proxied-server`, 0},
 		{"forced proxied migrate", `bd migrate from-server-to-proxied-server --force`, 0},
-		{"pc storage migrate", `gc storage migrate --from-work`, 0},
+		{"pc storage migrate", `pc storage migrate --from-work`, 0},
 		{"unrelated", `bd list --json`, 0},
 	}
 	for _, tc := range textCases {

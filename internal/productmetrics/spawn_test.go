@@ -106,12 +106,12 @@ func TestPrivateUploaderEnvironmentIsMinimalDeterministicAndPinsHome(t *testing.
 		t.Fatal(err)
 	}
 	want := []string{
-		"PC_HOME=/home/alice/.pc",
-		"PC_PRODUCT_METRICS_PRIVATE_UPLOADER=1",
 		"HOME=/home/alice",
 		"LANG=fr_FR.UTF-8",
 		"LC_ALL=C",
 		"LC_TIME=en_GB.UTF-8",
+		"PC_HOME=/home/alice/.pc",
+		"PC_PRODUCT_METRICS_PRIVATE_UPLOADER=1",
 		"TMPDIR=/private/tmp/alice",
 		"XDG_CACHE_HOME=/home/alice/.cache",
 		"XDG_CONFIG_HOME=/home/alice/.config",
@@ -139,9 +139,9 @@ func TestPrivateUploaderEnvironmentBoundsAndNormalizesAllowedValues(t *testing.T
 		t.Fatal(err)
 	}
 	want := []string{
+		"LANG=en_US.UTF-8",
 		"PC_HOME=/home/alice/.pc",
 		"PC_PRODUCT_METRICS_PRIVATE_UPLOADER=1",
-		"LANG=en_US.UTF-8",
 		"TMPDIR=/private/tmp/alice",
 		"XDG_STATE_HOME=/home/alice/state",
 	}

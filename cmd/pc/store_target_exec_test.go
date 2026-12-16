@@ -171,7 +171,7 @@ func TestProviderUsesBdStoreContract(t *testing.T) {
 
 func TestGcExecLifecycleInitProcessEnvDoesNotProjectCanonicalFilesOwnedFlagForGcBeadsBd(t *testing.T) {
 	cityDir := t.TempDir()
-	target := execStoreTarget{ScopeRoot: cityDir, ScopeKind: "city", Prefix: "pc"}
+	target := execStoreTarget{ScopeRoot: cityDir, ScopeKind: "city", Prefix: "gc"}
 	env, err := gcExecLifecycleInitProcessEnv(cityDir, target, "exec:/tmp/pc-beads-bd")
 	if err != nil {
 		t.Fatalf("gcExecLifecycleInitProcessEnv(pc-beads-bd): %v", err)
@@ -231,7 +231,7 @@ func TestGcExecStoreEnvProjectsGCBinForGcBeadsBd(t *testing.T) {
 	env := gcExecStoreEnv(cityDir, execStoreTarget{
 		ScopeRoot: cityDir,
 		ScopeKind: "city",
-		Prefix:    "pc",
+		Prefix:    "gc",
 	}, "exec:/tmp/pc-beads-bd")
 
 	if got := env["PC_BIN"]; got != "/opt/pc/bin/pc" {
@@ -248,7 +248,7 @@ func TestGcExecStoreEnvDoesNotProjectGCBinForUnrelatedExecProvider(t *testing.T)
 	env := gcExecStoreEnv(cityDir, execStoreTarget{
 		ScopeRoot: cityDir,
 		ScopeKind: "city",
-		Prefix:    "pc",
+		Prefix:    "gc",
 	}, "exec:/tmp/custom-provider")
 
 	if got := env["PC_BIN"]; got != "" {
@@ -272,7 +272,7 @@ func TestGcExecStoreEnvDegradesOnGCBinaryResolutionFailureForGcBeadsBd(t *testin
 	degraded := gcExecStoreEnv(cityDir, execStoreTarget{
 		ScopeRoot: cityDir,
 		ScopeKind: "city",
-		Prefix:    "pc",
+		Prefix:    "gc",
 	}, "exec:/tmp/pc-beads-bd")
 	if degraded["PC_STORE_ROOT"] != cityDir {
 		t.Fatalf("degraded env lost its store root: %v", degraded)
@@ -281,7 +281,7 @@ func TestGcExecStoreEnvDegradesOnGCBinaryResolutionFailureForGcBeadsBd(t *testin
 	env := gcExecStoreEnv(cityDir, execStoreTarget{
 		ScopeRoot: cityDir,
 		ScopeKind: "city",
-		Prefix:    "pc",
+		Prefix:    "gc",
 	}, "exec:/tmp/custom-provider")
 	if got := env["PC_BIN"]; got != "" {
 		t.Fatalf("PC_BIN = %q, want empty for unrelated provider", got)

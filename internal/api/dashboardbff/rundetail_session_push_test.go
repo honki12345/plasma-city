@@ -133,7 +133,7 @@ func sessionLinkedStepEvent(seq uint64, sessionID string) events.Event {
 
 // TestRunDetailStreamPushesFrameOnSessionAliasFlip is the end-to-end proof the
 // mechanism test cannot give: a real session change flows all the way to a pushed
-// SSE frame. A run resolves a session link (step bead → session_id pc-333573),
+// SSE frame. A run resolves a session link (step bead → session_id gc-333573),
 // the stateful fake supervisor first reports that session with alias
 // "alpha-worker", then flips it to "beta-worker". A session.updated event (NO
 // bead event, so the bead fold is unchanged and build() never fires) drives
@@ -148,7 +148,7 @@ func TestRunDetailStreamPushesFrameOnSessionAliasFlip(t *testing.T) {
 	defer func(prev time.Duration) { runDetailStreamHeartbeat = prev }(runDetailStreamHeartbeat)
 	runDetailStreamHeartbeat = time.Hour // keep heartbeats out of the frame stream
 
-	const sessionID = "pc-333573"
+	const sessionID = "gc-333573"
 	// flipped=false → alias "alpha-worker"; flipped=true → alias "beta-worker".
 	var flipped atomic.Bool
 	supervisor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

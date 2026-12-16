@@ -22,7 +22,7 @@ import (
 
 const (
 	sqliteStoreFilename               = "beads.sqlite"
-	sqliteDefaultPrefix               = "pc"
+	sqliteDefaultPrefix               = "gc"
 	sqliteGraphPrefix                 = "gcg"
 	sqliteGraphSequenceFloorFilename  = "graph.seqfloor"
 	sqliteClaimFenceKVPrefix          = "plasmacity.claim-fence.v1/"

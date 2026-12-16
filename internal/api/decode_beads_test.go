@@ -18,7 +18,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 	ephemeral := true
 	items := []genclient.Bead{
 		{
-			Id:          "pc-1",
+			Id:          "gc-1",
 			Title:       "first",
 			IssueType:   "task",
 			Status:      "open",
@@ -31,7 +31,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 			DeferUntil:  &deferUntil,
 			Ephemeral:   &ephemeral,
 		},
-		{Id: "pc-2", Title: "second", IssueType: "task", Status: "closed"},
+		{Id: "gc-2", Title: "second", IssueType: "task", Status: "closed"},
 	}
 	body := &genclient.ListBodyBead{Items: &items, Total: int64(len(items))}
 
@@ -40,7 +40,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("len = %d, want 2", len(got))
 	}
-	if got[0].ID != "pc-1" || got[0].Title != "first" || got[0].Type != "task" || got[0].Status != "open" {
+	if got[0].ID != "gc-1" || got[0].Title != "first" || got[0].Type != "task" || got[0].Status != "open" {
 		t.Errorf("got[0] = %+v", got[0])
 	}
 	if got[0].Assignee != "builder-1" {
@@ -67,7 +67,7 @@ func TestBeadsFromGenList_Valid(t *testing.T) {
 	if len(got[0].Labels) != 2 || got[0].Labels[0] != "ready-to-build" {
 		t.Errorf("got[0].Labels = %v", got[0].Labels)
 	}
-	if got[1].ID != "pc-2" || got[1].Status != "closed" || got[1].Assignee != "" {
+	if got[1].ID != "gc-2" || got[1].Status != "closed" || got[1].Assignee != "" {
 		t.Errorf("got[1] = %+v", got[1])
 	}
 }
@@ -144,9 +144,9 @@ func TestBeadFromGenPtr_Nil(t *testing.T) {
 }
 
 func TestBeadFromGenPtr_Valid(t *testing.T) {
-	g := &genclient.Bead{Id: "pc-99", Title: "ok", IssueType: "task", Status: "open"}
+	g := &genclient.Bead{Id: "gc-99", Title: "ok", IssueType: "task", Status: "open"}
 	b := beadFromGenPtr(g)
-	if b.ID != "pc-99" || b.Title != "ok" || b.Type != "task" {
+	if b.ID != "gc-99" || b.Title != "ok" || b.Type != "task" {
 		t.Errorf("beadFromGenPtr = %+v", b)
 	}
 }

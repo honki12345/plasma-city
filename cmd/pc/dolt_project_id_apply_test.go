@@ -541,7 +541,7 @@ func readOptionalProjectIdentityFile(t *testing.T, scopeRoot string) []byte {
 
 func assertGeneratedProjectID(t *testing.T, projectID string) {
 	t.Helper()
-	const prefix = "pc-local-"
+	const prefix = "gc-local-"
 	if !strings.HasPrefix(projectID, prefix) {
 		t.Fatalf("generated project ID = %q, want %s<32 hex digits>", projectID, prefix)
 	}

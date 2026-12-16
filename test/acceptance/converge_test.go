@@ -73,7 +73,7 @@ func TestConvergeCommands(t *testing.T) {
 	// --- pc converge status (error paths) ---
 
 	t.Run("Status_NonexistentBead_ReturnsError", func(t *testing.T) {
-		_, err := c.GC("converge", "status", "pc-99999")
+		_, err := c.GC("converge", "status", "gc-99999")
 		if err == nil {
 			t.Fatal("expected error for nonexistent bead, got success")
 		}
@@ -90,7 +90,7 @@ func TestConvergeCommands(t *testing.T) {
 	// --- pc converge test-gate (error paths) ---
 
 	t.Run("TestGate_NonexistentBead_ReturnsError", func(t *testing.T) {
-		_, err := c.GC("converge", "test-gate", "pc-99999")
+		_, err := c.GC("converge", "test-gate", "gc-99999")
 		if err == nil {
 			t.Fatal("expected error for nonexistent bead, got success")
 		}

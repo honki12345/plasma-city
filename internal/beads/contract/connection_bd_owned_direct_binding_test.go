@@ -28,9 +28,9 @@ func TestScopeCarriesBdOwnedDirectBinding(t *testing.T) {
 			metadata: bdExternalTCPMetadata,
 			want:     true,
 		},
-		// The pc-managed legacy non-regression: bd's `init --server` records
+		// The gc-managed legacy non-regression: bd's `init --server` records
 		// whichever server it was pointed at, pc's own managed one included, so
-		// a pc-managed legacy scope carries a binding too. The host is what
+		// a gc-managed legacy scope carries a binding too. The host is what
 		// tells the two apart, and that scope must still be canonicalised.
 		"loopback binding is pc's own managed server": {
 			metadata: `{"database":"dolt","backend":"dolt","dolt_mode":"server",` +
@@ -49,11 +49,11 @@ func TestScopeCarriesBdOwnedDirectBinding(t *testing.T) {
 			config:   func(t *testing.T, scopeRoot string) { writeBdTemplateConfig(t, fs, scopeRoot, "pc") },
 			want:     false,
 		},
-		"pc-authoritative config outranks the binding": {
+		"gc-authoritative config outranks the binding": {
 			metadata: bdExternalTCPMetadata,
 			config: func(t *testing.T, scopeRoot string) {
 				if _, err := EnsureCanonicalConfig(fs, filepath.Join(scopeRoot, ".beads", "config.yaml"), ConfigState{
-					IssuePrefix:    "pc",
+					IssuePrefix:    "gc",
 					EndpointOrigin: EndpointOriginManagedCity,
 					EndpointStatus: EndpointStatusVerified,
 					DoltMode:       "server",

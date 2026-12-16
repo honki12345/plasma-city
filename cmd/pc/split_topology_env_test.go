@@ -162,7 +162,7 @@ func newSplitEnvWith(t *testing.T, split bool, opts splitEnvOptions) splitEnv {
 		}
 	}
 	cfg := &config.City{
-		Workspace: config.Workspace{Name: "split-topology-city", Prefix: "pc"},
+		Workspace: config.Workspace{Name: "split-topology-city", Prefix: "gc"},
 		Beads: config.BeadsConfig{
 			Provider:        "file",
 			BDCompatibility: config.BeadsBDCompatibility105,

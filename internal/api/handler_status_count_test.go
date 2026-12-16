@@ -217,8 +217,8 @@ func TestHandleStatusReadyDeduplicatesAcrossStoresLikeCanonicalEndpoint(t *testi
 		if err != nil {
 			t.Fatalf("Create(%s): %v", name, err)
 		}
-		if created.ID != "pc-1" {
-			t.Fatalf("Create(%s) ID = %q, want shared fixture ID pc-1", name, created.ID)
+		if created.ID != "gc-1" {
+			t.Fatalf("Create(%s) ID = %q, want shared fixture ID gc-1", name, created.ID)
 		}
 	}
 	state.stores = map[string]beads.Store{"alpha": first, "beta": second}

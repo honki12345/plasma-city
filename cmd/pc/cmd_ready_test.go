@@ -712,7 +712,7 @@ func TestReadyUnboundRigIsSkippedOnBothSurfaces(t *testing.T) {
 		t.Fatalf("ensuring file store: %v", err)
 	}
 	cfg := &config.City{
-		Workspace: config.Workspace{Name: "unboundcity", Prefix: "pc"},
+		Workspace: config.Workspace{Name: "unboundcity", Prefix: "gc"},
 		Beads:     config.BeadsConfig{Provider: "file"},
 		Rigs:      []config.Rig{{Name: "unbound"}},
 	}

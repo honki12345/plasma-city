@@ -19,26 +19,26 @@ func TestFormatDeadAssigneeReopenedMessage(t *testing.T) {
 	}{
 		{
 			name:         "dead named session distinct from route",
-			beadID:       "pc-1",
+			beadID:       "gc-1",
 			deadAssignee: "sess-dead-123",
 			routedTo:     "worker",
-			want: "reopened routed work pc-1 assigned to dead session sess-dead-123 " +
+			want: "reopened routed work gc-1 assigned to dead session sess-dead-123 " +
 				"(route worker); assignee cleared so the pool can reclaim it",
 		},
 		{
 			name:         "bare template name as assignee",
-			beadID:       "pc-2",
+			beadID:       "gc-2",
 			deadAssignee: "worker",
 			routedTo:     "worker",
-			want: "reopened routed work pc-2 routed to worker with no live session " +
+			want: "reopened routed work gc-2 routed to worker with no live session " +
 				"claiming it; assignee cleared so the pool can reclaim it",
 		},
 		{
 			name:         "empty assignee never reads as the bare-template case",
-			beadID:       "pc-3",
+			beadID:       "gc-3",
 			deadAssignee: "",
 			routedTo:     "worker",
-			want: "reopened routed work pc-3 assigned to dead session <unknown> " +
+			want: "reopened routed work gc-3 assigned to dead session <unknown> " +
 				"(route worker); assignee cleared so the pool can reclaim it",
 		},
 	}

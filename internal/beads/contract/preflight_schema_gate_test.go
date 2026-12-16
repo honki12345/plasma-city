@@ -22,8 +22,8 @@ func schemaGateChecker(bdVersionLine string, cursors func(string) (int, int, boo
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
-	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.3.2"}, "pc-local")
+		"project_id": "gc-local"
+	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.3.2"}, "gc-local")
 	checker.BeadsLibraryVersion = "v1.3.2"
 	checker.BDVersion = func() (string, error) { return bdVersionLine, nil }
 	checker.DatabaseSchemaCursors = cursors

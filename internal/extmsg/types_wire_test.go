@@ -14,7 +14,7 @@ import (
 // This test fails loudly if the tags are removed or renamed.
 func TestPublishRequestSnakeCaseWire(t *testing.T) {
 	req := PublishRequest{
-		SessionID: "pc-1",
+		SessionID: "gc-1",
 		Conversation: ConversationRef{
 			Provider:       "slack",
 			ConversationID: "C123",
@@ -32,7 +32,7 @@ func TestPublishRequestSnakeCaseWire(t *testing.T) {
 	}
 
 	mustContain := []string{
-		`"session_id":"pc-1"`,
+		`"session_id":"gc-1"`,
 		`"conversation":`,
 		`"text":"hello"`,
 		`"reply_to_message_id":"1700000000.000100"`,
@@ -194,9 +194,9 @@ func TestInboundOutboundResultsOmitAbsentRecords(t *testing.T) {
 	}{
 		{
 			name:     "inbound",
-			value:    InboundResult{TargetSessionID: "pc-1"},
+			value:    InboundResult{TargetSessionID: "gc-1"},
 			absent:   []string{`"Binding"`, `"GroupRoute"`, `"TranscriptEntry"`},
-			keepKeys: []string{`"Message":`, `"TargetSessionID":"pc-1"`, `"TargetAgentName":`},
+			keepKeys: []string{`"Message":`, `"TargetSessionID":"gc-1"`, `"TargetAgentName":`},
 		},
 		{
 			name:     "outbound",

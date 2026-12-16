@@ -35,7 +35,7 @@ func TestEnsureCanonicalConfigMergesCustomTypesWithExisting(t *testing.T) {
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix: "pc",
+		IssuePrefix: "gc",
 		CustomTypes: []string{"alpha", "beta", "gamma"},
 	})
 	if err != nil {
@@ -70,12 +70,12 @@ func TestEnsureCanonicalConfigCustomTypesIdempotentWhenMatching(t *testing.T) {
 	path := filepath.Join(dir, "config.yaml")
 	baseline := []string{"alpha", "beta", "gamma"}
 	// Prime the file to the fully-canonical form so only types.custom is under test.
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: baseline}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: baseline}); err != nil {
 		t.Fatal(err)
 	}
 	before := readConfigFile(t, path)
 
-	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: baseline})
+	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: baseline})
 	if err != nil {
 		t.Fatalf("second EnsureCanonicalConfig() error = %v", err)
 	}
@@ -97,7 +97,7 @@ func TestEnsureCanonicalConfigCustomTypesPreservesExtensions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: []string{"alpha", "beta"}}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: []string{"alpha", "beta"}}); err != nil {
 		t.Fatalf("EnsureCanonicalConfig() error = %v", err)
 	}
 
@@ -119,7 +119,7 @@ func TestEnsureCanonicalConfigCustomTypesAddsMissingBaseline(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc", CustomTypes: []string{"alpha", "beta", "gamma"}}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc", CustomTypes: []string{"alpha", "beta", "gamma"}}); err != nil {
 		t.Fatalf("EnsureCanonicalConfig() error = %v", err)
 	}
 
@@ -141,7 +141,7 @@ func TestEnsureCanonicalConfigCustomTypesEmptyIsPassthrough(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "pc"}); err != nil {
+	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{IssuePrefix: "gc"}); err != nil {
 		t.Fatalf("EnsureCanonicalConfig() error = %v", err)
 	}
 

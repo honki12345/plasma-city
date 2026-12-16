@@ -344,16 +344,16 @@ func isIDBodyByte(b byte) bool {
 // handed the operator the very bug this refusal exists to report.
 //
 // Which verbs those are is a fact about pc's by-ID routing and changed once.
-// `gc bd show <id>` and `gc bd dep list <id>` are now answered in process from
+// `pc bd show <id>` and `pc bd dep list <id>` are now answered in process from
 // the binding the class is served from (cmd/pc/cmd_bd_by_id.go), so they are
 // the read this message names first — they need no controller, which the API
-// lane does. `gc bd dep tree <id>` is not served there, and on a relocated id
+// lane does. `pc bd dep tree <id>` is not served there, and on a relocated id
 // that surface refuses it rather than forwarding it, so it is named as
 // unavailable rather than offered as an escape.
 //
 // The set-returning escape is named too, because a by-ID read is no answer at
 // all to a refused PROJECTION: an operator listing a molecule's members by
-// pc.root_bead_id has no single id to show. `gc ready` federates the city
+// pc.root_bead_id has no single id to show. `pc ready` federates the city
 // store, the rig stores and the relocated binding as ordered legs and fails
 // loud on any leg it cannot read (cmd/pc/ready_federation.go), so it answers a
 // class-scoped question without a controller.
@@ -361,7 +361,7 @@ func isIDBodyByte(b byte) bool {
 // # And it states what that escape does NOT cover
 //
 // Steering is only worth printing if the command it names answers the question
-// that was refused, and `gc ready` answers a NARROWER one. With no --status it
+// that was refused, and `pc ready` answers a NARROWER one. With no --status it
 // issues a ReadyQuery — claimable, unblocked work only — so a molecule whose
 // steps are in flight, blocked or done comes back `[]` from the very command
 // this message sent the operator to, which is the refused bug one command over.
@@ -373,7 +373,7 @@ func isIDBodyByte(b byte) bool {
 // the escape is the same failure as the silent empty: a confident answer to a
 // question that was not asked.
 //
-// `gc beads list` is deliberately NOT offered, under the same rule that keeps a
+// `pc beads list` is deliberately NOT offered, under the same rule that keeps a
 // blind verb out of this message. Its API lane federates, but its fallback lane
 // opens the city and rig stores only (openAllConvoyStoresAt) — so on a city
 // whose controller is down it would return exactly the confident empty answer
@@ -382,7 +382,7 @@ func isIDBodyByte(b byte) bool {
 //
 // # The override is named by the CLI, not here
 //
-// PC_BD_ALLOW_RELOCATED_CLASS_READ is a `gc bd` pre-flight knob and applies to
+// PC_BD_ALLOW_RELOCATED_CLASS_READ is a `pc bd` pre-flight knob and applies to
 // nothing else. This error is also returned by BdStore's own id-scoped guard,
 // where no override exists, so naming it in this shared string would advertise
 // an escape that does not work on half the paths that print it. cmd/pc appends
@@ -394,10 +394,10 @@ func RelocatedClassRefusal(op string, matched []RelocatedClass) error {
 	return fmt.Errorf("%w: %s: %s. This bd ledger does not serve those classes and holds no row under their reserved id "+
 		"prefixes, so a read scoped to one cannot match here — and bd does not fail: it runs the read successfully "+
 		"against this ledger and returns an empty result indistinguishable from a real one. Read these beads with "+
-		"`gc bd show <id>`, which answers a reserved-prefix id in process from the binding its class is served from "+
-		"and needs no controller, or with `gc beads show <id>`, which routes by class through the controller API "+
+		"`pc bd show <id>`, which answers a reserved-prefix id in process from the binding its class is served from "+
+		"and needs no controller, or with `pc beads show <id>`, which routes by class through the controller API "+
 		"(GET /v0/city/{cityName}/bead/{id}) and falls back to a work-store scan when no controller is reachable. "+
-		"For a SET of beads rather than one id, `gc ready --metadata-field \"key=value\"` federates the city store, the "+
+		"For a SET of beads rather than one id, `pc ready --metadata-field \"key=value\"` federates the city store, the "+
 		"rig stores and the relocated binding as ordered legs and fails loud on a leg it cannot read — but it answers a "+
 		"NARROWER question than this read did: with no --status it returns only claimable work, and --status takes "+
 		"exactly one of open, in_progress, blocked, closed (no --all, no comma list, and deferred is not selectable), "+

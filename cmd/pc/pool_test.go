@@ -1047,7 +1047,7 @@ func TestRunPoolOnBootError(t *testing.T) {
 // complete, which exits 0) is still surfaced to the controller log.
 func TestRunPoolOnBootLogsRecoveryOutput(t *testing.T) {
 	runner := func(_, _ string, _ map[string]string) (string, error) {
-		return "pc-recovery: on_boot reopen failed for pc-1: boom\n", nil
+		return "pc-recovery: on_boot reopen failed for gc-1: boom\n", nil
 	}
 	cfg := &config.City{
 		Agents: []config.Agent{
@@ -1056,7 +1056,7 @@ func TestRunPoolOnBootLogsRecoveryOutput(t *testing.T) {
 	}
 	var stderr bytes.Buffer
 	runPoolOnBoot(cfg, t.TempDir(), runner, &stderr)
-	if !strings.Contains(stderr.String(), "on_boot dog: pc-recovery: on_boot reopen failed for pc-1: boom") {
+	if !strings.Contains(stderr.String(), "on_boot dog: pc-recovery: on_boot reopen failed for gc-1: boom") {
 		t.Errorf("stderr = %q, want the recovery diagnostic surfaced", stderr.String())
 	}
 }

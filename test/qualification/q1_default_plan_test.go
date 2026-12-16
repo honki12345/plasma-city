@@ -337,7 +337,7 @@ func TestQ1DefaultPlanRejectsUnselectableWorkspacePrefixes(t *testing.T) {
 		q1Pin(storebinding.RigScope("alpha"), "pc", "alpha"),
 	), "")
 	if !errors.Is(err, storebinding.ErrInvalidWorkPin) {
-		t.Fatalf("two workspaces sharing prefix %q resolved with %v, want a %v", "pc", err, storebinding.ErrInvalidWorkPin)
+		t.Fatalf("two workspaces sharing prefix %q resolved with %v, want a %v", "gc", err, storebinding.ErrInvalidWorkPin)
 	}
 }
 

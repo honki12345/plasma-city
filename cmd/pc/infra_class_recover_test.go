@@ -137,14 +137,14 @@ func manifestIDs(t *testing.T, target infraBindingTarget) []string {
 // Red-before, with the copy loop skipped (the equality stage catches it before
 // the manifest is touched, which is the fail-closed order):
 //
-//	recovery exited 1, want 0; ... stderr: pc storage recover-stranded: bead pc-4
-//	missing from the reopened binding: getting bead "pc-4": bead not found. The
+//	recovery exited 1, want 0; ... stderr: pc storage recover-stranded: bead gc-4
+//	missing from the reopened binding: getting bead "gc-4": bead not found. The
 //	manifest was NOT extended, so this bead is still named as stranded
 //
 // Red-before, if the repair deleted the rows it moved out of the source:
 //
-//	the work store changed during the repair: before [pc-1 pc-2 pc-3 pc-4 pc-5 pc-6],
-//	after [pc-1 pc-2 pc-3 pc-6]; the source is retained verbatim so a bad outcome is
+//	the work store changed during the repair: before [gc-1 gc-2 gc-3 gc-4 gc-5 gc-6],
+//	after [gc-1 gc-2 gc-3 gc-6]; the source is retained verbatim so a bad outcome is
 //	a duplicate rather than a loss
 func TestStorageRecoverStrandedCopiesTheGapAndLeavesTheSourceIntact(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
@@ -275,14 +275,14 @@ func TestStorageRecoverStrandedIsANoOpOnASecondRun(t *testing.T) {
 // refuses the write and the previous manifest stands:
 //
 //	recovery exited 1; ... stderr: pc storage recover-stranded: the extended
-//	manifest would drop 4 id(s) the previous one recorded (pc-1, pc-2, pc-3, pc-4).
+//	manifest would drop 4 id(s) the previous one recorded (gc-1, gc-2, gc-3, gc-4).
 //	It is written as a superset or not at all
 //
 // Red-before with the guard ALSO removed, which is the production consequence
 // the guard exists for — the residual re-check names the rows the binding's own
 // GC legitimately collected, and that is a city refusing to boot:
 //
-//	recovery exited 1; ... residual stranded: 3 / residual ids: pc-1, pc-2, pc-3
+//	recovery exited 1; ... residual stranded: 3 / residual ids: gc-1, gc-2, gc-3
 func TestStorageRecoverStrandedExtendsTheManifestAsASuperset(t *testing.T) {
 	cityPath, cfg, source, collected := migratedThenCollectedCity(t)
 	if err := os.MkdirAll(filepath.Join(cityPath, ".pc"), 0o755); err != nil {
@@ -328,12 +328,12 @@ func TestStorageRecoverStrandedExtendsTheManifestAsASuperset(t *testing.T) {
 // today; this proves the guard that would catch it if it stopped being one,
 // which is the part that has to stay non-vacuous on its own.
 func TestManifestIDsDroppedNamesEveryIDTheReplacementLoses(t *testing.T) {
-	previous := map[string]bool{"pc-1": true, "pc-2": true, "pc-3": true}
-	if got := manifestIDsDropped(previous, []string{"pc-1", "pc-2", "pc-3", "pc-4"}); len(got) != 0 {
+	previous := map[string]bool{"gc-1": true, "gc-2": true, "gc-3": true}
+	if got := manifestIDsDropped(previous, []string{"gc-1", "gc-2", "gc-3", "gc-4"}); len(got) != 0 {
 		t.Errorf("a superset reported %v as dropped", got)
 	}
-	got := manifestIDsDropped(previous, []string{"pc-2"})
-	if want := []string{"pc-1", "pc-3"}; !slices.Equal(got, want) {
+	got := manifestIDsDropped(previous, []string{"gc-2"})
+	if want := []string{"gc-1", "gc-3"}; !slices.Equal(got, want) {
 		t.Errorf("manifestIDsDropped = %v, want %v", got, want)
 	}
 }
@@ -355,7 +355,7 @@ func TestManifestIDsDroppedNamesEveryIDTheReplacementLoses(t *testing.T) {
 //
 // Red-before, if the class gate were dropped and every gap bead moved:
 //
-//	recovery exited 0 and copied pc-4 into a binding that does not serve its class
+//	recovery exited 0 and copied gc-4 into a binding that does not serve its class
 func TestStorageRecoverStrandedRefusesAnAmbiguousClass(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
 	tracker := mustCreateInfraBead(t, source, beads.Bead{Title: "order vote", Type: "task", Labels: []string{"order-tracking"}})
@@ -488,12 +488,12 @@ func swapRecoverySource(t *testing.T, replacement beads.Store) {
 // bead becomes ambiguous and nothing crosses at all:
 //
 //	recovery exited 1; ...
-//	  pc-4 (dependency topology unreadable: operation "IssueRelations" not supported by the postgres backend)
-//	  pc-5 (dependency topology unreadable: operation "IssueRelations" not supported by the postgres backend)
+//	  gc-4 (dependency topology unreadable: operation "IssueRelations" not supported by the postgres backend)
+//	  gc-5 (dependency topology unreadable: operation "IssueRelations" not supported by the postgres backend)
 //
 // Red-before, if the fallback dropped edges instead of reading them:
 //
-//	the within-infra edge pc-5 -> pc-4 did not cross a source that cannot list
+//	the within-infra edge gc-5 -> gc-4 did not cross a source that cannot list
 //	relations; the inline projection carried it and the repair ignored it
 func TestStorageRecoverStrandedReadsEdgesFromTheInlineProjection(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
@@ -922,7 +922,7 @@ func TestStrandedAlarmsNameTheRecoveryCommand(t *testing.T) {
 func TestBornSplitAdviceDoesNotNameARepairItCannotRun(t *testing.T) {
 	report := infraMigrationReport{
 		Outcome:  infraMigrationBornSplitBlocked,
-		Stranded: []string{"pc-1"},
+		Stranded: []string{"gc-1"},
 		Target:   infraBindingTarget{Binding: "external", Root: t.TempDir()},
 	}
 	advice := infraMigrationOperatorAdvice(report, "pc start")

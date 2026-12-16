@@ -64,7 +64,7 @@ func TestNativeIssueFilterPushesCreatedSortAndKeepsLimit(t *testing.T) {
 // the wisp tier must strip the limit for every sort, and created-desc must strip
 // it unless the caller opted into a bounded newest-by-created_at sample.
 func TestNativeCreatedLimitPushdownGates(t *testing.T) {
-	seek := &SeekBoundary{CreatedAt: time.Unix(1, 0).UTC(), ID: "pc-x"}
+	seek := &SeekBoundary{CreatedAt: time.Unix(1, 0).UTC(), ID: "gc-x"}
 	cases := []struct {
 		name string
 		q    ListQuery
@@ -90,7 +90,7 @@ func TestNativeCreatedLimitPushdownGates(t *testing.T) {
 	}
 }
 
-// TierWisps still needs the pc-side post-filter over the full candidate set,
+// TierWisps still needs the gc-side post-filter over the full candidate set,
 // so its limit strip is preserved.
 func TestNativeIssueFilterStillStripsLimitForWispTier(t *testing.T) {
 	filter := nativeIssueFilterFromListQuery(ListQuery{Limit: 10, TierMode: TierWisps, AllowScan: true})
@@ -122,8 +122,8 @@ func TestNativeDoltStoreListSortedLimitedPassesFilterToBacking(t *testing.T) {
 
 // A bounded created-desc read must return the exact canonical (created_at DESC,
 // id DESC) top-N even when the boundary is a created_at tie. The backing breaks
-// ties by id ASC, so pushing the limit would return the SMALLER ids (pc-01..03)
-// and, after the client re-sort, drop the larger-id ties (pc-04..06) a cursor
+// ties by id ASC, so pushing the limit would return the SMALLER ids (gc-01..03)
+// and, after the client re-sort, drop the larger-id ties (gc-04..06) a cursor
 // walk then skips. Without the opt-in the store fetches the full set and cuts
 // the exact prefix client-side; this test fails against a bare id-ASC pushdown.
 func TestNativeDoltStoreListCreatedDescExactTieBreakByDefault(t *testing.T) {
@@ -149,7 +149,7 @@ func TestNativeDoltStoreListCreatedDescExactTieBreakByDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	assertBeadIDsForTest(t, got, "pc-06", "pc-05", "pc-04")
+	assertBeadIDsForTest(t, got, "gc-06", "gc-05", "gc-04")
 }
 
 // An aggregate caller that opts in accepts the backing's bounded page: the fetch
@@ -203,8 +203,8 @@ func TestNativeDoltStoreListCreatedDescOptInBoundsTheFetch(t *testing.T) {
 func TestNativeDoltStoreListCreatedDescMaxSeqReducerKeepsHighSeqWithoutOptIn(t *testing.T) {
 	ts := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
 	// Six runs in one wall-clock second; seq is forward-only, so the max seq (6)
-	// sits on the largest id pc-06. The bound (3) is smaller than the burst (6),
-	// and pc-06 is NOT in the backing's id-ASC prefix (pc-01..03).
+	// sits on the largest id gc-06. The bound (3) is smaller than the burst (6),
+	// and gc-06 is NOT in the backing's id-ASC prefix (gc-01..03).
 	var issues []*beadslib.Issue
 	for i := 1; i <= 6; i++ {
 		issues = append(issues, &beadslib.Issue{
@@ -226,19 +226,19 @@ func TestNativeDoltStoreListCreatedDescMaxSeqReducerKeepsHighSeqWithoutOptIn(t *
 	if err != nil {
 		t.Fatalf("List (no opt-in): %v", err)
 	}
-	assertBeadIDsForTest(t, got, "pc-06", "pc-05", "pc-04")
+	assertBeadIDsForTest(t, got, "gc-06", "gc-05", "gc-04")
 	if seq := maxSeqLabelForTest(got); seq != 6 {
 		t.Fatalf("max seq without opt-in = %d, want 6 (the cursor must not drop the newest run)", seq)
 	}
 
 	// The same read WITH the opt-in shows the regression the cursor avoids: the
-	// backing keeps its id-ASC prefix (pc-01..03) and drops the max-seq row pc-06;
-	// the client re-sort then presents them canonically as pc-03, pc-02, pc-01.
+	// backing keeps its id-ASC prefix (gc-01..03) and drops the max-seq row gc-06;
+	// the client re-sort then presents them canonically as gc-03, gc-02, gc-01.
 	bugged, err := newNativeDoltStoreForTest(spyFor()).List(ListQuery{AllowScan: true, Sort: SortCreatedDesc, Limit: 3, AllowBackingCreatedLimit: true})
 	if err != nil {
 		t.Fatalf("List (opt-in): %v", err)
 	}
-	assertBeadIDsForTest(t, bugged, "pc-03", "pc-02", "pc-01")
+	assertBeadIDsForTest(t, bugged, "gc-03", "gc-02", "gc-01")
 	if seq := maxSeqLabelForTest(bugged); seq != 3 {
 		t.Fatalf("max seq with opt-in = %d, want 3 (documents the dropped max-seq run)", seq)
 	}
@@ -272,9 +272,9 @@ func TestNativeDoltStoreListSeekAfterFetchesFullSetForCreatedDesc(t *testing.T) 
 	t2 := time.Date(2026, 7, 11, 12, 0, 2, 0, time.UTC)
 	t1 := time.Date(2026, 7, 11, 12, 0, 1, 0, time.UTC)
 	issues := []*beadslib.Issue{
-		{ID: "pc-a", Title: "t", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: t3},
-		{ID: "pc-b", Title: "t", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: t2},
-		{ID: "pc-c", Title: "t", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: t1},
+		{ID: "gc-a", Title: "t", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: t3},
+		{ID: "gc-b", Title: "t", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: t2},
+		{ID: "gc-c", Title: "t", Status: beadslib.StatusOpen, IssueType: beadslib.TypeTask, Priority: 2, CreatedAt: t1},
 	}
 	storage := &nativeDoltStorageSpy{
 		searchIssues: func(_ context.Context, _ string, f beadslib.IssueFilter) ([]*beadslib.Issue, error) {
@@ -291,12 +291,12 @@ func TestNativeDoltStoreListSeekAfterFetchesFullSetForCreatedDesc(t *testing.T) 
 		Sort:                     SortCreatedDesc,
 		Limit:                    1,
 		AllowBackingCreatedLimit: true,
-		SeekAfter:                &SeekBoundary{CreatedAt: t3, ID: "pc-a"},
+		SeekAfter:                &SeekBoundary{CreatedAt: t3, ID: "gc-a"},
 	})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
-	assertBeadIDsForTest(t, got, "pc-b")
+	assertBeadIDsForTest(t, got, "gc-b")
 }
 
 // backingSortLimitForTest reproduces the upstream backing search: order created

@@ -40,10 +40,10 @@ const (
 )
 
 var (
-	piHookVersionPattern       = regexp.MustCompile(`\bGC_PI_HOOK_VERSION\s*=\s*([0-9]+)\b`)
-	opencodeHookVersionPattern = regexp.MustCompile(`\bGC_OPENCODE_HOOK_VERSION\s*=\s*([0-9]+)\b`)
-	mimocodeHookVersionPattern = regexp.MustCompile(`\bGC_MIMOCODE_HOOK_VERSION\s*=\s*([0-9]+)\b`)
-	ompHookVersionPattern      = regexp.MustCompile(`\bGC_OMP_HOOK_VERSION\s*=\s*([0-9]+)\b`)
+	piHookVersionPattern       = regexp.MustCompile(`\bPC_PI_HOOK_VERSION\s*=\s*([0-9]+)\b`)
+	opencodeHookVersionPattern = regexp.MustCompile(`\bPC_OPENCODE_HOOK_VERSION\s*=\s*([0-9]+)\b`)
+	mimocodeHookVersionPattern = regexp.MustCompile(`\bPC_MIMOCODE_HOOK_VERSION\s*=\s*([0-9]+)\b`)
+	ompHookVersionPattern      = regexp.MustCompile(`\bPC_OMP_HOOK_VERSION\s*=\s*([0-9]+)\b`)
 )
 
 // unwiredHookProviders lists provider names whose own CLIs do expose a

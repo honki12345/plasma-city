@@ -56,15 +56,15 @@ func bindingEdges(t *testing.T, target infraBindingTarget, id string) []string {
 //
 // Red-before, on the edge pass that iterated only the beads this run copied:
 //
-//	the inbound edge pc-1 -> pc-4 did not cross: the binding holds no edge from
+//	the inbound edge gc-1 -> gc-4 did not cross: the binding holds no edge from
 //	the bead that crossed at cutover into the one this run recovered. binding
-//	deps of pc-1 = []; the source still holds [pc-4]
+//	deps of gc-1 = []; the source still holds [gc-4]
 //
 // and the run reported `copied: 1 bead(s), 0 dep edge(s)`, `verified: 1 bead(s)
 // re-read field-, class- and dep-equal`, `residual stranded: 0` and exit 0.
 func TestStorageRecoverStrandedRestoresAnInboundEdgeIntoARecoveredBead(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
-	// pc-1 crossed at cutover. It is in the binding and in the manifest, so the
+	// gc-1 crossed at cutover. It is in the binding and in the manifest, so the
 	// gap classification never looks at it again.
 	crossed := infraStoreFingerprint(t, openMigratedDestination(t, target))
 	if len(crossed) == 0 {
@@ -108,8 +108,8 @@ func TestStorageRecoverStrandedRestoresAnInboundEdgeIntoARecoveredBead(t *testin
 //
 // Red-before, on the edge pass that iterated only the beads this run copied:
 //
-//	the re-run did not restore the truncated edge pc-5 -> pc-4: binding deps of
-//	pc-5 = []; a re-run that cannot repair a partial topology is not the resume
+//	the re-run did not restore the truncated edge gc-5 -> gc-4: binding deps of
+//	gc-5 = []; a re-run that cannot repair a partial topology is not the resume
 //	the refusal promises
 func TestStorageRecoverStrandedRepairsATruncatedTopologyOnARerun(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
@@ -183,8 +183,8 @@ func TestStorageRecoverStrandedRepairsATruncatedTopologyOnARerun(t *testing.T) {
 //
 // and, after the operator resolves the refusal and re-runs:
 //
-//	the re-run did not restore pc-5 -> pc-4 after the refusal was resolved:
-//	binding deps of pc-5 = []
+//	the re-run did not restore gc-5 -> gc-4 after the refusal was resolved:
+//	binding deps of gc-5 = []
 func TestStorageRecoverStrandedNamesAWithinInfraEdgeItCannotRestore(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
 	tracker := mustCreateInfraBead(t, source, beads.Bead{Title: "order vote", Type: "task", Labels: []string{"order-tracking"}})
@@ -269,8 +269,8 @@ func TestStorageRecoverStrandedLeavesCrossBoundaryEdgesAlone(t *testing.T) {
 //
 //	the second run reported "nothing to recover: the binding already holds every
 //	infrastructure bead the retained work store has that the manifest does not
-//	record." and exited 0, leaving the manifest at [pc-1 pc-2] while the binding
-//	holds pc-4
+//	record." and exited 0, leaving the manifest at [gc-1 gc-2] while the binding
+//	holds gc-4
 func TestStorageRecoverStrandedRecordsAResidueAnInterruptedRunLeft(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
 	before := manifestIDs(t, target)
@@ -391,7 +391,7 @@ func TestStorageRecoverStrandedRecordsAResidueLeftByAnUnwritableBindingRoot(t *t
 //
 // Red-before, if the fold recorded every unrecorded in-binding id on sight:
 //
-//	the manifest records pc-4, whose binding row is not the source's row
+//	the manifest records gc-4, whose binding row is not the source's row
 func TestStorageRecoverStrandedRefusesToRecordAResidueItCannotProve(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
 	stranded := mustCreateInfraBead(t, source, beads.Bead{Title: "order vote", Type: "task", Labels: []string{"order-tracking"}})
@@ -479,8 +479,8 @@ func (s transientDepListSource) List(query beads.ListQuery) ([]beads.Bead, error
 //
 //	the run downgraded the whole dependency read over a transient error: "source
 //	dep edges: the store refuses relation listing (database is locked), so edges
-//	are read from the inline per-bead projection, witnessed live on pc-1"
-//	the real edge pc-5 -> pc-4 was dropped by the downgrade: binding deps of pc-5 = []
+//	are read from the inline per-bead projection, witnessed live on gc-1"
+//	the real edge gc-5 -> gc-4 was dropped by the downgrade: binding deps of gc-5 = []
 func TestStorageRecoverStrandedKeepsTheRelationReadOverATransientError(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
 	tracker := mustCreateInfraBead(t, source, beads.Bead{Title: "order vote", Type: "task", Labels: []string{"order-tracking"}})
@@ -497,7 +497,7 @@ func TestStorageRecoverStrandedKeepsTheRelationReadOverATransientError(t *testin
 		Store:     source,
 		remaining: &budget,
 		err:       fmt.Errorf("database is locked"),
-		inline:    map[string][]beads.Dep{"pc-1": {{IssueID: "pc-1", DependsOnID: "pc-2", Type: "blocks"}}},
+		inline:    map[string][]beads.Dep{"gc-1": {{IssueID: "gc-1", DependsOnID: "gc-2", Type: "blocks"}}},
 	})
 
 	var stdout, stderr bytes.Buffer
@@ -528,7 +528,7 @@ func TestStorageRecoverStrandedRefusesABeadWhoseEdgesOneReadCannotState(t *testi
 		Store:     source,
 		remaining: &budget,
 		err:       fmt.Errorf("database is locked"),
-		inline:    map[string][]beads.Dep{"pc-1": {{IssueID: "pc-1", DependsOnID: "pc-2", Type: "blocks"}}},
+		inline:    map[string][]beads.Dep{"gc-1": {{IssueID: "gc-1", DependsOnID: "gc-2", Type: "blocks"}}},
 	})
 
 	var stdout, stderr bytes.Buffer
@@ -689,7 +689,7 @@ func TestStorageRecoverStrandedVerifiesEdgesAgainstAFreshSourceRead(t *testing.T
 // Red-before, with the read above the guard:
 //
 //	the extended manifest dropped pc-concurrently-recovered-1, which the on-disk
-//	manifest recorded before this run took the guard; manifest = [pc-1 pc-2 pc-4]
+//	manifest recorded before this run took the guard; manifest = [gc-1 gc-2 gc-4]
 func TestStorageRecoverStrandedReadsTheManifestUnderTheGuard(t *testing.T) {
 	cityPath, cfg, source, target := convergedRecoveryCity(t)
 	mustCreateInfraBead(t, source, beads.Bead{Title: "order vote", Type: "task", Labels: []string{"order-tracking"}})
@@ -808,7 +808,7 @@ func TestStorageRecoverStrandedDumpRefusesToTruncate(t *testing.T) {
 //
 // Red-before, on the refusal shared with the single-store city:
 //
-//	the refusal claims nothing is stranded on a city whose boot guard names pc-1:
+//	the refusal claims nothing is stranded on a city whose boot guard names gc-1:
 //	"pc storage recover-stranded: this city's [storage.classes] do not assign
 //	graph/sessions/messaging/orders/nudges to one shared non-work binding this
 //	build can serve, so there is no binding to recover into and nothing here is

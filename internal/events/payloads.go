@@ -23,7 +23,7 @@ func (StoreMaintenanceDonePayload) IsEventPayload() {}
 
 // StoreMaintenanceFailedPayload is the typed payload for
 // pc.store.maintenance.failed events. Emitted when a maintenance stage
-// returns an error. Stage names the failing phase ("backup" | "pc" |
+// returns an error. Stage names the failing phase ("backup" | "gc" |
 // "smoke-test" | "prune"); ErrorMsg carries the human-readable cause;
 // SnapshotPath is populated when the backup stage completed before a
 // later stage failed (so operators can recover from the snapshot).

@@ -202,9 +202,9 @@ func TestSplitStoreCascade_StartupClosesReadOnlyTheStartupIndex(t *testing.T) {
 				}
 			}
 			sessions := &killRaceStore{Store: beads.NewMemStoreFrom(3, []beads.Bead{
-				row("pc-1", "kill-town--worker-1", session.StateActive),
-				row("pc-2", "kill-town--worker-2", session.StateActive),
-				row("pc-3", "kill-town--worker-3", session.StateCreating),
+				row("gc-1", "kill-town--worker-1", session.StateActive),
+				row("gc-2", "kill-town--worker-2", session.StateActive),
+				row("gc-3", "kill-town--worker-3", session.StateCreating),
 			}, nil)}
 			work := sessions
 			var routes *storageRoutes
@@ -259,7 +259,7 @@ func TestSplitStoreCascade_StartupClosesReadOnlyTheStartupIndex(t *testing.T) {
 			}
 			sessions.afterList, work.afterList = nil, nil
 
-			for _, id := range []string{"pc-1", "pc-2", "pc-3"} {
+			for _, id := range []string{"gc-1", "gc-2", "gc-3"} {
 				if got, _ := sessions.Get(id); got.Status != "closed" {
 					t.Fatalf("row %s status = %q, want closed by the startup sweeps", id, got.Status)
 				}

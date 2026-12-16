@@ -26,7 +26,7 @@ BEADS_DOLT_PASSWORD = "beads_secret_from_toml"
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`
-issue_prefix: pc
+issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: ext-db.example.com

@@ -420,7 +420,7 @@ func TestWaitJSONFromInfo_MatchesBeadProjection(t *testing.T) {
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1,pc-2",
+			"dep_ids":          "gc-1,gc-2",
 			"dep_mode":         "all",
 			"registered_epoch": "3",
 			"delivery_attempt": "2",
@@ -434,7 +434,7 @@ func TestWaitJSONFromInfo_MatchesBeadProjection(t *testing.T) {
 		SessionName:     "worker",
 		State:           waitStateReady,
 		Kind:            "deps",
-		DepIDs:          []string{"pc-1", "pc-2"},
+		DepIDs:          []string{"gc-1", "gc-2"},
 		DepMode:         "all",
 		RegisteredEpoch: "3",
 		DeliveryAttempt: "2",
@@ -923,7 +923,7 @@ func writeManagedBdWaitTestCityScaffold(cityPath string) (string, error) {
 	}
 	cityToml := `[workspace]
 name = "plasmacity"
-prefix = "pc"
+prefix = "gc"
 
 [beads]
 provider = "bd"
@@ -1282,7 +1282,7 @@ func TestPrepareWaitWakeState_FinalizesFromNudge(t *testing.T) {
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1",
+			"dep_ids":          "gc-1",
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",
@@ -1815,7 +1815,7 @@ func TestDispatchReadyWaitNudges_EnqueuesDeterministicNudge(t *testing.T) {
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1",
+			"dep_ids":          "gc-1",
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",
@@ -1889,7 +1889,7 @@ func TestDispatchReadyWaitNudges_UsesOpenSessionSnapshotInsteadOfWorkerRunningCh
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1",
+			"dep_ids":          "gc-1",
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",
@@ -2099,7 +2099,7 @@ func TestDispatchReadyWaitNudges_StartsCodexPoller(t *testing.T) {
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1",
+			"dep_ids":          "gc-1",
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",
@@ -2155,7 +2155,7 @@ func TestDispatchReadyWaitNudges_StartsPiPoller(t *testing.T) {
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1",
+			"dep_ids":          "gc-1",
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",
@@ -2210,7 +2210,7 @@ func TestDispatchReadyWaitNudges_PropagatesNudgeIDMetadataFailure(t *testing.T) 
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1",
+			"dep_ids":          "gc-1",
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",
@@ -2254,7 +2254,7 @@ func TestDispatchReadyWaitNudges_PropagatesPollerFailure(t *testing.T) {
 			"session_name":     "worker",
 			"kind":             "deps",
 			"state":            waitStateReady,
-			"dep_ids":          "pc-1",
+			"dep_ids":          "gc-1",
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",
@@ -2283,7 +2283,7 @@ func TestWithdrawQueuedWaitNudges_RemovesQueuedNudge(t *testing.T) {
 	dir := t.TempDir()
 	item := newQueuedNudgeWithOptions("worker", "Wait satisfied.", "wait", time.Now().Add(-time.Minute), queuedNudgeOptions{
 		ID:        "wait-gc-1-1-1",
-		Reference: &nudgeReference{Kind: "bead", ID: "pc-1"},
+		Reference: &nudgeReference{Kind: "bead", ID: "gc-1"},
 	})
 	if err := enqueueQueuedNudge(dir, item); err != nil {
 		t.Fatalf("enqueueQueuedNudge: %v", err)
@@ -2652,7 +2652,7 @@ func TestCmdSessionWait_AllowsRigDependencyBeads(t *testing.T) {
 	}
 	cityToml := `[workspace]
 name = "plasmacity"
-prefix = "pc"
+prefix = "gc"
 
 [beads]
 provider = "file"
@@ -3572,7 +3572,7 @@ func okWaitInspectHandler(_ *testing.T) http.Handler {
 			"kind":             "deps",
 			"state":            waitStatePending,
 			"status":           "open",
-			"dep_ids":          []string{"pc-1"},
+			"dep_ids":          []string{"gc-1"},
 			"dep_mode":         "all",
 			"registered_epoch": "1",
 			"delivery_attempt": "1",

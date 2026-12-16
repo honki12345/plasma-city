@@ -141,13 +141,13 @@ func TestStrictStoreCatchesWhatLenientDoublesLetThrough(t *testing.T) {
 		work, _ := NewSplitStores(t)
 		workBead := mustCreate(t, work, beads.Bead{Title: "work"})
 
-		err := work.DepAdd(workBead.ID, "pc-absent", "blocks")
+		err := work.DepAdd(workBead.ID, "gc-absent", "blocks")
 		if err == nil {
 			t.Fatal("dep on a missing same-prefix id succeeded; bd hard-fails when the target does not resolve")
 		}
 		// bd's own wording (cmd/bd/dep.go resolveIDWithRouting), so a test
 		// cannot pass on a classification production could never satisfy.
-		for _, want := range []string{"adding dep", "resolving issue ID pc-absent", `no issue found matching "pc-absent"`} {
+		for _, want := range []string{"adding dep", "resolving issue ID gc-absent", `no issue found matching "gc-absent"`} {
 			if !strings.Contains(err.Error(), want) {
 				t.Errorf("error %q does not contain %q; it must be shaped like bd's failure", err, want)
 			}
@@ -230,31 +230,31 @@ func TestClassStoreModelsSQLitesSilentAcceptance(t *testing.T) {
 		t.Parallel()
 		unfenced := newStrictMemLeaf(t, "hq", SQLiteSemantics)
 
-		created, err := unfenced.Create(beads.Bead{ID: "pc-123", Title: "another ledger's row in this database"})
+		created, err := unfenced.Create(beads.Bead{ID: "gc-123", Title: "another ledger's row in this database"})
 		if err != nil {
 			t.Fatalf("unfenced SQLite leaf rejected a foreign-prefix create SQLite accepts: %v", err)
 		}
-		if created.ID != "pc-123" {
-			t.Fatalf("created id = %q, want %q kept verbatim as SQLiteStore.normalizeCreate keeps it", created.ID, "pc-123")
+		if created.ID != "gc-123" {
+			t.Fatalf("created id = %q, want %q kept verbatim as SQLiteStore.normalizeCreate keeps it", created.ID, "gc-123")
 		}
-		if _, err := unfenced.Get("pc-123"); err != nil {
+		if _, err := unfenced.Get("gc-123"); err != nil {
 			t.Fatalf("get the foreign-prefix row: %v", err)
 		}
-		if owner := storeref.PrefixOwner("pc-123", []beads.Store{unfenced}); owner != nil {
+		if owner := storeref.PrefixOwner("gc-123", []beads.Store{unfenced}); owner != nil {
 			t.Error("prefix routing found the foreign row in this store; production's routing looks in the store that mints gc- and never sees it, which is what makes the row unreachable")
 		}
-		assertClaimedViolation(t, unfenced, "create", "pc-123")
+		assertClaimedViolation(t, unfenced, "create", "gc-123")
 	})
 
 	t.Run("a class binding's store is fenced, so the same create is refused", func(t *testing.T) {
 		t.Parallel()
 		_, graph := NewSplitStores(t)
 
-		if _, err := graph.Create(beads.Bead{ID: "pc-123", Title: "work-prefixed row in the class database"}); !errors.Is(err, beads.ErrPinnedIDOutsideNamespace) {
+		if _, err := graph.Create(beads.Bead{ID: "gc-123", Title: "work-prefixed row in the class database"}); !errors.Is(err, beads.ErrPinnedIDOutsideNamespace) {
 			t.Fatalf("the class store answered %v, want ErrPinnedIDOutsideNamespace: OpenEngine fences a class binding to the namespaces it claims, so the unreachable row above is never written in the first place", err)
 		}
-		if _, err := graph.Get("pc-123"); !errors.Is(err, beads.ErrNotFound) {
-			t.Errorf("after the refusal Get(%q) = %v, want ErrNotFound", "pc-123", err)
+		if _, err := graph.Get("gc-123"); !errors.Is(err, beads.ErrNotFound) {
+			t.Errorf("after the refusal Get(%q) = %v, want ErrNotFound", "gc-123", err)
 		}
 	})
 }
@@ -319,7 +319,7 @@ func TestStrictStoreDepAddPreservesParentChildShortCircuit(t *testing.T) {
 	}
 	// A parent-child dep naming a DIFFERENT bead is a real edge and still
 	// resolves both endpoints.
-	if err := work.DepAdd(workChild.ID, "pc-absent", "parent-child"); err == nil {
+	if err := work.DepAdd(workChild.ID, "gc-absent", "parent-child"); err == nil {
 		t.Fatal("parent-child dep to an unrelated missing id succeeded; only a restatement of the bead's own ParentID short-circuits")
 	}
 }
@@ -395,7 +395,7 @@ func TestStrictStoreCreateAcceptsInPrefixExplicitIDs(t *testing.T) {
 		store beads.Store
 		id    string
 	}{
-		{"work in-prefix", work, "pc-pinned"},
+		{"work in-prefix", work, "gc-pinned"},
 		{"graph in-prefix", graph, "gcg-pinned"},
 		{"graph uppercase in-prefix", graph, "GCG-shouty"},
 	} {
@@ -518,8 +518,8 @@ func TestStrictStoreRoutesByPrefix(t *testing.T) {
 	if got := storeref.PrefixOwner(graphWispID, stores); got != graph {
 		t.Errorf("PrefixOwner(%q) did not route to the graph store", graphWispID)
 	}
-	if got := storeref.PrefixOwner("pc-7", stores); got != work {
-		t.Error(`PrefixOwner("pc-7") did not route to the work store`)
+	if got := storeref.PrefixOwner("gc-7", stores); got != work {
+		t.Error(`PrefixOwner("gc-7") did not route to the work store`)
 	}
 }
 
@@ -630,7 +630,7 @@ func TestStrictStoreCreateWithForeignIDBypassesTheGuard(t *testing.T) {
 		t.Fatal("strict store does not expose ForeignIDCreator")
 	}
 
-	const legacyID = "pc-legacy-1"
+	const legacyID = "gc-legacy-1"
 	created, err := creator.CreateWithForeignID(beads.Bead{ID: legacyID, Title: "migrated"})
 	if err != nil {
 		t.Fatalf("CreateWithForeignID: %v", err)
@@ -670,7 +670,7 @@ func TestStrictInfersTheLeafsDeclaredPrefix(t *testing.T) {
 	if storeref.PrefixOwner("gcg-1", []beads.Store{strict}) != strict {
 		t.Error("PrefixOwner could not route an in-prefix id to the store; the inferred prefix did not reach IDPrefix")
 	}
-	if _, err := strict.Create(beads.Bead{ID: "pc-work-bead"}); err == nil {
+	if _, err := strict.Create(beads.Bead{ID: "gc-work-bead"}); err == nil {
 		t.Error("the inferred-prefix store accepted a work-prefixed id; the create guard is inert")
 	}
 }
@@ -793,10 +793,10 @@ func TestUnclaimedResidenceViolationsFailTheTest(t *testing.T) {
 		t.Errorf("a store with nothing to report produced %q", got)
 	}
 	message := unclaimedViolationsMessage([]ResidenceViolation{
-		{Op: "create", Detail: `bead "pc-123" was created inside the "gcg" store`},
-		{Op: "dep-add", Detail: "edge gcg-1→pc-9 was recorded"},
+		{Op: "create", Detail: `bead "gc-123" was created inside the "gcg" store`},
+		{Op: "dep-add", Detail: "edge gcg-1→gc-9 was recorded"},
 	})
-	for _, want := range []string{"2 residence-invariant", "sqlite-semantics", "pc-123", "gcg-1→pc-9", "TakeResidenceViolations"} {
+	for _, want := range []string{"2 residence-invariant", "sqlite-semantics", "gc-123", "gcg-1→gc-9", "TakeResidenceViolations"} {
 		if !strings.Contains(message, want) {
 			t.Errorf("cleanup message %q does not contain %q", message, want)
 		}
@@ -814,7 +814,7 @@ func TestClaimingResidenceViolationsClearsThem(t *testing.T) {
 	t.Parallel()
 	graph := newStrictMemLeaf(t, "hq", SQLiteSemantics)
 
-	if _, err := graph.Create(beads.Bead{ID: "pc-123", Title: "foreign row"}); err != nil {
+	if _, err := graph.Create(beads.Bead{ID: "gc-123", Title: "foreign row"}); err != nil {
 		t.Fatalf("unfenced SQLite leaf rejected a create SQLite accepts: %v", err)
 	}
 	if claimed := TakeResidenceViolations(graph); len(claimed) != 1 {

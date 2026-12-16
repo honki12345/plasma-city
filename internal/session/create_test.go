@@ -38,7 +38,7 @@ func TestCreateSessionInfoReturnsProjectionOfCreatedBead(t *testing.T) {
 		"continuation_epoch":        "1",
 		"instance_token":            "tok-info",
 		"session_name":              "polecat-pending-tok-info",
-		"alias":                     "pc-1",
+		"alias":                     "gc-1",
 		"pool_slot":                 "3",
 		"pool_alias_conflict":       "tower/polecat",
 		"pool_alias_conflict_count": "2",
@@ -199,7 +199,7 @@ func TestCreateSessionByteIdenticalPoolWithExplicitID(t *testing.T) {
 		"continuation_epoch":        "1",
 		"instance_token":            "tok-2",
 		"session_name":              "polecat-pending-tok-2",
-		"alias":                     "pc-1",
+		"alias":                     "gc-1",
 		"pool_slot":                 "3",
 	}
 

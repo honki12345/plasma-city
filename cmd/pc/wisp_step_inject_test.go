@@ -366,7 +366,7 @@ func contains(s, sub string) bool {
 // TestResolveActiveWispStepSpansTheClassBoundary is the split-store shape: the
 // source work bead is in the work ledger, the root and its steps in the binding.
 func TestResolveActiveWispStepSpansTheClassBoundary(t *testing.T) {
-	// Disjoint ID spaces: two fresh MemStores both mint pc-1, so a wrong-store
+	// Disjoint ID spaces: two fresh MemStores both mint gc-1, so a wrong-store
 	// Get would collide and silently succeed.
 	work := beads.NewMemStore()
 	graph := beads.NewMemStoreFrom(100, nil, nil)

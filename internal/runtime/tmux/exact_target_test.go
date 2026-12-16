@@ -193,8 +193,8 @@ func TestEnvironmentOpsTargetExactSession(t *testing.T) {
 		want []string
 	}{
 		{
-			"SetEnvironment", "", func(tm *Tmux) error { return tm.SetEnvironment("worker-1", "PC_SESSION_ID", "pc-1") },
-			[]string{"-u", "set-environment", "-t", "=worker-1", "PC_SESSION_ID", "pc-1"},
+			"SetEnvironment", "", func(tm *Tmux) error { return tm.SetEnvironment("worker-1", "PC_SESSION_ID", "gc-1") },
+			[]string{"-u", "set-environment", "-t", "=worker-1", "PC_SESSION_ID", "gc-1"},
 		},
 		{
 			"RemoveEnvironment", "", func(tm *Tmux) error { return tm.RemoveEnvironment("worker-1", "PC_K") },

@@ -330,7 +330,7 @@ func TestRouteMaintenanceDoltGC_WaitFailure(t *testing.T) {
 			"run": map[string]any{
 				"started_at":  "2026-04-22T03:00:00Z",
 				"finished_at": "2026-04-22T03:00:01Z",
-				"stage":       "pc",
+				"stage":       "gc",
 				"err":         "CALL DOLT_GC(): lock timeout",
 				"duration_s":  1.0,
 			},

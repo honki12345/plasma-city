@@ -185,7 +185,7 @@ func TestBuildSessionResumeDoesNotInferProviderACPDefaultForStoppedLegacyTemplat
 
 	srv := New(fs)
 	cmd, _, err := srv.buildSessionResume(session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "myrig/worker",
 		Command:  "/bin/echo",
 		WorkDir:  "/tmp/workdir",

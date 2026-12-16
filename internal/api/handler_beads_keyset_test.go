@@ -165,9 +165,9 @@ func TestBeadListKeysetTruncationMintsCursor(t *testing.T) {
 func TestBeadListKeysetWalkAcrossZeroCreatedAtRows(t *testing.T) {
 	ts := time.Date(2026, 7, 11, 12, 0, 0, 0, time.UTC)
 	seeded := []beads.Bead{
-		{ID: "pc-1", Title: "ok", Status: "open", CreatedAt: ts},
-		{ID: "pc-2", Title: "ok", Status: "open", CreatedAt: ts.Add(time.Second)},
-		{ID: "pc-3", Title: "ok", Status: "open", CreatedAt: ts.Add(2 * time.Second)},
+		{ID: "gc-1", Title: "ok", Status: "open", CreatedAt: ts},
+		{ID: "gc-2", Title: "ok", Status: "open", CreatedAt: ts.Add(time.Second)},
+		{ID: "gc-3", Title: "ok", Status: "open", CreatedAt: ts.Add(2 * time.Second)},
 		// Degraded tail: zero CreatedAt.
 		{ID: "pc-z1", Title: "degraded", Status: "open"},
 		{ID: "pc-z2", Title: "degraded", Status: "open"},

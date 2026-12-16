@@ -44,7 +44,7 @@ func TestOnFormulaLegacyColdPoolSeesDemand(t *testing.T) {
 	maxPolecats := 5
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test-city"},
-		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "pc"}},
+		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "gc"}},
 		Agents: []config.Agent{
 			{Name: "polecat", Dir: "saitoc", MaxActiveSessions: &maxPolecats},
 		},

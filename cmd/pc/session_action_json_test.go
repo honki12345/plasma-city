@@ -22,7 +22,7 @@ func TestSessionActionJSONLine(t *testing.T) {
 	pinned := true
 	if err := writeSessionActionJSON(&stdout, sessionActionResult{
 		Action:            "pin",
-		SessionID:         "pc-1",
+		SessionID:         "gc-1",
 		Pinned:            &pinned,
 		MaterializedNamed: true,
 	}); err != nil {
@@ -44,7 +44,7 @@ func TestSessionActionJSONLine(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
 		t.Fatalf("stdout is not JSON: %v\n%s", err, stdout.String())
 	}
-	if got.SchemaVersion != "1" || !got.OK || got.Command != "session pin" || got.Action != "pin" || got.SessionID != "pc-1" || !got.Pinned || !got.MaterializedNamed {
+	if got.SchemaVersion != "1" || !got.OK || got.Command != "session pin" || got.Action != "pin" || got.SessionID != "gc-1" || !got.Pinned || !got.MaterializedNamed {
 		t.Fatalf("payload = %+v", got)
 	}
 }
@@ -53,7 +53,7 @@ func TestSessionActionJSONWriteError(t *testing.T) {
 	wantErr := errors.New("stdout closed")
 	err := writeSessionActionJSON(failingSessionActionWriter{err: wantErr}, sessionActionResult{
 		Action:    "wake",
-		SessionID: "pc-1",
+		SessionID: "gc-1",
 	})
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("writeSessionActionJSON error = %v, want %v", err, wantErr)

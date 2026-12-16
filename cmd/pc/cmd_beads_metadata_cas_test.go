@@ -263,7 +263,7 @@ func TestBeadsMetadataCASCanonicalJSONFailuresUseSharedContract(t *testing.T) {
 			name: "validation",
 			store: func(t *testing.T) (beads.Store, string) {
 				t.Helper()
-				return beads.NewMemStore(), "pc-1"
+				return beads.NewMemStore(), "gc-1"
 			},
 			extraArgs: []string{"--next=new", "--json"},
 		},

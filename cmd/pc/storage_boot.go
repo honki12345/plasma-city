@@ -871,7 +871,7 @@ func cityStorageWorkPins(cityPath string, cfg *config.City) storebinding.WorkPin
 		ConfigContext: storageWorkConfigContext(cityPath, cfg),
 		HQ: storebinding.WorkScopePin{
 			Scope:       storebinding.HQScope(),
-			Prefix:      storageWorkPrefix(config.EffectiveHQPrefix(cfg), "pc"),
+			Prefix:      storageWorkPrefix(config.EffectiveHQPrefix(cfg), "gc"),
 			OpenerID:    storageWorkOpenerID(cfg),
 			ComponentID: "hq",
 			PhysicalID:  storageWorkPhysicalID(cityPath),

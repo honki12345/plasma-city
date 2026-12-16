@@ -452,7 +452,7 @@ func TestEnsureCanonicalScopeConfigStateReapsManagedJSONL(t *testing.T) {
 		t.Fatal(err)
 	}
 	jsonlPath := filepath.Join(beadsDir, "issues.jsonl")
-	if err := os.WriteFile(jsonlPath, []byte(`{"id":"pc-1"}`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(jsonlPath, []byte(`{"id":"gc-1"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"), []byte("issue_prefix: gc\n"), 0o644); err != nil {
@@ -460,7 +460,7 @@ func TestEnsureCanonicalScopeConfigStateReapsManagedJSONL(t *testing.T) {
 	}
 
 	err := ensureCanonicalScopeConfigState(fsys.OSFS{}, dir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -2051,7 +2051,7 @@ func TestCurrentManagedDoltPortLogsOwnershipProbeError(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityDir, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: explicit
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -2441,7 +2441,7 @@ func TestSyncConfiguredDoltPortFilesCreatesMissingManagedConfigs(t *testing.T) {
 		prefix string
 		origin string
 	}{
-		{dir: cityDir, prefix: "pc", origin: "managed_city"},
+		{dir: cityDir, prefix: "gc", origin: "managed_city"},
 		{dir: rigDir, prefix: "fe", origin: "inherited_city"},
 	} {
 		cfgPath := filepath.Join(tc.dir, ".beads", "config.yaml")
@@ -2818,8 +2818,8 @@ dolt.auto-start: true
 
 	assertScope(cityDir,
 		[]string{
-			"issue_prefix: pc",
-			"issue-prefix: pc",
+			"issue_prefix: gc",
+			"issue-prefix: gc",
 			"pc.endpoint_origin: city_canonical",
 			"pc.endpoint_status: verified",
 			"dolt.host: canonical-db.example.com",
@@ -2940,7 +2940,7 @@ func TestSyncConfiguredDoltPortFilesRejectsInvalidCanonicalCityState(t *testing.
 	if err := os.MkdirAll(filepath.Join(rigDir, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: explicit
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -2950,7 +2950,7 @@ dolt.port: 3307
 		t.Fatal(err)
 	}
 	before := mustReadFile(t, filepath.Join(cityDir, ".beads", "config.yaml"))
-	err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}}, io.Discard)
+	err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}}, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "invalid canonical city endpoint state") {
 		t.Fatalf("syncConfiguredDoltPortFiles() error = %v, want invalid canonical city endpoint state", err)
 	}
@@ -2971,7 +2971,7 @@ func TestSyncConfiguredDoltPortFilesRejectsInvalidCanonicalRigState(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -2995,7 +2995,7 @@ dolt.auto-start: false
 		t.Fatal(err)
 	}
 	before := mustReadFile(t, filepath.Join(rigDir, ".beads", "config.yaml"))
-	err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}}, io.Discard)
+	err := syncConfiguredDoltPortFiles(cityDir, config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}}, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "invalid canonical rig endpoint state") {
 		t.Fatalf("syncConfiguredDoltPortFiles() error = %v, want invalid canonical rig endpoint state", err)
 	}
@@ -3010,7 +3010,7 @@ func TestSyncConfiguredDoltPortFilesSkipsNonBDProviders(t *testing.T) {
 	cityDir := t.TempDir()
 	rigDir := filepath.Join(t.TempDir(), "frontend")
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "file", config.DoltConfig{Host: "db.example.com", Port: 3307}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "file", config.DoltConfig{Host: "db.example.com", Port: 3307}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
 
 	for _, path := range []string{
 		filepath.Join(cityDir, ".beads", "config.yaml"),
@@ -3062,7 +3062,7 @@ prefix = "fe"
 	}
 	wantPort := strconv.Itoa(writeReachableManagedDoltState(t, cityDir))
 
-	requireSyncConfiguredDoltPortFiles(t, cityDir, "file", config.DoltConfig{}, "pc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
+	requireSyncConfiguredDoltPortFiles(t, cityDir, "file", config.DoltConfig{}, "gc", []config.Rig{{Name: "frontend", Path: rigDir, Prefix: "fe"}})
 
 	data, err := os.ReadFile(filepath.Join(rigDir, ".beads", "config.yaml"))
 	if err != nil {
@@ -3339,7 +3339,7 @@ func TestSyncConfiguredDoltPortFilesReconcilesMirroredPrefixesFromCityConfig(t *
 		}
 	}
 
-	assertPrefix(cityDir, "pc")
+	assertPrefix(cityDir, "gc")
 	assertPrefix(rigDir, "fe")
 }
 
@@ -4557,7 +4557,7 @@ esac
 	if !ok {
 		t.Fatal("ReadConfigState() = !ok, want canonical config")
 	}
-	if configState.IssuePrefix != "pc" {
+	if configState.IssuePrefix != "gc" {
 		t.Fatalf("IssuePrefix = %q, want pc", configState.IssuePrefix)
 	}
 	if configState.EndpointOrigin != contract.EndpointOriginManagedCity {
@@ -5351,7 +5351,7 @@ port = 3307
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := `issue_prefix: pc
+	cfg := `issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -5464,7 +5464,7 @@ prefix = "fe"
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte(cityToml), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cityCfg := `issue_prefix: pc
+	cityCfg := `issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -5517,7 +5517,7 @@ func TestHealthBeadsProviderExecGcBeadsBdProjectsCanonicalExternalCityEnv(t *tes
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := `issue_prefix: pc
+	cfg := `issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -5688,7 +5688,7 @@ func TestEnsureBeadsProviderExecGcBeadsBdProjectsCanonicalPackStateDir(t *testin
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := `issue_prefix: pc
+	cfg := `issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -5741,7 +5741,7 @@ func TestInitAndHookDirRejectsInvalidCanonicalCityEndpointState(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"demo\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	invalidCfg := `issue_prefix: pc
+	invalidCfg := `issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -5812,7 +5812,7 @@ esac
 	if !ok {
 		t.Fatal("expected canonical config.yaml to exist")
 	}
-	if cfgState.IssuePrefix != "pc" {
+	if cfgState.IssuePrefix != "gc" {
 		t.Fatalf("IssuePrefix = %q, want pc", cfgState.IssuePrefix)
 	}
 	if cfgState.EndpointOrigin != contract.EndpointOriginManagedCity {
@@ -8470,7 +8470,7 @@ func TestConfiguredCityDoltTargetPrefersCanonicalConfigOverCompatRegistration(t 
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -8502,7 +8502,7 @@ func TestConfiguredCityDoltTargetDoesNotFallbackToCompatRegistrationWhenCanonica
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -8531,7 +8531,7 @@ func TestConfiguredCityDoltTargetTreatsLegacyExternalConfigAsAuthoritativeWhenPr
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 dolt.auto-start: false
 dolt.host: legacy-db.example.com
 dolt.port: 3311
@@ -8555,7 +8555,7 @@ func TestConfiguredCityDoltTargetFallsBackToCompatRegistrationWhenLegacyFileHasN
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 dolt.auto-start: false
 `), 0o644); err != nil {
 		t.Fatal(err)
@@ -8582,7 +8582,7 @@ func TestValidateCanonicalCompatDoltDriftRejectsCityMismatch(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -10935,7 +10935,7 @@ func TestValidateCanonicalCompatDoltDriftRejectsInheritedRigCompatOverrideWithRe
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -10989,7 +10989,7 @@ func TestValidateCanonicalCompatDoltDriftRejectsInheritedRigCompatOverride(t *te
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11033,7 +11033,7 @@ func TestStartBeadsLifecycleFailsOnCanonicalCompatDoltDrift(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11064,7 +11064,7 @@ func TestConfiguredCityDoltTargetDoesNotFallbackToCompatRegistrationWhenCanonica
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: explicit
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11095,7 +11095,7 @@ func TestDoltHostAndPortForCityDoNotFallbackToEnvWhenCanonicalCityOriginInvalid(
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: explicit
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11123,7 +11123,7 @@ func TestDoltHostAndPortForCityDoNotFallbackToEnvWhenManagedCanonicalTracksEndpo
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11153,7 +11153,7 @@ func TestConfiguredCityDoltTargetDoesNotFallbackToCompatRegistrationWhenManagedC
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11184,7 +11184,7 @@ func TestStartBeadsLifecycleRejectsInvalidCanonicalCityState(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: explicit
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11209,7 +11209,7 @@ func TestStartBeadsLifecycleRejectsInvalidCanonicalRigState(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(rigPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11350,7 +11350,7 @@ func TestHealthBeadsProviderDoesNotRecoverExternalLoopbackTarget(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: 127.0.0.1
@@ -11396,7 +11396,7 @@ func TestShutdownBeadsProviderSkipsExternalLoopbackTarget(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: 127.0.0.1
@@ -11428,7 +11428,7 @@ func TestShutdownBeadsProviderExternalBdClearsStaleManagedRuntimeState(t *testin
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: 127.0.0.1
@@ -11479,7 +11479,7 @@ func TestShutdownBeadsProviderSkipsPostgresCity(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11596,7 +11596,7 @@ func TestStartBeadsLifecycleSkipsProviderForPostgresCity(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"test-city\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11626,7 +11626,7 @@ func TestStartBeadsLifecycleBoundCityPreservesManagedDoltArtifacts(t *testing.T)
 	if err := os.WriteFile(filepath.Join(cityPath, "city.toml"), []byte("[workspace]\nname = \"test-city\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityPath, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -11756,7 +11756,7 @@ func TestGcBeadsBdInitNormalizesScopeAndRemovesLocalServerArtifacts(t *testing.T
 	}
 	cityToml := `[workspace]
 name = "plasmacity"
-prefix = "pc"
+prefix = "gc"
 
 [beads]
 provider = "bd"

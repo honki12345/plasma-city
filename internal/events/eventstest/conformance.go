@@ -63,7 +63,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		p.Record(events.Event{
 			Type:    events.BeadCreated,
 			Actor:   "human",
-			Subject: "pc-1",
+			Subject: "gc-1",
 			Message: "Build Tower of Hanoi",
 		})
 
@@ -81,8 +81,8 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		if e.Actor != "human" {
 			t.Errorf("Actor = %q, want %q", e.Actor, "human")
 		}
-		if e.Subject != "pc-1" {
-			t.Errorf("Subject = %q, want %q", e.Subject, "pc-1")
+		if e.Subject != "gc-1" {
+			t.Errorf("Subject = %q, want %q", e.Subject, "gc-1")
 		}
 		if e.Message != "Build Tower of Hanoi" {
 			t.Errorf("Message = %q, want %q", e.Message, "Build Tower of Hanoi")
@@ -322,11 +322,11 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		p, cleanup := newProvider(t)
 		defer cleanup()
 
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "actor-a", Subject: "pc-1"})
-		p.Record(events.Event{Type: events.BeadClosed, Actor: "actor-a", Subject: "pc-2"})
-		p.Record(events.Event{Type: events.BeadUpdated, Actor: "actor-b", Subject: "pc-1"})
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "actor-a", Subject: "gc-1"})
+		p.Record(events.Event{Type: events.BeadClosed, Actor: "actor-a", Subject: "gc-2"})
+		p.Record(events.Event{Type: events.BeadUpdated, Actor: "actor-b", Subject: "gc-1"})
 
-		got, err := p.List(events.Filter{Subject: "pc-1"})
+		got, err := p.List(events.Filter{Subject: "gc-1"})
 		if err != nil {
 			t.Fatalf("List: %v", err)
 		}
@@ -334,8 +334,8 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 			t.Fatalf("List(Subject) returned %d events, want 2", len(got))
 		}
 		for _, e := range got {
-			if e.Subject != "pc-1" {
-				t.Errorf("Subject = %q, want pc-1", e.Subject)
+			if e.Subject != "gc-1" {
+				t.Errorf("Subject = %q, want gc-1", e.Subject)
 			}
 		}
 	})
@@ -370,7 +370,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		p, cleanup := newProvider(t)
 		defer cleanup()
 
-		for _, subject := range []string{"pc-1", "pc-2", "pc-3", "pc-4"} {
+		for _, subject := range []string{"gc-1", "gc-2", "gc-3", "gc-4"} {
 			p.Record(events.Event{Type: events.BeadCreated, Actor: "actor-a", Subject: subject})
 		}
 
@@ -381,11 +381,11 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		if len(got) != 2 {
 			t.Fatalf("List(Limit) returned %d events, want 2", len(got))
 		}
-		if got[0].Subject != "pc-1" {
-			t.Errorf("got[0].Subject = %q, want pc-1", got[0].Subject)
+		if got[0].Subject != "gc-1" {
+			t.Errorf("got[0].Subject = %q, want gc-1", got[0].Subject)
 		}
-		if got[1].Subject != "pc-2" {
-			t.Errorf("got[1].Subject = %q, want pc-2", got[1].Subject)
+		if got[1].Subject != "gc-2" {
+			t.Errorf("got[1].Subject = %q, want gc-2", got[1].Subject)
 		}
 	})
 
@@ -395,14 +395,14 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 
 		base := time.Date(2025, 6, 15, 12, 0, 0, 0, time.UTC)
 		p.Record(events.Event{Type: events.MailSent, Actor: "seed", Subject: "seed", Ts: base})                           // seq 1
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-1", Ts: base.Add(2 * time.Hour)})    // after Until
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-1", Ts: base.Add(-2 * time.Hour)})   // before Since
-		p.Record(events.Event{Type: events.BeadClosed, Actor: "human", Subject: "pc-1", Ts: base.Add(10 * time.Minute)})  // wrong Type
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "agent", Subject: "pc-1", Ts: base.Add(20 * time.Minute)}) // wrong Actor
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-2", Ts: base.Add(30 * time.Minute)}) // wrong Subject
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-1", Ts: base.Add(40 * time.Minute)}) // match 1
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-1", Ts: base.Add(50 * time.Minute)}) // match 2
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-1", Ts: base.Add(55 * time.Minute)}) // limited out
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-1", Ts: base.Add(2 * time.Hour)})    // after Until
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-1", Ts: base.Add(-2 * time.Hour)})   // before Since
+		p.Record(events.Event{Type: events.BeadClosed, Actor: "human", Subject: "gc-1", Ts: base.Add(10 * time.Minute)})  // wrong Type
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "agent", Subject: "gc-1", Ts: base.Add(20 * time.Minute)}) // wrong Actor
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-2", Ts: base.Add(30 * time.Minute)}) // wrong Subject
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-1", Ts: base.Add(40 * time.Minute)}) // match 1
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-1", Ts: base.Add(50 * time.Minute)}) // match 2
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-1", Ts: base.Add(55 * time.Minute)}) // limited out
 
 		// Get all to find seq of first event.
 		all, err := p.List(events.Filter{})
@@ -416,7 +416,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		got, err := p.List(events.Filter{
 			Type:     events.BeadCreated,
 			Actor:    "human",
-			Subject:  "pc-1",
+			Subject:  "gc-1",
 			Since:    base.Add(-time.Hour),
 			Until:    base.Add(time.Hour),
 			AfterSeq: all[0].Seq,
@@ -429,8 +429,8 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 			t.Fatalf("List(all predicates) returned %d events, want 2", len(got))
 		}
 		for _, e := range got {
-			if e.Type != events.BeadCreated || e.Actor != "human" || e.Subject != "pc-1" {
-				t.Fatalf("event = %+v, want bead.created by human for pc-1", e)
+			if e.Type != events.BeadCreated || e.Actor != "human" || e.Subject != "gc-1" {
+				t.Fatalf("event = %+v, want bead.created by human for gc-1", e)
 			}
 			if e.Ts.Before(base.Add(-time.Hour)) || e.Ts.After(base.Add(time.Hour)) {
 				t.Fatalf("event Ts = %s, want within combined window", e.Ts)
@@ -535,7 +535,7 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		p, cleanup := newProvider(t)
 		defer cleanup()
 
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-1"})
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-1"})
 
 		// Generous deadline: exec-backed providers fork subprocesses per
 		// call, which can take seconds on loaded CI runners. Healthy
@@ -553,8 +553,8 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		if err != nil {
 			t.Fatalf("Next: %v", err)
 		}
-		if e.Subject != "pc-1" {
-			t.Errorf("Subject = %q, want %q", e.Subject, "pc-1")
+		if e.Subject != "gc-1" {
+			t.Errorf("Subject = %q, want %q", e.Subject, "gc-1")
 		}
 	})
 
@@ -588,8 +588,8 @@ func RunProviderTests(t *testing.T, newProvider func(t *testing.T) (events.Provi
 		p, cleanup := newProvider(t)
 		defer cleanup()
 
-		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "pc-1"})
-		p.Record(events.Event{Type: events.BeadClosed, Actor: "human", Subject: "pc-1"})
+		p.Record(events.Event{Type: events.BeadCreated, Actor: "human", Subject: "gc-1"})
+		p.Record(events.Event{Type: events.BeadClosed, Actor: "human", Subject: "gc-1"})
 
 		// Get all to find seq of last event.
 		all, err := p.List(events.Filter{})

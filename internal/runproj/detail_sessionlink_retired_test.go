@@ -191,7 +191,7 @@ func TestSessionIDsForSnapshot(t *testing.T) {
 		t.Fatalf("SnapshotForRun: %v", err)
 	}
 	got := SessionIDsForSnapshot(snap)
-	want := []string{"gcg-session-aaaa", hex32SessionID, "pc-333573", "mc-s9"}
+	want := []string{"gcg-session-aaaa", hex32SessionID, "gc-333573", "mc-s9"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("SessionIDsForSnapshot = %v, want %v", got, want)
 	}

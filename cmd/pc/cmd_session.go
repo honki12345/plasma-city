@@ -1486,7 +1486,7 @@ If the session is active with a live tmux session, reattaches.
 If the session is suspended or the tmux session died, resumes
 using the provider's resume mechanism (if supported) or restarts.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).`,
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if cmdSessionAttach(args, stdout, stderr) != 0 {
@@ -1682,7 +1682,7 @@ func newSessionSuspendCmd(stdout, stderr io.Writer) *cobra.Command {
 		Long: `Suspend an active session by stopping its runtime process.
 The session bead persists and can be resumed later.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).`,
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if cmdSessionSuspend(args, stdout, stderr, jsonOutput) != 0 {
@@ -1799,7 +1799,7 @@ func newSessionCloseCmd(stdout, stderr io.Writer) *cobra.Command {
 		Short: "Close a session permanently",
 		Long: `End a conversation. Stops the runtime if active and closes the bead.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).`,
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if cmdSessionClose(args, stdout, stderr, jsonOutput) != 0 {
@@ -2349,7 +2349,7 @@ resume metadata, Plasma City may attempt provider resume, but
 provider conversation continuity is not guaranteed; confirm it with the agent or
 provider after restart.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).`,
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			if cmdSessionKillWithForce(args, stdout, stderr, jsonOutput, force) != 0 {

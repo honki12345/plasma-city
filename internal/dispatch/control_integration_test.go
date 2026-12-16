@@ -661,7 +661,7 @@ func TestBuildAttemptRecipeEnrichesNestedRetryChildren(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"pc.step_id":  "self-review",
 			"pc.step_ref": "mol-demo.self-review",
@@ -773,7 +773,7 @@ func TestBuildAttemptRecipeEnrichesNestedRalphChildren(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"pc.step_id":  "converge",
 			"pc.step_ref": "mol-test.converge",
@@ -2051,7 +2051,7 @@ func TestBuildAttemptRecipeScopeMetadataForRalph(t *testing.T) {
 	}
 
 	control := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"pc.step_id":  "self-review",
 			"pc.step_ref": "mol-demo.self-review",

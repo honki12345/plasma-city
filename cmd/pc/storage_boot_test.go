@@ -836,7 +836,7 @@ func TestStorageWorkPinsDescribeEveryBoundScope(t *testing.T) {
 	root := t.TempDir()
 	shared := filepath.Join(root, "shared")
 	cfg := &config.City{
-		ResolvedWorkspacePrefix: "pc",
+		ResolvedWorkspacePrefix: "gc",
 		Rigs: []config.Rig{
 			{Name: "alpha", Prefix: "ga", Path: filepath.Join(root, "alpha")},
 			{Name: "beta", Prefix: "gb", Path: shared},
@@ -2246,7 +2246,7 @@ func TestStorageWorkPinsResolveHQPrefixTheSameWayTheCityMintsIt(t *testing.T) {
 		// third step resolves it.
 		ResolvedWorkspaceName: "ds-research",
 		Rigs: []config.Rig{
-			{Name: "plasmacity", Prefix: "pc", Path: filepath.Join(root, "plasmacity")},
+			{Name: "plasmacity", Prefix: "gc", Path: filepath.Join(root, "plasmacity")},
 		},
 	}
 
@@ -2290,7 +2290,7 @@ func TestStorageWorkPinsUseADeclaredWorkspacePrefix(t *testing.T) {
 		ResolvedWorkspaceName: "ds-research",
 		Workspace:             config.Workspace{Prefix: "hq"},
 		Rigs: []config.Rig{
-			{Name: "plasmacity", Prefix: "pc", Path: filepath.Join(root, "plasmacity")},
+			{Name: "plasmacity", Prefix: "gc", Path: filepath.Join(root, "plasmacity")},
 		},
 	}
 

@@ -2128,7 +2128,7 @@ func (osFS) Remove(name string) error                             { return os.Re
 // TestTryReloadConfig_IncludesBuiltinPackOrders verifies that the controller's
 // config reload path composes the explicit builtin pack includes so the order
 // dispatcher sees orders from all embedded packs (core, bd, dolt).
-// Regression test for pc-4624: dolt pack orders never fired because
+// Regression test for gc-4624: dolt pack orders never fired because
 // tryReloadConfig dropped the builtin pack formula layers.
 func TestTryReloadConfig_IncludesBuiltinPackOrders(t *testing.T) {
 	configureTestDoltIdentityEnv(t)

@@ -54,7 +54,7 @@ func TestBuildAttemptRecipeKeepsChildRetryCountersIndependentOfIteration(t *test
 	}
 
 	control := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"pc.step_id":  "review-loop",
 			"pc.step_ref": "mol-test.review-loop",
@@ -175,7 +175,7 @@ func TestBuildAttemptRecipeRetryAttemptsStillCarryTheAttemptNumber(t *testing.T)
 		},
 	}
 	control := beads.Bead{
-		ID: "pc-2",
+		ID: "gc-2",
 		Metadata: map[string]string{
 			"pc.step_id":  "finalize",
 			"pc.step_ref": "mol-test.finalize",
@@ -223,7 +223,7 @@ func TestBuildAttemptRecipeInheritsIterationForNestedRetryAttempts(t *testing.T)
 	// so it carries that iteration. Iteration 3 and retry 2 keep the two
 	// counters distinguishable.
 	control := beads.Bead{
-		ID: "pc-3",
+		ID: "gc-3",
 		Metadata: map[string]string{
 			"pc.step_id":   "scorecard",
 			"pc.step_ref":  "mol-test.review-loop.iteration.3.scorecard",

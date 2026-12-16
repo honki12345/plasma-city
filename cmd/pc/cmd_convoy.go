@@ -496,7 +496,7 @@ type convoyViewRole int
 
 const (
 	// convoyViewOrdinary is a store the directory scan enumerated. Its ids are
-	// its own: a city and a rig that each mint "pc-1" hold two different beads,
+	// its own: a city and a rig that each mint "gc-1" hold two different beads,
 	// and a merge that collapsed them would delete one from the output.
 	convoyViewOrdinary convoyViewRole = iota
 	// convoyViewClassBinding is the city's relocated class binding — the store
@@ -697,7 +697,7 @@ func convoyBindingOwnedIDs(binding beads.Store, ids []string) (map[string]bool, 
 // copies a class binding supersedes.
 //
 // Ids are unique only WITHIN a store, so this is not an id dedupe: a city and a
-// rig that each mint "pc-1" hold two different beads and both belong in the
+// rig that each mint "gc-1" hold two different beads and both belong in the
 // output. The one place an id means the same bead twice is the migration, which
 // copies a class into the binding with ids preserved and deletes nothing — so
 // the migration source's copy is a frozen duplicate of a row the binding now
@@ -1943,9 +1943,9 @@ func newConvoyLandCmd(stdout, stderr io.Writer) *cobra.Command {
 Landing is the natural lifecycle termination for owned convoys created
 via "pc sling --owned". It verifies all children are closed (or uses
 --force), closes the convoy bead, and records a ConvoyClosed event.`,
-		Example: `  pc convoy land pc-42
-  pc convoy land pc-42 --force
-  pc convoy land pc-42 --dry-run`,
+		Example: `  pc convoy land gc-42
+  pc convoy land gc-42 --force
+  pc convoy land gc-42 --dry-run`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			opts := landOpts{

@@ -944,10 +944,10 @@ func TestProvider_SetMetaSkipsWhenStagingFails(t *testing.T) {
 // TestProvider_SetMetaInertValueStaysOnArgv keeps the common path file-free.
 func TestProvider_SetMetaInertValueStaysOnArgv(t *testing.T) {
 	f := &fakeRunner{}
-	if err := providerWith(f).SetMeta("s", "PC_SESSION_ID", "pc-1"); err != nil {
+	if err := providerWith(f).SetMeta("s", "PC_SESSION_ID", "gc-1"); err != nil {
 		t.Fatalf("SetMeta: %v", err)
 	}
-	want := []string{"tmux", "set-environment", "-t", "s", "PC_SESSION_ID", "pc-1"}
+	want := []string{"tmux", "set-environment", "-t", "s", "PC_SESSION_ID", "gc-1"}
 	if got := firstCall(f, isTmux("set-environment")); !slices.Equal(got, want) {
 		t.Errorf("set-environment argv = %v, want %v", got, want)
 	}

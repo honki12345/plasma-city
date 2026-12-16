@@ -129,7 +129,7 @@ func TestRigBeadsCheck_DirectScopeMessageUnchanged(t *testing.T) {
 	cityDir := t.TempDir()
 	rigDir := filepath.Join(cityDir, "demo")
 	fs := fsys.OSFS{}
-	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeDoctorCanonicalConfig(t, fs, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeDoctorCanonicalMetadata(t, fs, cityDir, "hq")
 	spy := &spyPingStore{pingFunc: func() error { return nil }}
 	c := NewRigBeadsCheck(cityDir, config.Rig{Name: "demo", Path: rigDir}, func(string) (beads.Store, error) { return spy, nil })

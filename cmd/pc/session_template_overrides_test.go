@@ -86,19 +86,19 @@ func TestParseSessionTemplateOverridesForLaunch_ParseSeam(t *testing.T) {
 		wantNone bool
 	}{
 		{name: "nil session", session: nil, wantNone: true},
-		{name: "nil metadata", session: &beads.Bead{ID: "pc-1"}, wantNone: true},
-		{name: "empty value", session: &beads.Bead{ID: "pc-1", Metadata: map[string]string{"template_overrides": ""}}, wantNone: true},
-		{name: "whitespace only", session: &beads.Bead{ID: "pc-1", Metadata: map[string]string{"template_overrides": " \t"}}, wantNone: true},
-		{name: "json null", session: &beads.Bead{ID: "pc-1", Metadata: map[string]string{"template_overrides": "null"}}, wantNone: true},
+		{name: "nil metadata", session: &beads.Bead{ID: "gc-1"}, wantNone: true},
+		{name: "empty value", session: &beads.Bead{ID: "gc-1", Metadata: map[string]string{"template_overrides": ""}}, wantNone: true},
+		{name: "whitespace only", session: &beads.Bead{ID: "gc-1", Metadata: map[string]string{"template_overrides": " \t"}}, wantNone: true},
+		{name: "json null", session: &beads.Bead{ID: "gc-1", Metadata: map[string]string{"template_overrides": "null"}}, wantNone: true},
 		// Empty objects and parse failures are equivalent to "no overrides"
 		// for every caller (len checks, range loops, key lookups), so the
 		// pin is len==0, not nil-ness.
-		{name: "empty object", session: &beads.Bead{ID: "pc-1", Metadata: map[string]string{"template_overrides": "{}"}}, wantNone: true},
-		{name: "invalid json", session: &beads.Bead{ID: "pc-1", Metadata: map[string]string{"template_overrides": "{not json"}}, wantNone: true},
-		{name: "non-string value", session: &beads.Bead{ID: "pc-1", Metadata: map[string]string{"template_overrides": `{"model":1}`}}, wantNone: true},
+		{name: "empty object", session: &beads.Bead{ID: "gc-1", Metadata: map[string]string{"template_overrides": "{}"}}, wantNone: true},
+		{name: "invalid json", session: &beads.Bead{ID: "gc-1", Metadata: map[string]string{"template_overrides": "{not json"}}, wantNone: true},
+		{name: "non-string value", session: &beads.Bead{ID: "gc-1", Metadata: map[string]string{"template_overrides": `{"model":1}`}}, wantNone: true},
 		{
 			name:    "valid object retains initial_message",
-			session: &beads.Bead{ID: "pc-1", Metadata: map[string]string{"template_overrides": `{"model":"sonnet","initial_message":"hi"}`}},
+			session: &beads.Bead{ID: "gc-1", Metadata: map[string]string{"template_overrides": `{"model":"sonnet","initial_message":"hi"}`}},
 			want:    map[string]string{"model": "sonnet", "initial_message": "hi"},
 		},
 	}

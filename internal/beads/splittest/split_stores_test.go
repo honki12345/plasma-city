@@ -39,7 +39,7 @@ func TestNewClassStoreCoversEveryReservedClass(t *testing.T) {
 		// how a caller tells "route this elsewhere" from "this bead could not be
 		// created"; what the namespace set admits is pinned in
 		// TestNewClassStoreIsFencedToEveryNamespaceItsClassHolds.
-		if _, err := store.Create(beads.Bead{ID: "pc-foreign", Title: "foreign"}); !errors.Is(err, beads.ErrPinnedIDOutsideNamespace) {
+		if _, err := store.Create(beads.Bead{ID: "gc-foreign", Title: "foreign"}); !errors.Is(err, beads.ErrPinnedIDOutsideNamespace) {
 			t.Errorf("class %q: a work-prefixed pinned id got %v, want ErrPinnedIDOutsideNamespace", class, err)
 		}
 	}
@@ -113,7 +113,7 @@ func TestStoreTrioRoutesByPrefix(t *testing.T) {
 		want beads.Store
 	}{
 		{rigBead.ID, rig},
-		{"pc-1", hq},
+		{"gc-1", hq},
 		{"gcg-wisp-abc", graph},
 	} {
 		if got := storeref.PrefixOwner(tc.id, stores); got != tc.want {

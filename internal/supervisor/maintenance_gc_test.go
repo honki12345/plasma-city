@@ -103,8 +103,8 @@ func TestRunDoltGC_SQLErrorAtGC_ReturnsStageGC(t *testing.T) {
 	if !errors.As(err, &me) {
 		t.Fatalf("runDoltGC = %v; want *MaintenanceError", err)
 	}
-	if me.Stage != "pc" {
-		t.Errorf("Stage = %q; want %q", me.Stage, "pc")
+	if me.Stage != "gc" {
+		t.Errorf("Stage = %q; want %q", me.Stage, "gc")
 	}
 	if ops.smokeCalls != 0 {
 		t.Errorf("SmokeCount ran after pc failure (%d calls); want 0", ops.smokeCalls)
@@ -125,8 +125,8 @@ func TestRunDoltGC_GCDeadlineExceeded_ReturnsStageGC(t *testing.T) {
 	if !errors.As(err, &me) {
 		t.Fatalf("runDoltGC = %v; want *MaintenanceError", err)
 	}
-	if me.Stage != "pc" {
-		t.Errorf("Stage = %q; want %q", me.Stage, "pc")
+	if me.Stage != "gc" {
+		t.Errorf("Stage = %q; want %q", me.Stage, "gc")
 	}
 	if !errors.Is(me.Err, context.DeadlineExceeded) {
 		t.Errorf("wrapped err = %v; want context.DeadlineExceeded", me.Err)
@@ -203,8 +203,8 @@ func TestRunDoltGC_OpenError_ReturnsStageGC(t *testing.T) {
 	if !errors.As(err, &me) {
 		t.Fatalf("runDoltGC = %v; want *MaintenanceError", err)
 	}
-	if me.Stage != "pc" {
-		t.Errorf("Stage = %q; want %q", me.Stage, "pc")
+	if me.Stage != "gc" {
+		t.Errorf("Stage = %q; want %q", me.Stage, "gc")
 	}
 }
 

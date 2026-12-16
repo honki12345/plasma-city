@@ -13,7 +13,7 @@ func TestCurrentSessionRuntimeTargetUsesAlias(t *testing.T) {
 	}
 	t.Setenv("PC_CITY", cityDir)
 	t.Setenv("PC_ALIAS", "mayor")
-	t.Setenv("PC_SESSION_ID", "pc-42")
+	t.Setenv("PC_SESSION_ID", "gc-42")
 	t.Setenv("PC_SESSION_NAME", "s-gc-42")
 
 	got, err := currentSessionRuntimeTarget()
@@ -39,7 +39,7 @@ func TestCurrentSessionRuntimeTargetFallsBackToCityPathEnv(t *testing.T) {
 	t.Setenv("PC_CITY", "")
 	t.Setenv("PC_CITY_PATH", cityDir)
 	t.Setenv("PC_ALIAS", "mayor")
-	t.Setenv("PC_SESSION_ID", "pc-42")
+	t.Setenv("PC_SESSION_ID", "gc-42")
 	t.Setenv("PC_SESSION_NAME", "s-gc-42")
 
 	got, err := currentSessionRuntimeTarget()
@@ -65,7 +65,7 @@ func TestCurrentSessionRuntimeTargetFallsBackToGCDir(t *testing.T) {
 	t.Setenv("PC_CITY_ROOT", "")
 	t.Setenv("PC_DIR", workDir)
 	t.Setenv("PC_ALIAS", "mayor")
-	t.Setenv("PC_SESSION_ID", "pc-42")
+	t.Setenv("PC_SESSION_ID", "gc-42")
 	t.Setenv("PC_SESSION_NAME", "s-gc-42")
 
 	got, err := currentSessionRuntimeTarget()
@@ -79,14 +79,14 @@ func TestCurrentSessionRuntimeTargetFallsBackToGCDir(t *testing.T) {
 
 func TestEventActorPrefersAliasThenSessionID(t *testing.T) {
 	t.Setenv("PC_ALIAS", "mayor")
-	t.Setenv("PC_SESSION_ID", "pc-42")
+	t.Setenv("PC_SESSION_ID", "gc-42")
 	if got := eventActor(); got != "mayor" {
 		t.Fatalf("eventActor() = %q, want mayor", got)
 	}
 
 	t.Setenv("PC_ALIAS", "")
-	if got := eventActor(); got != "pc-42" {
-		t.Fatalf("eventActor() without alias = %q, want pc-42", got)
+	if got := eventActor(); got != "gc-42" {
+		t.Fatalf("eventActor() without alias = %q, want gc-42", got)
 	}
 }
 

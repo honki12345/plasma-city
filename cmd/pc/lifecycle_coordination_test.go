@@ -537,7 +537,7 @@ func TestSeedDeferredManagedBeadsUsesExplicitDoltDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read config: %v", err)
 	}
-	if got := string(configData); !strings.Contains(got, "issue_prefix: pc") {
+	if got := string(configData); !strings.Contains(got, "issue_prefix: gc") {
 		t.Fatalf("config should keep the bead prefix, got:\n%s", got)
 	}
 	if got := string(configData); !strings.Contains(got, "pc.endpoint_origin: managed_city") {
@@ -578,8 +578,8 @@ func TestSeedDeferredManagedBeadsNormalizesMalformedExistingConfig(t *testing.T)
 	}
 	cfg := string(configData)
 	for _, needle := range []string{
-		"issue_prefix: pc",
-		"issue-prefix: pc",
+		"issue_prefix: gc",
+		"issue-prefix: gc",
 		"dolt.auto-start: false",
 		"pc.endpoint_origin: managed_city",
 		"pc.endpoint_status: verified",
@@ -683,7 +683,7 @@ func TestSeedDeferredManagedBeadsInheritsVerifiedExternalCityStatusForRig(t *tes
 	if err := os.MkdirAll(filepath.Join(cityDir, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: db.example.com
@@ -742,7 +742,7 @@ func TestSeedDeferredManagedBeadsUsesCompatCityExternalBeforeStartup(t *testing.
 	cityDir := t.TempDir()
 	cityToml := `[workspace]
 name = "test-city"
-prefix = "pc"
+prefix = "gc"
 
 [dolt]
 host = "compat-db.example.com"
@@ -779,7 +779,7 @@ func TestSeedDeferredManagedBeadsUsesCompatInheritedRigEndpointBeforeStartup(t *
 	}
 	cityToml := `[workspace]
 name = "test-city"
-prefix = "pc"
+prefix = "gc"
 
 [dolt]
 host = "compat-db.example.com"
@@ -821,7 +821,7 @@ func TestSeedDeferredManagedBeadsUsesCompatExplicitRigEndpointBeforeStartup(t *t
 	}
 	cityToml := `[workspace]
 name = "test-city"
-prefix = "pc"
+prefix = "gc"
 
 [[rigs]]
 name = "frontend"

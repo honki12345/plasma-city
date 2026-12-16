@@ -92,7 +92,7 @@ func TestAssigneePreservesNamedSessionRouteStillAcceptsQualifiedIdentity(t *test
 // behavior, not something the runtime-form fix introduces.
 func TestAssigneePreservesNamedSessionRouteRejectsNonClaimForms(t *testing.T) {
 	cfg := namedRouteRuntimeNameFixture(t)
-	for _, assignee := range []string{"seth.seth-extra", "seth__seth-extra", "", "pc-1", "seth.other"} {
+	for _, assignee := range []string{"seth.seth-extra", "seth__seth-extra", "", "gc-1", "seth.other"} {
 		if assigneePreservesNamedSessionRoute(cfg, t.TempDir(), namedRouteTemplate, assignee, "", false) {
 			t.Errorf("assignee %q must not preserve the named route: no configured named session "+
 				"claims work under that name", assignee)

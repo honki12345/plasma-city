@@ -91,13 +91,13 @@ func TestFailWait_EmitsFailedBatchThenClose(t *testing.T) {
 	b := waitBeadFixture("w-1", "open", "pc-session", map[string]string{"state": "pending"})
 	s, rec := recordingWaitStore(t, b)
 
-	if err := s.FailWait("w-1", waitStoreNow, "dependency pc-9: bead not found"); err != nil {
+	if err := s.FailWait("w-1", waitStoreNow, "dependency gc-9: bead not found"); err != nil {
 		t.Fatalf("FailWait: %v", err)
 	}
 	assertBatchThenClose(t, rec, map[string]string{
 		"state":      "failed",
 		"failed_at":  waitStoreNow.UTC().Format(time.RFC3339),
-		"last_error": "dependency pc-9: bead not found",
+		"last_error": "dependency gc-9: bead not found",
 	})
 }
 
@@ -219,7 +219,7 @@ func TestCreateWait_ProducesLiteralBeadShape(t *testing.T) {
 	got, err := s.CreateWait(WaitSpec{
 		SessionID:        "pc-session",
 		Kind:             "deps",
-		DepIDs:           []string{"pc-1", "pc-2"},
+		DepIDs:           []string{"gc-1", "gc-2"},
 		DepMode:          "any",
 		Note:             "Continue after review.",
 		CreatedBySession: "pc-origin",
@@ -251,7 +251,7 @@ func TestCreateWait_ProducesLiteralBeadShape(t *testing.T) {
 		"session_name":       "worker-1",
 		"kind":               "deps",
 		"state":              "pending",
-		"dep_ids":            "pc-1,pc-2",
+		"dep_ids":            "gc-1,gc-2",
 		"dep_mode":           "any",
 		"registered_epoch":   "5",
 		"delivery_attempt":   "1",
@@ -337,7 +337,7 @@ func TestRetryClosedWait_DropsInternalMetadata(t *testing.T) {
 		"session_name":       "worker",
 		"kind":               "deps",
 		"state":              "failed",
-		"dep_ids":            "pc-1",
+		"dep_ids":            "gc-1",
 		"dep_mode":           "all",
 		"registered_epoch":   "1",
 		"delivery_attempt":   "1",
@@ -353,7 +353,7 @@ func TestRetryClosedWait_DropsInternalMetadata(t *testing.T) {
 		t.Fatalf("RetryClosedWait: %v", err)
 	}
 	meta := rec.CallsForOp("Create")[0].Bead.Metadata
-	if meta["dep_ids"] != "pc-1" || meta["created_by_session"] != "pc-origin" {
+	if meta["dep_ids"] != "gc-1" || meta["created_by_session"] != "pc-origin" {
 		t.Fatalf("preserved keys wrong: %#v", meta)
 	}
 	if meta["synced_at"] != "" || meta["future_internal"] != "" {

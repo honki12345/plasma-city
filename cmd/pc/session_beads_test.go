@@ -3449,10 +3449,10 @@ func TestBeadOwnsPoolSessionName(t *testing.T) {
 		{
 			name: "template derived name",
 			bead: beads.Bead{
-				ID: "pc-1",
+				ID: "gc-1",
 				Metadata: map[string]string{
 					"template":     template,
-					"session_name": PoolSessionName(template, "pc-1"),
+					"session_name": PoolSessionName(template, "gc-1"),
 				},
 			},
 			want: true,
@@ -3460,7 +3460,7 @@ func TestBeadOwnsPoolSessionName(t *testing.T) {
 		{
 			name: "legacy suffix without template",
 			bead: beads.Bead{
-				ID: "pc-2",
+				ID: "gc-2",
 				Metadata: map[string]string{
 					"session_name": "worker-gc-2",
 				},
@@ -3480,7 +3480,7 @@ func TestBeadOwnsPoolSessionName(t *testing.T) {
 		{
 			name: "empty session name",
 			bead: beads.Bead{
-				ID: "pc-3",
+				ID: "gc-3",
 				Metadata: map[string]string{
 					"template": template,
 				},
@@ -3490,7 +3490,7 @@ func TestBeadOwnsPoolSessionName(t *testing.T) {
 		{
 			name: "unowned name",
 			bead: beads.Bead{
-				ID: "pc-4",
+				ID: "gc-4",
 				Metadata: map[string]string{
 					"template":     template,
 					"session_name": "worker-other",
@@ -3511,27 +3511,27 @@ func TestBeadOwnsPoolSessionName(t *testing.T) {
 func TestCanonicalDuplicateSessionBead(t *testing.T) {
 	template := "pack/worker"
 	incumbentOwner := beads.Bead{
-		ID: "pc-1",
+		ID: "gc-1",
 		Metadata: map[string]string{
 			"template":     template,
-			"session_name": PoolSessionName(template, "pc-1"),
+			"session_name": PoolSessionName(template, "gc-1"),
 		},
 	}
 	candidateOwner := beads.Bead{
-		ID: "pc-2",
+		ID: "gc-2",
 		Metadata: map[string]string{
 			"template":     template,
-			"session_name": PoolSessionName(template, "pc-2"),
+			"session_name": PoolSessionName(template, "gc-2"),
 		},
 	}
 	incumbentPlain := beads.Bead{
-		ID: "pc-3",
+		ID: "gc-3",
 		Metadata: map[string]string{
 			"session_name": "worker-shared",
 		},
 	}
 	candidatePlain := beads.Bead{
-		ID: "pc-4",
+		ID: "gc-4",
 		Metadata: map[string]string{
 			"session_name": "worker-shared",
 		},

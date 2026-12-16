@@ -96,7 +96,7 @@ func TestNewSessionWithCommandAndEnvUnsetsControllerToken(t *testing.T) {
 
 	args := exec.calls[0]
 	joined := strings.Join(args, "\x00")
-	if strings.Contains(joined, "\x00-e\x00GC_CONTROLLER_TOKEN=") {
+	if strings.Contains(joined, "\x00-e\x00PC_CONTROLLER_TOKEN=") {
 		t.Fatalf("new-session exported PC_CONTROLLER_TOKEN with -e instead of unsetting it: %v", args)
 	}
 	if got := args[len(args)-1]; got != "env -u PC_CONTROLLER_TOKEN claude" {

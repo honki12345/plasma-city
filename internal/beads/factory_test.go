@@ -395,7 +395,7 @@ func TestOpenStoreAtForCityUnknownPersistedDoltModeFallsBack(t *testing.T) {
 	result, err := OpenStoreAtForCity(context.Background(), StoreOpenOptions{
 		ScopeRoot:        scope,
 		Provider:         "bd",
-		PreflightChecker: factoryPreflightChecker(scope, `{"backend":"dolt","dolt_mode":"mystery","project_id":"pc-local"}`, contract.PreflightBDContext{Backend: "dolt", DoltMode: "server"}),
+		PreflightChecker: factoryPreflightChecker(scope, `{"backend":"dolt","dolt_mode":"mystery","project_id":"gc-local"}`, contract.PreflightBDContext{Backend: "dolt", DoltMode: "server"}),
 		OpenBdStore:      func() (Store, error) { return fallback, nil },
 		OpenNativeStore: func() (Store, error) {
 			t.Fatal("OpenNativeStore called for unknown persisted dolt mode")
@@ -485,7 +485,7 @@ func TestOpenStoreAtForCityGCStampedHooksDoNotBlockNativeStore(t *testing.T) {
 		Provider:         "bd",
 		PreflightChecker: factoryPreflightChecker(scope, factoryPreflightDoltMetadata(), contract.PreflightBDContext{Backend: "dolt", DoltMode: "server"}),
 		OpenBdStore: func() (Store, error) {
-			t.Fatal("OpenBdStore called: pc-stamped hooks should not block native store")
+			t.Fatal("OpenBdStore called: gc-stamped hooks should not block native store")
 			return nil, nil
 		},
 		OpenNativeStore: func() (Store, error) {
@@ -496,7 +496,7 @@ func TestOpenStoreAtForCityGCStampedHooksDoNotBlockNativeStore(t *testing.T) {
 		t.Fatalf("OpenStoreAtForCity() error = %v", err)
 	}
 	if result.Store != native {
-		t.Fatalf("Store = %T, want native store; pc-stamped hooks must not block it", result.Store)
+		t.Fatalf("Store = %T, want native store; gc-stamped hooks must not block it", result.Store)
 	}
 	if result.Diagnostic.Store != storeNameNativeDoltStore {
 		t.Fatalf("diagnostic store = %q, want %q", result.Diagnostic.Store, storeNameNativeDoltStore)
@@ -560,7 +560,7 @@ func factoryPreflightChecker(scope, metadata string, ctx contract.PreflightBDCon
 			return ctx, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "pc-local", true, nil
+			return "gc-local", true, nil
 		},
 		BDVersion: func() (string, error) {
 			return "bd version " + ctx.BDVersion + " (test)", nil
@@ -578,7 +578,7 @@ func factoryPreflightDoltMetadata() string {
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
+		"project_id": "gc-local"
 	}`
 }
 

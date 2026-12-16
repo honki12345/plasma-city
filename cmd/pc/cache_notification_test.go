@@ -73,34 +73,34 @@ func TestCacheChangeRecorderSuppressesRepeatedUpdates(t *testing.T) {
 	send := func(eventType, id, payload string) {
 		notify(eventType, id, "", "", "", nil, json.RawMessage(payload))
 	}
-	send(events.BeadCreated, "pc-1", `{"id":"pc-1","v":1}`)
-	send(events.BeadUpdated, "pc-1", `{"id":"pc-1","v":1}`) // same as the create
-	send(events.BeadUpdated, "pc-1", `{"id":"pc-1","v":2}`)
-	send(events.BeadUpdated, "pc-1", `{"id":"pc-1","v":2}`) // repeat
-	send(events.BeadUpdated, "pc-2", `{"id":"pc-2","v":2}`) // other bead, same bytes shape
-	send(events.BeadUpdated, "pc-1", `{"id":"pc-1","v":1}`) // a real change back
-	send(events.BeadClosed, "pc-1", `{"id":"pc-1","v":1}`)  // closes never suppress
-	send(events.BeadUpdated, "pc-1", `{"id":"pc-1","v":1}`) // reopen: the close forgot it
-	send(events.BeadDeleted, "pc-2", `{"id":"pc-2","v":2}`)
-	send(events.BeadUpdated, "pc-2", `{"id":"pc-2","v":2}`)
-	send(events.BeadCreated, "pc-3", `{"id":"pc-3"}`)
-	send(events.BeadCreated, "pc-3", `{"id":"pc-3"}`) // only updates are suppressed
+	send(events.BeadCreated, "gc-1", `{"id":"gc-1","v":1}`)
+	send(events.BeadUpdated, "gc-1", `{"id":"gc-1","v":1}`) // same as the create
+	send(events.BeadUpdated, "gc-1", `{"id":"gc-1","v":2}`)
+	send(events.BeadUpdated, "gc-1", `{"id":"gc-1","v":2}`) // repeat
+	send(events.BeadUpdated, "gc-2", `{"id":"gc-2","v":2}`) // other bead, same bytes shape
+	send(events.BeadUpdated, "gc-1", `{"id":"gc-1","v":1}`) // a real change back
+	send(events.BeadClosed, "gc-1", `{"id":"gc-1","v":1}`)  // closes never suppress
+	send(events.BeadUpdated, "gc-1", `{"id":"gc-1","v":1}`) // reopen: the close forgot it
+	send(events.BeadDeleted, "gc-2", `{"id":"gc-2","v":2}`)
+	send(events.BeadUpdated, "gc-2", `{"id":"gc-2","v":2}`)
+	send(events.BeadCreated, "gc-3", `{"id":"gc-3"}`)
+	send(events.BeadCreated, "gc-3", `{"id":"gc-3"}`) // only updates are suppressed
 
 	var got []string
 	for _, evt := range ep.Events {
 		got = append(got, evt.Type+" "+evt.Subject+" "+string(evt.Payload))
 	}
 	want := []string{
-		`bead.created pc-1 {"id":"pc-1","v":1}`,
-		`bead.updated pc-1 {"id":"pc-1","v":2}`,
-		`bead.updated pc-2 {"id":"pc-2","v":2}`,
-		`bead.updated pc-1 {"id":"pc-1","v":1}`,
-		`bead.closed pc-1 {"id":"pc-1","v":1}`,
-		`bead.updated pc-1 {"id":"pc-1","v":1}`,
-		`bead.deleted pc-2 {"id":"pc-2","v":2}`,
-		`bead.updated pc-2 {"id":"pc-2","v":2}`,
-		`bead.created pc-3 {"id":"pc-3"}`,
-		`bead.created pc-3 {"id":"pc-3"}`,
+		`bead.created gc-1 {"id":"gc-1","v":1}`,
+		`bead.updated gc-1 {"id":"gc-1","v":2}`,
+		`bead.updated gc-2 {"id":"gc-2","v":2}`,
+		`bead.updated gc-1 {"id":"gc-1","v":1}`,
+		`bead.closed gc-1 {"id":"gc-1","v":1}`,
+		`bead.updated gc-1 {"id":"gc-1","v":1}`,
+		`bead.deleted gc-2 {"id":"gc-2","v":2}`,
+		`bead.updated gc-2 {"id":"gc-2","v":2}`,
+		`bead.created gc-3 {"id":"gc-3"}`,
+		`bead.created gc-3 {"id":"gc-3"}`,
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("recorded:\n%v\nwant:\n%v", got, want)
@@ -123,7 +123,7 @@ func TestBeadUpdateDedupIsBounded(t *testing.T) {
 			t.Fatalf("dedup holds %d ids, cap 4", n)
 		}
 	}
-	update("pc-9")
+	update("gc-9")
 	if len(ep.Events) != 10 {
 		t.Fatal("the newest id was forgotten")
 	}
@@ -166,12 +166,12 @@ func (r *droppingRecorder) Record(e events.Event) {
 // dedup probe: remembering a payload the recorder dropped would suppress
 // every repeat, so the bus would never see the state until the bead changed.
 func TestCacheChangeRecorderRemembersOnlyAcknowledgedPayloads(t *testing.T) {
-	p := json.RawMessage(`{"id":"pc-1","v":1}`)
+	p := json.RawMessage(`{"id":"gc-1","v":1}`)
 	t.Run("acknowledging recorder drops one append", func(t *testing.T) {
 		rec := &droppingAckRecorder{Fake: events.NewFake(), drop: 1}
 		notify := cacheChangeRecorder(rec)
 		for range 3 {
-			notify(events.BeadUpdated, "pc-1", "", "", "", nil, p)
+			notify(events.BeadUpdated, "gc-1", "", "", "", nil, p)
 		}
 		if len(rec.Events) != 1 {
 			t.Fatalf("recorded %d copies, want the one after the drop and no repeats", len(rec.Events))
@@ -181,10 +181,10 @@ func TestCacheChangeRecorderRemembersOnlyAcknowledgedPayloads(t *testing.T) {
 		rec := &droppingRecorder{Recorder: events.Discard, drop: 1}
 		notify := cacheChangeRecorder(rec)
 		for range 5 {
-			notify(events.BeadUpdated, "pc-1", "", "", "", nil, p)
+			notify(events.BeadUpdated, "gc-1", "", "", "", nil, p)
 		}
 		if len(rec.got) == 0 {
-			t.Fatal("the first record was dropped and every repeat was suppressed: the bus never sees pc-1's state")
+			t.Fatal("the first record was dropped and every repeat was suppressed: the bus never sees gc-1's state")
 		}
 	})
 }
@@ -198,7 +198,7 @@ func TestBeadUpdateDedupExpires(t *testing.T) {
 	d.now = func() time.Time { return clock }
 	ep := events.NewFake()
 	update := func() {
-		d.record(ep, events.Event{Type: events.BeadUpdated, Subject: "pc-1", Payload: json.RawMessage(`{"v":1}`)})
+		d.record(ep, events.Event{Type: events.BeadUpdated, Subject: "gc-1", Payload: json.RawMessage(`{"v":1}`)})
 	}
 	update()
 	clock = clock.Add(beadUpdateDedupTTL - time.Second)
@@ -222,9 +222,9 @@ func TestBeadUpdateDedupExpires(t *testing.T) {
 // own record, so the same row seen through two caches is recorded by each.
 func TestCacheChangeRecorderDedupIsPerCache(t *testing.T) {
 	ep := events.NewFake()
-	p := json.RawMessage(`{"id":"pc-1"}`)
-	cacheChangeRecorder(ep)(events.BeadUpdated, "pc-1", "", "", "", nil, p)
-	cacheChangeRecorder(ep)(events.BeadUpdated, "pc-1", "", "", "", nil, p)
+	p := json.RawMessage(`{"id":"gc-1"}`)
+	cacheChangeRecorder(ep)(events.BeadUpdated, "gc-1", "", "", "", nil, p)
+	cacheChangeRecorder(ep)(events.BeadUpdated, "gc-1", "", "", "", nil, p)
 	if len(ep.Events) != 2 {
 		t.Fatalf("recorded %d, want one per cache", len(ep.Events))
 	}

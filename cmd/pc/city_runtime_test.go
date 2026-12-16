@@ -539,12 +539,12 @@ func cancelInflight(od orderDispatcher) {
 
 func TestFilterReleasedAssignedWorkBeads_PreservesSameIDUnreleasedWork(t *testing.T) {
 	assigned := []beads.Bead{
-		{ID: "pc-1", Title: "released city work"},
-		{ID: "pc-1", Title: "live rig work"},
-		{ID: "pc-2", Title: "unrelated work"},
+		{ID: "gc-1", Title: "released city work"},
+		{ID: "gc-1", Title: "live rig work"},
+		{ID: "gc-2", Title: "unrelated work"},
 	}
 
-	got := filterReleasedAssignedWorkBeads(assigned, []releasedPoolAssignment{{ID: "pc-1", Index: 0}})
+	got := filterReleasedAssignedWorkBeads(assigned, []releasedPoolAssignment{{ID: "gc-1", Index: 0}})
 
 	if len(got) != 2 {
 		t.Fatalf("filtered length = %d, want 2: %#v", len(got), got)
@@ -556,11 +556,11 @@ func TestFilterReleasedAssignedWorkBeads_PreservesSameIDUnreleasedWork(t *testin
 
 func TestFilterReleasedAssignedWorkBeads_IgnoresMismatchedReleasedIndex(t *testing.T) {
 	assigned := []beads.Bead{
-		{ID: "pc-1", Title: "first work"},
-		{ID: "pc-2", Title: "second work"},
+		{ID: "gc-1", Title: "first work"},
+		{ID: "gc-2", Title: "second work"},
 	}
 
-	got := filterReleasedAssignedWorkBeads(assigned, []releasedPoolAssignment{{ID: "pc-2", Index: 0}})
+	got := filterReleasedAssignedWorkBeads(assigned, []releasedPoolAssignment{{ID: "gc-2", Index: 0}})
 
 	if len(got) != len(assigned) {
 		t.Fatalf("filtered length = %d, want %d: %#v", len(got), len(assigned), got)

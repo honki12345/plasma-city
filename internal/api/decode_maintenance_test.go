@@ -14,7 +14,7 @@ func TestMaintenanceRunViewFromGen_FullFields(t *testing.T) {
 	g := genclient.MaintenanceRunBody{
 		StartedAt:    "2026-04-22T03:00:00Z",
 		FinishedAt:   "2026-04-22T03:00:42Z",
-		Stage:        "pc",
+		Stage:        "gc",
 		Err:          &errMsg,
 		BeforeBytes:  11_000_000_000,
 		AfterBytes:   2_500_000_000,
@@ -25,7 +25,7 @@ func TestMaintenanceRunViewFromGen_FullFields(t *testing.T) {
 	want := MaintenanceRunView{
 		StartedAt:       "2026-04-22T03:00:00Z",
 		FinishedAt:      "2026-04-22T03:00:42Z",
-		Stage:           "pc",
+		Stage:           "gc",
 		Err:             errMsg,
 		BeforeBytes:     11_000_000_000,
 		AfterBytes:      2_500_000_000,

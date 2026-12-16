@@ -13,14 +13,14 @@ func TestParseBeadFormat(t *testing.T) {
 	}{
 		{"nil args", nil, "text", nil},
 		{"empty args", []string{}, "text", nil},
-		{"no format flag", []string{"pc-1"}, "text", []string{"pc-1"}},
-		{"--format json", []string{"--format", "json", "pc-1"}, "json", []string{"pc-1"}},
+		{"no format flag", []string{"gc-1"}, "text", []string{"gc-1"}},
+		{"--format json", []string{"--format", "json", "gc-1"}, "json", []string{"gc-1"}},
 		{"--format toon", []string{"--format", "toon"}, "toon", nil},
-		{"--format=json", []string{"--format=json", "pc-1"}, "json", []string{"pc-1"}},
+		{"--format=json", []string{"--format=json", "gc-1"}, "json", []string{"gc-1"}},
 		{"--format=toon", []string{"--format=toon"}, "toon", nil},
 		{"--format text", []string{"--format", "text"}, "text", nil},
-		{"--json shorthand", []string{"--json", "pc-1"}, "json", []string{"pc-1"}},
-		{"format after positional", []string{"pc-1", "--format", "json"}, "json", []string{"pc-1"}},
+		{"--json shorthand", []string{"--json", "gc-1"}, "json", []string{"gc-1"}},
+		{"format after positional", []string{"gc-1", "--format", "json"}, "json", []string{"gc-1"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

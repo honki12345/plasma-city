@@ -787,14 +787,14 @@ func TestDoSlingFormulaToAgent(t *testing.T) {
 	if len(runner.calls) != 0 {
 		t.Fatalf("got %d runner calls, want 0 for built-in routing: %v", len(runner.calls), runner.calls)
 	}
-	root, err := deps.Store.Get("pc-1")
+	root, err := deps.Store.Get("gc-1")
 	if err != nil {
-		t.Fatalf("store.Get(pc-1): %v", err)
+		t.Fatalf("store.Get(gc-1): %v", err)
 	}
 	if root.Metadata["pc.routed_to"] != "mayor" {
 		t.Errorf("pc.routed_to = %q, want mayor", root.Metadata["pc.routed_to"])
 	}
-	if !strings.Contains(stdout.String(), "formula") && !strings.Contains(stdout.String(), "wisp root pc-1") {
+	if !strings.Contains(stdout.String(), "formula") && !strings.Contains(stdout.String(), "wisp root gc-1") {
 		t.Errorf("stdout = %q, want mention of formula/wisp", stdout.String())
 	}
 }
@@ -815,9 +815,9 @@ func TestDoSlingFormulaWithTitle(t *testing.T) {
 		t.Fatalf("doSling returned %d, want 0; stderr: %s", code, stderr.String())
 	}
 	// MolCook goes through the store; verify the bead was created with the title.
-	b, err := deps.Store.Get("pc-1")
+	b, err := deps.Store.Get("gc-1")
 	if err != nil {
-		t.Fatalf("store.Get(pc-1): %v", err)
+		t.Fatalf("store.Get(gc-1): %v", err)
 	}
 	if b.Title != "my-review" {
 		t.Errorf("bead title = %q, want %q", b.Title, "my-review")
@@ -1413,7 +1413,7 @@ func TestBuiltInSlingSlotSuffixedTargetNormalizesRoutedTo(t *testing.T) {
 	maxPolecats := 5
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test-city"},
-		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "pc"}},
+		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "gc"}},
 		Agents: []config.Agent{
 			{Name: "polecat", Dir: "saitoc", MaxActiveSessions: &maxPolecats},
 		},
@@ -1457,7 +1457,7 @@ func TestBuiltInSlingSlotSuffixedTargetRefusesCrossStoreRoute(t *testing.T) {
 	maxPolecats := 5
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test-city"},
-		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "pc"}},
+		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "gc"}},
 		Agents: []config.Agent{
 			{Name: "polecat", Dir: "saitoc", MaxActiveSessions: &maxPolecats},
 		},
@@ -1502,7 +1502,7 @@ func TestBuiltInSlingPoolRouteContractUsesMetadataOnly(t *testing.T) {
 	maxRefinery := 1
 	cfg := &config.City{
 		Workspace: config.Workspace{Name: "test-city"},
-		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "pc"}},
+		Rigs:      []config.Rig{{Name: "saitoc", Path: "/tmp/saitoc", Prefix: "gc"}},
 		Agents: []config.Agent{
 			{Name: "polecat", Dir: "saitoc", MaxActiveSessions: &maxPolecats},
 			{Name: "refinery", Dir: "saitoc", MaxActiveSessions: &maxRefinery},
@@ -1554,7 +1554,7 @@ func TestBuiltInSlingPoolRouteContractUsesMetadataOnly(t *testing.T) {
 	}
 
 	inProgress := "in_progress"
-	polecatSession := "pc-1"
+	polecatSession := "gc-1"
 	if err := store.Update(created.ID, beads.UpdateOpts{
 		Status:   &inProgress,
 		Assignee: &polecatSession,
@@ -4362,9 +4362,9 @@ version = 1
 	if code != 0 {
 		t.Fatalf("doSling returned %d, want 0; stderr: %s", code, stderr.String())
 	}
-	root, err := deps.Store.Get("pc-1")
+	root, err := deps.Store.Get("gc-1")
 	if err != nil {
-		t.Fatalf("store.Get(pc-1): %v", err)
+		t.Fatalf("store.Get(gc-1): %v", err)
 	}
 	if root.Type != "task" {
 		t.Fatalf("root type = %q, want task", root.Type)
@@ -5242,9 +5242,9 @@ func TestOnFormulaWithTitle(t *testing.T) {
 	}
 	// MolCookOn goes through the store; verify bead was created with title and
 	// left unattached from the outer bead.
-	b, err := deps.Store.Get("pc-1")
+	b, err := deps.Store.Get("gc-1")
 	if err != nil {
-		t.Fatalf("store.Get(pc-1): %v", err)
+		t.Fatalf("store.Get(gc-1): %v", err)
 	}
 	if b.Title != "my-review" {
 		t.Errorf("bead title = %q, want %q", b.Title, "my-review")
@@ -5753,8 +5753,8 @@ func TestOnFormulaOutput(t *testing.T) {
 		t.Fatalf("doSling returned %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
-	// MemStore generates IDs like "pc-1".
-	if !strings.Contains(out, "Attached wisp pc-1 (formula \"code-review\") to BL-42") {
+	// MemStore generates IDs like "gc-1".
+	if !strings.Contains(out, "Attached wisp gc-1 (formula \"code-review\") to BL-42") {
 		t.Errorf("stdout = %q, want attach message", out)
 	}
 	if !strings.Contains(out, "Slung BL-42 (with formula \"code-review\")") {
@@ -5836,16 +5836,16 @@ func TestBatchOnConvoy(t *testing.T) {
 		t.Errorf("got %d molecule beads in store, want 3", molCount)
 	}
 	out := stdout.String()
-	// MemStore generates IDs pc-1, pc-2, ... Each molecule.Cook creates
-	// 2 beads (root + step), so wisp root IDs are pc-1, pc-3, pc-5.
-	if !strings.Contains(out, "Attached wisp pc-1") {
-		t.Errorf("stdout = %q, want pc-1 attach", out)
+	// MemStore generates IDs gc-1, gc-2, ... Each molecule.Cook creates
+	// 2 beads (root + step), so wisp root IDs are gc-1, gc-3, gc-5.
+	if !strings.Contains(out, "Attached wisp gc-1") {
+		t.Errorf("stdout = %q, want gc-1 attach", out)
 	}
-	if !strings.Contains(out, "Attached wisp pc-3") {
-		t.Errorf("stdout = %q, want pc-3 attach", out)
+	if !strings.Contains(out, "Attached wisp gc-3") {
+		t.Errorf("stdout = %q, want gc-3 attach", out)
 	}
-	if !strings.Contains(out, "Attached wisp pc-5") {
-		t.Errorf("stdout = %q, want pc-5 attach", out)
+	if !strings.Contains(out, "Attached wisp gc-5") {
+		t.Errorf("stdout = %q, want gc-5 attach", out)
 	}
 	if !strings.Contains(out, "Slung 3/3 children") {
 		t.Errorf("stdout = %q, want summary", out)
@@ -6271,8 +6271,8 @@ func TestBatchOnRegularPassthrough(t *testing.T) {
 		t.Fatalf("doSlingBatch returned %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
-	// MemStore generates IDs like "pc-1".
-	if !strings.Contains(out, "Attached wisp pc-1") {
+	// MemStore generates IDs like "gc-1".
+	if !strings.Contains(out, "Attached wisp gc-1") {
 		t.Errorf("stdout = %q, want attach message", out)
 	}
 	if !strings.Contains(out, "Slung BL-42 (with formula") {
@@ -8270,9 +8270,9 @@ func TestDefaultFormulaExplicitOnOverrides(t *testing.T) {
 		t.Fatalf("doSling returned %d, want 0; stderr: %s", code, stderr.String())
 	}
 	// MolCookOn goes through the store; verify the explicit formula was used.
-	b, err := deps.Store.Get("pc-1")
+	b, err := deps.Store.Get("gc-1")
 	if err != nil {
-		t.Fatalf("store.Get(pc-1): %v", err)
+		t.Fatalf("store.Get(gc-1): %v", err)
 	}
 	if b.Ref != "custom-formula" {
 		t.Errorf("bead Ref = %q, want explicit custom-formula", b.Ref)
@@ -8315,10 +8315,10 @@ title = "Work"
 	if len(runner.calls) != 0 {
 		t.Fatalf("got %d runner calls, want 0 for built-in routing: %v", len(runner.calls), runner.calls)
 	}
-	assertStoreRoutedTo(t, deps.Store, "pc-1", "hw/polecat")
-	b, err := deps.Store.Get("pc-1")
+	assertStoreRoutedTo(t, deps.Store, "gc-1", "hw/polecat")
+	b, err := deps.Store.Get("gc-1")
 	if err != nil {
-		t.Fatalf("store.Get(pc-1): %v", err)
+		t.Fatalf("store.Get(gc-1): %v", err)
 	}
 	if b.Ref != "explicit-root-only" {
 		t.Errorf("bead Ref = %q, want explicit-root-only", b.Ref)
@@ -8993,7 +8993,7 @@ func TestLooksLikeBeadID(t *testing.T) {
 	}{
 		// Valid bead IDs (digits-only suffix).
 		{"BL-42", true},
-		{"pc-1", true},
+		{"gc-1", true},
 		{"HW-7", true},
 		{"FE-123", true},
 		{"abc-0", true},
@@ -9014,12 +9014,12 @@ func TestLooksLikeBeadID(t *testing.T) {
 		{"pc-r5sr6bm", true},
 
 		// Valid bead IDs (5-digit numeric suffix from bd counter mode).
-		{"pc-10000", true},
-		{"pc-99999", true},
+		{"gc-10000", true},
+		{"gc-99999", true},
 
 		// Valid bead IDs (hierarchical / epic children with dot notation).
 		{"ProjectWrenUnity-0fze.1", true},
-		{"pc-42.3", true},
+		{"gc-42.3", true},
 		{"BL-1a.7", true},
 
 		// Inline text (not bead IDs).
@@ -9076,7 +9076,7 @@ func TestProbeBeadInStoreFallback(t *testing.T) {
 func TestProbeBeadInStoreSurfacesLookupError(t *testing.T) {
 	store := &recordingStore{Store: &getErrStore{Store: beads.NewMemStore(), err: fmt.Errorf("lookup failed")}}
 
-	_, err := sling.ProbeBeadInStore(store, "pc-1")
+	_, err := sling.ProbeBeadInStore(store, "gc-1")
 	if err == nil {
 		t.Fatal("ProbeBeadInStore error = nil, want lookup failure")
 	}

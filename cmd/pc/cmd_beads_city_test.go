@@ -103,7 +103,7 @@ func TestDoBeadsCityUseExternalWritesVerifiedCityAndInheritedRigs(t *testing.T) 
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
 	writeRigEndpointMetadata(t, explicitDir, "ops")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeRigEndpointCanonicalConfig(t, inheritDir, contract.ConfigState{IssuePrefix: "fe", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeRigEndpointCanonicalConfig(t, explicitDir, contract.ConfigState{IssuePrefix: "ops", EndpointOrigin: contract.EndpointOriginExplicit, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "ops-db.example.com", DoltPort: "5501", DoltUser: "ops-user"})
 	for _, dir := range []string{cityDir, inheritDir, explicitDir} {
@@ -216,7 +216,7 @@ prefix = "fe"
 	}
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeRigEndpointCanonicalConfig(t, inheritDir, contract.ConfigState{IssuePrefix: "fe", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified})
 	for _, dir := range []string{cityDir, inheritDir} {
 		if err := os.MkdirAll(filepath.Join(dir, ".beads"), 0o700); err != nil {
@@ -270,7 +270,7 @@ func TestDoBeadsCityUseExternalStopsManagedLocalProvider(t *testing.T) {
 	writeCityEndpointCityConfigWithCompat(t, cityDir, config.DoltConfig{}, nil)
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -328,7 +328,7 @@ func TestDoBeadsCityUseExternalValidationFailureDoesNotStopManagedLocalProvider(
 	writeCityEndpointCityConfigWithCompat(t, cityDir, config.DoltConfig{}, nil)
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -429,7 +429,7 @@ func TestDoBeadsCityUseExternalStopFailureKeepsExternalConfig(t *testing.T) {
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
 	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})
@@ -494,7 +494,7 @@ func TestDoBeadsCityUseExternalRewritesCompatRigWithRelativePath(t *testing.T) {
 	writeCityEndpointCityConfigWithCompat(t, cityDir, config.DoltConfig{Host: "stale-city.example.com", Port: 3306}, []config.Rig{{Name: "frontend", Path: inheritRel, Prefix: "fe", DoltHost: "stale-frontend.example.com", DoltPort: "3306"}})
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeRigEndpointCanonicalConfig(t, inheritDir, contract.ConfigState{IssuePrefix: "fe", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified})
 
 	origVerify := verifyCityExternalEndpoint
@@ -615,7 +615,7 @@ func TestDoBeadsCityUseExternalToleratesUninitializedInheritedRig(t *testing.T) 
 			})
 			writeRigEndpointMetadata(t, cityDir, "hq")
 			writeRigEndpointMetadata(t, readyDir, "fe")
-			writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "old-city.example.com", DoltPort: "3306"})
+			writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "old-city.example.com", DoltPort: "3306"})
 			writeRigEndpointCanonicalConfig(t, readyDir, contract.ConfigState{IssuePrefix: "fe", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "old-city.example.com", DoltPort: "3306"})
 
 			var stdout, stderr bytes.Buffer
@@ -660,7 +660,7 @@ func TestDoBeadsCityUseExternalRejectsUnusableInheritedRigMetadata(t *testing.T)
 
 	writeCityEndpointCityConfigWithCompat(t, cityDir, config.DoltConfig{Host: "old-city.example.com", Port: 3306}, []config.Rig{{Name: "adopt", Path: brokenDir, Prefix: "ad"}})
 	writeRigEndpointMetadata(t, cityDir, "hq")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "old-city.example.com", DoltPort: "3306"})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "old-city.example.com", DoltPort: "3306"})
 	writeRigEndpointCanonicalConfig(t, brokenDir, contract.ConfigState{IssuePrefix: "ad", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "old-city.example.com", DoltPort: "3306"})
 
 	var stdout, stderr bytes.Buffer
@@ -685,7 +685,7 @@ func TestDoBeadsCityUseExternalAdoptUnverifiedSkipsValidation(t *testing.T) {
 	writeCityEndpointCityConfigWithCompat(t, cityDir, config.DoltConfig{Host: "stale-city.example.com", Port: 3306}, []config.Rig{{Name: "frontend", Path: inheritDir, Prefix: "fe", DoltHost: "stale-frontend.example.com", DoltPort: "3306"}})
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	writeRigEndpointCanonicalConfig(t, inheritDir, contract.ConfigState{IssuePrefix: "fe", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified})
 
 	origVerify := verifyCityExternalEndpoint
@@ -738,7 +738,7 @@ func TestDoBeadsCityUseManagedWritesManagedCityAndInheritedRigs(t *testing.T) {
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
 	writeRigEndpointMetadata(t, explicitDir, "ops")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "db.example.com", DoltPort: "4406", DoltUser: "city-user"})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "db.example.com", DoltPort: "4406", DoltUser: "city-user"})
 	writeRigEndpointCanonicalConfig(t, inheritDir, contract.ConfigState{IssuePrefix: "fe", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "db.example.com", DoltPort: "4406", DoltUser: "city-user"})
 	writeRigEndpointCanonicalConfig(t, explicitDir, contract.ConfigState{IssuePrefix: "ops", EndpointOrigin: contract.EndpointOriginExplicit, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "ops-db.example.com", DoltPort: "5501", DoltUser: "ops-user"})
 	writeRigEndpointRuntimeState(t, cityDir, 3311)
@@ -842,7 +842,7 @@ func TestSyncCityEndpointCompatConfigUsesAtomicWrite(t *testing.T) {
 		Dolt:      config.DoltConfig{Host: "old-city.example.com", Port: 3306},
 		Rigs:      []config.Rig{{Name: "frontend", Path: "/city/frontend", Prefix: "fe", DoltHost: "old-frontend.example.com", DoltPort: "3306"}},
 	}
-	if err := syncCityEndpointCompatConfig(fs, cityDir, filepath.Join(cityDir, "city.toml"), cfg, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified}, nil, &bytes.Buffer{}); err != nil {
+	if err := syncCityEndpointCompatConfig(fs, cityDir, filepath.Join(cityDir, "city.toml"), cfg, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified}, nil, &bytes.Buffer{}); err != nil {
 		t.Fatalf("syncCityEndpointCompatConfig: %v", err)
 	}
 	var renamed bool
@@ -871,7 +871,7 @@ func TestDoBeadsCityUseExternalDryRunDoesNotWriteFilesOrValidate(t *testing.T) {
 	writeCityEndpointCityConfigWithCompat(t, cityDir, config.DoltConfig{Host: "stale-city.example.com", Port: 3306}, []config.Rig{{Name: "frontend", Path: inheritDir, Prefix: "fe", DoltHost: "stale-frontend.example.com", DoltPort: "3306"}})
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginManagedCity, EndpointStatus: contract.EndpointStatusVerified})
 	beforeCity := mustReadFile(t, filepath.Join(cityDir, ".beads", "config.yaml"))
 	beforeMeta := mustReadFile(t, filepath.Join(cityDir, ".beads", "metadata.json"))
 	beforeRigMeta := mustReadFile(t, filepath.Join(inheritDir, ".beads", "metadata.json"))
@@ -1034,7 +1034,7 @@ func setupCommentedEndpointCity(t *testing.T) (cityDir, inheritDir, cityToml str
 	}
 	writeRigEndpointMetadata(t, cityDir, "hq")
 	writeRigEndpointMetadata(t, inheritDir, "fe")
-	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "pc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "stale-city.example.com", DoltPort: "3306", DoltUser: "city-user"})
+	writeRigEndpointCanonicalConfig(t, cityDir, contract.ConfigState{IssuePrefix: "gc", EndpointOrigin: contract.EndpointOriginCityCanonical, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "stale-city.example.com", DoltPort: "3306", DoltUser: "city-user"})
 	writeRigEndpointCanonicalConfig(t, inheritDir, contract.ConfigState{IssuePrefix: "fe", EndpointOrigin: contract.EndpointOriginInheritedCity, EndpointStatus: contract.EndpointStatusVerified, DoltHost: "stale-city.example.com", DoltPort: "3306", DoltUser: "city-user"})
 	return cityDir, inheritDir, cityToml
 }

@@ -36,10 +36,10 @@ func TestNativeDoltStoreRegularUpdateEventRecording(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "update-event-regression", "pc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "update-event-regression", "gc")
 
 	bead, err := store.Create(Bead{Title: "regular update event regression bead"})
 	if err != nil {
@@ -80,10 +80,10 @@ func TestNativeDoltStoreEphemeralMailSend(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "mail-wisp-regression", "pc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "mail-wisp-regression", "gc")
 
 	// Create an ephemeral message bead — the beadmail.Send() path.
 	// Ephemeral=true routes the INSERT to wisps + wisp_events tables.
@@ -155,7 +155,7 @@ func TestNativeDoltStoreOpenPreservesMissingIDDefaults(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
 	accessor, ok := storage.(testRawDBGetter)
@@ -287,10 +287,10 @@ func TestNativeDoltStoreRealBackendCrossPrefixParent(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "pc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "gc")
 
 	// A graph-class molecule in another binding, named by a work-class step
 	// here. Nothing reconciles the two ledgers, and this store cannot see it.
@@ -341,7 +341,7 @@ func TestNativeDoltStoreRealBackendCrossPrefixParent(t *testing.T) {
 	// sequence — so the timing is pinned on the in-memory fixture, whose
 	// AddDependency validates nothing and therefore only refuses when this store
 	// does. What is pinned HERE is the library half the fixture cannot model.
-	dangling := "pc-999999"
+	dangling := "gc-999999"
 	if _, err := store.Create(Bead{Title: "step naming a missing parent in this ledger", ParentID: dangling}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("Create(parent %q) = %v, want ErrNotFound", dangling, err)
 	}
@@ -368,10 +368,10 @@ func TestNativeDoltStoreRealBackendRoundTrip(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "pc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "native-integration", "gc")
 
 	parent, err := store.Create(Bead{Title: "real native parent"})
 	if err != nil {
@@ -407,7 +407,7 @@ func TestNativeDoltStoreRealBackendRoundTrip(t *testing.T) {
 	if closed.Status != "closed" {
 		t.Fatalf("Status = %q, want closed", closed.Status)
 	}
-	if _, err := store.Get("pc-missing"); !errors.Is(err, ErrNotFound) {
+	if _, err := store.Get("gc-missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("Get missing error = %v, want ErrNotFound", err)
 	}
 }
@@ -434,10 +434,10 @@ func TestNativeDoltStoreDepMetadata(t *testing.T) {
 			t.Fatalf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	store := newNativeDoltStoreWithStorageAndPrefix(storage, "dep-metadata", "pc")
+	store := newNativeDoltStoreWithStorageAndPrefix(storage, "dep-metadata", "gc")
 
 	source, err := store.Create(Bead{Title: "edge payload source"})
 	if err != nil {

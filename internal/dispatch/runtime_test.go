@@ -1981,7 +1981,7 @@ func TestProcessScopeCheckReturnsPendingWhenSubjectStillOpen(t *testing.T) {
 		Metadata: map[string]string{
 			"pc.kind":         "scope",
 			"pc.scope_role":   "body",
-			"pc.root_bead_id": "pc-1",
+			"pc.root_bead_id": "gc-1",
 			"pc.step_ref":     "demo.body",
 		},
 	})
@@ -1991,7 +1991,7 @@ func TestProcessScopeCheckReturnsPendingWhenSubjectStillOpen(t *testing.T) {
 		Type:  "task",
 		Metadata: map[string]string{
 			"pc.kind":         "retry",
-			"pc.root_bead_id": "pc-1",
+			"pc.root_bead_id": "gc-1",
 			"pc.scope_ref":    "body",
 			"pc.scope_role":   "member",
 			"pc.step_ref":     "demo.review-codex",
@@ -2003,7 +2003,7 @@ func TestProcessScopeCheckReturnsPendingWhenSubjectStillOpen(t *testing.T) {
 		Type:  "task",
 		Metadata: map[string]string{
 			"pc.kind":         "scope-check",
-			"pc.root_bead_id": "pc-1",
+			"pc.root_bead_id": "gc-1",
 			"pc.scope_ref":    "body",
 			"pc.scope_role":   "control",
 		},

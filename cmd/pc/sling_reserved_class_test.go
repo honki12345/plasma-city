@@ -17,7 +17,7 @@ import (
 // descriptive multi-dash id both fail it) used to fall through to
 // store.Create() and mint a task bead whose TITLE was the id string.
 // `pc sling <target> gcg--9223372036854775645` printed
-// `Created pc-1 — "gcg--9223372036854775645"` and exited 0, so a caller routing
+// `Created gc-1 — "gcg--9223372036854775645"` and exited 0, so a caller routing
 // a workflow step silently got a brand-new duplicate instead (westlands
 // cr-ahjgr: five such calls, five duplicate beads).
 func TestResolveInlineBeadAction_ReservedClassIDRefused(t *testing.T) {
@@ -139,7 +139,7 @@ func TestReservedClassPrefixForID(t *testing.T) {
 		{"gcg", "gcg"},
 		{"gcnq-abcdef0123456789", "gcnq"},
 		{"gcnq", "gcnq"},
-		{"pc-1", ""},     // the ordinary work prefix is not reserved
+		{"gc-1", ""},     // the ordinary work prefix is not reserved
 		{"gcgx-1", ""},   // longer prefix, different namespace
 		{"cr-ahjgr", ""}, // a work-ledger id
 		{"", ""},

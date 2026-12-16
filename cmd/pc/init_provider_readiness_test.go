@@ -2027,7 +2027,7 @@ provider = "bd"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -2068,7 +2068,7 @@ port = 3307
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false

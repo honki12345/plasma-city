@@ -118,14 +118,14 @@ type ambiguousNudgeBeadStore struct {
 
 func (s *ambiguousNudgeBeadStore) SetMetadataBatch(id string, kvs map[string]string) error {
 	if id == s.ambiguousID {
-		return fmt.Errorf("setting metadata on %q: exit status 1: Error resolving %s: ambiguous ID %q matches 86 issues: [pc-170 pc-171 pc-172 ...]\nUse more characters to disambiguate", id, id, id)
+		return fmt.Errorf("setting metadata on %q: exit status 1: Error resolving %s: ambiguous ID %q matches 86 issues: [gc-170 gc-171 gc-172 ...]\nUse more characters to disambiguate", id, id, id)
 	}
 	return s.MemStore.SetMetadataBatch(id, kvs)
 }
 
 func (s *ambiguousNudgeBeadStore) Close(id string) error {
 	if id == s.ambiguousID {
-		return fmt.Errorf("closing bead %q: exit status 1: Error resolving %s: ambiguous ID %q matches 86 issues: [pc-170 pc-171 pc-172 ...]\nUse more characters to disambiguate", id, id, id)
+		return fmt.Errorf("closing bead %q: exit status 1: Error resolving %s: ambiguous ID %q matches 86 issues: [gc-170 gc-171 gc-172 ...]\nUse more characters to disambiguate", id, id, id)
 	}
 	return s.MemStore.Close(id)
 }
@@ -188,14 +188,14 @@ func TestMarkQueuedNudgeTerminalFallsBackWhenStoredBeadIDEmpty(t *testing.T) {
 }
 
 func TestMarkQueuedNudgeTerminalFallsBackFromMissingStoredBeadID(t *testing.T) {
-	store := beads.NudgesStore{Store: &missingNudgeBeadStore{MemStore: beads.NewMemStore(), missingID: "pc-458"}}
+	store := beads.NudgesStore{Store: &missingNudgeBeadStore{MemStore: beads.NewMemStore(), missingID: "gc-458"}}
 	item := queuedNudge{
 		ID:        "nudge-stale",
 		Agent:     "wendy.wendy",
 		SessionID: "mc-ayq6xi",
 		Source:    "session",
 		Message:   "follow up",
-		BeadID:    "pc-458",
+		BeadID:    "gc-458",
 		CreatedAt: time.Now().Add(-time.Minute).UTC(),
 	}
 	createdID, created, err := ensureQueuedNudgeBead(store, item)
@@ -254,13 +254,13 @@ func TestMarkQueuedNudgeTerminalReturnsUnrelatedNotFoundErrors(t *testing.T) {
 }
 
 func TestPruneExpiredQueuedNudgesIgnoresMissingTerminalBead(t *testing.T) {
-	store := beads.NudgesStore{Store: &missingNudgeBeadStore{MemStore: beads.NewMemStore(), missingID: "pc-458"}}
+	store := beads.NudgesStore{Store: &missingNudgeBeadStore{MemStore: beads.NewMemStore(), missingID: "gc-458"}}
 	now := time.Now().UTC()
 	state := &nudgeQueueState{
 		Pending: []queuedNudge{
 			{
 				ID:           "nudge-stale",
-				BeadID:       "pc-458",
+				BeadID:       "gc-458",
 				Agent:        "wendy.wendy",
 				SessionID:    "mc-ayq6xi",
 				Source:       "session",
@@ -330,14 +330,14 @@ func TestPruneDeadQueuedNudgesRepairsMissingTerminalBeadRecord(t *testing.T) {
 }
 
 func TestMarkQueuedNudgeTerminalHandlesAmbiguousBeadID(t *testing.T) {
-	store := beads.NudgesStore{Store: &ambiguousNudgeBeadStore{MemStore: beads.NewMemStore(), ambiguousID: "pc-17"}}
+	store := beads.NudgesStore{Store: &ambiguousNudgeBeadStore{MemStore: beads.NewMemStore(), ambiguousID: "gc-17"}}
 	item := queuedNudge{
 		ID:        "nudge-ambiguous",
 		Agent:     "wendy.wendy",
 		SessionID: "mc-ayq6xi",
 		Source:    "session",
 		Message:   "follow up",
-		BeadID:    "pc-17",
+		BeadID:    "gc-17",
 		CreatedAt: time.Now().Add(-time.Minute).UTC(),
 	}
 	createdID, created, err := ensureQueuedNudgeBead(store, item)
@@ -367,15 +367,15 @@ func TestMarkQueuedNudgeTerminalHandlesAmbiguousBeadID(t *testing.T) {
 }
 
 func TestPruneExpiredQueuedNudgesWithAmbiguousBeadIDContinues(t *testing.T) {
-	// Regression: stale entries with short bead IDs (e.g. "pc-17") that match many
+	// Regression: stale entries with short bead IDs (e.g. "gc-17") that match many
 	// beads in a large store used to abort the entire nudge processing loop.
-	store := beads.NudgesStore{Store: &ambiguousNudgeBeadStore{MemStore: beads.NewMemStore(), ambiguousID: "pc-17"}}
+	store := beads.NudgesStore{Store: &ambiguousNudgeBeadStore{MemStore: beads.NewMemStore(), ambiguousID: "gc-17"}}
 	now := time.Now().UTC()
 	state := &nudgeQueueState{
 		Pending: []queuedNudge{
 			{
 				ID:           "nudge-ambiguous",
-				BeadID:       "pc-17",
+				BeadID:       "gc-17",
 				Agent:        "pc-ub35o",
 				SessionID:    "pc-ub35o",
 				Source:       "session",
@@ -415,7 +415,7 @@ func TestExpiredNudgeCleanupSurvivesNilFrontDoor(t *testing.T) {
 	state := &nudgeQueueState{
 		Pending: []queuedNudge{{
 			ID:           "nudge-pending-expired",
-			BeadID:       "pc-700",
+			BeadID:       "gc-700",
 			Agent:        "worker",
 			SessionID:    "sess-1",
 			Source:       "session",
@@ -426,7 +426,7 @@ func TestExpiredNudgeCleanupSurvivesNilFrontDoor(t *testing.T) {
 		}},
 		InFlight: []queuedNudge{{
 			ID:           "nudge-inflight-expired",
-			BeadID:       "pc-701",
+			BeadID:       "gc-701",
 			Agent:        "worker",
 			SessionID:    "sess-1",
 			Source:       "session",
@@ -1305,7 +1305,7 @@ func TestShouldKeepNudgePollerAliveDuringStartupGrace(t *testing.T) {
 	now := time.Now()
 	item := newQueuedNudgeWithOptions("worker", "queued follow-up", "session", now.Add(-time.Minute), queuedNudgeOptions{
 		ID:        "n-grace",
-		SessionID: "pc-1",
+		SessionID: "gc-1",
 	})
 	if err := enqueueQueuedNudge(dir, item); err != nil {
 		t.Fatalf("enqueueQueuedNudge: %v", err)
@@ -1314,7 +1314,7 @@ func TestShouldKeepNudgePollerAliveDuringStartupGrace(t *testing.T) {
 	target := nudgeTarget{
 		cityPath:  dir,
 		agent:     config.Agent{Name: "worker"},
-		sessionID: "pc-1",
+		sessionID: "gc-1",
 	}
 
 	if !shouldKeepNudgePollerAlive(target, time.Time{}, now) {
@@ -3801,12 +3801,12 @@ func TestClaimDueQueuedNudgesForTargetLeavesSiblingFencePending(t *testing.T) {
 	items := []queuedNudge{
 		newQueuedNudgeWithOptions("worker", "for this session", "session", now, queuedNudgeOptions{
 			ID:                "n1",
-			SessionID:         "pc-1",
+			SessionID:         "gc-1",
 			ContinuationEpoch: "1",
 		}),
 		newQueuedNudgeWithOptions("worker", "for sibling session", "session", now, queuedNudgeOptions{
 			ID:                "n2",
-			SessionID:         "pc-2",
+			SessionID:         "gc-2",
 			ContinuationEpoch: "1",
 		}),
 		newQueuedNudgeWithOptions("worker", "unfenced", "session", now, queuedNudgeOptions{
@@ -3821,7 +3821,7 @@ func TestClaimDueQueuedNudgesForTargetLeavesSiblingFencePending(t *testing.T) {
 
 	target := nudgeTarget{
 		agent:             config.Agent{Name: "worker"},
-		sessionID:         "pc-1",
+		sessionID:         "gc-1",
 		continuationEpoch: "1",
 	}
 	claimed, err := claimDueQueuedNudgesForTarget(dir, target, time.Now())
@@ -3852,7 +3852,7 @@ func TestClaimDueQueuedNudgesForTargetClaimsHistoricalAlias(t *testing.T) {
 	dir := t.TempDir()
 	item := newQueuedNudgeWithOptions("mayor", "renamed session", "session", time.Now().Add(-time.Minute), queuedNudgeOptions{
 		ID:        "n-old-alias",
-		SessionID: "pc-1",
+		SessionID: "gc-1",
 	})
 	if err := enqueueQueuedNudge(dir, item); err != nil {
 		t.Fatalf("enqueueQueuedNudge: %v", err)
@@ -3861,7 +3861,7 @@ func TestClaimDueQueuedNudgesForTargetClaimsHistoricalAlias(t *testing.T) {
 	target := nudgeTarget{
 		alias:        "sky",
 		aliasHistory: []string{"mayor"},
-		sessionID:    "pc-1",
+		sessionID:    "gc-1",
 	}
 	claimed, err := claimDueQueuedNudgesForTarget(dir, target, time.Now())
 	if err != nil {
@@ -3878,7 +3878,7 @@ func TestClaimDueQueuedNudgesForTargetClaimsSameSessionStaleEpoch(t *testing.T) 
 	now := time.Now().Add(-time.Minute)
 	item := newQueuedNudgeWithOptions("worker", "stale epoch", "wait", now, queuedNudgeOptions{
 		ID:                "n-stale",
-		SessionID:         "pc-1",
+		SessionID:         "gc-1",
 		ContinuationEpoch: "1",
 	})
 	if err := enqueueQueuedNudge(dir, item); err != nil {
@@ -3887,7 +3887,7 @@ func TestClaimDueQueuedNudgesForTargetClaimsSameSessionStaleEpoch(t *testing.T) 
 
 	target := nudgeTarget{
 		agent:             config.Agent{Name: "worker"},
-		sessionID:         "pc-1",
+		sessionID:         "gc-1",
 		continuationEpoch: "2",
 	}
 	claimed, err := claimDueQueuedNudgesForTarget(dir, target, time.Now())
@@ -3908,8 +3908,8 @@ func TestClaimDueQueuedNudgesForTargetClaimsSameSessionStaleEpoch(t *testing.T) 
 	if got := deliverable[0].ContinuationEpoch; got != "2" {
 		t.Fatalf("re-fenced ContinuationEpoch = %q, want %q (target's live epoch)", got, "2")
 	}
-	if got := deliverable[0].SessionID; got != "pc-1" {
-		t.Fatalf("re-fenced SessionID = %q, want %q (target's live sessionID)", got, "pc-1")
+	if got := deliverable[0].SessionID; got != "gc-1" {
+		t.Fatalf("re-fenced SessionID = %q, want %q (target's live sessionID)", got, "gc-1")
 	}
 }
 
@@ -4010,7 +4010,7 @@ func TestClaimDueQueuedNudgesForTargetLeavesLiveSiblingFencePending(t *testing.T
 	now := time.Now().Add(-time.Minute)
 	item := newQueuedNudgeWithOptions("worker", "for sibling session", "session", now, queuedNudgeOptions{
 		ID:                "n-sibling",
-		SessionID:         "pc-2",
+		SessionID:         "gc-2",
 		ContinuationEpoch: "1",
 	})
 	if err := enqueueQueuedNudge(dir, item); err != nil {
@@ -4020,12 +4020,12 @@ func TestClaimDueQueuedNudgesForTargetLeavesLiveSiblingFencePending(t *testing.T
 	prev := liveNudgeFenceSessionIDs
 	t.Cleanup(func() { liveNudgeFenceSessionIDs = prev })
 	liveNudgeFenceSessionIDs = func(string) map[string]struct{} {
-		return map[string]struct{}{"pc-1": {}, "pc-2": {}}
+		return map[string]struct{}{"gc-1": {}, "gc-2": {}}
 	}
 
 	target := nudgeTarget{
 		agent:             config.Agent{Name: "worker"},
-		sessionID:         "pc-1",
+		sessionID:         "gc-1",
 		continuationEpoch: "1",
 	}
 	claimed, err := claimDueQueuedNudgesForTarget(dir, target, time.Now())
@@ -4051,13 +4051,13 @@ func TestSessionHoldsNudgeFence(t *testing.T) {
 		info session.Info
 		want bool
 	}{
-		{name: "active holds fence", info: session.Info{ID: "pc-1", State: session.StateActive}, want: true},
-		{name: "asleep holds fence", info: session.Info{ID: "pc-1", State: session.StateAsleep}, want: true},
-		{name: "draining holds fence", info: session.Info{ID: "pc-1", State: session.StateDraining}, want: true},
-		{name: "drained is superseded", info: session.Info{ID: "pc-1", State: session.StateDrained}, want: false},
-		{name: "archived is superseded", info: session.Info{ID: "pc-1", State: session.StateArchived}, want: false},
-		{name: "failed-create is superseded", info: session.Info{ID: "pc-1", State: session.StateFailedCreate}, want: false},
-		{name: "closed is superseded", info: session.Info{ID: "pc-1", State: session.StateActive, Closed: true}, want: false},
+		{name: "active holds fence", info: session.Info{ID: "gc-1", State: session.StateActive}, want: true},
+		{name: "asleep holds fence", info: session.Info{ID: "gc-1", State: session.StateAsleep}, want: true},
+		{name: "draining holds fence", info: session.Info{ID: "gc-1", State: session.StateDraining}, want: true},
+		{name: "drained is superseded", info: session.Info{ID: "gc-1", State: session.StateDrained}, want: false},
+		{name: "archived is superseded", info: session.Info{ID: "gc-1", State: session.StateArchived}, want: false},
+		{name: "failed-create is superseded", info: session.Info{ID: "gc-1", State: session.StateFailedCreate}, want: false},
+		{name: "closed is superseded", info: session.Info{ID: "gc-1", State: session.StateActive, Closed: true}, want: false},
 		{name: "empty id does not hold fence", info: session.Info{State: session.StateActive}, want: false},
 	}
 	for _, tt := range tests {
@@ -4171,7 +4171,7 @@ func TestQueuedNudgeFailureMovesToDeadLetter(t *testing.T) {
 func TestFailedQueuedNudge_DeadLettersFenceMismatch(t *testing.T) {
 	item := newQueuedNudgeWithOptions("worker", "stale epoch", "wait", time.Now(), queuedNudgeOptions{
 		ID:                "n-stale",
-		SessionID:         "pc-1",
+		SessionID:         "gc-1",
 		ContinuationEpoch: "1",
 	})
 
@@ -4518,7 +4518,7 @@ func waitForPollerCmdline(t *testing.T, pid int, cityPath, sessionName, agentNam
 
 func TestSplitQueuedNudgesForTarget_RejectsFencedNudgesWithoutResolvedSession(t *testing.T) {
 	items := []queuedNudge{
-		{ID: "n1", SessionID: "pc-1", ContinuationEpoch: "2"},
+		{ID: "n1", SessionID: "gc-1", ContinuationEpoch: "2"},
 		{ID: "n2"},
 	}
 

@@ -29,7 +29,7 @@ type MemStore struct {
 	// wrapper — see the class_store optional-capability lesson).
 	DisableConditionalWrites bool
 
-	// IDPrefix replaces the "pc" prefix this store mints ids under. Two real
+	// IDPrefix replaces the "gc" prefix this store mints ids under. Two real
 	// bead databases mint under different prefixes, which is how an operator
 	// tells which store a bead came from; a test that stands two MemStores up
 	// as different coordination-class bindings needs the same distinction.
@@ -130,7 +130,7 @@ func (m *MemStore) Create(b Bead) (Bead, error) {
 		// the very next store-minted id re-issues the pinned one.
 		prefix := m.IDPrefix
 		if prefix == "" {
-			prefix = "pc"
+			prefix = "gc"
 		}
 		// A suffix past math.MaxInt is out of mintIDLocked's reach, so skip it
 		// instead of letting int(n) wrap seq negative on a 32-bit int (CodeQL
@@ -185,7 +185,7 @@ func (m *MemStore) Create(b Bead) (Bead, error) {
 func (m *MemStore) mintIDLocked() string {
 	prefix := m.IDPrefix
 	if prefix == "" {
-		prefix = "pc"
+		prefix = "gc"
 	}
 	for {
 		m.seq++

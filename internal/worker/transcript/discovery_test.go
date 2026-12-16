@@ -22,7 +22,7 @@ func TestDiscoverPathPrefersClaudeSessionID(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	keyed := filepath.Join(slugDir, "pc-123.jsonl")
+	keyed := filepath.Join(slugDir, "gc-123.jsonl")
 	if err := os.WriteFile(keyed, []byte(`{}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestDiscoverPathPrefersClaudeSessionID(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := DiscoverPath([]string{base}, "claude/tmux-cli", workDir, "pc-123")
+	got := DiscoverPath([]string{base}, "claude/tmux-cli", workDir, "gc-123")
 	if got != keyed {
 		t.Fatalf("DiscoverPath() = %q, want %q", got, keyed)
 	}
@@ -54,7 +54,7 @@ func TestDiscoverFallbackPathUsesClaudeLatestSession(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got := DiscoverFallbackPath([]string{base}, "claude/tmux-cli", workDir, "pc-123")
+	got := DiscoverFallbackPath([]string{base}, "claude/tmux-cli", workDir, "gc-123")
 	if got != fallback {
 		t.Fatalf("DiscoverFallbackPath() = %q, want %q", got, fallback)
 	}
@@ -90,7 +90,7 @@ func TestDiscoverFallbackPathUsesNewestClaudeLatestSessionAcrossAliases(t *testi
 		t.Fatal(err)
 	}
 
-	got := DiscoverFallbackPath([]string{base}, "claude/tmux-cli", storedWorkDir, "pc-123")
+	got := DiscoverFallbackPath([]string{base}, "claude/tmux-cli", storedWorkDir, "gc-123")
 	if got != want {
 		t.Fatalf("DiscoverFallbackPath() = %q, want newest fallback %q", got, want)
 	}
@@ -104,7 +104,7 @@ func TestDiscoverPathCodexFallsBackByWorkDirWithoutSessionID(t *testing.T) {
 	if err := os.MkdirAll(slugDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(slugDir, "pc-123.jsonl"), []byte(`{}`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(slugDir, "gc-123.jsonl"), []byte(`{}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -501,11 +501,11 @@ func TestDiscoverPathAntigravityFallsBackForProvisionalGCSessionID(t *testing.T)
 		t.Fatalf("write cache: %v", err)
 	}
 
-	got := DiscoverPath([]string{brainRoot}, "antigravity/tmux-cli", workDir, "pc-1")
+	got := DiscoverPath([]string{brainRoot}, "antigravity/tmux-cli", workDir, "gc-1")
 	if got != transcriptPath {
 		t.Fatalf("DiscoverPath() = %q, want %q", got, transcriptPath)
 	}
-	gotFallback := DiscoverFallbackPath([]string{brainRoot}, "antigravity/tmux-cli", workDir, "pc-1")
+	gotFallback := DiscoverFallbackPath([]string{brainRoot}, "antigravity/tmux-cli", workDir, "gc-1")
 	if gotFallback != transcriptPath {
 		t.Fatalf("DiscoverFallbackPath() = %q, want %q", gotFallback, transcriptPath)
 	}

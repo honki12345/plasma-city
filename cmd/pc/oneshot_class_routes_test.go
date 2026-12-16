@@ -218,7 +218,7 @@ func TestOrderRunWispRootLandsInGraphStoreOnSplitCity(t *testing.T) {
 // by mutation: making resolveGraphStore's identity branch hand back a fresh
 // store when the routes are nil fails this test with
 //
-//	wisp root pc-1 is not resident in the single store: bead not found
+//	wisp root gc-1 is not resident in the single store: bead not found
 func TestOrderRunWispStaysOnTheOneStoreOnSingleStoreCity(t *testing.T) {
 	cityPath, a := oneShotGraphOrderCity(t, "cooldown")
 	store := splittest.NewWorkStore(t, "pc")
@@ -440,7 +440,7 @@ func TestFormulaCookLegacyMoleculeStaysOnTheWorkStore(t *testing.T) {
 // by mutation: making resolveGraphStore's identity branch hand back a fresh
 // store when the routes are nil fails this test with
 //
-//	cooked root pc-1 is not resident in the single store: no issue found: pc-1
+//	cooked root gc-1 is not resident in the single store: no issue found: gc-1
 func TestFormulaCookGraphV2StaysOnTheOneStoreOnSingleStoreCity(t *testing.T) {
 	cityDir := oneShotCookCity(t)
 	seedCLIStorageRoutes(t, cityDir, nil)

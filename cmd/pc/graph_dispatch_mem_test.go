@@ -394,7 +394,7 @@ func startMemScopedWorkflow(t *testing.T) (*beads.MemStore, string, string) {
 
 func TestSelectExecutableGraphWorkerBeadRejectsControlKinds(t *testing.T) {
 	ready := []beads.Bead{{
-		ID:       "pc-2",
+		ID:       "gc-2",
 		Status:   "open",
 		Assignee: "worker",
 		Metadata: map[string]string{
@@ -429,7 +429,7 @@ func TestSelectExecutableGraphWorkerBeadRejectsLatchKinds(t *testing.T) {
 	for _, kind := range beadmeta.WorkflowTopologyKinds {
 		t.Run(kind, func(t *testing.T) {
 			ready := []beads.Bead{{
-				ID:       "pc-3",
+				ID:       "gc-3",
 				Status:   "open",
 				Assignee: "worker",
 				Metadata: map[string]string{
@@ -449,19 +449,19 @@ func TestSelectExecutableGraphWorkerBeadRejectsLatchKinds(t *testing.T) {
 func TestSelectExecutableGraphWorkerBeadSkipsForeignAndSkippedWork(t *testing.T) {
 	ready := []beads.Bead{
 		{
-			ID:       "pc-4",
+			ID:       "gc-4",
 			Status:   "open",
 			Assignee: "other",
 			Metadata: map[string]string{"pc.step_ref": "mol-scoped-work.load-context"},
 		},
 		{
-			ID:       "pc-5",
+			ID:       "gc-5",
 			Status:   "open",
 			Assignee: "worker",
 			Metadata: map[string]string{"pc.step_ref": "mol-scoped-work.implement", "pc.outcome": "skipped"},
 		},
 		{
-			ID:       "pc-6",
+			ID:       "gc-6",
 			Status:   "open",
 			Assignee: "worker",
 			Metadata: map[string]string{"pc.step_ref": "mol-scoped-work.self-review"},
@@ -475,8 +475,8 @@ func TestSelectExecutableGraphWorkerBeadSkipsForeignAndSkippedWork(t *testing.T)
 	if !ok {
 		t.Fatal("expected executable bead")
 	}
-	if bead.ID != "pc-6" {
-		t.Fatalf("selected bead = %s, want pc-6", bead.ID)
+	if bead.ID != "gc-6" {
+		t.Fatalf("selected bead = %s, want gc-6", bead.ID)
 	}
 }
 
@@ -639,7 +639,7 @@ func TestGraphWorkflowControlLaneUsesOwningStoreScope(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := buildMemGraphWorkflowConfig(t)
 			cfg.Workspace.Prefix = "hq"
-			cfg.Rigs = []config.Rig{{Name: "fixture", Path: t.TempDir(), Prefix: "pc"}}
+			cfg.Rigs = []config.Rig{{Name: "fixture", Path: t.TempDir(), Prefix: "gc"}}
 			cityDispatcher := testControlDispatcherAgent("")
 			cityDispatcher.BindingName = "core"
 			rigDispatcher := testControlDispatcherAgent("fixture")

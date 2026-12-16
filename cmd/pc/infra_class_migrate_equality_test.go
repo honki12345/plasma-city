@@ -627,12 +627,12 @@ func TestInfraDepDifferenceComparesEdgesBothWays(t *testing.T) {
 	// Cross-boundary edges into work are metadata linkage, resolved by the
 	// owning-store read on each side. They are not re-added and their absence is
 	// not a defect.
-	if diff := infraDepDifference("gcg-1", []beads.Dep{dep("pc-9", "blocks")}, nil, infra); diff != "" {
+	if diff := infraDepDifference("gcg-1", []beads.Dep{dep("gc-9", "blocks")}, nil, infra); diff != "" {
 		t.Errorf("a cross-boundary edge into work was treated as missing: %s", diff)
 	}
 	// But an edge into work on the DESTINATION is invented: nothing in this
 	// migration writes one.
-	if diff := infraDepDifference("gcg-1", nil, []beads.Dep{dep("pc-9", "blocks")}, infra); diff == "" {
+	if diff := infraDepDifference("gcg-1", nil, []beads.Dep{dep("gc-9", "blocks")}, infra); diff == "" {
 		t.Error("a cross-boundary edge invented on the destination compared equal")
 	}
 }

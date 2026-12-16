@@ -129,7 +129,7 @@ func TestNativeDoltStoreSetMetadataBatchRollsBackWhenTheEventInsertFails(t *test
 			t.Errorf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
 	accessor, ok := storage.(testRawDBGetter)
@@ -213,8 +213,8 @@ func openRealNativeDoltStoreForMergeProof(t *testing.T, actor string) *NativeDol
 			t.Errorf("close upstream storage: %v", err)
 		}
 	})
-	if err := storage.SetConfig(ctx, "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(ctx, "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
-	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "pc")
+	return newNativeDoltStoreWithStorageAndPrefix(storage, actor, "gc")
 }

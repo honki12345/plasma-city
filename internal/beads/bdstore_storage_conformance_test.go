@@ -115,7 +115,7 @@ func TestBdStoreCreateFullFlagConformance(t *testing.T) {
 	runner := func(_, _ string, args ...string) ([]byte, error) {
 		gotArgs = append([]string(nil), args...)
 		return []byte(`{
-			"id":"pc-explicit",
+			"id":"gc-explicit",
 			"title":"full create",
 			"status":"open",
 			"issue_type":"feature",
@@ -134,7 +134,7 @@ func TestBdStoreCreateFullFlagConformance(t *testing.T) {
 	store := beads.NewBdStore("/city", runner)
 
 	created, err := store.CreateWithStorage(beads.Bead{
-		ID:          "pc-explicit",
+		ID:          "gc-explicit",
 		Title:       "full create",
 		Type:        "feature",
 		Priority:    &priority,
@@ -152,7 +152,7 @@ func TestBdStoreCreateFullFlagConformance(t *testing.T) {
 	}
 
 	wantPairs := map[string]string{
-		"--id":          "pc-explicit",
+		"--id":          "gc-explicit",
 		"-t":            "feature",
 		"--priority":    "1",
 		"--description": "body",
@@ -331,7 +331,7 @@ func TestBdStoreListStorageTierConformance(t *testing.T) {
 			wantIDs: []string{"bd-history", "bd-no-history"},
 		},
 		{
-			// pc-i4j3y: issues-tier bd list never returns ephemeral rows (no
+			// gc-i4j3y: issues-tier bd list never returns ephemeral rows (no
 			// --include-templates), so the Go-side matchesTier filter is a
 			// no-op backstop here — a bounded caller Limit is safe to push
 			// down to bd list directly instead of forcing --limit 0.

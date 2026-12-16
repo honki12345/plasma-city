@@ -221,7 +221,7 @@ func (f *fakeBdLedger) renderReadyProjection() ([]byte, error) {
 //     neither is dropped from bd's OUTPUT even though its column says blocked.
 //
 // Modeling (2) is the point. Without it every fixture row would come back and
-// a pc-side reader that mistook membership for the column would pass for the
+// a gc-side reader that mistook membership for the column would pass for the
 // wrong reason.
 func (f *fakeBdLedger) renderBlocked() ([]byte, error) {
 	live := make(map[string]struct{}, len(f.rows))

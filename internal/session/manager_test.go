@@ -2162,8 +2162,8 @@ func TestSessionNameFor(t *testing.T) {
 		beadID string
 		want   string
 	}{
-		{"pc-1", "s-gc-1"},
-		{"pc-42", "s-gc-42"},
+		{"gc-1", "s-gc-1"},
+		{"gc-42", "s-gc-42"},
 	}
 	for _, tt := range tests {
 		got := sessionNameFor(tt.beadID)
@@ -2473,7 +2473,7 @@ func TestBuildResumeCommandWarnsOnMissingSessionKey(t *testing.T) {
 		{
 			name: "resume capable but no key warns",
 			info: Info{
-				ID:         "pc-7",
+				ID:         "gc-7",
 				Command:    "claude --dangerously-skip-permissions",
 				Provider:   "claude",
 				ResumeFlag: "--resume",
@@ -2483,7 +2483,7 @@ func TestBuildResumeCommandWarnsOnMissingSessionKey(t *testing.T) {
 		{
 			name: "no resume flag stays silent",
 			info: Info{
-				ID:       "pc-8",
+				ID:       "gc-8",
 				Command:  "amp",
 				Provider: "amp",
 			},
@@ -2492,7 +2492,7 @@ func TestBuildResumeCommandWarnsOnMissingSessionKey(t *testing.T) {
 		{
 			name: "resume flag with key stays silent",
 			info: Info{
-				ID:         "pc-9",
+				ID:         "gc-9",
 				Command:    "claude --dangerously-skip-permissions",
 				Provider:   "claude",
 				ResumeFlag: "--resume",

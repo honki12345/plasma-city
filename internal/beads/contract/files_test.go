@@ -39,14 +39,14 @@ func TestScopeHasEndpointAuthority(t *testing.T) {
 	if ScopeHasEndpointAuthority(fs, scope) {
 		t.Fatal("ScopeHasEndpointAuthority(missing) = true, want false")
 	}
-	if err := fs.WriteFile(filepath.Join(scope, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := fs.WriteFile(filepath.Join(scope, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 `), 0o644); err == nil {
 		t.Fatal("write should fail without .beads dir")
 	}
 	if err := fs.MkdirAll(filepath.Join(scope, ".beads"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := fs.WriteFile(filepath.Join(scope, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := fs.WriteFile(filepath.Join(scope, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 dolt.auto-start: false
 `), 0o644); err != nil {
 		t.Fatal(err)
@@ -54,7 +54,7 @@ dolt.auto-start: false
 	if ScopeHasEndpointAuthority(fs, scope) {
 		t.Fatal("ScopeHasEndpointAuthority(legacy-minimal) = true, want false")
 	}
-	if err := fs.WriteFile(filepath.Join(scope, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := fs.WriteFile(filepath.Join(scope, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 dolt.auto-start: false
 `), 0o644); err != nil {
@@ -138,7 +138,7 @@ func TestEnsureCanonicalConfigCreatesManagedShape(t *testing.T) {
 	path := filepath.Join(dir, "config.yaml")
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -155,8 +155,8 @@ func TestEnsureCanonicalConfigCreatesManagedShape(t *testing.T) {
 	}
 	text := string(data)
 	for _, needle := range []string{
-		"issue_prefix: pc",
-		"issue-prefix: pc",
+		"issue_prefix: gc",
+		"issue-prefix: gc",
 		"dolt.auto-start: false",
 		"export.auto: false",
 		"backup.enabled: false",
@@ -201,7 +201,7 @@ func TestEnsureCanonicalConfigPreservesUnknownKeysAndScrubsDeprecatedOnes(t *tes
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -225,7 +225,7 @@ func TestEnsureCanonicalConfigPreservesUnknownKeysAndScrubsDeprecatedOnes(t *tes
 			t.Fatalf("config should scrub %q:\n%s", forbidden, text)
 		}
 	}
-	if !strings.Contains(text, "issue_prefix: pc") || !strings.Contains(text, "issue-prefix: pc") {
+	if !strings.Contains(text, "issue_prefix: gc") || !strings.Contains(text, "issue-prefix: gc") {
 		t.Fatalf("config should normalize prefix keys:\n%s", text)
 	}
 }
@@ -252,7 +252,7 @@ func TestEnsureCanonicalConfigCollapsesDuplicateManagedKeys(t *testing.T) {
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -269,8 +269,8 @@ func TestEnsureCanonicalConfigCollapsesDuplicateManagedKeys(t *testing.T) {
 	}
 	text := string(data)
 	for _, needle := range []string{
-		"issue_prefix: pc",
-		"issue-prefix: pc",
+		"issue_prefix: gc",
+		"issue-prefix: gc",
 		"pc.endpoint_origin: managed_city",
 		"pc.endpoint_status: verified",
 		"dolt.auto-start: false",
@@ -303,7 +303,7 @@ func TestEnsureCanonicalConfigForcesAutoExportOff(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "config.yaml")
 		input := strings.Join([]string{
-			"issue-prefix: pc",
+			"issue-prefix: gc",
 			"dolt.auto-start: false",
 			"",
 		}, "\n")
@@ -312,7 +312,7 @@ func TestEnsureCanonicalConfigForcesAutoExportOff(t *testing.T) {
 		}
 
 		if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: EndpointOriginManagedCity,
 			EndpointStatus: EndpointStatusVerified,
 		}); err != nil {
@@ -333,7 +333,7 @@ func TestEnsureCanonicalConfigForcesAutoExportOff(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "config.yaml")
 		input := strings.Join([]string{
-			"issue-prefix: pc",
+			"issue-prefix: gc",
 			"export.auto: true",
 			"",
 		}, "\n")
@@ -342,7 +342,7 @@ func TestEnsureCanonicalConfigForcesAutoExportOff(t *testing.T) {
 		}
 
 		if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: EndpointOriginManagedCity,
 			EndpointStatus: EndpointStatusVerified,
 		}); err != nil {
@@ -376,7 +376,7 @@ func TestEnsureCanonicalConfigForcesAutoBackupOff(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "config.yaml")
 		input := strings.Join([]string{
-			"issue-prefix: pc",
+			"issue-prefix: gc",
 			"dolt.auto-start: false",
 			"",
 		}, "\n")
@@ -385,7 +385,7 @@ func TestEnsureCanonicalConfigForcesAutoBackupOff(t *testing.T) {
 		}
 
 		if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: EndpointOriginManagedCity,
 			EndpointStatus: EndpointStatusVerified,
 		}); err != nil {
@@ -406,7 +406,7 @@ func TestEnsureCanonicalConfigForcesAutoBackupOff(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "config.yaml")
 		input := strings.Join([]string{
-			"issue-prefix: pc",
+			"issue-prefix: gc",
 			"backup.enabled: true",
 			"",
 		}, "\n")
@@ -415,7 +415,7 @@ func TestEnsureCanonicalConfigForcesAutoBackupOff(t *testing.T) {
 		}
 
 		if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
-			IssuePrefix:    "pc",
+			IssuePrefix:    "gc",
 			EndpointOrigin: EndpointOriginManagedCity,
 			EndpointStatus: EndpointStatusVerified,
 		}); err != nil {
@@ -441,7 +441,7 @@ func TestEnsureCanonicalConfigPreservesDoltDisableEventFlushOptOut(t *testing.T)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	input := strings.Join([]string{
-		"issue-prefix: pc",
+		"issue-prefix: gc",
 		"dolt:",
 		"  disable-event-flush: false",
 		"",
@@ -451,7 +451,7 @@ func TestEnsureCanonicalConfigPreservesDoltDisableEventFlushOptOut(t *testing.T)
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -488,7 +488,7 @@ func TestEnsureCanonicalConfigCanonicalizesFlatDoltDisableEventFlush(t *testing.
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	input := strings.Join([]string{
-		"issue-prefix: pc",
+		"issue-prefix: gc",
 		"dolt.disable-event-flush: false",
 		"",
 	}, "\n")
@@ -497,7 +497,7 @@ func TestEnsureCanonicalConfigCanonicalizesFlatDoltDisableEventFlush(t *testing.
 	}
 
 	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	}); err != nil {
@@ -522,7 +522,7 @@ func TestEnsureCanonicalConfigFallbackPreservesFlatDoltDisableEventFlushOptOutIn
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	input := strings.Join([]string{
-		"issue-prefix: pc",
+		"issue-prefix: gc",
 		"dolt:",
 		"  shared-server: false",
 		"dolt.disable-event-flush: false",
@@ -534,7 +534,7 @@ func TestEnsureCanonicalConfigFallbackPreservesFlatDoltDisableEventFlushOptOutIn
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -609,7 +609,7 @@ func TestEnsureCanonicalConfigIsIdempotent(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	state := ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	}
@@ -717,7 +717,7 @@ func TestEnsureCanonicalConfigDedupsUnmanagedKeysOnMalformedRepair(t *testing.T)
 	path := filepath.Join(dir, "config.yaml")
 	// Include a malformed marker so the fallback path runs.
 	input := strings.Join([]string{
-		"issue_prefix: pc",
+		"issue_prefix: gc",
 		"types.custom: first-value",
 		"types.custom: second-value",
 		": not yaml",
@@ -728,7 +728,7 @@ func TestEnsureCanonicalConfigDedupsUnmanagedKeysOnMalformedRepair(t *testing.T)
 	}
 
 	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	}); err != nil {
@@ -753,7 +753,7 @@ func TestEnsureCanonicalConfigFallbackPreservesEmptyKeyMalformedLines(t *testing
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yaml")
 	input := strings.Join([]string{
-		"issue_prefix: pc",
+		"issue_prefix: gc",
 		": first malformed line",
 		": second malformed line",
 		"",
@@ -763,7 +763,7 @@ func TestEnsureCanonicalConfigFallbackPreservesEmptyKeyMalformedLines(t *testing
 	}
 
 	if _, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	}); err != nil {
@@ -862,7 +862,7 @@ func TestEnsureCanonicalConfigFallsBackToLineRewriteOnMalformedYAML(t *testing.T
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -879,8 +879,8 @@ func TestEnsureCanonicalConfigFallsBackToLineRewriteOnMalformedYAML(t *testing.T
 	}
 	text := string(data)
 	for _, needle := range []string{
-		"issue_prefix: pc",
-		"issue-prefix: pc",
+		"issue_prefix: gc",
+		"issue-prefix: gc",
 		"dolt.auto-start: false",
 		"pc.endpoint_origin: managed_city",
 		"pc.endpoint_status: verified",
@@ -911,7 +911,7 @@ func TestEnsureCanonicalConfigFallbackIgnoresNestedManagedKeys(t *testing.T) {
 	}
 
 	changed, err := EnsureCanonicalConfig(fs, path, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginExplicit,
 		EndpointStatus: EndpointStatusUnverified,
 		DoltHost:       "db.example.com",
@@ -950,8 +950,8 @@ func TestReadIssuePrefixPrefersCanonicalKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadIssuePrefix() error = %v", err)
 	}
-	if !ok || got != "pc" {
-		t.Fatalf("ReadIssuePrefix() = (%q, %v), want (%q, true)", got, ok, "pc")
+	if !ok || got != "gc" {
+		t.Fatalf("ReadIssuePrefix() = (%q, %v), want (%q, true)", got, ok, "gc")
 	}
 }
 
@@ -967,8 +967,8 @@ func TestReadIssuePrefixFallsBackToLineScanOnMalformedYAML(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadIssuePrefix() error = %v", err)
 	}
-	if !ok || got != "pc" {
-		t.Fatalf("ReadIssuePrefix() = (%q, %v), want (%q, true)", got, ok, "pc")
+	if !ok || got != "gc" {
+		t.Fatalf("ReadIssuePrefix() = (%q, %v), want (%q, true)", got, ok, "gc")
 	}
 }
 
@@ -2053,7 +2053,7 @@ func TestEnsureCanonicalMetadataPreservesAllKeysOnEmptyBackend(t *testing.T) {
 // between the endpoint keys pc writes and the one bd writes. dolt_server_host
 // and dolt_server_port are `bd init --server --external`'s record of the
 // upstream and nothing else on disk carries it, so canonicalisation scrubbing
-// them re-homes a bd-owned direct-external scope onto a pc-managed server with
+// them re-homes a bd-owned direct-external scope onto a gc-managed server with
 // no way back — see ReadPersistedServerBinding, whose doc calls metadata "the
 // only place the endpoint lives".
 func TestEnsureCanonicalMetadataKeepsBdsPersistedServerBinding(t *testing.T) {

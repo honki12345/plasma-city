@@ -84,20 +84,20 @@ func storageStatusExit(t *testing.T, cityPath string, cfg *config.City) (int, st
 // Red-before, on main, it fails once per arm with the city's own containment
 // check. graph-work:
 //
-//	pc formula cook --attach pc-2 left the city stranded: `pc storage status`
+//	pc formula cook --attach gc-2 left the city stranded: `pc storage status`
 //	exited 1 and reports:
 //	  ...
 //	  converged: yes
 //	    proven copy: 1 bead(s)
 //	    stranded:    3
-//	  stranded ids: pc-4, pc-5, pc-6
-//	(the cook itself said err=<nil>: Attached: pc-2 -> pc-4 (root: pc-4))
+//	  stranded ids: gc-4, gc-5, gc-6
+//	(the cook itself said err=<nil>: Attached: gc-2 -> gc-4 (root: gc-4))
 //
 // legacy-work:
 //
 //	    stranded:    2
-//	  stranded ids: pc-3, pc-4
-//	(the cook itself said err=<nil>: Attached: pc-2 -> pc-3 (root: pc-2))
+//	  stranded ids: gc-3, gc-4
+//	(the cook itself said err=<nil>: Attached: gc-2 -> gc-3 (root: gc-2))
 //
 // Same shape as the `stranded: 4` measured on the live throwaway city, and the
 // same shape as the ~42/hr accrual that made maintainer-city boot-fatal —
@@ -139,7 +139,7 @@ func TestFormulaCookAttachOnAWorkResidentBeadStrandsNothingOnAConvergedSplitCity
 //
 // Red-before, on main:
 //
-//	pc formula cook graph-work --attach pc-2 exited 0 on a split city; a graft
+//	pc formula cook graph-work --attach gc-2 exited 0 on a split city; a graft
 //	that mints graph-class beads in the work ledger must refuse, not serve
 func TestFormulaCookAttachOnAWorkResidentBeadIsRefusedOnSplitCity(t *testing.T) {
 	work, graph := cookCityWithSplitGraph(t)
@@ -172,7 +172,7 @@ func TestFormulaCookAttachOnAWorkResidentBeadIsRefusedOnSplitCity(t *testing.T) 
 //
 // Red-before, on main:
 //
-//	pc formula cook legacy-work --attach pc-2 exited 0 on a split city; a v1
+//	pc formula cook legacy-work --attach gc-2 exited 0 on a split city; a v1
 //	graft stamps pc.root_bead_id on every step, so its sub-DAG is graph class
 //	and mints strands in the work ledger
 func TestFormulaCookLegacyAttachOnAWorkResidentBeadIsRefusedOnSplitCity(t *testing.T) {
@@ -275,9 +275,9 @@ func rigScopedSplitCookCity(t *testing.T) (rig, cityWork, graph beads.Store) {
 //
 // Red-before, with the scope gate removed — both rows:
 //
-//	pc formula cook legacy-work --attach pc-1 was refused in RIG scope on a
+//	pc formula cook legacy-work --attach gc-1 was refused in RIG scope on a
 //	split city: exit
-//	pc formula cook: --attach pc-1: pc-1 is work class and lives in a WORK
+//	pc formula cook: --attach gc-1: gc-1 is work class and lives in a WORK
 //	store rather than in the graph binding, and the sub-DAG a graft
 //	materializes is graph class whatever the formula's version ...
 //	a rig store is never relocated, so both ends of the graft are co-resident

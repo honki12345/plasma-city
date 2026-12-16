@@ -85,7 +85,7 @@ func TestParseSQLiteAutoIDSuffixIsStrict(t *testing.T) {
 		{"gcg-mol-12", 0, false},
 		{"gcgx-12", 0, false},
 		{"GCG-12", 0, false},
-		{"pc-12", 0, false},
+		{"gc-12", 0, false},
 		{"12", 0, false},
 	} {
 		got, ok := parseSQLiteAutoIDSuffix(sqliteGraphPrefix, tc.id)

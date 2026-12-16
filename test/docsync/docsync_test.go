@@ -385,7 +385,7 @@ func gcVerbsFromTxtar(path string) (map[string]bool, error) {
 }
 
 // extractVerb pulls the subcommand (up to 2 lowercase words) from args.
-// "rig add ~/foo" → "rig add", "bead show pc-1" → "bead show",
+// "rig add ~/foo" → "rig add", "bead show gc-1" → "bead show",
 // "start $WORK/x" → "start".
 func extractVerb(args string) string {
 	words := strings.Fields(args)

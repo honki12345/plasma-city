@@ -297,10 +297,10 @@ func TestConvoyClassHandleIsRequired(t *testing.T) {
 		"typed nil": {Convoy: typedNil},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := MembersIn(classes, "pc-1", true); !errors.Is(err, ErrNoConvoyClass) {
+			if _, err := MembersIn(classes, "gc-1", true); !errors.Is(err, ErrNoConvoyClass) {
 				t.Fatalf("MembersIn err = %v, want ErrNoConvoyClass", err)
 			}
-			if err := TrackItemIn(classes, "pc-1", "pc-2"); !errors.Is(err, ErrNoConvoyClass) {
+			if err := TrackItemIn(classes, "gc-1", "gc-2"); !errors.Is(err, ErrNoConvoyClass) {
 				t.Fatalf("TrackItemIn err = %v, want ErrNoConvoyClass", err)
 			}
 		})

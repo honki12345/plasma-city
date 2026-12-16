@@ -1740,13 +1740,13 @@ func TestCachingStoreCachedReadyUsesCompleteCreatedEventDependencies(t *testing.
 		t.Fatalf("PrimeActive: %v", err)
 	}
 
-	cache.ApplyEvent("bead.created", []byte(`{"id":"pc-1","title":"Event task","status":"open","issue_type":"task","created_at":"2026-01-01T00:00:00Z"}`))
+	cache.ApplyEvent("bead.created", []byte(`{"id":"gc-1","title":"Event task","status":"open","issue_type":"task","created_at":"2026-01-01T00:00:00Z"}`))
 
 	ready, ok := cache.CachedReady()
 	if !ok {
 		t.Fatal("CachedReady reported cache unavailable")
 	}
-	if len(ready) != 1 || ready[0].ID != "pc-1" {
+	if len(ready) != 1 || ready[0].ID != "gc-1" {
 		t.Fatalf("CachedReady = %#v, want event-created bead", ready)
 	}
 }
@@ -1793,7 +1793,7 @@ func TestCachingStoreCachedReadyUnavailableForPartialEventDependencies(t *testin
 		t.Fatalf("PrimeActive: %v", err)
 	}
 
-	cache.ApplyEvent("bead.created", []byte(`{"id":"pc-1","status":"open"}`))
+	cache.ApplyEvent("bead.created", []byte(`{"id":"gc-1","status":"open"}`))
 
 	if ready, ok := cache.CachedReady(); ok {
 		t.Fatalf("CachedReady ok with unknown event dependency coverage, ready=%v", ready)
@@ -2228,7 +2228,7 @@ func TestCachingStoreApplyEventIgnoresUnknownForeignBead(t *testing.T) {
 	t.Parallel()
 	mem := beads.NewMemStore()
 	backing := &eventGetFailStore{Store: mem, failGet: true}
-	cs := beads.NewCachingStoreForTestWithPrefix(backing, "pc", nil)
+	cs := beads.NewCachingStoreForTestWithPrefix(backing, "gc", nil)
 	if err := cs.Prime(context.Background()); err != nil {
 		t.Fatalf("Prime: %v", err)
 	}
@@ -2261,7 +2261,7 @@ func TestCachingStoreApplyEventRefreshesOwnedUnknownBeadFromBacking(t *testing.T
 	t.Parallel()
 	mem := beads.NewMemStore()
 	backing := &eventGetFailStore{Store: mem}
-	cs := beads.NewCachingStoreForTestWithPrefix(backing, "pc", nil)
+	cs := beads.NewCachingStoreForTestWithPrefix(backing, "gc", nil)
 	if err := cs.Prime(context.Background()); err != nil {
 		t.Fatalf("Prime: %v", err)
 	}
@@ -2582,11 +2582,11 @@ func TestCachingStoreApplyEventIgnoredWhenDegraded(t *testing.T) {
 	cs := beads.NewCachingStoreForTest(mem, nil)
 	// Don't prime — stays uninitialized.
 
-	payload, _ := json.Marshal(beads.Bead{ID: "pc-1", Title: "Test"})
+	payload, _ := json.Marshal(beads.Bead{ID: "gc-1", Title: "Test"})
 	cs.ApplyEvent("bead.created", payload)
 
 	// Should not be findable (not live).
-	_, err := cs.Get("pc-1")
+	_, err := cs.Get("gc-1")
 	if err == nil {
 		t.Fatal("Get should fail when not live")
 	}

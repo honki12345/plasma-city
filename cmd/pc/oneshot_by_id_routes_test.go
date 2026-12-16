@@ -311,7 +311,7 @@ func TestFormulaCookLegacyAttachGraftsOntoAClassResidentBeadInOneStore(t *testin
 // TestFormulaCookAttachEmitsTheWorkAssociation and
 // TestFormulaCookAttachIsIdempotent/single-store with it, on
 //
-//	pc formula cook graph-work: --attach pc-1: pc-1 is work class and lives in
+//	pc formula cook graph-work: --attach gc-1: gc-1 is work class and lives in
 //	a WORK store rather than in the graph binding ...
 func TestFormulaCookAttachStaysOnTheOneStoreOnASingleStoreCity(t *testing.T) {
 	cityDir := oneShotCookCity(t)

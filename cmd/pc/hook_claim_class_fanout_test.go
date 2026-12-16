@@ -213,7 +213,7 @@ func TestBindingClaimRefusalIsPerBeadNotPerTick(t *testing.T) {
 	// The graph step ranks AHEAD of the routed work (assigned beats routed), so
 	// the refusal is reached before the healthy bead either way.
 	row := `[{"id":"gcg-6","status":"open","assignee":"worker-1","metadata":{"pc.kind":"wisp"}},` +
-		`{"id":"pc-77","status":"open","metadata":{"pc.routed_to":"worker"}}]`
+		`{"id":"gc-77","status":"open","metadata":{"pc.routed_to":"worker"}}]`
 	run := func(_, _ string, _ []string) (string, error) { return row, nil } //nolint:unparam // the runner seam returns an error the healthy rows never produce
 	newBase := func() hookClaimOps {
 		return hookFanoutBaseOps(func(_ context.Context, _ string, _ []string, beadID, assignee string) (beads.Bead, bool, error) {
@@ -252,8 +252,8 @@ func TestBindingClaimRefusalIsPerBeadNotPerTick(t *testing.T) {
 			if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
 				t.Fatalf("stdout is not JSON: %v\nraw: %q", err, stdout.String())
 			}
-			if result.BeadID != "pc-77" {
-				t.Fatalf("claim result = %+v, want the healthy routed bead pc-77 claimed", result)
+			if result.BeadID != "gc-77" {
+				t.Fatalf("claim result = %+v, want the healthy routed bead gc-77 claimed", result)
 			}
 		})
 	}

@@ -216,13 +216,13 @@ func TestBuildStructuredStreamUpdateResumesFromInteriorPaginatedWindow(t *testin
 
 func testStructuredStreamProjection(streamID string, messages ...SessionStructuredMessage) SessionStreamStructuredMessageEvent {
 	return SessionStreamStructuredMessageEvent{
-		ID:            "pc-1",
+		ID:            "gc-1",
 		Template:      "myrig/worker",
 		Provider:      "test",
 		Format:        "structured",
 		SchemaVersion: sessionStructuredSchemaVersion,
 		History: &SessionStructuredHistory{
-			GCSessionID:        "pc-1",
+			GCSessionID:        "gc-1",
 			ProviderSessionID:  streamID + "-provider",
 			TranscriptStreamID: streamID,
 			Generation:         SessionStructuredGeneration{ID: "volatile"},

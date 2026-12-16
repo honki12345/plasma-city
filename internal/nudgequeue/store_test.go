@@ -29,7 +29,7 @@ func sampleNudgeItem() Item {
 		ContinuationEpoch: "epoch-7",
 		Source:            "controller",
 		Message:           "wake up",
-		Reference:         &Reference{Kind: "bead", ID: "pc-99"},
+		Reference:         &Reference{Kind: "bead", ID: "gc-99"},
 		DeliverAfter:      time.Date(2026, 6, 2, 9, 0, 0, 0, time.UTC),
 		ExpiresAt:         time.Date(2026, 6, 2, 10, 0, 0, 0, time.UTC),
 	}
@@ -62,7 +62,7 @@ func TestSaveEmitsByteIdenticalCreate(t *testing.T) {
 		"message":            "wake up",
 		"deliver_after":      "2026-06-02T09:00:00Z",
 		"expires_at":         "2026-06-02T10:00:00Z",
-		"reference_json":     `{"kind":"bead","id":"pc-99"}`,
+		"reference_json":     `{"kind":"bead","id":"gc-99"}`,
 		"last_attempt_at":    "",
 		"last_error":         "",
 		"terminal_reason":    "",
@@ -292,11 +292,11 @@ func TestSweepStaleNilStoreIsNoOp(t *testing.T) {
 	now := time.Now().UTC()
 
 	var s *Store // nil receiver: shadow bead store unavailable
-	if err := s.SweepStale("pc-1", reason, now); err != nil {
+	if err := s.SweepStale("gc-1", reason, now); err != nil {
 		t.Errorf("SweepStale on nil store = %v, want nil no-op", err)
 	}
 	empty := NewStore(beads.NudgesStore{}) // Store over a nil embedded store
-	if err := empty.SweepStale("pc-1", reason, now); err != nil {
+	if err := empty.SweepStale("gc-1", reason, now); err != nil {
 		t.Errorf("SweepStale on nil embedded store = %v, want nil no-op", err)
 	}
 }
@@ -452,7 +452,7 @@ func TestFindReturnsTypedShadow(t *testing.T) {
 	if open.State != "queued" || open.BeadID != beadID || open.ID != item.ID {
 		t.Errorf("open shadow = %+v, want queued/%s/%s", open, beadID, item.ID)
 	}
-	if open.Reference == nil || open.Reference.ID != "pc-99" {
+	if open.Reference == nil || open.Reference.ID != "gc-99" {
 		t.Errorf("reference not decoded: %+v", open.Reference)
 	}
 
@@ -520,7 +520,7 @@ func TestDecodeNudgeItemRoundTrip(t *testing.T) {
 		SessionID:    "s-1",
 		Source:       "controller",
 		Message:      "wake up",
-		Reference:    &Reference{Kind: "bead", ID: "pc-42"},
+		Reference:    &Reference{Kind: "bead", ID: "gc-42"},
 		DeliverAfter: deliver,
 		ExpiresAt:    expires,
 	}
@@ -535,8 +535,8 @@ func TestDecodeNudgeItemRoundTrip(t *testing.T) {
 		t.Errorf("terminal fields = (%q,%q,%q), want (injected, delivered, post-commit)",
 			got.State, got.TerminalReason, got.CommitBoundary)
 	}
-	if got.Reference == nil || got.Reference.Kind != "bead" || got.Reference.ID != "pc-42" {
-		t.Errorf("reference = %+v, want {bead pc-42} (reference_json must finally be read back)", got.Reference)
+	if got.Reference == nil || got.Reference.Kind != "bead" || got.Reference.ID != "gc-42" {
+		t.Errorf("reference = %+v, want {bead gc-42} (reference_json must finally be read back)", got.Reference)
 	}
 	if !got.DeliverAfter.Equal(deliver) || !got.ExpiresAt.Equal(expires) {
 		t.Errorf("times = (%v,%v), want (%v,%v)", got.DeliverAfter, got.ExpiresAt, deliver, expires)
@@ -580,7 +580,7 @@ func TestNewStoreHoldsTypedStore(t *testing.T) {
 func TestNilStoreIsNoOp(t *testing.T) {
 	var s *Store // nil receiver: shadow bead store unavailable
 	item := sampleNudgeItem()
-	item.BeadID = "pc-1"
+	item.BeadID = "gc-1"
 	now := time.Now().UTC()
 
 	if err := s.Terminalize(item, "expired", "expired", "", now); err != nil {
@@ -589,7 +589,7 @@ func TestNilStoreIsNoOp(t *testing.T) {
 	if beadID, created, err := s.Save(item); err != nil || created || beadID != "" {
 		t.Errorf("Save on nil store = (%q,%v,%v), want (\"\",false,nil)", beadID, created, err)
 	}
-	if err := s.RollbackEnqueue("pc-1"); err != nil {
+	if err := s.RollbackEnqueue("gc-1"); err != nil {
 		t.Errorf("RollbackEnqueue on nil store = %v, want nil no-op", err)
 	}
 	if shadow, ok, err := s.Find(item.ID); err != nil || ok {

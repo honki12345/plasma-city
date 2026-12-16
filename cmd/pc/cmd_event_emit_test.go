@@ -16,7 +16,7 @@ func TestDoEventEmitSuccess(t *testing.T) {
 	ep := events.NewFake()
 
 	var stderr bytes.Buffer
-	doEventEmit(ep, events.BeadCreated, "pc-1", "Build Tower of Hanoi", "mayor", "", &stderr)
+	doEventEmit(ep, events.BeadCreated, "gc-1", "Build Tower of Hanoi", "mayor", "", &stderr)
 	if stderr.Len() > 0 {
 		t.Errorf("unexpected stderr: %q", stderr.String())
 	}
@@ -33,8 +33,8 @@ func TestDoEventEmitSuccess(t *testing.T) {
 	if e.Type != events.BeadCreated {
 		t.Errorf("Type = %q, want %q", e.Type, events.BeadCreated)
 	}
-	if e.Subject != "pc-1" {
-		t.Errorf("Subject = %q, want %q", e.Subject, "pc-1")
+	if e.Subject != "gc-1" {
+		t.Errorf("Subject = %q, want %q", e.Subject, "gc-1")
 	}
 	if e.Message != "Build Tower of Hanoi" {
 		t.Errorf("Message = %q, want %q", e.Message, "Build Tower of Hanoi")
@@ -52,7 +52,7 @@ func TestDoEventEmitDefaultActor(t *testing.T) {
 	ep := events.NewFake()
 
 	var stderr bytes.Buffer
-	doEventEmit(ep, events.BeadClosed, "pc-1", "", "", "", &stderr)
+	doEventEmit(ep, events.BeadClosed, "gc-1", "", "", "", &stderr)
 
 	evts, err := ep.List(events.Filter{})
 	if err != nil {
@@ -74,7 +74,7 @@ func TestDoEventEmitGCAgentEnv(t *testing.T) {
 	ep := events.NewFake()
 
 	var stderr bytes.Buffer
-	doEventEmit(ep, events.BeadCreated, "pc-1", "task", "", "", &stderr)
+	doEventEmit(ep, events.BeadCreated, "gc-1", "task", "", "", &stderr)
 
 	evts, err := ep.List(events.Filter{})
 	if err != nil {
@@ -92,7 +92,7 @@ func TestDoEventEmitPrefersAlias(t *testing.T) {
 	ep := events.NewFake()
 
 	var stderr bytes.Buffer
-	doEventEmit(ep, events.BeadCreated, "pc-1", "task", "", "", &stderr)
+	doEventEmit(ep, events.BeadCreated, "gc-1", "task", "", "", &stderr)
 
 	evts, err := ep.List(events.Filter{})
 	if err != nil {
@@ -108,7 +108,7 @@ func TestDoEventEmitPayload(t *testing.T) {
 
 	payload := `{"type":"merge-request","title":"Fix login bug","assignee":"refinery"}`
 	var stderr bytes.Buffer
-	doEventEmit(ep, events.BeadCreated, "pc-42", "Fix login bug", "polecat", payload, &stderr)
+	doEventEmit(ep, events.BeadCreated, "gc-42", "Fix login bug", "polecat", payload, &stderr)
 
 	evts, err := ep.List(events.Filter{})
 	if err != nil {
@@ -129,7 +129,7 @@ func TestDoEventEmitPayloadEmpty(t *testing.T) {
 	ep := events.NewFake()
 
 	var stderr bytes.Buffer
-	doEventEmit(ep, events.BeadCreated, "pc-1", "task", "", "", &stderr)
+	doEventEmit(ep, events.BeadCreated, "gc-1", "task", "", "", &stderr)
 
 	evts, err := ep.List(events.Filter{})
 	if err != nil {
@@ -144,7 +144,7 @@ func TestDoEventEmitPayloadInvalidJSON(t *testing.T) {
 	ep := events.NewFake()
 
 	var stderr bytes.Buffer
-	doEventEmit(ep, events.BeadCreated, "pc-1", "task", "", "not-json{", &stderr)
+	doEventEmit(ep, events.BeadCreated, "gc-1", "task", "", "not-json{", &stderr)
 	if !strings.Contains(stderr.String(), "not valid JSON") {
 		t.Errorf("stderr = %q, want 'not valid JSON' warning", stderr.String())
 	}
@@ -299,12 +299,12 @@ func TestEventEmitViaCLI(t *testing.T) {
 	// always returns 0, but it should still write the events locally.
 	stdout.Reset()
 	stderr.Reset()
-	code = run([]string{"--city", dir, "event", "emit", "bead.created", "--subject", "pc-1", "--message", "Build Hanoi"}, &stdout, &stderr)
+	code = run([]string{"--city", dir, "event", "emit", "bead.created", "--subject", "gc-1", "--message", "Build Hanoi"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("pc event emit bead.created = %d; stderr: %s", code, stderr.String())
 	}
 
-	code = run([]string{"--city", dir, "event", "emit", "bead.closed", "--subject", "pc-1", "--message", "Done"}, &stdout, &stderr)
+	code = run([]string{"--city", dir, "event", "emit", "bead.closed", "--subject", "gc-1", "--message", "Done"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("pc event emit bead.closed = %d; stderr: %s", code, stderr.String())
 	}
@@ -332,8 +332,8 @@ func TestEventEmitViaCLI(t *testing.T) {
 	if created.Type != "bead.created" {
 		t.Errorf("line 0 type = %q, want bead.created", created.Type)
 	}
-	if created.Subject != "pc-1" {
-		t.Errorf("line 0 subject = %q, want pc-1", created.Subject)
+	if created.Subject != "gc-1" {
+		t.Errorf("line 0 subject = %q, want gc-1", created.Subject)
 	}
 	if created.Message != "Build Hanoi" {
 		t.Errorf("line 0 message = %q, want Build Hanoi", created.Message)

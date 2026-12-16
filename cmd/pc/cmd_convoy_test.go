@@ -30,11 +30,11 @@ func TestConvoyCreate(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("doConvoyCreate = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), `Created convoy pc-1 "deploy v2.0"`) {
+	if !strings.Contains(stdout.String(), `Created convoy gc-1 "deploy v2.0"`) {
 		t.Errorf("stdout = %q, want convoy creation confirmation", stdout.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,12 +52,12 @@ func TestConvoyCreate(t *testing.T) {
 func TestConvoyCreateWithIssues(t *testing.T) {
 	store := beads.NewMemStore()
 	// Pre-create issues.
-	_, _ = store.Create(beads.Bead{Title: "epic", Type: "epic"})         // pc-1
-	_, _ = store.Create(beads.Bead{Title: "fix auth", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "fix logging"})                // pc-3
+	_, _ = store.Create(beads.Bead{Title: "epic", Type: "epic"})         // gc-1
+	_, _ = store.Create(beads.Bead{Title: "fix auth", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "fix logging"})                // gc-3
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyCreate(store, events.Discard, []string{"security fixes", "pc-2", "pc-3"}, &stdout, &stderr)
+	code := doConvoyCreate(store, events.Discard, []string{"security fixes", "gc-2", "gc-3"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyCreate = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -65,15 +65,15 @@ func TestConvoyCreateWithIssues(t *testing.T) {
 		t.Errorf("stdout = %q, want tracking count", stdout.String())
 	}
 
-	got, err := store.Get("pc-2")
+	got, err := store.Get("gc-2")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.ParentID != "pc-1" {
-		t.Errorf("bead pc-2 ParentID = %q, want preserved epic parent pc-1", got.ParentID)
+	if got.ParentID != "gc-1" {
+		t.Errorf("bead gc-2 ParentID = %q, want preserved epic parent gc-1", got.ParentID)
 	}
-	requireConvoyTrack(t, store, "pc-4", "pc-2")
-	requireConvoyTrack(t, store, "pc-4", "pc-3")
+	requireConvoyTrack(t, store, "gc-4", "gc-2")
+	requireConvoyTrack(t, store, "gc-4", "gc-3")
 }
 
 func TestConvoyCreateJSON(t *testing.T) {
@@ -118,7 +118,7 @@ func TestConvoyCreateBadIssueID(t *testing.T) {
 	store := beads.NewMemStore()
 
 	var stderr bytes.Buffer
-	code := doConvoyCreate(store, events.Discard, []string{"batch", "pc-999"}, &bytes.Buffer{}, &stderr)
+	code := doConvoyCreate(store, events.Discard, []string{"batch", "gc-999"}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyCreate = %d, want 1", code)
 	}
@@ -196,7 +196,7 @@ func TestValidateConvoyCreateStoreScopeRejectsMixedStores(t *testing.T) {
 		Rigs: []config.Rig{{Name: "frontend", Prefix: "fe", Path: "frontend"}},
 	}
 	cityPath := "/city"
-	if err := validateConvoyCreateStoreScope(cfg, cityPath, []string{"fe-1", "pc-2"}); err == nil {
+	if err := validateConvoyCreateStoreScope(cfg, cityPath, []string{"fe-1", "gc-2"}); err == nil {
 		t.Fatal("expected mixed city/rig store validation error")
 	}
 }
@@ -271,10 +271,10 @@ func TestConvoyCreateRigChildrenShareStore(t *testing.T) {
 
 func TestConvoyList(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch 1", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "fix auth", ParentID: "pc-1"})
-	_, _ = store.Create(beads.Bead{Title: "fix logs", ParentID: "pc-1"})
-	_ = store.Close("pc-3") // close one child
+	_, _ = store.Create(beads.Bead{Title: "batch 1", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "fix auth", ParentID: "gc-1"})
+	_, _ = store.Create(beads.Bead{Title: "fix logs", ParentID: "gc-1"})
+	_ = store.Close("gc-3") // close one child
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyList(store, &stdout, &stderr)
@@ -283,7 +283,7 @@ func TestConvoyList(t *testing.T) {
 	}
 
 	out := stdout.String()
-	for _, want := range []string{"ID", "TITLE", "PROGRESS", "pc-1", "batch 1", "1/2 closed"} {
+	for _, want := range []string{"ID", "TITLE", "PROGRESS", "gc-1", "batch 1", "1/2 closed"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout missing %q:\n%s", want, out)
 		}
@@ -306,7 +306,7 @@ func TestConvoyListEmpty(t *testing.T) {
 func TestConvoyListExcludesClosed(t *testing.T) {
 	store := beads.NewMemStore()
 	_, _ = store.Create(beads.Bead{Title: "done batch", Type: "convoy"})
-	_ = store.Close("pc-1")
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
 	code := doConvoyList(store, &stdout, &bytes.Buffer{})
@@ -322,10 +322,10 @@ func TestConvoyListAcrossStores(t *testing.T) {
 	cityStore := beads.NewMemStore()
 	rigStore := beads.NewMemStore()
 
-	_, _ = cityStore.Create(beads.Bead{Title: "city batch", Type: "convoy"}) // pc-1
-	_, _ = cityStore.Create(beads.Bead{Title: "city task", ParentID: "pc-1"})
-	_, _ = rigStore.Create(beads.Bead{Title: "rig batch", Type: "convoy"}) // pc-1
-	_, _ = rigStore.Create(beads.Bead{Title: "rig task", ParentID: "pc-1"})
+	_, _ = cityStore.Create(beads.Bead{Title: "city batch", Type: "convoy"}) // gc-1
+	_, _ = cityStore.Create(beads.Bead{Title: "city task", ParentID: "gc-1"})
+	_, _ = rigStore.Create(beads.Bead{Title: "rig batch", Type: "convoy"}) // gc-1
+	_, _ = rigStore.Create(beads.Bead{Title: "rig task", ParentID: "gc-1"})
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyListAcrossStores([]convoyStoreView{{store: cityStore}, {store: rigStore}}, false, &stdout, &stderr)
@@ -348,9 +348,9 @@ func TestConvoyListJSON(t *testing.T) {
 		Labels:   []string{"owned"},
 		Metadata: map[string]string{"target": "integration/pc-1"},
 	})
-	_, _ = store.Create(beads.Bead{Title: "fix auth", ParentID: "pc-1"})
-	_, _ = store.Create(beads.Bead{Title: "fix logs", ParentID: "pc-1", Assignee: "worker"})
-	_ = store.Close("pc-3")
+	_, _ = store.Create(beads.Bead{Title: "fix auth", ParentID: "gc-1"})
+	_, _ = store.Create(beads.Bead{Title: "fix logs", ParentID: "gc-1", Assignee: "worker"})
+	_ = store.Close("gc-3")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyListAcrossStores([]convoyStoreView{{store: store}}, true, &stdout, &stderr)
@@ -376,8 +376,8 @@ func TestConvoyListJSON(t *testing.T) {
 		t.Fatalf("result summary/items = %+v/%+v, want one convoy", result.Summary, result.Convoys)
 	}
 	got := result.Convoys[0]
-	if got.ID != "pc-1" || got.Title != "batch 1" || !got.Owned {
-		t.Fatalf("convoy summary = %+v, want pc-1 batch 1 owned", got)
+	if got.ID != "gc-1" || got.Title != "batch 1" || !got.Owned {
+		t.Fatalf("convoy summary = %+v, want gc-1 batch 1 owned", got)
 	}
 	if got.Progress.Closed != 1 || got.Progress.Total != 2 {
 		t.Fatalf("progress = %+v, want 1/2", got.Progress)
@@ -419,20 +419,20 @@ func TestConvoyStatus(t *testing.T) {
 		Type:     "convoy",
 		Labels:   []string{"owned"},
 		Metadata: map[string]string{"target": "integration/pc-1"},
-	}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})                     // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1", Assignee: "worker"}) // pc-3
-	_ = store.Close("pc-2")
+	}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})                     // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1", Assignee: "worker"}) // gc-3
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyStatus(store, []string{"pc-1"}, &stdout, &stderr)
+	code := doConvoyStatus(store, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyStatus = %d, want 0; stderr: %s", code, stderr.String())
 	}
 
 	out := stdout.String()
 	for _, want := range []string{
-		"Convoy:   pc-1",
+		"Convoy:   gc-1",
 		"Title:    deploy",
 		"Status:   open",
 		"1/2 closed",
@@ -449,15 +449,15 @@ func TestConvoyStatus(t *testing.T) {
 
 func TestConvoyStatusTracksDeps(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"})     // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A"})                     // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", Assignee: "worker"}) // pc-3
-	requireNoError(t, store.DepAdd("pc-1", "pc-2", "tracks"))
-	requireNoError(t, store.DepAdd("pc-1", "pc-3", "tracks"))
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"})     // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"})                     // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", Assignee: "worker"}) // gc-3
+	requireNoError(t, store.DepAdd("gc-1", "gc-2", "tracks"))
+	requireNoError(t, store.DepAdd("gc-1", "gc-3", "tracks"))
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyStatus(store, []string{"pc-1"}, &stdout, &stderr)
+	code := doConvoyStatus(store, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyStatus = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -472,14 +472,14 @@ func TestConvoyStatusTracksDeps(t *testing.T) {
 
 func TestConvoyStatusReportsDanglingTracks(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A"})                 // pc-2
-	requireNoError(t, store.DepAdd("pc-1", "pc-2", "tracks"))
-	requireNoError(t, store.DepAdd("pc-1", "pc-missing", "tracks"))
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"})                 // gc-2
+	requireNoError(t, store.DepAdd("gc-1", "gc-2", "tracks"))
+	requireNoError(t, store.DepAdd("gc-1", "pc-missing", "tracks"))
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyStatus(store, []string{"pc-1"}, &stdout, &stderr)
+	code := doConvoyStatus(store, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyStatus = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -500,12 +500,12 @@ func TestConvoyStatusJSON(t *testing.T) {
 		Labels:   []string{"owned"},
 		Metadata: map[string]string{"target": "integration/pc-1", "convoy.owner": "mayor"},
 	})
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1", Assignee: "worker"})
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1", Assignee: "worker"})
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyStatusWithJSON(store, []string{"pc-1"}, true, &stdout, &stderr)
+	code := doConvoyStatusWithJSON(store, []string{"gc-1"}, true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyStatus --json = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -524,8 +524,8 @@ func TestConvoyStatusJSON(t *testing.T) {
 	if result.SchemaVersion != "1" {
 		t.Fatalf("schema_version = %q, want 1", result.SchemaVersion)
 	}
-	if result.Convoy.ID != "pc-1" || result.Convoy.Title != "deploy" || !result.Convoy.Owned {
-		t.Fatalf("convoy = %+v, want owned pc-1 deploy", result.Convoy)
+	if result.Convoy.ID != "gc-1" || result.Convoy.Title != "deploy" || !result.Convoy.Owned {
+		t.Fatalf("convoy = %+v, want owned gc-1 deploy", result.Convoy)
 	}
 	if result.Convoy.Fields.Target != "integration/pc-1" || result.Convoy.Fields.Owner != "mayor" {
 		t.Fatalf("fields = %+v, want target and owner", result.Convoy.Fields)
@@ -540,14 +540,14 @@ func TestConvoyStatusJSON(t *testing.T) {
 
 func TestConvoyStatusJSONReportsDanglingTracks(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A"})                 // pc-2
-	requireNoError(t, store.DepAdd("pc-1", "pc-2", "tracks"))
-	requireNoError(t, store.DepAdd("pc-1", "pc-missing", "tracks"))
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"})                 // gc-2
+	requireNoError(t, store.DepAdd("gc-1", "gc-2", "tracks"))
+	requireNoError(t, store.DepAdd("gc-1", "pc-missing", "tracks"))
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyStatusWithJSON(store, []string{"pc-1"}, true, &stdout, &stderr)
+	code := doConvoyStatusWithJSON(store, []string{"gc-1"}, true, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyStatus --json = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -576,7 +576,7 @@ func TestConvoyListAndStatusJSONCommands(t *testing.T) {
 		t.Fatalf("openCityStoreAt: %v", err)
 	}
 	_, _ = store.Create(beads.Bead{Title: "release train", Type: "convoy"})
-	_, _ = store.Create(beads.Bead{Title: "ship docs", ParentID: "pc-1"})
+	_, _ = store.Create(beads.Bead{Title: "ship docs", ParentID: "gc-1"})
 
 	t.Run("list", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
@@ -598,7 +598,7 @@ func TestConvoyListAndStatusJSONCommands(t *testing.T) {
 
 	t.Run("status", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		code := run([]string{"convoy", "status", "pc-1", "--json"}, &stdout, &stderr)
+		code := run([]string{"convoy", "status", "gc-1", "--json"}, &stdout, &stderr)
 		if code != 0 {
 			t.Fatalf("run convoy status --json = %d; stderr=%s stdout=%s", code, stderr.String(), stdout.String())
 		}
@@ -609,26 +609,26 @@ func TestConvoyListAndStatusJSONCommands(t *testing.T) {
 		if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
 			t.Fatalf("stdout is not JSON: %v\n%s", err, stdout.String())
 		}
-		if result.SchemaVersion != "1" || result.Convoy.ID != "pc-1" || len(result.Children) != 1 {
-			t.Fatalf("result = %+v, want pc-1 with one child", result)
+		if result.SchemaVersion != "1" || result.Convoy.ID != "gc-1" || len(result.Children) != 1 {
+			t.Fatalf("result = %+v, want gc-1 with one child", result)
 		}
 	})
 }
 
 func TestConvoyTarget(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: "deploy", Type: "convoy"}) // gc-1
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyTarget(store, []string{"pc-1", "integration/pc-1"}, &stdout, &stderr)
+	code := doConvoyTarget(store, []string{"gc-1", "integration/pc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyTarget = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Set target of convoy pc-1 to integration/pc-1") {
+	if !strings.Contains(stdout.String(), "Set target of convoy gc-1 to integration/pc-1") {
 		t.Errorf("stdout = %q, want target confirmation", stdout.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -787,7 +787,7 @@ func TestConvoyStatusNotConvoy(t *testing.T) {
 	_, _ = store.Create(beads.Bead{Title: "just a task"}) // type=task
 
 	var stderr bytes.Buffer
-	code := doConvoyStatus(store, []string{"pc-1"}, &bytes.Buffer{}, &stderr)
+	code := doConvoyStatus(store, []string{"gc-1"}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyStatus = %d, want 1", code)
 	}
@@ -813,27 +813,27 @@ func TestConvoyStatusMissingID(t *testing.T) {
 
 func TestConvoyAdd(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "epic", Type: "epic"})       // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-2"}) // pc-3
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "epic", Type: "epic"})       // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-2"}) // gc-3
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyAdd(store, []string{"pc-1", "pc-3"}, &stdout, &stderr)
+	code := doConvoyAdd(store, []string{"gc-1", "gc-3"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyAdd = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Added pc-3 to convoy pc-1") {
+	if !strings.Contains(stdout.String(), "Added gc-3 to convoy gc-1") {
 		t.Errorf("stdout = %q, want add confirmation", stdout.String())
 	}
 
-	b, err := store.Get("pc-3")
+	b, err := store.Get("gc-3")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.ParentID != "pc-2" {
-		t.Errorf("bead ParentID = %q, want preserved epic parent pc-2", b.ParentID)
+	if b.ParentID != "gc-2" {
+		t.Errorf("bead ParentID = %q, want preserved epic parent gc-2", b.ParentID)
 	}
-	requireConvoyTrack(t, store, "pc-1", "pc-3")
+	requireConvoyTrack(t, store, "gc-1", "gc-3")
 }
 
 func TestConvoyAddNotConvoy(t *testing.T) {
@@ -842,7 +842,7 @@ func TestConvoyAddNotConvoy(t *testing.T) {
 	_, _ = store.Create(beads.Bead{Title: "another"})
 
 	var stderr bytes.Buffer
-	code := doConvoyAdd(store, []string{"pc-1", "pc-2"}, &bytes.Buffer{}, &stderr)
+	code := doConvoyAdd(store, []string{"gc-1", "gc-2"}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyAdd = %d, want 1", code)
 	}
@@ -855,7 +855,7 @@ func TestConvoyAddMissingArgs(t *testing.T) {
 	store := beads.NewMemStore()
 
 	var stderr bytes.Buffer
-	code := doConvoyAdd(store, []string{"pc-1"}, &bytes.Buffer{}, &stderr)
+	code := doConvoyAdd(store, []string{"gc-1"}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyAdd = %d, want 1", code)
 	}
@@ -871,15 +871,15 @@ func TestConvoyClose(t *testing.T) {
 	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyClose(store, events.Discard, []string{"pc-1"}, &stdout, &stderr)
+	code := doConvoyClose(store, events.Discard, []string{"gc-1"}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyClose = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Closed convoy pc-1") {
+	if !strings.Contains(stdout.String(), "Closed convoy gc-1") {
 		t.Errorf("stdout = %q, want close confirmation", stdout.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -896,7 +896,7 @@ func TestConvoyCloseNotConvoy(t *testing.T) {
 	_, _ = store.Create(beads.Bead{Title: "a task"})
 
 	var stderr bytes.Buffer
-	code := doConvoyClose(store, events.Discard, []string{"pc-1"}, &bytes.Buffer{}, &stderr)
+	code := doConvoyClose(store, events.Discard, []string{"gc-1"}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyClose = %d, want 1", code)
 	}
@@ -922,11 +922,11 @@ func TestConvoyCloseMissingID(t *testing.T) {
 
 func TestConvoyCheck(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1"}) // pc-3
-	_ = store.Close("pc-2")
-	_ = store.Close("pc-3")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1"}) // gc-3
+	_ = store.Close("gc-2")
+	_ = store.Close("gc-3")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheck(store, events.Discard, &stdout, &stderr)
@@ -935,14 +935,14 @@ func TestConvoyCheck(t *testing.T) {
 	}
 
 	out := stdout.String()
-	if !strings.Contains(out, `Auto-closed convoy pc-1 "batch"`) {
+	if !strings.Contains(out, `Auto-closed convoy gc-1 "batch"`) {
 		t.Errorf("stdout missing auto-close message:\n%s", out)
 	}
 	if !strings.Contains(out, "1 convoy(s) auto-closed") {
 		t.Errorf("stdout missing summary:\n%s", out)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -953,24 +953,24 @@ func TestConvoyCheck(t *testing.T) {
 
 func TestConvoyCheckTracksDeps(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A"})                // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B"})                // pc-3
-	requireNoError(t, store.DepAdd("pc-1", "pc-2", "tracks"))
-	requireNoError(t, store.DepAdd("pc-1", "pc-3", "tracks"))
-	_ = store.Close("pc-2")
-	_ = store.Close("pc-3")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"})                // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B"})                // gc-3
+	requireNoError(t, store.DepAdd("gc-1", "gc-2", "tracks"))
+	requireNoError(t, store.DepAdd("gc-1", "gc-3", "tracks"))
+	_ = store.Close("gc-2")
+	_ = store.Close("gc-3")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheck(store, events.Discard, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyCheck = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), `Auto-closed convoy pc-1 "batch"`) {
+	if !strings.Contains(stdout.String(), `Auto-closed convoy gc-1 "batch"`) {
 		t.Errorf("stdout missing auto-close message:\n%s", stdout.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -981,22 +981,22 @@ func TestConvoyCheckTracksDeps(t *testing.T) {
 
 func TestConvoyCheckTreatsTombstoneTrackAsComplete(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A"})                // pc-2
-	requireNoError(t, store.DepAdd("pc-1", "pc-2", "tracks"))
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"})                // gc-2
+	requireNoError(t, store.DepAdd("gc-1", "gc-2", "tracks"))
 	tombstone := "tombstone"
-	requireNoError(t, store.Update("pc-2", beads.UpdateOpts{Status: &tombstone}))
+	requireNoError(t, store.Update("gc-2", beads.UpdateOpts{Status: &tombstone}))
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheck(store, events.Discard, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyCheck = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), `Auto-closed convoy pc-1 "batch"`) {
+	if !strings.Contains(stdout.String(), `Auto-closed convoy gc-1 "batch"`) {
 		t.Errorf("stdout missing auto-close message:\n%s", stdout.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1007,11 +1007,11 @@ func TestConvoyCheckTreatsTombstoneTrackAsComplete(t *testing.T) {
 
 func TestConvoyCheckDanglingTrackDoesNotAutoClose(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A"})                // pc-2
-	requireNoError(t, store.DepAdd("pc-1", "pc-2", "tracks"))
-	requireNoError(t, store.DepAdd("pc-1", "pc-missing", "tracks"))
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"})                // gc-2
+	requireNoError(t, store.DepAdd("gc-1", "gc-2", "tracks"))
+	requireNoError(t, store.DepAdd("gc-1", "pc-missing", "tracks"))
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheck(store, events.Discard, &stdout, &stderr)
@@ -1022,7 +1022,7 @@ func TestConvoyCheckDanglingTrackDoesNotAutoClose(t *testing.T) {
 		t.Errorf("stdout should not contain Auto-closed for unresolved tracked item:\n%s", stdout.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1033,9 +1033,9 @@ func TestConvoyCheckDanglingTrackDoesNotAutoClose(t *testing.T) {
 
 func TestConvoyCheckJSONAutoCloseEmitsSingleResult(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-2
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-2
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheckAcrossStoresJSON([]convoyStoreView{{store: store}}, events.Discard, true, &stdout, &stderr)
@@ -1079,10 +1079,10 @@ func TestConvoyCheckJSONReportsWriteError(t *testing.T) {
 
 func TestConvoyCheckPartial(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1"}) // pc-3
-	_ = store.Close("pc-2")                                            // only one closed
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1"}) // gc-3
+	_ = store.Close("gc-2")                                            // only one closed
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheck(store, events.Discard, &stdout, &stderr)
@@ -1098,7 +1098,7 @@ func TestConvoyCheckPartial(t *testing.T) {
 		t.Errorf("stdout missing zero summary:\n%s", out)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1126,13 +1126,13 @@ func TestConvoyCheckAcrossStores(t *testing.T) {
 	cityStore := beads.NewMemStore()
 	rigStore := beads.NewMemStore()
 
-	_, _ = cityStore.Create(beads.Bead{Title: "city batch", Type: "convoy"}) // pc-1
-	_, _ = cityStore.Create(beads.Bead{Title: "city task", ParentID: "pc-1"})
-	_ = cityStore.Close("pc-2")
+	_, _ = cityStore.Create(beads.Bead{Title: "city batch", Type: "convoy"}) // gc-1
+	_, _ = cityStore.Create(beads.Bead{Title: "city task", ParentID: "gc-1"})
+	_ = cityStore.Close("gc-2")
 
-	_, _ = rigStore.Create(beads.Bead{Title: "rig batch", Type: "convoy"}) // pc-1
-	_, _ = rigStore.Create(beads.Bead{Title: "rig task", ParentID: "pc-1"})
-	_ = rigStore.Close("pc-2")
+	_, _ = rigStore.Create(beads.Bead{Title: "rig batch", Type: "convoy"}) // gc-1
+	_, _ = rigStore.Create(beads.Bead{Title: "rig task", ParentID: "gc-1"})
+	_ = rigStore.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheckAcrossStores([]convoyStoreView{{store: cityStore}, {store: rigStore}}, events.Discard, &stdout, &stderr)
@@ -1142,10 +1142,10 @@ func TestConvoyCheckAcrossStores(t *testing.T) {
 	if !strings.Contains(stdout.String(), "2 convoy(s) auto-closed") {
 		t.Fatalf("stdout = %q, want two auto-closed convoys", stdout.String())
 	}
-	if got, _ := cityStore.Get("pc-1"); got.Status != "closed" {
+	if got, _ := cityStore.Get("gc-1"); got.Status != "closed" {
 		t.Fatalf("city convoy status = %q, want closed", got.Status)
 	}
-	if got, _ := rigStore.Get("pc-1"); got.Status != "closed" {
+	if got, _ := rigStore.Get("gc-1"); got.Status != "closed" {
 		t.Fatalf("rig convoy status = %q, want closed", got.Status)
 	}
 }
@@ -1154,9 +1154,9 @@ func TestConvoyCheckAcrossStores(t *testing.T) {
 
 func TestConvoyStranded(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})                          // pc-1
-	_, _ = store.Create(beads.Bead{Title: "assigned", ParentID: "pc-1", Assignee: "worker"}) // pc-2 — has worker
-	_, _ = store.Create(beads.Bead{Title: "unassigned", ParentID: "pc-1"})                   // pc-3 — stranded
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})                          // gc-1
+	_, _ = store.Create(beads.Bead{Title: "assigned", ParentID: "gc-1", Assignee: "worker"}) // gc-2 — has worker
+	_, _ = store.Create(beads.Bead{Title: "unassigned", ParentID: "gc-1"})                   // gc-3 — stranded
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyStranded(store, &stdout, &stderr)
@@ -1165,8 +1165,8 @@ func TestConvoyStranded(t *testing.T) {
 	}
 
 	out := stdout.String()
-	if !strings.Contains(out, "pc-3") {
-		t.Errorf("stdout missing stranded issue pc-3:\n%s", out)
+	if !strings.Contains(out, "gc-3") {
+		t.Errorf("stdout missing stranded issue gc-3:\n%s", out)
 	}
 	if !strings.Contains(out, "unassigned") {
 		t.Errorf("stdout missing stranded issue title:\n%s", out)
@@ -1180,7 +1180,7 @@ func TestConvoyStranded(t *testing.T) {
 func TestConvoyStrandedNone(t *testing.T) {
 	store := beads.NewMemStore()
 	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})
-	_, _ = store.Create(beads.Bead{Title: "done", ParentID: "pc-1", Assignee: "worker"})
+	_, _ = store.Create(beads.Bead{Title: "done", ParentID: "gc-1", Assignee: "worker"})
 
 	var stdout bytes.Buffer
 	code := doConvoyStranded(store, &stdout, &bytes.Buffer{})
@@ -1195,8 +1195,8 @@ func TestConvoyStrandedNone(t *testing.T) {
 func TestConvoyStrandedClosedExcluded(t *testing.T) {
 	store := beads.NewMemStore()
 	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})
-	_, _ = store.Create(beads.Bead{Title: "done task", ParentID: "pc-1"}) // no assignee but closed
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "done task", ParentID: "gc-1"}) // no assignee but closed
+	_ = store.Close("gc-2")
 
 	var stdout bytes.Buffer
 	code := doConvoyStranded(store, &stdout, &bytes.Buffer{})
@@ -1210,11 +1210,11 @@ func TestConvoyStrandedClosedExcluded(t *testing.T) {
 
 func TestConvoyListReportsDanglingTracks(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A"})                // pc-2
-	requireNoError(t, store.DepAdd("pc-1", "pc-2", "tracks"))
-	requireNoError(t, store.DepAdd("pc-1", "pc-missing", "tracks"))
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"})                // gc-2
+	requireNoError(t, store.DepAdd("gc-1", "gc-2", "tracks"))
+	requireNoError(t, store.DepAdd("gc-1", "pc-missing", "tracks"))
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyList(store, &stdout, &stderr)
@@ -1229,8 +1229,8 @@ func TestConvoyListReportsDanglingTracks(t *testing.T) {
 
 func TestConvoyStrandedIgnoresDanglingTracks(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
-	requireNoError(t, store.DepAdd("pc-1", "pc-missing", "tracks"))
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
+	requireNoError(t, store.DepAdd("gc-1", "pc-missing", "tracks"))
 
 	var stdout bytes.Buffer
 	code := doConvoyStranded(store, &stdout, &bytes.Buffer{})
@@ -1246,10 +1246,10 @@ func TestConvoyStrandedAcrossStores(t *testing.T) {
 	cityStore := beads.NewMemStore()
 	rigStore := beads.NewMemStore()
 
-	_, _ = cityStore.Create(beads.Bead{Title: "city batch", Type: "convoy"}) // pc-1
-	_, _ = cityStore.Create(beads.Bead{Title: "city unassigned", ParentID: "pc-1"})
-	_, _ = rigStore.Create(beads.Bead{Title: "rig batch", Type: "convoy"}) // pc-1
-	_, _ = rigStore.Create(beads.Bead{Title: "rig unassigned", ParentID: "pc-1"})
+	_, _ = cityStore.Create(beads.Bead{Title: "city batch", Type: "convoy"}) // gc-1
+	_, _ = cityStore.Create(beads.Bead{Title: "city unassigned", ParentID: "gc-1"})
+	_, _ = rigStore.Create(beads.Bead{Title: "rig batch", Type: "convoy"}) // gc-1
+	_, _ = rigStore.Create(beads.Bead{Title: "rig unassigned", ParentID: "gc-1"})
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyStrandedAcrossStores([]convoyStoreView{{store: cityStore}, {store: rigStore}}, &stdout, &stderr)
@@ -1268,11 +1268,11 @@ func TestConvoyStrandedAcrossStores(t *testing.T) {
 
 func TestConvoyCheckSkipsOwned(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "owned batch", Type: "convoy", Labels: []string{"owned"}}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})                               // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1"})                               // pc-3
-	_ = store.Close("pc-2")
-	_ = store.Close("pc-3")
+	_, _ = store.Create(beads.Bead{Title: "owned batch", Type: "convoy", Labels: []string{"owned"}}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})                               // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1"})                               // gc-3
+	_ = store.Close("gc-2")
+	_ = store.Close("gc-3")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheck(store, events.Discard, &stdout, &stderr)
@@ -1290,7 +1290,7 @@ func TestConvoyCheckSkipsOwned(t *testing.T) {
 	}
 
 	// Verify it's still open.
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1301,12 +1301,12 @@ func TestConvoyCheckSkipsOwned(t *testing.T) {
 
 func TestConvoyCheckClosesNonOwned(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "normal batch", Type: "convoy"})                           // pc-1 (no owned label)
-	_, _ = store.Create(beads.Bead{Title: "owned batch", Type: "convoy", Labels: []string{"owned"}}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task for normal", ParentID: "pc-1"})                      // pc-3
-	_, _ = store.Create(beads.Bead{Title: "task for owned", ParentID: "pc-2"})                       // pc-4
-	_ = store.Close("pc-3")
-	_ = store.Close("pc-4")
+	_, _ = store.Create(beads.Bead{Title: "normal batch", Type: "convoy"})                           // gc-1 (no owned label)
+	_, _ = store.Create(beads.Bead{Title: "owned batch", Type: "convoy", Labels: []string{"owned"}}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task for normal", ParentID: "gc-1"})                      // gc-3
+	_, _ = store.Create(beads.Bead{Title: "task for owned", ParentID: "gc-2"})                       // gc-4
+	_ = store.Close("gc-3")
+	_ = store.Close("gc-4")
 
 	var stdout, stderr bytes.Buffer
 	code := doConvoyCheck(store, events.Discard, &stdout, &stderr)
@@ -1316,19 +1316,19 @@ func TestConvoyCheckClosesNonOwned(t *testing.T) {
 
 	out := stdout.String()
 	// Non-owned convoy should be auto-closed.
-	if !strings.Contains(out, `Auto-closed convoy pc-1 "normal batch"`) {
+	if !strings.Contains(out, `Auto-closed convoy gc-1 "normal batch"`) {
 		t.Errorf("stdout = %q, want non-owned convoy auto-closed", out)
 	}
 	if !strings.Contains(out, "1 convoy(s) auto-closed") {
 		t.Errorf("stdout = %q, want 1 auto-closed", out)
 	}
 
-	// Verify pc-1 is closed, pc-2 is still open.
-	b1, _ := store.Get("pc-1")
+	// Verify gc-1 is closed, gc-2 is still open.
+	b1, _ := store.Get("gc-1")
 	if b1.Status != "closed" {
 		t.Errorf("non-owned convoy Status = %q, want %q", b1.Status, "closed")
 	}
-	b2, _ := store.Get("pc-2")
+	b2, _ := store.Get("gc-2")
 	if b2.Status != "open" {
 		t.Errorf("owned convoy Status = %q, want %q (should stay open)", b2.Status, "open")
 	}
@@ -1352,21 +1352,21 @@ func TestHasLabel(t *testing.T) {
 
 func TestConvoyAutocloseHappyPath(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1"}) // pc-3
-	_ = store.Close("pc-2")
-	_ = store.Close("pc-3")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1"}) // gc-3
+	_ = store.Close("gc-2")
+	_ = store.Close("gc-3")
 
 	var stdout bytes.Buffer
-	doConvoyAutocloseWith(store, events.Discard, "pc-3", &stdout, &bytes.Buffer{})
+	doConvoyAutocloseWith(store, events.Discard, "gc-3", &stdout, &bytes.Buffer{})
 
 	out := stdout.String()
-	if !strings.Contains(out, `Auto-closed convoy pc-1 "batch"`) {
+	if !strings.Contains(out, `Auto-closed convoy gc-1 "batch"`) {
 		t.Errorf("stdout = %q, want auto-close message", out)
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1377,24 +1377,24 @@ func TestConvoyAutocloseHappyPath(t *testing.T) {
 
 func TestConvoyAutocloseTracksDeps(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "epic", Type: "epic"})       // pc-1
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-3
-	_, _ = store.Create(beads.Bead{Title: "task B"})                   // pc-4
-	requireNoError(t, store.DepAdd("pc-2", "pc-3", "tracks"))
-	requireNoError(t, store.DepAdd("pc-2", "pc-4", "tracks"))
-	_ = store.Close("pc-3")
-	_ = store.Close("pc-4")
+	_, _ = store.Create(beads.Bead{Title: "epic", Type: "epic"})       // gc-1
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-3
+	_, _ = store.Create(beads.Bead{Title: "task B"})                   // gc-4
+	requireNoError(t, store.DepAdd("gc-2", "gc-3", "tracks"))
+	requireNoError(t, store.DepAdd("gc-2", "gc-4", "tracks"))
+	_ = store.Close("gc-3")
+	_ = store.Close("gc-4")
 
 	var stdout bytes.Buffer
-	doConvoyAutocloseWith(store, events.Discard, "pc-3", &stdout, &bytes.Buffer{})
+	doConvoyAutocloseWith(store, events.Discard, "gc-3", &stdout, &bytes.Buffer{})
 
 	out := stdout.String()
-	if !strings.Contains(out, `Auto-closed convoy pc-2 "batch"`) {
+	if !strings.Contains(out, `Auto-closed convoy gc-2 "batch"`) {
 		t.Errorf("stdout = %q, want tracks convoy auto-close message", out)
 	}
 
-	b, err := store.Get("pc-2")
+	b, err := store.Get("gc-2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1405,18 +1405,18 @@ func TestConvoyAutocloseTracksDeps(t *testing.T) {
 
 func TestConvoyAutocloseOwnedSkip(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "owned batch", Type: "convoy", Labels: []string{"owned"}}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})                               // pc-2
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "owned batch", Type: "convoy", Labels: []string{"owned"}}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})                               // gc-2
+	_ = store.Close("gc-2")
 
 	var stdout bytes.Buffer
-	doConvoyAutocloseWith(store, events.Discard, "pc-2", &stdout, &bytes.Buffer{})
+	doConvoyAutocloseWith(store, events.Discard, "gc-2", &stdout, &bytes.Buffer{})
 
 	if strings.Contains(stdout.String(), "Auto-closed") {
 		t.Errorf("owned convoy should NOT be auto-closed: %q", stdout.String())
 	}
 
-	b, _ := store.Get("pc-1")
+	b, _ := store.Get("gc-1")
 	if b.Status != "open" {
 		t.Errorf("owned convoy Status = %q, want %q", b.Status, "open")
 	}
@@ -1424,11 +1424,11 @@ func TestConvoyAutocloseOwnedSkip(t *testing.T) {
 
 func TestConvoyAutocloseNoParent(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "orphan task"}) // pc-1, no parent
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "orphan task"}) // gc-1, no parent
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	doConvoyAutocloseWith(store, events.Discard, "pc-1", &stdout, &bytes.Buffer{})
+	doConvoyAutocloseWith(store, events.Discard, "gc-1", &stdout, &bytes.Buffer{})
 
 	if stdout.String() != "" {
 		t.Errorf("no-parent bead should produce no output, got %q", stdout.String())
@@ -1437,18 +1437,18 @@ func TestConvoyAutocloseNoParent(t *testing.T) {
 
 func TestConvoyAutocloseNotConvoy(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "epic", Type: "task"})    // pc-1 (not a convoy)
-	_, _ = store.Create(beads.Bead{Title: "sub", ParentID: "pc-1"}) // pc-2
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "epic", Type: "task"})    // gc-1 (not a convoy)
+	_, _ = store.Create(beads.Bead{Title: "sub", ParentID: "gc-1"}) // gc-2
+	_ = store.Close("gc-2")
 
 	var stdout bytes.Buffer
-	doConvoyAutocloseWith(store, events.Discard, "pc-2", &stdout, &bytes.Buffer{})
+	doConvoyAutocloseWith(store, events.Discard, "gc-2", &stdout, &bytes.Buffer{})
 
 	if stdout.String() != "" {
 		t.Errorf("non-convoy parent should produce no output, got %q", stdout.String())
 	}
 
-	b, _ := store.Get("pc-1")
+	b, _ := store.Get("gc-1")
 	if b.Status != "open" {
 		t.Errorf("non-convoy parent Status = %q, want %q", b.Status, "open")
 	}
@@ -1456,19 +1456,19 @@ func TestConvoyAutocloseNotConvoy(t *testing.T) {
 
 func TestConvoyAutoclosePartialSiblings(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1"}) // pc-3
-	_ = store.Close("pc-2")                                            // only one sibling closed
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1"}) // gc-3
+	_ = store.Close("gc-2")                                            // only one sibling closed
 
 	var stdout bytes.Buffer
-	doConvoyAutocloseWith(store, events.Discard, "pc-2", &stdout, &bytes.Buffer{})
+	doConvoyAutocloseWith(store, events.Discard, "gc-2", &stdout, &bytes.Buffer{})
 
 	if strings.Contains(stdout.String(), "Auto-closed") {
 		t.Errorf("partial siblings should NOT auto-close: %q", stdout.String())
 	}
 
-	b, _ := store.Get("pc-1")
+	b, _ := store.Get("gc-1")
 	if b.Status != "open" {
 		t.Errorf("convoy Status = %q, want %q (partial siblings)", b.Status, "open")
 	}
@@ -1482,14 +1482,14 @@ func TestConvoyAutoclosePartialSiblings(t *testing.T) {
 // to accept the close.
 func TestConvoyAutocloseStampsCloseReason(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-2
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-2
+	_ = store.Close("gc-2")
 
 	var stdout bytes.Buffer
-	doConvoyAutocloseWith(store, events.Discard, "pc-2", &stdout, &bytes.Buffer{})
+	doConvoyAutocloseWith(store, events.Discard, "gc-2", &stdout, &bytes.Buffer{})
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1506,16 +1506,16 @@ func TestConvoyAutocloseStampsCloseReason(t *testing.T) {
 // every convoy it auto-closes.
 func TestConvoyCheckStampsCloseReason(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"}) // pc-2
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"}) // gc-2
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
 	if code := doConvoyCheck(store, events.Discard, &stdout, &stderr); code != 0 {
 		t.Fatalf("doConvoyCheck = %d, want 0; stderr: %s", code, stderr.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1529,18 +1529,18 @@ func TestConvoyCheckStampsCloseReason(t *testing.T) {
 
 func TestCloseConvoyWithReasonReturnsMetadataError(t *testing.T) {
 	base := beads.NewMemStore()
-	_, _ = base.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
+	_, _ = base.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
 	store := failingSetMetadataStore{Store: base}
 
-	err := closeConvoyWithReason(store, "pc-1", convoyAutocloseReason)
+	err := closeConvoyWithReason(store, "gc-1", convoyAutocloseReason)
 	if err == nil {
 		t.Fatal("closeConvoyWithReason returned nil, want metadata error")
 	}
-	if !strings.Contains(err.Error(), "stamping convoy pc-1 close reason") {
+	if !strings.Contains(err.Error(), "stamping convoy gc-1 close reason") {
 		t.Fatalf("error = %v, want close reason context", err)
 	}
 
-	b, getErr := base.Get("pc-1")
+	b, getErr := base.Get("gc-1")
 	if getErr != nil {
 		t.Fatal(getErr)
 	}
@@ -1593,22 +1593,22 @@ func TestCloseConvoyWithReasonBdStoreForwardsReasonWithoutShow(t *testing.T) {
 
 func TestConvoyLandHappyPath(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})                         // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "pc-1"})                         // pc-3
-	_ = store.Close("pc-2")
-	_ = store.Close("pc-3")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})                         // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task B", ParentID: "gc-1"})                         // gc-3
+	_ = store.Close("gc-2")
+	_ = store.Close("gc-3")
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{}, &stdout, &stderr)
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyLand = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), `Landed convoy pc-1 "batch"`) {
+	if !strings.Contains(stdout.String(), `Landed convoy gc-1 "batch"`) {
 		t.Errorf("stdout = %q, want land confirmation", stdout.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1622,19 +1622,19 @@ func TestConvoyLandHappyPath(t *testing.T) {
 
 func TestConvoyLandForceWithOpenIssues(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})                         // pc-2 (open)
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})                         // gc-2 (open)
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{Force: true}, &stdout, &stderr)
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{Force: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyLand = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Landed convoy pc-1") {
+	if !strings.Contains(stdout.String(), "Landed convoy gc-1") {
 		t.Errorf("stdout = %q, want land confirmation", stdout.String())
 	}
 
-	b, _ := store.Get("pc-1")
+	b, _ := store.Get("gc-1")
 	if b.Status != "closed" {
 		t.Errorf("convoy Status = %q, want %q", b.Status, "closed")
 	}
@@ -1642,11 +1642,11 @@ func TestConvoyLandForceWithOpenIssues(t *testing.T) {
 
 func TestConvoyLandOpenChildrenError(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})                         // pc-2 (open)
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})                         // gc-2 (open)
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{}, &stdout, &stderr)
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{}, &stdout, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyLand = %d, want 1", code)
 	}
@@ -1660,21 +1660,21 @@ func TestConvoyLandOpenChildrenError(t *testing.T) {
 
 func TestConvoyLandDryRun(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "pc-1"})                         // pc-2
-	_ = store.Close("pc-2")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task A", ParentID: "gc-1"})                         // gc-2
+	_ = store.Close("gc-2")
 
 	var stdout, stderr bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{DryRun: true}, &stdout, &stderr)
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{DryRun: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doConvoyLand = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "Would land convoy pc-1") {
+	if !strings.Contains(stdout.String(), "Would land convoy gc-1") {
 		t.Errorf("stdout = %q, want dry-run preview", stdout.String())
 	}
 
 	// Should NOT actually close the convoy.
-	b, _ := store.Get("pc-1")
+	b, _ := store.Get("gc-1")
 	if b.Status != "open" {
 		t.Errorf("convoy Status = %q, want %q (dry-run should not close)", b.Status, "open")
 	}
@@ -1682,10 +1682,10 @@ func TestConvoyLandDryRun(t *testing.T) {
 
 func TestConvoyLandNotOwned(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1 (no "owned" label)
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1 (no "owned" label)
 
 	var stderr bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{}, &bytes.Buffer{}, &stderr)
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyLand = %d, want 1", code)
 	}
@@ -1696,11 +1696,11 @@ func TestConvoyLandNotOwned(t *testing.T) {
 
 func TestConvoyLandAlreadyClosed(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // pc-1
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy", Labels: []string{"owned"}}) // gc-1
+	_ = store.Close("gc-1")
 
 	var stdout bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{}, &stdout, &bytes.Buffer{})
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{}, &stdout, &bytes.Buffer{})
 	if code != 0 {
 		t.Fatalf("doConvoyLand = %d, want 0 (idempotent)", code)
 	}
@@ -1724,10 +1724,10 @@ func TestConvoyLandMissingID(t *testing.T) {
 
 func TestConvoyLandNotConvoy(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "just a task"}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: "just a task"}) // gc-1
 
 	var stderr bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{}, &bytes.Buffer{}, &stderr)
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{}, &bytes.Buffer{}, &stderr)
 	if code != 1 {
 		t.Errorf("doConvoyLand = %d, want 1", code)
 	}
@@ -1740,7 +1740,7 @@ func TestConvoyLandNotConvoy(t *testing.T) {
 
 func TestConvoyFieldsRoundTrip(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
 
 	fields := ConvoyFields{
 		Owner:    "mayor",
@@ -1750,12 +1750,12 @@ func TestConvoyFieldsRoundTrip(t *testing.T) {
 		Target:   "integration/pc-1",
 	}
 
-	if err := setConvoyFields(store, "pc-1", fields); err != nil {
+	if err := setConvoyFields(store, "gc-1", fields); err != nil {
 		t.Fatalf("setConvoyFields: %v", err)
 	}
 
 	// Read back.
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1767,14 +1767,14 @@ func TestConvoyFieldsRoundTrip(t *testing.T) {
 
 func TestConvoyFieldsPartial(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
 
 	fields := ConvoyFields{Owner: "mayor"}
-	if err := setConvoyFields(store, "pc-1", fields); err != nil {
+	if err := setConvoyFields(store, "gc-1", fields); err != nil {
 		t.Fatalf("setConvoyFields: %v", err)
 	}
 
-	b, _ := store.Get("pc-1")
+	b, _ := store.Get("gc-1")
 	got := getConvoyFields(b)
 	if got.Owner != "mayor" {
 		t.Errorf("Owner = %q, want %q", got.Owner, "mayor")
@@ -1786,14 +1786,14 @@ func TestConvoyFieldsPartial(t *testing.T) {
 
 func TestConvoyFieldsEmpty(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: "batch", Type: "convoy"}) // gc-1
 
 	// Set empty fields — should be a no-op.
-	if err := setConvoyFields(store, "pc-1", ConvoyFields{}); err != nil {
+	if err := setConvoyFields(store, "gc-1", ConvoyFields{}); err != nil {
 		t.Fatalf("setConvoyFields: %v", err)
 	}
 
-	b, _ := store.Get("pc-1")
+	b, _ := store.Get("gc-1")
 	got := getConvoyFields(b)
 	if got != (ConvoyFields{}) {
 		t.Errorf("getConvoyFields = %+v, want empty", got)
@@ -1802,7 +1802,7 @@ func TestConvoyFieldsEmpty(t *testing.T) {
 
 func TestConvoyFieldsNotFound(t *testing.T) {
 	store := beads.NewMemStore()
-	err := setConvoyFields(store, "pc-999", ConvoyFields{Owner: "mayor"})
+	err := setConvoyFields(store, "gc-999", ConvoyFields{Owner: "mayor"})
 	if err == nil {
 		t.Error("setConvoyFields on nonexistent bead should return error")
 	}
@@ -1818,7 +1818,7 @@ func TestConvoyCreateWithFields(t *testing.T) {
 		t.Fatalf("doConvoyCreateWithOptions = %d, want 0; stderr: %s", code, stderr.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1844,7 +1844,7 @@ func TestConvoyCreateWithOptionsOwnedAndTarget(t *testing.T) {
 		t.Fatalf("doConvoyCreateWithOptions = %d, want 0; stderr: %s", code, stderr.String())
 	}
 
-	b, err := store.Get("pc-1")
+	b, err := store.Get("gc-1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1863,10 +1863,10 @@ func TestConvoyLandWithNotify(t *testing.T) {
 		Type:     "convoy",
 		Labels:   []string{"owned"},
 		Metadata: map[string]string{"convoy.notify": "mayor"},
-	}) // pc-1
+	}) // gc-1
 
 	var stdout bytes.Buffer
-	code := doConvoyLand(store, events.Discard, []string{"pc-1"}, landOpts{Force: true}, &stdout, &bytes.Buffer{})
+	code := doConvoyLand(store, events.Discard, []string{"gc-1"}, landOpts{Force: true}, &stdout, &bytes.Buffer{})
 	if code != 0 {
 		t.Fatalf("doConvoyLand = %d, want 0", code)
 	}
@@ -1926,13 +1926,13 @@ func okConvoyListHandler(_ *testing.T) http.Handler {
 		case strings.HasSuffix(r.URL.Path, "/convoys"):
 			json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
 				"items": []map[string]any{
-					{"id": "pc-1", "title": "sprint", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
+					{"id": "gc-1", "title": "sprint", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
 				},
 				"total": 1,
 			})
 		case strings.HasSuffix(r.URL.Path, "/check"):
 			json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-				"convoy_id": "pc-1",
+				"convoy_id": "gc-1",
 				"total":     2,
 				"closed":    1,
 				"complete":  false,
@@ -1949,8 +1949,8 @@ func okConvoyStatusHandler(_ *testing.T) http.Handler {
 		w.Header().Set("X-GC-Cache-Age-S", "2")
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-			"convoy":   map[string]any{"id": "pc-1", "title": "sprint", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
-			"children": []map[string]any{{"id": "pc-2", "title": "task a", "issue_type": "task", "status": "open", "created_at": "2026-04-23T10:00:00Z"}},
+			"convoy":   map[string]any{"id": "gc-1", "title": "sprint", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
+			"children": []map[string]any{{"id": "gc-2", "title": "task a", "issue_type": "task", "status": "open", "created_at": "2026-04-23T10:00:00Z"}},
 			"progress": map[string]any{"total": 1, "closed": 0},
 		})
 	})
@@ -2120,7 +2120,7 @@ func TestRouteConvoyStatus_SixRowMatrix(t *testing.T) {
 			handler:    okConvoyStatusHandler,
 			wantExit:   0,
 			wantRoute:  "api",
-			wantStdout: "Convoy:   pc-1",
+			wantStdout: "Convoy:   gc-1",
 		},
 		{
 			name:       "api-cache-not-live",
@@ -2181,7 +2181,7 @@ func TestRouteConvoyStatus_SixRowMatrix(t *testing.T) {
 			// no real bd store on disk; tests assert exit=1 and route log
 			// for those rows, focusing on the routing branch rather than
 			// the fallback output itself.
-			code := routeConvoyStatus(cityPath, "pc-1", c, tc.nilReason, false, &stdout, &stderr)
+			code := routeConvoyStatus(cityPath, "gc-1", c, tc.nilReason, false, &stdout, &stderr)
 			if code != tc.wantExit {
 				t.Fatalf("exit = %d, want %d; stderr=%q stdout=%q", code, tc.wantExit, stderr.String(), stdout.String())
 			}
@@ -2408,7 +2408,7 @@ func TestRouteConvoyStatus_StaleBannerOver30s(t *testing.T) {
 		w.Header().Set("X-GC-Cache-Age-S", "45")
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{ //nolint:errcheck
-			"convoy":   map[string]any{"id": "pc-1", "title": "old", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
+			"convoy":   map[string]any{"id": "gc-1", "title": "old", "issue_type": "convoy", "status": "open", "created_at": "2026-04-23T10:00:00Z"},
 			"children": []map[string]any{},
 			"progress": map[string]any{"total": 0, "closed": 0},
 		})
@@ -2418,7 +2418,7 @@ func TestRouteConvoyStatus_StaleBannerOver30s(t *testing.T) {
 
 	cityPath := writeConvoyTestCity(t)
 	var stdout, stderr bytes.Buffer
-	if code := routeConvoyStatus(cityPath, "pc-1", c, "", false, &stdout, &stderr); code != 0 {
+	if code := routeConvoyStatus(cityPath, "gc-1", c, "", false, &stdout, &stderr); code != 0 {
 		t.Fatalf("exit = %d, stderr=%q", code, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), "cache age: 45s") {
@@ -2719,7 +2719,7 @@ func TestConvoyStrandedReadsTheBindingRow(t *testing.T) {
 //
 // Ids are unique only within a store. A rig mints from its own sequence and
 // nothing keeps that sequence disjoint from the ids a relocated binding holds,
-// so "pc-1" in a rig and "pc-1" in the binding are two different beads that both
+// so "gc-1" in a rig and "gc-1" in the binding are two different beads that both
 // belong in a fan-out's output. Without a rig in the fixtures, every relocated
 // city under test has exactly one non-binding store and a merge that collapsed
 // on id alone would look correct.
@@ -2762,7 +2762,7 @@ func rigHoldingID(t *testing.T, cityPath, id, title, beadType string) beads.Stor
 //
 // The migration is the one place an id means the same bead twice, because it
 // copies with ids preserved and deletes nothing. Two stores the directory scan
-// enumerated are not that: a rig's "pc-1" and the binding's "pc-1" are separate
+// enumerated are not that: a rig's "gc-1" and the binding's "gc-1" are separate
 // beads, and a merge that dropped either because the binding "owns" the id would
 // delete a live rig convoy from the listing.
 //

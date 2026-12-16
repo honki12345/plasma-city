@@ -66,7 +66,7 @@ func TestBuildSessionResumeUsesResolvedProviderCommand(t *testing.T) {
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "mayor",
 		Command:  "gemini --approval-mode yolo",
 		Provider: "wrapped",
@@ -156,7 +156,7 @@ func TestBuildSessionResumePreservesStoredResolvedCommand(t *testing.T) {
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "mayor",
 		Command:  "claude --dangerously-skip-permissions --settings /tmp/settings.json",
 		Provider: "wrapped",
@@ -208,7 +208,7 @@ func TestBuildSessionResumeRebuildsBareStoredCommandForPoolClaudeAgent(t *testin
 
 	srv := New(fs)
 	info := session.Info{
-		ID:         "pc-1",
+		ID:         "gc-1",
 		Template:   "perspective_planner",
 		Command:    "claude",
 		Provider:   "claude",
@@ -255,7 +255,7 @@ func TestBuildSessionResumeUsesStoredACPCommandForProviderSession(t *testing.T) 
 	}
 	srv := New(state)
 	info := session.Info{
-		ID:        "pc-1",
+		ID:        "gc-1",
 		Template:  "opencode",
 		Command:   "/bin/echo",
 		Provider:  "opencode",
@@ -315,7 +315,7 @@ func TestBuildSessionResumeUsesStoredACPCommandForLegacyProviderSessionWithoutTr
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "opencode",
 		Command:  "/bin/echo acp",
 		Provider: "opencode",
@@ -354,7 +354,7 @@ func TestBuildSessionResumeUsesStoredACPCommandForLegacyProviderSessionWithoutTr
 	}
 	srv := New(state)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "opencode",
 		Command:  "/bin/echo acp",
 		Provider: "opencode",
@@ -389,7 +389,7 @@ func TestBuildSessionResumeUsesStoredACPCommandForLegacyProviderSessionOnACPEnab
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "custom-acp",
 		Command:  "/bin/echo acp",
 		Provider: "custom-acp",
@@ -427,7 +427,7 @@ func TestBuildSessionResumeUsesStoredACPTransportForTemplateSession(t *testing.T
 
 	srv := New(fs)
 	info := session.Info{
-		ID:        "pc-1",
+		ID:        "gc-1",
 		Template:  "worker",
 		Command:   "/bin/echo",
 		Provider:  "opencode",
@@ -466,7 +466,7 @@ func TestBuildSessionResumeDoesNotInferConfiguredACPTransportForTemplateSessionW
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "worker",
 		Command:  "/bin/echo",
 		Provider: "opencode",
@@ -598,7 +598,7 @@ func TestBuildSessionResumeUsesStoredACPCommandForLegacyTemplateSessionWithoutTr
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "worker",
 		Command:  "/bin/echo acp",
 		Provider: "opencode",
@@ -636,7 +636,7 @@ func TestBuildSessionResumeKeepsDefaultCommandForLegacyTemplateWithoutExplicitTr
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "worker",
 		Command:  "/bin/echo",
 		Provider: "opencode",
@@ -684,7 +684,7 @@ command = [broken
 
 	srv := New(fs)
 	info := session.Info{
-		ID:        "pc-1",
+		ID:        "gc-1",
 		Template:  "worker",
 		Provider:  "opencode",
 		Transport: "acp",
@@ -730,7 +730,7 @@ command = [broken
 
 	srv := New(fs)
 	info := session.Info{
-		ID:       "pc-1",
+		ID:       "gc-1",
 		Template: "worker",
 		Provider: "stub",
 		WorkDir:  fs.cityPath,
@@ -785,7 +785,7 @@ args = ["{{.AgentName}}", "{{.WorkDir}}", "{{.TemplateName}}"]
 	workDir := filepath.Join(fs.cityPath, ".pc", "worktrees", "myrig", "ants", "ant")
 	srv := New(fs)
 	info := session.Info{
-		ID:        "pc-1",
+		ID:        "gc-1",
 		Template:  "myrig/ant",
 		Alias:     "ant",
 		AgentName: "myrig/ant-adhoc-123",

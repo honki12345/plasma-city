@@ -101,7 +101,7 @@ func TestControllerScriptDeployParsesWorkspaceSectionOnlyForBootstrapPrefix(t *t
 	result := runControllerScriptDeploy(t, controllerScriptDeployOptions{
 		CityToml: `[workspace]
 name = "sample-city"
-prefix = "pc"
+prefix = "gc"
 
 [[rigs]]
 name = "frontend"
@@ -289,7 +289,7 @@ func runControllerScriptDeploy(t *testing.T, opts controllerScriptDeployOptions)
 	if opts.CityToml == "" {
 		opts.CityToml = `[workspace]
 name = "sample-city"
-prefix = "pc"
+prefix = "gc"
 
 [[rigs]]
 name = "frontend"

@@ -572,7 +572,7 @@ func TestStoreGetPersistedResponse(t *testing.T) {
 		"__title":      "Persisted",
 		"template":     "polecat",
 		"state":        "asleep",
-		"alias":        "pc-1",
+		"alias":        "gc-1",
 		"agent_name":   "polecat-7",
 		"session_name": "s-gpr-1",
 	})

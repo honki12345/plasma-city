@@ -70,7 +70,7 @@ func TestNativeDoltStoreCloseRetriesSerializationConflict(t *testing.T) {
 	})
 	store := newNativeDoltStoreForTest(spy)
 
-	if err := store.Close("pc-1"); err != nil {
+	if err := store.Close("gc-1"); err != nil {
 		t.Fatalf("Close after one serialization conflict: got %v, want nil", err)
 	}
 	if got := atomic.LoadInt32(&spy.mutates); got != 2 {
@@ -103,7 +103,7 @@ func TestNativeDoltStoreCloseReplayShortCircuitsWhenAnotherActorClosedTheBead(t 
 	})
 	store := newNativeDoltStoreForTest(spy)
 
-	if err := store.Close("pc-1"); err != nil {
+	if err := store.Close("gc-1"); err != nil {
 		t.Fatalf("Close when another actor closed the bead mid-retry: got %v, want nil", err)
 	}
 	if got := atomic.LoadInt32(&spy.mutates); got != 1 {
@@ -120,7 +120,7 @@ func TestNativeDoltStoreCloseStopsAtAttemptLimit(t *testing.T) {
 	})
 	store := newNativeDoltStoreForTest(spy)
 
-	err := store.Close("pc-1")
+	err := store.Close("gc-1")
 	if err == nil {
 		t.Fatal("Close with unrelenting conflicts: got nil, want the serialization error")
 	}
@@ -138,7 +138,7 @@ func TestNativeDoltStoreCloseDoesNotRetryNonConflictErrors(t *testing.T) {
 	})
 	store := newNativeDoltStoreForTest(spy)
 
-	err := store.Close("pc-1")
+	err := store.Close("gc-1")
 	if err == nil || !strings.Contains(err.Error(), "duplicate entry") {
 		t.Fatalf("Close error = %v, want the duplicate-entry error", err)
 	}
@@ -197,7 +197,7 @@ func TestNativeDoltStoreCloseAllRecoversWhenTheCloseConflictsAfterMetadataLanded
 	}
 	store := newNativeDoltStoreForTest(spy)
 
-	n, err := store.CloseAll([]string{"pc-1"}, map[string]string{"pc.close_reason": "suspended"})
+	n, err := store.CloseAll([]string{"gc-1"}, map[string]string{"pc.close_reason": "suspended"})
 	if err != nil {
 		t.Fatalf("CloseAll with one conflicting close: got %v, want nil", err)
 	}
@@ -246,7 +246,7 @@ func TestNativeDoltStoreReopenRetriesSerializationConflict(t *testing.T) {
 	})
 	store := newNativeDoltStoreForTest(spy)
 
-	if err := store.Reopen("pc-1"); err != nil {
+	if err := store.Reopen("gc-1"); err != nil {
 		t.Fatalf("Reopen after one serialization conflict: got %v, want nil", err)
 	}
 	if got := atomic.LoadInt32(&spy.mutates); got != 2 {
@@ -268,7 +268,7 @@ func TestNativeDoltStoreReopenReplayShortCircuitsWhenAnotherActorReopenedTheBead
 	})
 	store := newNativeDoltStoreForTest(spy)
 
-	if err := store.Reopen("pc-1"); err != nil {
+	if err := store.Reopen("gc-1"); err != nil {
 		t.Fatalf("Reopen when another actor reopened the bead mid-retry: got %v, want nil", err)
 	}
 	if got := atomic.LoadInt32(&spy.mutates); got != 1 {

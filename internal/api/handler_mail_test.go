@@ -250,7 +250,7 @@ func TestMailLifecycle(t *testing.T) {
 	h := newTestCityHandler(t, state)
 
 	// Send a message. Bare "worker" resolves to "myrig/worker" (the qualified name).
-	body := `{"from":"mayor","to":"worker","subject":"Review needed","body":"Please check pc-456"}`
+	body := `{"from":"mayor","to":"worker","subject":"Review needed","body":"Please check gc-456"}`
 	req := newPostRequest(cityURL(state, "/mail"), bytes.NewBufferString(body))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

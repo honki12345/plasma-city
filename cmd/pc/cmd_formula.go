@@ -745,7 +745,7 @@ store, copy them into the binding with
 				// passes a cross-prefix target through as an external ref;
 				// SQLite's deps table has no foreign key) and which every Ready
 				// implementation reads as a blocker that never clears. That is
-				// the dangling edge #5150 reproduced as "attach bead pc-1 is
+				// the dangling edge #5150 reproduced as "attach bead gc-1 is
 				// not Ready after the whole workflow closed", and it is not
 				// re-shipped here.
 				//

@@ -68,7 +68,7 @@ func ReferenceNudgeFrontDoors(tb TB) storebinding.NudgeFrontDoors {
 func ReferenceWorkTopology(tb TB) storebinding.WorkTopology {
 	tb.Helper()
 	topology, err := storebinding.NewWorkTopology(
-		workspace(storebinding.HQScope(), "pc", "hq"),
+		workspace(storebinding.HQScope(), "gc", "hq"),
 		[]storebinding.Workspace{workspace(storebinding.RigScope("alpha"), "ga", "alpha")},
 	)
 	if err != nil {

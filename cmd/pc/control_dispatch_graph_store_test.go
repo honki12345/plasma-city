@@ -616,7 +616,7 @@ func TestSourceWorkflowStoresScanTheLedgerThatHoldsWorkflowRoots(t *testing.T) {
 	graphStore := beads.NewMemStoreFrom(1000, nil, nil)
 	seedCLIStorageRoutes(t, cityPath, messagingSplitRoutes(graphStore))
 
-	const sourceBeadID = "pc-1"
+	const sourceBeadID = "gc-1"
 	const storeRef = "city:test-city"
 	live, err := graphStore.Create(beads.Bead{
 		Title: "workflow B",

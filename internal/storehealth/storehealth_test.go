@@ -224,7 +224,7 @@ func TestLastMaintenanceReturnsLatestAcrossTypes(t *testing.T) {
 	newer := time.Date(2026, 4, 8, 3, 0, 0, 0, time.UTC)
 
 	payloadDone, _ := json.Marshal(events.StoreMaintenanceDonePayload{DurationSeconds: 1})
-	payloadFail, _ := json.Marshal(events.StoreMaintenanceFailedPayload{Stage: "pc"})
+	payloadFail, _ := json.Marshal(events.StoreMaintenanceFailedPayload{Stage: "gc"})
 
 	ep.Record(events.Event{Type: events.StoreMaintenanceDone, Ts: older, Payload: payloadDone})
 	ep.Record(events.Event{Type: events.StoreMaintenanceFailed, Ts: newer, Payload: payloadFail})
@@ -321,7 +321,7 @@ func TestLastMaintenanceUsesTailProviderFastPath(t *testing.T) {
 // provider) must still get a correct answer via the existing List path.
 func TestLastMaintenanceFallsBackWithoutTailProvider(t *testing.T) {
 	pwt := &providerWithoutTail{Fake: events.NewFake()}
-	payload, _ := json.Marshal(events.StoreMaintenanceFailedPayload{Stage: "pc"})
+	payload, _ := json.Marshal(events.StoreMaintenanceFailedPayload{Stage: "gc"})
 	ts := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
 	pwt.Record(events.Event{Type: events.StoreMaintenanceFailed, Ts: ts, Payload: payload})
 

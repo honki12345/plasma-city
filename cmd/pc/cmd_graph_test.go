@@ -14,16 +14,16 @@ import (
 
 func TestGraphTable(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "setup DB"})      // pc-1
-	_, _ = store.Create(beads.Bead{Title: "add migration"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "deploy"})        // pc-3
-	_ = store.Close("pc-3")
+	_, _ = store.Create(beads.Bead{Title: "setup DB"})      // gc-1
+	_, _ = store.Create(beads.Bead{Title: "add migration"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "deploy"})        // gc-3
+	_ = store.Close("gc-3")
 
-	// pc-2 blocked by pc-1.
-	_ = store.DepAdd("pc-2", "pc-1", "blocks")
+	// gc-2 blocked by gc-1.
+	_ = store.DepAdd("gc-2", "gc-1", "blocks")
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2", "pc-3"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2", "gc-3"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -33,20 +33,20 @@ func TestGraphTable(t *testing.T) {
 	if !strings.Contains(out, "BEAD") || !strings.Contains(out, "BLOCKED BY") {
 		t.Errorf("missing table header; got:\n%s", out)
 	}
-	// pc-1 should be ready (no blockers, not closed).
-	if !strings.Contains(out, "pc-1") {
-		t.Errorf("missing pc-1 in output:\n%s", out)
+	// gc-1 should be ready (no blockers, not closed).
+	if !strings.Contains(out, "gc-1") {
+		t.Errorf("missing gc-1 in output:\n%s", out)
 	}
-	// pc-2 should be blocked by pc-1 — check the pc-2 line specifically.
+	// gc-2 should be blocked by gc-1 — check the gc-2 line specifically.
 	for _, line := range strings.Split(out, "\n") {
-		if strings.Contains(line, "pc-2") {
-			if !strings.Contains(line, "pc-1") {
-				t.Errorf("pc-2 row should show pc-1 as blocker:\n%s", out)
+		if strings.Contains(line, "gc-2") {
+			if !strings.Contains(line, "gc-1") {
+				t.Errorf("gc-2 row should show gc-1 as blocker:\n%s", out)
 			}
 			break
 		}
 	}
-	// pc-3 should show "done".
+	// gc-3 should show "done".
 	if !strings.Contains(out, "done") {
 		t.Errorf("closed bead should show done:\n%s", out)
 	}
@@ -58,12 +58,12 @@ func TestGraphTable(t *testing.T) {
 
 func TestGraphJSON(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "setup DB"})      // pc-1
-	_, _ = store.Create(beads.Bead{Title: "add migration"}) // pc-2
-	_ = store.DepAdd("pc-2", "pc-1", "blocks")
+	_, _ = store.Create(beads.Bead{Title: "setup DB"})      // gc-1
+	_, _ = store.Create(beads.Bead{Title: "add migration"}) // gc-2
+	_ = store.DepAdd("gc-2", "gc-1", "blocks")
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2"}, graphOpts{JSON: true}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2"}, graphOpts{JSON: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph --json = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -81,19 +81,19 @@ func TestGraphJSON(t *testing.T) {
 	if payload.Summary.Total != 2 || payload.Summary.Ready != 1 || payload.Summary.Blocked != 1 {
 		t.Fatalf("summary = %+v, want total=2 ready=1 blocked=1", payload.Summary)
 	}
-	if len(payload.Nodes) != 2 || payload.Nodes[1].ID != "pc-2" || len(payload.Nodes[1].OpenBlockers) != 1 {
-		t.Fatalf("nodes = %+v, want pc-2 with one open blocker", payload.Nodes)
+	if len(payload.Nodes) != 2 || payload.Nodes[1].ID != "gc-2" || len(payload.Nodes[1].OpenBlockers) != 1 {
+		t.Fatalf("nodes = %+v, want gc-2 with one open blocker", payload.Nodes)
 	}
 }
 
 func TestGraphMermaid(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "task A"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task B"}) // pc-2
-	_ = store.DepAdd("pc-2", "pc-1", "blocks")
+	_, _ = store.Create(beads.Bead{Title: "task A"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task B"}) // gc-2
+	_ = store.DepAdd("gc-2", "gc-1", "blocks")
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2"}, graphOpts{Mermaid: true}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2"}, graphOpts{Mermaid: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph mermaid = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -102,20 +102,20 @@ func TestGraphMermaid(t *testing.T) {
 	if !strings.Contains(out, "graph TD") {
 		t.Errorf("missing mermaid header:\n%s", out)
 	}
-	// Edge: pc-1 --> pc-2
-	if !strings.Contains(out, "pc-1 --> pc-2") {
+	// Edge: gc-1 --> gc-2
+	if !strings.Contains(out, "gc-1 --> gc-2") {
 		t.Errorf("missing dep edge:\n%s", out)
 	}
 }
 
 func TestGraphConvoyExpansion(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "my convoy", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "child A", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "child B", ParentID: "pc-1"}) // pc-3
+	_, _ = store.Create(beads.Bead{Title: "my convoy", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "child A", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "child B", ParentID: "gc-1"}) // gc-3
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph convoy = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -132,18 +132,18 @@ func TestGraphConvoyExpansion(t *testing.T) {
 
 func TestGraphConvoyExpansionUsesTracksDependencies(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "my convoy", Type: "convoy"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "child A"})                   // pc-2
-	_, _ = store.Create(beads.Bead{Title: "child B"})                   // pc-3
-	if err := store.DepAdd("pc-1", "pc-2", "tracks"); err != nil {
+	_, _ = store.Create(beads.Bead{Title: "my convoy", Type: "convoy"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "child A"})                   // gc-2
+	_, _ = store.Create(beads.Bead{Title: "child B"})                   // gc-3
+	if err := store.DepAdd("gc-1", "gc-2", "tracks"); err != nil {
 		t.Fatalf("DepAdd child A: %v", err)
 	}
-	if err := store.DepAdd("pc-1", "pc-3", "tracks"); err != nil {
+	if err := store.DepAdd("gc-1", "gc-3", "tracks"); err != nil {
 		t.Fatalf("DepAdd child B: %v", err)
 	}
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph convoy = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -159,12 +159,12 @@ func TestGraphConvoyExpansionUsesTracksDependencies(t *testing.T) {
 
 func TestGraphEpicIsTreatedAsOrdinaryBead(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "my epic", Type: "epic"})     // pc-1
-	_, _ = store.Create(beads.Bead{Title: "story 1", ParentID: "pc-1"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "story 2", ParentID: "pc-1"}) // pc-3
+	_, _ = store.Create(beads.Bead{Title: "my epic", Type: "epic"})     // gc-1
+	_, _ = store.Create(beads.Bead{Title: "story 1", ParentID: "gc-1"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "story 2", ParentID: "gc-1"}) // gc-3
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph epic = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -196,10 +196,10 @@ func TestGraphMissingArgs(t *testing.T) {
 
 func TestGraphEmptyConvoy(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "empty convoy", Type: "convoy"}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: "empty convoy", Type: "convoy"}) // gc-1
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph empty convoy = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -210,30 +210,30 @@ func TestGraphEmptyConvoy(t *testing.T) {
 
 func TestGraphDepsFilteredToSet(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "task A"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task B"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "task C"}) // pc-3
+	_, _ = store.Create(beads.Bead{Title: "task A"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task B"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "task C"}) // gc-3
 
-	// pc-2 depends on pc-1 and pc-3.
-	_ = store.DepAdd("pc-2", "pc-1", "blocks")
-	_ = store.DepAdd("pc-2", "pc-3", "blocks")
+	// gc-2 depends on gc-1 and gc-3.
+	_ = store.DepAdd("gc-2", "gc-1", "blocks")
+	_ = store.DepAdd("gc-2", "gc-3", "blocks")
 
-	// Only graph pc-1 and pc-2 — pc-3 dep should be filtered out.
+	// Only graph gc-1 and gc-2 — gc-3 dep should be filtered out.
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
 
-	// pc-2's blocked-by should show pc-1 but NOT pc-3.
+	// gc-2's blocked-by should show gc-1 but NOT gc-3.
 	lines := strings.Split(out, "\n")
 	for _, line := range lines {
-		if strings.Contains(line, "pc-2") && strings.Contains(line, "pc-3") {
-			t.Errorf("pc-3 should be filtered out (not in set):\n%s", out)
+		if strings.Contains(line, "gc-2") && strings.Contains(line, "gc-3") {
+			t.Errorf("gc-3 should be filtered out (not in set):\n%s", out)
 		}
 	}
-	// Summary: 1 ready (pc-1), 1 blocked (pc-2), 0 closed.
+	// Summary: 1 ready (gc-1), 1 blocked (gc-2), 0 closed.
 	if !strings.Contains(out, "1 ready") {
 		t.Errorf("expected 1 ready:\n%s", out)
 	}
@@ -241,33 +241,33 @@ func TestGraphDepsFilteredToSet(t *testing.T) {
 
 func TestGraphMermaidClosedStyle(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "done task"}) // pc-1
-	_ = store.Close("pc-1")
-	_, _ = store.Create(beads.Bead{Title: "ready task"}) // pc-2
+	_, _ = store.Create(beads.Bead{Title: "done task"}) // gc-1
+	_ = store.Close("gc-1")
+	_, _ = store.Create(beads.Bead{Title: "ready task"}) // gc-2
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2"}, graphOpts{Mermaid: true}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2"}, graphOpts{Mermaid: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph mermaid = %d, want 0", code)
 	}
 	out := stdout.String()
 
 	// Closed bead gets green style.
-	if !strings.Contains(out, "style pc-1 fill:#90EE90") {
+	if !strings.Contains(out, "style gc-1 fill:#90EE90") {
 		t.Errorf("missing green style for closed bead:\n%s", out)
 	}
 	// Ready bead gets gold style.
-	if !strings.Contains(out, "style pc-2 fill:#FFD700") {
+	if !strings.Contains(out, "style gc-2 fill:#FFD700") {
 		t.Errorf("missing gold style for ready bead:\n%s", out)
 	}
 }
 
 func TestGraphMermaidLabelEscaping(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: `fix "quotes" issue`}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: `fix "quotes" issue`}) // gc-1
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1"}, graphOpts{Mermaid: true}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1"}, graphOpts{Mermaid: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph = %d, want 0", code)
 	}
@@ -281,27 +281,27 @@ func TestGraphMermaidLabelEscaping(t *testing.T) {
 
 func TestGraphClosedBlockerIsReady(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "prereq"})    // pc-1
-	_, _ = store.Create(beads.Bead{Title: "main task"}) // pc-2
-	_ = store.DepAdd("pc-2", "pc-1", "blocks")
+	_, _ = store.Create(beads.Bead{Title: "prereq"})    // gc-1
+	_, _ = store.Create(beads.Bead{Title: "main task"}) // gc-2
+	_ = store.DepAdd("gc-2", "gc-1", "blocks")
 
-	// Close the blocker — pc-2 should now be ready.
-	_ = store.Close("pc-1")
+	// Close the blocker — gc-2 should now be ready.
+	_ = store.Close("gc-1")
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
 
-	// pc-2 should show as ready (blocker is closed).
+	// gc-2 should show as ready (blocker is closed).
 	if !strings.Contains(out, "1 ready") {
-		t.Errorf("pc-2 should be ready when blocker is closed:\n%s", out)
+		t.Errorf("gc-2 should be ready when blocker is closed:\n%s", out)
 	}
-	// pc-1 should show as done.
+	// gc-1 should show as done.
 	if !strings.Contains(out, "done") {
-		t.Errorf("pc-1 should show done:\n%s", out)
+		t.Errorf("gc-1 should show done:\n%s", out)
 	}
 	// Summary: 1 done, 1 ready, 0 blocked.
 	if strings.Contains(out, "1 blocked") {
@@ -311,11 +311,11 @@ func TestGraphClosedBlockerIsReady(t *testing.T) {
 
 func TestGraphDeduplicate(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "task A"}) // pc-1
+	_, _ = store.Create(beads.Bead{Title: "task A"}) // gc-1
 
 	var stdout, stderr bytes.Buffer
 	// Pass same ID twice — should only appear once.
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-1"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-1"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph = %d, want 0", code)
 	}
@@ -326,33 +326,33 @@ func TestGraphDeduplicate(t *testing.T) {
 
 func TestGraphTree(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "setup DB"})      // pc-1
-	_, _ = store.Create(beads.Bead{Title: "add migration"}) // pc-2
-	_, _ = store.Create(beads.Bead{Title: "deploy"})        // pc-3
-	_ = store.Close("pc-1")
+	_, _ = store.Create(beads.Bead{Title: "setup DB"})      // gc-1
+	_, _ = store.Create(beads.Bead{Title: "add migration"}) // gc-2
+	_, _ = store.Create(beads.Bead{Title: "deploy"})        // gc-3
+	_ = store.Close("gc-1")
 
-	// pc-2 blocked by pc-1, pc-3 blocked by pc-2.
-	_ = store.DepAdd("pc-2", "pc-1", "blocks")
-	_ = store.DepAdd("pc-3", "pc-2", "blocks")
+	// gc-2 blocked by gc-1, gc-3 blocked by gc-2.
+	_ = store.DepAdd("gc-2", "gc-1", "blocks")
+	_ = store.DepAdd("gc-3", "gc-2", "blocks")
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2", "pc-3"}, graphOpts{Tree: true}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2", "gc-3"}, graphOpts{Tree: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph tree = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
 
-	// Root node (pc-1, closed) should use checkmark icon.
-	if !strings.Contains(out, "✓ pc-1: setup DB") {
+	// Root node (gc-1, closed) should use checkmark icon.
+	if !strings.Contains(out, "✓ gc-1: setup DB") {
 		t.Errorf("root should show ✓ icon for closed bead:\n%s", out)
 	}
-	// pc-2 should appear as child with tree connector.
-	if !strings.Contains(out, "└── ○ pc-2: add migration") {
-		t.Errorf("pc-2 should be tree child of pc-1:\n%s", out)
+	// gc-2 should appear as child with tree connector.
+	if !strings.Contains(out, "└── ○ gc-2: add migration") {
+		t.Errorf("gc-2 should be tree child of gc-1:\n%s", out)
 	}
-	// pc-3 should be nested under pc-2.
-	if !strings.Contains(out, "└── ○ pc-3: deploy") {
-		t.Errorf("pc-3 should be tree child of pc-2:\n%s", out)
+	// gc-3 should be nested under gc-2.
+	if !strings.Contains(out, "└── ○ gc-3: deploy") {
+		t.Errorf("gc-3 should be tree child of gc-2:\n%s", out)
 	}
 	// Summary line.
 	if !strings.Contains(out, "3 bead(s)") {
@@ -362,44 +362,44 @@ func TestGraphTree(t *testing.T) {
 
 func TestGraphTreeMultipleRoots(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "root A"})  // pc-1
-	_, _ = store.Create(beads.Bead{Title: "root B"})  // pc-2
-	_, _ = store.Create(beads.Bead{Title: "child A"}) // pc-3
+	_, _ = store.Create(beads.Bead{Title: "root A"})  // gc-1
+	_, _ = store.Create(beads.Bead{Title: "root B"})  // gc-2
+	_, _ = store.Create(beads.Bead{Title: "child A"}) // gc-3
 
-	// pc-3 blocked by pc-1 only.
-	_ = store.DepAdd("pc-3", "pc-1", "blocks")
+	// gc-3 blocked by gc-1 only.
+	_ = store.DepAdd("gc-3", "gc-1", "blocks")
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2", "pc-3"}, graphOpts{Tree: true}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2", "gc-3"}, graphOpts{Tree: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph tree = %d, want 0; stderr: %s", code, stderr.String())
 	}
 	out := stdout.String()
 
-	// Both pc-1 and pc-2 should be roots (no indent, no connector).
-	if !strings.Contains(out, "○ pc-1: root A") {
-		t.Errorf("pc-1 should be a root:\n%s", out)
+	// Both gc-1 and gc-2 should be roots (no indent, no connector).
+	if !strings.Contains(out, "○ gc-1: root A") {
+		t.Errorf("gc-1 should be a root:\n%s", out)
 	}
-	if !strings.Contains(out, "○ pc-2: root B") {
-		t.Errorf("pc-2 should be a root:\n%s", out)
+	if !strings.Contains(out, "○ gc-2: root B") {
+		t.Errorf("gc-2 should be a root:\n%s", out)
 	}
-	// pc-3 should be child of pc-1.
-	if !strings.Contains(out, "pc-3: child A") {
-		t.Errorf("pc-3 should appear:\n%s", out)
+	// gc-3 should be child of gc-1.
+	if !strings.Contains(out, "gc-3: child A") {
+		t.Errorf("gc-3 should appear:\n%s", out)
 	}
 }
 
 func TestGraphTreeInProgressIcon(t *testing.T) {
 	store := beads.NewMemStore()
-	b, _ := store.Create(beads.Bead{Title: "working"}) // pc-1
+	b, _ := store.Create(beads.Bead{Title: "working"}) // gc-1
 	_ = store.Update(b.ID, beads.UpdateOpts{Status: strPtr("in_progress")})
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1"}, graphOpts{Tree: true}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1"}, graphOpts{Tree: true}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph tree = %d, want 0; stderr: %s", code, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), "▶ pc-1: working") {
+	if !strings.Contains(stdout.String(), "▶ gc-1: working") {
 		t.Errorf("in_progress bead should show ▶:\n%s", stdout.String())
 	}
 }
@@ -408,14 +408,14 @@ func strPtr(s string) *string { return &s }
 
 func TestGraphNonBlockingDepIgnored(t *testing.T) {
 	store := beads.NewMemStore()
-	_, _ = store.Create(beads.Bead{Title: "task A"}) // pc-1
-	_, _ = store.Create(beads.Bead{Title: "task B"}) // pc-2
+	_, _ = store.Create(beads.Bead{Title: "task A"}) // gc-1
+	_, _ = store.Create(beads.Bead{Title: "task B"}) // gc-2
 
-	// "tracks" is non-blocking — pc-2 should still be ready.
-	_ = store.DepAdd("pc-2", "pc-1", "tracks")
+	// "tracks" is non-blocking — gc-2 should still be ready.
+	_ = store.DepAdd("gc-2", "gc-1", "tracks")
 
 	var stdout, stderr bytes.Buffer
-	code := doGraph(graphStoresOver(store, nil), []string{"pc-1", "pc-2"}, graphOpts{}, &stdout, &stderr)
+	code := doGraph(graphStoresOver(store, nil), []string{"gc-1", "gc-2"}, graphOpts{}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("doGraph = %d, want 0; stderr: %s", code, stderr.String())
 	}
@@ -427,8 +427,8 @@ func TestGraphNonBlockingDepIgnored(t *testing.T) {
 	}
 	// No beads should show "blocked" in the READY column.
 	for _, line := range strings.Split(out, "\n") {
-		if strings.Contains(line, "pc-2") && strings.Contains(line, "blocked") {
-			t.Errorf("pc-2 should not be blocked by non-blocking dep:\n%s", out)
+		if strings.Contains(line, "gc-2") && strings.Contains(line, "blocked") {
+			t.Errorf("gc-2 should not be blocked by non-blocking dep:\n%s", out)
 		}
 	}
 }
@@ -464,7 +464,7 @@ func TestOpenRigAwareStoreUsesProviderAwareRigStore(t *testing.T) {
 	if err := ensureScopedFileStoreLayout(cityDir); err != nil {
 		t.Fatalf("ensureScopedFileStoreLayout: %v", err)
 	}
-	writeGraphFileStoreFixture(t, cityDir, beads.Bead{ID: "pc-1", Title: "city bead", Status: "open", Type: "task"})
+	writeGraphFileStoreFixture(t, cityDir, beads.Bead{ID: "gc-1", Title: "city bead", Status: "open", Type: "task"})
 	writeGraphFileStoreFixture(t, rigDir, beads.Bead{ID: "fe-1", Title: "rig bead", Status: "open", Type: "task"})
 
 	setCwd(t, cityDir)

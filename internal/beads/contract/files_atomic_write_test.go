@@ -66,7 +66,7 @@ func TestCanonicalWritersLeaveTheOriginalIntactWhenAWriteIsInterrupted(t *testin
 			seed: configSeed,
 			write: func(fs fsys.FS, path string) error {
 				_, err := EnsureCanonicalConfig(fs, path, ConfigState{
-					IssuePrefix:    "pc",
+					IssuePrefix:    "gc",
 					EndpointOrigin: EndpointOriginManagedCity,
 					EndpointStatus: EndpointStatusVerified,
 					DoltMode:       "server",
@@ -155,7 +155,7 @@ func TestCanonicalWritersPreserveAnExistingRestrictiveMode(t *testing.T) {
 			seed: configSeed,
 			write: func(fs fsys.FS, path string) error {
 				_, err := EnsureCanonicalConfig(fs, path, ConfigState{
-					IssuePrefix:    "pc",
+					IssuePrefix:    "gc",
 					EndpointOrigin: EndpointOriginManagedCity,
 					EndpointStatus: EndpointStatusVerified,
 					DoltMode:       "server",
@@ -168,7 +168,7 @@ func TestCanonicalWritersPreserveAnExistingRestrictiveMode(t *testing.T) {
 			seed: malformedConfigSeed,
 			write: func(fs fsys.FS, path string) error {
 				_, err := EnsureCanonicalConfig(fs, path, ConfigState{
-					IssuePrefix:    "pc",
+					IssuePrefix:    "gc",
 					EndpointOrigin: EndpointOriginManagedCity,
 					EndpointStatus: EndpointStatusVerified,
 					DoltMode:       "server",

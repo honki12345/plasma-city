@@ -10,7 +10,7 @@ func TestDefaultRules_CanonicalizesMintedNotStable(t *testing.T) {
 	c := chartest.NewCanonicalizer(chartest.DefaultRules()...)
 
 	// Volatile minted tokens ARE canonicalized.
-	if got := string(c.Canonicalize([]byte("root pc-1 dep pc-42 again pc-1"))); got != "root BEAD-1 dep BEAD-2 again BEAD-1" {
+	if got := string(c.Canonicalize([]byte("root gc-1 dep gc-42 again gc-1"))); got != "root BEAD-1 dep BEAD-2 again BEAD-1" {
 		t.Errorf("minted bead ids: got %q", got)
 	}
 	ts := string(c.Canonicalize([]byte("a 2026-07-08T12:00:00Z b 2026-07-08T05:00:00.5-07:00")))

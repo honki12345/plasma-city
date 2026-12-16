@@ -38,7 +38,7 @@ func TestAlert_SentOnFailureWithAlertTo(t *testing.T) {
 	emitUnderLock(loop, MaintenanceRun{
 		StartedAt:    started,
 		FinishedAt:   finished,
-		Stage:        "pc",
+		Stage:        "gc",
 		Err:          "CALL DOLT_GC() failed: out of disk",
 		SnapshotPath: "/tmp/city/.beads/dolt-backups/success/2026-04-22T12-00-00Z",
 	})
@@ -54,12 +54,12 @@ func TestAlert_SentOnFailureWithAlertTo(t *testing.T) {
 	if m.From == "" {
 		t.Fatalf("msg.From = empty; want supervisor identity")
 	}
-	wantSubject := "[ALERT] Dolt store maintenance failed: pc"
+	wantSubject := "[ALERT] Dolt store maintenance failed: gc"
 	if m.Subject != wantSubject {
 		t.Fatalf("msg.Subject = %q; want %q", m.Subject, wantSubject)
 	}
 	checks := []string{
-		"pc",
+		"gc",
 		"CALL DOLT_GC() failed: out of disk",
 		"2.500",
 		"/tmp/city/.beads/dolt-backups/success/2026-04-22T12-00-00Z",
@@ -120,7 +120,7 @@ func TestAlert_NotSentWithEmptyAlertTo(t *testing.T) {
 	emitUnderLock(loop, MaintenanceRun{
 		StartedAt:  started,
 		FinishedAt: started.Add(time.Second),
-		Stage:      "pc",
+		Stage:      "gc",
 		Err:        "boom",
 	})
 
@@ -153,7 +153,7 @@ func TestAlert_SendFailureDoesNotPropagate(t *testing.T) {
 	emitUnderLock(loop, MaintenanceRun{
 		StartedAt:  started,
 		FinishedAt: started.Add(time.Second),
-		Stage:      "pc",
+		Stage:      "gc",
 		Err:        "boom",
 	})
 
@@ -196,9 +196,9 @@ func TestAlert_RepeatFailureSuppressed(t *testing.T) {
 		})
 	}
 
-	fail(0, "pc", "open dolt conn: connection refused")
-	fail(time.Hour, "pc", "open dolt conn: connection refused")
-	fail(2*time.Hour, "pc", "open dolt conn: connection refused")
+	fail(0, "gc", "open dolt conn: connection refused")
+	fail(time.Hour, "gc", "open dolt conn: connection refused")
+	fail(2*time.Hour, "gc", "open dolt conn: connection refused")
 	if got := len(fakeMail.Messages()); got != 1 {
 		t.Fatalf("sent %d messages for 3 identical failures; want 1", got)
 	}
@@ -207,12 +207,12 @@ func TestAlert_RepeatFailureSuppressed(t *testing.T) {
 	// error in the SAME stage counts: two ways for CALL DOLT_GC() to fail are
 	// two conditions, and a fingerprint built from the stage alone would tell
 	// the operator about only the first.
-	fail(3*time.Hour, "pc", "CALL DOLT_GC() failed: out of disk")
+	fail(3*time.Hour, "gc", "CALL DOLT_GC() failed: out of disk")
 	msgs := fakeMail.Messages()
 	if got := len(msgs); got != 2 {
 		t.Fatalf("sent %d messages after the error changed within one stage; want 2", got)
 	}
-	if want := "[ALERT] Dolt store maintenance failed: pc"; msgs[1].Subject != want {
+	if want := "[ALERT] Dolt store maintenance failed: gc"; msgs[1].Subject != want {
 		t.Fatalf("msg.Subject = %q; want %q", msgs[1].Subject, want)
 	}
 	if !strings.Contains(msgs[1].Body, "out of disk") {
@@ -253,7 +253,7 @@ func TestAlert_RecoveryNoticeAfterFailureStreak(t *testing.T) {
 		emitUnderLock(loop, MaintenanceRun{
 			StartedAt:  started.Add(time.Duration(i) * time.Hour),
 			FinishedAt: started.Add(time.Duration(i)*time.Hour + time.Second),
-			Stage:      "pc",
+			Stage:      "gc",
 			Err:        "out of disk",
 		})
 	}
@@ -273,7 +273,7 @@ func TestAlert_RecoveryNoticeAfterFailureStreak(t *testing.T) {
 		t.Fatalf("sent %d messages; want 1 alert + 1 recovery", got)
 	}
 	rec := msgs[1]
-	if want := "[RECOVERED] Dolt store maintenance succeeded after failing: pc"; rec.Subject != want {
+	if want := "[RECOVERED] Dolt store maintenance succeeded after failing: gc"; rec.Subject != want {
 		t.Fatalf("recovery subject = %q; want %q", rec.Subject, want)
 	}
 	for _, want := range []string{
@@ -318,7 +318,7 @@ func TestAlert_RecoveryNoticeReportsTheStreakStartNotTheLatestShape(t *testing.T
 	}
 
 	run(streakStart, "backup", "sync target: disk full")
-	run(shapeChange, "pc", "open dolt conn: connection refused")
+	run(shapeChange, "gc", "open dolt conn: connection refused")
 	run(streakStart.Add(2*time.Hour), "done", "")
 
 	msgs := fakeMail.Messages()
@@ -368,7 +368,7 @@ func TestAlert_DiskCriticalSkipIsNotRecovery(t *testing.T) {
 		emitUnderLock(loop, MaintenanceRun{
 			StartedAt:  started.Add(offset),
 			FinishedAt: started.Add(offset + time.Second),
-			Stage:      "pc",
+			Stage:      "gc",
 			Err:        "open dolt conn: connection refused",
 		})
 	}
@@ -421,7 +421,7 @@ func TestAlert_NoRecoveryNoticeWithoutAlert(t *testing.T) {
 	emitUnderLock(loop, MaintenanceRun{
 		StartedAt:  started,
 		FinishedAt: started.Add(time.Second),
-		Stage:      "pc",
+		Stage:      "gc",
 		Err:        "boom",
 	})
 	emitUnderLock(loop, MaintenanceRun{
@@ -455,7 +455,7 @@ func TestAlert_NilMailProviderSkips(t *testing.T) {
 	emitUnderLock(loop, MaintenanceRun{
 		StartedAt:  started,
 		FinishedAt: started.Add(time.Second),
-		Stage:      "pc",
+		Stage:      "gc",
 		Err:        "boom",
 	})
 }
@@ -622,7 +622,7 @@ func TestAlert_FailureAlertRetriedAfterSendFailure(t *testing.T) {
 		emitUnderLock(loop, MaintenanceRun{
 			StartedAt:  started.Add(offset),
 			FinishedAt: started.Add(offset + time.Second),
-			Stage:      "pc",
+			Stage:      "gc",
 			Err:        "open dolt conn: connection refused",
 		})
 	}
@@ -637,7 +637,7 @@ func TestAlert_FailureAlertRetriedAfterSendFailure(t *testing.T) {
 	if got := len(msgs); got != 1 {
 		t.Fatalf("delivered %d messages after mail recovered; want the retried alert", got)
 	}
-	if want := "[ALERT] Dolt store maintenance failed: pc"; msgs[0].Subject != want {
+	if want := "[ALERT] Dolt store maintenance failed: gc"; msgs[0].Subject != want {
 		t.Fatalf("msg.Subject = %q; want %q", msgs[0].Subject, want)
 	}
 
@@ -686,9 +686,9 @@ func TestAlert_NewOutageAfterAnUndeliveredRecoveryStillAlerts(t *testing.T) {
 		})
 	}
 
-	run(0, "pc", errMsg)
+	run(0, "gc", errMsg)
 	run(time.Hour, "done", "")
-	run(2*time.Hour, "pc", errMsg)
+	run(2*time.Hour, "gc", errMsg)
 
 	msgs := failOnce.Messages()
 	if got := len(msgs); got != 2 {
@@ -697,7 +697,7 @@ func TestAlert_NewOutageAfterAnUndeliveredRecoveryStillAlerts(t *testing.T) {
 	if failOnce.attempts != 3 {
 		t.Fatalf("attempted %d sends; want 3 (alert, lost recovery, alert)", failOnce.attempts)
 	}
-	want := "[ALERT] Dolt store maintenance failed: pc"
+	want := "[ALERT] Dolt store maintenance failed: gc"
 	for i, m := range msgs {
 		if m.Subject != want {
 			t.Errorf("msgs[%d].Subject = %q; want %q", i, m.Subject, want)
@@ -750,7 +750,7 @@ func TestAlert_UndeliveredChangedFailureIsStillTheOneReported(t *testing.T) {
 		})
 	}
 
-	run(0, "pc", "open dolt conn: connection refused")
+	run(0, "gc", "open dolt conn: connection refused")
 	run(time.Hour, "backup", "sync target: disk full")
 	run(2*time.Hour, "done", "")
 
@@ -806,7 +806,7 @@ func TestAlert_RecoveryNoticeRetriedAfterSendFailure(t *testing.T) {
 	emitUnderLock(loop, MaintenanceRun{
 		StartedAt:  started,
 		FinishedAt: started.Add(time.Second),
-		Stage:      "pc",
+		Stage:      "gc",
 		Err:        "open dolt conn: connection refused",
 	})
 	if got := len(failOnce.Messages()); got != 1 {
@@ -831,7 +831,7 @@ func TestAlert_RecoveryNoticeRetriedAfterSendFailure(t *testing.T) {
 	if got := len(msgs); got != 2 {
 		t.Fatalf("delivered %d messages after mail recovered; want the retried recovery notice", got)
 	}
-	if want := "[RECOVERED] Dolt store maintenance succeeded after failing: pc"; msgs[1].Subject != want {
+	if want := "[RECOVERED] Dolt store maintenance succeeded after failing: gc"; msgs[1].Subject != want {
 		t.Fatalf("recovery msg.Subject = %q; want %q", msgs[1].Subject, want)
 	}
 

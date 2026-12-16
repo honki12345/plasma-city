@@ -138,10 +138,10 @@ func TestIsStaleSessionlessLatch(t *testing.T) {
 			Session:           sess,
 		}}
 	}
-	// The pc-1920 baseline: approval-gate latch, unresolved session, no active
+	// The gc-1920 baseline: approval-gate latch, unresolved session, no active
 	// step, ~4 days stale.
 	base := RunLane{
-		ID:              "pc-1920",
+		ID:              "gc-1920",
 		Phase:           "approval",
 		ActiveAssignees: []string{},
 		UpdatedAt:       at(4 * 24 * 60 * 60 * 1000),
@@ -168,7 +168,7 @@ func TestIsStaleSessionlessLatch(t *testing.T) {
 		sessionsAvailable bool
 		want              bool
 	}{
-		{"demotes stale pc-1920 latch", base, true, true},
+		{"demotes stale gc-1920 latch", base, true, true},
 		{"keeps freshly-queued recent run", clone(func(l *RunLane) { l.Phase = "intake"; l.UpdatedAt = at(60_000) }), true, false},
 		{"keeps recent approval gate", clone(func(l *RunLane) { l.UpdatedAt = at(30 * 60_000) }), true, false},
 		{"keeps stale run with resolved session", clone(func(l *RunLane) { l.Health = health("resolved") }), true, false},

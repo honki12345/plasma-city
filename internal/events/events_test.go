@@ -33,7 +33,7 @@ func TestFileRecorderWritesEvent(t *testing.T) {
 	rec.Record(Event{
 		Type:    BeadCreated,
 		Actor:   "human",
-		Subject: "pc-1",
+		Subject: "gc-1",
 		Message: "Build Tower of Hanoi",
 	})
 
@@ -58,8 +58,8 @@ func TestFileRecorderWritesEvent(t *testing.T) {
 	if e.Actor != "human" {
 		t.Errorf("Actor = %q, want %q", e.Actor, "human")
 	}
-	if e.Subject != "pc-1" {
-		t.Errorf("Subject = %q, want %q", e.Subject, "pc-1")
+	if e.Subject != "gc-1" {
+		t.Errorf("Subject = %q, want %q", e.Subject, "gc-1")
 	}
 	if e.Message != "Build Tower of Hanoi" {
 		t.Errorf("Message = %q, want %q", e.Message, "Build Tower of Hanoi")
@@ -83,7 +83,7 @@ func TestFileRecorderPayloadRoundTrip(t *testing.T) {
 	rec.Record(Event{
 		Type:    BeadCreated,
 		Actor:   "actor-payload",
-		Subject: "pc-42",
+		Subject: "gc-42",
 		Payload: payload,
 	})
 
@@ -421,8 +421,8 @@ func TestFileRecorderNormalizesExplicitTsToLocalZone(t *testing.T) {
 
 func TestFakeRecordsEvents(t *testing.T) {
 	f := NewFake()
-	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "pc-1"})
-	f.Record(Event{Type: BeadClosed, Actor: "human", Subject: "pc-1"})
+	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
+	f.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
 
 	if len(f.Events) != 2 {
 		t.Fatalf("got %d events, want 2", len(f.Events))
@@ -437,8 +437,8 @@ func TestFakeRecordsEvents(t *testing.T) {
 
 func TestFakeList(t *testing.T) {
 	f := NewFake()
-	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "pc-1"})
-	f.Record(Event{Type: BeadClosed, Actor: "human", Subject: "pc-1"})
+	f.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
+	f.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
 	f.Record(Event{Type: SessionWoke, Actor: "pc", Subject: "session-alpha"})
 
 	all, err := f.List(Filter{})
@@ -571,8 +571,8 @@ func TestReadFiltered(t *testing.T) {
 
 	now := time.Now()
 	past := now.Add(-2 * time.Hour)
-	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "pc-1", Ts: past})
-	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "pc-1", Ts: past})
+	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1", Ts: past})
+	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1", Ts: past})
 	rec.Record(Event{Type: SessionWoke, Actor: "pc", Subject: "session-alpha", Ts: now})
 	rec.Close() //nolint:errcheck // test cleanup
 
@@ -652,7 +652,7 @@ func TestReadFilteredSkipsMalformedLines(t *testing.T) {
 	path := filepath.Join(dir, "events.jsonl")
 	data := strings.Join([]string{
 		`not-json`,
-		`{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"pc-1"}`,
+		`{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"gc-1"}`,
 		``,
 	}, "\n")
 	if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
@@ -666,15 +666,15 @@ func TestReadFilteredSkipsMalformedLines(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("got %d events, want 1", len(got))
 	}
-	if got[0].Subject != "pc-1" {
-		t.Errorf("Subject = %q, want pc-1", got[0].Subject)
+	if got[0].Subject != "gc-1" {
+		t.Errorf("Subject = %q, want gc-1", got[0].Subject)
 	}
 }
 
 func TestReadFilteredScannerError(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "events.jsonl")
-	first := `{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"pc-1"}` + "\n"
+	first := `{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"gc-1"}` + "\n"
 	oversizedLine := strings.Repeat("x", 1024*1024+1)
 	if err := os.WriteFile(path, []byte(first+oversizedLine), 0o644); err != nil {
 		t.Fatal(err)
@@ -690,15 +690,15 @@ func TestReadFilteredScannerError(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("got %d partial events, want 1", len(got))
 	}
-	if got[0].Subject != "pc-1" {
-		t.Errorf("partial Subject = %q, want pc-1", got[0].Subject)
+	if got[0].Subject != "gc-1" {
+		t.Errorf("partial Subject = %q, want gc-1", got[0].Subject)
 	}
 }
 
 func TestReadFilteredLimitStopsScanning(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "events.jsonl")
-	first := `{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"pc-1"}` + "\n"
+	first := `{"seq":1,"type":"bead.created","ts":"2025-06-15T10:30:00Z","actor":"actor-a","subject":"gc-1"}` + "\n"
 	oversizedLine := strings.Repeat("x", 1024*1024+1) + "\n"
 	if err := os.WriteFile(path, []byte(first+oversizedLine), 0o644); err != nil {
 		t.Fatal(err)
@@ -1079,8 +1079,8 @@ func TestReadFrom(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "pc-1"})
-	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "pc-1"})
+	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
+	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
 	rec.Close() //nolint:errcheck // test cleanup
 
 	// Read from offset 0 → all events
@@ -1174,8 +1174,8 @@ func TestFileRecorderList(t *testing.T) {
 	}
 	defer rec.Close() //nolint:errcheck // test cleanup
 
-	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "pc-1"})
-	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "pc-1"})
+	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
+	rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
 	rec.Record(Event{Type: SessionWoke, Actor: "pc", Subject: "session-alpha"})
 
 	// List all
@@ -1195,8 +1195,8 @@ func TestFileRecorderList(t *testing.T) {
 	if len(created) != 1 {
 		t.Fatalf("List(type=bead.created) = %d, want 1", len(created))
 	}
-	if created[0].Subject != "pc-1" {
-		t.Errorf("Subject = %q, want %q", created[0].Subject, "pc-1")
+	if created[0].Subject != "gc-1" {
+		t.Errorf("Subject = %q, want %q", created[0].Subject, "gc-1")
 	}
 }
 
@@ -1262,7 +1262,7 @@ func TestFileRecorderLatestSeqSeesExternalAppend(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	external.Record(Event{Type: BeadCreated, Actor: "hook", Subject: "pc-1"})
+	external.Record(Event{Type: BeadCreated, Actor: "hook", Subject: "gc-1"})
 	if err := external.Close(); err != nil {
 		t.Fatalf("close external recorder: %v", err)
 	}
@@ -1290,7 +1290,7 @@ func TestFileRecorderWatchSeesExternalAppendAfterRecorderOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	external.Record(Event{Type: BeadCreated, Actor: "hook", Subject: "pc-1"})
+	external.Record(Event{Type: BeadCreated, Actor: "hook", Subject: "gc-1"})
 	if err := external.Close(); err != nil {
 		t.Fatalf("close external recorder: %v", err)
 	}
@@ -1307,8 +1307,8 @@ func TestFileRecorderWatchSeesExternalAppendAfterRecorderOpen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Next: %v", err)
 	}
-	if e.Seq != 1 || e.Subject != "pc-1" {
-		t.Fatalf("event = seq %d subject %q, want seq 1 subject pc-1", e.Seq, e.Subject)
+	if e.Seq != 1 || e.Subject != "gc-1" {
+		t.Fatalf("event = seq %d subject %q, want seq 1 subject gc-1", e.Seq, e.Subject)
 	}
 }
 
@@ -1323,7 +1323,7 @@ func TestFileRecorderWatch(t *testing.T) {
 	defer rec.Close() //nolint:errcheck // test cleanup
 
 	// Write an initial event.
-	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "pc-1"})
+	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
@@ -1342,14 +1342,14 @@ func TestFileRecorderWatch(t *testing.T) {
 	if e.Seq != 1 {
 		t.Errorf("Seq = %d, want 1", e.Seq)
 	}
-	if e.Subject != "pc-1" {
-		t.Errorf("Subject = %q, want %q", e.Subject, "pc-1")
+	if e.Subject != "gc-1" {
+		t.Errorf("Subject = %q, want %q", e.Subject, "gc-1")
 	}
 
 	// Write another event in a goroutine.
 	go func() {
 		time.Sleep(50 * time.Millisecond)
-		rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "pc-1"})
+		rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
 	}()
 
 	// Should eventually get the new event.
@@ -1375,8 +1375,8 @@ func TestFileRecorderWatchAfterLatestStartsAtEOF(t *testing.T) {
 	}
 	defer rec.Close() //nolint:errcheck // test cleanup
 
-	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "pc-1"})
-	rec.Record(Event{Type: BeadUpdated, Actor: "human", Subject: "pc-1"})
+	rec.Record(Event{Type: BeadCreated, Actor: "human", Subject: "gc-1"})
+	rec.Record(Event{Type: BeadUpdated, Actor: "human", Subject: "gc-1"})
 	seq, err := rec.LatestSeq()
 	if err != nil {
 		t.Fatalf("LatestSeq: %v", err)
@@ -1404,7 +1404,7 @@ func TestFileRecorderWatchAfterLatestStartsAtEOF(t *testing.T) {
 
 	go func() {
 		time.Sleep(50 * time.Millisecond)
-		rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "pc-1"})
+		rec.Record(Event{Type: BeadClosed, Actor: "human", Subject: "gc-1"})
 	}()
 	e, err := w.Next()
 	if err != nil {

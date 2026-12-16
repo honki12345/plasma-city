@@ -382,7 +382,7 @@ function ToolVersionsTable({ state }: { state: LocalToolVersionsState | null }) 
   // checks. A plain passthrough of each installed version — pc owns version-floor
   // policy, so the panel reports what is installed without judging it.
   const rows: { label: string; tool: LocalToolVersion }[] = [
-    { label: 'pc', tool: state.data.gc },
+    { label: 'pc', tool: state.data.pc },
     { label: 'bd', tool: state.data.beads },
     { label: 'dolt', tool: state.data.dolt },
   ];

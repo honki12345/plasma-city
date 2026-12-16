@@ -1038,8 +1038,8 @@ func TestCachingStoreUpdateSkipsBackingPerFieldMatch(t *testing.T) {
 		},
 		{
 			name: "ParentID",
-			seed: Bead{Title: "x", ParentID: "pc-parent"},
-			opts: UpdateOpts{ParentID: strPtr("pc-parent")},
+			seed: Bead{Title: "x", ParentID: "gc-parent"},
+			opts: UpdateOpts{ParentID: strPtr("gc-parent")},
 		},
 		{
 			name: "Metadata",
@@ -1133,8 +1133,8 @@ func TestCachingStoreUpdateFallsThroughPerFieldMismatch(t *testing.T) {
 		},
 		{
 			name: "ParentID",
-			seed: Bead{Title: "x", ParentID: "pc-a"},
-			opts: UpdateOpts{ParentID: strPtr("pc-b")},
+			seed: Bead{Title: "x", ParentID: "gc-a"},
+			opts: UpdateOpts{ParentID: strPtr("gc-b")},
 		},
 		{
 			name: "Metadata-value",

@@ -42,8 +42,8 @@ semantics.
 Use -f to follow new messages as they arrive.`,
 		Example: `  pc session logs mayor
   pc session logs mayor --tail 2
-  pc session logs pc-123 --tail 20
-  pc session logs pc-123 --tail 0
+  pc session logs gc-123 --tail 20
+  pc session logs gc-123 --tail 0
   pc session logs s-gc-123 -f`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {

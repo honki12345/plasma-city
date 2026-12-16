@@ -228,7 +228,7 @@ func openServerNativeDoltStoreForMergeProof(t *testing.T) *NativeDoltStore {
 	if err != nil {
 		t.Fatalf("open the server-backed native storage: %v", err)
 	}
-	if err := storage.SetConfig(t.Context(), "issue_prefix", "pc"); err != nil {
+	if err := storage.SetConfig(t.Context(), "issue_prefix", "gc"); err != nil {
 		t.Fatalf("set issue prefix: %v", err)
 	}
 	if err := storage.Close(); err != nil {

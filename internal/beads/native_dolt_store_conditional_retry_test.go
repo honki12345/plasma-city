@@ -38,7 +38,7 @@ func TestNativeDoltStoreUpdateIfMatchRetriesSerializationConflict(t *testing.T) 
 	store := newNativeDoltStoreForTest(spy)
 
 	status := "in_progress"
-	if err := store.UpdateIfMatch("pc-1", 7, UpdateOpts{Status: &status}); err != nil {
+	if err := store.UpdateIfMatch("gc-1", 7, UpdateOpts{Status: &status}); err != nil {
 		t.Fatalf("UpdateIfMatch after one serialization conflict: got %v, want nil", err)
 	}
 	if got := atomic.LoadInt32(&attempts); got != 2 {
@@ -60,7 +60,7 @@ func TestNativeDoltStoreUpdateIfMatchStopsAtAttemptLimit(t *testing.T) {
 	store := newNativeDoltStoreForTest(spy)
 
 	status := "in_progress"
-	err := store.UpdateIfMatch("pc-1", 7, UpdateOpts{Status: &status})
+	err := store.UpdateIfMatch("gc-1", 7, UpdateOpts{Status: &status})
 	if err == nil {
 		t.Fatal("UpdateIfMatch with unrelenting conflicts: got nil, want the serialization error")
 	}
@@ -90,7 +90,7 @@ func TestNativeDoltStoreUpdateIfMatchDoesNotRetryVersionMismatch(t *testing.T) {
 	store := newNativeDoltStoreForTest(spy)
 
 	status := "in_progress"
-	err := store.UpdateIfMatch("pc-1", 7, UpdateOpts{Status: &status})
+	err := store.UpdateIfMatch("gc-1", 7, UpdateOpts{Status: &status})
 	if !IsPreconditionFailed(err) {
 		t.Fatalf("UpdateIfMatch on version mismatch: got %v, want a precondition failure", err)
 	}
@@ -114,7 +114,7 @@ func TestNativeDoltStoreCloseIfMatchRetriesSerializationConflict(t *testing.T) {
 	}
 	store := newNativeDoltStoreForTest(spy)
 
-	if err := store.CloseIfMatch("pc-1", 7); err != nil {
+	if err := store.CloseIfMatch("gc-1", 7); err != nil {
 		t.Fatalf("CloseIfMatch after one serialization conflict: got %v, want nil", err)
 	}
 	if got := atomic.LoadInt32(&attempts); got != 2 {
@@ -135,7 +135,7 @@ func TestNativeDoltStoreCloseIfMatchStopsAtAttemptLimit(t *testing.T) {
 	}
 	store := newNativeDoltStoreForTest(spy)
 
-	err := store.CloseIfMatch("pc-1", 7)
+	err := store.CloseIfMatch("gc-1", 7)
 	if err == nil {
 		t.Fatal("CloseIfMatch with unrelenting conflicts: got nil, want the serialization error")
 	}
@@ -160,7 +160,7 @@ func TestNativeDoltStoreCloseIfMatchDoesNotRetryVersionMismatch(t *testing.T) {
 	}
 	store := newNativeDoltStoreForTest(spy)
 
-	err := store.CloseIfMatch("pc-1", 7)
+	err := store.CloseIfMatch("gc-1", 7)
 	if !IsPreconditionFailed(err) {
 		t.Fatalf("CloseIfMatch on version mismatch: got %v, want a precondition failure", err)
 	}

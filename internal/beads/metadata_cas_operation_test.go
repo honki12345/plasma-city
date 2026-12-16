@@ -96,7 +96,7 @@ func TestApplyMetadataCASTransportErrorIsNotReclassified(t *testing.T) {
 		Store:  NewMemStore(),
 		casErr: sentinel,
 	}
-	_, err := ApplyMetadataCAS(store, "pc-1", "review_sha", "old", "new")
+	_, err := ApplyMetadataCAS(store, "gc-1", "review_sha", "old", "new")
 	if !errors.Is(err, sentinel) {
 		t.Fatalf("ApplyMetadataCAS error = %v, want %v", err, sentinel)
 	}
@@ -140,7 +140,7 @@ func TestApplyMetadataCASFalseResultRequiresAuthoritativeReadback(t *testing.T) 
 		Store:  NewMemStore(),
 		getErr: sentinel,
 	}
-	_, err := ApplyMetadataCAS(store, "pc-1", "review_sha", "old", "new")
+	_, err := ApplyMetadataCAS(store, "gc-1", "review_sha", "old", "new")
 	if !errors.Is(err, sentinel) {
 		t.Fatalf("ApplyMetadataCAS error = %v, want %v", err, sentinel)
 	}

@@ -68,7 +68,7 @@ func TestEmitRunEvent_FailureEmitsExactlyOneFailedEvent(t *testing.T) {
 	emitUnderLock(loop, MaintenanceRun{
 		StartedAt:    started,
 		FinishedAt:   finished,
-		Stage:        "pc",
+		Stage:        "gc",
 		Err:          "CALL DOLT_GC() failed: out of disk",
 		SnapshotPath: "/tmp/city/.beads/backups/2026-04-22T12-00-00Z",
 	})
@@ -84,8 +84,8 @@ func TestEmitRunEvent_FailureEmitsExactlyOneFailedEvent(t *testing.T) {
 	if err := json.Unmarshal(evt.Payload, &payload); err != nil {
 		t.Fatalf("decode failed payload: %v", err)
 	}
-	if payload.Stage != "pc" {
-		t.Fatalf("payload.Stage = %q; want %q", payload.Stage, "pc")
+	if payload.Stage != "gc" {
+		t.Fatalf("payload.Stage = %q; want %q", payload.Stage, "gc")
 	}
 	if payload.ErrorMsg != "CALL DOLT_GC() failed: out of disk" {
 		t.Fatalf("payload.ErrorMsg = %q; want the injected message", payload.ErrorMsg)

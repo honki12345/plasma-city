@@ -229,8 +229,8 @@ func TestRouteOrderNamespacesReservedArgName(t *testing.T) {
 	if _, bare := disp.last.ExecEnv["PC_CITY"]; bare {
 		t.Fatalf("ExecEnv leaked a bare reserved key PC_CITY: %v", disp.last.ExecEnv)
 	}
-	if disp.last.ExecEnv["PC_WEBHOOK_ARG_GC_CITY"] != "pwned" {
-		t.Fatalf("ExecEnv = %v, want the hostile arg namespaced under PC_WEBHOOK_ARG_GC_CITY", disp.last.ExecEnv)
+	if disp.last.ExecEnv["PC_WEBHOOK_ARG_PC_CITY"] != "pwned" {
+		t.Fatalf("ExecEnv = %v, want the hostile arg namespaced under PC_WEBHOOK_ARG_PC_CITY", disp.last.ExecEnv)
 	}
 }
 

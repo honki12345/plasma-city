@@ -38,7 +38,7 @@ func (s *getErrStore) Get(_ string) (beads.Bead, error) {
 func newSlingTestServer(t *testing.T) (http.Handler, *fakeMutatorState) {
 	t.Helper()
 	state := newFakeMutatorState(t)
-	state.cfg.Rigs[0].Prefix = "pc" // match MemStore's auto-generated prefix
+	state.cfg.Rigs[0].Prefix = "gc" // match MemStore's auto-generated prefix
 	srv := New(state)
 	srv.SlingRunnerFunc = func(_ string, _ string, _ map[string]string) (string, error) {
 		return "", nil // no-op runner
@@ -103,7 +103,7 @@ func TestSlingWithBead(t *testing.T) {
 
 func TestSlingRefusesCityStoreBeadToRigTarget(t *testing.T) {
 	h, state := newSlingTestServer(t)
-	state.cfg.Workspace.Prefix = "pc"
+	state.cfg.Workspace.Prefix = "gc"
 	state.cfg.Rigs[0].Prefix = "rw"
 	state.cityBeadStore = beads.NewMemStore()
 	b, err := state.cityBeadStore.Create(beads.Bead{Title: "city task", Type: "task"})
@@ -972,7 +972,7 @@ func TestApiAgentResolverHonorsRigContext(t *testing.T) {
 func TestSlingRejectsScopeRefQualifiedTargetMismatch(t *testing.T) {
 	h, state := newSlingTestServer(t)
 	// Add a second rig + agent so both "myrig/worker" and "otherrig/worker" exist.
-	state.cfg.Rigs = append(state.cfg.Rigs, config.Rig{Name: "otherrig", Path: "/tmp/otherrig", Prefix: "pc"})
+	state.cfg.Rigs = append(state.cfg.Rigs, config.Rig{Name: "otherrig", Path: "/tmp/otherrig", Prefix: "gc"})
 	state.cfg.Agents = append(state.cfg.Agents, config.Agent{
 		Name: "worker", Dir: "otherrig", Provider: "test-agent", MaxActiveSessions: intPtr(1),
 	})
@@ -1041,7 +1041,7 @@ func TestSlingRejectsCityScopedAgentWithRigScope(t *testing.T) {
 // produces split-brain dispatch.
 func TestSlingRejectsBodyRigMismatch(t *testing.T) {
 	h, state := newSlingTestServer(t)
-	state.cfg.Rigs = append(state.cfg.Rigs, config.Rig{Name: "otherrig", Path: "/tmp/otherrig", Prefix: "pc"})
+	state.cfg.Rigs = append(state.cfg.Rigs, config.Rig{Name: "otherrig", Path: "/tmp/otherrig", Prefix: "gc"})
 	state.stores["otherrig"] = beads.NewMemStore()
 
 	body := `{"target":"myrig/worker","formula":"mol-review","scope_kind":"rig","scope_ref":"myrig","rig":"otherrig"}`
@@ -1259,7 +1259,7 @@ title = "Do work"
 func seedBindingResidentWorkflowRoot(t *testing.T, graph beads.Store, sourceBeadID string) beads.Bead {
 	t.Helper()
 	// Burn the binding's first id so the root's id differs from the source
-	// bead's id in the rig store. Both stores mint "pc-1" first, and a conflict
+	// bead's id in the rig store. Both stores mint "gc-1" first, and a conflict
 	// body that echoes the source bead would otherwise satisfy an assertion that
 	// the blocking ROOT is named.
 	if _, err := graph.Create(beads.Bead{Title: "id spacer", Type: "task"}); err != nil {

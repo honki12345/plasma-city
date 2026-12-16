@@ -53,7 +53,7 @@ const maintenanceSmokeTimeout = 5 * time.Second
 
 // MaintenanceRun summarizes one completed (or failed) maintenance run.
 // Stage is "done" for successful runs and names the failing phase
-// ("backup" | "pc" | "smoke-test" | "prune") for failed runs. Err is
+// ("backup" | "gc" | "smoke-test" | "prune") for failed runs. Err is
 // empty on success. BeforeBytes / AfterBytes / SnapshotPath are
 // populated by the stages that can measure them; they remain zero when
 // a dependency is not wired or a stage has no size metric.
@@ -82,14 +82,14 @@ type DoltOps interface {
 }
 
 // DoltOpsFactory opens a DoltOps for one maintenance cycle. Returning a
-// non-nil error surfaces as a stage="pc" MaintenanceError from
+// non-nil error surfaces as a stage="gc" MaintenanceError from
 // runDoltGC — the scheduler classifies "cannot reach Dolt" alongside
 // "CALL DOLT_GC() failed" because the operator remediation is the
 // same.
 type DoltOpsFactory func(ctx context.Context) (DoltOps, error)
 
 // MaintenanceError classifies a failed maintenance stage. Stage names
-// the phase ("backup" | "pc" | "smoke-test" | "prune"); Err carries the
+// the phase ("backup" | "gc" | "smoke-test" | "prune"); Err carries the
 // underlying cause and is unwrappable via errors.Is / errors.As so
 // context.DeadlineExceeded propagates across stage boundaries.
 type MaintenanceError struct {
@@ -797,7 +797,7 @@ func (m *StoreMaintenanceLoop) appendHistoryLocked(r MaintenanceRun) {
 // Returns nil on success. A non-nil return is a *MaintenanceError
 // whose Stage classifies the failing phase:
 //
-//   - "pc": factory error, SQL error from CALL DOLT_GC(), or the
+//   - "gc": factory error, SQL error from CALL DOLT_GC(), or the
 //     configured GCTimeout elapsed.
 //   - "smoke-test": SQL error on SELECT COUNT(*), the 5 s smoke
 //     deadline elapsed, or the query returned 0 rows (which indicates
@@ -811,14 +811,14 @@ func (m *StoreMaintenanceLoop) runDoltGC(ctx context.Context) error {
 	}
 	ops, err := m.openDoltOps(ctx)
 	if err != nil {
-		return &MaintenanceError{Stage: "pc", Err: fmt.Errorf("open dolt conn: %w", err)}
+		return &MaintenanceError{Stage: "gc", Err: fmt.Errorf("open dolt conn: %w", err)}
 	}
 	defer ops.Close() //nolint:errcheck // best-effort cleanup; underlying pool manages lifecycle
 
 	gcCtx, cancelGC := context.WithTimeout(ctx, m.cfg.GCTimeoutOrDefault())
 	defer cancelGC()
 	if err := ops.ExecGC(gcCtx); err != nil {
-		return &MaintenanceError{Stage: "pc", Err: err}
+		return &MaintenanceError{Stage: "gc", Err: err}
 	}
 
 	smokeCtx, cancelSmoke := context.WithTimeout(ctx, m.smokeTimeout)

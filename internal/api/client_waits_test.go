@@ -62,7 +62,7 @@ func TestWaitInfoWireRoundTrip(t *testing.T) {
 			SessionName:     "worker",
 			Kind:            "deps",
 			State:           "ready",
-			DepIDs:          []string{"pc-1", "pc-2"},
+			DepIDs:          []string{"gc-1", "gc-2"},
 			DepMode:         "all",
 			RegisteredEpoch: "3",
 			DeliveryAttempt: "2",
@@ -113,8 +113,8 @@ func TestWaitInfoWireRoundTrip(t *testing.T) {
 
 // TestNotAWaitErrorMessage locks the CLI-facing text the inspect ladder renders.
 func TestNotAWaitErrorMessage(t *testing.T) {
-	e := &NotAWaitError{ID: "pc-9"}
-	if e.Error() != "pc-9 is not a wait" {
+	e := &NotAWaitError{ID: "gc-9"}
+	if e.Error() != "gc-9 is not a wait" {
 		t.Fatalf("NotAWaitError = %q", e.Error())
 	}
 }

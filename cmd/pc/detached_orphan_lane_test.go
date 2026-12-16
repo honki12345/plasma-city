@@ -50,7 +50,7 @@ func detachedOrphanSessionBead() beads.Bead {
 func detachedOrphanRuntime(t *testing.T, seed ...beads.Bead) (*CityRuntime, *countingRouteStore) {
 	t.Helper()
 	store := &countingRouteStore{Store: beads.NewMemStoreFrom(0, seed, nil)}
-	return &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "pc", stderr: io.Discard}, store
+	return &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "gc", stderr: io.Discard}, store
 }
 
 // TestDetachedOrphanSweepSteadyTickIssuesZeroWorkLedgerReads is the slice's
@@ -313,7 +313,7 @@ func TestDetachedOrphanObserveKeepsOnlyTheOrphanShape(t *testing.T) {
 func TestDetachedOrphanBackstopAlwaysReportsItselfAndItsAge(t *testing.T) {
 	var stderr bytes.Buffer
 	store := &countingRouteStore{Store: beads.NewMemStore()} // nothing to repair
-	cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "pc", stderr: &stderr}
+	cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "gc", stderr: &stderr}
 
 	report := cr.runDetachedOrphanBackstop(backstopReasonCadence)
 	if report.restored != 0 {
@@ -378,7 +378,7 @@ func TestBackstopLoopsReArmPastTheirStartupPass(t *testing.T) {
 	t.Run("route recovery", func(t *testing.T) {
 		lines := newBackstopLineWatcher("route recovery (backstop): pass reason=" + backstopReasonCadence)
 		store := &countingRouteStore{Store: beads.NewMemStoreFrom(0, []beads.Bead{unroutedWorkBead("T-1")}, nil)}
-		cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "pc", stderr: lines}
+		cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "gc", stderr: lines}
 		lane := cr.routeRecoveryLaneOf()
 		lane.interval = time.Millisecond
 		lane.poll = time.Millisecond
@@ -392,7 +392,7 @@ func TestBackstopLoopsReArmPastTheirStartupPass(t *testing.T) {
 		lines := newBackstopLineWatcher("detached handoff orphan sweep (backstop): pass reason=" + backstopReasonCadence)
 		store := &countingRouteStore{Store: beads.NewMemStoreFrom(0,
 			[]beads.Bead{detachedOrphanSessionBead(), detachedOrphanWorkBead("D-1")}, nil)}
-		cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "pc", stderr: lines}
+		cr := &CityRuntime{cityName: "city", standaloneCityStore: store, logPrefix: "gc", stderr: lines}
 		lane := cr.detachedOrphanLaneOf()
 		lane.interval = time.Millisecond
 		lane.poll = time.Millisecond
@@ -411,7 +411,7 @@ func TestBackstopLoopsReArmPastTheirStartupPass(t *testing.T) {
 	t.Run("completions sweep", func(t *testing.T) {
 		lines := newBackstopLineWatcher("completions sweep: reason=" + backstopReasonCadence)
 		cs := &controllerState{cityBeadStore: beads.NewMemStore(), eventProv: events.NewFake()}
-		cr := &CityRuntime{cityName: "city", cs: cs, logPrefix: "pc", stderr: lines}
+		cr := &CityRuntime{cityName: "city", cs: cs, logPrefix: "gc", stderr: lines}
 		lane := cr.completionsLaneOf()
 		lane.interval = time.Millisecond
 		lane.poll = time.Millisecond
@@ -514,7 +514,7 @@ func TestCompletionFactIndexWiringAbsorbsAndInvalidates(t *testing.T) {
 	journal := events.NewFake()
 	graph := beads.NewMemStore()
 	cs := &controllerState{}
-	cr := &CityRuntime{cityName: "city", cs: cs, logPrefix: "pc", stderr: io.Discard}
+	cr := &CityRuntime{cityName: "city", cs: cs, logPrefix: "gc", stderr: io.Discard}
 	stores := []beads.GraphStore{{Store: graph}}
 
 	// Warm the index against an empty corpus so Absorb has somewhere to land.

@@ -24,7 +24,7 @@ func TestCompleteSessionIDs_EarlyExitOnExtraArgs(t *testing.T) {
 	// When the positional is already satisfied, the completer must return no
 	// candidates and must not attempt to open the city store — otherwise it
 	// would error out or emit noise for every keystroke after the ID is typed.
-	got, dir := completeSessionIDs(nil, []string{"pc-42"}, "anything")
+	got, dir := completeSessionIDs(nil, []string{"gc-42"}, "anything")
 	if len(got) != 0 {
 		t.Errorf("expected no candidates with args set, got %v", got)
 	}

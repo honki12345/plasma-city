@@ -2122,7 +2122,7 @@ func TestCityRuntimeProcessEnvIncludesCanonicalExternalHostForExecGcBeadsBd(t *t
 	if err := os.MkdirAll(filepath.Join(cityPath, ".beads"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cfg := `issue_prefix: pc
+	cfg := `issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -2707,7 +2707,7 @@ func TestBdCommandRunnerForCityClearsAmbientDoltEnvWhenManagedRuntimeUnavailable
 	if err := os.MkdirAll(filepath.Join(cityDir, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: managed_city
 pc.endpoint_status: verified
 dolt.auto-start: false
@@ -2751,7 +2751,7 @@ func TestOpenStoreAtForCityUsesRigScopedDoltConfigWithoutProcessEnvSync(t *testi
 	if err := os.MkdirAll(filepath.Join(cityDir, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: city-db.example.com
@@ -2844,7 +2844,7 @@ func TestNativeDoltOpenEnvForScopeUsesRigScopedDoltConfig(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityDir, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: city-db.example.com
@@ -2893,7 +2893,7 @@ func TestNativeDoltOneShotOpenEnvForScopeCapsPoolOnBothScopes(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(cityDir, ".beads"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: pc
+	if err := os.WriteFile(filepath.Join(cityDir, ".beads", "config.yaml"), []byte(`issue_prefix: gc
 pc.endpoint_origin: city_canonical
 pc.endpoint_status: verified
 dolt.host: city-db.example.com
@@ -5285,7 +5285,7 @@ func TestControlBdStoreForCityReapsStaleBdExportJSONL(t *testing.T) {
 		t.Fatalf("mkdir: %v", err)
 	}
 	jsonlPath := filepath.Join(beadsDir, "issues.jsonl")
-	if err := os.WriteFile(jsonlPath, []byte(`{"_type":"issue","id":"pc-1"}`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(jsonlPath, []byte(`{"_type":"issue","id":"gc-1"}`+"\n"), 0o644); err != nil {
 		t.Fatalf("write jsonl: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(beadsDir, "config.yaml"),

@@ -1901,7 +1901,7 @@ func TestExecutePlannedStarts_WakeBudgetPrioritizesLeastRecentlyWoken(t *testing
 func TestPrepareStartCandidate_NoneModeInitialMessageStaysInNudge(t *testing.T) {
 	store := beads.NewMemStore()
 	bead, err := store.Create(beads.Bead{
-		ID:     "pc-1",
+		ID:     "gc-1",
 		Title:  "mayor",
 		Type:   sessionBeadType,
 		Labels: []string{sessionBeadLabel},
@@ -6923,7 +6923,7 @@ func TestExecutePreparedStartWave_StaleSessionKeyDetected(t *testing.T) {
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-99",
+				ID:                  "gc-99",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				SessionKey:          "stale-key-abc",
@@ -6964,7 +6964,7 @@ func TestExecutePreparedStartWave_StaleSessionKeyDetectedWhenPaneSurvives(t *tes
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-99",
+				ID:                  "gc-99",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				SessionKey:          "stale-key-abc",
@@ -7008,7 +7008,7 @@ func TestExecutePreparedStartWave_NoStaleCheckWithoutSessionKey(t *testing.T) {
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-99",
+				ID:                  "gc-99",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				Template:            "worker",
@@ -7049,7 +7049,7 @@ func TestExecutePreparedStartWave_SkipsStaleKeyProbeWhenSessionAlreadyRunning(t 
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-100",
+				ID:                  "gc-100",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				SessionKey:          "still-valid-key",
@@ -7095,7 +7095,7 @@ func TestExecutePreparedStartWave_AlreadyRunningRequiresLiveProcess(t *testing.T
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-101",
+				ID:                  "gc-101",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				SessionKey:          "still-valid-key",
@@ -7156,7 +7156,7 @@ func TestExecutePreparedStartWave_RecyclesZombieSession(t *testing.T) {
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-102",
+				ID:                  "gc-102",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				Template:            "worker",
@@ -7215,7 +7215,7 @@ func TestExecutePreparedStartWave_RecyclesZombieSessionDespitePendingCreateMisma
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                         "pc-103",
+				ID:                         "gc-103",
 				SessionName:                "test-agent",
 				SessionNameMetadata:        "test-agent",
 				Template:                   "worker",
@@ -7269,7 +7269,7 @@ func TestExecutePreparedStartWave_AlreadyRunningFalseNegativeUsesProcessAliveFal
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-102",
+				ID:                  "gc-102",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				SessionKey:          "still-valid-key",
@@ -7320,7 +7320,7 @@ func TestExecutePreparedStartWave_ErrSessionExistsRecoveryUsesProcessAliveFallba
 	item := preparedStart{
 		candidate: startCandidate{
 			info: sessionpkg.Info{
-				ID:                  "pc-103",
+				ID:                  "gc-103",
 				SessionName:         "test-agent",
 				SessionNameMetadata: "test-agent",
 				Template:            "worker",
@@ -7511,7 +7511,7 @@ func TestExecutePreparedStartWave_RateLimitStartupDeathQuarantinesWithoutWakeFai
 	store := beads.NewMemStore()
 	clk := &clock.Fake{Time: time.Date(2026, 4, 28, 12, 0, 0, 0, time.UTC)}
 	session, err := store.Create(beads.Bead{
-		ID:     "pc-99",
+		ID:     "gc-99",
 		Title:  "test-agent",
 		Type:   sessionBeadType,
 		Labels: []string{sessionBeadLabel},

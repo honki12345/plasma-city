@@ -314,11 +314,11 @@ func TestBindingOwnerLeavesTheWorkResidualUnprobed(t *testing.T) {
 	// same guarantee: if the executor ever does reach the work leg, it must be a
 	// loud error rather than a plausible answer.
 	residual := newUnprobedWorkResidual()
-	got, err := residual.Get("pc-1")
+	got, err := residual.Get("gc-1")
 	if err == nil {
 		t.Error("the residual placeholder answered a Get; it must report the contract violation instead of a miss")
 	}
-	if !strings.Contains(err.Error(), "pc-1") {
+	if !strings.Contains(err.Error(), "gc-1") {
 		t.Errorf("the residual's Get refusal reads %v, want the probed id named", err)
 	}
 	_ = got
@@ -329,7 +329,7 @@ func TestBindingOwnerLeavesTheWorkResidualUnprobed(t *testing.T) {
 	if _, err := residual.List(beads.ListQuery{}); !errors.Is(err, errWorkResidualProbed) {
 		t.Errorf("the residual answered List with err=%v, want the contract violation — an empty list here reads as absence", err)
 	}
-	if err := residual.Close("pc-1"); !errors.Is(err, errWorkResidualProbed) {
+	if err := residual.Close("gc-1"); !errors.Is(err, errWorkResidualProbed) {
 		t.Errorf("the residual answered Close with err=%v, want the contract violation", err)
 	}
 	if _, err := residual.Create(beads.Bead{Title: "written through a placeholder"}); !errors.Is(err, errWorkResidualProbed) {
@@ -368,7 +368,7 @@ func refusedRelicTopology(proven bool) storeref.Topology {
 // pre-migration copy in the city work store, serves it, and the close that
 // follows writes it. Exit 0, no diagnostic.
 func TestBindingOwnerRefusedCityWithKnownRelicsRefuses(t *testing.T) {
-	_, ok, err := byIDBindingOwnerForTopology(refusedRelicTopology(true), "pc-1")
+	_, ok, err := byIDBindingOwnerForTopology(refusedRelicTopology(true), "gc-1")
 	if err == nil {
 		t.Fatalf("a refused city proven to hold work-prefixed relics resolved to ok=%v with no error; the caller's scan then serves the copy the migration left in the work store", ok)
 	}
@@ -400,12 +400,12 @@ func TestBindingOwnerRefusedCityWithKnownRelicsRefuses(t *testing.T) {
 // migrated, or whose binding could not be read, keeps today's behavior, and
 // work is still served from the ledger work never left.
 func TestBindingOwnerRefusedCityWithoutProofStillDeclines(t *testing.T) {
-	owner, ok, err := byIDBindingOwnerForTopology(refusedRelicTopology(false), "pc-1")
+	owner, ok, err := byIDBindingOwnerForTopology(refusedRelicTopology(false), "gc-1")
 	if err != nil {
 		t.Fatalf("a refused city with no relic evidence resolved to err=%v; absence of proof is not evidence, and denying here takes work-bead reads away from every unconverged city", err)
 	}
 	if ok {
-		t.Errorf("a refusing binding reported ownership of pc-1 (%p)", owner.Store)
+		t.Errorf("a refusing binding reported ownership of gc-1 (%p)", owner.Store)
 	}
 }
 

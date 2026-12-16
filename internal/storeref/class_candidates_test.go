@@ -80,7 +80,7 @@ func TestClassCandidatesNotRelocated(t *testing.T) {
 func TestClassCandidatesOutsideNamespace(t *testing.T) {
 	f := newClassFixture()
 	routing := ClassRouting{Prefix: "gcg", Class: f.class, Work: f.work}
-	for _, id := range []string{"pc-1", "gcgx-1", "gcgraph-9", "", "  "} {
+	for _, id := range []string{"gc-1", "gcgx-1", "gcgraph-9", "", "  "} {
 		if got := ClassCandidates(id, routing); got != nil {
 			t.Errorf("ClassCandidates(%q) = %v, want nil — %q is outside the gcg namespace", id, storeNames(f, got), id)
 		}
@@ -256,7 +256,7 @@ func TestIDInNamespace(t *testing.T) {
 		{"gcg-1", "gcg", true},
 		{"gcg-wisp-0042", "gcg", true},
 		{"gcgx-1", "gcg", false},
-		{"pc-1", "gcg", false},
+		{"gc-1", "gcg", false},
 		{"gcg-1", "", false},
 		{"gcg-1", "  ", false},
 		{"gcg-1", " gcg ", true},

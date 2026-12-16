@@ -136,11 +136,11 @@ func TestCachedReadyRowsBackgroundUsesCanonicalOrderWithoutErrChecks(t *testing.
 	priorityZero, priorityOne := 0, 1
 	created := time.Date(2026, time.July, 15, 9, 0, 0, 0, time.UTC)
 	openBeads := []Bead{
-		{ID: "pc-c", Status: "open", Priority: &priorityOne, CreatedAt: created},
-		{ID: "pc-b", Status: "open", Priority: &priorityZero, CreatedAt: created.Add(time.Minute)},
-		{ID: "pc-a", Status: "open", Priority: &priorityZero, CreatedAt: created},
+		{ID: "gc-c", Status: "open", Priority: &priorityOne, CreatedAt: created},
+		{ID: "gc-b", Status: "open", Priority: &priorityZero, CreatedAt: created.Add(time.Minute)},
+		{ID: "gc-a", Status: "open", Priority: &priorityZero, CreatedAt: created},
 	}
-	statusByID := map[string]string{"pc-a": "open", "pc-b": "open", "pc-c": "open"}
+	statusByID := map[string]string{"gc-a": "open", "gc-b": "open", "gc-c": "open"}
 	ctx := &countingErrContext{Context: context.Background()}
 
 	rows, err := cachedReadyRows(ctx, ReadyQuery{Limit: 2}, statusByID, nil, openBeads, nil, true, true)
@@ -151,8 +151,8 @@ func TestCachedReadyRowsBackgroundUsesCanonicalOrderWithoutErrChecks(t *testing.
 	for i := range rows {
 		gotIDs[i] = rows[i].ID
 	}
-	if len(gotIDs) != 2 || gotIDs[0] != "pc-a" || gotIDs[1] != "pc-b" {
-		t.Fatalf("cachedReadyRows IDs = %v, want [pc-a pc-b]", gotIDs)
+	if len(gotIDs) != 2 || gotIDs[0] != "gc-a" || gotIDs[1] != "gc-b" {
+		t.Fatalf("cachedReadyRows IDs = %v, want [gc-a gc-b]", gotIDs)
 	}
 	if checks := ctx.checks.Load(); checks != 0 {
 		t.Fatalf("uncancellable context checks = %d, want 0", checks)

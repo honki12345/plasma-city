@@ -8,13 +8,13 @@ import (
 // --- matchesFilter unit tests ---
 
 func TestMatchesFilter_Subject(t *testing.T) {
-	e := Event{Type: BeadCreated, Actor: "actor-a", Subject: "pc-42"}
+	e := Event{Type: BeadCreated, Actor: "actor-a", Subject: "gc-42"}
 
-	if !matchesFilter(e, Filter{Subject: "pc-42"}) {
-		t.Error("expected match on Subject pc-42")
+	if !matchesFilter(e, Filter{Subject: "gc-42"}) {
+		t.Error("expected match on Subject gc-42")
 	}
-	if matchesFilter(e, Filter{Subject: "pc-99"}) {
-		t.Error("expected no match on Subject pc-99")
+	if matchesFilter(e, Filter{Subject: "gc-99"}) {
+		t.Error("expected no match on Subject gc-99")
 	}
 	if !matchesFilter(e, Filter{}) {
 		t.Error("empty filter should match everything")
@@ -54,16 +54,16 @@ func TestFakeList_Limit(t *testing.T) {
 
 func TestMatchesFilter_SubjectFilter_ViaFake(t *testing.T) {
 	f := NewFake()
-	f.Record(Event{Type: BeadCreated, Subject: "pc-1"})
-	f.Record(Event{Type: BeadCreated, Subject: "pc-2"})
-	f.Record(Event{Type: BeadClosed, Subject: "pc-1"})
+	f.Record(Event{Type: BeadCreated, Subject: "gc-1"})
+	f.Record(Event{Type: BeadCreated, Subject: "gc-2"})
+	f.Record(Event{Type: BeadClosed, Subject: "gc-1"})
 
-	got, err := f.List(Filter{Subject: "pc-1"})
+	got, err := f.List(Filter{Subject: "gc-1"})
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
 	if len(got) != 2 {
-		t.Errorf("List(Subject:pc-1) returned %d events, want 2", len(got))
+		t.Errorf("List(Subject:gc-1) returned %d events, want 2", len(got))
 	}
 }
 
@@ -148,17 +148,17 @@ func TestCountBySubject_Empty(t *testing.T) {
 
 func TestCountBySubject(t *testing.T) {
 	evts := []Event{
-		{Subject: "pc-1"},
-		{Subject: "pc-1"},
-		{Subject: "pc-2"},
+		{Subject: "gc-1"},
+		{Subject: "gc-1"},
+		{Subject: "gc-2"},
 		{Subject: ""},
 	}
 	counts := CountBySubject(evts)
-	if counts["pc-1"] != 2 {
-		t.Errorf("CountBySubject[pc-1] = %d, want 2", counts["pc-1"])
+	if counts["gc-1"] != 2 {
+		t.Errorf("CountBySubject[gc-1] = %d, want 2", counts["gc-1"])
 	}
-	if counts["pc-2"] != 1 {
-		t.Errorf("CountBySubject[pc-2] = %d, want 1", counts["pc-2"])
+	if counts["gc-2"] != 1 {
+		t.Errorf("CountBySubject[gc-2] = %d, want 1", counts["gc-2"])
 	}
 	if counts[""] != 1 {
 		t.Errorf("CountBySubject[\"\"] = %d, want 1 (no-subject events)", counts[""])

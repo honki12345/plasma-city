@@ -293,7 +293,7 @@ func TestDoltConfigNormalizeScopeCmd(t *testing.T) {
 	}
 	cityToml := `[workspace]
 name = "plasmacity"
-prefix = "pc"
+prefix = "gc"
 
 [beads]
 provider = "bd"

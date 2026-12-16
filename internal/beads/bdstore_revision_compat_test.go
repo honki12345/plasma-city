@@ -22,7 +22,7 @@ func TestBD130RevisionWireCompatibility(t *testing.T) {
 	} {
 		t.Run(tt.wire, func(t *testing.T) {
 			var issue bdIssue
-			err := json.Unmarshal([]byte(`{"id":"pc-1","revision":`+tt.wire+`}`), &issue)
+			err := json.Unmarshal([]byte(`{"id":"gc-1","revision":`+tt.wire+`}`), &issue)
 			if (err != nil) != tt.bad {
 				t.Fatalf("decode revision %s: %v", tt.wire, err)
 			}

@@ -862,7 +862,7 @@ func TestSupervisorEventListFilterIsEmptyMatchesEventsFilterZeroValue(t *testing
 	}{
 		{name: "type", filter: events.Filter{Type: events.BeadCreated}},
 		{name: "actor", filter: events.Filter{Actor: "human"}},
-		{name: "subject", filter: events.Filter{Subject: "pc-1"}},
+		{name: "subject", filter: events.Filter{Subject: "gc-1"}},
 		{name: "since", filter: events.Filter{Since: time.Unix(1, 0)}},
 		{name: "until", filter: events.Filter{Until: time.Unix(1, 0)}},
 		{name: "after_seq", filter: events.Filter{AfterSeq: 1}},

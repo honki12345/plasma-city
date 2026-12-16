@@ -21,7 +21,7 @@ import (
 func newSlingDashboardTestServer(t *testing.T, base string) (http.Handler, *fakeMutatorState) {
 	t.Helper()
 	state := newFakeMutatorState(t)
-	state.cfg.Rigs[0].Prefix = "pc" // match MemStore's auto-generated prefix
+	state.cfg.Rigs[0].Prefix = "gc" // match MemStore's auto-generated prefix
 	srv := New(state)
 	srv.SlingRunnerFunc = func(_ string, _ string, _ map[string]string) (string, error) {
 		return "", nil // no-op runner
@@ -260,7 +260,7 @@ func TestSlingResponseOmitsDashboardURLForUnservableCityName(t *testing.T) {
 	// so the link must be omitted, not minted dead.
 	state := newFakeMutatorState(t)
 	state.cityName = strings.Repeat("a", 65)
-	state.cfg.Rigs[0].Prefix = "pc"
+	state.cfg.Rigs[0].Prefix = "gc"
 	srv := New(state)
 	srv.SlingRunnerFunc = func(_ string, _ string, _ map[string]string) (string, error) {
 		return "", nil

@@ -112,7 +112,7 @@ func TestHandleAgentCreate_MakesImmediateSlingTargetVisible(t *testing.T) {
 		fakeMutatorState:       newFakeMutatorState(t),
 		publishAgentDuringWait: true,
 	}
-	fs.cfg.Rigs[0].Prefix = "pc"
+	fs.cfg.Rigs[0].Prefix = "gc"
 	srv := New(fs)
 	srv.SlingRunnerFunc = func(_ string, _ string, _ map[string]string) (string, error) {
 		return "", nil

@@ -15,7 +15,7 @@ import (
 // hides. A value-CAS changes exactly one logical string key; boolean, number,
 // null, object, array, and string siblings must retain their JSON types.
 func TestNativeDoltStoreMetadataCASPreservesMixedJSONSiblingTypes(t *testing.T) {
-	const id = "pc-mixed-metadata"
+	const id = "gc-mixed-metadata"
 	durable := &beadslib.Issue{
 		ID:        id,
 		Title:     "mixed metadata CAS",

@@ -4084,7 +4084,7 @@ func TestCachingStoreNotificationPreservesStatusBasedDeferral(t *testing.T) {
 		payload = append(payload[:0], got...)
 	})
 	cache.notifyChange("bead.updated", Bead{
-		ID:                   "pc-deferred",
+		ID:                   "gc-deferred",
 		Status:               "open",
 		Type:                 "task",
 		IndefinitelyDeferred: true,
@@ -4247,15 +4247,15 @@ func TestCachingStoreCompleteEmbeddedDepsAvoidPerIDDepList(t *testing.T) {
 	backing := &completeEmbeddedDepsStore{
 		Store: NewMemStore(),
 		beads: []Bead{
-			{ID: "pc-parent", Title: "parent", Status: "open", Type: "task"},
+			{ID: "gc-parent", Title: "parent", Status: "open", Type: "task"},
 			{
-				ID:     "pc-child",
+				ID:     "gc-child",
 				Title:  "child",
 				Status: "open",
 				Type:   "task",
 				Dependencies: []Dep{{
-					IssueID:     "pc-child",
-					DependsOnID: "pc-parent",
+					IssueID:     "gc-child",
+					DependsOnID: "gc-parent",
 					Type:        "blocks",
 				}},
 			},
@@ -4266,12 +4266,12 @@ func TestCachingStoreCompleteEmbeddedDepsAvoidPerIDDepList(t *testing.T) {
 		t.Fatalf("Prime: %v", err)
 	}
 
-	deps, err := cache.DepList("pc-child", "down")
+	deps, err := cache.DepList("gc-child", "down")
 	if err != nil {
 		t.Fatalf("DepList: %v", err)
 	}
-	if len(deps) != 1 || deps[0].IssueID != "pc-child" || deps[0].DependsOnID != "pc-parent" || deps[0].Type != "blocks" {
-		t.Fatalf("deps = %v, want embedded pc-child -> pc-parent", deps)
+	if len(deps) != 1 || deps[0].IssueID != "gc-child" || deps[0].DependsOnID != "gc-parent" || deps[0].Type != "blocks" {
+		t.Fatalf("deps = %v, want embedded gc-child -> gc-parent", deps)
 	}
 	if backing.depListCalls != 0 {
 		t.Fatalf("backing DepList calls = %d, want 0", backing.depListCalls)
@@ -4530,9 +4530,9 @@ func TestCachingStoreReadyReturnsCanonicalOrder(t *testing.T) {
 			t.Fatalf("Create ready-%d: %v", i, err)
 		}
 	}
-	// MemStore assigns sequential ids pc-1..gc-8 with non-decreasing
+	// MemStore assigns sequential ids gc-1..gc-8 with non-decreasing
 	// created_at, so canonical order groups by priority, then insertion.
-	want := []string{"pc-2", "pc-7", "pc-4", "pc-8", "pc-3", "pc-6", "pc-1", "pc-5"}
+	want := []string{"gc-2", "gc-7", "gc-4", "gc-8", "gc-3", "gc-6", "gc-1", "gc-5"}
 
 	readyIDs := func(rows []Bead) []string {
 		ids := make([]string, len(rows))

@@ -511,7 +511,7 @@ func TestMoleculeAutocloseEmitsMoleculeResolvedWithSessionAttribution(t *testing
 		Type:  "molecule",
 		Metadata: map[string]string{
 			beadmeta.SessionNameMetadataKey: "polecat-gc-42",
-			beadmeta.SessionIDMetadataKey:   "pc-42",
+			beadmeta.SessionIDMetadataKey:   "gc-42",
 			beadmeta.WorkDirMetadataKey:     "/home/ds/plasmacity-worktrees/polecat-1",
 		},
 	})
@@ -555,8 +555,8 @@ func TestMoleculeAutocloseEmitsMoleculeResolvedWithSessionAttribution(t *testing
 	if p.SessionName != "polecat-gc-42" {
 		t.Errorf("SessionName = %q, want polecat-gc-42", p.SessionName)
 	}
-	if p.SessionID != "pc-42" {
-		t.Errorf("SessionID = %q, want pc-42", p.SessionID)
+	if p.SessionID != "gc-42" {
+		t.Errorf("SessionID = %q, want gc-42", p.SessionID)
 	}
 	if p.WorkDir != "/home/ds/plasmacity-worktrees/polecat-1" {
 		t.Errorf("WorkDir = %q, want worktree path", p.WorkDir)

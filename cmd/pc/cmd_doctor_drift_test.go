@@ -45,7 +45,7 @@ func managedCityDriftFixture(t *testing.T, rigName string) (cityDir, rigDir, man
 	}
 
 	writeCanonicalScopeConfig(t, cityDir, contract.ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: contract.EndpointOriginManagedCity,
 		EndpointStatus: contract.EndpointStatusVerified,
 	})

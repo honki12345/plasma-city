@@ -26,8 +26,8 @@ After waking, the reconciler will start the session on its next tick
 if it has wake reasons (e.g., a matching config agent). If the session
 has no wake reasons, it remains asleep.
 
-Accepts a session ID (e.g., pc-42) or session alias (e.g., mayor).`,
-		Example: `  pc session wake pc-42
+Accepts a session ID (e.g., gc-42) or session alias (e.g., mayor).`,
+		Example: `  pc session wake gc-42
   pc session wake mayor`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {

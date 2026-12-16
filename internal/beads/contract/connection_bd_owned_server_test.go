@@ -110,7 +110,7 @@ func TestResolveDoltConnectionTargetIgnoresPortMirrorWithoutBdPID(t *testing.T) 
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -139,7 +139,7 @@ func TestResolveDoltConnectionTargetRefusesStandaloneBdServerInAGcManagedCity(t 
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -149,7 +149,7 @@ func TestResolveDoltConnectionTargetRefusesStandaloneBdServerInAGcManagedCity(t 
 	writeBdOwnedServerRecord(t, fs, city, os.Getpid())
 
 	if _, err := ResolveDoltConnectionTarget(fs, city, city); err == nil || !IsManagedRuntimeUnavailable(err) {
-		t.Fatalf("ResolveDoltConnectionTarget() error = %v, want managed runtime unavailable for a pc-canonical managed_city scope", err)
+		t.Fatalf("ResolveDoltConnectionTarget() error = %v, want managed runtime unavailable for a gc-canonical managed_city scope", err)
 	}
 }
 
@@ -159,7 +159,7 @@ func TestResolveDoltConnectionTargetIgnoresDeadBdServerRecord(t *testing.T) {
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -178,7 +178,7 @@ func TestResolveDoltConnectionTargetPrefersGcRuntimeStateOverBdRecord(t *testing
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})
@@ -202,7 +202,7 @@ func TestResolveDoltConnectionTargetKeepsExternalEndpointOverBdRecord(t *testing
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "127.0.0.1",
@@ -225,7 +225,7 @@ func TestResolveDoltConnectionTargetRejectsUnparseableBdServerRecord(t *testing.
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginManagedCity,
 		EndpointStatus: EndpointStatusVerified,
 	})

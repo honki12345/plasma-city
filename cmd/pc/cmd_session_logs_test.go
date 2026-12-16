@@ -553,7 +553,7 @@ func TestResolveStoredSessionLogSource_CodexAmbiguousWorkDirUsesStartOrder(t *te
 	secondStarted := firstStarted.Add(2 * time.Minute)
 	store := beads.NewMemStoreFrom(2, []beads.Bead{
 		{
-			ID:        "pc-1",
+			ID:        "gc-1",
 			Type:      session.BeadType,
 			Status:    "open",
 			Labels:    []string{session.LabelSession},
@@ -570,7 +570,7 @@ func TestResolveStoredSessionLogSource_CodexAmbiguousWorkDirUsesStartOrder(t *te
 			},
 		},
 		{
-			ID:        "pc-2",
+			ID:        "gc-2",
 			Type:      session.BeadType,
 			Status:    "open",
 			Labels:    []string{session.LabelSession},

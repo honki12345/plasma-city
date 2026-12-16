@@ -50,7 +50,7 @@ func TestBeadsGraphAdapterReportsMissingCapabilities(t *testing.T) {
 	if _, err := graph.ReadyContext(context.Background()); !errors.Is(err, ErrBeadsAdapterCapability) {
 		t.Fatalf("ReadyContext over a store without it = %v, want ErrBeadsAdapterCapability", err)
 	}
-	if err := graph.WaitForParentProjection(context.Background(), created.ID, "", "pc-1"); !errors.Is(err, ErrBeadsAdapterCapability) {
+	if err := graph.WaitForParentProjection(context.Background(), created.ID, "", "gc-1"); !errors.Is(err, ErrBeadsAdapterCapability) {
 		t.Fatalf("WaitForParentProjection over a store without it = %v, want ErrBeadsAdapterCapability", err)
 	}
 	claimed, ok, err := graph.Claim(created.ID, "worker")
@@ -60,7 +60,7 @@ func TestBeadsGraphAdapterReportsMissingCapabilities(t *testing.T) {
 	if ok {
 		t.Fatalf("a vetoed Claim reported success: %+v", claimed)
 	}
-	metadata, ok, err := graph.DepMetadata(created.ID, "pc-1")
+	metadata, ok, err := graph.DepMetadata(created.ID, "gc-1")
 	if !errors.Is(err, ErrBeadsAdapterCapability) {
 		t.Fatalf("DepMetadata over a store without it = %v, want ErrBeadsAdapterCapability", err)
 	}
@@ -71,7 +71,7 @@ func TestBeadsGraphAdapterReportsMissingCapabilities(t *testing.T) {
 	// A veto must not look like a legitimate empty answer. Every one of these
 	// would otherwise be indistinguishable from "nothing is ready", "the
 	// projection converged", and "somebody else holds it".
-	if err := graph.WaitForParentProjection(context.Background(), created.ID, "", "pc-1"); err == nil {
+	if err := graph.WaitForParentProjection(context.Background(), created.ID, "", "gc-1"); err == nil {
 		t.Fatal("WaitForParentProjection reported convergence it never checked")
 	}
 }

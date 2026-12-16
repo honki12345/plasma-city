@@ -199,7 +199,7 @@ func TestClassRoutedClaimTreatsAStandingRefusalAsACityFact(t *testing.T) {
 		name, id  string
 		wantErrIs error
 	}{
-		{"work-shaped id — the work store's answer stands", "pc-500", beads.ErrNotFound},
+		{"work-shaped id — the work store's answer stands", "gc-500", beads.ErrNotFound},
 		{"reserved-prefix id — only the binding could own it", "gcg-500", refusal},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -300,7 +300,7 @@ func TestClassRoutedContinuationKeepsANonEmptyWorkAnswer(t *testing.T) {
 	// work answer.
 	mintClaimRouteBead(t, class, "gcg-800", nil)
 	route := newClaimRouteFor(t, class)
-	work := []beads.Bead{{ID: "pc-1", Status: "open"}}
+	work := []beads.Bead{{ID: "gc-1", Status: "open"}}
 	ops := classRoutedHookClaimOps(hookClaimOps{
 		ListContinuation: func(context.Context, string, []string, string, string) ([]beads.Bead, error) {
 			return work, nil
@@ -310,7 +310,7 @@ func TestClassRoutedContinuationKeepsANonEmptyWorkAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("continuation list: %v", err)
 	}
-	if len(siblings) != 1 || siblings[0].ID != "pc-1" {
+	if len(siblings) != 1 || siblings[0].ID != "gc-1" {
 		t.Fatalf("continuation list = %+v, want the work store's own answer %+v", siblings, work)
 	}
 }

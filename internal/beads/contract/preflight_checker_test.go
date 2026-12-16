@@ -27,8 +27,8 @@ func TestPreflightBlocksNativeOnABackendGCDoesNotImplement(t *testing.T) {
 		"postgres_port": "5432",
 		"postgres_user": "operator",
 		"postgres_database": "plasmacity",
-		"project_id": "pc-local"
-	}`), PreflightBDContext{Backend: "postgres"}, "pc-local")
+		"project_id": "gc-local"
+	}`), PreflightBDContext{Backend: "postgres"}, "gc-local")
 
 	result, err := checker.Check(scope)
 	if err != nil {
@@ -77,8 +77,8 @@ func TestPreflightBlocksNativeOnContextDisagreement(t *testing.T) {
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
-	}`), PreflightBDContext{Backend: "postgres"}, "pc-local")
+		"project_id": "gc-local"
+	}`), PreflightBDContext{Backend: "postgres"}, "gc-local")
 
 	result, err := checker.Check(scope)
 	if err != nil {
@@ -106,7 +106,7 @@ func TestPreflightEligibleOnUnreachableBDContextWhenIdentityVerified(t *testing.
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
+		"project_id": "gc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -116,7 +116,7 @@ func TestPreflightEligibleOnUnreachableBDContextWhenIdentityVerified(t *testing.
 			return PreflightBDContext{}, errors.New("bd context unavailable: not a git repository")
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "pc-local", true, nil
+			return "gc-local", true, nil
 		},
 		BDVersion:             testBDVersionReader("1.0.4"),
 		DatabaseSchemaCursors: testSchemaCursorsAtCeiling,
@@ -154,7 +154,7 @@ func TestPreflightDegradesOnUnreachableBDContextWithoutIdentityProof(t *testing.
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
+		"project_id": "gc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -213,8 +213,8 @@ func TestPreflightPassesOnHealthyDolt(t *testing.T) {
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
-	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "pc-local")
+		"project_id": "gc-local"
+	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "gc-local")
 
 	result, err := checker.Check(scope)
 	if err != nil {
@@ -238,8 +238,8 @@ func TestPreflightAcceptsExecGcBeadsBdProviderPath(t *testing.T) {
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
-	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "pc-local")
+		"project_id": "gc-local"
+	}`), PreflightBDContext{Backend: "dolt", DoltMode: "server"}, "gc-local")
 	checker.Provider = "exec:/tmp/pc-beads-bd.sh"
 
 	result, err := checker.Check(scope)
@@ -382,7 +382,7 @@ func TestPreflightUnreadableScopeReturnsError(t *testing.T) {
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.0.4", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "pc-local", true, nil
+			return "gc-local", true, nil
 		},
 	}
 
@@ -605,7 +605,7 @@ func TestPreflightEligibleOnReplacedBeadsModuleWithReadableBDContext(t *testing.
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
+		"project_id": "gc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                   fs,
@@ -616,7 +616,7 @@ func TestPreflightEligibleOnReplacedBeadsModuleWithReadableBDContext(t *testing.
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.1.0", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "pc-local", true, nil
+			return "gc-local", true, nil
 		},
 		BDVersion:                 testBDVersionReader("1.1.0"),
 		DatabaseSchemaCursors:     testSchemaCursorsAtCeiling,
@@ -653,7 +653,7 @@ func TestPreflightBlocksOnRealVersionSkew(t *testing.T) {
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
+		"project_id": "gc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -663,7 +663,7 @@ func TestPreflightBlocksOnRealVersionSkew(t *testing.T) {
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.1.0", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "pc-local", true, nil
+			return "gc-local", true, nil
 		},
 		BDVersion:             testBDVersionReader("1.1.0"),
 		DatabaseSchemaCursors: testSchemaCursorsAtCeiling,
@@ -778,7 +778,7 @@ func TestPreflightEligibleOnSemverCompatibleNewerBD(t *testing.T) {
 		"backend": "dolt",
 		"dolt_mode": "server",
 		"dolt_database": "plasmacity",
-		"project_id": "pc-local"
+		"project_id": "gc-local"
 	}`)
 	checker := PreflightChecker{
 		FS:                  fs,
@@ -788,7 +788,7 @@ func TestPreflightEligibleOnSemverCompatibleNewerBD(t *testing.T) {
 			return PreflightBDContext{Backend: "dolt", DoltMode: "server", BDVersion: "1.1.2", SchemaVersion: 1}, nil
 		},
 		DatabaseProjectID: func(string) (string, bool, error) {
-			return "pc-local", true, nil
+			return "gc-local", true, nil
 		},
 		BDVersion:             testBDVersionReader("1.1.2"),
 		DatabaseSchemaCursors: testSchemaCursorsAtCeiling,

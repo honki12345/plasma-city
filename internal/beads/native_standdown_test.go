@@ -50,7 +50,7 @@ func TestStandDownNativeScopeLetsInFlightOpFinishThenFencesEveryLaterOp(t *testi
 				close(entered)
 				<-release
 			}
-			issue.ID = "pc-inflight"
+			issue.ID = "gc-inflight"
 			return nil
 		},
 	}
@@ -85,7 +85,7 @@ func TestStandDownNativeScopeLetsInFlightOpFinishThenFencesEveryLaterOp(t *testi
 	if !errors.Is(err, ErrNativeStoodDown) {
 		t.Fatalf("Create after stand-down = %v, want ErrNativeStoodDown", err)
 	}
-	if _, err := store.Get("pc-inflight"); !errors.Is(err, ErrNativeStoodDown) {
+	if _, err := store.Get("gc-inflight"); !errors.Is(err, ErrNativeStoodDown) {
 		t.Fatalf("Get after stand-down = %v, want ErrNativeStoodDown", err)
 	}
 	if n := creates.Load(); n != 1 {
@@ -157,7 +157,7 @@ func TestNativeReconnectSchemaSkewIsTerminalAndStandsTheScopeDown(t *testing.T) 
 	}
 
 	start := time.Now()
-	_, err := store.Get("pc-1")
+	_, err := store.Get("gc-1")
 	if !errors.Is(err, ErrNativeSchemaSkew) {
 		t.Fatalf("Get = %v, want ErrNativeSchemaSkew", err)
 	}
@@ -180,7 +180,7 @@ func TestNativeReconnectSchemaSkewIsTerminalAndStandsTheScopeDown(t *testing.T) 
 	if creates.Load() != 0 {
 		t.Fatal("a write reached the native handle after schema skew was detected")
 	}
-	if _, err := store.Get("pc-1"); !errors.Is(err, ErrNativeStoodDown) || reopens.Load() != 1 {
+	if _, err := store.Get("gc-1"); !errors.Is(err, ErrNativeStoodDown) || reopens.Load() != 1 {
 		t.Fatalf("second Get = %v with %d reopens; want ErrNativeStoodDown and no new reopen", err, reopens.Load())
 	}
 }
@@ -232,7 +232,7 @@ func TestStandDownNativeScopeFencesAStoreWithoutFallbackWithItsOwnersRefusal(t *
 	born := newNativeDoltStoreForTest(&nativeDoltStorageSpy{}, bindingRefusalForTest(&bornSeen))
 	born.bindScope(scope)
 	t.Cleanup(func() { _ = born.CloseStore() })
-	if _, err := born.Get("pc-1"); !errors.Is(err, errTestBindingRefusal) || !errors.Is(err, ErrNativeStoodDown) {
+	if _, err := born.Get("gc-1"); !errors.Is(err, errTestBindingRefusal) || !errors.Is(err, ErrNativeStoodDown) {
 		t.Fatalf("Get on a store without fallback born into the latch = %v, want the owner's refusal", err)
 	}
 }
@@ -250,7 +250,7 @@ func TestNativeReconnectSchemaSkewOnAStoreWithoutFallbackRefusesWithItsOwnersErr
 	store.reopen = func(context.Context) (beadslib.Storage, error) {
 		return nil, &beadsschema.SchemaSkewError{DBVersion: 74, BinaryVersion: 66}
 	}
-	_, err := store.Get("pc-1")
+	_, err := store.Get("gc-1")
 	if !errors.Is(err, errTestBindingRefusal) || !errors.Is(err, ErrNativeSchemaSkew) || !IsSchemaSkewError(err) {
 		t.Fatalf("Get = %v, want the owner's refusal over the library's SchemaSkewError", err)
 	}

@@ -35,7 +35,7 @@ func TestDoltliteReadStoreListsSessionBeads(t *testing.T) {
 		t.Fatalf("session rows = %d, want 1", len(rows))
 	}
 	got := rows[0]
-	if got.ID != "pc-session" || got.Type != "session" || got.Metadata["session_name"] != "session-1" {
+	if got.ID != "gc-session" || got.Type != "session" || got.Metadata["session_name"] != "session-1" {
 		t.Fatalf("session bead = %#v", got)
 	}
 	if !slices.Contains(got.Labels, "pc:session") {
@@ -70,9 +70,9 @@ func TestDoltliteReadStoreHydratesParent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List tasks with parent: %v", err)
 	}
-	child := findTestBead(t, withParent, "pc-child")
-	if child.ParentID != "pc-parent" {
-		t.Fatalf("child parent = %q, want pc-parent", child.ParentID)
+	child := findTestBead(t, withParent, "gc-child")
+	if child.ParentID != "gc-parent" {
+		t.Fatalf("child parent = %q, want gc-parent", child.ParentID)
 	}
 }
 
@@ -90,8 +90,8 @@ func TestDoltliteReadStoreTypeFallbackCanSkipLabels(t *testing.T) {
 	if len(rows) != 1 {
 		t.Fatalf("type=session rows = %d, want 1", len(rows))
 	}
-	if rows[0].ID != "pc-session" {
-		t.Fatalf("type=session row = %s, want pc-session", rows[0].ID)
+	if rows[0].ID != "gc-session" {
+		t.Fatalf("type=session row = %s, want gc-session", rows[0].ID)
 	}
 	if len(rows[0].Labels) != 0 {
 		t.Fatalf("unexpected hydrated labels: %v", rows[0].Labels)
@@ -106,13 +106,13 @@ func TestDoltliteReadStoreReadyUsesDoltlite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Ready: %v", err)
 	}
-	if !hasTestBead(rows, "pc-ready") {
-		t.Fatalf("Ready missing pc-ready: %#v", rows)
+	if !hasTestBead(rows, "gc-ready") {
+		t.Fatalf("Ready missing gc-ready: %#v", rows)
 	}
-	if hasTestBead(rows, "pc-session") {
+	if hasTestBead(rows, "gc-session") {
 		t.Fatalf("Ready included session bead: %#v", rows)
 	}
-	if hasTestBead(rows, "pc-blocked") {
+	if hasTestBead(rows, "gc-blocked") {
 		t.Fatalf("Ready included blocked bead: %#v", rows)
 	}
 }
@@ -125,13 +125,13 @@ func TestDoltliteReadStoreReadyBlocksWorkflowDependencyTypes(t *testing.T) {
 
 	for _, depType := range []string{"waits-for", "conditional-blocks"} {
 		insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-			ID:        "pc-blocked-" + depType,
+			ID:        "gc-blocked-" + depType,
 			Title:     "workflow blocked",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: time.Now().UTC().Add(time.Minute),
 			Dependencies: []testDoltliteDependency{{
-				DependsOnID: "pc-blocker",
+				DependsOnID: "gc-blocker",
 				Type:        depType,
 			}},
 		})
@@ -142,7 +142,7 @@ func TestDoltliteReadStoreReadyBlocksWorkflowDependencyTypes(t *testing.T) {
 		t.Fatalf("Ready: %v", err)
 	}
 	for _, depType := range []string{"waits-for", "conditional-blocks"} {
-		id := "pc-blocked-" + depType
+		id := "gc-blocked-" + depType
 		if hasTestBead(rows, id) {
 			t.Fatalf("Ready included %s blocked by %s: %#v", id, depType, rows)
 		}
@@ -156,19 +156,19 @@ func TestDoltliteReadStoreReadyDefaultsMissingDependencyTypeToBlocks(t *testing.
 	defer writer.Close() //nolint:errcheck // test cleanup
 
 	insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-		ID:        "pc-empty-dep-type",
+		ID:        "gc-empty-dep-type",
 		Title:     "blocked by empty dependency type",
 		Status:    "open",
 		IssueType: "task",
 		CreatedAt: time.Now().UTC().Add(time.Minute),
 		Assignee:  "rig/missing-dep-type",
 		Dependencies: []testDoltliteDependency{{
-			DependsOnID: "pc-blocker",
+			DependsOnID: "gc-blocker",
 			Type:        "",
 		}},
 	})
 	insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-		ID:        "pc-null-dep-type",
+		ID:        "gc-null-dep-type",
 		Title:     "blocked by null dependency type",
 		Status:    "open",
 		IssueType: "task",
@@ -177,7 +177,7 @@ func TestDoltliteReadStoreReadyDefaultsMissingDependencyTypeToBlocks(t *testing.
 	})
 	if _, err := writer.Exec(`INSERT INTO dependencies (
 		issue_id, depends_on_id, depends_on_issue_id, depends_on_wisp_id, depends_on_external, type
-	) VALUES (?, ?, ?, '', '', NULL)`, "pc-null-dep-type", "pc-blocker", "pc-blocker"); err != nil {
+	) VALUES (?, ?, ?, '', '', NULL)`, "gc-null-dep-type", "gc-blocker", "gc-blocker"); err != nil {
 		t.Fatalf("insert null dependency type: %v", err)
 	}
 
@@ -198,14 +198,14 @@ func TestDoltliteReadStoreReadyBlocksMissingTargets(t *testing.T) {
 
 	for _, depType := range []string{"blocks", "waits-for", "conditional-blocks"} {
 		insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-			ID:        "pc-missing-target-" + depType,
+			ID:        "gc-missing-target-" + depType,
 			Title:     "missing target blocked",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: time.Now().UTC().Add(time.Minute),
 			Assignee:  "rig/missing-targets",
 			Dependencies: []testDoltliteDependency{{
-				DependsOnID: "pc-missing-" + depType,
+				DependsOnID: "gc-missing-" + depType,
 				Type:        depType,
 			}},
 		})
@@ -228,14 +228,14 @@ func TestDoltliteReadStoreReadyBlocksOpenWispTargets(t *testing.T) {
 
 	for _, depType := range []string{"blocks", "waits-for", "conditional-blocks"} {
 		insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-			ID:        "pc-wisp-blocked-" + depType,
+			ID:        "gc-wisp-blocked-" + depType,
 			Title:     "wisp target blocked",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: time.Now().UTC().Add(time.Minute),
 			Assignee:  "rig/wisp-blockers",
 			Dependencies: []testDoltliteDependency{{
-				DependsOnWispID: "pc-tier-wisp",
+				DependsOnWispID: "gc-tier-wisp",
 				Type:            depType,
 			}},
 		})
@@ -257,28 +257,28 @@ func TestDoltliteReadStoreReadyUsesTypedWispTargetWhenIDsCollide(t *testing.T) {
 	defer writer.Close() //nolint:errcheck // test cleanup
 
 	insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-		ID:        "pc-collision-target",
+		ID:        "gc-collision-target",
 		Title:     "closed issue sharing wisp id",
 		Status:    "closed",
 		IssueType: "task",
 		CreatedAt: time.Now().UTC(),
 	})
 	insertTestDoltliteIssue(t, writer, "wisps", "wisp_labels", "wisp_dependencies", testDoltliteIssue{
-		ID:        "pc-collision-target",
+		ID:        "gc-collision-target",
 		Title:     "open wisp sharing issue id",
 		Status:    "open",
 		IssueType: "molecule",
 		CreatedAt: time.Now().UTC(),
 	})
 	insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-		ID:        "pc-wisp-collision-blocked",
+		ID:        "gc-wisp-collision-blocked",
 		Title:     "blocked by typed wisp target",
 		Status:    "open",
 		IssueType: "task",
 		CreatedAt: time.Now().UTC().Add(time.Minute),
 		Assignee:  "rig/wisp-collision",
 		Dependencies: []testDoltliteDependency{{
-			DependsOnWispID: "pc-collision-target",
+			DependsOnWispID: "gc-collision-target",
 			Type:            "blocks",
 		}},
 	})
@@ -315,13 +315,13 @@ func TestDoltliteReadStoreReadyLimitFindsReadyBehindBlockedWindow(t *testing.T) 
 	now := time.Now().UTC().Add(time.Minute)
 	for i := 0; i < 100; i++ {
 		insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-			ID:        fmt.Sprintf("pc-newer-blocked-%03d", i),
+			ID:        fmt.Sprintf("gc-newer-blocked-%03d", i),
 			Title:     "newer blocked",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now.Add(time.Duration(i) * time.Second),
 			Dependencies: []testDoltliteDependency{{
-				DependsOnID: "pc-blocker",
+				DependsOnID: "gc-blocker",
 				Type:        depTypes[i%len(depTypes)],
 			}},
 		})
@@ -334,7 +334,7 @@ func TestDoltliteReadStoreReadyLimitFindsReadyBehindBlockedWindow(t *testing.T) 
 	if len(rows) != 1 {
 		t.Fatalf("Ready(limit=1) returned %d rows, want 1; rows=%#v", len(rows), rows)
 	}
-	if strings.HasPrefix(rows[0].ID, "pc-newer-blocked-") {
+	if strings.HasPrefix(rows[0].ID, "gc-newer-blocked-") {
 		t.Fatalf("Ready(limit=1) returned blocked row %#v", rows[0])
 	}
 }
@@ -347,7 +347,7 @@ func TestDoltliteReadStoreReadyOrdersPriorityBeforeCreated(t *testing.T) {
 
 	now := time.Now().UTC()
 	insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-		ID:        "pc-priority-low-newer",
+		ID:        "gc-priority-low-newer",
 		Title:     "low priority newer",
 		Status:    "open",
 		IssueType: "task",
@@ -356,7 +356,7 @@ func TestDoltliteReadStoreReadyOrdersPriorityBeforeCreated(t *testing.T) {
 		Assignee:  "rig/priority",
 	})
 	insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-		ID:        "pc-priority-high-older",
+		ID:        "gc-priority-high-older",
 		Title:     "high priority older",
 		Status:    "open",
 		IssueType: "task",
@@ -369,8 +369,8 @@ func TestDoltliteReadStoreReadyOrdersPriorityBeforeCreated(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Ready priority limit: %v", err)
 	}
-	if len(rows) != 1 || rows[0].ID != "pc-priority-high-older" {
-		t.Fatalf("Ready priority order = %#v, want pc-priority-high-older first", rows)
+	if len(rows) != 1 || rows[0].ID != "gc-priority-high-older" {
+		t.Fatalf("Ready priority order = %#v, want gc-priority-high-older first", rows)
 	}
 }
 
@@ -387,11 +387,11 @@ func TestDoltliteReadStoreHandlesNullDescription(t *testing.T) {
 			assignee, description, design, acceptance_criteria, notes, metadata
 		)
 		VALUES (?, ?, 'open', 'task', 2, ?, ?, ?, NULL, '', '', '', '{}')
-	`, "pc-null-description", "null description", now, now, "rig/null-description"); err != nil {
+	`, "gc-null-description", "null description", now, now, "rig/null-description"); err != nil {
 		t.Fatalf("insert null description issue: %v", err)
 	}
 
-	got, err := store.Get("pc-null-description")
+	got, err := store.Get("gc-null-description")
 	if err != nil {
 		t.Fatalf("Get null description: %v", err)
 	}
@@ -437,8 +437,8 @@ func TestDoltliteReadStoreBeforeFiltersRespectCutoff(t *testing.T) {
 		createdAt time.Time
 		updatedAt time.Time
 	}{
-		{id: "pc-native-time-before", createdAt: cutoff.Add(-time.Hour), updatedAt: cutoff.Add(-30 * time.Minute)},
-		{id: "pc-native-time-after", createdAt: cutoff.Add(time.Hour), updatedAt: cutoff.Add(30 * time.Minute)},
+		{id: "gc-native-time-before", createdAt: cutoff.Add(-time.Hour), updatedAt: cutoff.Add(-30 * time.Minute)},
+		{id: "gc-native-time-after", createdAt: cutoff.Add(time.Hour), updatedAt: cutoff.Add(30 * time.Minute)},
 	} {
 		if _, err := writer.Exec(`INSERT INTO issues (
 			id, title, status, issue_type, priority, created_at, updated_at,
@@ -458,8 +458,8 @@ func TestDoltliteReadStoreBeforeFiltersRespectCutoff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List CreatedBefore: %v", err)
 	}
-	if got := testBeadIDs(createdRows); !slices.Equal(got, []string{"pc-native-time-before"}) {
-		t.Fatalf("CreatedBefore ids = %v, want [pc-native-time-before]; rows=%#v", got, createdRows)
+	if got := testBeadIDs(createdRows); !slices.Equal(got, []string{"gc-native-time-before"}) {
+		t.Fatalf("CreatedBefore ids = %v, want [gc-native-time-before]; rows=%#v", got, createdRows)
 	}
 
 	updatedRows, err := store.List(ListQuery{
@@ -471,8 +471,8 @@ func TestDoltliteReadStoreBeforeFiltersRespectCutoff(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List UpdatedBefore: %v", err)
 	}
-	if got := testBeadIDs(updatedRows); !slices.Equal(got, []string{"pc-native-time-before"}) {
-		t.Fatalf("UpdatedBefore ids = %v, want [pc-native-time-before]; rows=%#v", got, updatedRows)
+	if got := testBeadIDs(updatedRows); !slices.Equal(got, []string{"gc-native-time-before"}) {
+		t.Fatalf("UpdatedBefore ids = %v, want [gc-native-time-before]; rows=%#v", got, updatedRows)
 	}
 }
 
@@ -499,8 +499,8 @@ func TestDoltliteReadStoreBeforeFiltersToleratesRawTimeBind(t *testing.T) {
 		createdAt time.Time
 		updatedAt time.Time
 	}{
-		{id: "pc-raw-time-before", createdAt: cutoff.Add(-time.Hour), updatedAt: cutoff.Add(-30 * time.Minute)},
-		{id: "pc-raw-time-after", createdAt: cutoff.Add(time.Hour), updatedAt: cutoff.Add(30 * time.Minute)},
+		{id: "gc-raw-time-before", createdAt: cutoff.Add(-time.Hour), updatedAt: cutoff.Add(-30 * time.Minute)},
+		{id: "gc-raw-time-after", createdAt: cutoff.Add(time.Hour), updatedAt: cutoff.Add(30 * time.Minute)},
 	} {
 		// Bind time.Time values directly (no doltliteSQLiteTime pre-format) so
 		// the driver's own Valuer formats them, exactly as a raw production
@@ -523,8 +523,8 @@ func TestDoltliteReadStoreBeforeFiltersToleratesRawTimeBind(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List CreatedBefore: %v", err)
 	}
-	if got := testBeadIDs(createdRows); !slices.Equal(got, []string{"pc-raw-time-before"}) {
-		t.Fatalf("CreatedBefore ids = %v, want [pc-raw-time-before]; rows=%#v", got, createdRows)
+	if got := testBeadIDs(createdRows); !slices.Equal(got, []string{"gc-raw-time-before"}) {
+		t.Fatalf("CreatedBefore ids = %v, want [gc-raw-time-before]; rows=%#v", got, createdRows)
 	}
 
 	updatedRows, err := store.List(ListQuery{
@@ -536,8 +536,8 @@ func TestDoltliteReadStoreBeforeFiltersToleratesRawTimeBind(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List UpdatedBefore: %v", err)
 	}
-	if got := testBeadIDs(updatedRows); !slices.Equal(got, []string{"pc-raw-time-before"}) {
-		t.Fatalf("UpdatedBefore ids = %v, want [pc-raw-time-before]; rows=%#v", got, updatedRows)
+	if got := testBeadIDs(updatedRows); !slices.Equal(got, []string{"gc-raw-time-before"}) {
+		t.Fatalf("UpdatedBefore ids = %v, want [gc-raw-time-before]; rows=%#v", got, updatedRows)
 	}
 }
 
@@ -560,16 +560,16 @@ func TestDoltliteReadStoreBeforeFilterLimitDoesNotPreemptGoSideFilter(t *testing
 	base := time.Date(2026, 6, 7, 12, 0, 0, 0, time.UTC)
 	cutoff := base.Add(10 * time.Second)
 
-	// pc-bf-garbage's created_at parses under neither julianday() nor
+	// gc-bf-garbage's created_at parses under neither julianday() nor
 	// parseTimeString: SQL sorts it by its raw ("not-a-timestamp") text, which
 	// lexically outranks every "2026-..." row in DESC order and underranks
 	// them all in ASC order — the opposite of where the Go-side zero-time
 	// (oldest-possible) treatment places it in both directions.
 	wisps := []testDoltliteIssue{
-		{ID: "pc-bf-real1", Title: "real1", CreatedAt: base.Add(1 * time.Second), Labels: []string{"bf"}, NoHistory: true},
-		{ID: "pc-bf-real2", Title: "real2", CreatedAt: base.Add(2 * time.Second), Labels: []string{"bf"}, NoHistory: true},
-		{ID: "pc-bf-real3", Title: "real3", CreatedAt: base.Add(3 * time.Second), Labels: []string{"bf"}, NoHistory: true},
-		{ID: "pc-bf-garbage", Title: "garbage", RawCreatedAt: "not-a-timestamp", Labels: []string{"bf"}, NoHistory: true},
+		{ID: "gc-bf-real1", Title: "real1", CreatedAt: base.Add(1 * time.Second), Labels: []string{"bf"}, NoHistory: true},
+		{ID: "gc-bf-real2", Title: "real2", CreatedAt: base.Add(2 * time.Second), Labels: []string{"bf"}, NoHistory: true},
+		{ID: "gc-bf-real3", Title: "real3", CreatedAt: base.Add(3 * time.Second), Labels: []string{"bf"}, NoHistory: true},
+		{ID: "gc-bf-garbage", Title: "garbage", RawCreatedAt: "not-a-timestamp", Labels: []string{"bf"}, NoHistory: true},
 	}
 	store := newDoltliteStoreWithRows(t, nil, wisps)
 
@@ -615,7 +615,7 @@ func TestDoltliteReadStoreCachesInvalidateOnWorkingSetWrites(t *testing.T) {
 			description, design, acceptance_criteria, notes, metadata
 		)
 		VALUES (?, ?, 'open', 'session', 2, ?, ?, '', '', '', '', ?)
-	`, "pc-session-2", "session 2", now, now, `{"session_name":"session-2"}`); err != nil {
+	`, "gc-session-2", "session 2", now, now, `{"session_name":"session-2"}`); err != nil {
 		t.Fatalf("insert session through writer: %v", err)
 	}
 
@@ -631,8 +631,8 @@ func TestDoltliteReadStoreCachesInvalidateOnWorkingSetWrites(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Ready before task write: %v", err)
 	}
-	if hasTestBead(ready, "pc-ready-2") {
-		t.Fatalf("Ready unexpectedly found pc-ready-2 before insert: %#v", ready)
+	if hasTestBead(ready, "gc-ready-2") {
+		t.Fatalf("Ready unexpectedly found gc-ready-2 before insert: %#v", ready)
 	}
 
 	later := time.Now().UTC().Add(time.Second).Format(time.RFC3339Nano)
@@ -642,7 +642,7 @@ func TestDoltliteReadStoreCachesInvalidateOnWorkingSetWrites(t *testing.T) {
 			description, design, acceptance_criteria, notes, metadata
 		)
 		VALUES (?, ?, 'open', 'task', 2, ?, ?, '', '', '', '', ?)
-	`, "pc-ready-2", "ready 2", later, later, `{}`); err != nil {
+	`, "gc-ready-2", "ready 2", later, later, `{}`); err != nil {
 		t.Fatalf("insert ready work through writer: %v", err)
 	}
 
@@ -650,8 +650,8 @@ func TestDoltliteReadStoreCachesInvalidateOnWorkingSetWrites(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Ready after task write: %v", err)
 	}
-	if !hasTestBead(ready, "pc-ready-2") {
-		t.Fatalf("Ready after task write missing pc-ready-2: %#v", ready)
+	if !hasTestBead(ready, "gc-ready-2") {
+		t.Fatalf("Ready after task write missing gc-ready-2: %#v", ready)
 	}
 }
 
@@ -698,7 +698,7 @@ func TestDoltliteReadStoreListsQueuedNudgeBeads(t *testing.T) {
 		t.Fatalf("nudge rows = %d, want 1", len(rows))
 	}
 	got := rows[0]
-	if got.ID != "pc-nudge" || got.Type != "chore" {
+	if got.ID != "gc-nudge" || got.Type != "chore" {
 		t.Fatalf("nudge bead = %#v", got)
 	}
 	if got.Metadata["state"] != "queued" || got.Metadata["nudge_id"] != "nudge-1" {
@@ -724,8 +724,8 @@ func TestDoltliteReadStoreFiltersNudgesByMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List nudge by metadata: %v", err)
 	}
-	if len(rows) != 1 || rows[0].ID != "pc-nudge" {
-		t.Fatalf("metadata rows = %#v, want pc-nudge", rows)
+	if len(rows) != 1 || rows[0].ID != "gc-nudge" {
+		t.Fatalf("metadata rows = %#v, want gc-nudge", rows)
 	}
 	if len(rows[0].Labels) != 0 {
 		t.Fatalf("labels hydrated with SkipLabels=true: %v", rows[0].Labels)
@@ -741,7 +741,7 @@ func TestDoltliteReadStoreMetadataFilterFindsMatchBehindLimit(t *testing.T) {
 	base := time.Now().UTC().Add(10 * time.Minute)
 	for i := 0; i < 75; i++ {
 		insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-			ID:        fmt.Sprintf("pc-metadata-skip-%02d", i),
+			ID:        fmt.Sprintf("gc-metadata-skip-%02d", i),
 			Title:     "newer non-match",
 			Status:    "open",
 			IssueType: "chore",
@@ -753,7 +753,7 @@ func TestDoltliteReadStoreMetadataFilterFindsMatchBehindLimit(t *testing.T) {
 		})
 	}
 	insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", testDoltliteIssue{
-		ID:        "pc-metadata-match",
+		ID:        "gc-metadata-match",
 		Title:     "older match",
 		Status:    "open",
 		IssueType: "chore",
@@ -777,8 +777,8 @@ func TestDoltliteReadStoreMetadataFilterFindsMatchBehindLimit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List metadata with limit: %v", err)
 	}
-	if len(rows) != 1 || rows[0].ID != "pc-metadata-match" {
-		t.Fatalf("metadata limited rows = %#v, want pc-metadata-match", rows)
+	if len(rows) != 1 || rows[0].ID != "gc-metadata-match" {
+		t.Fatalf("metadata limited rows = %#v, want gc-metadata-match", rows)
 	}
 }
 
@@ -841,14 +841,14 @@ func TestDoltliteReadStoreTierModesIncludeWisps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List issues tier: %v", err)
 	}
-	if got := testBeadIDs(issues); !slices.Equal(got, []string{"pc-tier-issue", "pc-tier-nohistory"}) {
-		t.Fatalf("issues tier ids = %v, want [pc-tier-issue pc-tier-nohistory]; rows=%#v", got, issues)
+	if got := testBeadIDs(issues); !slices.Equal(got, []string{"gc-tier-issue", "gc-tier-nohistory"}) {
+		t.Fatalf("issues tier ids = %v, want [gc-tier-issue gc-tier-nohistory]; rows=%#v", got, issues)
 	}
-	noHistory := findTestBead(t, issues, "pc-tier-nohistory")
+	noHistory := findTestBead(t, issues, "gc-tier-nohistory")
 	if noHistory.Ephemeral || !noHistory.NoHistory {
 		t.Fatalf("no-history row flags = %#v, want Ephemeral=false NoHistory=true", noHistory)
 	}
-	durable := findTestBead(t, issues, "pc-tier-issue")
+	durable := findTestBead(t, issues, "gc-tier-issue")
 	if durable.Ephemeral || durable.NoHistory {
 		t.Fatalf("history row flags = %#v, want Ephemeral=false NoHistory=false", durable)
 	}
@@ -857,10 +857,10 @@ func TestDoltliteReadStoreTierModesIncludeWisps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List wisps tier: %v", err)
 	}
-	if got := testBeadIDs(wisps); !slices.Equal(got, []string{"pc-tier-wisp", "pc-tier-nohistory"}) {
-		t.Fatalf("wisps tier ids = %v, want [pc-tier-wisp pc-tier-nohistory]; rows=%#v", got, wisps)
+	if got := testBeadIDs(wisps); !slices.Equal(got, []string{"gc-tier-wisp", "gc-tier-nohistory"}) {
+		t.Fatalf("wisps tier ids = %v, want [gc-tier-wisp gc-tier-nohistory]; rows=%#v", got, wisps)
 	}
-	if ephemeral := findTestBead(t, wisps, "pc-tier-wisp"); !ephemeral.Ephemeral || ephemeral.NoHistory {
+	if ephemeral := findTestBead(t, wisps, "gc-tier-wisp"); !ephemeral.Ephemeral || ephemeral.NoHistory {
 		t.Fatalf("ephemeral row flags = %#v, want Ephemeral=true NoHistory=false", ephemeral)
 	}
 
@@ -868,8 +868,8 @@ func TestDoltliteReadStoreTierModesIncludeWisps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List both tiers: %v", err)
 	}
-	if got := testBeadIDs(both); !slices.Equal(got, []string{"pc-tier-issue", "pc-tier-wisp", "pc-tier-nohistory"}) {
-		t.Fatalf("both tier ids = %v, want [pc-tier-issue pc-tier-wisp pc-tier-nohistory]; rows=%#v", got, both)
+	if got := testBeadIDs(both); !slices.Equal(got, []string{"gc-tier-issue", "gc-tier-wisp", "gc-tier-nohistory"}) {
+		t.Fatalf("both tier ids = %v, want [gc-tier-issue gc-tier-wisp gc-tier-nohistory]; rows=%#v", got, both)
 	}
 }
 
@@ -887,24 +887,24 @@ func TestDoltliteReadStoreLegacyWispsSchemaStaysEphemeralOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List issues tier: %v", err)
 	}
-	if got := testBeadIDs(issues); !slices.Equal(got, []string{"pc-legacy-issue"}) {
-		t.Fatalf("issues tier ids = %v, want [pc-legacy-issue]; rows=%#v", got, issues)
+	if got := testBeadIDs(issues); !slices.Equal(got, []string{"gc-legacy-issue"}) {
+		t.Fatalf("issues tier ids = %v, want [gc-legacy-issue]; rows=%#v", got, issues)
 	}
 
 	wisps, err := store.List(ListQuery{Label: "tier-test", TierMode: TierWisps, Sort: SortCreatedAsc})
 	if err != nil {
 		t.Fatalf("List wisps tier: %v", err)
 	}
-	if len(wisps) != 1 || wisps[0].ID != "pc-legacy-wisp" || !wisps[0].Ephemeral {
-		t.Fatalf("wisps tier rows = %#v, want only ephemeral pc-legacy-wisp", wisps)
+	if len(wisps) != 1 || wisps[0].ID != "gc-legacy-wisp" || !wisps[0].Ephemeral {
+		t.Fatalf("wisps tier rows = %#v, want only ephemeral gc-legacy-wisp", wisps)
 	}
 
 	both, err := store.List(ListQuery{Label: "tier-test", TierMode: TierBoth, Sort: SortCreatedAsc})
 	if err != nil {
 		t.Fatalf("List both tiers: %v", err)
 	}
-	if got := testBeadIDs(both); !slices.Equal(got, []string{"pc-legacy-issue", "pc-legacy-wisp"}) {
-		t.Fatalf("both tier ids = %v, want [pc-legacy-issue pc-legacy-wisp]; rows=%#v", got, both)
+	if got := testBeadIDs(both); !slices.Equal(got, []string{"gc-legacy-issue", "gc-legacy-wisp"}) {
+		t.Fatalf("both tier ids = %v, want [gc-legacy-issue gc-legacy-wisp]; rows=%#v", got, both)
 	}
 }
 
@@ -912,12 +912,12 @@ func TestDoltliteReadStoreGetFindsWisps(t *testing.T) {
 	store, closeStore := newTestDoltliteReadStore(t)
 	defer closeStore()
 
-	got, err := store.Get("pc-tier-wisp")
+	got, err := store.Get("gc-tier-wisp")
 	if err != nil {
 		t.Fatalf("Get wisp: %v", err)
 	}
-	if got.ID != "pc-tier-wisp" || !got.Ephemeral {
-		t.Fatalf("Get wisp = %#v, want ephemeral pc-tier-wisp", got)
+	if got.ID != "gc-tier-wisp" || !got.Ephemeral {
+		t.Fatalf("Get wisp = %#v, want ephemeral gc-tier-wisp", got)
 	}
 }
 
@@ -933,8 +933,8 @@ func TestDoltliteReadStoreFiltersPluralAssigneesAcrossTiers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List plural assignees: %v", err)
 	}
-	if got := testBeadIDs(rows); !slices.Equal(got, []string{"pc-assigned-ready", "pc-tier-wisp"}) {
-		t.Fatalf("plural assignee ids = %v, want [pc-assigned-ready pc-tier-wisp]; rows=%#v", got, rows)
+	if got := testBeadIDs(rows); !slices.Equal(got, []string{"gc-assigned-ready", "gc-tier-wisp"}) {
+		t.Fatalf("plural assignee ids = %v, want [gc-assigned-ready gc-tier-wisp]; rows=%#v", got, rows)
 	}
 	if !rows[1].Ephemeral {
 		t.Fatalf("wisp row Ephemeral = false: %#v", rows[1])
@@ -955,7 +955,7 @@ func TestDoltliteReadStoreLimitCutsDeterministicPrefixOnCreatedAtTies(t *testing
 	tie := doltliteSQLiteTime(time.Date(2026, 6, 7, 12, 0, 0, 0, time.UTC))
 	// Insert in an order (c, a, b) that differs from both id directions so
 	// an insertion-ordered tie-cut cannot accidentally match the contract.
-	for _, id := range []string{"pc-tie-c", "pc-tie-a", "pc-tie-b"} {
+	for _, id := range []string{"gc-tie-c", "gc-tie-a", "gc-tie-b"} {
 		if _, err := writer.Exec(`INSERT INTO issues (
 			id, title, status, issue_type, priority, created_at, updated_at,
 			assignee, description, design, acceptance_criteria, notes, metadata
@@ -974,8 +974,8 @@ func TestDoltliteReadStoreLimitCutsDeterministicPrefixOnCreatedAtTies(t *testing
 	if err != nil {
 		t.Fatalf("List desc limit 2: %v", err)
 	}
-	if got := testBeadIDs(descTop2); !slices.Equal(got, []string{"pc-tie-c", "pc-tie-b"}) {
-		t.Fatalf("desc limit-2 ids = %v, want [pc-tie-c pc-tie-b]", got)
+	if got := testBeadIDs(descTop2); !slices.Equal(got, []string{"gc-tie-c", "gc-tie-b"}) {
+		t.Fatalf("desc limit-2 ids = %v, want [gc-tie-c gc-tie-b]", got)
 	}
 
 	ascAll, err := store.List(ListQuery{
@@ -986,8 +986,8 @@ func TestDoltliteReadStoreLimitCutsDeterministicPrefixOnCreatedAtTies(t *testing
 	if err != nil {
 		t.Fatalf("List asc: %v", err)
 	}
-	if got := testBeadIDs(ascAll); !slices.Equal(got, []string{"pc-tie-a", "pc-tie-b", "pc-tie-c"}) {
-		t.Fatalf("asc ids = %v, want [pc-tie-a pc-tie-b pc-tie-c]", got)
+	if got := testBeadIDs(ascAll); !slices.Equal(got, []string{"gc-tie-a", "gc-tie-b", "gc-tie-c"}) {
+		t.Fatalf("asc ids = %v, want [gc-tie-a gc-tie-b gc-tie-c]", got)
 	}
 }
 
@@ -997,10 +997,10 @@ func TestDoltliteReadStoreLimitCutsDeterministicPrefixOnCreatedAtTies(t *testing
 // before the global sort+limit. A per-table SQL LIMIT must therefore not be
 // pushed for multi-table reads: if it were, a table whose limited prefix is
 // entirely cross-table duplicates would never surface a later unique row that
-// belongs in the global top-N. Here pc-dup-a and pc-dup-b are durable issues
+// belongs in the global top-N. Here gc-dup-a and gc-dup-b are durable issues
 // that outrank their no-history wisp twins, so a pushed per-table LIMIT 2
 // would fetch only the duplicated wisps prefix (a@99, b@98) and never see the
-// unique durable wisp pc-dup-c@97 that sorts into the true top-2.
+// unique durable wisp gc-dup-c@97 that sorts into the true top-2.
 func TestDoltliteReadStoreBoundedMultiTableMergeKeepsGlobalTopN(t *testing.T) {
 	store, closeStore := newTestDoltliteReadStore(t)
 	defer closeStore()
@@ -1009,15 +1009,15 @@ func TestDoltliteReadStoreBoundedMultiTableMergeKeepsGlobalTopN(t *testing.T) {
 
 	base := time.Date(2026, 6, 7, 12, 0, 0, 0, time.UTC)
 	for _, issue := range []testDoltliteIssue{
-		{ID: "pc-dup-a", Title: "dup a issue", CreatedAt: base.Add(100 * time.Second), Labels: []string{"dup-prefix"}},
-		{ID: "pc-dup-b", Title: "dup b issue", CreatedAt: base.Add(1 * time.Second), Labels: []string{"dup-prefix"}},
+		{ID: "gc-dup-a", Title: "dup a issue", CreatedAt: base.Add(100 * time.Second), Labels: []string{"dup-prefix"}},
+		{ID: "gc-dup-b", Title: "dup b issue", CreatedAt: base.Add(1 * time.Second), Labels: []string{"dup-prefix"}},
 	} {
 		insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", issue)
 	}
 	for _, wisp := range []testDoltliteIssue{
-		{ID: "pc-dup-a", Title: "dup a wisp", CreatedAt: base.Add(99 * time.Second), Labels: []string{"dup-prefix"}, NoHistory: true},
-		{ID: "pc-dup-b", Title: "dup b wisp", CreatedAt: base.Add(98 * time.Second), Labels: []string{"dup-prefix"}, NoHistory: true},
-		{ID: "pc-dup-c", Title: "dup c wisp", CreatedAt: base.Add(97 * time.Second), Labels: []string{"dup-prefix"}, NoHistory: true},
+		{ID: "gc-dup-a", Title: "dup a wisp", CreatedAt: base.Add(99 * time.Second), Labels: []string{"dup-prefix"}, NoHistory: true},
+		{ID: "gc-dup-b", Title: "dup b wisp", CreatedAt: base.Add(98 * time.Second), Labels: []string{"dup-prefix"}, NoHistory: true},
+		{ID: "gc-dup-c", Title: "dup c wisp", CreatedAt: base.Add(97 * time.Second), Labels: []string{"dup-prefix"}, NoHistory: true},
 	} {
 		insertTestDoltliteIssue(t, writer, "wisps", "wisp_labels", "wisp_dependencies", wisp)
 	}
@@ -1029,18 +1029,18 @@ func TestDoltliteReadStoreBoundedMultiTableMergeKeepsGlobalTopN(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List unbounded: %v", err)
 	}
-	if got := testBeadIDs(all); !slices.Equal(got, []string{"pc-dup-a", "pc-dup-c", "pc-dup-b"}) {
-		t.Fatalf("unbounded ids = %v, want [pc-dup-a pc-dup-c pc-dup-b]", got)
+	if got := testBeadIDs(all); !slices.Equal(got, []string{"gc-dup-a", "gc-dup-c", "gc-dup-b"}) {
+		t.Fatalf("unbounded ids = %v, want [gc-dup-a gc-dup-c gc-dup-b]", got)
 	}
 
 	// The bounded read must equal the unbounded top-2, not the per-table
-	// limited prefix [pc-dup-a pc-dup-b].
+	// limited prefix [gc-dup-a gc-dup-b].
 	top2, err := store.List(ListQuery{Label: "dup-prefix", Sort: SortCreatedDesc, Limit: 2, SkipLabels: true})
 	if err != nil {
 		t.Fatalf("List limit 2: %v", err)
 	}
-	if got := testBeadIDs(top2); !slices.Equal(got, []string{"pc-dup-a", "pc-dup-c"}) {
-		t.Fatalf("bounded top-2 ids = %v, want [pc-dup-a pc-dup-c]", got)
+	if got := testBeadIDs(top2); !slices.Equal(got, []string{"gc-dup-a", "gc-dup-c"}) {
+		t.Fatalf("bounded top-2 ids = %v, want [gc-dup-a gc-dup-c]", got)
 	}
 }
 
@@ -1060,24 +1060,24 @@ func TestDoltliteReadStoreBoundedTopNAvoidsFullHistoryHydration(t *testing.T) {
 
 	base := time.Date(2026, 6, 7, 12, 0, 0, 0, time.UTC)
 	for _, issue := range []testDoltliteIssue{
-		{ID: "pc-bt-i1", Title: "i1", CreatedAt: base.Add(10 * time.Second), Labels: []string{"bt"}},
-		{ID: "pc-bt-i2", Title: "i2", CreatedAt: base.Add(8 * time.Second), Labels: []string{"bt"}},
-		{ID: "pc-bt-i3", Title: "i3", CreatedAt: base.Add(2 * time.Second), Labels: []string{"bt"}},
+		{ID: "gc-bt-i1", Title: "i1", CreatedAt: base.Add(10 * time.Second), Labels: []string{"bt"}},
+		{ID: "gc-bt-i2", Title: "i2", CreatedAt: base.Add(8 * time.Second), Labels: []string{"bt"}},
+		{ID: "gc-bt-i3", Title: "i3", CreatedAt: base.Add(2 * time.Second), Labels: []string{"bt"}},
 	} {
 		insertTestDoltliteIssue(t, writer, "issues", "labels", "dependencies", issue)
 	}
 	for _, wisp := range []testDoltliteIssue{
-		{ID: "pc-bt-w1", Title: "w1", CreatedAt: base.Add(9 * time.Second), Labels: []string{"bt"}, NoHistory: true},
-		{ID: "pc-bt-i2", Title: "i2 wisp twin", CreatedAt: base.Add(7 * time.Second), Labels: []string{"bt"}, NoHistory: true},
-		{ID: "pc-bt-w2", Title: "w2", CreatedAt: base.Add(5 * time.Second), Labels: []string{"bt"}, NoHistory: true},
-		{ID: "pc-bt-eph", Title: "ephemeral", CreatedAt: base.Add(100 * time.Second), Labels: []string{"bt"}, Ephemeral: true},
+		{ID: "gc-bt-w1", Title: "w1", CreatedAt: base.Add(9 * time.Second), Labels: []string{"bt"}, NoHistory: true},
+		{ID: "gc-bt-i2", Title: "i2 wisp twin", CreatedAt: base.Add(7 * time.Second), Labels: []string{"bt"}, NoHistory: true},
+		{ID: "gc-bt-w2", Title: "w2", CreatedAt: base.Add(5 * time.Second), Labels: []string{"bt"}, NoHistory: true},
+		{ID: "gc-bt-eph", Title: "ephemeral", CreatedAt: base.Add(100 * time.Second), Labels: []string{"bt"}, Ephemeral: true},
 	} {
 		insertTestDoltliteIssue(t, writer, "wisps", "wisp_labels", "wisp_dependencies", wisp)
 	}
 
 	// Ground truth: the ephemeral wisp is excluded from TierIssues, the i2 wisp
 	// twin folds into its durable issue, sorted created-desc.
-	wantUnbounded := []string{"pc-bt-i1", "pc-bt-w1", "pc-bt-i2", "pc-bt-w2", "pc-bt-i3"}
+	wantUnbounded := []string{"gc-bt-i1", "gc-bt-w1", "gc-bt-i2", "gc-bt-w2", "gc-bt-i3"}
 	all, err := store.List(ListQuery{Label: "bt", Sort: SortCreatedDesc})
 	if err != nil {
 		t.Fatalf("List unbounded: %v", err)
@@ -1094,8 +1094,8 @@ func TestDoltliteReadStoreBoundedTopNAvoidsFullHistoryHydration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("selectBoundedTopNIDs: %v", err)
 	}
-	if !slices.Equal(ids, []string{"pc-bt-i1", "pc-bt-w1", "pc-bt-i2"}) {
-		t.Fatalf("selected top-3 ids = %v, want [pc-bt-i1 pc-bt-w1 pc-bt-i2]", ids)
+	if !slices.Equal(ids, []string{"gc-bt-i1", "gc-bt-w1", "gc-bt-i2"}) {
+		t.Fatalf("selected top-3 ids = %v, want [gc-bt-i1 gc-bt-w1 gc-bt-i2]", ids)
 	}
 
 	// End to end the bounded List equals the unbounded top-3, and the hydrated
@@ -1104,15 +1104,15 @@ func TestDoltliteReadStoreBoundedTopNAvoidsFullHistoryHydration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List limit 3: %v", err)
 	}
-	if got := testBeadIDs(top3); !slices.Equal(got, []string{"pc-bt-i1", "pc-bt-w1", "pc-bt-i2"}) {
-		t.Fatalf("bounded top-3 ids = %v, want [pc-bt-i1 pc-bt-w1 pc-bt-i2]", got)
+	if got := testBeadIDs(top3); !slices.Equal(got, []string{"gc-bt-i1", "gc-bt-w1", "gc-bt-i2"}) {
+		t.Fatalf("bounded top-3 ids = %v, want [gc-bt-i1 gc-bt-w1 gc-bt-i2]", got)
 	}
-	w1 := findTestBead(t, top3, "pc-bt-w1")
+	w1 := findTestBead(t, top3, "gc-bt-w1")
 	if !slices.Contains(w1.Labels, "bt") {
-		t.Fatalf("hydrated wisp pc-bt-w1 missing label bt: %#v", w1.Labels)
+		t.Fatalf("hydrated wisp gc-bt-w1 missing label bt: %#v", w1.Labels)
 	}
 	if !w1.NoHistory {
-		t.Fatalf("hydrated wisp pc-bt-w1 should be NoHistory: %#v", w1)
+		t.Fatalf("hydrated wisp gc-bt-w1 should be NoHistory: %#v", w1)
 	}
 
 	// TierBoth takes the same bounded fast path but applies no tier filter, so
@@ -1122,8 +1122,8 @@ func TestDoltliteReadStoreBoundedTopNAvoidsFullHistoryHydration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List TierBoth limit 1: %v", err)
 	}
-	if got := testBeadIDs(bothTop1); !slices.Equal(got, []string{"pc-bt-eph"}) {
-		t.Fatalf("TierBoth bounded top-1 ids = %v, want [pc-bt-eph]", got)
+	if got := testBeadIDs(bothTop1); !slices.Equal(got, []string{"gc-bt-eph"}) {
+		t.Fatalf("TierBoth bounded top-1 ids = %v, want [gc-bt-eph]", got)
 	}
 }
 
@@ -1164,22 +1164,22 @@ func TestDoltliteReadStoreBoundedSameSecondPrefixMatchesUnbounded(t *testing.T) 
 
 	t.Run("tier_issues_multi_table", func(t *testing.T) {
 		issues := []testDoltliteIssue{
-			{ID: "pc-ss-a", Title: "a", CreatedAt: base.Add(800 * time.Millisecond), Labels: []string{"ss"}},
-			{ID: "pc-ss-c", Title: "c", CreatedAt: base.Add(400 * time.Millisecond), Labels: []string{"ss"}},
+			{ID: "gc-ss-a", Title: "a", CreatedAt: base.Add(800 * time.Millisecond), Labels: []string{"ss"}},
+			{ID: "gc-ss-c", Title: "c", CreatedAt: base.Add(400 * time.Millisecond), Labels: []string{"ss"}},
 		}
 		wisps := []testDoltliteIssue{
-			{ID: "pc-ss-b", Title: "b", CreatedAt: base.Add(600 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
-			{ID: "pc-ss-d", Title: "d", CreatedAt: base.Add(200 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
+			{ID: "gc-ss-b", Title: "b", CreatedAt: base.Add(600 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
+			{ID: "gc-ss-d", Title: "d", CreatedAt: base.Add(200 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
 		}
 		assertPrefixParity(t, newDoltliteStoreWithRows(t, issues, wisps), TierIssues)
 	})
 
 	t.Run("tier_wisps_single_table", func(t *testing.T) {
 		wisps := []testDoltliteIssue{
-			{ID: "pc-ss-a", Title: "a", CreatedAt: base.Add(800 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
-			{ID: "pc-ss-b", Title: "b", CreatedAt: base.Add(600 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
-			{ID: "pc-ss-c", Title: "c", CreatedAt: base.Add(400 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
-			{ID: "pc-ss-d", Title: "d", CreatedAt: base.Add(200 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
+			{ID: "gc-ss-a", Title: "a", CreatedAt: base.Add(800 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
+			{ID: "gc-ss-b", Title: "b", CreatedAt: base.Add(600 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
+			{ID: "gc-ss-c", Title: "c", CreatedAt: base.Add(400 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
+			{ID: "gc-ss-d", Title: "d", CreatedAt: base.Add(200 * time.Millisecond), Labels: []string{"ss"}, NoHistory: true},
 		}
 		assertPrefixParity(t, newDoltliteStoreWithRows(t, nil, wisps), TierWisps)
 	})
@@ -1232,12 +1232,12 @@ func TestDoltliteReadStoreBoundedMixedTimestampLayoutPrefixMatchesUnbounded(t *t
 		// wisps carry space-separated text, so stored layout interleaves true instant
 		// order across the two tables the bounded multi-table read unions.
 		issues := []testDoltliteIssue{
-			{ID: "pc-ml-a", Title: "a", CreatedAt: base.Add(1 * time.Second), RawCreatedAt: rfc3339(base.Add(1 * time.Second)), Labels: []string{"ml"}},
-			{ID: "pc-ml-c", Title: "c", CreatedAt: base.Add(3 * time.Second), RawCreatedAt: rfc3339(base.Add(3 * time.Second)), Labels: []string{"ml"}},
+			{ID: "gc-ml-a", Title: "a", CreatedAt: base.Add(1 * time.Second), RawCreatedAt: rfc3339(base.Add(1 * time.Second)), Labels: []string{"ml"}},
+			{ID: "gc-ml-c", Title: "c", CreatedAt: base.Add(3 * time.Second), RawCreatedAt: rfc3339(base.Add(3 * time.Second)), Labels: []string{"ml"}},
 		}
 		wisps := []testDoltliteIssue{
-			{ID: "pc-ml-b", Title: "b", CreatedAt: base.Add(2 * time.Second), RawCreatedAt: spaced(base.Add(2 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
-			{ID: "pc-ml-d", Title: "d", CreatedAt: base.Add(4 * time.Second), RawCreatedAt: spaced(base.Add(4 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
+			{ID: "gc-ml-b", Title: "b", CreatedAt: base.Add(2 * time.Second), RawCreatedAt: spaced(base.Add(2 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
+			{ID: "gc-ml-d", Title: "d", CreatedAt: base.Add(4 * time.Second), RawCreatedAt: spaced(base.Add(4 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
 		}
 		assertPrefixParity(t, newDoltliteStoreWithRows(t, issues, wisps), TierIssues)
 	})
@@ -1246,10 +1246,10 @@ func TestDoltliteReadStoreBoundedMixedTimestampLayoutPrefixMatchesUnbounded(t *t
 		// One table, layouts alternating by instant, so the single-table SQL
 		// ORDER BY ... LIMIT must still cut the chronological prefix.
 		wisps := []testDoltliteIssue{
-			{ID: "pc-ml-a", Title: "a", CreatedAt: base.Add(1 * time.Second), RawCreatedAt: rfc3339(base.Add(1 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
-			{ID: "pc-ml-b", Title: "b", CreatedAt: base.Add(2 * time.Second), RawCreatedAt: spaced(base.Add(2 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
-			{ID: "pc-ml-c", Title: "c", CreatedAt: base.Add(3 * time.Second), RawCreatedAt: rfc3339(base.Add(3 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
-			{ID: "pc-ml-d", Title: "d", CreatedAt: base.Add(4 * time.Second), RawCreatedAt: spaced(base.Add(4 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
+			{ID: "gc-ml-a", Title: "a", CreatedAt: base.Add(1 * time.Second), RawCreatedAt: rfc3339(base.Add(1 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
+			{ID: "gc-ml-b", Title: "b", CreatedAt: base.Add(2 * time.Second), RawCreatedAt: spaced(base.Add(2 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
+			{ID: "gc-ml-c", Title: "c", CreatedAt: base.Add(3 * time.Second), RawCreatedAt: rfc3339(base.Add(3 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
+			{ID: "gc-ml-d", Title: "d", CreatedAt: base.Add(4 * time.Second), RawCreatedAt: spaced(base.Add(4 * time.Second)), Labels: []string{"ml"}, NoHistory: true},
 		}
 		assertPrefixParity(t, newDoltliteStoreWithRows(t, nil, wisps), TierWisps)
 	})
@@ -1286,10 +1286,10 @@ func TestDoltliteReadStoreBoundedHydrationChunksLargeIDSet(t *testing.T) {
 	// Chunked hydration must not change which ids survive the cut or their order:
 	// the rows are id-ordered with strictly increasing created_at, so the asc
 	// result is the seed order from first to last id.
-	if got[0].ID != "pc-bulk-000000" {
-		t.Fatalf("first row = %q, want pc-bulk-000000", got[0].ID)
+	if got[0].ID != "gc-bulk-000000" {
+		t.Fatalf("first row = %q, want gc-bulk-000000", got[0].ID)
 	}
-	if last, want := got[len(got)-1].ID, fmt.Sprintf("pc-bulk-%06d", rowCount-1); last != want {
+	if last, want := got[len(got)-1].ID, fmt.Sprintf("gc-bulk-%06d", rowCount-1); last != want {
 		t.Fatalf("last row = %q, want %q", last, want)
 	}
 }
@@ -1334,7 +1334,7 @@ func newDoltliteStoreWithBulkIssues(t testing.TB, n int) *DoltliteReadStore {
 	}
 	for i := 0; i < n; i++ {
 		ts := base.Add(time.Duration(i) * time.Second).Format(time.RFC3339Nano)
-		id := fmt.Sprintf("pc-bulk-%06d", i)
+		id := fmt.Sprintf("gc-bulk-%06d", i)
 		if _, err := stmt.Exec(id, id, ts, ts); err != nil {
 			t.Fatalf("bulk insert row %d: %v", i, err)
 		}
@@ -1400,7 +1400,7 @@ func TestDoltliteReadStoreReadyLimitCutsDeterministicPrefixOnTies(t *testing.T) 
 	tie := doltliteSQLiteTime(time.Date(2026, 6, 7, 12, 0, 0, 0, time.UTC))
 	// Insert in an order (c, a, b) that differs from both id directions so
 	// an insertion-ordered tie-cut cannot accidentally match the contract.
-	for _, id := range []string{"pc-rtie-c", "pc-rtie-a", "pc-rtie-b"} {
+	for _, id := range []string{"gc-rtie-c", "gc-rtie-a", "gc-rtie-b"} {
 		if _, err := writer.Exec(`INSERT INTO issues (
 			id, title, status, issue_type, priority, created_at, updated_at,
 			assignee, description, design, acceptance_criteria, notes, metadata
@@ -1414,8 +1414,8 @@ func TestDoltliteReadStoreReadyLimitCutsDeterministicPrefixOnTies(t *testing.T) 
 	if err != nil {
 		t.Fatalf("Ready limit 2: %v", err)
 	}
-	if got := testBeadIDs(top2); !slices.Equal(got, []string{"pc-rtie-a", "pc-rtie-b"}) {
-		t.Fatalf("ready limit-2 ids = %v, want [pc-rtie-a pc-rtie-b]", got)
+	if got := testBeadIDs(top2); !slices.Equal(got, []string{"gc-rtie-a", "gc-rtie-b"}) {
+		t.Fatalf("ready limit-2 ids = %v, want [gc-rtie-a gc-rtie-b]", got)
 	}
 }
 
@@ -1427,12 +1427,12 @@ func TestDoltliteCachingStoreLiveFastReadDoesNotEraseDependencyCache(t *testing.
 	if err := cache.Prime(context.Background()); err != nil {
 		t.Fatalf("Prime: %v", err)
 	}
-	before, err := cache.DepList("pc-child", "down")
+	before, err := cache.DepList("gc-child", "down")
 	if err != nil {
 		t.Fatalf("DepList before fast read: %v", err)
 	}
-	if len(before) != 1 || before[0].DependsOnID != "pc-parent" {
-		t.Fatalf("deps before fast read = %#v, want parent pc-parent", before)
+	if len(before) != 1 || before[0].DependsOnID != "gc-parent" {
+		t.Fatalf("deps before fast read = %#v, want parent gc-parent", before)
 	}
 
 	if _, err := cache.List(ListQuery{
@@ -1443,12 +1443,12 @@ func TestDoltliteCachingStoreLiveFastReadDoesNotEraseDependencyCache(t *testing.
 		t.Fatalf("fast live List: %v", err)
 	}
 
-	after, err := cache.DepList("pc-child", "down")
+	after, err := cache.DepList("gc-child", "down")
 	if err != nil {
 		t.Fatalf("DepList after fast read: %v", err)
 	}
-	if len(after) != 1 || after[0].DependsOnID != "pc-parent" {
-		t.Fatalf("deps after fast read = %#v, want parent pc-parent", after)
+	if len(after) != 1 || after[0].DependsOnID != "gc-parent" {
+		t.Fatalf("deps after fast read = %#v, want parent gc-parent", after)
 	}
 }
 
@@ -1479,7 +1479,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 	now := time.Now().UTC()
 	created := []testDoltliteIssue{
 		{
-			ID:          "pc-session",
+			ID:          "gc-session",
 			Title:       "session",
 			Status:      "open",
 			IssueType:   "session",
@@ -1489,32 +1489,32 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Description: "session bead",
 		},
 		{
-			ID:        "pc-parent",
+			ID:        "gc-parent",
 			Title:     "parent",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now,
 		},
 		{
-			ID:        "pc-child",
+			ID:        "gc-child",
 			Title:     "child",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now,
 			Dependencies: []testDoltliteDependency{{
-				DependsOnID: "pc-parent",
+				DependsOnID: "gc-parent",
 				Type:        "parent-child",
 			}},
 		},
 		{
-			ID:        "pc-ready",
+			ID:        "gc-ready",
 			Title:     "ready",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now,
 		},
 		{
-			ID:        "pc-assigned-progress",
+			ID:        "gc-assigned-progress",
 			Title:     "assigned progress",
 			Status:    "in_progress",
 			IssueType: "task",
@@ -1522,7 +1522,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Assignee:  "rig/worker",
 		},
 		{
-			ID:        "pc-assigned-ready",
+			ID:        "gc-assigned-ready",
 			Title:     "assigned ready",
 			Status:    "open",
 			IssueType: "task",
@@ -1530,7 +1530,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Assignee:  "rig/ready-worker",
 		},
 		{
-			ID:        "pc-routed",
+			ID:        "gc-routed",
 			Title:     "routed",
 			Status:    "open",
 			IssueType: "task",
@@ -1538,25 +1538,25 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Metadata:  map[string]string{"pc.routed_to": "rig/polecat"},
 		},
 		{
-			ID:        "pc-blocker",
+			ID:        "gc-blocker",
 			Title:     "blocker",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now,
 		},
 		{
-			ID:        "pc-blocked",
+			ID:        "gc-blocked",
 			Title:     "blocked",
 			Status:    "open",
 			IssueType: "task",
 			CreatedAt: now,
 			Dependencies: []testDoltliteDependency{{
-				DependsOnID: "pc-blocker",
+				DependsOnID: "gc-blocker",
 				Type:        "blocks",
 			}},
 		},
 		{
-			ID:        "pc-nudge",
+			ID:        "gc-nudge",
 			Title:     "Queued nudge for gastown/polecat",
 			Status:    "open",
 			IssueType: "chore",
@@ -1569,11 +1569,11 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 				"source":         "wait",
 				"state":          "queued",
 				"target_session": "gastown__polecat-abc123",
-				"wait_bead_id":   "pc-wait",
+				"wait_bead_id":   "gc-wait",
 			},
 		},
 		{
-			ID:        "pc-wait",
+			ID:        "gc-wait",
 			Title:     "Wait for dependency",
 			Status:    "open",
 			IssueType: "task",
@@ -1585,7 +1585,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			},
 		},
 		{
-			ID:        "pc-order-closed",
+			ID:        "gc-order-closed",
 			Title:     "order:rig/sweep",
 			Status:    "closed",
 			IssueType: "task",
@@ -1593,7 +1593,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Labels:    []string{"order-run:rig/sweep", "pc:order-tracking"},
 		},
 		{
-			ID:        "pc-order-open",
+			ID:        "gc-order-open",
 			Title:     "order:rig/active",
 			Status:    "open",
 			IssueType: "task",
@@ -1601,7 +1601,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			Labels:    []string{"order-run:rig/active", "pc:order-tracking"},
 		},
 		{
-			ID:        "pc-tier-issue",
+			ID:        "gc-tier-issue",
 			Title:     "tier issue",
 			Status:    "open",
 			IssueType: "task",
@@ -1613,7 +1613,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 		insertTestDoltliteIssue(t, db, "issues", "labels", "dependencies", issue)
 	}
 	insertTestDoltliteIssue(t, db, "wisps", "wisp_labels", "wisp_dependencies", testDoltliteIssue{
-		ID:        "pc-tier-wisp",
+		ID:        "gc-tier-wisp",
 		Title:     "tier wisp",
 		Status:    "open",
 		IssueType: "task",
@@ -1624,7 +1624,7 @@ func newTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 		Ephemeral: true,
 	})
 	insertTestDoltliteIssue(t, db, "wisps", "wisp_labels", "wisp_dependencies", testDoltliteIssue{
-		ID:        "pc-tier-nohistory",
+		ID:        "gc-tier-nohistory",
 		Title:     "tier no-history",
 		Status:    "open",
 		IssueType: "task",
@@ -1864,17 +1864,17 @@ func newLegacyTestDoltliteReadStore(t *testing.T) (*DoltliteReadStore, func()) {
 			id, title, status, issue_type, priority, created_at, updated_at,
 			assignee, description, design, acceptance_criteria, notes, metadata
 		) VALUES (?, ?, 'open', 'task', 2, ?, ?, '', '', '', '', '', '{}')`,
-			[]any{"pc-legacy-issue", "legacy issue", now, now},
+			[]any{"gc-legacy-issue", "legacy issue", now, now},
 		},
-		{`INSERT INTO labels (issue_id, label) VALUES ('pc-legacy-issue', 'tier-test')`, nil},
+		{`INSERT INTO labels (issue_id, label) VALUES ('gc-legacy-issue', 'tier-test')`, nil},
 		{
 			`INSERT INTO wisps (
 			id, title, status, issue_type, priority, created_at, updated_at,
 			assignee, description, design, acceptance_criteria, notes, metadata
 		) VALUES (?, ?, 'open', 'task', 2, ?, ?, '', '', '', '', '', '{}')`,
-			[]any{"pc-legacy-wisp", "legacy wisp", now, now},
+			[]any{"gc-legacy-wisp", "legacy wisp", now, now},
 		},
-		{`INSERT INTO wisp_labels (issue_id, label) VALUES ('pc-legacy-wisp', 'tier-test')`, nil},
+		{`INSERT INTO wisp_labels (issue_id, label) VALUES ('gc-legacy-wisp', 'tier-test')`, nil},
 	} {
 		if _, err := db.Exec(stmt.sql, stmt.args...); err != nil {
 			t.Fatalf("seed legacy doltlite fixture: %v\nstmt: %s", err, stmt.sql)
@@ -2230,15 +2230,15 @@ func TestDoltliteDependencySnapshotCompletenessIsGuarded(t *testing.T) {
 	store, closeStore := newTestDoltliteReadStore(t)
 	defer closeStore()
 
-	deps, complete, err := store.dependencySnapshotForCache([]string{"pc-child"})
+	deps, complete, err := store.dependencySnapshotForCache([]string{"gc-child"})
 	if err != nil {
 		t.Fatalf("dependencySnapshotForCache: %v", err)
 	}
 	if !complete {
 		t.Fatal("DoltLite reported an incomplete dependency snapshot; DepListBatch reads every down edge of the ids it is given")
 	}
-	if len(deps["pc-child"]) != 1 || deps["pc-child"][0].DependsOnID != "pc-parent" {
-		t.Fatalf("snapshot deps = %#v, want pc-child -> pc-parent", deps["pc-child"])
+	if len(deps["gc-child"]) != 1 || deps["gc-child"][0].DependsOnID != "gc-parent" {
+		t.Fatalf("snapshot deps = %#v, want gc-child -> gc-parent", deps["gc-child"])
 	}
 
 	cache := NewCachingStoreForTest(store, nil)
@@ -2251,11 +2251,11 @@ func TestDoltliteDependencySnapshotCompletenessIsGuarded(t *testing.T) {
 	if !depsComplete {
 		t.Fatal("cache depsComplete = false over a DoltLite snapshot that carries every down edge: cached dep and readiness reads would delegate for the life of the process")
 	}
-	cached, err := cache.DepList("pc-child", "down")
+	cached, err := cache.DepList("gc-child", "down")
 	if err != nil {
 		t.Fatalf("cached DepList: %v", err)
 	}
-	if len(cached) != 1 || cached[0].DependsOnID != "pc-parent" {
-		t.Fatalf("cached DepList = %#v, want the snapshot's pc-child -> pc-parent", cached)
+	if len(cached) != 1 || cached[0].DependsOnID != "gc-parent" {
+		t.Fatalf("cached DepList = %#v, want the snapshot's gc-child -> gc-parent", cached)
 	}
 }

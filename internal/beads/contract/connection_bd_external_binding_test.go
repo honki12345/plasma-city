@@ -90,7 +90,7 @@ func TestResolveDoltConnectionTargetKeepsCanonicalEndpointOverBdMetadataBinding(
 	fs := fsys.OSFS{}
 	city := t.TempDir()
 	writeCanonicalConfig(t, fs, city, ConfigState{
-		IssuePrefix:    "pc",
+		IssuePrefix:    "gc",
 		EndpointOrigin: EndpointOriginCityCanonical,
 		EndpointStatus: EndpointStatusVerified,
 		DoltHost:       "canonical.example",
@@ -133,12 +133,12 @@ func TestResolveDoltConnectionTargetPrefersLiveLocalServerOverExternalMarker(t *
 const staleBdBindingPort = 1
 
 // bd 1.3.0's `init --server` records whichever server it was pointed at in the
-// scope's metadata, including the one pc manages, so a pc-managed rig carries
+// scope's metadata, including the one pc manages, so a gc-managed rig carries
 // a binding naming the port pc's server had on the day the rig was
 // initialized. pc brings that server back on a fresh port every start and the
 // record does not follow. pc's own canonical `pc.endpoint_origin:
 // inherited_city` marker says the endpoint is pc's to resolve: the city's live
-// runtime outranks the stale record, exactly as a pc-canonical managed city
+// runtime outranks the stale record, exactly as a gc-canonical managed city
 // keeps its runtime over a binding.
 func TestResolveDoltConnectionTargetInheritedManagedRigIgnoresStaleBdBinding(t *testing.T) {
 	fs := fsys.OSFS{}
@@ -155,7 +155,7 @@ func TestResolveDoltConnectionTargetInheritedManagedRigIgnoresStaleBdBinding(t *
 
 	target, err := ResolveDoltConnectionTarget(fs, city, rig)
 	if err != nil {
-		t.Fatalf("ResolveDoltConnectionTarget() on a pc-canonical inherited rig: %v", err)
+		t.Fatalf("ResolveDoltConnectionTarget() on a gc-canonical inherited rig: %v", err)
 	}
 	if target.External || target.Host != "127.0.0.1" || target.Port != port || target.Database != "fe" {
 		t.Fatalf("target = %+v, want the city's live managed runtime on 127.0.0.1:%s, not bd's stale record on %d", target, port, staleBdBindingPort)

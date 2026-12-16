@@ -44,7 +44,7 @@ func TestStoreGetSpeaksInfo(t *testing.T) {
 		"__title":      "My Session",
 		"template":     "polecat",
 		"state":        "asleep",
-		"alias":        "pc-1",
+		"alias":        "gc-1",
 		"agent_name":   "polecat-7",
 		"provider":     "claude",
 		"command":      "claude --foo",
@@ -64,7 +64,7 @@ func TestStoreGetSpeaksInfo(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("Get returned Info mismatch:\n got = %+v\nwant = %+v", got, want)
 	}
-	if got.ID != "s-get-1" || got.Title != "My Session" || got.Alias != "pc-1" {
+	if got.ID != "s-get-1" || got.Title != "My Session" || got.Alias != "gc-1" {
 		t.Fatalf("Get returned unexpected scalar fields: %+v", got)
 	}
 	if got.State != StateAsleep {
@@ -87,14 +87,14 @@ func TestStoreGetNotFound(t *testing.T) {
 // guard. Get and GetPersistedResponse share validatedBead, so both are covered.
 func TestStoreGetNilInnerStore(t *testing.T) {
 	is := NewStore(beads.SessionStore{Store: nil})
-	_, err := is.Get("pc-1")
+	_, err := is.Get("gc-1")
 	if err == nil {
 		t.Fatal("Get on nil inner store: want error, got nil")
 	}
 	if !errors.Is(err, beads.ErrNotFound) {
 		t.Fatalf("Get on nil inner store: want errors.Is(beads.ErrNotFound), got %v", err)
 	}
-	if _, _, perr := is.GetPersistedResponse("pc-1"); !errors.Is(perr, beads.ErrNotFound) {
+	if _, _, perr := is.GetPersistedResponse("gc-1"); !errors.Is(perr, beads.ErrNotFound) {
 		t.Fatalf("GetPersistedResponse on nil inner store: want errors.Is(beads.ErrNotFound), got %v", perr)
 	}
 }

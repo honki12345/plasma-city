@@ -830,10 +830,10 @@ if [ "${BD_EXPORT_AUTO:-}" != "false" ]; then
 fi
 case "${1:-}" in
   show)
-    printf '[{"id":"pc-1","title":"ok"}]\n'
+    printf '[{"id":"gc-1","title":"ok"}]\n'
     ;;
   update)
-    printf '{"id":"pc-1","status":"in_progress"}\n'
+    printf '{"id":"gc-1","status":"in_progress"}\n'
     ;;
   *)
     exit 2
@@ -855,8 +855,8 @@ esac
 		// TestGcBdDisclosesAnsweringStore); this test's own concern —
 		// BD_EXPORT_AUTO is suppressed and no auto-export error reaches the
 		// operator — is unaffected by that one additive line.
-		{args: []string{"show", "pc-1", "--json"}, wantStderr: "pc bd: answering from the city store\n"},
-		{args: []string{"update", "pc-1", "--claim", "--json"}, wantStderr: ""},
+		{args: []string{"show", "gc-1", "--json"}, wantStderr: "pc bd: answering from the city store\n"},
+		{args: []string{"update", "gc-1", "--claim", "--json"}, wantStderr: ""},
 	} {
 		args := tc.args
 		var stdout, stderr bytes.Buffer
@@ -898,7 +898,7 @@ name = "demo"
 		t.Fatal(err)
 	}
 	jsonlPath := filepath.Join(beadsDir, "issues.jsonl")
-	if err := os.WriteFile(jsonlPath, []byte(`{"_type":"issue","id":"pc-1"}`+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(jsonlPath, []byte(`{"_type":"issue","id":"gc-1"}`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -906,7 +906,7 @@ name = "demo"
 	script := filepath.Join(binDir, "bd")
 	if err := os.WriteFile(script, []byte(`#!/bin/sh
 set -eu
-printf '[{"id":"pc-1","title":"ok"}]\n'
+printf '[{"id":"gc-1","title":"ok"}]\n'
 `), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -914,7 +914,7 @@ printf '[{"id":"pc-1","title":"ok"}]\n'
 	t.Setenv("PC_CITY_PATH", cityDir)
 
 	var stdout, stderr bytes.Buffer
-	if got := doBd([]string{"show", "pc-1", "--json"}, &stdout, &stderr); got != 0 {
+	if got := doBd([]string{"show", "gc-1", "--json"}, &stdout, &stderr); got != 0 {
 		t.Fatalf("doBd() = %d, want 0; stdout=%q stderr=%q", got, stdout.String(), stderr.String())
 	}
 	if _, err := os.Stat(jsonlPath); !os.IsNotExist(err) {
@@ -1298,7 +1298,7 @@ func TestBdRigWorktreeStoreConsistentAcrossRawBdGcBdAndProviderStore(t *testing.
 	}{
 		// Keep the city database intentionally unprovisioned. A worktree-routing
 		// regression must fail against hq instead of reaching the rig's fe store.
-		{name: "city", root: cityPath, prefix: "pc", database: "hq", origin: contract.EndpointOriginCityCanonical},
+		{name: "city", root: cityPath, prefix: "gc", database: "hq", origin: contract.EndpointOriginCityCanonical},
 		{name: "rig", root: rigPath, prefix: "fe", database: "fe", origin: contract.EndpointOriginExplicit},
 	} {
 		if err := os.MkdirAll(filepath.Join(scope.root, ".beads"), 0o700); err != nil {
@@ -1449,8 +1449,8 @@ func TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix(t *testing.
 		t.Fatalf("MkdirAll(rawDir): %v", err)
 	}
 	rawID := parseCreatedBeadID(t, runRawBDFromDir(t, bdPath, rawDir, "create", "--json", "fresh city bead", "-t", "task"))
-	if got := beadPrefix(nil, rawID); got != "pc" {
-		t.Fatalf("raw city bead prefix = %q, want %q", got, "pc")
+	if got := beadPrefix(nil, rawID); got != "gc" {
+		t.Fatalf("raw city bead prefix = %q, want %q", got, "gc")
 	}
 	providerStore, err := openStoreAtForCity(cityPath, cityPath)
 	if err != nil {
@@ -1460,8 +1460,8 @@ func TestFreshManagedBdCityInitSeedsPinnedHQDatabaseAndKeepsGCPrefix(t *testing.
 	if err != nil {
 		t.Fatalf("providerStore.Create: %v", err)
 	}
-	if got := beadPrefix(nil, providerBead.ID); got != "pc" {
-		t.Fatalf("provider city bead prefix = %q, want %q", got, "pc")
+	if got := beadPrefix(nil, providerBead.ID); got != "gc" {
+		t.Fatalf("provider city bead prefix = %q, want %q", got, "gc")
 	}
 }
 
@@ -2755,7 +2755,7 @@ func TestDoBdReleaseIfCurrentUpdatesOnlyMatchingAssignment(t *testing.T) {
 		t.Fatalf("Update status: %v", err)
 	}
 
-	target := execStoreTarget{ScopeRoot: cityDir, ScopeKind: "city", Prefix: "pc"}
+	target := execStoreTarget{ScopeRoot: cityDir, ScopeKind: "city", Prefix: "gc"}
 	var stdout, stderr bytes.Buffer
 	if got := doBdReleaseIfCurrent(cityDir, nil, target, created.ID, "worker-2", &stdout, &stderr); got != 0 {
 		t.Fatalf("doBdReleaseIfCurrent wrong assignee = %d, want 0; stderr=%q", got, stderr.String())
@@ -3049,7 +3049,7 @@ func TestGcBdPassthroughResolvesBdBinary(t *testing.T) {
 		}
 
 		var stdout, stderr bytes.Buffer
-		if got := doBd([]string{"show", "pc-1"}, &stdout, &stderr); got != 0 {
+		if got := doBd([]string{"show", "gc-1"}, &stdout, &stderr); got != 0 {
 			t.Fatalf("doBd() = %d, want 0; stdout=%q stderr=%q", got, stdout.String(), stderr.String())
 		}
 		if got := strings.TrimSpace(stdout.String()); got != "pinned-bd" {
@@ -3073,7 +3073,7 @@ func TestGcBdPassthroughResolvesBdBinary(t *testing.T) {
 		}
 
 		var stdout, stderr bytes.Buffer
-		if got := doBd([]string{"show", "pc-1"}, &stdout, &stderr); got != 0 {
+		if got := doBd([]string{"show", "gc-1"}, &stdout, &stderr); got != 0 {
 			t.Fatalf("doBd() = %d, want 0; stdout=%q stderr=%q", got, stdout.String(), stderr.String())
 		}
 		if got := strings.TrimSpace(stdout.String()); got != "pinned-bd" {
@@ -3088,7 +3088,7 @@ func TestGcBdPassthroughResolvesBdBinary(t *testing.T) {
 		}
 
 		var stdout, stderr bytes.Buffer
-		if got := doBd([]string{"show", "pc-1"}, &stdout, &stderr); got != 0 {
+		if got := doBd([]string{"show", "gc-1"}, &stdout, &stderr); got != 0 {
 			t.Fatalf("doBd() = %d, want 0; stdout=%q stderr=%q", got, stdout.String(), stderr.String())
 		}
 		if got := strings.TrimSpace(stdout.String()); got != "ambient-bd" {
@@ -3406,7 +3406,7 @@ func TestGcBdPassthroughIgnoresStaleAmbientBdBin(t *testing.T) {
 	binDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(binDir, "bd"), []byte(`#!/bin/sh
 set -eu
-printf '{"id":"pc-1","status":"in_progress"}\n'
+printf '{"id":"gc-1","status":"in_progress"}\n'
 `), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -3416,10 +3416,10 @@ printf '{"id":"pc-1","status":"in_progress"}\n'
 	t.Setenv("BD_BIN", stale)
 
 	var stdout, stderr bytes.Buffer
-	if got := doBd([]string{"update", "pc-1", "--claim", "--json"}, &stdout, &stderr); got != 0 {
+	if got := doBd([]string{"update", "gc-1", "--claim", "--json"}, &stdout, &stderr); got != 0 {
 		t.Fatalf("doBd() = %d, want 0; stdout=%q stderr=%q", got, stdout.String(), stderr.String())
 	}
-	if !strings.Contains(stdout.String(), `"id":"pc-1"`) {
+	if !strings.Contains(stdout.String(), `"id":"gc-1"`) {
 		t.Fatalf("stdout = %q, want PATH bd output", stdout.String())
 	}
 	if msg := warnings.String(); strings.Count(msg, "\n") != 1 || !strings.Contains(msg, stale) {

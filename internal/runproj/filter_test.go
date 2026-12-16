@@ -53,19 +53,19 @@ func TestFilterRunBeads(t *testing.T) {
 // Dropping the step type at the filter left such a run with a root and no
 // steps, so it read pending even while its steps were claimed and closed.
 func TestFilterRunBeadsKeepsFormulaV1Steps(t *testing.T) {
-	root := beads.Bead{ID: "pc-1", Title: "v1 run", Type: "molecule", Status: "open"}
+	root := beads.Bead{ID: "gc-1", Title: "v1 run", Type: "molecule", Status: "open"}
 	claimed := beads.Bead{
-		ID: "pc-2", Title: "Load context", Type: "step", Status: "in_progress", ParentID: root.ID,
+		ID: "gc-2", Title: "Load context", Type: "step", Status: "in_progress", ParentID: root.ID,
 		Metadata: beads.StringMap{beadmeta.StepRefMetadataKey: "mol-v1.load"},
 	}
 	queued := beads.Bead{
-		ID: "pc-3", Title: "Do the work", Type: "step", Status: "open", ParentID: root.ID,
+		ID: "gc-3", Title: "Do the work", Type: "step", Status: "open", ParentID: root.ID,
 		Metadata: beads.StringMap{beadmeta.StepRefMetadataKey: "mol-v1.work"},
 	}
 	// A step under a parent that is not a run: the filter keeps it, and the
 	// projection must still not make a run of it or of its parent.
-	epic := beads.Bead{ID: "pc-4", Title: "plain epic", Type: "epic", Status: "open"}
-	stray := beads.Bead{ID: "pc-5", Title: "stray step", Type: "step", Status: "in_progress", ParentID: epic.ID}
+	epic := beads.Bead{ID: "gc-4", Title: "plain epic", Type: "epic", Status: "open"}
+	stray := beads.Bead{ID: "gc-5", Title: "stray step", Type: "step", Status: "in_progress", ParentID: epic.ID}
 
 	filtered := FilterRunBeads([]beads.Bead{root, claimed, queued, epic, stray})
 	keptIDs := map[string]bool{}

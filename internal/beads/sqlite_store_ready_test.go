@@ -310,22 +310,22 @@ func TestSQLiteStoreReadyOrderIsCanonical(t *testing.T) {
 	future := readyTestFarFuture
 	for _, b := range []Bead{
 		// Inserted so neither creation order nor id order is the answer.
-		{ID: "pc-tie-z", Title: "p2 tie z", Priority: pri(2), CreatedAt: t0},
-		{ID: "pc-late", Title: "p0 late", Priority: pri(0), CreatedAt: t0.Add(time.Hour)},
-		{ID: "pc-tie-m", Title: "nil tie m", CreatedAt: t0},
-		{ID: "pc-early", Title: "p2 early", Priority: pri(2), CreatedAt: t0.Add(-time.Hour)},
-		{ID: "pc-p1", Title: "p1", Priority: pri(1), CreatedAt: t0.Add(2 * time.Hour)},
-		{ID: "pc-tie-a", Title: "p2 tie a", Priority: pri(2), CreatedAt: t0},
-		{ID: "pc-p3", Title: "p3", Priority: pri(3), CreatedAt: t0.Add(-2 * time.Hour)},
+		{ID: "gc-tie-z", Title: "p2 tie z", Priority: pri(2), CreatedAt: t0},
+		{ID: "gc-late", Title: "p0 late", Priority: pri(0), CreatedAt: t0.Add(time.Hour)},
+		{ID: "gc-tie-m", Title: "nil tie m", CreatedAt: t0},
+		{ID: "gc-early", Title: "p2 early", Priority: pri(2), CreatedAt: t0.Add(-time.Hour)},
+		{ID: "gc-p1", Title: "p1", Priority: pri(1), CreatedAt: t0.Add(2 * time.Hour)},
+		{ID: "gc-tie-a", Title: "p2 tie a", Priority: pri(2), CreatedAt: t0},
+		{ID: "gc-p3", Title: "p3", Priority: pri(3), CreatedAt: t0.Add(-2 * time.Hour)},
 		// Survives SQL but not the post-decode filter; a source-side LIMIT
 		// would spend a slot on it.
-		{ID: "pc-deferred", Title: "p0 deferred", Priority: pri(0), CreatedAt: t0.Add(-3 * time.Hour), DeferUntil: &future},
+		{ID: "gc-deferred", Title: "p0 deferred", Priority: pri(0), CreatedAt: t0.Add(-3 * time.Hour), DeferUntil: &future},
 	} {
 		if _, err := store.Create(b); err != nil {
 			t.Fatalf("Create(%s): %v", b.ID, err)
 		}
 	}
-	want := []string{"pc-late", "pc-p1", "pc-early", "pc-tie-a", "pc-tie-m", "pc-tie-z", "pc-p3"}
+	want := []string{"gc-late", "gc-p1", "gc-early", "gc-tie-a", "gc-tie-m", "gc-tie-z", "gc-p3"}
 
 	for _, tc := range []struct {
 		name  string

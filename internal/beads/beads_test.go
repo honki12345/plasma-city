@@ -403,9 +403,9 @@ func TestListQueryMatchesIgnoresUpdatedAtWhenUpdatedBeforeZero(t *testing.T) {
 // could not get a clean shot) must be distinguishable from a genuine precondition
 // failure (the caller lost the race) — the C6 self-win contract depends on it.
 func TestConditionalWriterErrorIdentity(t *testing.T) {
-	pfe := &PreconditionFailedError{ID: "pc-1", Expected: 4, Current: 7, Raw: `{"code":"precondition_failed"}`}
-	cas := &CASRetriesExhaustedError{ID: "pc-1", Key: "pc.exclusive_drain_reservation", Attempts: 4, LastRevision: 12}
-	gre := &GateRefusalError{ID: "pc-1", Verb: "close", Code: "close-authority", Raw: `{"code":"close-authority"}`}
+	pfe := &PreconditionFailedError{ID: "gc-1", Expected: 4, Current: 7, Raw: `{"code":"precondition_failed"}`}
+	cas := &CASRetriesExhaustedError{ID: "gc-1", Key: "pc.exclusive_drain_reservation", Attempts: 4, LastRevision: 12}
+	gre := &GateRefusalError{ID: "gc-1", Verb: "close", Code: "close-authority", Raw: `{"code":"close-authority"}`}
 
 	var asPFE *PreconditionFailedError
 	if !errors.As(error(pfe), &asPFE) {
@@ -414,7 +414,7 @@ func TestConditionalWriterErrorIdentity(t *testing.T) {
 	if asPFE.Expected != 4 || asPFE.Current != 7 {
 		t.Fatalf("Expected/Current = %d/%d, want 4/7", asPFE.Expected, asPFE.Current)
 	}
-	if s := pfe.Error(); !strings.Contains(s, "pc-1") || !strings.Contains(s, "4") || !strings.Contains(s, "7") {
+	if s := pfe.Error(); !strings.Contains(s, "gc-1") || !strings.Contains(s, "4") || !strings.Contains(s, "7") {
 		t.Fatalf("PreconditionFailedError.Error() = %q, want ID+Expected+Current", s)
 	}
 
@@ -470,7 +470,7 @@ func TestConditionalWriterErrorIdentity(t *testing.T) {
 // off every JSON wire path (json:"-"), so TestOpenAPISpecInSync and the bd
 // decode corpus are byte-untouched until the S4 wire promotion flips the tag.
 func TestBeadRevisionWireInvisible(t *testing.T) {
-	data, err := json.Marshal(Bead{ID: "pc-1", Revision: 99})
+	data, err := json.Marshal(Bead{ID: "gc-1", Revision: 99})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -478,7 +478,7 @@ func TestBeadRevisionWireInvisible(t *testing.T) {
 		t.Fatalf("Bead JSON leaked the revision field: %s", data)
 	}
 	var b Bead
-	if err := json.Unmarshal([]byte(`{"id":"pc-1","revision":42}`), &b); err != nil {
+	if err := json.Unmarshal([]byte(`{"id":"gc-1","revision":42}`), &b); err != nil {
 		t.Fatal(err)
 	}
 	if b.Revision != 0 {
@@ -504,7 +504,7 @@ func TestBdIssueDecodesRevision(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var issue bdIssue
-			if err := json.Unmarshal([]byte(`{"id":"pc-1","revision":`+tt.raw+`}`), &issue); err != nil {
+			if err := json.Unmarshal([]byte(`{"id":"gc-1","revision":`+tt.raw+`}`), &issue); err != nil {
 				t.Fatalf("json.Unmarshal: %v", err)
 			}
 			if got := issue.toBead().Revision; got != tt.want {
@@ -514,7 +514,7 @@ func TestBdIssueDecodesRevision(t *testing.T) {
 	}
 
 	var absent bdIssue
-	if err := json.Unmarshal([]byte(`{"id":"pc-1"}`), &absent); err != nil {
+	if err := json.Unmarshal([]byte(`{"id":"gc-1"}`), &absent); err != nil {
 		t.Fatal(err)
 	}
 	if got := absent.toBead().Revision; got != 0 {
@@ -532,7 +532,7 @@ func TestBdIssueRejectsInvalidRevision(t *testing.T) {
 	} {
 		t.Run(raw, func(t *testing.T) {
 			var issue bdIssue
-			if err := json.Unmarshal([]byte(`{"id":"pc-1","revision":`+raw+`}`), &issue); err == nil {
+			if err := json.Unmarshal([]byte(`{"id":"gc-1","revision":`+raw+`}`), &issue); err == nil {
 				t.Fatalf("json.Unmarshal revision %s succeeded, want error", raw)
 			}
 		})

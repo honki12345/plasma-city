@@ -34,7 +34,7 @@ func TestNativeDoltStoreUpdateRetriesSerializationConflict(t *testing.T) {
 	var attempts int32
 	store := newNativeDoltStoreForTest(conflictThenOKStorage(1, &attempts))
 
-	if err := store.Update("pc-1", UpdateOpts{Metadata: map[string]string{"state": "suspended"}}); err != nil {
+	if err := store.Update("gc-1", UpdateOpts{Metadata: map[string]string{"state": "suspended"}}); err != nil {
 		t.Fatalf("Update after one serialization conflict: got %v, want nil", err)
 	}
 	if got := atomic.LoadInt32(&attempts); got != 2 {
@@ -46,7 +46,7 @@ func TestNativeDoltStoreUpdateStopsAtAttemptLimit(t *testing.T) {
 	var attempts int32
 	store := newNativeDoltStoreForTest(conflictThenOKStorage(int32(nativeWriteAttempts), &attempts))
 
-	err := store.Update("pc-1", UpdateOpts{Metadata: map[string]string{"state": "suspended"}})
+	err := store.Update("gc-1", UpdateOpts{Metadata: map[string]string{"state": "suspended"}})
 	if err == nil {
 		t.Fatal("Update with unrelenting conflicts: got nil, want the serialization error")
 	}
@@ -69,7 +69,7 @@ func TestNativeDoltStoreUpdateDoesNotRetryNonConflictErrors(t *testing.T) {
 		},
 	})
 
-	err := store.Update("pc-1", UpdateOpts{Metadata: map[string]string{"state": "suspended"}})
+	err := store.Update("gc-1", UpdateOpts{Metadata: map[string]string{"state": "suspended"}})
 	if err == nil || !strings.Contains(err.Error(), "duplicate entry") {
 		t.Fatalf("Update error = %v, want the duplicate-entry error", err)
 	}

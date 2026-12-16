@@ -110,7 +110,7 @@ func TestBDCommandTimeoutForReadCommands(t *testing.T) {
 	if got := bdCommandTimeoutFor("bd", []string{"version"}); got != bdReadCommandTimeout {
 		t.Fatalf("bd version timeout = %s, want %s", got, bdReadCommandTimeout)
 	}
-	if got := bdCommandTimeoutFor("bd", []string{"update", "pc-1", "--status", "open"}); got != bdCommandTimeout {
+	if got := bdCommandTimeoutFor("bd", []string{"update", "gc-1", "--status", "open"}); got != bdCommandTimeout {
 		t.Fatalf("bd update timeout = %s, want %s", got, bdCommandTimeout)
 	}
 	if got := bdCommandTimeoutFor("git", []string{"status"}); got != bdCommandTimeout {

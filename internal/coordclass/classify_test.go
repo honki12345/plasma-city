@@ -44,9 +44,9 @@ func TestClassifyGoldenTable(t *testing.T) {
 		{"wisp root via pc.kind", beads.Bead{Type: "molecule", Metadata: map[string]string{beadmeta.KindMetadataKey: beadmeta.KindWisp}}, ClassGraph},
 		{"wisp via label", beads.Bead{Type: "task", Labels: []string{"pc:wisp"}}, ClassGraph},
 		{"graph.v2 contract bead", beads.Bead{Type: "task", Metadata: map[string]string{beadmeta.FormulaContractMetadataKey: "graph.v2"}}, ClassGraph},
-		{"graph child by root_bead_id", beads.Bead{Type: "step", Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "pc-100"}}, ClassGraph},
-		{"control bead (fanout) by root_bead_id", beads.Bead{Type: "task", Metadata: map[string]string{beadmeta.KindMetadataKey: "fanout", beadmeta.RootBeadIDMetadataKey: "pc-100"}}, ClassGraph},
-		{"embedded work-typed step stays with graph", beads.Bead{Type: "bug", Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "pc-100"}}, ClassGraph},
+		{"graph child by root_bead_id", beads.Bead{Type: "step", Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "gc-100"}}, ClassGraph},
+		{"control bead (fanout) by root_bead_id", beads.Bead{Type: "task", Metadata: map[string]string{beadmeta.KindMetadataKey: "fanout", beadmeta.RootBeadIDMetadataKey: "gc-100"}}, ClassGraph},
+		{"embedded work-typed step stays with graph", beads.Bead{Type: "bug", Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "gc-100"}}, ClassGraph},
 
 		// ---- MESSAGING (net-new arm: was work under policy store) ----
 		{"mail message", beads.Bead{Type: "message"}, ClassMessaging},
@@ -59,14 +59,14 @@ func TestClassifyGoldenTable(t *testing.T) {
 		{"durable session wait bead", beads.Bead{Type: "gate", Labels: []string{"pc:wait"}}, ClassSessions},
 		// A real wait bead carries BOTH pc:wait and the per-entity session:<id>
 		// label; it classifies via the pc:wait class signal.
-		{"wait bead with per-entity session label", beads.Bead{Type: "gate", Labels: []string{"pc:wait", "session:pc-7"}}, ClassSessions},
+		{"wait bead with per-entity session label", beads.Bead{Type: "gate", Labels: []string{"pc:wait", "session:gc-7"}}, ClassSessions},
 		// Federation-correctness guard: the per-entity session:<id> label is NOT a
 		// class signal. ListSessionWaits queries by Label="session:<id>", which a
 		// route-by-query adapter would mis-route to the session store — but the
 		// federating Router classifies by the class-level signal (pc:wait/gc:session/
 		// type=session), so a bead carrying ONLY session:<id> stays ClassWork. This
 		// is why sessions ride the federating Router, not a query-shape adapter.
-		{"per-entity session label alone is NOT a session class signal", beads.Bead{Type: "task", Labels: []string{"session:pc-7"}}, ClassWork},
+		{"per-entity session label alone is NOT a session class signal", beads.Bead{Type: "task", Labels: []string{"session:gc-7"}}, ClassWork},
 
 		// ---- ORDERS (order-dispatch tracking) ----
 		{"order-tracking bead", beads.Bead{Type: "task", Labels: []string{"order-run:rig/agent", "order-tracking"}, NoHistory: true}, ClassOrders},
@@ -98,8 +98,8 @@ func TestClassifyGoldenTable(t *testing.T) {
 		{"order run with an exec outcome stays orders", beads.Bead{Type: "task", Labels: []string{"order-run:rig/agent", "order-tracking", "exec-failed"}, NoHistory: true}, ClassOrders},
 
 		// ---- PRECEDENCE (tracker/session arms win over the broad workflow arm) ----
-		{"order-tracking with stray root_bead_id stays orders", beads.Bead{Type: "task", Labels: []string{"order-tracking"}, Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "pc-9"}}, ClassOrders},
-		{"session with stray root_bead_id stays sessions", beads.Bead{Type: "session", Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "pc-9"}}, ClassSessions},
+		{"order-tracking with stray root_bead_id stays orders", beads.Bead{Type: "task", Labels: []string{"order-tracking"}, Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "gc-9"}}, ClassOrders},
+		{"session with stray root_bead_id stays sessions", beads.Bead{Type: "session", Metadata: map[string]string{beadmeta.RootBeadIDMetadataKey: "gc-9"}}, ClassSessions},
 
 		// ---- PRECEDENCE (the synthetic-convoy arm wins over the workflow arm) ----
 		// A synthetic convoy is glue for one specific graph and carries that
@@ -107,11 +107,11 @@ func TestClassifyGoldenTable(t *testing.T) {
 		// answer to the graph class while its members stayed in work — and
 		// TrackItemIn refuses that edge, so the convoy could never track them.
 		// This is why the arm is explicit rather than left to the default.
-		{"synthetic convoy with root_bead_id stays work", beads.Bead{Type: "convoy", Metadata: map[string]string{beadmeta.SyntheticMetadataKey: "true", beadmeta.RootBeadIDMetadataKey: "pc-9"}}, ClassWork},
+		{"synthetic convoy with root_bead_id stays work", beads.Bead{Type: "convoy", Metadata: map[string]string{beadmeta.SyntheticMetadataKey: "true", beadmeta.RootBeadIDMetadataKey: "gc-9"}}, ClassWork},
 		{"drain-unit convoy with graph.v2 contract stays work", beads.Bead{Type: "convoy", Metadata: map[string]string{beadmeta.SyntheticKindMetadataKey: "drain-unit-convoy", beadmeta.FormulaContractMetadataKey: "graph.v2"}}, ClassWork},
 		// The arm is scoped to convoys: a non-convoy bead carrying pc.synthetic
 		// is not exempted from the workflow arm by it.
-		{"non-convoy synthetic bead is unaffected by the convoy arm", beads.Bead{Type: "task", Metadata: map[string]string{beadmeta.SyntheticMetadataKey: "true", beadmeta.RootBeadIDMetadataKey: "pc-9"}}, ClassGraph},
+		{"non-convoy synthetic bead is unaffected by the convoy arm", beads.Bead{Type: "task", Metadata: map[string]string{beadmeta.SyntheticMetadataKey: "true", beadmeta.RootBeadIDMetadataKey: "gc-9"}}, ClassGraph},
 		// And the wisp arm still runs first, so no bead a wisp marker reaches can
 		// be pulled into work by the convoy arm. This is what bounds the
 		// reclassification for a converged city: the only beads whose class moves

@@ -5050,7 +5050,7 @@ var PrefixResolver func() []string
 //
 // Example output: "^(bd|db|fa|gl|gt|hq|la|lc)-"
 func sessionPrefixPattern() string {
-	seen := map[string]bool{"hq": true, "pc": true} // always include defaults
+	seen := map[string]bool{"hq": true, "gc": true} // always include defaults
 	if PrefixResolver != nil {
 		for _, p := range PrefixResolver() {
 			if safePrefixRe.MatchString(p) {

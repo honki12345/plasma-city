@@ -1239,23 +1239,23 @@ func TestBdByIDEntersTheFunnelOnlyForInvocationsThatCouldConcernAClassBead(t *te
 	}{
 		"work list":                  {[]string{"list", "--status", "open"}, false},
 		"quoted id in a value":       {[]string{"list", "--metadata-field", "workflow_id=" + reserved}, false},
-		"ambiguous mutation scan":    {[]string{"delete", "pc-123", "--bogus", "v"}, false},
+		"ambiguous mutation scan":    {[]string{"delete", "gc-123", "--bogus", "v"}, false},
 		"mutation with no id":        {[]string{"delete", "--from-file", "ids.txt"}, false},
 		"class mutation":             {[]string{"update", reserved, "--status", "closed"}, true},
 		"class close":                {[]string{"close", reserved}, true},
 		"class id in an id flag":     {[]string{"list", "--parent", reserved}, true},
-		"unserved dep tree spelling": {[]string{"dep", "tree", "--show-all-paths", "pc-123"}, false},
-		"unserved multi-id show":     {[]string{"show", "pc-123", "pc-124"}, true},
-		"unserved show flag":         {[]string{"show", "--long", "pc-123"}, true},
-		"show with an unknown flag":  {[]string{"show", "--bogus", "v", "pc-123"}, false},
-		"unserved multi-id dep list": {[]string{"dep", "list", "pc-123", "pc-124"}, true},
-		"served read on a work id":   {[]string{"show", "pc-123"}, true},
-		"served dep tree":            {[]string{"dep", "tree", "pc-123"}, true},
-		"served write on a work id":  {[]string{"update", "pc-123", "--status", "closed"}, true},
-		"served close on a work id":  {[]string{"close", "pc-123"}, true},
-		"served reopen on a work id": {[]string{"reopen", "pc-123"}, true},
-		"unserved work delete":       {[]string{"delete", "pc-123"}, true},
-		"unserved update spelling":   {[]string{"update", "pc-123", "--notes", "x"}, true},
+		"unserved dep tree spelling": {[]string{"dep", "tree", "--show-all-paths", "gc-123"}, false},
+		"unserved multi-id show":     {[]string{"show", "gc-123", "gc-124"}, true},
+		"unserved show flag":         {[]string{"show", "--long", "gc-123"}, true},
+		"show with an unknown flag":  {[]string{"show", "--bogus", "v", "gc-123"}, false},
+		"unserved multi-id dep list": {[]string{"dep", "list", "gc-123", "gc-124"}, true},
+		"served read on a work id":   {[]string{"show", "gc-123"}, true},
+		"served dep tree":            {[]string{"dep", "tree", "gc-123"}, true},
+		"served write on a work id":  {[]string{"update", "gc-123", "--status", "closed"}, true},
+		"served close on a work id":  {[]string{"close", "gc-123"}, true},
+		"served reopen on a work id": {[]string{"reopen", "gc-123"}, true},
+		"unserved work delete":       {[]string{"delete", "gc-123"}, true},
+		"unserved update spelling":   {[]string{"update", "gc-123", "--notes", "x"}, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			resetCLIStorageRoutes(t)
@@ -1902,7 +1902,7 @@ func TestBdCloseSingleStoreCityByteIdentical(t *testing.T) {
 	captureCLIStorageStderr(t)
 	registries := countStorageRegistryConstructions(t)
 
-	for _, args := range [][]string{{"close", "pc-1"}, {"reopen", "pc-1"}, {"close", reservedClassID(t, "anything")}} {
+	for _, args := range [][]string{{"close", "gc-1"}, {"reopen", "gc-1"}, {"close", reservedClassID(t, "anything")}} {
 		var stdout, stderr bytes.Buffer
 		if code, handled := maybeRouteBdByID(cityPath, "", args, &stdout, &stderr); handled {
 			t.Errorf("an unrelocated city answered %v here (exit %d): %s%s", args, code, stdout.String(), stderr.String())
@@ -2838,10 +2838,10 @@ func TestBdByIDUnservedReadOnASingleStoreCityPaysNothing(t *testing.T) {
 	registries := countStorageRegistryConstructions(t)
 
 	for _, args := range [][]string{
-		{"show", "--long", "pc-1"},
-		{"show", "pc-1", "pc-2"},
-		{"dep", "list", "pc-1", "pc-2"},
-		{"dep", "tree", "pc-1", "pc-2"},
+		{"show", "--long", "gc-1"},
+		{"show", "gc-1", "gc-2"},
+		{"dep", "list", "gc-1", "gc-2"},
+		{"dep", "tree", "gc-1", "gc-2"},
 	} {
 		var stdout, stderr bytes.Buffer
 		if code, handled := maybeRouteBdByID(cityPath, "", args, &stdout, &stderr); handled {

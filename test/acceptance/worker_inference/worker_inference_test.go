@@ -2186,7 +2186,7 @@ func TestContinuationSnapshotErrorAllowsGeminiTranscriptRotation(t *testing.T) {
 		afterTranscript  = "/tmp/gemini/chats/session-2026-04-17T03-15-a0795392.json"
 		beforeSessionID  = "1ae2114a-5d40-4d68-90dd-a747fe98484c"
 		afterSessionID   = "a0795392-05ea-48c9-81f1-dd4eeb114aab"
-		logicalID        = "pc-1"
+		logicalID        = "gc-1"
 		recall           = "recall the earlier phrase"
 	)
 	before := &workerpkg.HistorySnapshot{
