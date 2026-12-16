@@ -15,6 +15,10 @@ import (
 // usage and fails on a leftover Gas City / Gas Town spelling. The allow list
 // lives in internal/brandcheck.
 func TestCLIHelpHasNoUpstreamName(t *testing.T) {
+	// Building the root command discovers pack commands from the cwd city
+	// and the supervisor registry; keep both away from the host.
+	configureIsolatedRuntimeEnv(t)
+	t.Chdir(t.TempDir())
 	var buf bytes.Buffer
 	root := newRootCmd(&buf, &buf)
 
