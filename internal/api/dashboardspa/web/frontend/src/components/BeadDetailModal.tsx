@@ -8,6 +8,7 @@ import type { SupervisorSession } from '../supervisor/sessionReads';
 import { BeadBody } from './BeadBody';
 import { BeadDependencies } from './beads/BeadDependencies';
 import { BeadLiveRunModal } from './beads/BeadLiveRunModal';
+import { BeadReviewPanel } from './beads/BeadReviewPanel';
 import { Button } from './Button';
 import { isSessionStreamable } from './LiveSessionPeek';
 import { Modal } from './Modal';
@@ -114,6 +115,7 @@ export function BeadDetailModal({
         ) : (
           <div className="space-y-8">
             <BeadBody bead={bead} />
+            <BeadReviewPanel bead={bead} />
             {depNode && (
               <BeadDependencies
                 node={depNode}

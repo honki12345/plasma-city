@@ -36,6 +36,24 @@ func (e BeadGraphResponseMembership) Valid() bool {
 	}
 }
 
+// Defines values for BeadReviewInputBodyDecision.
+const (
+	Approve        BeadReviewInputBodyDecision = "approve"
+	RequestChanges BeadReviewInputBodyDecision = "request_changes"
+)
+
+// Valid indicates whether the value is a known member of the BeadReviewInputBodyDecision enum.
+func (e BeadReviewInputBodyDecision) Valid() bool {
+	switch e {
+	case Approve:
+		return true
+	case RequestChanges:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BindingStatus.
 const (
 	BindingStatusActive BindingStatus = "active"
@@ -1223,6 +1241,28 @@ type BeadClaimReleasedPayload struct {
 	Reason   string `json:"reason"`
 }
 
+// BeadComment defines model for BeadComment.
+type BeadComment struct {
+	Author    *string   `json:"author,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	Id        string    `json:"id"`
+	Text      string    `json:"text"`
+}
+
+// BeadCommentAddInputBody defines model for BeadCommentAddInputBody.
+type BeadCommentAddInputBody struct {
+	// Author Comment author (defaults to the store actor).
+	Author *string `json:"author,omitempty"`
+
+	// Text Comment text.
+	Text string `json:"text"`
+}
+
+// BeadCommentsResponse defines model for BeadCommentsResponse.
+type BeadCommentsResponse struct {
+	Comments *[]BeadComment `json:"comments"`
+}
+
 // BeadCreateInputBody defines model for BeadCreateInputBody.
 type BeadCreateInputBody struct {
 	// Assignee Assigned agent.
@@ -1293,6 +1333,36 @@ type BeadGraphResponse struct {
 
 // BeadGraphResponseMembership Rule that decided which beads are in Beads: the root, everything carrying pc.root_bead_id == root, plus the root's convoy members when the root is a convoy, and then the transitive parent-child closure taken over all of those — a convoy member brings its own subtree. Both storage tiers are in scope, so a wisp molecule (whose beads are all ephemeral) returns its members rather than reading as empty. Never dependency reachability, which drops dependency-isolated members such as pc.kind=spec sidecars.
 type BeadGraphResponseMembership string
+
+// BeadReviewInputBody defines model for BeadReviewInputBody.
+type BeadReviewInputBody struct {
+	// Author Reviewer name recorded on the comment and metadata.
+	Author *string `json:"author,omitempty"`
+
+	// Decision approve closes the gate; request_changes keeps it open and sends the card back to its fix bead.
+	Decision BeadReviewInputBodyDecision `json:"decision"`
+
+	// FixBead Bead to reopen for request_changes. Default: the newest fix step on the gate's card, else its implement step.
+	FixBead *string `json:"fix_bead,omitempty"`
+
+	// Reason Why changes are needed (required for request_changes).
+	Reason *string `json:"reason,omitempty"`
+}
+
+// BeadReviewInputBodyDecision approve closes the gate; request_changes keeps it open and sends the card back to its fix bead.
+type BeadReviewInputBodyDecision string
+
+// BeadReviewResponse defines model for BeadReviewResponse.
+type BeadReviewResponse struct {
+	// FixBead Bead reopened for changes.
+	FixBead *string `json:"fix_bead,omitempty"`
+
+	// Gate Gate bead ID.
+	Gate string `json:"gate"`
+
+	// Status approved or changes_requested.
+	Status string `json:"status"`
+}
 
 // BeadUpdateBody defines model for BeadUpdateBody.
 type BeadUpdateBody struct {
@@ -9414,6 +9484,12 @@ type PostV0CityByCityNameBeadByIdCloseParams struct {
 	XGCRequest string `json:"X-GC-Request"`
 }
 
+// PostV0CityByCityNameBeadByIdCommentsParams defines parameters for PostV0CityByCityNameBeadByIdComments.
+type PostV0CityByCityNameBeadByIdCommentsParams struct {
+	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+	XGCRequest string `json:"X-GC-Request"`
+}
+
 // GetV0CityByCityNameBeadByIdDepsParams defines parameters for GetV0CityByCityNameBeadByIdDeps.
 type GetV0CityByCityNameBeadByIdDepsParams struct {
 	// All Include closed children. Default false lists only open children, so a finished parent reads as having none; pass all=true to see the whole subtree.
@@ -9422,6 +9498,12 @@ type GetV0CityByCityNameBeadByIdDepsParams struct {
 
 // PostV0CityByCityNameBeadByIdReopenParams defines parameters for PostV0CityByCityNameBeadByIdReopen.
 type PostV0CityByCityNameBeadByIdReopenParams struct {
+	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+	XGCRequest string `json:"X-GC-Request"`
+}
+
+// PostV0CityByCityNameBeadByIdReviewParams defines parameters for PostV0CityByCityNameBeadByIdReview.
+type PostV0CityByCityNameBeadByIdReviewParams struct {
 	// XGCRequest Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
 	XGCRequest string `json:"X-GC-Request"`
 }
@@ -10379,6 +10461,12 @@ type PatchV0CityByCityNameBeadByIdJSONRequestBody = BeadUpdateBody
 
 // PostV0CityByCityNameBeadByIdAssignJSONRequestBody defines body for PostV0CityByCityNameBeadByIdAssign for application/json ContentType.
 type PostV0CityByCityNameBeadByIdAssignJSONRequestBody = BeadAssignInputBody
+
+// PostV0CityByCityNameBeadByIdCommentsJSONRequestBody defines body for PostV0CityByCityNameBeadByIdComments for application/json ContentType.
+type PostV0CityByCityNameBeadByIdCommentsJSONRequestBody = BeadCommentAddInputBody
+
+// PostV0CityByCityNameBeadByIdReviewJSONRequestBody defines body for PostV0CityByCityNameBeadByIdReview for application/json ContentType.
+type PostV0CityByCityNameBeadByIdReviewJSONRequestBody = BeadReviewInputBody
 
 // PostV0CityByCityNameBeadByIdUpdateJSONRequestBody defines body for PostV0CityByCityNameBeadByIdUpdate for application/json ContentType.
 type PostV0CityByCityNameBeadByIdUpdateJSONRequestBody = BeadUpdateBody
@@ -20180,11 +20268,24 @@ type ClientInterface interface {
 	// PostV0CityByCityNameBeadByIdClose request
 	PostV0CityByCityNameBeadByIdClose(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCloseParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetV0CityByCityNameBeadByIdComments request
+	GetV0CityByCityNameBeadByIdComments(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostV0CityByCityNameBeadByIdCommentsWithBody request with any body
+	PostV0CityByCityNameBeadByIdCommentsWithBody(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostV0CityByCityNameBeadByIdComments(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, body PostV0CityByCityNameBeadByIdCommentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetV0CityByCityNameBeadByIdDeps request
 	GetV0CityByCityNameBeadByIdDeps(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostV0CityByCityNameBeadByIdReopen request
 	PostV0CityByCityNameBeadByIdReopen(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReopenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostV0CityByCityNameBeadByIdReviewWithBody request with any body
+	PostV0CityByCityNameBeadByIdReviewWithBody(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostV0CityByCityNameBeadByIdReview(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, body PostV0CityByCityNameBeadByIdReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostV0CityByCityNameBeadByIdUpdateWithBody request with any body
 	PostV0CityByCityNameBeadByIdUpdateWithBody(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21045,6 +21146,42 @@ func (c *Client) PostV0CityByCityNameBeadByIdClose(ctx context.Context, cityName
 	return c.Client.Do(req)
 }
 
+func (c *Client) GetV0CityByCityNameBeadByIdComments(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetV0CityByCityNameBeadByIdCommentsRequest(c.Server, cityName, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameBeadByIdCommentsWithBody(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameBeadByIdCommentsRequestWithBody(c.Server, cityName, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameBeadByIdComments(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, body PostV0CityByCityNameBeadByIdCommentsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameBeadByIdCommentsRequest(c.Server, cityName, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetV0CityByCityNameBeadByIdDeps(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetV0CityByCityNameBeadByIdDepsRequest(c.Server, cityName, id, params)
 	if err != nil {
@@ -21059,6 +21196,30 @@ func (c *Client) GetV0CityByCityNameBeadByIdDeps(ctx context.Context, cityName s
 
 func (c *Client) PostV0CityByCityNameBeadByIdReopen(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReopenParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPostV0CityByCityNameBeadByIdReopenRequest(c.Server, cityName, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameBeadByIdReviewWithBody(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameBeadByIdReviewRequestWithBody(c.Server, cityName, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostV0CityByCityNameBeadByIdReview(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, body PostV0CityByCityNameBeadByIdReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostV0CityByCityNameBeadByIdReviewRequest(c.Server, cityName, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -24587,6 +24748,114 @@ func NewPostV0CityByCityNameBeadByIdCloseRequest(server string, cityName string,
 	return req, nil
 }
 
+// NewGetV0CityByCityNameBeadByIdCommentsRequest generates requests for GetV0CityByCityNameBeadByIdComments
+func NewGetV0CityByCityNameBeadByIdCommentsRequest(server string, cityName string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/bead/%s/comments", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPostV0CityByCityNameBeadByIdCommentsRequest calls the generic PostV0CityByCityNameBeadByIdComments builder with application/json body
+func NewPostV0CityByCityNameBeadByIdCommentsRequest(server string, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, body PostV0CityByCityNameBeadByIdCommentsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostV0CityByCityNameBeadByIdCommentsRequestWithBody(server, cityName, id, params, "application/json", bodyReader)
+}
+
+// NewPostV0CityByCityNameBeadByIdCommentsRequestWithBody generates requests for PostV0CityByCityNameBeadByIdComments with any type of body
+func NewPostV0CityByCityNameBeadByIdCommentsRequestWithBody(server string, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/bead/%s/comments", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-GC-Request", params.XGCRequest, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-GC-Request", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewGetV0CityByCityNameBeadByIdDepsRequest generates requests for GetV0CityByCityNameBeadByIdDeps
 func NewGetV0CityByCityNameBeadByIdDepsRequest(server string, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams) (*http.Request, error) {
 	var err error
@@ -24687,6 +24956,73 @@ func NewPostV0CityByCityNameBeadByIdReopenRequest(server string, cityName string
 	if err != nil {
 		return nil, err
 	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-GC-Request", params.XGCRequest, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-GC-Request", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewPostV0CityByCityNameBeadByIdReviewRequest calls the generic PostV0CityByCityNameBeadByIdReview builder with application/json body
+func NewPostV0CityByCityNameBeadByIdReviewRequest(server string, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, body PostV0CityByCityNameBeadByIdReviewJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostV0CityByCityNameBeadByIdReviewRequestWithBody(server, cityName, id, params, "application/json", bodyReader)
+}
+
+// NewPostV0CityByCityNameBeadByIdReviewRequestWithBody generates requests for PostV0CityByCityNameBeadByIdReview with any type of body
+func NewPostV0CityByCityNameBeadByIdReviewRequestWithBody(server string, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "cityName", cityName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v0/city/%s/bead/%s/review", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -33752,11 +34088,24 @@ type ClientWithResponsesInterface interface {
 	// PostV0CityByCityNameBeadByIdCloseWithResponse request
 	PostV0CityByCityNameBeadByIdCloseWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCloseParams, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdCloseResponse, error)
 
+	// GetV0CityByCityNameBeadByIdCommentsWithResponse request
+	GetV0CityByCityNameBeadByIdCommentsWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdCommentsResponse, error)
+
+	// PostV0CityByCityNameBeadByIdCommentsWithBodyWithResponse request with any body
+	PostV0CityByCityNameBeadByIdCommentsWithBodyWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdCommentsResponse, error)
+
+	PostV0CityByCityNameBeadByIdCommentsWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, body PostV0CityByCityNameBeadByIdCommentsJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdCommentsResponse, error)
+
 	// GetV0CityByCityNameBeadByIdDepsWithResponse request
 	GetV0CityByCityNameBeadByIdDepsWithResponse(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdDepsResponse, error)
 
 	// PostV0CityByCityNameBeadByIdReopenWithResponse request
 	PostV0CityByCityNameBeadByIdReopenWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReopenParams, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdReopenResponse, error)
+
+	// PostV0CityByCityNameBeadByIdReviewWithBodyWithResponse request with any body
+	PostV0CityByCityNameBeadByIdReviewWithBodyWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdReviewResponse, error)
+
+	PostV0CityByCityNameBeadByIdReviewWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, body PostV0CityByCityNameBeadByIdReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdReviewResponse, error)
 
 	// PostV0CityByCityNameBeadByIdUpdateWithBodyWithResponse request with any body
 	PostV0CityByCityNameBeadByIdUpdateWithBodyWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdUpdateResponse, error)
@@ -34892,6 +35241,61 @@ func (r PostV0CityByCityNameBeadByIdCloseResponse) StatusCode() int {
 	return 0
 }
 
+type GetV0CityByCityNameBeadByIdCommentsResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *BeadCommentsResponse
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON501 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r GetV0CityByCityNameBeadByIdCommentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetV0CityByCityNameBeadByIdCommentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostV0CityByCityNameBeadByIdCommentsResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *BeadComment
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON401 *ErrorModel
+	ApplicationproblemJSON403 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON501 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r PostV0CityByCityNameBeadByIdCommentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostV0CityByCityNameBeadByIdCommentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetV0CityByCityNameBeadByIdDepsResponse struct {
 	Body                      []byte
 	HTTPResponse              *http.Response
@@ -34939,6 +35343,36 @@ func (r PostV0CityByCityNameBeadByIdReopenResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PostV0CityByCityNameBeadByIdReopenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostV0CityByCityNameBeadByIdReviewResponse struct {
+	Body                      []byte
+	HTTPResponse              *http.Response
+	JSON200                   *BeadReviewResponse
+	ApplicationproblemJSON400 *ErrorModel
+	ApplicationproblemJSON401 *ErrorModel
+	ApplicationproblemJSON403 *ErrorModel
+	ApplicationproblemJSON404 *ErrorModel
+	ApplicationproblemJSON409 *ErrorModel
+	ApplicationproblemJSON422 *ErrorModel
+	ApplicationproblemJSON500 *ErrorModel
+	ApplicationproblemJSON501 *ErrorModel
+}
+
+// Status returns HTTPResponse.Status
+func (r PostV0CityByCityNameBeadByIdReviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostV0CityByCityNameBeadByIdReviewResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -38953,6 +39387,32 @@ func (c *ClientWithResponses) PostV0CityByCityNameBeadByIdCloseWithResponse(ctx 
 	return ParsePostV0CityByCityNameBeadByIdCloseResponse(rsp)
 }
 
+// GetV0CityByCityNameBeadByIdCommentsWithResponse request returning *GetV0CityByCityNameBeadByIdCommentsResponse
+func (c *ClientWithResponses) GetV0CityByCityNameBeadByIdCommentsWithResponse(ctx context.Context, cityName string, id string, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdCommentsResponse, error) {
+	rsp, err := c.GetV0CityByCityNameBeadByIdComments(ctx, cityName, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetV0CityByCityNameBeadByIdCommentsResponse(rsp)
+}
+
+// PostV0CityByCityNameBeadByIdCommentsWithBodyWithResponse request with arbitrary body returning *PostV0CityByCityNameBeadByIdCommentsResponse
+func (c *ClientWithResponses) PostV0CityByCityNameBeadByIdCommentsWithBodyWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdCommentsResponse, error) {
+	rsp, err := c.PostV0CityByCityNameBeadByIdCommentsWithBody(ctx, cityName, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameBeadByIdCommentsResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostV0CityByCityNameBeadByIdCommentsWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdCommentsParams, body PostV0CityByCityNameBeadByIdCommentsJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdCommentsResponse, error) {
+	rsp, err := c.PostV0CityByCityNameBeadByIdComments(ctx, cityName, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameBeadByIdCommentsResponse(rsp)
+}
+
 // GetV0CityByCityNameBeadByIdDepsWithResponse request returning *GetV0CityByCityNameBeadByIdDepsResponse
 func (c *ClientWithResponses) GetV0CityByCityNameBeadByIdDepsWithResponse(ctx context.Context, cityName string, id string, params *GetV0CityByCityNameBeadByIdDepsParams, reqEditors ...RequestEditorFn) (*GetV0CityByCityNameBeadByIdDepsResponse, error) {
 	rsp, err := c.GetV0CityByCityNameBeadByIdDeps(ctx, cityName, id, params, reqEditors...)
@@ -38969,6 +39429,23 @@ func (c *ClientWithResponses) PostV0CityByCityNameBeadByIdReopenWithResponse(ctx
 		return nil, err
 	}
 	return ParsePostV0CityByCityNameBeadByIdReopenResponse(rsp)
+}
+
+// PostV0CityByCityNameBeadByIdReviewWithBodyWithResponse request with arbitrary body returning *PostV0CityByCityNameBeadByIdReviewResponse
+func (c *ClientWithResponses) PostV0CityByCityNameBeadByIdReviewWithBodyWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdReviewResponse, error) {
+	rsp, err := c.PostV0CityByCityNameBeadByIdReviewWithBody(ctx, cityName, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameBeadByIdReviewResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostV0CityByCityNameBeadByIdReviewWithResponse(ctx context.Context, cityName string, id string, params *PostV0CityByCityNameBeadByIdReviewParams, body PostV0CityByCityNameBeadByIdReviewJSONRequestBody, reqEditors ...RequestEditorFn) (*PostV0CityByCityNameBeadByIdReviewResponse, error) {
+	rsp, err := c.PostV0CityByCityNameBeadByIdReview(ctx, cityName, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostV0CityByCityNameBeadByIdReviewResponse(rsp)
 }
 
 // PostV0CityByCityNameBeadByIdUpdateWithBodyWithResponse request with arbitrary body returning *PostV0CityByCityNameBeadByIdUpdateResponse
@@ -41958,6 +42435,135 @@ func ParsePostV0CityByCityNameBeadByIdCloseResponse(rsp *http.Response) (*PostV0
 	return response, nil
 }
 
+// ParseGetV0CityByCityNameBeadByIdCommentsResponse parses an HTTP response from a GetV0CityByCityNameBeadByIdCommentsWithResponse call
+func ParseGetV0CityByCityNameBeadByIdCommentsResponse(rsp *http.Response) (*GetV0CityByCityNameBeadByIdCommentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetV0CityByCityNameBeadByIdCommentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BeadCommentsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostV0CityByCityNameBeadByIdCommentsResponse parses an HTTP response from a PostV0CityByCityNameBeadByIdCommentsWithResponse call
+func ParsePostV0CityByCityNameBeadByIdCommentsResponse(rsp *http.Response) (*PostV0CityByCityNameBeadByIdCommentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostV0CityByCityNameBeadByIdCommentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BeadComment
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetV0CityByCityNameBeadByIdDepsResponse parses an HTTP response from a GetV0CityByCityNameBeadByIdDepsWithResponse call
 func ParseGetV0CityByCityNameBeadByIdDepsResponse(rsp *http.Response) (*GetV0CityByCityNameBeadByIdDepsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -42067,6 +42673,88 @@ func ParsePostV0CityByCityNameBeadByIdReopenResponse(rsp *http.Response) (*PostV
 			return nil, err
 		}
 		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostV0CityByCityNameBeadByIdReviewResponse parses an HTTP response from a PostV0CityByCityNameBeadByIdReviewWithResponse call
+func ParsePostV0CityByCityNameBeadByIdReviewResponse(rsp *http.Response) (*PostV0CityByCityNameBeadByIdReviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostV0CityByCityNameBeadByIdReviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BeadReviewResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 501:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON501 = &dest
 
 	}
 

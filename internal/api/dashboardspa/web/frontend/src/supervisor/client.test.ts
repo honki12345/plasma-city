@@ -1336,6 +1336,8 @@ describe('supervisor client wrapper', () => {
       createBead: vi.fn(),
       updateBead: vi.fn(),
       closeBead: vi.fn(),
+      beadComments: vi.fn(),
+      reviewBead: vi.fn(),
       sling: vi.fn(),
       cityEventStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/events/stream'),
       sessionStreamUrl: vi.fn(() => '/pc-supervisor/v0/city/test-city/session/pc-session-1/stream'),

@@ -114,6 +114,22 @@ export const zBeadClaimReleasedPayload = z.object({
     reason: z.string()
 });
 
+export const zBeadComment = z.object({
+    author: z.string().optional(),
+    created_at: z.iso.datetime(),
+    id: z.string(),
+    text: z.string()
+});
+
+export const zBeadCommentAddInputBody = z.object({
+    author: z.string().optional(),
+    text: z.string().min(1)
+});
+
+export const zBeadCommentsResponse = z.object({
+    comments: z.array(zBeadComment).nullable()
+});
+
 export const zBeadCreateInputBody = z.object({
     assignee: z.string().optional(),
     defer_until: z.iso.datetime().optional(),
@@ -132,6 +148,19 @@ export const zBeadDeadAssigneeReopenedPayload = z.object({
     bead_id: z.string(),
     dead_assignee: z.string().optional(),
     routed_to: z.string().optional()
+});
+
+export const zBeadReviewInputBody = z.object({
+    author: z.string().optional(),
+    decision: z.enum(['approve', 'request_changes']),
+    fix_bead: z.string().optional(),
+    reason: z.string().optional()
+});
+
+export const zBeadReviewResponse = z.object({
+    fix_bead: z.string().optional(),
+    gate: z.string(),
+    status: z.string()
 });
 
 export const zBeadUpdateBody = z.object({
@@ -7981,6 +8010,32 @@ export const zPostV0CityByCityNameBeadByIdClosePath = z.object({
  */
 export const zPostV0CityByCityNameBeadByIdCloseResponse = zOkResponseBody;
 
+export const zGetV0CityByCityNameBeadByIdCommentsPath = z.object({
+    cityName: z.string().min(1).regex(/\S/),
+    id: z.string()
+});
+
+/**
+ * OK
+ */
+export const zGetV0CityByCityNameBeadByIdCommentsResponse = zBeadCommentsResponse;
+
+export const zPostV0CityByCityNameBeadByIdCommentsBody = zBeadCommentAddInputBody;
+
+export const zPostV0CityByCityNameBeadByIdCommentsHeaders = z.object({
+    'X-GC-Request': z.string().min(1)
+});
+
+export const zPostV0CityByCityNameBeadByIdCommentsPath = z.object({
+    cityName: z.string().min(1).regex(/\S/),
+    id: z.string()
+});
+
+/**
+ * OK
+ */
+export const zPostV0CityByCityNameBeadByIdCommentsResponse = zBeadComment;
+
 export const zGetV0CityByCityNameBeadByIdDepsPath = z.object({
     cityName: z.string().min(1).regex(/\S/),
     id: z.string()
@@ -8008,6 +8063,22 @@ export const zPostV0CityByCityNameBeadByIdReopenPath = z.object({
  * OK
  */
 export const zPostV0CityByCityNameBeadByIdReopenResponse = zOkResponseBody;
+
+export const zPostV0CityByCityNameBeadByIdReviewBody = zBeadReviewInputBody;
+
+export const zPostV0CityByCityNameBeadByIdReviewHeaders = z.object({
+    'X-GC-Request': z.string().min(1)
+});
+
+export const zPostV0CityByCityNameBeadByIdReviewPath = z.object({
+    cityName: z.string().min(1).regex(/\S/),
+    id: z.string()
+});
+
+/**
+ * OK
+ */
+export const zPostV0CityByCityNameBeadByIdReviewResponse = zBeadReviewResponse;
 
 export const zPostV0CityByCityNameBeadByIdUpdateBody = zBeadUpdateBody;
 

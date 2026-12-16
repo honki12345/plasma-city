@@ -327,6 +327,28 @@ export type BeadClaimReleasedPayload = {
     reason: string;
 };
 
+export type BeadComment = {
+    author?: string;
+    created_at: string;
+    id: string;
+    text: string;
+};
+
+export type BeadCommentAddInputBody = {
+    /**
+     * Comment author (defaults to the store actor).
+     */
+    author?: string;
+    /**
+     * Comment text.
+     */
+    text: string;
+};
+
+export type BeadCommentsResponse = {
+    comments: Array<BeadComment> | null;
+};
+
 export type BeadCreateInputBody = {
     /**
      * Assigned agent.
@@ -407,6 +429,40 @@ export type BeadGraphResponse = {
      */
     membership: 'direct-root-id+parent-closure' | 'direct-root-id+parent-closure+convoy-members';
     root: Bead;
+};
+
+export type BeadReviewInputBody = {
+    /**
+     * Reviewer name recorded on the comment and metadata.
+     */
+    author?: string;
+    /**
+     * approve closes the gate; request_changes keeps it open and sends the card back to its fix bead.
+     */
+    decision: 'approve' | 'request_changes';
+    /**
+     * Bead to reopen for request_changes. Default: the newest fix step on the gate's card, else its implement step.
+     */
+    fix_bead?: string;
+    /**
+     * Why changes are needed (required for request_changes).
+     */
+    reason?: string;
+};
+
+export type BeadReviewResponse = {
+    /**
+     * Bead reopened for changes.
+     */
+    fix_bead?: string;
+    /**
+     * Gate bead ID.
+     */
+    gate: string;
+    /**
+     * approved or changes_requested.
+     */
+    status: string;
 };
 
 export type BeadUpdateBody = {
@@ -11479,6 +11535,116 @@ export type PostV0CityByCityNameBeadByIdCloseResponses = {
 
 export type PostV0CityByCityNameBeadByIdCloseResponse = PostV0CityByCityNameBeadByIdCloseResponses[keyof PostV0CityByCityNameBeadByIdCloseResponses];
 
+export type GetV0CityByCityNameBeadByIdCommentsData = {
+    body?: never;
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+        /**
+         * Bead ID.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/bead/{id}/comments';
+};
+
+export type GetV0CityByCityNameBeadByIdCommentsErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Not Implemented
+     */
+    501: ErrorModel;
+};
+
+export type GetV0CityByCityNameBeadByIdCommentsError = GetV0CityByCityNameBeadByIdCommentsErrors[keyof GetV0CityByCityNameBeadByIdCommentsErrors];
+
+export type GetV0CityByCityNameBeadByIdCommentsResponses = {
+    /**
+     * OK
+     */
+    200: BeadCommentsResponse;
+};
+
+export type GetV0CityByCityNameBeadByIdCommentsResponse = GetV0CityByCityNameBeadByIdCommentsResponses[keyof GetV0CityByCityNameBeadByIdCommentsResponses];
+
+export type PostV0CityByCityNameBeadByIdCommentsData = {
+    body: BeadCommentAddInputBody;
+    headers: {
+        /**
+         * Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+         */
+        'X-GC-Request': string;
+    };
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+        /**
+         * Bead ID.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/bead/{id}/comments';
+};
+
+export type PostV0CityByCityNameBeadByIdCommentsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Not Implemented
+     */
+    501: ErrorModel;
+};
+
+export type PostV0CityByCityNameBeadByIdCommentsError = PostV0CityByCityNameBeadByIdCommentsErrors[keyof PostV0CityByCityNameBeadByIdCommentsErrors];
+
+export type PostV0CityByCityNameBeadByIdCommentsResponses = {
+    /**
+     * OK
+     */
+    200: BeadComment;
+};
+
+export type PostV0CityByCityNameBeadByIdCommentsResponse = PostV0CityByCityNameBeadByIdCommentsResponses[keyof PostV0CityByCityNameBeadByIdCommentsResponses];
+
 export type GetV0CityByCityNameBeadByIdDepsData = {
     body?: never;
     path: {
@@ -11585,6 +11751,74 @@ export type PostV0CityByCityNameBeadByIdReopenResponses = {
 };
 
 export type PostV0CityByCityNameBeadByIdReopenResponse = PostV0CityByCityNameBeadByIdReopenResponses[keyof PostV0CityByCityNameBeadByIdReopenResponses];
+
+export type PostV0CityByCityNameBeadByIdReviewData = {
+    body: BeadReviewInputBody;
+    headers: {
+        /**
+         * Anti-CSRF header required on mutation requests. Any non-empty value is accepted; the header's presence is what the server checks.
+         */
+        'X-GC-Request': string;
+    };
+    path: {
+        /**
+         * City name.
+         */
+        cityName: string;
+        /**
+         * Human gate bead ID.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v0/city/{cityName}/bead/{id}/review';
+};
+
+export type PostV0CityByCityNameBeadByIdReviewErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Not Implemented
+     */
+    501: ErrorModel;
+};
+
+export type PostV0CityByCityNameBeadByIdReviewError = PostV0CityByCityNameBeadByIdReviewErrors[keyof PostV0CityByCityNameBeadByIdReviewErrors];
+
+export type PostV0CityByCityNameBeadByIdReviewResponses = {
+    /**
+     * OK
+     */
+    200: BeadReviewResponse;
+};
+
+export type PostV0CityByCityNameBeadByIdReviewResponse = PostV0CityByCityNameBeadByIdReviewResponses[keyof PostV0CityByCityNameBeadByIdReviewResponses];
 
 export type PostV0CityByCityNameBeadByIdUpdateData = {
     body: BeadUpdateBody;

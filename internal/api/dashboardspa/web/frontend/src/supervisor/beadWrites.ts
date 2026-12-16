@@ -45,3 +45,24 @@ export async function createAndSlingSupervisorBead(
 
   return { bead, sling };
 }
+
+export type GateDecision = 'approve' | 'request_changes';
+
+export interface ReviewGateInput {
+  decision: GateDecision;
+  reason?: string;
+  fixBead?: string;
+  author?: string;
+}
+
+/** Approve or send back a human gate (POST /bead/{id}/review). */
+export async function reviewSupervisorGate(gateId: string, input: ReviewGateInput) {
+  const body: { decision: GateDecision; reason?: string; fix_bead?: string; author?: string } = {
+    decision: input.decision,
+  };
+  if (input.reason !== undefined && input.reason.trim().length > 0)
+    body.reason = input.reason.trim();
+  if (input.fixBead !== undefined && input.fixBead.length > 0) body.fix_bead = input.fixBead;
+  if (input.author !== undefined && input.author.length > 0) body.author = input.author;
+  return supervisorApi().reviewBead(activeCityOrThrow('review supervisor gate'), gateId, body);
+}
