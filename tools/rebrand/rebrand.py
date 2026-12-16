@@ -48,7 +48,13 @@ KEEP = [
     (re.compile(r"\bgascitypacks\b"), None),
     (re.compile(r"\bGas City, Inc\.?"), None),
     (re.compile(r"\bGas City Contributors\b"), None),
+    # wire names: JSON/YAML/TOML field tags stay stable for the embedded dashboard
+    (re.compile(r'(json|yaml|toml):"gc(?=[",])'), None),
 ]
+
+GC_DOT_PATTERN = r"(?<![A-Za-z0-9_$.\-])gc\.(?![0-9A-Z])"
+CODE_ONLY_SKIP = set()
+BARE_GC_PATTERN = r"(?<![A-Za-z0-9_$./])gc(?=[ \t\"'`)\]:,;\n]|$)"
 
 # Ordered rewrite rules (applied after KEEP placeholders are in place).
 RULES: list[tuple[re.Pattern, str]] = [
@@ -64,9 +70,9 @@ RULES: list[tuple[re.Pattern, str]] = [
     # home dir
     (re.compile(r"(?<![A-Za-z0-9_])\.gc(?=[/\"'`\s)\]}:,]|$)"), ".pc"),
     # CLI name: `gc` as a standalone word, gc- / gc. prefixes (skills, metadata keys)
-    (re.compile(r"(?<![A-Za-z0-9_$./])gc(?=[ \t\"'`)\]:,;\n]|$)"), "pc"),
+    (re.compile(BARE_GC_PATTERN), "pc"),
     (re.compile(r"(?<![A-Za-z0-9_$.\-])gc-(?=[a-z0-9])"), "pc-"),
-    (re.compile(r"(?<![A-Za-z0-9_$.\-])gc\.(?=[a-z_])"), "pc."),
+    (re.compile(GC_DOT_PATTERN), "pc."),
     (re.compile(r"\bcmd/gc\b"), "cmd/pc"),
     (re.compile(r"/gc\b(?=[\"' \n/])"), "/pc"),
     # default dashboard port, so both can run side by side
@@ -102,7 +108,7 @@ def skip(rel: str) -> bool:
     return False
 
 
-def rewrite(text: str) -> str:
+def rewrite(text: str, code: bool = False) -> str:
     stash: list[str] = []
 
     def hold(m: re.Match) -> str:
@@ -112,8 +118,26 @@ def rewrite(text: str) -> str:
     for pat, _ in KEEP:
         text = pat.sub(hold, text)
     for pat, repl in RULES:
+        if code and pat.pattern in (BARE_GC_PATTERN, GC_DOT_PATTERN):
+            continue
         text = pat.sub(repl, text)
     return re.sub(r"\x00K(\d+)\x00", lambda m: stash[int(m.group(1))], text)
+
+
+GO_TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|`[^`]*`', re.S)
+BARE_GC = re.compile(r"(?<![A-Za-z0-9_$./])gc(?=[ \t\"'`)\]:,;\n]|$)")
+
+
+def rewrite_go(text: str) -> str:
+    """In Go source, keep a bare `gc` identifier as code; rename it only inside
+    strings and comments. Everything else uses the shared rules."""
+    out, last = [], 0
+    for m in GO_TOKEN.finditer(text):
+        out.append(rewrite(text[last:m.start()], code=True))
+        out.append(rewrite(m.group(0)))
+        last = m.end()
+    out.append(rewrite(text[last:], code=True))
+    return "".join(out)
 
 
 def new_path(rel: str) -> str:
@@ -157,7 +181,7 @@ def main() -> int:
             continue
         with open(path, encoding="utf-8", errors="surrogateescape") as f:
             src = f.read()
-        dst = rewrite(src)
+        dst = rewrite_go(src) if rel.endswith(".go") else rewrite(src)
         if dst != src:
             changed += 1
             if not check:
