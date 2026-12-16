@@ -1,0 +1,104 @@
+---
+title: "Workflow & Rules View"
+description: How the dashboard draws a formula as a workflow and how a pack exports its rule list.
+---
+
+The dashboard's **워크플로·규칙** (workflow & rules) page draws, for each
+workflow formula installed in the city:
+
+- the authored steps as a flow — order (`needs`), `condition`, check/retry
+  loops with their `max_attempts`, `[steps.gate]` gates, and teardown steps;
+- a rule table that the formula's pack exports (phase × verdict → action);
+- where every live run of the formula is right now (current step, attempt,
+  waiting on a human gate).
+
+Nothing on the page is specific to a pack. The flow comes from the formula
+TOML; the rule table comes from a script the pack ships. The data is served by
+`GET /v0/city/{cityName}/workflow-rules` (optionally `?formula=<name>`).
+
+## Which formulas are shown
+
+Every city-layer workflow formula that declares `[metadata] rules_describe`.
+If none does, every workflow formula is shown (flow and cards only).
+
+## Exporting a rule list from a pack
+
+Declare the script in the formula:
+
+```toml
+[metadata]
+rules_describe = "../assets/scripts/rules-describe.sh"
+```
+
+The path resolves like `description_file`: `../assets/...` through the formula
+layers (a higher layer can shadow it), anything else relative to the formula
+file. The supervisor runs the script with the city runtime environment
+(`PC_CITY`, `PC_CITY_PATH`, ...), no stdin, a 10 second timeout and a 1 MiB
+output cap, every time the page refreshes. The script must print one JSON
+object to stdout and exit 0. On failure the page still draws the flow and shows
+the error instead of the table (`rules_error`).
+
+Because the script runs on each refresh, a rule change that the script reads
+from disk shows up without restarting the city.
+
+### Format `plasmacity.rules.v1`
+
+```json
+{
+  "schema": "plasmacity.rules.v1",
+  "title": "Routing rules",
+  "source": "/path/to/the/rule/file",
+  "updated_at": "2026-12-16T17:01:53+09:00",
+  "phases": ["intake", "build", "verify"],
+  "groups": [
+    {"id": "auto", "label": "automatic", "tone": "auto"},
+    {"id": "person", "label": "a person decides", "tone": "human"}
+  ],
+  "actions": [
+    {"id": "next", "name": "Continue", "group": "auto", "go": "next",
+     "go_label": "next step", "limit": null, "over": "", "human": false, "note": ""},
+    {"id": "fix", "name": "Fix", "group": "auto", "go": "fix",
+     "go_label": "back to build, then again", "limit": 3,
+     "over": "a person decides", "human": false, "note": "..."}
+  ],
+  "rules": [
+    {"phase": "verify", "verdict": "passed", "action": "next", "note": "...", "common": false},
+    {"phase": "verify", "verdict": "tests failed", "action": "fix", "note": "...", "common": false}
+  ],
+  "gates": [
+    {"phase": "ship", "verdict": "merged", "approve_text": "merge approved", "ask": "..."}
+  ],
+  "limits": [{"id": "card", "label": "follow-ups per card", "value": 10}],
+  "pass": [{"phase": "verify", "change": "UI", "needs": ["screenshots", "tests"]}]
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `schema` | yes | `plasmacity.rules.v1` |
+| `rules[]` | yes | One row per (phase, verdict): the action taken. `common: true` marks verdicts that apply to every phase (hidden by default). |
+| `phases[]` | no | Phase order for the tabs. Phases only seen in `rules` are appended. |
+| `actions[]` | no | Action catalogue: `go` is the move (`next`, `again`, `fix`, `side`, `stop`, ...), `limit` the per-card budget (`null` = none), `over` what happens past it, `human` whether a person must confirm. |
+| `groups[]` | no | Colour family of each action group: `tone` is `auto` (blue), `human` (orange), `condition` (purple) or `muted`. Any other value renders muted. |
+| `gates[]` | no | Approval gates: the phrase a person uses (`approve_text`) and what is asked (`ask`). Matched to a formula gate through the step's `rules.phase` / `rules.done`. |
+| `limits[]` | no | Card-wide budgets shown under the tables. |
+| `pass[]` | no | Evidence required to pass a phase, by kind of change. |
+| `title`, `source`, `updated_at` | no | Shown above the table. |
+
+Unknown fields are ignored; malformed rows are dropped.
+
+### Linking steps to rule rows
+
+Give a step the metadata keys `rules.phase` and `rules.done` (the verdict that
+completes it). The flow then shows a link on that step that opens the matching
+phase in the rule table, and a gate on that step shows the matching
+`gates[]` approval phrase. These keys are plain step metadata (not `pc.*`), so
+they reach the step's bead and workers can read them too.
+
+### Where a card is
+
+A run's current position is every authored step whose bead is in progress;
+when nothing is in progress, the open steps with no open blockers. A human
+gate counts as the current position once the step it guards has no other open
+blocker. The verdict column shows the step bead's `inbox.judgement`, `verdict`
+or `review.verdict` metadata, whichever is set.
