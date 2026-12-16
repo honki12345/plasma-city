@@ -64,6 +64,14 @@ set +e
 ssh -o BatchMode=yes "$host" bash -s -- "$remote_dir" "$image" "$target" >"$log" 2>&1 <<'REMOTE'
 set -euo pipefail
 remote_dir="$1"; image="$2"; target="$3"
+# Build (once) a small image with the system packages the suite needs.
+test_image="plasma-city-test:${image#golang:}"
+if ! docker image inspect "$test_image" >/dev/null 2>&1; then
+  printf 'FROM %s\nRUN apt-get update && apt-get install -y --no-install-recommends libicu-dev tmux jq && rm -rf /var/lib/apt/lists/*\n' "$image" \
+    | docker build -q -t "$test_image" - >/dev/null
+fi
+docker volume create plasma-city-gocache >/dev/null
+docker run --rm -v plasma-city-gocache:/cache "$test_image" chown "$(id -u):$(id -g)" /cache
 docker run --rm \
   -u "$(id -u):$(id -g)" \
   -e HOME=/work/.home \
@@ -75,7 +83,7 @@ docker run --rm \
   -w /work/src \
   --tmpfs /work/.home:exec,uid="$(id -u)",gid="$(id -g)" \
   --tmpfs /tmp:exec,size=8g \
-  "$image" bash -euo pipefail -c '
+  "$test_image" bash -euo pipefail -c '
     mkdir -p "$HOME/bin"; export PATH="$HOME/bin:$PATH"
     git config --global user.email test@plasma.local
     git config --global user.name plasma-test
@@ -84,7 +92,6 @@ docker run --rm \
     set -a; . ./deps.env; set +a
     DOLT_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-dolt-archive.sh "$DOLT_VERSION" >/dev/null
     BD_INSTALL_BIN_DIR="$HOME/bin" .github/scripts/install-bd-archive.sh "$BD_VERSION" >/dev/null
-    command -v tmux >/dev/null || { echo "tmux missing in image" >&2; }
     make build
     make '"$target"'
   '
